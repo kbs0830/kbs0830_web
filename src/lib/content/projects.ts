@@ -559,9 +559,9 @@ const allProjects: Project[] = [
     titleJa: "自宅レーダー",
     titleZh: "自架 FR24 雷達站",
     description:
-      "A self-hosted ADS-B receiver (Raspberry Pi + SDR dongle) that decodes the 1090 MHz broadcasts aircraft send out and feeds Flightradar24. Its live status shows on this site — without revealing where the receiver is.",
+      "A self-hosted ADS-B receiver (Raspberry Pi + SDR dongle) that decodes the 1090 MHz broadcasts aircraft send out and feeds Flightradar24. Its live status shows on this site, and a 24/7 YouTube live stream draws the aircraft on a map around Kaohsiung — with no receiver marker, no range rings.",
     descriptionZh:
-      "樹莓派＋SDR 電視棒，自己接收飛機在 1090 MHz 廣播的 ADS-B 訊號，解碼後分享給 Flightradar24。即時狀態（現在幾架、今天幾架、航空公司）接到本站，但不透露接收器在哪。",
+      "樹莓派＋SDR 電視棒，自己接收飛機在 1090 MHz 廣播的 ADS-B 訊號，解碼後分享給 Flightradar24。即時狀態（現在幾架、今天幾架、航空公司）接到本站；另外做成 YouTube 24 小時直播，在高雄周邊地圖上畫出飛機即時位置，但不標接收器、不畫距離圈。",
     tags: ["Raspberry Pi", "ADS-B", "SDR", "Node.js", "PowerShell"],
     highlight: "Decoded messages: 0 → 6,663 in 41 minutes after tuning the gain",
     highlightZh: "調整增益後，解碼從一則都沒有 → 41 分鐘 6,663 則",
@@ -583,8 +583,8 @@ const allProjects: Project[] = [
             "why": "狀態資料裡的 Flightradar24 分享金鑰跟內網 IP 不存也不出去；網站每 5 秒讀一次，只留現在／今天／最多同時幾架、航空公司、機型跟在線率。"
           },
           {
-            "what": "不畫地圖、不算涵蓋範圍",
-            "why": "把收到的飛機位置畫出來，就能反推接收器在哪裡；寧可少一張圖。"
+            "what": "統計頁只放數字；直播畫面才有地圖，而且不以接收器為中心",
+            "why": "把收到的飛機位置畫出來，圓心就是接收器。所以 /radar 只放數字；直播畫面（2026-11-29 起）的地圖固定在高雄周邊、不畫距離圈、不標接收器、不算涵蓋範圍，位置粗化到約 100 公尺。"
           },
           {
             "what": "異常也納入監控",
@@ -592,13 +592,14 @@ const allProjects: Project[] = [
           }
         ],
         "tradeoffs": [
-          "為了隱私，網站上沒有大部分雷達網站都有的航跡地圖",
+          "統計頁沒有航跡地圖，地圖只在直播畫面；直播延遲從 5 分鐘一路縮到 0，是用「接收器位置不說、不畫距離圈」換來的",
           "樹莓派 3 用一般的 micro-USB 電源時會供電不足，系統記錄到低電壓警告後整台斷線，要換成官方電源"
         ],
         "results": [
           "剛架好時每分鐘約 100 萬個疑似訊號一則都解不出來；查出是增益開到最大、雜訊蓋過訊號，設成 40 後 41 分鐘解出 6,663 則訊息、21 架飛機",
           "位置解碼 1,021 次、0 次失敗",
-          "即時狀態、每小時分布、近 30 天、航空公司跟機型統計都接到網站的 /radar"
+          "即時狀態、每小時分布、近 30 天、航空公司跟機型統計都接到網站的 /radar",
+          "做成 YouTube 24 小時直播畫面：每 5 秒讀一次接收器、延遲 0、canvas 畫地圖與飛機；沒有飛機時輪播小港時刻表、METAR 天氣電報與近三天統計"
         ]
       },
       intro:
@@ -628,7 +629,8 @@ const allProjects: Project[] = [
           headingEn: "On this site",
           body: [
             "網站伺服器每 5 秒在區網讀一次雷達，只留彙總：現在／今天／最多同時幾架、今天的航空公司、近 7 天在線率，顯示在飛行紀錄頁",
-            "隱私：狀態資料裡有 Flightradar24 的分享金鑰跟內網 IP，這些不存也不出去；也不畫地圖、不算涵蓋範圍——把收到的飛機位置畫出來，就看得出接收器在哪",
+            "隱私：狀態資料裡有 Flightradar24 的分享金鑰跟內網 IP，這些不存也不出去；統計頁不放位置、不算涵蓋範圍；直播畫面的地圖不以接收器為中心、不畫距離圈、不標接收器",
+            "直播畫面：把同一份資料畫成 YouTube 24 小時直播（OBS 抓網頁），沒有飛機時輪播小港起降時刻表、機場天氣電報（另有 METAR 翻譯機小工具）與近三天統計；做法寫在部落格〈把家裡的飛機雷達做成直播畫面〉",
             "監控：離線超過 15 分鐘，或白天 2 小時一架都沒收到，就寄信通知；每週的維運週報也有一段雷達統計",
           ],
         },
@@ -639,7 +641,9 @@ const allProjects: Project[] = [
   P --> F["Flightradar24"]
   P -->|"區網 JSON"| S["本站伺服器<br/>每 5 秒讀一次"]
   S --> API["彙總數字<br/>不含位置"]
-  API --> V["飛行紀錄頁"]
+  API --> V["/radar 統計頁"]
+  S --> L["直播畫面<br/>地圖＋飛機"]
+  L --> Y["OBS → YouTube 24H"]
   S -.離線就寄信.-> W["Watchdog"]`,
     },
   },

@@ -18,7 +18,7 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 // 自家雷達頁（2026-11-21，使用者：「自家雷達 · My Radar 沒能給更好看的頁面嗎?」）。
 // 資料：scripts/server.js 每 5 秒在區網讀雷達寫的 data/radar.json（scripts/lib/radar.js 的 detail()）。
 // 跟 /stats 一樣每次請求現讀檔（Cache Components：頁首是外殼、數字串流進來）→ 沒有 Markdown 版（Markdown 是 build 時預先產生的，會是舊數字）。
-// ⚠️ 隱私：接收器在使用者家。只放數字、航空公司、時段——不放地圖、座標、涵蓋範圍、最遠距離，
+// ⚠️ 隱私：接收器在使用者家。這一頁只放數字、航空公司、時段——不放座標、涵蓋範圍、最遠距離（座標只在 /radar/live 直播畫面，2026-11-29 使用者同意粗略位置公開），
 //    也不寫離哪個機場多近（CLAUDE.md「自家 FR24 雷達」）。
 
 export const metadata: Metadata = withShare({
@@ -180,11 +180,14 @@ async function RadarContent() {
               items={[
                 "樹莓派（Flightradar24 的 Pi24 系統）＋ DVB-T 電視棒當 SDR 接收器，fr24feed 解碼後即時送到 Flightradar24",
                 "這個網站的伺服器每 5 秒在家裡的區網讀一次，只留數字：現在、今天、每小時幾架，跟航空公司、機型",
-                "不公開位置：不畫地圖、不算涵蓋範圍——把收到的飛機位置畫出來，就看得出接收器在哪",
+                "YouTube 24 小時直播畫面會在高雄周邊的地圖上畫出飛機即時的位置（座標粗化到約 100 公尺）；但地圖不以接收器為中心、不畫距離圈、不標接收器位置，這一頁也只放數字、不算涵蓋範圍",
                 "離線超過 15 分鐘，或白天 2 小時一架都沒收到，會自動寄信給我",
               ]}
             />
             <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
+              <a href="https://www.youtube.com/live/aK3q3RZ0qW4" target="_blank" rel="noopener noreferrer" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+                YouTube 24 小時直播 · Live stream ↗
+              </a>
               <Link href="/projects/fr24-receiver" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
                 怎麼架的、怎麼除錯的 · How I built it →
               </Link>
