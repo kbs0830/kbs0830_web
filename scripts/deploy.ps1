@@ -307,6 +307,16 @@ try {
     }
 
     Log "===== Deploy succeeded — https://kbs0830.com updated ====="
+    # 邊緣快取預熱（2026-11-29）：上面清掉了 Cloudflare 的頁面快取，一天部署幾十次，訪客幾乎每次都 MISS、回桌機拿（TTFB 0.9 秒 vs HIT 0.46 秒）。
+    # 背景跑 scripts\edge-warm.js 照 sitemap 每頁打一次，結果寫 logs\edge-warm.log。
+    # RUNNER_TRACKING_ID 清空：GitHub Actions runner 在 job 結束時會把它開的子程序全部砍掉，清掉這個變數才不會被當成這個 job 的
+    try {
+        $savedTracking = $env:RUNNER_TRACKING_ID
+        $env:RUNNER_TRACKING_ID = ""
+        Start-Process -FilePath "node" -ArgumentList "`"$(Join-Path $PSScriptRoot 'edge-warm.js')`"" -WindowStyle Hidden -WorkingDirectory $repo
+        $env:RUNNER_TRACKING_ID = $savedTracking
+        Log "邊緣快取預熱已在背景開始（logs\edge-warm.log）"
+    } catch { Log "[WARN] 邊緣快取預熱沒啟動：$($_.Exception.Message)" }
     # 改用 .live 之前、在正式站資料夾裡的兩個舊槽：上一版也已經在 .live 裡（退回用不到它們）才清掉
     if ($activeSlot -like ".live/*") {
         foreach ($old in ".next-a", ".next-b") {
