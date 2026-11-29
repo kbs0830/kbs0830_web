@@ -39,11 +39,14 @@ export default function JpyExchange() {
 
   const amount = Number(twd);
   const banks = (data?.banks ?? []).filter((b) => b.cashSell != null || b.spotSell != null);
-  const rows = banks.map((b) => ({
-    ...b,
-    cash: b.cashSell && amount > 0 ? amount / b.cashSell : null,
-    spot: b.spotSell && amount > 0 ? amount / b.spotSell : null,
-  }));
+  // 換現鈔拿到最多的排最上面（沒有現鈔牌價的銀行排後面，照即期排）
+  const rows = banks
+    .map((b) => ({
+      ...b,
+      cash: b.cashSell && amount > 0 ? amount / b.cashSell : null,
+      spot: b.spotSell && amount > 0 ? amount / b.spotSell : null,
+    }))
+    .toSorted((a, b) => (b.cash ?? -1) - (a.cash ?? -1) || (b.spot ?? -1) - (a.spot ?? -1));
   const bestCash = Math.max(0, ...rows.map((r) => r.cash ?? 0));
   const bestSpot = Math.max(0, ...rows.map((r) => r.spot ?? 0));
   const pct = data ? cheaperThanPct(data.trend) : null;

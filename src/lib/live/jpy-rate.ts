@@ -8,9 +8,13 @@ import { twDate } from "../../../scripts/lib/tw-time.js";
 //   - 合理範圍 0.1～0.5（config.py 的 RATE_MIN／MAX_THRESHOLD），超出就當成解析錯誤丟掉
 // 作品爬 6 家銀行；2026-11-22 從桌機實測只剩 2 家抓得到（台銀官方 CSV、玉山網頁裡的結構化資料），
 // 第一銀行 404、華南要跑 JS、國泰連不上、元大 500——網站版就只放這 2 家，不硬爬。
+// 2026-11-29（TODO V5，使用者選「繼續逐家試」）：用瀏覽器把各銀行的匯率頁跑一遍、看它背後打哪支 API，找到三家有穩定 JSON 的：
+//   兆豐（GetRateData，現金＋即期）、永豐（ws_exchange.ashx 的 JSONP，現金、即期各一支）、華南（rest/exRate/all，只有即期、沒有現鈔）。
+//   現在共 5 家。這三支都是各銀行網頁自己用的接口、沒有公開的使用條款或保證，所以：每家各自快取 10 分鐘、一家壞了不影響其他、
+//   格式變了就丟錯（不顯示錯的價格）、頁面註明資料來源跟時間。國泰、中信、台新、富邦的牌價是 JS 算出來的或有防爬，沒找到穩定接口，不放。
 
 interface BankRate {
-  id: "bot" | "esun";
+  id: "bot" | "esun" | "mega" | "sinopac" | "hncb";
   name: string;
   cashBuy: number | null;
   cashSell: number | null;
@@ -56,6 +60,33 @@ export function parseEsun(html: string): Quote {
   return q;
 }
 
+/** 兆豐 GetRateData：rates[] 裡 currKey 以 JPY 開頭那筆；bid＝銀行買入、ask＝銀行賣出 */
+export function parseMega(raw: unknown): Quote {
+  const row = (raw as { rates?: { currKey?: string; cash?: { bid?: string; ask?: string }; spot?: { bid?: string; ask?: string } }[] })?.rates?.find((r) => r.currKey?.startsWith("JPY"));
+  if (!row) throw new Error("兆豐資料找不到 JPY");
+  const q = { cashBuy: valid(Number(row.cash?.bid)), cashSell: valid(Number(row.cash?.ask)), spotBuy: valid(Number(row.spot?.bid)), spotSell: valid(Number(row.spot?.ask)) };
+  if (q.cashSell === null) throw new Error("兆豐的日圓現金賣出不合理");
+  return q;
+}
+
+/** 永豐 ws_exchange.ashx 的 JSONP（callback(...)）：SubInfo 裡 DataValue4＝JPY 那筆，DataValue2 銀行買進、DataValue3 銀行賣出 */
+export function parseSinopacJsonp(text: string): { buy: number | null; sell: number | null } {
+  const body = text.trim().replace(/^[\w$]+\(/, "").replace(/\)\s*;?\s*$/, "");
+  const sub = (JSON.parse(body) as { SubInfo?: { DataValue2?: string; DataValue3?: string; DataValue4?: string }[] }[])?.[0]?.SubInfo;
+  const jpy = sub?.find((x) => x.DataValue4 === "JPY");
+  if (!jpy) throw new Error("永豐資料找不到 JPY");
+  return { buy: valid(Number(jpy.DataValue2)), sell: valid(Number(jpy.DataValue3)) };
+}
+
+/** 華南 exRate/all：DESC_ENG＝JPY 且 TYPE 是空字串的那筆是即期（遠期的 TYPE 是 forward）；沒有現鈔牌價 */
+export function parseHncb(raw: unknown): Quote {
+  const row = (raw as { DESC_ENG?: string; TYPE?: string; BUY_AMT_BOARD?: string; SELL_AMT_BOARD?: string }[])?.find((r) => r.DESC_ENG === "JPY" && !r.TYPE);
+  if (!row) throw new Error("華南資料找不到即期 JPY");
+  const q = { cashBuy: null, cashSell: null, spotBuy: valid(Number(row.BUY_AMT_BOARD)), spotSell: valid(Number(row.SELL_AMT_BOARD)) };
+  if (q.spotSell === null) throw new Error("華南的日圓即期賣出不合理");
+  return q;
+}
+
 /** Yahoo chart API → 每天一筆（台灣日期），去掉沒有收盤價的日子 */
 export function parseYahoo(raw: unknown): { date: string; rate: number }[] {
   const r = (raw as { chart?: { result?: { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] } })?.chart?.result?.[0];
@@ -83,6 +114,29 @@ const BANKS = [
     id: "esun" as const,
     name: "玉山銀行",
     load: async () => parseEsun(await fetchText("https://www.esunbank.com.tw/bank/personal/deposit/rate/forex/foreign-exchange-rates")),
+  },
+  {
+    id: "mega" as const,
+    name: "兆豐銀行",
+    load: async () => parseMega(await fetchJson("https://www.megabank.com.tw/api/client/ExchangeRate/GetRateData?sc_lang=zh-TW&sc_site=bank-zh-tw&dic_lang=zh-TW")),
+  },
+  {
+    id: "sinopac" as const,
+    name: "永豐銀行",
+    load: async () => {
+      const [cash, spot] = await Promise.all(
+        (["CASH", "REMIT"] as const).map(async (type) =>
+          parseSinopacJsonp(await fetchText(`https://mma.sinopac.com/ws/share/rate/ws_exchange.ashx?exchangeType=${type}&Cross=gen${type}Result&callback=gen${type}Result`)),
+        ),
+      );
+      if (cash.sell === null) throw new Error("永豐的日圓現金賣出不合理");
+      return { cashBuy: cash.buy, cashSell: cash.sell, spotBuy: spot.buy, spotSell: spot.sell };
+    },
+  },
+  {
+    id: "hncb" as const,
+    name: "華南銀行（只有即期）",
+    load: async () => parseHncb(await fetchJson("https://www.hncb.com.tw/hncb/rest/exRate/all")),
   },
 ];
 

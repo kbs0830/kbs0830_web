@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBotCsv, parseEsun, parseYahoo, purchaseDecision } from "@/lib/live/jpy-rate";
+import { parseBotCsv, parseEsun, parseHncb, parseMega, parseSinopacJsonp, parseYahoo, purchaseDecision } from "@/lib/live/jpy-rate";
 
 // 2026-11-22 從台銀、玉山、Yahoo 實際抓到的格式（截短）
 const BOT = [
@@ -52,5 +52,49 @@ describe("purchaseDecision（作品的決策引擎）", () => {
     expect(purchaseDecision(0.2114, 2600, 12000)).toBe("buy"); // 目標 0.2167
     expect(purchaseDecision(0.2114, 2500, 12000)).toBe("wait"); // 目標 0.2083
     expect(purchaseDecision(0.2114, 0, 12000)).toBeNull();
+  });
+});
+
+// 2026-11-29 從兆豐、永豐、華南實際抓到的格式（截短）
+const MEGA = {
+  updateTime: "2026/11/29 17:56:12",
+  rates: [
+    { currKey: "USD|01", spot: { bid: "32.8800", ask: "32.9800" }, cash: { bid: "32.4", ask: "33.3" } },
+    { currKey: "JPY|08", spot: { bid: "0.2046", ask: "0.2087" }, cash: { bid: "0.1974", ask: "0.2101" } },
+  ],
+};
+const SINOPAC = (buy: string, sell: string) =>
+  `genCASHResult([{"TitleInfo":"報價時間","SubInfo":[{"DataValue1":"美元(USD)","DataValue2":"32.1","DataValue3":"33.0","DataValue4":"USD"},{"DataValue1":"日圓(JPY)","DataValue2":"${buy}","DataValue3":"${sell}","DataValue4":"JPY"}]}])`;
+const HNCB = [
+  { CUR_ID: "44", BUY_AMT_BOARD: "0.2047", SELL_AMT_BOARD: "0.2090", DESC_ENG: "JPY30DAYS", TYPE: "forward" },
+  { CUR_ID: "14", BUY_AMT_BOARD: "0.204500", SELL_AMT_BOARD: "0.208600", DESC_ENG: "JPY", TYPE: "" },
+];
+
+describe("parseMega", () => {
+  it("抓 JPY 的現金／即期（bid 銀行買、ask 銀行賣），不會抓到美元", () => {
+    expect(parseMega(MEGA)).toEqual({ cashBuy: 0.1974, cashSell: 0.2101, spotBuy: 0.2046, spotSell: 0.2087 });
+  });
+  it("沒有 JPY、數字不合理就丟錯", () => {
+    expect(() => parseMega({ rates: [] })).toThrow();
+    expect(() => parseMega({ rates: [{ currKey: "JPY|08", cash: { bid: "1", ask: "21" }, spot: {} }] })).toThrow();
+  });
+});
+
+describe("parseSinopacJsonp", () => {
+  it("拆掉 callback 包裝，抓 DataValue4＝JPY 那筆", () => {
+    expect(parseSinopacJsonp(SINOPAC("0.2021", "0.2103"))).toEqual({ buy: 0.2021, sell: 0.2103 });
+  });
+  it("格式變了就丟錯", () => {
+    expect(() => parseSinopacJsonp("<html>blocked</html>")).toThrow();
+    expect(() => parseSinopacJsonp('cb([{"SubInfo":[]}])')).toThrow();
+  });
+});
+
+describe("parseHncb", () => {
+  it("只取即期（TYPE 空字串），不取遠期；沒有現鈔", () => {
+    expect(parseHncb(HNCB)).toEqual({ cashBuy: null, cashSell: null, spotBuy: 0.2045, spotSell: 0.2086 });
+  });
+  it("只有遠期、沒有即期就丟錯", () => {
+    expect(() => parseHncb([HNCB[0]])).toThrow();
   });
 });
