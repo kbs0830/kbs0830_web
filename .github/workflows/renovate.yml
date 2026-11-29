@@ -2,7 +2,9 @@ name: Renovate
 
 on:
   schedule:
-    - cron: "0 22 * * 0" # 每週一 06:00（台北時間 UTC+8）
+    - cron: "0 22 * * 0" # 每週一 06:00（台北時間 UTC+8）：開 PR
+    # 其餘每天 06:00 也跑一次：只負責「試跑過了的 patch PR 自動合併」（renovate.json 的 schedule 只限制開新 PR，合併不受限）
+    - cron: "0 22 * * 1-6"
   workflow_dispatch:
 
 jobs:
@@ -13,10 +15,12 @@ jobs:
         working-directory: C:\Users\user\Desktop\kbs0830_web-master
     steps:
       # 用 self-hosted runner 直接跑 Renovate CLI，不需要安裝 Renovate GitHub App。
-      # 只開 PR，不自動合併——合併前請照常在本機跑一次 build 確認沒問題。
+      # 2026-11-29（TODO C9）起改用 fine-grained PAT（repo secret RENOVATE_PAT，只給這個 repo 的 Contents／PR／Workflows 寫入，90 天到期）：
+      # 內建的 GITHUB_TOKEN 開的 PR 不會觸發其他 workflow（沒有 PR check 可依據）、也不能建立 Dependency Dashboard（11/23 log：integration-unauthorized）。
+      # patch 更新：pr-check.yml 試跑全過才自動合併；minor／major 仍然只開 PR，由你決定（renovate.json）。
       - name: Run Renovate
         env:
-          RENOVATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_PAT }}
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: kbs0830/kbs0830_web
         run: npx --yes renovate

@@ -1,0 +1,45 @@
+name: PR check
+
+# Renovate PR 自動試跑（TODO C9，2026-11-29）：Renovate 開的 PR 在桌機上裝套件 → tsc → vitest → next build，結果留言在 PR 上。
+# 這個 check 綠了，Renovate 才會自動合併 patch 更新（renovate.json 的 automerge）。實際做事的是 scripts\pr-check.ps1。
+# 不跑 E2E：只有一台 runner，E2E 要 5～7 分鐘，會讓部署排隊（見 e2e.yml 的說明）。
+#
+# ⚠️ 安全：這台桌機是正式站，PR 的程式碼會在上面執行（裝套件、跑測試、build）。所以只跑「這個 repo 自己的 renovate/ 分支」，
+# fork 來的 PR 一律不跑。workflow 檔案本身永遠用 main 上那份（pull_request 事件的 workflow 取自 PR 的合併結果，
+# 但只有 renovate/ 分支＋同 repo 才會進到 job；Renovate 只改依賴檔，不會改這個檔案）。
+
+on:
+  pull_request:
+    branches: [main]
+
+# 同一個 PR 有新的 push 就取消舊的試跑
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    if: github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'renovate/')
+    runs-on: self-hosted
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: C:\Users\user\Desktop\kbs0830_web-master
+    env:
+      PR_CHECK_SUMMARY: C:\Users\user\Desktop\kbs0830_web-master\logs\pr-check-summary.txt
+    steps:
+      - name: Run PR check
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pr-check.ps1 -Ref ${{ github.event.pull_request.head.sha }} -Pr ${{ github.event.pull_request.number }}
+
+      # 失敗也要留言（if: always）；留言用 workflow 內建的 token（只有這個 PR 的寫入權限）
+      - name: Comment result on PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if (Test-Path $env:PR_CHECK_SUMMARY) { gh pr comment ${{ github.event.pull_request.number }} --body-file $env:PR_CHECK_SUMMARY }
+        shell: powershell

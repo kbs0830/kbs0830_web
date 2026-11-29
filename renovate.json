@@ -6,8 +6,17 @@
   "labels": ["dependencies"],
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "minor and patch dependencies"
+      "description": "minor：照舊每週一開一個 PR，不自動合併（你決定）",
+      "matchUpdateTypes": ["minor"],
+      "groupName": "minor dependencies"
+    },
+    {
+      "description": "patch（2026-11-29，TODO C9）：單獨一組，pr-check.yml 試跑（tsc＋vitest＋build）全過才自動合併。platformAutomerge 關掉＝由 Renovate 自己用 PAT 合併，不依賴 branch protection；合併不受 schedule 限制，每天 06:00 的 workflow 會處理",
+      "matchUpdateTypes": ["patch"],
+      "groupName": "patch dependencies",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
     },
     {
       "description": "typescript-eslint 8.x 只支援 typescript <6.1.0（TS 7 是 Go 原生版、沒有 JS API），lint 會崩潰。等 typescript-eslint 支援再拿掉，見 TODO.md",
