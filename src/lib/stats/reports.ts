@@ -30,7 +30,7 @@ const addDays = (d: string, n: number) => new Date(parse(d) + n * DAY).toISOStri
 const wd = (d: string) => WEEKDAY[new Date(parse(d)).getUTCDay()];
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parse(s));
 
-interface Range {
+export interface Range {
   period: Period;
   from: string;
   to: string; // 這一期的最後一天（可能還沒到）
@@ -88,6 +88,7 @@ export function resolveRange(period: Period, anchor?: string, now = new Date()):
 
 // ── 小工具 ──────────────────────────────────────────────────────────────
 type Counts = Record<string, number>;
+export type ReportRange = Range;
 export type Entry = [string, number];
 const inRange = (d: string, from: string, to: string) => d >= from && d <= to;
 function merge(maps: (Counts | undefined)[]): Counts {

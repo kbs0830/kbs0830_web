@@ -2,12 +2,12 @@ import type { Route } from "next";
 import Link from "next/link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { BarChart, ShareList } from "@/components/ui/StatCharts";
-import { PERIOD_NAMES, buildReport, delta, resolveRange, type Entry, type Period } from "@/lib/stats/reports";
+import { PERIOD_NAMES, buildReport, delta, resolveRange, type Entry, type Period, type Report, type ReportRange } from "@/lib/stats/reports";
 import { nf, monthDay as md, regionName } from "@/lib/format";
 import { pageTitle } from "@/lib/site/page-title";
-import { readSearchConsole } from "@/lib/stats/search-console";
-import { readSearchIndex } from "@/lib/stats/search-index";
-import { readFeedbackSummary, REASON_LABEL } from "@/lib/stats/feedback";
+import { readSearchConsole, type GscCache } from "@/lib/stats/search-console";
+import { readSearchIndex, type SearchIndex } from "@/lib/stats/search-index";
+import { readFeedbackSummary, REASON_LABEL, type FeedbackSummary } from "@/lib/stats/feedback";
 import { getAllPosts } from "@/lib/content/blog";
 import { connection } from "next/server";
 
@@ -23,7 +23,6 @@ const RESULT_NAMES = { ok: "成功", failed: "失敗", rollback: "退回", runni
 const RESTART_NAMES = { site: "網站", tunnel: "外網", runner: "CI runner" } as const;
 
 const BASE = "/admin/reports";
-const href = (p: Period, d?: string) => (d ? `${BASE}?p=${p}&d=${d}` : `${BASE}?p=${p}`) as Route;
 
 function Kpi({ label, value, cmp }: { label: string; value: string; cmp?: string }) {
   return (
@@ -66,19 +65,59 @@ export default async function ReportsView({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const period: Period = sp.p === "week" || sp.p === "month" ? sp.p : "day";
   const range = resolveRange(period, sp.d);
-  const r = buildReport(range);
+  return (
+    <ReportsBody
+      period={period}
+      range={range}
+      r={buildReport(range)}
+      gsc={readSearchConsole()}
+      gscIndex={readSearchIndex()}
+      postTitles={new Map(getAllPosts().map((p) => [p.slug, p.title]))}
+      feedback={readFeedbackSummary()}
+      base={BASE}
+    />
+  );
+}
+
+/**
+ * 報表的畫面（只畫、不讀資料）。真的後台（ReportsView）傳真資料；訪客參觀 /demo/admin/reports 傳 lib/admin/demo-reports.ts 的範例，
+ * demo＝true 時期間切換（日／週／月、前後一期）換成一行「範例資料」說明，不能點（訪客參觀要跟著後台更新，2026-11-29）。
+ */
+export function ReportsBody({
+  period,
+  range,
+  r,
+  gsc,
+  gscIndex,
+  postTitles,
+  feedback,
+  base,
+  demo = false,
+}: {
+  period: Period;
+  range: ReportRange;
+  r: Report;
+  gsc: GscCache | null;
+  gscIndex: SearchIndex | null;
+  postTitles: Map<string, string>;
+  feedback: FeedbackSummary[];
+  base: string;
+  demo?: boolean;
+}) {
+  const href = (p: Period, d?: string) => (d ? `${base}?p=${p}&d=${d}` : `${base}?p=${p}`) as Route;
   const v = r.visitors;
   const cmpLabel = period === "day" ? "前一天" : period === "week" ? "上週" : "上個月";
   const cmp = (cur: number, prev: number) => `${cmpLabel} ${N(prev)}${delta(cur, prev)}`;
-  const gsc = readSearchConsole();
-  const gscIndex = readSearchIndex();
-  const postTitles = new Map(getAllPosts().map((p) => [p.slug, p.title]));
-  const feedback = readFeedbackSummary();
   const sessionsTotal = r.direct != null ? r.direct + r.refKinds.reduce((n, [, c]) => n + c, 0) : undefined;
 
   return (
     <>
       {/* 期間切換：日／週／月，跟前後一期 */}
+      {demo ? (
+        <p className="mb-8 border border-(--border) rounded-sm bg-(--surface) px-4 py-3 text-sm font-light leading-relaxed">
+          <span className="font-mono">{range.label}</span>　範例資料（一週）。真的後台可以切日報／週報／月報、看前後一期；這裡的數字是編的，只示範有哪些欄位。
+        </p>
+      ) : (
       <nav aria-label="報表期間" className="mb-8 space-y-4">
         <div className="grid grid-cols-3 border border-(--border) rounded-sm overflow-hidden text-sm">
           {PERIODS.map((p) => (
@@ -115,6 +154,7 @@ export default async function ReportsView({ searchParams }: { searchParams: Prom
           )}
         </div>
       </nav>
+      )}
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-4">
         <Kpi label="真人瀏覽" value={N(v.cur.views)} cmp={cmp(v.cur.views, v.prev.views)} />
