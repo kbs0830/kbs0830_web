@@ -9,13 +9,16 @@
 ## 開發流程
 
 ```
-筆電修改 → git push → GitHub Actions 自動觸發 → 桌機 pull + build + restart
+任一台改（worktree 裡）→ git push → GitHub Actions（桌機 self-hosted runner）→ 乾淨副本 .live 裡 build → 換槽重啟 → 健檢
 ```
 
 ### 本機開發
 ```powershell
 node node_modules/next/dist/bin/next dev
 ```
+
+在桌機（正式站那台）要看 production build：`node scripts/test-server.js start|e2e|stop`（自動挑 3200～3299 的 port、
+自己的 build 資料夾跟暫存 data／logs，不會跟部署搶）。**不要**手動 `next build`＋`node scripts/server.js`。
 
 commit 前會自動跑 Husky pre-commit hook（`lint-staged` + 全專案 `tsc --noEmit`），
 擋下型別錯誤或壞掉的程式碼，細節見 `CLAUDE.md`。
@@ -25,7 +28,7 @@ commit 前會自動跑 Husky pre-commit hook（`lint-staged` + 全專案 `tsc --
 `next experimental-analyze`，跑起來會開一個互動式 treemap 網頁（預設 port 4000）。
 
 E2E 測試：`pnpm test:e2e`（Playwright，`e2e/*.spec.ts`）。CI 是獨立的
-`.github/workflows/e2e.yml`，跟部署 pipeline 平行跑、不會互相擋，細節見 `CLAUDE.md`。
+`.github/workflows/e2e.yml`，跟部署 pipeline 平行跑、不會互相擋，細節見 `.claude/skills/kbs-testing/`。
 
 ### 手動部署（桌機）
 ```powershell
@@ -47,7 +50,7 @@ E2E 測試：`pnpm test:e2e`（Playwright，`e2e/*.spec.ts`）。CI 是獨立的
 
 | 服務 | 管理方式 | 說明 |
 |---|---|---|
-| Next.js | 工作排程器 `kbs0830_NextJS` | port 3000，Action 直接執行 `node.exe scripts\server.js`（不可加 wrapper，見 CLAUDE.md） |
+| Next.js | 工作排程器 `kbs0830_NextJS` | port 3000，Action 直接執行 `node.exe scripts\server.js`（不可加 wrapper，見 `.claude/skills/kbs-ops/`） |
 | Cloudflare Tunnel | Windows 服務 `Cloudflared` | Tunnel ID: `925b8046-8d6f-487f-8a88-70bb3d70410c` |
 | GitHub Actions Runner | 工作排程器 `GitHubActionsRunner` | `C:\actions-runner` |
 | 健康監控 Watchdog | 工作排程器 `kbs0830_Watchdog` | 每 5 分鐘跑 `scripts\watchdog.ps1`，異常自動重啟 Next.js |
@@ -71,18 +74,21 @@ start-server.bat
 GitHub Actions self-hosted runner 跑在桌機上。
 
 push 到 `main` branch 後自動執行（`scripts/deploy.ps1`）：
-1. `git pull origin main`
-2. `pnpm install`（只在 `pnpm-lock.yaml` 有變時）
-3. `next build` 到沒在線上的那個 build 槽（`.next-a`／`.next-b` 輪流用，build 失敗不影響線上）
-4. 切換槽位，透過 Task Scheduler 重啟 `kbs0830_NextJS`（停站約 1～2 秒）
-5. `scripts/verify-deploy.ps1` 健康檢查（首頁 200、JS chunk 載得到）——沒過就**自動退回上一版**並寄信通知
-6. `/resume` 內容有變時自動重印 `public/resume.pdf` 並 commit
+1. `git fetch origin main`，正式站資料夾 fast-forward 到 origin/main（排程跑的 `scripts\` 才會是新版）
+2. 在乾淨副本 `.live`（`git worktree`，只有已 push 的程式碼）checkout 同一版
+3. `pnpm install --frozen-lockfile`（只在 `pnpm-lock.yaml` 有變時）、重畫架構圖
+4. `next build` 到沒在線上的那個 build 槽（`.live/.next-a`／`.next-b` 輪流用，build 失敗不影響線上；失敗會清快取重 build 一次）
+5. 切換槽位，透過 Task Scheduler 重啟 `kbs0830_NextJS`（停站約 1～2 秒）
+6. `scripts/verify-deploy.ps1` 健康檢查（首頁 200、JS chunk 載得到）——沒過就**自動退回上一版**並寄信通知
+7. 清 Cloudflare 快取、背景預熱邊緣快取、通知 IndexNow／Google；`/resume` 內容有變時自動重印 `public/resume.pdf` 並 commit
+
+`.live` 裡不要改檔案、不要刪（部署自己管）；多個 Claude session 同時開時的規則見 `CLAUDE.md`。
 
 Workflow 設定：`.github/workflows/deploy.yml`；手動部署 `deploy.bat` 呼叫同一份
 `deploy.ps1`，跟 CI 共用邏輯。
 
 另有 `.github/workflows/renovate.yml`：每週一用同一台 self-hosted runner 自動跑 Renovate
-開 dependency update PR（不需要裝 GitHub App，也不會自動合併），細節見 `CLAUDE.md`。
+開 dependency update PR（不需要裝 GitHub App，也不會自動合併），細節見 `.claude/skills/kbs-ops/`。
 
 ---
 
@@ -133,7 +139,7 @@ node scripts/spotify-get-refresh-token.js <code>   # 用導回網址裡的 code 
 檔案在 `data/`（不進版控）。看結果：
 
 - `/stats`：公開的訪客分析
-- `/reports`：日報／週報／月報（noindex；週報、月報另外寄信，`scripts/report-mail.ps1`）
+- `/admin/reports`：日報／週報／月報（站長後台；週報、月報另外寄信，`scripts/report-mail.ps1`）
 
 細節見 `.claude/skills/kbs-integrations/SKILL.md`。
 
@@ -144,15 +150,18 @@ node scripts/spotify-get-refresh-token.js <code>   # 用導回網址裡的 code 
 | 要做的事 | 用這個 |
 |---|---|
 | 讀寫 `data/`、`logs/` 的檔案 | `src/lib/data-file.ts`（`dataFile`、`readJsonFile`、`writeJsonFile`） |
-| 台灣日期／小時 | `scripts/lib/tw-time.js`（`twDate`、`twHour`；`src/` 跟 `scripts/` 共用） |
+| 台灣日期／小時（當 key 用） | `scripts/lib/tw-time.js`（`twDate`、`twHour`、`twStamp`；`src/` 跟 `scripts/` 共用） |
 | 判斷 User-Agent 是真人還是爬蟲 | `scripts/lib/bot-patterns.js`（`classify`、`isBrowserUA`） |
 | client 元件抓 JSON | `src/lib/client/hooks.ts` 的 `useJson`（async/await＋卸載就中斷） |
 | 抓外部 API 並快取 | `src/lib/live/live-cache.ts`（`cached`、`fetchJson`） |
-| 數字千分位、月/日、台灣時間 | `src/lib/format.ts`（`nf`、`monthDay`、`twClock`） |
+| 數字千分位、月/日、畫面上的台灣時間 | `src/lib/format.ts`（`nf`、`monthDay`、`twClock`、`twClockSec`、`twDateTime`、`twStamp`；不要再自己 new `Intl.DateTimeFormat` 或加 8 小時） |
+| 讀寫 `.env.local`（腳本） | `scripts/lib/env-file.js`（`readEnvFile`、`writeEnvVar`，用 Node 內建 `util.parseEnv`） |
+| 瀏覽器 localStorage 的值 | `src/lib/client/hooks.ts` 的 `useLocalStorage`（同頁、跨分頁都會更新） |
+| 分享圖（OG） | `src/lib/site/og-card.tsx`（`pageCardImage`、`ogCardImage`） |
 | 路徑 → 頁名（統計、報表） | `src/lib/site/page-title.ts` |
 | 頁面外框、小節標題、圖表 | `PageShell`、`SectionHeading`、`StatCharts` |
 
-資料夾怎麼分見 `CLAUDE.md`「找檔案：目錄地圖」；完整樹狀圖跟每支檔案的用途見 `.claude/skills/kbs-site/SKILL.md` 的「Project Structure」。
+資料夾怎麼分見 `CLAUDE.md`「找檔案：目錄地圖」；完整樹狀圖跟每支檔案的用途見 `.claude/skills/kbs-site/parts/14.md`。
 
 ---
 
@@ -191,12 +200,12 @@ node scripts/generate-resume-pdf.js <url>    # 或指定其他 URL（例如本�
 
 ## 注意事項
 
-- pnpm v11 起：`dev` / `build` / `start` 直接呼叫 `node node_modules/next/dist/bin/next`
+- pnpm 11 起（現在 12）：`dev` / `build` / `start` 直接呼叫 `node node_modules/next/dist/bin/next`
 - ISP 封鎖 inbound port 80/443，故改用 Cloudflare Tunnel
 - 區網內裝置需將 DNS 改為 `8.8.8.8` 才能解析 `kbs0830.com`
 - 監控、Email 通知、每日自動備份、部署：見 `.claude/skills/kbs-ops/SKILL.md`
-- 待辦事項見 `TODO.md`、已完成紀錄見 `DONE.md`；每次都要遵守的規則見 `CLAUDE.md`，各主題的完整紀錄在 `.claude/skills/`
-- 舊的一次性報告放 `docs/archive/`
+- 待辦跟完成紀錄在站長後台資料庫（`/admin/todo`、`/admin/done`，指令 `node scripts/admin-db.js`）；每次都要遵守的規則見 `CLAUDE.md`，各主題的完整紀錄在 `.claude/skills/`
+- 計畫文件放 `docs/`（`make-money.md`），舊的一次性報告放 `docs/archive/`
 
 ---
 

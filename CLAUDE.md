@@ -99,8 +99,9 @@
 - fetch 用 async/await＋`AbortController`，背景分頁不輪詢；`error.tsx` 用 `retry` 不用 `reset`
 - 標題 `text-wrap: balance`、內文 `pretty`（已全域設好）；彈窗只用 `<Modal>`
 - **共用模組先用，不要再抄一份**：資料檔 `lib/data-file.ts`、台灣日期 `scripts/lib/tw-time.js`、真人判斷 `isBrowserUA`、client 抓 JSON `useJson`、
-  數字／日期／國名 `lib/format.ts`（`regionName` 會擋不合法國碼）、頁名 `lib/site/page-title.ts`、POST body 大小與頻率限制 `lib/api/request-guard.ts`
-- Node 內建模組用 `node:` 開頭；`.at(-1)`、`.toSorted()`；深拷貝用 `structuredClone()`（不要 `JSON.parse(JSON.stringify())`）；
+  數字／畫面上的台灣時間／國名 `lib/format.ts`（`twClock`／`twDateTime`／`twStamp`，不要自己 new `Intl.DateTimeFormat` 或加 8 小時；`regionName` 會擋不合法國碼）、
+  頁名 `lib/site/page-title.ts`、POST body 大小與頻率限制 `lib/api/request-guard.ts`、localStorage `useLocalStorage`、分享圖 `lib/site/og-card.tsx`、腳本讀寫 `.env.local` `scripts/lib/env-file.js`
+- Node 內建模組用 `node:` 開頭；`.at(-1)`、`.toSorted()`；深拷貝用 `structuredClone()`（不要 `JSON.parse(JSON.stringify())`）；fetch 逾時用 `AbortSignal.timeout()`；`.mjs` 用 `import.meta.dirname`；Tailwind 拿掉外框用 `outline-hidden`（v4 的 `outline-none` 在高對比模式會連對焦框都沒了）；
   Node 端等待用 `node:timers/promises` 的 `setTimeout`（`page.evaluate` 裡是瀏覽器，照舊）；背景工作用 `after()`；讀磁碟／外部 API 的模組加 `import "server-only"`
 
 ### 工具鏈（細節在 details.md）
