@@ -59,7 +59,7 @@ function ProjectCard({
                   src={project.image}
                   alt={project.imageAlt ?? `${project.titleZh} 截圖`}
                   fill
-                  className="object-cover grayscale-[10%] group-hover:grayscale-0 transition-[filter] duration-500"
+                  className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
                   sizes="(max-width: 768px) 100vw, 50vw"
                 />
                 {/* 雷達站：截圖上面淡入即時小圖（TODO R6），抓到之前／抓不到就是截圖 */}

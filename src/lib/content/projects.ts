@@ -46,6 +46,9 @@ export interface Project {
   hiddenRedirect?: string;
   /** 有作品頁，但不列在首頁作品集、終端機、Ctrl+K（只從別的頁面連過去） */
   unlisted?: boolean;
+  /** 卡片跟作品頁頂端的圖。2026-11-29 起統一用 public/image/projects/cover/*.webp：1600×900 透明畫布、
+   *  中間 1376×774 圓角小視窗（截圖裁成 16:9），留白透明＝露出卡片的 --surface，深色模式自動換底。
+   *  用 scripts/frame-project-covers.py 產生；新增作品照同樣做法，不要直接放原始截圖 */
   image?: string;
   /** 圖不是截圖時寫清楚是什麼（示意圖、封面）；沒寫就用「○○ 截圖」 */
   imageAlt?: string;
@@ -81,7 +84,7 @@ const allProjects: Project[] = [
     status: "完成",
     // 2026-11-25 圖：GitHub main 分支的 web-client 實際跑起來的畫面（只把 BFF 健康檢查回成正常，其他照原樣）。
     // 一開始誤用本機舊分支（Android 版）畫了示意圖，查 origin/main 才發現現在是瀏覽器端版本，已換掉
-    image: "/image/projects/foodlens-advisor.jpg",
+    image: "/image/projects/cover/foodlens-advisor.webp",
     liveWidget: "food-detect", // 作品頁的瀏覽器端試玩（2026-11-28，通用 COCO 模型，原因寫在元件開頭）
     isPersonal: true,
     detail: {
@@ -179,7 +182,7 @@ const allProjects: Project[] = [
     highlightZh: "完整報名流程：填表 → 付款確認 → Email 通知",
     status: "完成",
     // 2026-11-25 圖：本機跑 frontend 截的真實報名表單；/api/bootstrap 用設定預設值假資料，客戶品牌、活動名稱、銀行帳號換成範例文字
-    image: "/image/projects/ticketing-system.jpg",
+    image: "/image/projects/cover/ticketing-system.webp",
     isPersonal: true,
     detail: {
       caseStudy: {
@@ -348,7 +351,7 @@ const allProjects: Project[] = [
     highlightZh: "2024 全國專題競賽 · 動力機械群全國佳作",
     status: "完成",
     isPersonal: true,
-    image: "/image/projects/auto-following-robot.jpg",
+    image: "/image/projects/cover/auto-following-robot.webp",
     detail: {
       caseStudy: {
         "problem": "汽修廠的工具車大多靠人力推動，技師一邊搬工具一邊移動車子，容易發生工安問題。專題的目標是做一台會自己跟在技師後面走的工具車（原競賽作品名稱「小跟班」）。",
@@ -438,7 +441,7 @@ const allProjects: Project[] = [
     highlightZh: "部署停站 5～40 秒 → 1～2 秒，健檢失敗自動退回上一版",
     status: "完成",
     // 2026-11-25 圖：正式站首頁截圖
-    image: "/image/projects/kbs0830-web.jpg",
+    image: "/image/projects/cover/kbs0830-web.webp",
     isPersonal: true,
     live: { href: "/colophon", label: "看架構圖（即時數字）· Colophon" },
     detail: {
@@ -567,7 +570,7 @@ const allProjects: Project[] = [
     highlightZh: "調整增益後，解碼從一則都沒有 → 41 分鐘 6,663 則",
     status: "完成",
     // 2026-11-25 圖：/radar 的每小時分布、近 30 天、航空公司（真實資料；頁面本來就公開，沒有位置）
-    image: "/image/projects/fr24-receiver.jpg",
+    image: "/image/projects/cover/fr24-receiver.webp",
     isPersonal: true,
     live: { href: "/radar", label: "看即時狀態 · Live Status" },
     detail: {
@@ -689,7 +692,7 @@ const allProjects: Project[] = [
     highlight: "LKG fallback + purchase decision engine (actionable insight)",
     highlightZh: "LKG 容錯回退 ＋ 可執行購買建議（非僅資料展示）",
     status: "課程專題",
-    image: "/image/projects/yen-rate-analyzer.jpg",
+    image: "/image/projects/cover/yen-rate-analyzer.webp",
     liveWidget: "jpy-rate",
     detail: {
       caseStudy: {
@@ -806,7 +809,7 @@ const allProjects: Project[] = [
     highlight: "Desktop GUI with live pie chart and 3-level budget alerts",
     highlightZh: "桌機 GUI ＋ 即時圓餅圖，預算超支三段警示",
     status: "課程專題",
-    image: "/image/projects/expense-tracker.jpg",
+    image: "/image/projects/cover/expense-tracker.webp",
     detail: {
       caseStudy: {
         "problem": "大學生的收入多半是每月固定的生活費，但聚餐、娛樂、通勤這類瑣碎開銷很容易讓人月底透支。目標是做一個不用註冊、沒有廣告、打開就能記的桌面記帳程式。",
@@ -898,7 +901,7 @@ const allProjects: Project[] = [
     highlight: "Demo accounts run on a separate database — real data is never touched",
     highlightZh: "展示帳號自動切到獨立資料庫，真實資料不會被動到",
     status: "課程專題",
-    image: "/image/projects/lukou-pailei.jpg",
+    image: "/image/projects/cover/lukou-pailei.webp",
     detail: {
       caseStudy: {
         "problem": "道路坑洞、標線不清、危險路口的資訊很分散。這個專題讓用路人在地圖上回報、其他人附議驗證，管理員在後台追蹤處理狀態，從「待審」推到「已驗證」「已修復」。",
@@ -985,7 +988,7 @@ const allProjects: Project[] = [
     highlight: "Decision tree & random forest: 17/17 correct on the held-out test set",
     highlightZh: "決策樹、隨機森林在測試集 17 筆全對",
     status: "課程專題",
-    image: "/image/projects/aqi-classification.jpg",
+    image: "/image/projects/cover/aqi-classification.webp",
     liveWidget: "air-quality",
     detail: {
       caseStudy: {
@@ -1059,7 +1062,7 @@ const allProjects: Project[] = [
     highlight: "Caught a missing JOIN in the reference answer — sales inflated 18–27×",
     highlightZh: "抓到參考答案少一個 JOIN，業績被灌大 18～27 倍",
     status: "課程專題",
-    image: "/image/projects/sql-analysis.jpg",
+    image: "/image/projects/cover/sql-analysis.webp",
     detail: {
       caseStudy: {
         "problem": "在一個有 17 張表（員工、部門、客戶、產品、訂單、進貨、加班、請假等）的範例公司資料庫上，用 SQL 回答業績、人事、成本相關的商業問題。",
@@ -1122,7 +1125,7 @@ const allProjects: Project[] = [
     highlight: "50,000 × 25 → 49,832 × 44, only 168 rows dropped",
     highlightZh: "5 萬筆只刪 168 列，其餘全部補值或縮尾保留",
     status: "課程專題",
-    image: "/image/projects/churn-preprocessing.jpg",
+    image: "/image/projects/cover/churn-preprocessing.webp",
     detail: {
       caseStudy: {
         "problem": "Kaggle 的電商顧客流失資料集有 50,000 筆、25 個欄位，流失率約 29%。作業要求完成缺失值、偏離值、類別編碼三項前處理，每一項都要先偵測、再處理，最後輸出乾淨的資料集跟報告。",
@@ -1204,7 +1207,7 @@ const allProjects: Project[] = [
     highlight: "One engine object per stock, run in parallel threads",
     highlightZh: "每支股票一個回測物件，多執行緒並行",
     status: "課程專題",
-    image: "/image/projects/ma-backtest.jpg",
+    image: "/image/projects/cover/ma-backtest.webp",
     detail: {
       caseStudy: {
         "problem": "把一個簡單的均線交易策略寫成可以重複執行的回測程式，用 2024 年台積電、鴻海、聯發科的日線資料，看策略會在哪裡進出場、成本怎麼計算。",
@@ -1296,7 +1299,7 @@ const allProjects: Project[] = [
     highlightZh: "從網頁基礎到 AI 應用的完整學習歷程記録",
     status: "學習記錄",
     // 2026-11-25 圖：school repo 實際的課程資料夾跟檔案數做的封面（不放學號、姓名、報告內容）
-    image: "/image/projects/school.jpg",
+    image: "/image/projects/cover/school.webp",
     imageAlt: "課程學習記錄的封面：school repo 的課程資料夾跟檔案數",
     detail: {
       intro:
@@ -1471,7 +1474,7 @@ const allProjects: Project[] = [
     highlight: "From visual blocks to Verilog and IoT in three years",
     highlightZh: "三年從積木程式到 Verilog、物聯網",
     status: "學習記錄",
-    image: "/image/projects/vocational-records.jpg",
+    image: "/image/projects/cover/vocational-records.webp",
     imageAlt: "高工學習記錄的封面：各科實習做出來的東西",
     detail: {
       intro:

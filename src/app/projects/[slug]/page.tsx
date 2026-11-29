@@ -117,13 +117,14 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
         <RadarSnapshot />
       ) : project.image && (
         <ViewTransition name={`project-image-${project.slug}`} share="morph" default="none">
-          <div className="mb-10 border border-(--border) rounded-sm overflow-hidden">
+          {/* 封面是透明留白＋圓角視窗（見 projects.ts 的 image），底色由這裡的 --surface 給 */}
+          <div className="mb-10 border border-(--border) rounded-sm overflow-hidden bg-(--surface)">
             <Image
               src={project.image}
               alt={project.imageAlt ?? `${project.titleZh} 截圖`}
-              width={1200}
-              height={800}
-              className="w-full h-auto"
+              width={1600}
+              height={900}
+              className="w-full h-auto in-data-[theme=dark]:brightness-90"
             />
           </div>
         </ViewTransition>
