@@ -1,6 +1,7 @@
 "use client";
 
 import Hint from "@/components/ui/Hint";
+import { whenActivated } from "@/lib/client/prerender";
 import { useEffect, useSyncExternalStore } from "react";
 
 // 「いま N 人」（TODO B4，2026-11-23）：現在正在看網站的人數。
@@ -37,7 +38,7 @@ function tabId(): string {
 }
 
 export default function Presence() {
-  useEffect(() => {
+  useEffect(() => whenActivated(() => {
     if (location.pathname.startsWith("/radar/live")) return; // 直播（OBS）畫面不算「現在有人在看」
     const id = tabId();
     let ctrl: AbortController | null = null;
@@ -66,7 +67,7 @@ export default function Presence() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", bye);
     };
-  }, []);
+  }), []);
   return null;
 }
 

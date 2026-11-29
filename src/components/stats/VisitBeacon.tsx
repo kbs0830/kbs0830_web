@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { setFavicon } from "@/components/layout/StatusFavicon";
 import { isNotMe } from "@/lib/client/not-me";
+import { whenActivated } from "@/lib/client/prerender";
 
 // 真人造訪計數（TODO「造訪數改成每一頁都算」，2026-11-09）。掛在 layout，每換一頁（含站內 client 換頁）回報一次。
 // 只有真的執行 JS 的瀏覽器才會送；伺服器端再擋沒 cf-ipcountry（測試、本機）跟機器人 UA（見 /api/visitor-stats）。
@@ -40,7 +41,7 @@ function campaignRef(): string | null {
 
 export default function VisitBeacon() {
   const pathname = usePathname();
-  useEffect(() => {
+  useEffect(() => whenActivated(() => {
     // /radar/live 是直播（OBS）畫面，不是訪客：不算造訪
     if (pathname.startsWith("/radar/live")) return;
     // 站長在 /stats 打開「不計入」：照樣送（要拿 newFeature），但只帶 notMe，伺服器不計（lib/client/not-me.ts）
@@ -62,6 +63,6 @@ export default function VisitBeacon() {
         // 回報失敗不影響頁面
       }
     })();
-  }, [pathname]);
+  }), [pathname]);
   return null;
 }

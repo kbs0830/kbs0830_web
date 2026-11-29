@@ -78,6 +78,25 @@ const jsonLd = {
   ],
 };
 
+// Speculation Rules（TODO Q13，2026-11-29）：滑過連結（手機是按下去）約 200ms 後，Chrome 就在背景把那一頁整頁載好，點下去幾乎瞬間。
+// 不支援的瀏覽器直接忽略這段。背景載入時 JS 也會跑，所以造訪計數、在線人數都等「真的切過去」才送（lib/client/prerender.ts）；
+// 伺服器端 raw-traffic／回應時間本來就不算 Sec-Purpose: prefetch 的請求。排除：後台、API、登入、檔案、直播畫面、Markdown 版。
+// CSP 的 script-src 有 'unsafe-inline'，inline 的 speculationrules 就放行
+const speculationRules = JSON.stringify({
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: "/*" },
+          { not: { href_matches: ["/admin*", "/demo/admin*", "/api/*", "/login*", "/logout*", "/cdn-cgi/*", "/radar/live*", "/md/*", "/*.md", "/*.xml", "/*.json", "/*.txt", "/*.pdf"] } },
+          { not: { selector_matches: "[rel~=nofollow], [download], [target=_blank]" } },
+        ],
+      },
+      eagerness: "moderate",
+    },
+  ],
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -107,6 +126,7 @@ export default function RootLayout({
         >
           跳到主要內容
         </a>
+        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculationRules }} />
         <WebVitals />
         <VisitBeacon />
         <ServiceWorkerRegister />

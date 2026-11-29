@@ -47,11 +47,12 @@ export default function HeroSection() {
           高雄・福岡 &nbsp;/&nbsp; Kaohsiung · Fukuoka
         </p>
 
+        {/* LCP（TODO Q3，2026-11-29）：名字不延遲進場——原本 0.25s 延遲＋0.8s 淡入，瀏覽器要等它「看得見」才算 LCP，手機實測白白多約 1 秒；而且 LCP 要等淡入跑完才記，所以淡入也縮成 0.3 秒（其他行維持 0.8 秒） */}
         {/* data-scramble="hover"：桌機滑鼠移上去時解碼一次（HeroNameScramble）。不在載入時播——這是 LCP 元素 */}
         <h1
           data-scramble="hover"
           className="enter-up whitespace-nowrap text-[min(14vw,4rem)] leading-[1.05] sm:text-6xl sm:leading-[1.1] lg:text-7xl 3xl:text-8xl 4xl:text-[7rem] font-light tracking-[0.04em] sm:pl-[0.04em] text-(--text) mb-5 sm:mb-4"
-          style={enter(0.25)}
+          style={{ ...enter(0), "--enter-duration": "0.3s" } as CSSProperties}
         >
           PINGWEI LI
         </h1>
