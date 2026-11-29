@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +8,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kbs-data-"));
 afterEach(() => {
   delete process.env.KBS_TEST_FILE;
 });
+// 2026-11-30 收殘局時發現：沒刪的話每跑一次就在 %TEMP% 多一個 kbs-data-*（11-25 起累積 137 個）
+afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 describe("data-file", () => {
   it("環境變數優先，沒設退回 cwd/data", () => {
