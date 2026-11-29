@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useMediaQuery } from "@/lib/client/hooks";
 
 // 網址只在載入時讀一次（篩選改變不回寫網址），所以不用真的訂閱
 const noopSubscribe = () => () => {};
@@ -41,6 +42,9 @@ export default function ProjectFilter({
   const allTags = [...tags, ...moreTags];
   const fromUrl = urlTag && allTags.includes(urlTag) ? urlTag : null;
   const activeTag = choice === undefined ? fromUrl : choice;
+  // 手機上卡片的 DOM 順序也照畫面順序排（精選在前）：Tab 鍵跟讀屏軟體照 DOM 走，不然「顯示全部」之後焦點順序跟畫面對不上（WCAG 2.4.3，TODO Q8）。
+  // 試過 CSS reading-flow：Chromium 156 在卡片 display:none→顯示後不重算，時好時壞，沒上線。伺服器端先照原順序＋CSS order 排好（沒 JS 也對），水合後才換 DOM 順序
+  const isMobile = useMediaQuery("(width < 640px)");
   const [showMore, setShowMore] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
   // 「顯示全部」之後把焦點移到第一張新出現的卡片（TODO O5）：鍵盤、讀屏的使用者才知道新內容出現在哪
@@ -111,7 +115,7 @@ export default function ProjectFilter({
           <div key={g.key} className={g.className} data-filter-group={g.key}>
             {g.label}
             <div className={g.gridClassName}>
-              {g.items.map((i) => (
+              {(isMobile ? g.items.toSorted((a, b) => mobileRank.get(a.slug)! - mobileRank.get(b.slug)!) : g.items).map((i) => (
                 // 精選：手機上變成真的格子（max-sm:block）才能用 order 排到最前；桌機照舊 contents、順序不變
                 <div
                   key={i.slug}
