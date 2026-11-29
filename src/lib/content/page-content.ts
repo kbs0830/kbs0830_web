@@ -35,7 +35,7 @@ export const usesGroups = [
     items: [
       { name: "Git / GitHub", detail: "版本控制；兩台電腦靠 git 同步，push 到 main 就部署" },
       { name: "pnpm", detail: "套件管理（pnpm 11）；正式站的安裝交給部署腳本，不手動裝" },
-      { name: "Node.js 24", detail: "網站執行環境；站長後台的資料庫直接用內建的 node:sqlite，不另外裝套件" },
+      { name: "Node.js 26", detail: "網站執行環境（LTS）；站長後台的資料庫直接用內建的 node:sqlite，不另外裝套件" },
       { name: "Windows 11", detail: "兩台都是（桌機 x64、筆電 ARM64）；部署、排程、監控腳本用 PowerShell 寫" },
       { name: "Cloudflare Tunnel", detail: "本機部署對外服務：家裡不開 port，由桌機往外連到 Cloudflare" },
       { name: "GitHub Actions (self-hosted)", detail: "CI/CD，push 到 main 自動部署（雙槽 build，健康檢查失敗自動退回）" },
