@@ -70,24 +70,33 @@ export const POLICY_PAGES: (SitePage & { short: string })[] = [
 
 // 小工具（2026-11-24 決策表 J 系列）：頁尾只放一個「小工具」入口（7 個塞進頁尾會擠成兩行），
 // 完整清單在 /tools 總覽跟 Ctrl+K 快速跳轉
-export const TOOL_PAGES: SitePage[] = [
-  { href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴" },
-  { href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
-  { href: "/tools/fukuoka-weather", zh: "福岡穿搭", en: "Weather", desc: "福岡跟高雄現在差幾度、這幾天要帶什麼衣服" },
-  { href: "/tools/airport-distance", zh: "機場距離", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久" },
-  { href: "/tools/flight-poster", zh: "飛行紀錄海報", en: "Poster", desc: "貼上搭過的航線，畫成一張航線地圖海報，下載 PNG／SVG（資料不上傳）" },
-  { href: "/tools/japan-tax", zh: "日本消費稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣" },
-  { href: "/tools/ai-crawlers", zh: "AI 爬蟲檢查", en: "robots.txt", desc: "輸入網域，看 GPTBot、ClaudeBot 等 AI 爬蟲有沒有被擋" },
-  { href: "/tools/user-agent", zh: "UA 是爬蟲嗎", en: "User-Agent", desc: "貼一串 User-Agent，判斷是瀏覽器、搜尋引擎、AI 爬蟲還是機器人" },
-  { href: "/tools/tailwind-v4-vars", zh: "Tailwind v4 變數檢查", en: "Tailwind v4", desc: "升級 v4 後顏色不見？找出方括號變數寫法、一鍵改成小括號" },
-  { href: "/tools/ps1-encoding", zh: "PowerShell 亂碼檢查", en: "PS1 BOM", desc: "有中文的 .ps1 在 PowerShell 5.1 變亂碼？檢查有沒有 BOM、一鍵補上" },
-  { href: "/tools/kanji-jp", zh: "繁體→日文漢字", en: "Kanji", desc: "輸入繁體中文，標出日文寫法不一樣的字（學→学、發→発）" },
-  { href: "/tools/kanji-n5", zh: "N5 漢字卡片", en: "N5 Kanji", desc: "每天一個 N5 漢字、10 題小測驗，標記會了的字（進度只存在瀏覽器）" },
-  { href: "/tools/vram", zh: "顯存計算機", en: "VRAM", desc: "顯卡跑得動幾 B 模型？選顯存、量化、context 估算本機 LLM 要多少 VRAM" },
-  { href: "/tools/csp", zh: "CSP 標頭解讀", en: "CSP", desc: "貼上 Content-Security-Policy，逐條解釋、標出 unsafe-inline 這類風險、給修改建議" },
-  { href: "/tools/metar", zh: "METAR 翻譯機", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）" },
-  { href: "/tools/power-cost", zh: "架站電費", en: "Power", desc: "家裡電腦 24 小時開機一年多少電費、跟租 VPS 比划不划算" },
-  { href: "/tools/election-map", zh: "台灣選舉地圖", en: "Election Map", desc: "縣市長、總統、立委、議員、村里長、公投的政黨版圖與投票率，點進每個縣市看鄉鎮市區（中選會開放資料）" },
+// kind：右上角選單裡小工具的分組（2026-11-29，使用者：「我的功能很多都很難找」）。新增工具記得挑一組
+export type ToolKind = "travel" | "japan" | "dev" | "data";
+export const TOOL_KINDS: { kind: ToolKind; label: string }[] = [
+  { kind: "travel", label: "旅行" },
+  { kind: "japan", label: "日本" },
+  { kind: "dev", label: "寫程式" },
+  { kind: "data", label: "資料・計算" },
+];
+
+export const TOOL_PAGES: (SitePage & { kind: ToolKind })[] = [
+  { kind: "japan", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴" },
+  { kind: "travel", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
+  { kind: "travel", href: "/tools/fukuoka-weather", zh: "福岡穿搭", en: "Weather", desc: "福岡跟高雄現在差幾度、這幾天要帶什麼衣服" },
+  { kind: "travel", href: "/tools/airport-distance", zh: "機場距離", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久" },
+  { kind: "travel", href: "/tools/flight-poster", zh: "飛行紀錄海報", en: "Poster", desc: "貼上搭過的航線，畫成一張航線地圖海報，下載 PNG／SVG（資料不上傳）" },
+  { kind: "japan", href: "/tools/japan-tax", zh: "日本消費稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣" },
+  { kind: "dev", href: "/tools/ai-crawlers", zh: "AI 爬蟲檢查", en: "robots.txt", desc: "輸入網域，看 GPTBot、ClaudeBot 等 AI 爬蟲有沒有被擋" },
+  { kind: "dev", href: "/tools/user-agent", zh: "UA 是爬蟲嗎", en: "User-Agent", desc: "貼一串 User-Agent，判斷是瀏覽器、搜尋引擎、AI 爬蟲還是機器人" },
+  { kind: "dev", href: "/tools/tailwind-v4-vars", zh: "Tailwind v4 變數檢查", en: "Tailwind v4", desc: "升級 v4 後顏色不見？找出方括號變數寫法、一鍵改成小括號" },
+  { kind: "dev", href: "/tools/ps1-encoding", zh: "PowerShell 亂碼檢查", en: "PS1 BOM", desc: "有中文的 .ps1 在 PowerShell 5.1 變亂碼？檢查有沒有 BOM、一鍵補上" },
+  { kind: "japan", href: "/tools/kanji-jp", zh: "繁體→日文漢字", en: "Kanji", desc: "輸入繁體中文，標出日文寫法不一樣的字（學→学、發→発）" },
+  { kind: "japan", href: "/tools/kanji-n5", zh: "N5 漢字卡片", en: "N5 Kanji", desc: "每天一個 N5 漢字、10 題小測驗，標記會了的字（進度只存在瀏覽器）" },
+  { kind: "data", href: "/tools/vram", zh: "顯存計算機", en: "VRAM", desc: "顯卡跑得動幾 B 模型？選顯存、量化、context 估算本機 LLM 要多少 VRAM" },
+  { kind: "dev", href: "/tools/csp", zh: "CSP 標頭解讀", en: "CSP", desc: "貼上 Content-Security-Policy，逐條解釋、標出 unsafe-inline 這類風險、給修改建議" },
+  { kind: "travel", href: "/tools/metar", zh: "METAR 翻譯機", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）" },
+  { kind: "data", href: "/tools/power-cost", zh: "架站電費", en: "Power", desc: "家裡電腦 24 小時開機一年多少電費、跟租 VPS 比划不划算" },
+  { kind: "data", href: "/tools/election-map", zh: "台灣選舉地圖", en: "Election Map", desc: "縣市長、總統、立委、議員、村里長、公投的政黨版圖與投票率，點進每個縣市看鄉鎮市區（中選會開放資料）" },
 ];
 
 /** 快速跳轉的一筆結果（頁面、作品、文章共用） */

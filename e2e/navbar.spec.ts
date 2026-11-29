@@ -97,3 +97,32 @@ test.describe("手機版不能比螢幕寬（2026-11-24：360px 實測被撐到 
     });
   }
 });
+
+test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一個像手機版的列表，功能很多都很難找」）", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("首頁：打開看得到全站目錄跟分組的小工具，Esc 收起", async ({ page }) => {
+    await gotoReady(page, "/");
+    const menu = page.locator("header").getByRole("button", { name: "選單" });
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    const header = page.locator("header");
+    await expect(header.getByRole("link", { name: /^機體図鑑/ })).toBeVisible();
+    await expect(header.getByRole("link", { name: "METAR 翻譯機" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeFocused();
+  });
+
+  test("子頁面：選單裡的小工具點了會換頁", async ({ page }) => {
+    await page.goto("/now");
+    const menu = page.getByRole("button", { name: "選單" });
+    // 子頁面沒有 data-hydrated：點到選單真的打開為止
+    await expect(async () => {
+      if ((await menu.getAttribute("aria-expanded")) !== "true") await menu.click();
+      await expect(menu).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+    }).toPass();
+    await page.getByRole("link", { name: "台灣選舉地圖" }).click();
+    await expect(page).toHaveURL(/\/tools\/election-map$/);
+  });
+});

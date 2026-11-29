@@ -1,32 +1,81 @@
 import Link from "next/link";
-import { CONTACT_LINKS, SITE_GROUPS } from "@/lib/site/site-map";
+import { CONTACT_LINKS, SITE_GROUPS, TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
 
-// 全站頁面目錄（手機選單用）：每組「小標＋連結橫排換行」，點擊高度約 40px。
+// 全站頁面目錄（右上角選單用）：每組「小標＋連結」，點擊高度約 40px。
 // 2026-11-24 使用者：「手機版多利用右上角選單做收納，重點顯示，剩下收起來」——
-// 手機上頁尾不再列頁面，全部收進右上角選單（首頁 NavBar 的抽屜、子頁面的 PageMenu 共用這一份）
-export default function SiteIndex({ onNavigate }: { onNavigate?: () => void }) {
+// 手機上頁尾不再列頁面，全部收進右上角選單（首頁 NavBar 的抽屜、子頁面的 PageMenu 共用這一份）。
+// 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表，而且我的功能很多都很難找」——
+// 桌機也有這個選單（面板靠右下拉、三欄），小工具不再只有一個入口：依 TOOL_KINDS 分組全部列出。
+// 手機上小工具 17 個太長，收成一行 <details>（重點顯示、其他收起來）；桌機直接攤開。兩份各用 sm:hidden／hidden sm:block
+const label = "mb-0.5 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono";
+const link = "inline-block py-2 sm:py-1.5 text-[15px] sm:text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
+
+function ToolGroups({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="space-y-4">
-      {SITE_GROUPS.map((g) => (
-        <div key={g.label}>
-          <p className="mb-0.5 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{g.label}</p>
-          <ul className="flex flex-wrap gap-x-5">
-            {g.pages.map((p) => (
-              <li key={p.href}>
-                <Link href={p.href} onClick={onNavigate} className="inline-block py-2 text-[15px] font-light text-(--text) hover:text-(--accent) transition-colors">
-                  {p.zh}
+    <div className="space-y-2 sm:space-y-1">
+      {TOOL_KINDS.map(({ kind, label: name }) => (
+        <div key={kind} className="sm:grid sm:grid-cols-[5.5rem_1fr] sm:items-baseline">
+          <p className="text-[11px] text-(--muted) font-mono pt-1 sm:pt-0">{name}</p>
+          <ul className="flex flex-wrap gap-x-5 sm:gap-x-4">
+            {TOOL_PAGES.filter((t) => t.kind === kind).map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} onClick={onNavigate} className={link}>
+                  {t.zh}
                 </Link>
               </li>
             ))}
           </ul>
         </div>
       ))}
-      <div>
-        <p className="mb-0.5 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">找我 · Find me</p>
+    </div>
+  );
+}
+
+export default function SiteIndex({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <div className="space-y-4 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-x-8">
+        {SITE_GROUPS.map((g) => (
+          <div key={g.label}>
+            <p className={label}>{g.label}</p>
+            <ul className="flex flex-wrap gap-x-5 sm:flex-col">
+              {g.pages.map((p) => (
+                <li key={p.href}>
+                  <Link href={p.href} onClick={onNavigate} className={link}>
+                    {p.zh}
+                    <span className="hidden sm:inline ml-2 text-[10px] tracking-wider text-(--muted) font-mono">{p.en}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      {/* 小工具：手機收一層、桌機攤開 */}
+      <details className="sm:hidden group/tools">
+        <summary className={`${label} py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+          小工具 · Tools（{TOOL_PAGES.length}）<span className="group-open/tools:hidden"> ▸</span>
+          <span className="hidden group-open/tools:inline"> ▾</span>
+        </summary>
+        <ToolGroups onNavigate={onNavigate} />
+      </details>
+      <div className="hidden sm:block pt-5 border-t border-(--border)">
+        <p className={`${label} mb-2`}>
+          小工具 · Tools（{TOOL_PAGES.length}）
+          <Link href="/tools" onClick={onNavigate} className="ml-3 normal-case tracking-normal hover:text-(--accent) transition-colors">
+            全部說明 →
+          </Link>
+        </p>
+        <ToolGroups onNavigate={onNavigate} />
+      </div>
+
+      <div className="sm:pt-5 sm:border-t sm:border-(--border) sm:flex sm:items-baseline sm:gap-6">
+        <p className={label}>找我 · Find me</p>
         <ul className="flex flex-wrap gap-x-5">
           {CONTACT_LINKS.filter((c) => !c.href.startsWith("/")).map((c) => (
             <li key={c.label}>
-              <a href={c.href} {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="inline-block py-2 text-[15px] font-light text-(--text) hover:text-(--accent) transition-colors">
+              <a href={c.href} {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={link}>
                 {c.label}
               </a>
             </li>

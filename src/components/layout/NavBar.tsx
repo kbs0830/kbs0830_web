@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Collapse from "@/components/ui/Collapse";
 import SiteIndex from "@/components/layout/SiteIndex";
+import PageMenu from "@/components/layout/PageMenu";
 import { useMenuDismiss } from "@/components/layout/useMenuDismiss";
 import QuickJumpButton from "@/components/layout/QuickJumpButton";
 import ThemeToggle from "@/components/layout/ThemeToggle";
@@ -96,6 +97,8 @@ export default function NavBar() {
             <Link href="/login" className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
               登入
             </Link>
+            {/* 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表」：全站目錄＋小工具（跟子頁面同一個 PageMenu） */}
+            <PageMenu className="ml-2" buttonClassName={hitArea} panelClassName="mt-5" />
           </li>
         </ul>
 
