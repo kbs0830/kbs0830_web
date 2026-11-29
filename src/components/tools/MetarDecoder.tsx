@@ -29,7 +29,7 @@ export default function MetarDecoder() {
       if (!res.ok) throw new Error(String(res.status));
       const d: { raw: string; at: number } = await res.json();
       setSrc(d.raw);
-      setNote(`已載入 ${icao} 最新電報（${new Date(d.at).toLocaleTimeString("zh-TW", { hour12: false })} 抓到）`);
+      setNote(`已載入 ${icao} 最新電報（${new Date(d.at).toLocaleTimeString("zh-TW", { hourCycle: "h23" })} 抓到）`);
     } catch {
       setNote("抓不到最新電報，晚點再試，或直接貼上電報");
     } finally {

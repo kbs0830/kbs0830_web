@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 // server 端先輸出「--:--」，hydration 後才換成真的時間，不會有時區造成的 hydration mismatch。
 
 const fmt = (tz: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(Date.now());
+  new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.now());
 
 const subscribe = (onChange: () => void) => {
   const id = setInterval(() => {
