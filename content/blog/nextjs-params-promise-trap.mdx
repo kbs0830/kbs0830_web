@@ -1,6 +1,6 @@
 ---
 title: "Next.js 的 params 變成 Promise：一個 tsc 跟 build 都抓不到的 404 陷阱"
-seoTitle: "Next.js 15 params 變成 Promise：動態路由 build 成功卻全部 404（要 await params）"
+seoTitle: "Next.js 16 的 params 是 Promise：動態路由 build 成功卻全部 404（要 await params）"
 titleEn: "Next.js params is now a Promise"
 date: "2026-07-17"
 description: "幫作品集加 /projects/[slug] 動態路由時踩到的一個坑：型別檢查過、build 也成功產生了所有頁面，但每一頁實際上都是 404。"
@@ -53,7 +53,7 @@ export default function ProjectDetailPage({
 
 ## 根因：`params` 現在是 `Promise`
 
-Next.js 15 開始，App Router 的 `params`（以及 `searchParams`）改成非同步的 `Promise`，這是為了未來 Partial Prerendering 之類的功能鋪路。舊的寫法 `{ params: { slug: string } }` 在型別上「結構性地」還是能通過檢查——TypeScript 不會因為少了 `Promise<...>` 就報錯，因為只是存取 `.slug` 這個動作本身沒有語法錯誤，只是拿到的值一直是 `undefined`（因為 `params` 實際上是一個 Promise 物件，不是解析後的資料）。
+Next.js 15 開始，App Router 的 `params`（以及 `searchParams`）改成非同步的 `Promise`，這是為了未來 Partial Prerendering 之類的功能鋪路。15 還留了一段「暫時的同步相容」：舊寫法照樣拿得到值，只是會跳警告；**Next.js 16 把同步存取完全拿掉**。這個網站出事時用的就是 16（`package.json` 裡是 16.2.9），所以舊寫法不是警告，而是直接拿不到值。舊的寫法 `{ params: { slug: string } }` 在型別上「結構性地」還是能通過檢查——TypeScript 不會因為少了 `Promise<...>` 就報錯，因為只是存取 `.slug` 這個動作本身沒有語法錯誤，只是拿到的值一直是 `undefined`（因為 `params` 實際上是一個 Promise 物件，不是解析後的資料）。
 
 `projects.find((p) => p.slug === params.slug)` 永遠找不到東西，因為 `params.slug` 永遠是 `undefined`。`notFound()` 於是每次都被觸發——包括合法的 slug。
 
@@ -77,3 +77,18 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 - **型別檢查抓不到「結構性相容但語意錯誤」的問題。** `params.slug` 在兩種寫法下都是合法的 TypeScript 語法，只是一個拿到字串、一個拿到 `undefined`。
 - **`next build` 顯示「產生了 N 個頁面」不代表這些頁面真的能用。** build 只確認能夠成功產生靜態輸出，不會幫你驗證輸出內容的正確性。
 - 最後是用 `curl` 每一個實際路徑、看 HTTP 狀態碼才抓到的——這提醒我之後上線任何新路由，除了看 build log 之外，一定要至少打一次真正的請求確認狀態碼。
+
+## 補充（2026-11-29）：升到 16.4 之後回頭看
+
+**為什麼是 16 才會這樣。** 原文一開始寫「Next.js 15 開始」，比較精確的說法是：15 把 `params` 改成 `Promise`，但為了讓大家慢慢搬，舊的同步寫法還能用；官方的 16 升級說明寫明同步存取「完全移除」。如果當時用的是 15，`params.slug` 會拿到值、只在開發時跳警告，這個 404 就不會出現。
+
+**不只 page.tsx。** 16 的升級說明列出受影響的地方：`layout`、`page`、`route`、`default` 收到的 `params`，`page` 的 `searchParams`，還有產生圖片的 `opengraph-image`、`twitter-image`、`icon`、`apple-icon`——這幾個收到的 `params` 在 16 也變成 `Promise`。這個網站的作品分享圖（`/projects/[slug]/opengraph-image.tsx`）一樣要先 `await params`；現在整個專案有 11 個檔案用 `params: Promise<…>`。
+
+**型別可以不用自己寫。** Next.js 15.5 起，`next typegen` 會依照路由產生全域的 `PageProps<'/projects/[slug]'>`，`params` 的型別直接從資料夾名稱推出來，不用手寫 `{ params: Promise<{ slug: string }> }`。這個網站目前還是手寫，還沒換過去。
+
+**「打一次真正的請求」後來變成自動測試。** 原文最後說之後上線新路由要記得 `curl`。靠記得是不夠的：
+
+1. [中文網址 404 那次](/blog/chinese-tag-404)之後，`e2e/sitemap.spec.ts` 會把 sitemap 裡每個網址都打一次，全部要 200（現在 129 個網址）
+2. 開了 [Cache Components](/blog/nextjs-cache-components-traps) 之後，動態路由加上 `export const ensureStatic = "navigation"`：不在清單裡的 slug 才會回真正的 404。不加的話，伺服器會先把頁面外殼串流出去，狀態碼已經是 200，之後才發現找不到
+
+這篇的 bug 是「合法的網址回 404」，第 2 點防的是反過來的「不存在的網址回 200」。兩個方向都要有測試去打真的網址，才抓得到。
