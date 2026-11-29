@@ -56,6 +56,9 @@ async function StatsContent() {
 
   const detail = readDetail();
   const days30 = detail ? lastDays(detail, 30) : [];
+  // 2026-11-30（美編）：還不滿 30 天時從開始記錄那天畫起——原本 11/01–11/11 是一片空白，看起來像前半個月沒人來
+  const chartDays = detail ? days30.filter((d) => d.date >= detail.since) : [];
+  const fullMonth = chartDays.length === days30.length;
   const sum = (rows: typeof days30, k: "views" | "sessions" | "newVisitors") => rows.reduce((n, r) => n + r[k], 0);
   const today = days30.at(-1);
   const days7 = days30.slice(-7);
@@ -79,14 +82,14 @@ async function StatsContent() {
           />
 
           <section className="mb-12">
-            <SectionHeading en="Real visitors">真人訪客 · 近 30 天</SectionHeading>
+            <SectionHeading en="Real visitors">真人訪客 · {fullMonth ? "近 30 天" : "開始記錄以來"}</SectionHeading>
             <div className="border border-(--border) rounded-sm bg-(--bg) p-4 sm:p-5">
               <BarChart
-                label="近 30 天每日真人瀏覽"
-                bars={days30.map((d) => ({ key: d.date, value: d.views, title: `${d.date}：${d.views} 次瀏覽 · ${d.sessions} 次造訪 · ${d.newVisitors} 位新訪客` }))}
+                label={fullMonth ? "近 30 天每日真人瀏覽" : `${detail.since} 起每日真人瀏覽`}
+                bars={chartDays.map((d) => ({ key: d.date, value: d.views, title: `${d.date}：${d.views} 次瀏覽 · ${d.sessions} 次造訪 · ${d.newVisitors} 位新訪客` }))}
                 caption={
                   <>
-                    <span>{days30[0].date}</span>
+                    <span>{chartDays[0].date}</span>
                     <span>滑鼠移到長條上看當天</span>
                     <span>{today.date}</span>
                   </>
