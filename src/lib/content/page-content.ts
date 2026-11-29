@@ -18,26 +18,27 @@ export const usesGroups = [
   {
     title: "硬體 · Hardware",
     items: [
-      { name: "Desktop", detail: "i7-12700 + RTX 3070（部署主機，跑 Next.js / YOLOv8 推論）" },
-      { name: "Laptop", detail: "Zenbook A14 ARM（日常開發）" },
-      { name: "Raspberry Pi + SDR 接收棒", detail: "自架 ADS-B 接收器（FR24 Pi24），收附近飛機的訊號，即時數字在 /radar" },
+      { name: "Desktop", detail: "i7-12700 + RTX 3070 8GB + 32GB RAM（部署主機：跑這個網站、GitHub Actions runner、Ollama 本機 AI，也跑 YOLOv8 推論）" },
+      { name: "Laptop", detail: "ASUS Zenbook A14（Snapdragon X2 Elite，ARM64）：外出用的開發機，改完 push 回桌機部署" },
+      { name: "Raspberry Pi 3 + DVB-T 電視棒", detail: "自架 ADS-B 接收器（FR24 Pi24），收附近飛機的 1090 MHz 訊號，即時數字在 /radar，也做成 YouTube 24 小時直播" },
     ],
   },
   {
     title: "編輯器 · Editor",
     items: [
       { name: "VSCode", detail: "主要編輯器" },
-      { name: "Claude Code", detail: "AI 輔助開發" },
+      { name: "Claude Code", detail: "AI 輔助開發：這個網站的程式、測試、維運腳本大多是跟它一起寫的（2026-11 統計：508 個 commit 裡 435 個）；同時開好幾個 session 時各自用 git worktree" },
     ],
   },
   {
     title: "開發工具 · Dev Tools",
     items: [
-      { name: "Git / GitHub", detail: "版本控制" },
-      { name: "pnpm", detail: "套件管理" },
-      { name: "Windows 11", detail: "作業系統" },
-      { name: "Cloudflare Tunnel", detail: "本機部署對外服務" },
-      { name: "GitHub Actions (self-hosted)", detail: "CI/CD，push 到 main 自動部署" },
+      { name: "Git / GitHub", detail: "版本控制；兩台電腦靠 git 同步，push 到 main 就部署" },
+      { name: "pnpm", detail: "套件管理（pnpm 11）；正式站的安裝交給部署腳本，不手動裝" },
+      { name: "Node.js 24", detail: "網站執行環境；站長後台的資料庫直接用內建的 node:sqlite，不另外裝套件" },
+      { name: "Windows 11", detail: "兩台都是（桌機 x64、筆電 ARM64）；部署、排程、監控腳本用 PowerShell 寫" },
+      { name: "Cloudflare Tunnel", detail: "本機部署對外服務：家裡不開 port，由桌機往外連到 Cloudflare" },
+      { name: "GitHub Actions (self-hosted)", detail: "CI/CD，push 到 main 自動部署（雙槽 build，健康檢查失敗自動退回）" },
       { name: "Playwright", detail: "E2E 測試（無障礙、隱私、CSP…），WebGPU 那支用桌機的真顯卡跑" },
       { name: "Vitest", detail: "單元測試（資料解析、API route、AQI 公式這類純函式）" },
       { name: "Renovate", detail: "每週一自動開依賴更新 PR，self-hosted runner 跑、不自動合併" },
@@ -52,6 +53,13 @@ export const usesGroups = [
       { name: "Tailwind CSS v4 + 原生 CSS 動畫 / View Transitions", detail: "樣式與動畫" },
       { name: "Three.js / React Three Fiber", detail: "首頁 3D 背景（細線、粒子、流星）" },
       { name: "WebGPU / TSL", detail: "首頁的 GPU 粒子實驗版（compute shader），加 ?hero=webgpu 看得到" },
+      { name: "Ollama（gemma3:4b、embeddinggemma）", detail: "在桌機的 RTX 3070 上跑：/ask 小助理用 gemma3:4b 回答，Ctrl+K 語意搜尋與 404 頁的建議連結用 embeddinggemma 算向量" },
+    ],
+  },
+  {
+    title: "直播 · Streaming",
+    items: [
+      { name: "OBS Studio", detail: "雷達直播：用瀏覽器來源抓直播網頁推到 YouTube；音量條透過 OBS 內建的 WebSocket 讀混音器" },
     ],
   },
 ];
