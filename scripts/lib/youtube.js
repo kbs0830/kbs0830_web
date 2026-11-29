@@ -152,10 +152,10 @@ async function report(token, params) {
   return body;
 }
 
-/** 近 28 天（到前天為止：Analytics 的資料晚 1～3 天） */
+/** 近 28 天（到昨天為止：Analytics 的資料晚 1～3 天，最近一兩天可能還沒有） */
 async function fetchAnalytics(cfg, now = new Date()) {
   const day = (offset) => new Date(now.getTime() - offset * 864e5).toISOString().slice(0, 10);
-  const range = { start: day(29), end: day(2) };
+  const range = { start: day(28), end: day(1) };
   const token = await accessToken(cfg);
   const base = { startDate: range.start, endDate: range.end };
   const reports = {
