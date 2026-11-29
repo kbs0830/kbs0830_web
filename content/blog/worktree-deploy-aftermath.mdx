@@ -1,0 +1,86 @@
+---
+title: "部署搬進 git worktree 之後：log 裡天天在錯、卻沒人發現的四件事"
+seoTitle: "git worktree 部署的後遺症：寫死 node_modules 路徑、openssl 搬家、.tmp 檔搶名、讀不到被當成恢復"
+titleEn: "After moving deploys into a git worktree: four silent failures hiding in the logs"
+date: "2026-11-29"
+description: "部署改在乾淨副本 .live 裡 build 之後一天，做了一次全專案健檢。型別檢查、lint、單元測試全過，log 裡卻有四個每天都在發生的錯：架構圖 48 次部署都沒畫、備份連續 4 天失敗、樹莓派寄了一封「溫度恢復（null°C）」，還有兩個 server 搶同一個暫存檔。"
+series: "自架網站維運"
+seriesOrder: 13
+tags: ["Git", "DevOps", "Node.js"]
+commits: ["fed3545"]
+---
+
+前面那篇〈部署改在乾淨副本裡 build〉把部署改成在 git worktree `.live` 裡 build：程式只來自已 push 的版本，資料、log、`node_modules` 還是共用原本的資料夾。一天後做了一次全專案健檢——`tsc`、`eslint`、`vitest` 469 個測試全部通過，看起來很健康。
+
+但翻 `logs/` 就不是這樣了。下面四件事每天都在發生，沒有一件讓網站掛掉，所以也沒有一件被注意到。
+
+## 1. 自己拼的 `node_modules` 路徑，在 worktree 裡不存在
+
+架構圖是部署時用 Playwright 開瀏覽器、把 mermaid 預先畫成 SVG，訪客就不用下載 mermaid。腳本裡這樣找 mermaid：
+
+```js
+const mermaidJs = path.join(root, "node_modules", "mermaid", "dist", "mermaid.min.js");
+```
+
+`.live` 沒有自己的 `node_modules`。`import { chromium } from "playwright"` 沒事——Node 的模組解析會一路往上層資料夾找，找到正式站那份；壞掉的只有這種**自己拼出來的路徑**，它不會往上找。
+
+這一步刻意設計成「失敗不擋部署」（找不到 SVG 時頁面會退回瀏覽器端即時畫），所以每次部署只多一行 `[WARN]`，網站照常。兩份部署 log 裡數到 48 次。後果是後來新增的一張架構圖從來沒被預先畫過，那一頁的訪客一直在下載 mermaid。
+
+改成讓 Node 自己解析：
+
+```js
+import { createRequire } from "node:module";
+const mermaidJs = createRequire(import.meta.url).resolve("mermaid/dist/mermaid.min.js");
+```
+
+在一個同樣沒有 `node_modules` 的 worktree 裡實跑，畫出了那張一直缺著的圖。
+
+## 2. Git for Windows 更新，openssl 換了資料夾
+
+每日備份會把資料打包、用 openssl 加密後推到 GitHub 私有 repo，當作整台機器壞掉時的異地備份。腳本裡寫死：
+
+```powershell
+$openssl = "C:\Program Files\Git\mingw64\bin\openssl.exe"
+```
+
+新版 Git for Windows 改用 `ucrt64`，這個路徑就沒了。備份從 11-26 起**連續 4 天**失敗在加密那一步：本機那份每天都有做，異地那份一直沒推上去。改成依序找 `ucrt64`、`mingw64`、`usr\bin`，都沒有才用 `PATH` 上的；在桌機排程用的 PowerShell 5.1 實測找到 ucrt64 那支，加密再解密，雜湊一致。
+
+> 寫死第三方工具的安裝路徑，等於把「對方永遠不搬家」寫進程式。
+
+## 3. 「讀不到」被當成「恢復」
+
+監視樹莓派溫度的程式每 15 分鐘 SSH 進去讀一次，75°C 以上寄信、降到 70°C 以下寄恢復信。某天早上 watchdog 寄出了這封：
+
+```
+✅ 雷達樹莓派溫度恢復（null°C）
+```
+
+原因是判斷式只看「這次讀到的溫度」：
+
+```js
+const temp = fresh ? h.tempC : null;
+const hot = temp !== null && temp >= 75;   // 讀不到 → hot = false → 「恢復了」
+```
+
+SSH 那一輪沒讀到，`temp` 是 `null`，「太熱」就變成 `false`，watchdog 看到狀態從有變沒有，就寄了恢復信。供電、記憶卡、空間那幾項也是同一個寫法。
+
+改法是把「沒有新數字」跟「數字正常」分開：沒有新數字就維持上一輪的判斷，等真的讀到再決定恢復沒有。信件文字改用最後一次讀到的溫度，不會再出現 `null°C`。補了一個單元測試，先確認它在舊程式上會失敗，再確認新程式會過。
+
+## 4. 兩個 process 搶同一個 `.tmp`
+
+伺服器的 log 裡一小時幾十行：
+
+```
+RADAR poll error: EPERM: operation not permitted, rename 'data\radar-track.json.tmp' -> 'data\radar-track.json'
+RADAR poll error: ENOENT: no such file or directory, rename 'data\radar-track.json.tmp' -> ...
+```
+
+寫檔用的是常見的「先寫 `.tmp` 再改名」，避免 API 讀到寫一半的檔案。問題是同時有兩個 server 在寫：正式站，加上另一個 session 開來驗證、沒關掉雷達輪詢的測試 server。兩邊用同一個暫存檔名，一邊改名完，另一邊要改名時檔案已經不在（ENOENT），或剛好撞在一起（EPERM）。錯誤開始出現的時間點，跟測試 server 啟動的時間對得上。
+
+暫存檔名加上 pid（`radar-track.json.<pid>.tmp`），兩邊就不會互踩。根本的解法還是測試 server 不該去讀真的雷達、寫正式的資料檔，這條本來就寫在測試流程裡，只是沒被照做。
+
+## 共通點
+
+四件事有同一個樣子：**在原本的環境裡剛好成立的假設**——`node_modules` 就在旁邊、openssl 就在那個資料夾、讀得到資料、只有一個 process 在寫。環境一變，程式沒有報錯，只是安靜地做錯事。
+
+而它們都躲過了測試：型別檢查不管路徑存不存在，單元測試跑在乾淨的暫存資料夾裡。抓到它們的是最無聊的那一步——把 log 從頭到尾讀一遍，數每一種錯誤出現幾次。

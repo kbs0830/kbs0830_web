@@ -1,0 +1,94 @@
+---
+title: "一條 CSS 警告印了 45 萬次：測試 7 分鐘跑完，CI 卻排隊排了一小時"
+seoTitle: "Lightning CSS 不認得 ::scroll-marker，next dev 警告洗爆 GitHub Actions log、卡住 self-hosted runner"
+titleEn: "One CSS warning, 450,000 times: how a log flood jammed my only CI runner"
+date: "2026-11-29"
+description: "首頁加了 CSS 原生輪播（::scroll-marker）之後，GitHub Actions 開始排隊，最久排了一小時。測試本身 7 分鐘就跑完了，真正卡住的是 log：一條 CSS 解析警告印了 45 萬次，log 有 1500 萬行，光上傳就佔住唯一的 runner 半小時。"
+series: "自架網站維運"
+seriesOrder: 10
+tags: ["CI", "CSS", "Next.js", "DevOps"]
+---
+
+這個網站的 CI 跑在我自己的桌機上：一台 self-hosted runner，每次 push 會觸發兩個 workflow，「部署」跟「E2E 測試」。runner 一次只能跑一個 job，所以平常就是排一下隊，幾分鐘內輪完。
+
+11/28 下午，排隊突然排到一小時。好幾個 commit 的部署都卡在 `queued`，前面的 E2E 每個都跑了將近 60 分鐘才結束，而且結果是失敗。
+
+## 先看是不是測試卡住
+
+直覺是哪個測試掛住了、一直等 timeout。把其中一次的 log 抓下來：
+
+```bash
+gh run view <run-id> --log > e2e.log
+wc -l e2e.log
+# 15093260
+```
+
+**1500 萬行。** 平常一次 E2E 的 log 幾千行而已。
+
+再看時間軸：
+
+| 時間 | 事件 |
+|---|---|
+| 12:06:26 | 開始跑 Playwright |
+| 12:13:55 | `168 passed (5.7m)`，1 個失敗，程序結束 |
+| 12:41:08 | job 才標成完成 |
+
+測試 7 分半就跑完了。**後面那 27 分鐘，runner 在處理 log。** 這段時間它什麼都不能做，後面的部署全部排隊。
+
+## 1500 萬行是什麼
+
+```bash
+grep -c "Parsing CSS source code failed" e2e.log
+# 457323
+```
+
+幾乎全是同一條警告，來自 E2E 啟動的 `next dev`：
+
+```
+Warning: Parsing CSS source code failed
+> 4049 |   .post-carousel [data-marker]::scroll-marker:focus-visible {
+'scroll-marker' is not recognized as a valid pseudo-element.
+```
+
+那天早上我剛在首頁加了「最新記事」的手機輪播，用的是 CSS 原生輪播：`::scroll-marker-group` 跟 `::scroll-marker` 讓瀏覽器自己畫出下面的圓點，零 JavaScript。Chrome 支援，但 Next.js 處理 CSS 用的 Lightning CSS **還不認得這兩個偽元素**。
+
+正式 build 時它只警告一次，規則也照樣輸出，網站上的圓點是正常的，所以我驗證的時候完全沒發現。但 `next dev` 不一樣：每處理一次 `globals.css` 就印一次，每次還附上前後幾行原始碼。E2E 跑 170 多個測試、3 個 worker 一直在要頁面，就印了 45 萬次。
+
+## 修法
+
+**1. 不讓 Lightning CSS 碰到這幾條規則。** 把輪播圓點相關的 CSS 從 `globals.css` 搬到元件裡，用 React 19 的 `<style>` 寫成字串：
+
+```tsx
+const CAROUSEL_MARKERS = `@media (width < 640px) {
+  .post-carousel::scroll-marker-group { display: flex; justify-content: center; gap: 4px; }
+  .post-carousel [data-marker]::scroll-marker { /* 圓點 */ }
+  .post-carousel [data-marker]::scroll-marker:target-current { /* 目前這篇 */ }
+}`;
+
+<style href="post-carousel-markers" precedence="default">{CAROUSEL_MARKERS}</style>
+```
+
+`href` 加 `precedence` 會讓 React 把它提到 `<head>`、整頁只放一份。字串不經過 CSS 處理流程，就不會有警告。改完之後 build 輸出的 CSS 警告從 1 變成 0，手機上的圓點照常顯示。
+
+**2. 讓 CI 不會再被一個 job 卡死。** 只有一台 runner，排隊本身躲不掉，但可以讓它排得有意義：
+
+```yaml
+# e2e.yml：只有最新 commit 的結果有意義，新的 push 進來就取消舊的
+concurrency:
+  group: e2e-main
+  cancel-in-progress: true
+
+# deploy.yml：跑到一半不取消；排隊中的只留最新一個（deploy 一開始就 git pull，不會漏 commit）
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+```
+
+兩個 job 都加了 `timeout-minutes: 30`。GitHub 預設的上限是 6 小時，卡住的 job 可以佔著 runner 一整個下午。
+
+## 學到的
+
+- **CI 慢，不一定是測試慢。** 先比對「測試結束時間」跟「job 結束時間」，中間差很多就是在處理 log。
+- **log 行數是很好的警報。** `wc -l` 一下，從幾千跳到幾百萬，一定有東西在洗版。
+- **build 沒事，不代表 dev 沒事。** 同一條警告，build 印一次，dev 每次處理都印。CI 的 E2E 跑的是 dev。
+- **新的 CSS 功能，工具鏈不一定跟得上。** 瀏覽器支援了，Lightning CSS、PostCSS 這些處理工具可能還沒有。這時候可以讓那幾條規則繞過處理流程。

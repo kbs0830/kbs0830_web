@@ -1,0 +1,52 @@
+---
+title: "text-wrap: balance 會把「無障礙」切成「無障／礙」：中文標題只在詞與詞之間換行"
+seoTitle: "中文標題斷行：text-wrap balance 在詞中間斷，用 Intl.Segmenter 插 wbr 加 word-break keep-all 修好"
+titleEn: "Line-breaking Chinese headings between words with Intl.Segmenter"
+date: "2026-11-29"
+description: "全站標題開了 text-wrap: balance，手機上中文標題卻斷成「無障／礙」「網／站」，第一行還只用到六七成寬。CSS 的 word-break: auto-phrase 只支援日文，所以在 server 端用 Intl.Segmenter 切詞、詞間插 <wbr>，外層 keep-all。零 JavaScript 送到瀏覽器。"
+tags: ["CSS", "Typography", "Next.js"]
+---
+
+在手機上看自己的記事列表，標題是這樣斷的：
+
+```
+灰字再疊一層透明度：無障
+礙檢查第一次跑就抓到 20 處
+```
+
+「無障礙」被切成兩半，第一行右邊還空了三分之一。
+
+## 原因：balance 不懂中文的詞
+
+全站的標題都設了 `text-wrap: balance`，讓瀏覽器把兩行排得一樣長，英文標題很好看。但中文在 CSS 裡**每兩個字之間都可以換行**，balance 為了平均，就挑了詞中間的位置。
+
+第一個想到的是 `word-break: auto-phrase`，它會依詞換行。但它目前只支援日文（`lang="ja"`），繁體中文沒有作用。
+
+## 做法：server 端切詞、插 `<wbr>`
+
+JavaScript 內建 `Intl.Segmenter`，帶 ICU 的中文詞典：
+
+```ts
+const seg = new Intl.Segmenter("zh-Hant", { granularity: "word" });
+[...seg.segment("飛行海報產生器：東京到洛杉磯的航線")].map((s) => s.segment);
+// 飛行｜海報｜產生器｜：｜東京｜到｜洛杉磯｜的｜航線
+```
+
+在詞與詞之間插 `<wbr>`，外層 `word-break: keep-all`（漢字之間不再自己斷），能換行的地方就只剩 `<wbr>`、空白和標點。balance 照樣運作，只是改從這些位置裡挑：
+
+```
+灰字再疊一層透明度：無障礙
+檢查第一次跑就抓到 20 處
+```
+
+寫成一個 Server Component `<Phrase>`，標題包起來就好。切詞在 server 做，瀏覽器收到的就是已經插好 `<wbr>` 的 HTML，不用多下載任何 JavaScript。
+
+## 三個細節
+
+- **詞典不完美**：「無障礙」會切成「無｜障礙」、「機器人」切成「機器｜人」。檔案裡放一份 `KEEP` 清單，這些詞中間不插 `<wbr>`，並寫了單元測試
+- **標點前不插**：不然一行可能以「：」開頭。開括號「「」後面也不插
+- **只在 server 用**：client 端的 ICU 版本可能跟 Node 切得不一樣，hydration 會對不上。這個元件 `import "server-only"`，用錯會直接 build 失敗
+
+## 結果
+
+記事列表、文章頁標題、首頁最新記事的卡片都改了。截 390px 寬的手機畫面對照，原本斷在詞中間的「無障／礙」「語／意搜尋」「網／站 AI」都變成在詞與詞之間換行。
