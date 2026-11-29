@@ -59,8 +59,8 @@ const C = {
   muted: "#8aa0b5",
 };
 
-const twTime = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-const twHM = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false });
+const twTime = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const twHM = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** 飛機剪影（朝上，單位約 ±1） */
 const PLANE = "M0,-1 L0.14,-0.35 L1,0.15 L1,0.38 L0.14,0.12 L0.1,0.72 L0.38,0.92 L0.38,1 L0,0.9 L-0.38,1 L-0.38,0.92 L-0.1,0.72 L-0.14,0.12 L-1,0.38 L-1,0.15 L-0.14,-0.35 Z";

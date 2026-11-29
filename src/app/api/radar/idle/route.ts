@@ -13,7 +13,7 @@ import { twDate } from "../../../../../scripts/lib/tw-time.js";
 // 福岡不放（使用者：「天氣跟小港機場時刻表，跟福岡不要有關係」）。
 const radarFile = () => dataFile("RADAR_FILE", "radar.json");
 
-const nowHmTaipei = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false }).format(ms);
+const nowHmTaipei = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
 
 const rows = (all: Flight[] | undefined, dir: Flight["dir"], nowHm: string) =>
   all
