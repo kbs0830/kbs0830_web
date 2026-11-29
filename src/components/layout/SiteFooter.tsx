@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
-import FooterNavLink from "@/components/layout/FooterNavLink";
 import BuildInfo from "@/components/live/BuildInfo";
 import Link from "next/link";
-import { CONTACT_LINKS, POLICY_PAGES, SITE_GROUPS } from "@/lib/site/site-map";
+import { POLICY_PAGES } from "@/lib/site/site-map";
 import { OWNER_NAME } from "@/lib/site/site";
 
-const contactLink = "inline-flex items-baseline gap-2 py-1 text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
 const small = "text-xs text-(--muted) font-light font-mono";
 // 點擊範圍往上下各擴 4px、外觀不變：手機實測這幾個連結只有 16px 高（WCAG 2.2 最小 24px，TODO M12）
 const tap = "py-1 -my-1";
@@ -16,6 +14,7 @@ const buildYear = new Date(process.env.BUILD_COMMIT_TIME || Date.now()).getFullY
 const years = buildYear > FIRST_YEAR ? `${FIRST_YEAR}–${buildYear}` : String(FIRST_YEAR);
 
 // 全站頁尾（2026-11-23）：上面是頁面索引（lib/site/site-map.ts），下面是版權＋最後更新（首頁多一塊即時資訊 extra）。
+// 2026-11-29：頁面索引拿掉（全站目錄只在右上角選單），只剩即時資訊＋版權＋說明頁。
 //
 // 2026-11-24 手機重新設計（使用者：「頁尾排版要再想想，手機版 UI 設計很重要」）：
 //   - 頁面索引只在 640px 以上顯示（三欄）；手機收進右上角選單（SiteIndex，使用者：「多利用右上角選單做收納」）
@@ -29,56 +28,20 @@ export default function SiteFooter({
   width = "max-w-2xl",
   inset = "outer",
   extra,
-  findMe = true,
   className = "",
 }: {
   width?: string;
   inset?: "inner" | "outer";
   extra?: ReactNode;
-  /** 「找我」欄。首頁傳 false：正上方就是 Contact 區，同樣三個連結不用再列一次（2026-11-26 使用者：「連絡先跟找我是不是互相重複了」） */
-  findMe?: boolean;
   className?: string;
 }) {
   const box = inset === "inner" ? `${width} mx-auto px-6` : `${width} mx-auto`;
   return (
     <footer className={`border-t border-(--border) print:hidden ${inset === "outer" ? "px-6" : ""} ${className}`}>
-      <nav aria-label="網站頁面" className={`${box} hidden sm:grid pt-12 pb-8 ${findMe ? "grid-cols-4" : "grid-cols-3"} gap-x-6 gap-y-10`}>
-        {SITE_GROUPS.map((g) => (
-          <div key={g.label}>
-            <p className="mb-4 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{g.label}</p>
-            <ul className="space-y-1">
-              {g.pages.map((p) => (
-                <li key={p.href}>
-                  <FooterNavLink href={p.href}>
-                    {p.zh}
-                    <span className="text-[10px] tracking-wider text-(--muted) group-hover:text-(--accent) font-mono transition-colors">{p.en}</span>
-                  </FooterNavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        {findMe && (
-        <div>
-          <p className="mb-4 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">找我 · Find me</p>
-          <ul className="space-y-1">
-            {CONTACT_LINKS.map((c) => (
-              <li key={c.label}>
-                {c.href.startsWith("/") ? (
-                  <Link href={c.href as never} className={contactLink}>{c.label}<span className="text-[10px] tracking-wider text-(--muted) font-mono">{c.en}</span></Link>
-                ) : (
-                  <a href={c.href} {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={contactLink}>
-                    {c.label}<span className="text-[10px] tracking-wider text-(--muted) font-mono">{c.en}</span>
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-        )}
-      </nav>
+      {/* 頁面索引（三欄）2026-11-29 拿掉：使用者看了桌機頁尾說「拿掉」——桌機右上角已經有同一份全站目錄（PageMenu／SiteIndex），
+          頁尾再列一次是重複。選單的連結一直在 HTML 裡（收合而已），爬蟲照樣找得到 */}
       {/* 右下角固定的 ↑ 按鈕會壓到最後幾行——xl 以下右側多留按鈕的寬度，寬螢幕時按鈕在欄位外面 */}
-      <div className={`${box} ${inset === "inner" ? "sm:pr-20 xl:pr-6" : "sm:pr-14 xl:pr-0"} pt-8 sm:pt-0 pb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-4 gap-y-2`}>
+      <div className={`${box} ${inset === "inner" ? "sm:pr-20 xl:pr-6" : "sm:pr-14 xl:pr-0"} pt-8 pb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-4 gap-y-2`}>
         {extra && (
           <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1.5 pb-4 mb-2 border-b border-(--border) sm:order-last sm:gap-y-1 sm:p-0 sm:m-0 sm:border-0">
             {extra}

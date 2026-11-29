@@ -47,12 +47,18 @@ test("Esc 關閉；終端機開著時 Ctrl+K 不會疊上去", async ({ page }) 
   await expect(dialog(page)).not.toBeVisible();
 });
 
-test("子頁面有頁尾頁面索引，連得到原本沒有站內入口的頁", async ({ page }) => {
+// 2026-11-29：頁尾的頁面索引拿掉了（全站目錄只在右上角選單），原本沒有站內入口的頁改從選單進
+test("子頁面頁尾不再列頁面；右上角選單連得到原本沒有站內入口的頁", async ({ page }) => {
   await page.goto("/flights");
-  const footerNav = page.getByRole("navigation", { name: "網站頁面" });
+  await expect(page.getByRole("navigation", { name: "網站頁面" })).toHaveCount(0);
+  const menu = page.getByRole("button", { name: "選單" });
+  await expect(async () => {
+    if ((await menu.getAttribute("aria-expanded")) !== "true") await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+  }).toPass();
   for (const name of ["近況", "開発環境", "旅行地球", "本站構造", "更新紀錄"]) {
-    await expect(footerNav.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(`^${name}`) }).first()).toBeVisible();
   }
-  await footerNav.getByRole("link", { name: /^開発環境/ }).click();
+  await page.getByRole("link", { name: /^開発環境/ }).first().click();
   await expect(page).toHaveURL(/\/uses$/);
 });
