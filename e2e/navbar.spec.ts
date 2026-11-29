@@ -117,12 +117,20 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
   test("子頁面：選單裡的小工具點了會換頁", async ({ page }) => {
     await page.goto("/now");
     const menu = page.getByRole("button", { name: "選單" });
-    // 子頁面沒有 data-hydrated：點到選單真的打開為止
-    await expect(async () => {
-      if ((await menu.getAttribute("aria-expanded")) !== "true") await menu.click();
-      await expect(menu).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
-    }).toPass();
-    await page.getByRole("link", { name: "台灣選舉地圖" }).click();
+    const link = page.getByRole("link", { name: "台灣選舉地圖" });
+    // 子頁面沒有 data-hydrated：等 React 接手這顆按鈕（hydration 後 DOM 節點會掛 __reactProps$…）才點。
+    // 2026-11-30：原本是「沒打開就再點一次」的迴圈，整套 E2E 一起跑（機器忙）時 5 次失敗 3 次——hydration 前點的那下
+    // 會被 React 接手後補放，迴圈又點一次，選單開了又關，連結變 inert 點不到（Playwright log：element is inert）
+    await page.waitForFunction(() => {
+      const b = document.querySelector('button[aria-label="選單"]');
+      return !!b && Object.keys(b).some((k) => k.startsWith("__reactProps"));
+    });
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    // 展開動畫（Collapse）還沒播完時連結被裁在框裡，Playwright 會先捲頁面去找它 → 捲超過 40px 選單就收起（menu-dismiss 的規則）。
+    // 機器忙時動畫掉幀、拖得更久，所以只有整套一起跑才會撞到：等連結整個進到畫面再點
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await link.click();
     await expect(page).toHaveURL(/\/tools\/election-map$/);
   });
 });
