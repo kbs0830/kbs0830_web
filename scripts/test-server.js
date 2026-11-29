@@ -193,6 +193,10 @@ async function start(a) {
 
   if (!a["no-build"]) {
     await waitForDeploy();
+    // tsconfig.deploy.json 每次重抄一份乾淨的（跟 deploy.ps1 一樣）：Next 每次 build 都把 <distDir>/types 加進它的 include、
+    // 不會拿掉，留著的話之前哪一輪沒刪乾淨的 .next-test-<port> 會被一起型別檢查——2026-11-30 上游刪了 3 個頁面之後，
+    // 舊資料夾的 types 還指著那 3 頁，build 直接 TS2307 失敗（跟要測的改動無關）
+    fs.copyFileSync(path.join(repo, "tsconfig.json"), path.join(repo, "tsconfig.deploy.json"));
     const buildLog = path.join(base, "build.log");
     console.log(`build → ${distDir}（低優先順序，log：${buildLog}）…`);
     const t = Date.now();
