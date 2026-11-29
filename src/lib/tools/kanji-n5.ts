@@ -123,7 +123,7 @@ export function dayIndex(date: string, size = N5_KANJI.length): number {
   return ((days % size) + size) % size;
 }
 
-export type QuizKind = "meaning" | "reading";
+type QuizKind = "meaning" | "reading";
 export interface Question {
   kanji: Kanji;
   kind: QuizKind;

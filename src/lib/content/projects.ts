@@ -425,7 +425,7 @@ const allProjects: Project[] = [
     },
   },
   {
-    // 數字全部有出處：CLAUDE.md（部署／監控／備份章節）、DONE.md、git log。改這裡之前先確認還是真的
+    // 數字全部有出處：kbs-ops 技能（部署／監控／備份）、後台完成紀錄（/admin/done）、git log。改這裡之前先確認還是真的
     slug: "kbs0830-web",
     thumb: "/image/projects/icons/kbs0830-web.jpg",
     icon: "🌐",
@@ -554,7 +554,7 @@ const allProjects: Project[] = [
     },
   },
   {
-    // 2026-11-20／21 實際除錯與上線的紀錄（DONE.md、CLAUDE.md「自家 FR24 雷達」）。
+    // 2026-11-20／21 實際除錯與上線的紀錄（後台完成紀錄、kbs-integrations 技能的雷達章節）。
     // ⚠️ 接收器在使用者家：不寫位置、雷達代碼、涵蓋範圍、離機場多近（「收得到地面滑行的飛機」也不寫，那等於說住在機場旁）
     slug: "fr24-receiver",
     thumb: "/image/projects/icons/fr24-receiver.jpg",

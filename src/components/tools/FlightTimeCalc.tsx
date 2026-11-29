@@ -8,7 +8,7 @@ import { CITIES, arrival, duration, fmtMinutes } from "@/lib/tools/flight-time";
 type Mode = "arrive" | "duration";
 const tzOk = (v: string | null, d: string) => CITIES.find((c) => c.tz === v)?.tz ?? d;
 const dt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-none focus:border-(--accent)";
+const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
 const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
 
 const dayText = (days: number) => (days === 0 ? "同一天" : days > 0 ? `隔 ${days} 天` : `前 ${-days} 天`);

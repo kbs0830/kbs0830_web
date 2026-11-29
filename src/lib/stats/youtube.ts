@@ -8,7 +8,7 @@ import { readDetail } from "@/lib/stats/visit-detail";
 
 export type YtVideo = { id: string; title: string; publishedAt: string; durationSec: number; views: number; likes: number; comments: number };
 /** YouTube Analytics（要站長授權，scripts/youtube-auth.js）：近 28 天（到前天為止） */
-export type YtAnalytics = {
+type YtAnalytics = {
   fetchedAt: string;
   range: { start: string; end: string };
   totals: { views: number; minutes: number; avgViewSec: number; avgViewPct: number; subsGained: number; subsLost: number; likes: number; comments: number; shares: number };
@@ -17,7 +17,7 @@ export type YtAnalytics = {
   videos: { id: string; views: number; minutes: number; avgViewSec: number; avgViewPct: number }[];
   impressions: { count: number; ctr: number | null } | null;
 };
-export type YtCache = {
+type YtCache = {
   fetchedAt: string;
   channel: { title: string; handle: string; subs: number | null; views: number; videos: number };
   videos: YtVideo[];

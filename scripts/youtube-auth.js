@@ -16,39 +16,12 @@
 //
 // 只要 yt-analytics.readonly（唯讀）：這把 token 改不了頻道任何東西。
 
-const fs = require("node:fs");
 const http = require("node:http");
-const path = require("node:path");
 
-const envPath = path.join(__dirname, "..", ".env.local");
+const { readEnvFile, writeEnvVar } = require("./lib/env-file");
 const PORT = 53682;
 const REDIRECT_URI = `http://127.0.0.1:${PORT}/`;
 const SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly";
-
-function readEnv() {
-  const env = {};
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
-      const m = line.match(/^\s*([A-Z_]+)\s*=\s*"?(.*?)"?\s*$/);
-      if (m) env[m[1]] = m[2];
-    }
-  }
-  return env;
-}
-
-function writeEnvVar(key, value) {
-  let lines = fs.existsSync(envPath) ? fs.readFileSync(envPath, "utf8").split(/\r?\n/) : [];
-  let found = false;
-  lines = lines.map((line) => {
-    if (line.startsWith(`${key}=`)) {
-      found = true;
-      return `${key}=${value}`;
-    }
-    return line;
-  });
-  if (!found) lines.push(`${key}=${value}`);
-  fs.writeFileSync(envPath, lines.filter((l, i, arr) => l !== "" || i !== arr.length - 1).join("\n") + "\n");
-}
 
 async function exchange(code, env) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -81,7 +54,7 @@ const codeFrom = (arg) => {
 };
 
 async function main() {
-  const env = readEnv();
+  const env = readEnvFile();
   if (!env.YOUTUBE_OAUTH_CLIENT_ID || !env.YOUTUBE_OAUTH_CLIENT_SECRET) {
     console.error("先在 .env.local 填好 YOUTUBE_OAUTH_CLIENT_ID 和 YOUTUBE_OAUTH_CLIENT_SECRET（步驟見這支檔案開頭）。");
     process.exit(1);

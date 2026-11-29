@@ -50,7 +50,7 @@ const logDir = process.env.LOGS_DIR || path.join(projectDir, "logs");
 // 已經有的環境變數不蓋（Next 自己載入時也不蓋）：手動測試用 RADAR_HOST= 關掉雷達要照樣有效
 const envFile = path.join(projectDir, ".env.local");
 if (appDir !== projectDir && fs.existsSync(envFile)) {
-  for (const [k, v] of Object.entries(require("node:util").parseEnv(fs.readFileSync(envFile, "utf8")))) {
+  for (const [k, v] of Object.entries(require("./lib/env-file").readEnvFile(envFile))) {
     if (!(k in process.env)) process.env[k] = v;
   }
 }

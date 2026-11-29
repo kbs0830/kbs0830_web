@@ -6,7 +6,7 @@ export const MAX_BODY_BYTES = 8_000;
 export const MAX_MESSAGES = 10;
 export const MAX_CONTENT_CHARS = 800;
 
-export type ChatMessage = { role: "user" | "assistant"; content: string };
+type ChatMessage = { role: "user" | "assistant"; content: string };
 
 // 注意：這段會被模型原樣讀到，頁面不顯示的中文本名不要寫進來（見 CLAUDE.md Key Constraints 第 1 條）
 export const SYSTEM_PROMPT = [

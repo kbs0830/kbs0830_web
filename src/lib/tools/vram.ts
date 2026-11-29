@@ -4,7 +4,7 @@
 //   再加執行環境的固定開銷（CUDA context、暫存）約 0.8 GB
 // 只是估算：不同推論程式（llama.cpp、vLLM、Ollama）的開銷不一樣，實際以跑起來為準。
 
-export interface ModelPreset {
+interface ModelPreset {
   id: string;
   name: string;
   paramsB: number; // 參數量（十億）
@@ -32,7 +32,7 @@ export const QUANTS = [
   { id: "fp16", name: "FP16", bits: 16 },
 ] as const;
 
-export const RUNTIME_OVERHEAD_GB = 0.8;
+const RUNTIME_OVERHEAD_GB = 0.8;
 const GB = 1024 ** 3;
 
 export function estimateVram(model: ModelPreset, quantBits: number, context: number) {

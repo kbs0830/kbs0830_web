@@ -64,7 +64,7 @@ export default function PageShell({
               <PageMenu />
             </div>
         </PageTopBar>
-        <main id="main" tabIndex={-1} className={`outline-none ${width} mx-auto`}>
+        <main id="main" tabIndex={-1} className={`outline-hidden ${width} mx-auto`}>
           {eyebrow && <Eyebrow className={compact ? "mt-2 mb-2" : "mt-8 mb-4"}>{eyebrow}</Eyebrow>}
           {title && <h1 className={`font-light text-(--text) font-serif ${compact ? "text-2xl sm:text-3xl mb-1" : "text-3xl sm:text-4xl mb-4"}`}>{title}</h1>}
           {intro && <p className={`text-sm font-light text-(--muted) leading-relaxed ${compact ? "mb-5" : "mb-14"}`}>{intro}</p>}

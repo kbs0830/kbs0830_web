@@ -4,7 +4,7 @@
 // 其他是常見的實際規格（約略值）：京間 0.955×1.91 m、中京間 0.91×1.82 m、江戸間 0.88×1.76 m、団地間 0.85×1.70 m。
 
 export const TSUBO = 400 / 121;
-export const SQFT = 10.763910417;
+const SQFT = 10.763910417;
 
 export const TATAMI = [
   { id: "ad", label: "不動產廣告標準（1.62㎡）", sqm: 1.62 },

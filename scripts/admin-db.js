@@ -1,5 +1,5 @@
 // 站長後台的資料庫（data/admin.db，src/lib/admin/db.ts 建的那份）的命令列工具。CommonJS。
-// 2026-11-26 起待辦的正本在資料庫（使用者：「以後 todo 直接寫進網站後台，不用讀 MD」），TODO.md 不再更新。
+// 2026-11-26 起待辦的正本在資料庫（使用者：「以後 todo 直接寫進網站後台，不用讀 MD」），TODO.md 已刪（舊版在 git 歷史）。
 //
 // 讀：
 //   node scripts/admin-db.js todo                 還沒做的待辦（照分區，附使用者的決定／備註）
@@ -18,23 +18,22 @@
 //   node scripts/admin-db.js todo say <id> "備註"                Claude 的一般備註／回覆（同樣紫色，不加標籤）；使用者回答後，用 say 記下「使用者答：…」並處理掉問題（edit 把那行改成 say 的格式）
 // 問題要寫成使用者一眼能回答的樣子（選項 A／B、要提供什麼）；使用者在後台的備註欄回答，讀到就處理。
 //   node scripts/admin-db.js search <關鍵字>      待辦、完成紀錄、操作紀錄一次全文搜（FTS5 trigram，3 字以上最準；2 字以下 LIKE）。後台也有：/admin/search
-// 完成紀錄（2026-11-26 起 DONE.md 的正本也在資料庫，done_log 表）：
+// 完成紀錄（2026-11-26 起正本在資料庫的 done_log 表，DONE.md 已刪）：
 //   node scripts/admin-db.js done [--limit 20]      最近的完成紀錄（日期、標題、字數）
 //   node scripts/admin-db.js done show <id>         一筆的全文
 //   node scripts/admin-db.js done search <關鍵字>   標題＋內文搜尋
 //   node scripts/admin-db.js done add --title "…" [--day 2026-11-26] [--detail "…" | --detail-file <檔案>]   新增（放最前面；說明寫完整：使用者原話、做了什麼、怎麼驗證）
-//   node scripts/admin-db.js done import [DONE.md]  只在 done_log 是空的時候，把舊的 DONE.md 一次匯入
 // 部落格草稿（2026-11-28 起審批在後台 /admin/blog，不再放待辦）：
 //   node scripts/admin-db.js blog                 content/drafts/ 的草稿與審批狀態（待審／已核准／已退回＋使用者備註）；已核准的才搬進 content/blog/ 發布
 // 維護（backup.ps1 每天呼叫，平常不用手動跑）：
 //   node scripts/admin-db.js backup <檔案>         VACUUM INTO 產生一致的單檔備份
 //   node scripts/admin-db.js maintain              全文索引合併、PRAGMA optimize、VACUUM、WAL 寫回並截短
 // id：有編號就是編號（B16），沒有就是 "t:標題"。ADMIN_DB_FILE 可以換檔案（跟網站同一個環境變數）。
-// 資料庫要網站先開過一次後台（建表、從 TODO.md 匯入）；表還沒建會提示。
+// 資料庫要網站先開過一次後台（網站負責建表、升級）；表還沒建會提示。
 const path = require("node:path");
 const fs = require("node:fs");
 const { DatabaseSync } = require("node:sqlite");
-const { parseDone } = require("./lib/parse-done");
+const { twDate, twStamp } = require("./lib/tw-time");
 
 // 在 Claude Code 的 worktree（<repo>/.claude/worktrees/<名字>）裡跑時，data/、content/drafts/ 都不在 git 裡、worktree 沒有：
 // 不處理的話會在 worktree 裡建一個空的 admin.db，待辦寫進去、刪 worktree 就不見（2026-11-28，TODO C14）→ 一律用正式站資料夾那份
@@ -42,7 +41,7 @@ const here = path.join(__dirname, "..");
 const root = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/.test(here) ? path.resolve(here, "../../..") : here;
 const file = process.env.ADMIN_DB_FILE || path.join(root, "data", "admin.db");
 const [cmd = "todo", ...rest] = process.argv.slice(2);
-const tw = (ms) => new Date(ms + 8 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
+const tw = twStamp;
 const LABEL = { now: "先做", later: "之後", skip: "不做" };
 const SIZE = { L: "大", M: "中", S: "小" };
 
@@ -61,36 +60,27 @@ function parseArgs(args) {
 }
 
 if (!fs.existsSync(file)) {
-  console.log(`還沒有資料庫（${file}）：先開一次 /admin/todo（網站會建表、從 TODO.md 匯入）。`);
+  console.log(`還沒有資料庫（${file}）：先開一次 /admin/todo（網站會建表）。`);
   process.exit(0);
 }
 // backup／maintain 是整個資料庫層級的操作（VACUUM 不能在交易裡跑），其他寫入指令整個包成一個交易
 const wholeDb = cmd === "backup" || cmd === "maintain";
 const writing =
   wholeDb ||
-  (cmd === "todo" && ["add", "edit", "done", "drop", "reopen", "ask", "say"].includes(rest[0])) || (cmd === "done" && ["add", "import"].includes(rest[0]));
+  (cmd === "todo" && ["add", "edit", "done", "drop", "reopen", "ask", "say"].includes(rest[0])) || (cmd === "done" && rest[0] === "add");
 const db = new DatabaseSync(file, { readOnly: !writing });
 db.exec("PRAGMA busy_timeout = 3000");
 // 跟網站（src/lib/admin/db.ts）同一套；唯讀連線不能改模式
 if (writing) db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA journal_size_limit = 4194304;");
 const version = db.prepare("PRAGMA user_version").get().user_version;
 if ((cmd === "todo") && version < 2) {
-  console.log("資料庫還沒有 todos 表：先開一次 /admin/todo（網站會升級資料庫、從 TODO.md 匯入）。");
+  console.log("資料庫還沒有 todos 表：先開一次 /admin/todo（網站會升級資料庫）。");
   process.exit(1);
 }
 
 if (cmd === "done" && version < 4) {
-  if (rest[0] === "import" || rest[0] === "add") {
-    // 同 src/lib/admin/db.ts 的 migration 4（網站還沒重啟過、表還沒建的時候先建起來）
-    db.exec(`CREATE TABLE done_log (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '',
-      sort INTEGER NOT NULL, created_at INTEGER NOT NULL);
-      CREATE INDEX done_log_sort ON done_log (sort);
-      PRAGMA user_version = 4;`);
-  } else {
-    console.log("資料庫還沒有 done_log 表：網站升級重啟後開一次 /admin/done，或先跑 done import。");
-    process.exit(1);
-  }
+  console.log("資料庫還沒有 done_log 表：網站升級重啟後開一次 /admin/done（網站會建表）。");
+  process.exit(1);
 }
 
 // 寫入指令從這裡到最後 COMMIT 是同一個交易（2026-11-29 健檢）：
@@ -292,20 +282,10 @@ ${rows.length} 筆符合。`);
     need(typeof a.title === "string", "要 --title");
     need(!a.day || /^\d{4}-\d{2}-\d{2}$/.test(a.day), "--day 格式 YYYY-MM-DD");
     const sort = (db.prepare("SELECT MIN(sort) m FROM done_log").get().m ?? 10) - 10;
-    const day = a.day || new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+    const day = a.day || twDate();
     const r = db.prepare("INSERT INTO done_log (day, title, body, sort, created_at) VALUES (?, ?, ?, ?, ?)").run(day, a.title, readDetail(a) ?? "", sort, Date.now());
     log("done.add", a.title);
     console.log(`新增 [${r.lastInsertRowid}] ${a.title}`);
-  } else if (sub === "import") {
-    need(db.prepare("SELECT COUNT(*) n FROM done_log").get().n === 0, "done_log 已經有資料了，不重複匯入");
-    const src = a._[0] || path.join(__dirname, "..", "DONE.md");
-    const entries = parseDone(fs.readFileSync(src, "utf8"));
-    need(entries.length > 0, `${src} 解析不出任何一筆`);
-    const stmt = db.prepare("INSERT INTO done_log (day, title, body, sort, created_at) VALUES (?, ?, ?, ?, ?)");
-    const now = Date.now();
-    for (const e of entries) stmt.run(e.day, e.title, e.body, e.sort, now); // 已經在上面的 BEGIN IMMEDIATE 裡
-    log("done.import", `從 ${path.basename(src)} 匯入 ${entries.length} 筆`);
-    console.log(`匯入 ${entries.length} 筆`);
   } else {
     console.log("用法見 scripts/admin-db.js 開頭的說明");
     process.exitCode = 1;

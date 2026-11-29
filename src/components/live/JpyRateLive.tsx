@@ -87,7 +87,7 @@ export default function JpyRateLive() {
             value={price}
             onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))}
             placeholder="例：12000"
-            className="w-36 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+            className="w-36 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
         </label>
         <label className="flex flex-col gap-1 text-[11px] text-(--muted) font-mono">
@@ -97,7 +97,7 @@ export default function JpyRateLive() {
             value={budget}
             onChange={(e) => setBudget(e.target.value.replace(/[^\d.]/g, ""))}
             placeholder="例：2500"
-            className="w-36 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+            className="w-36 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
         </label>
         <p className="text-xs text-(--muted) font-mono pb-2" aria-live="polite">

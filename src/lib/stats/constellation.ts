@@ -2,7 +2,7 @@
 // 星星之間用「最小生成樹」連起來（最短的線把全部連成一個星座），國家越多星座越大。
 // 位置用國碼雜湊決定：同一個國家永遠在同一個位置，新國家加入時舊的星星不會動。只用國碼＋次數（/stats 本來就公開的資料）。
 
-export interface Star {
+interface Star {
   code: string;
   count: number;
   x: number;

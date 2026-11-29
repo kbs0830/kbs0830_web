@@ -8,6 +8,7 @@ import path from "node:path";
 import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, readState } from "../../../../../scripts/lib/radar.js";
 import { readTrack } from "../../../../../scripts/lib/radar-live.js";
 import { twDate } from "../../../../../scripts/lib/tw-time.js";
+import { twClock } from "@/lib/format";
 
 // 直播畫面（/radar/live）「沒有飛機時」輪播的四張卡片用的資料：小港起飛、小港降落、現在天氣（含高雄機場 METAR 電報）、近三天雷達資料。
 // 主 API（/api/radar/live，5 秒一次）不放這些：外部資料第一次抓可能要幾秒，不能拖慢它；畫面閒置時才每分鐘來問一次這支。
@@ -15,7 +16,6 @@ import { twDate } from "../../../../../scripts/lib/tw-time.js";
 // 福岡不放（使用者：「天氣跟小港機場時刻表，跟福岡不要有關係」）。
 const radarFile = () => dataFile("RADAR_FILE", "radar.json");
 
-const nowHmTaipei = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
 
 const rows = (all: Flight[] | undefined, dir: Flight["dir"], nowHm: string) =>
   all
@@ -25,7 +25,7 @@ const rows = (all: Flight[] | undefined, dir: Flight["dir"], nowHm: string) =>
 export async function GET() {
   await connection(); // 現在的時刻表、近三天的統計都是即時的
   const now = Date.now();
-  const nowHm = nowHmTaipei(now);
+  const nowHm = twClock(now);
   const [boards, weather, aq, metar] = await Promise.all([
     getBoards().catch(() => null),
     getWeather().catch(() => null),

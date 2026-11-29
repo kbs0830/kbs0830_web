@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { nf } from "@/lib/format";
+import { nf, twClock } from "@/lib/format";
 
 // /radar 頁首：大數字「現在幾架」＋ 裝飾用的雷達圓盤（每 2 秒跟 /api/radar 更新；伺服器先給第一份數字，不會閃）。
 // 圓盤只是裝飾：同心圓＋慢慢轉的掃描線＋殘影（TODO L3，2026-11-26）。
@@ -17,7 +17,6 @@ interface Live {
 }
 
 // 固定台灣時區：server、client 算出來一樣，不會 hydration 不一致
-const hhmm = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false });
 
 
 const MAX_BLIPS = 24;
@@ -109,7 +108,7 @@ export default function RadarLive({ initial }: { initial: Live }) {
         {empty ? (
           <p className="text-sm font-light text-(--text) mt-4">
             目前上空沒有飛機
-            {live.lastAircraftAt ? <span className="text-(--muted)"> · 上一架 {hhmm.format(live.lastAircraftAt)} 經過</span> : null}
+            {live.lastAircraftAt ? <span className="text-(--muted)"> · 上一架 {twClock(live.lastAircraftAt)} 經過</span> : null}
             <span className="block text-xs text-(--muted) mt-1">深夜跟清晨航班比較少，白天再來看看。</span>
           </p>
         ) : null}

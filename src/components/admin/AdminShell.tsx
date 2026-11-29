@@ -69,7 +69,7 @@ function LoginBar({ who }: { who: AdminIdentity }) {
 
 /** 後台的狀態色（globals.css 的 --ok／--warn／--later，只在後台用） */
 export type Tone = "ok" | "warn" | "info" | "muted";
-export const TONE_TEXT: Record<Tone, string> = {
+const TONE_TEXT: Record<Tone, string> = {
   ok: "text-(--ok)",
   warn: "text-(--warn)",
   info: "text-(--accent)",
@@ -113,19 +113,5 @@ export function AdminSection({ title, en, count, children }: { title: string; en
       </h2>
       {children}
     </section>
-  );
-}
-
-/** 還沒做的區塊：虛線框＋說明這裡之後放什麼 */
-export function Placeholder({ items }: { items: string[] }) {
-  return (
-    <div className="border border-dashed border-(--border) rounded-sm p-6">
-      <p className="font-mono text-[11px] tracking-[0.2em] text-(--muted) mb-3">準備中 · Coming soon</p>
-      <ul className="space-y-1.5 text-sm font-light text-(--muted)">
-        {items.map((t) => (
-          <li key={t}>▸ {t}</li>
-        ))}
-      </ul>
-    </div>
   );
 }

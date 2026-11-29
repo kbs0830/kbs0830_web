@@ -25,7 +25,7 @@ const svg = (body: string) => `<svg viewBox="0 0 800 450" xmlns="http://www.w3.o
 
 type Cover = { alt: string; svg: () => string };
 
-export const PROJECT_COVERS: Record<string, Cover> = {
+const PROJECT_COVERS: Record<string, Cover> = {
   // 作品截圖上的 6 家銀行現金賣出匯率；10,000 台幣最好跟最差差 2,395 円＝10000/0.2023 − 10000/0.2126
   "yen-rate-analyzer": {
     alt: "示意圖：六家銀行的日圓匯率點狀圖，台灣銀行 0.2023 最好，一萬台幣比最差的多換 2,395 日圓",

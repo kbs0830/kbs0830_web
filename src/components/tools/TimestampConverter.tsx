@@ -47,7 +47,7 @@ export default function TimestampConverter() {
             onChange={(e) => setText(e.target.value.slice(0, 64))}
             spellCheck={false}
             placeholder="1700000000　或　2026-11-29 08:00"
-            className="flex-1 min-w-60 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+            className="flex-1 min-w-60 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
           <button type="button" onClick={() => setText(String(Math.floor(Date.now() / 1000)))} className="px-3 py-2 text-xs font-mono border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
             現在

@@ -1,6 +1,6 @@
-import coast from "./radar-coast.json";
-import counties from "./radar-counties.json";
-import aviation from "./radar-aviation.json";
+import coast from "@/lib/live/radar-map/coast.json";
+import counties from "@/lib/live/radar-map/counties.json";
+import aviation from "@/lib/live/radar-map/aviation.json";
 
 // 直播／社群用的圖卡（2026-11-29，使用者：「多做一些圖卡，並下載起來」「這是網站一部份應該寫在網站內」）。
 // 純 SVG（Server Component 就能畫），/radar/cards 頁每張旁邊有「下載 PNG」（CardDownload 把 SVG 畫成 PNG）。

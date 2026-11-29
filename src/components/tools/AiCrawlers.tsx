@@ -73,7 +73,7 @@ export default function AiCrawlers() {
             placeholder="example.com"
             autoCapitalize="none"
             spellCheck={false}
-            className="w-64 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+            className="w-64 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
         </label>
         <button

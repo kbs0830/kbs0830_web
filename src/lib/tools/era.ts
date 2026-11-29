@@ -38,7 +38,7 @@ export function westernFromEra(id: Era["id"], n: number): number | null {
 
 /** 西元 → 民國（1912 年以前是民前，回傳 0 或負數表示不是「民國 N 年」） */
 export const minguoOfYear = (year: number) => year - 1911;
-export const westernFromMinguo = (n: number) => (Number.isInteger(n) && n >= 1 ? n + 1911 : null);
+const westernFromMinguo = (n: number) => (Number.isInteger(n) && n >= 1 ? n + 1911 : null);
 
 export function zodiacOfYear(year: number) {
   const i = (((year - 4) % 60) + 60) % 60;

@@ -7,13 +7,24 @@ export const nf = new Intl.NumberFormat("en-US");
 /** "2026-11-05" → "11/5" */
 export const monthDay = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 
-const twClockFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false });
-/** 毫秒時間 → 台灣時間 "14:05" */
-export const twClock = (ms: number) => twClockFmt.format(ms);
+// 台灣時間一律用這幾個（2026-11-30 再整理：status、頁尾、雷達、後台原本還有 9 個各自 new 的 DateTimeFormat）。
+// 用 hourCycle "h23" 不用 hour12:false——後者在部分瀏覽器午夜會顯示 24:05（4bcca95 雷達直播踩過）。
+const TZ = "Asia/Taipei";
+const twClockFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** ISO／毫秒 → 台灣時間 "14:05" */
+export const twClock = (t: string | number) => twClockFmt.format(new Date(t));
 
-const twDateTimeFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const twClockSecFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+/** ISO／毫秒 → 台灣時間 "14:05:09" */
+export const twClockSec = (t: string | number) => twClockSecFmt.format(new Date(t));
+
+const twDateTimeFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** ISO／毫秒 → 台灣時間 "11/25 14:05" */
 export const twDateTime = (t: string | number) => twDateTimeFmt.format(new Date(t));
+
+const twStampFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** ISO／毫秒 → 台灣時間 "2026-11-25 14:05"（sv-SE 的格式剛好是 ISO 樣子） */
+export const twStamp = (t: string | number) => twStampFmt.format(new Date(t));
 
 const regionNames = new Intl.DisplayNames(["zh-TW"], { type: "region" });
 /** 國碼 → 中文國名（"TW" → "台灣"）。不是兩個大寫英文字母、或 Intl 不認得就回原字串——

@@ -6,7 +6,7 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageShell from "@/components/layout/PageShell";
 import { Tiles } from "@/components/ui/StatCharts";
 import { KEEP_DAYS, readAskLog, summarizeAsk, type AskEntry } from "@/lib/ai/ask-log";
-import { nf } from "@/lib/format";
+import { nf, twDateTime } from "@/lib/format";
 
 // 站長後台 · 問我（2026-11-27）：訪客在 /ask 問過什麼、小助理怎麼答、哪些沒答完、沒有來源的（＝知識庫可能缺東西）。
 // 資料 data/ask-log.jsonl（lib/ai/ask-log.ts）：不含 IP，email／電話已遮掉，保留 90 天。訪客參觀（/demo/admin）看不到這頁。
@@ -23,7 +23,6 @@ export default function Page() {
 }
 
 // 台灣時間 MM/DD HH:mm（放元件外：Date 的運算不要在元件本體跑）
-const twTime = (t: number) => new Date(t + 8 * 3600_000).toISOString().slice(5, 16).replace("T", " ").replace("-", "/");
 
 function load() {
   const entries = readAskLog({ limit: 300 });
@@ -71,7 +70,7 @@ function Row({ e }: { e: AskEntry }) {
     <li className="py-3">
       <details>
         <summary className="cursor-pointer list-none flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-light">
-          <span className="font-mono text-xs text-(--muted) shrink-0 w-24">{twTime(e.t)}</span>
+          <span className="font-mono text-xs text-(--muted) shrink-0 w-24">{twDateTime(e.t)}</span>
           <span className="order-last basis-full sm:order-none sm:basis-0 min-w-0 flex-1 text-(--text) wrap-anywhere">{e.q}</span>
           <span className="shrink-0 font-mono text-[11px] text-(--muted)">
             {e.ok ? `${(e.ms / 1000).toFixed(1)}s` : "失敗"}

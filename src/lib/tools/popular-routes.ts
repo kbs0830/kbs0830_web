@@ -5,7 +5,7 @@ import { flightHours, greatCircleKm, hm, kmToMiles } from "@/lib/tools/flight-ca
 // 座標取自 public/data/airports.json（OurAirports，公共領域）；測試會比對兩邊一致，改了資料這裡會抓到。
 // 只放算得出來的數字（距離、粗估時間），不放航空公司、班表：那些要即時資料，指到 /tools/taiwan-fukuoka。
 
-export type RouteAirport = { code: string; label: string; name: string; city: string; lat: number; lon: number };
+type RouteAirport = { code: string; label: string; name: string; city: string; lat: number; lon: number };
 
 /** 出發：台灣 5 個有國際線的機場 */
 export const ORIGINS: RouteAirport[] = [
@@ -26,7 +26,7 @@ export const DESTINATIONS: RouteAirport[] = [
   { code: "CTS", label: "札幌（新千歲）", name: "新千歲機場", city: "札幌", lat: 42.775, lon: 141.69 },
 ];
 
-export type RouteInfo = {
+type RouteInfo = {
   slug: string;
   from: RouteAirport;
   to: RouteAirport;

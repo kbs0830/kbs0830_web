@@ -2,6 +2,7 @@ import "server-only";
 import type { AdminIdentity } from "@/lib/admin/auth";
 import { recordLogin } from "@/lib/admin/db";
 import { classifyUA } from "@/lib/stats/visit-detail";
+import { twDate } from "../../../scripts/lib/tw-time.js";
 
 // 後台登入紀錄（TODO G3，2026-11-26，使用者：「紀錄登錄過的狀態」）。AdminShell 每次畫後台頁面時呼叫（放在 after() 裡，不拖慢頁面）。
 // 一筆＝一次「登入」：Cloudflare 登入用 JWT 的 sub＋iat（7 天內同一次登入）；本機、家裡 IP 沒有登入這回事，同一天算一筆。
@@ -9,7 +10,6 @@ import { classifyUA } from "@/lib/stats/visit-detail";
 
 type HeaderLike = Pick<Headers, "get">;
 
-const twDate = (now: number) => new Date(now + 8 * 3600_000).toISOString().slice(0, 10);
 
 export function loginSession(id: AdminIdentity, now = Date.now()): string {
   if (id.via === "access") return `access:${id.session}`;

@@ -13,7 +13,7 @@ export interface Token {
 
 export type FlightCategory = "VFR" | "MVFR" | "IFR" | "LIFR";
 
-export interface MetarResult {
+interface MetarResult {
   empty: boolean;
   raw: string;
   station: string | null;

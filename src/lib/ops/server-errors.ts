@@ -8,7 +8,7 @@ import { logFile } from "@/lib/data-file";
 // 一行一筆 JSON 寫到 logs/errors.log：時間、路徑（不含 ? 後面的查詢字串）、方法、哪一類（render／route／action／proxy）、錯誤訊息前 300 字、digest。
 // 不記 cookie、header、IP、查詢字串。檔案超過 1MB 就只留最後 500 行。後台 /admin/ops 顯示最近的；watchdog 看到同一種錯誤 1 小時內 5 次以上就寄信。
 
-export type ServerError = { t: string; path: string; method: string; kind: string; message: string; digest?: string };
+type ServerError = { t: string; path: string; method: string; kind: string; message: string; digest?: string };
 
 const file = () => logFile("errors.log");
 const MAX_BYTES = 1_000_000;

@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Choice, Decision } from "@/lib/admin/db";
 import type { TodoItem } from "@/lib/admin/todo";
 import MiniMarkdown from "@/components/admin/MiniMarkdown";
+import { twStamp } from "@/lib/format";
 
-// 後台的決策表（TODO G1）：TODO.md 每一項選「先做／之後／不做」＋備註，存進 data/admin.db。
+// 後台的決策表（TODO G1）：每一項待辦選「先做／之後／不做」＋備註，存進 data/admin.db。
 // 2026-11-26 改版（使用者：「手機版有一堆奇怪的空白」「可以用點不同顏色」「已存好醜」）：
 // - 顏色：先做＝--ok（綠）、之後＝--later（藤紫）、不做＝灰；每列左邊一條目前選擇的顏色
 // - 上面一條比例條＋篩選膠囊；分區可以收起來（原生 <details>）
@@ -27,19 +28,13 @@ type Toast = { kind: "ok" | "error"; text: string } | null;
 const without = (s: State, id: string): State => Object.fromEntries(Object.entries(s).filter(([k]) => k !== id));
 
 async function post(itemId: string, choice: Choice | null, note: string) {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 8000);
-  try {
-    const res = await fetch("/api/admin/decisions", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ itemId, choice, note }),
-      signal: ac.signal,
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  } finally {
-    clearTimeout(timer);
-  }
+  const res = await fetch("/api/admin/decisions", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ itemId, choice, note }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 // demo：訪客參觀（/demo/admin/todo，TODO G4）——按了只在瀏覽器裡變，不打 API、不存
@@ -248,7 +243,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
           </div>
         )}
         {readOnly && item.doneAt && (
-          <p className="mt-1 font-mono text-[10px] text-(--muted)">完成於 {new Date(item.doneAt + 8 * 3600_000).toISOString().slice(0, 10)}</p>
+          <p className="mt-1 font-mono text-[10px] text-(--muted)">完成於 {twStamp(item.doneAt).slice(0, 10)}</p>
         )}
         {note && !editing && (
           <button type="button" onClick={() => setEditing(true)} className="mt-1.5 text-left text-xs text-(--text) bg-(--surface) rounded-sm px-2 py-1">
@@ -269,7 +264,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
               if (e.key === "Enter") e.currentTarget.blur();
               if (e.key === "Escape") { setDraft(note); setEditing(false); }
             }}
-            className="mt-2 w-full rounded-sm bg-(--surface) border border-(--border) focus:border-(--accent) outline-none px-2 py-1.5 text-sm font-light text-(--text) placeholder:text-(--muted)"
+            className="mt-2 w-full rounded-sm bg-(--surface) border border-(--border) focus:border-(--accent) outline-hidden px-2 py-1.5 text-sm font-light text-(--text) placeholder:text-(--muted)"
           />
         )}
       </div>

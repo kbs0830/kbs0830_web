@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { isTyping } from "@/lib/client/is-typing";
+import { twDateTime } from "@/lib/format";
 import { EMAIL, GITHUB_URL, OWNER_NAME } from "@/lib/site/site";
 import Modal from "@/components/ui/Modal";
 
@@ -68,18 +69,11 @@ function span(sec: number) {
   return d > 0 ? `${d} 天 ${h} 小時` : h > 0 ? `${h} 小時 ${m} 分` : `${m} 分`;
 }
 
-const twTime = (iso: string) => new Date(new Date(iso).getTime() + 8 * 3600_000).toISOString().slice(5, 16).replace("T", " ");
 
 async function facts(): Promise<Facts> {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 6000);
-  try {
-    const r = await fetch("/api/terminal", { signal: ac.signal });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return (await r.json()) as Facts;
-  } finally {
-    clearTimeout(timer);
-  }
+  const r = await fetch("/api/terminal", { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return (await r.json()) as Facts;
 }
 
 const fail = (e: unknown) => `連不上伺服器（${e instanceof Error ? e.message : "?"}）`;
@@ -120,7 +114,7 @@ async function status() {
     return [
       "網站        ● online",
       `近 30 天     ${f.uptime30 === null ? "可用率累積中" : `可用 ${(f.uptime30 * 100).toFixed(2)}%`}`,
-      `上次部署    ${f.lastDeploy ? twTime(f.lastDeploy) : "—"}（90 天 ${f.deploys90} 次、退回 ${f.rollbacks90} 次）`,
+      `上次部署    ${f.lastDeploy ? twDateTime(f.lastDeploy) : "—"}（90 天 ${f.deploys90} 次、退回 ${f.rollbacks90} 次）`,
       `自家雷達    ${f.radar ? (f.radar.online ? `在線 · 現在 ${f.radar.aircraftNow} 架` : "離線") : "—"}`,
       "詳細：open /status",
     ].join("\n");
@@ -301,7 +295,7 @@ export default function TerminalMode({ projectListing, blogListing }: { projectL
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onInputKey}
-            className="flex-1 bg-transparent outline-none text-xs text-(--text) font-mono"
+            className="flex-1 bg-transparent outline-hidden text-xs text-(--text) font-mono"
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}

@@ -135,7 +135,7 @@ export default function QuickJump() {
       className="quick-jump w-[calc(100%-2rem)] max-w-lg mt-[12svh]"
     >
       <div className="border border-(--border) rounded-sm bg-(--surface) overflow-hidden">
-        {/* 焦點提示改成這條底線變靛藍：全站 :focus-visible 的外框（沒包 layer，outline-none 蓋不掉）框在輸入框上很擠，用 inline style 關掉 */}
+        {/* 焦點提示改成這條底線變靛藍：全站 :focus-visible 的外框（沒包 layer，outline-hidden 蓋不掉）框在輸入框上很擠，用 inline style 關掉 */}
         <div className="flex items-center gap-3 px-4 border-b border-(--border) focus-within:border-(--accent) transition-colors">
           <SearchIcon className="shrink-0 text-(--muted)" />
           {open && (

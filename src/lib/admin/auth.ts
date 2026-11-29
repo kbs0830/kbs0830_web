@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { SITE_URL } from "@/lib/site/site";
 
 // 站長後台的門禁（TODO A1）。proxy.ts 先擋一次，頁面／API 裡再各自呼叫一次（proxy 不能當唯一防線）。
 // 1. 本機請求直接放行：經過 Cloudflare 進來的一定帶 cf-connecting-ip／cf-ipcountry（Cloudflare 自己加，外面拿不掉），
@@ -28,22 +29,16 @@ type Jwk = JsonWebKey & { kid?: string };
 let keyCache: { team: string; keys: Map<string, CryptoKey>; fetchedAt: number } | null = null;
 
 async function loadKeys(team: string, now: number): Promise<Map<string, CryptoKey>> {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 5000);
-  try {
-    const res = await fetch(`https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`, { signal: ac.signal });
-    if (!res.ok) throw new Error(`certs ${res.status}`);
-    const { keys } = (await res.json()) as { keys: Jwk[] };
-    const map = new Map<string, CryptoKey>();
-    for (const jwk of keys) {
-      if (!jwk.kid || jwk.kty !== "RSA") continue;
-      map.set(jwk.kid, await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
-    }
-    keyCache = { team, keys: map, fetchedAt: now };
-    return map;
-  } finally {
-    clearTimeout(timer);
+  const res = await fetch(`https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`, { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`certs ${res.status}`);
+  const { keys } = (await res.json()) as { keys: Jwk[] };
+  const map = new Map<string, CryptoKey>();
+  for (const jwk of keys) {
+    if (!jwk.kid || jwk.kty !== "RSA") continue;
+    map.set(jwk.kid, await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
   }
+  keyCache = { team, keys: map, fetchedAt: now };
+  return map;
 }
 
 async function getKey(team: string, kid: string, now: number): Promise<CryptoKey | undefined> {
@@ -53,15 +48,15 @@ async function getKey(team: string, kid: string, now: number): Promise<CryptoKey
   return (await loadKeys(team, now)).get(kid);
 }
 
-const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0));
+const b64url = (s: string) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (ch) => ch.charCodeAt(0));
 const decodeJson = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s))) as Record<string, unknown>;
 
 /** 驗 Cloudflare Access 的 JWT。任何一步不對都回 false（不丟例外）。 */
 /** 驗過的 JWT 內容（登入紀錄用）：sub＝Cloudflare 的使用者 id、iat＝這次登入的時間（秒） */
-export type AccessClaims = { email: string; sub: string; iat: number; country?: string };
+type AccessClaims = { email: string; sub: string; iat: number; country?: string };
 
 /** 驗 Cloudflare Access 的 JWT，過了回 claims、任何一步不對回 null（不丟例外） */
-export async function verifyAccessClaims(token: string, cfg: AccessConfig, now = Date.now()): Promise<AccessClaims | null> {
+async function verifyAccessClaims(token: string, cfg: AccessConfig, now = Date.now()): Promise<AccessClaims | null> {
   try {
     const [h, p, sig] = token.split(".");
     if (!h || !p || !sig) return null;
@@ -144,7 +139,7 @@ export function isSameOriginWrite(h: HeaderLike): boolean {
   if (site && site !== "same-origin") return false;
   const origin = h.get("origin");
   if (!origin) return false;
-  if (origin === "https://kbs0830.com") return true;
+  if (origin === SITE_URL) return true;
   if (!isLocalRequest(h)) return false;
   try {
     const { hostname, protocol } = new URL(origin);

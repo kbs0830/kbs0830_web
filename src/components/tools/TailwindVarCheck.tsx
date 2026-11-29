@@ -29,7 +29,7 @@ export default function TailwindVarCheck() {
           onChange={(e) => setSrc(e.target.value)}
           rows={6}
           spellCheck={false}
-          className="w-full rounded-sm border border-(--border) bg-(--bg) px-3 py-2 text-[13px] text-(--text) font-mono leading-relaxed focus:border-(--accent) outline-none"
+          className="w-full rounded-sm border border-(--border) bg-(--bg) px-3 py-2 text-[13px] text-(--text) font-mono leading-relaxed focus:border-(--accent) outline-hidden"
         />
       </label>
 

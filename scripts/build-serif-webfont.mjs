@@ -13,9 +13,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.join(import.meta.dirname, "..");
 const outDir = path.join(root, "public", "fonts", "serif");
 // 300～400 的可變字型：一片檔案同時給 300、400（實測 next/font 版也是兩個字重共用同一批 125 個檔案）
 const CSS_URL = "https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300..400&display=swap";

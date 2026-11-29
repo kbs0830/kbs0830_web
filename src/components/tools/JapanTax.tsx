@@ -54,7 +54,7 @@ export default function JapanTax() {
             inputMode="numeric"
             value={price}
             onChange={(e) => sync(e.target.value.replace(/[^\d]/g, "").slice(0, 9), mode, rate)}
-            className="w-40 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+            className="w-40 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
         </label>
         <fieldset className="flex flex-col gap-2">

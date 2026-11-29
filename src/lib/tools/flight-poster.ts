@@ -9,7 +9,7 @@ export interface PosterAirport {
   lon: number;
 }
 
-export interface PosterRoute {
+interface PosterRoute {
   a: string;
   b: string;
   /** 同一條（不分方向）飛了幾次 */
@@ -17,7 +17,7 @@ export interface PosterRoute {
   km: number;
 }
 
-export interface ParsedRoutes {
+interface ParsedRoutes {
   routes: PosterRoute[];
   /** 輸入裡有、但機場資料庫找不到的代碼（拼錯或沒有定期航班） */
   unknown: string[];

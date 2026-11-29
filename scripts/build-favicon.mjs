@@ -5,10 +5,9 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { brandIconSvg } from "../src/lib/site/brand-icon.ts";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.join(import.meta.dirname, "..");
 const out = path.join(root, "src", "app", "favicon.ico");
 const sizes = [16, 32, 48];
 

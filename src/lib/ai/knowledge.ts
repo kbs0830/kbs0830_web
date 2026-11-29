@@ -149,7 +149,7 @@ function postChunks(post: BlogPost): Chunk[] {
 let cache: Chunk[] | undefined;
 
 /** 基本資料（About、履歷、聯絡）：最常被問、也不大，所以每次提問都整批帶上，不靠檢索 */
-export const isCore = (c: Chunk) => c.id.startsWith("about:") || c.id.startsWith("resume:");
+const isCore = (c: Chunk) => c.id.startsWith("about:") || c.id.startsWith("resume:");
 
 export function buildKnowledge(): Chunk[] {
   return [...aboutChunks(), ...projects.flatMap(projectChunks), ...getAllPosts().flatMap(postChunks)];
@@ -163,7 +163,7 @@ export function getTopical(): Chunk[] {
 export const getCore = () => getKnowledge().filter(isCore);
 
 /** 啟動後第一次用到才建，之後共用（內容隨部署換新，process 重啟就重建） */
-export function getKnowledge(): Chunk[] {
+function getKnowledge(): Chunk[] {
   return (cache ??= buildKnowledge());
 }
 
@@ -265,7 +265,7 @@ export function sourcesOf(found: Chunk[]): { title: string; href: string }[] {
  * 「哪些作品用了 X」這類題目小模型從清單推常常推錯（實測把沒用 Next.js 的作品也列進去），所以由程式先算好：
  * 問題裡出現某個作品的技術標籤（英數單字比對，yolo 也對得到 YOLOv8），就產生一行「用 X 的作品只有：…」。
  */
-export function techMatches(query: string): { tag: string; projects: Project[] }[] {
+function techMatches(query: string): { tag: string; projects: Project[] }[] {
   const words = [...new Set(query.toLowerCase().match(/[a-z0-9][a-z0-9.+#-]*[a-z0-9+#]|[a-z0-9]/g) ?? [])].filter((w) => w.length >= 3 || /[.+#]/.test(w));
   if (words.length === 0) return [];
   const byTag = new Map<string, Project[]>();

@@ -22,6 +22,7 @@ import Bonsai from "@/components/content/Bonsai";
 import { connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { OWNER_NAME } from "@/lib/site/site";
+import { twStamp } from "@/lib/format";
 
 // 維運狀態頁（TODO A4，2026-11-21）：這個網站跑在自家桌機上，可用率、部署、自動重啟、出過的事故都公開。
 // 資料見 lib/ops/status.ts（只公開彙總，不放 log 原文）、事故報告在 lib/ops/incidents.ts。
@@ -38,22 +39,6 @@ export const metadata: Metadata = withShare(
 
 const pct = (v: number | null) => (v === null ? "累積中" : `${(v * 100).toFixed(v === 1 ? 0 : 2)}%`);
 
-function taipei(iso: string, withDate = true) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Taipei",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(new Date(iso))
-      .map((p) => [p.type, p.value]),
-  );
-  return withDate ? `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}` : `${parts.hour}:${parts.minute}`;
-}
 
 function duration(seconds: number) {
   const d = Math.floor(seconds / 86400);
@@ -134,7 +119,7 @@ async function StatusContent() {
           <span className="text-(--muted)">
             {" "}
             · 這次啟動已經跑了 {duration(sum.processUptime)}
-            {sum.lastDeploy && ` · 上次部署 ${taipei(sum.lastDeploy.start)}`}
+            {sum.lastDeploy && ` · 上次部署 ${twStamp(sum.lastDeploy.start)}`}
           </span>
         </p>
       </div>
@@ -170,7 +155,7 @@ async function StatusContent() {
         </ul>
         <p className="text-xs text-(--muted) font-light mt-3 leading-relaxed">
           watchdog 每 5 分鐘從桌機自己跟從外網各打一次首頁，兩邊都正常才算可用（維修模式不計）。
-          {since ? `從 ${taipei(since).slice(0, 10)} 開始每一輪都記；` : "這份紀錄剛開始累積；"}
+          {since ? `從 ${twStamp(since).slice(0, 10)} 開始每一輪都記；` : "這份紀錄剛開始累積；"}
           之前的 log 只記異常，所以更早的日子是灰的——不是沒出事，是沒有可以算比例的資料，出過的事都寫在下面的事故報告裡。
         </p>
       </section>
@@ -185,7 +170,7 @@ async function StatusContent() {
           {deploys.slice(0, 12).map((d) => (
             <li key={d.start} className="py-2.5 flex items-baseline justify-between gap-3">
               <time dateTime={d.start} className="text-xs text-(--muted) font-mono">
-                {taipei(d.start)}
+                {twStamp(d.start)}
               </time>
               <span className="text-[11px] text-(--muted) font-mono">
                 {d.seconds !== undefined && `${d.seconds} 秒 · `}
@@ -210,7 +195,7 @@ async function StatusContent() {
             {restarts.slice(0, 12).map((r, i) => (
               <li key={`${r.time}-${i}`} className="py-2.5 flex items-baseline justify-between gap-3">
                 <time dateTime={r.time} className="text-xs text-(--muted) font-mono shrink-0">
-                  {taipei(r.time)}
+                  {twStamp(r.time)}
                 </time>
                 <span className="text-[13px] font-light text-(--text) text-right">
                   {RESTART_LABEL[r.kind]}

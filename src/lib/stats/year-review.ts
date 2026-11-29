@@ -12,7 +12,7 @@ import { readState } from "../../../scripts/lib/radar.js";
 // 隱私：不放本名、日期級的行程、雷達位置；雷達只放彙總（幾架、幾種機型）。
 // commit 數、第一個 commit 的時間在 build 時由 next.config.ts 讀 git 放進 env（部署環境才有 git）。
 
-export interface YearReview {
+interface YearReview {
   asOf: string; // YYYY-MM-DD（台灣）
   since: string | null; // 第一個 commit 的日期
   commits: number | null;

@@ -11,13 +11,12 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { projects } from "../src/lib/content/projects.ts";
 import { mermaidConfig } from "../src/lib/content/mermaid-config.ts";
 import { diagramKey } from "../src/lib/content/diagram-key.ts";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.join(import.meta.dirname, "..");
 const outDir = path.join(root, "src", "generated", "diagrams");
 // 用 Node 的模組解析找 mermaid，不要寫死 <root>/node_modules：部署在 .live（git worktree）裡跑，那裡沒有自己的 node_modules，
 // 要往上層找到正式站資料夾那份。寫死路徑時 2026-11-28 起每次部署都 ENOENT、新的架構圖（fr24-receiver）一直沒畫出來

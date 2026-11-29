@@ -1,6 +1,6 @@
 import type { Route } from "next";
 
-// 站長後台的分頁（TODO A1）。內容還是空殼，做的時候照 TODO.md A1 的表填資料來源。
+// 站長後台的分頁（TODO A1）。
 export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string; /** 訪客參觀看不到（完成紀錄是站長自己的流水帳） */ private?: boolean }[] = [
   { href: "/admin", label: "總覽", en: "Overview", desc: "今天訪客、上次部署、最近告警、雷達、下一封報表" },
   { href: "/admin/reports", label: "報表", en: "Reports", desc: "日報／週報／月報" },
@@ -12,5 +12,5 @@ export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string
   { href: "/admin/pi", label: "樹莓派", en: "Pi", desc: "雷達樹莓派的溫度、CPU、記憶體、供電、記憶卡，異常會寄信" },
   { href: "/admin/mail", label: "寄信", en: "Mail", desc: "週報／月報寄送紀錄、預覽、重寄" },
   { href: "/admin/todo", label: "待辦", en: "Todo", desc: "每一項選先做／之後／不做、加備註" },
-  { href: "/admin/done", label: "完成", en: "Done", desc: "做完的事（原本的 DONE.md），新的在上面、可搜尋", private: true },
+  { href: "/admin/done", label: "完成", en: "Done", desc: "做完的事，新的在上面、可搜尋", private: true },
 ];

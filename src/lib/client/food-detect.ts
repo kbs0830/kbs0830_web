@@ -4,7 +4,7 @@
 
 export const SIZE = 640;
 const STRIDES = [8, 16, 32] as const;
-export const THRESHOLD = 0.35;
+const THRESHOLD = 0.35;
 const IOU = 0.45;
 
 // COCO 裡跟食物有關的類別（其他如 person、chair 不畫）。中文名給畫面用

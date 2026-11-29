@@ -9,8 +9,8 @@
 import { useSyncExternalStore } from "react";
 
 export type Phase = "dawn" | "day" | "dusk" | "night";
-export type SkyWeather = "clear" | "cloud" | "rain" | "storm" | "fog";
-export interface Sky {
+type SkyWeather = "clear" | "cloud" | "rain" | "storm" | "fog";
+interface Sky {
   phase: Phase;
   weather: SkyWeather;
   sakura: boolean;
@@ -75,7 +75,7 @@ export function isSakuraSeason(now: number): boolean {
 export const SYNODIC_DAYS = 29.530588853;
 const KNOWN_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
 
-export interface MoonPhase {
+interface MoonPhase {
   /** 月齡（天，0＝新月、約 14.77＝滿月） */
   age: number;
   /** 被照亮的比例 0～1 */

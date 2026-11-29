@@ -31,7 +31,7 @@ export default function UserAgentCheck() {
           onChange={(e) => setInput(e.target.value)}
           rows={4}
           spellCheck={false}
-          className="w-full bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono leading-relaxed focus:outline-none focus:border-(--accent)"
+          className="w-full bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono leading-relaxed focus:outline-hidden focus:border-(--accent)"
         />
       </label>
       {input !== null && own && (

@@ -106,7 +106,7 @@ export default function FlightPoster() {
     }
   };
 
-  const field = "w-full bg-transparent border-b border-(--border) focus:border-(--accent) outline-none py-2 text-sm font-light text-(--text) placeholder:text-(--muted) transition-colors";
+  const field = "w-full bg-transparent border-b border-(--border) focus:border-(--accent) outline-hidden py-2 text-sm font-light text-(--text) placeholder:text-(--muted) transition-colors";
   const btn = "inline-flex items-center min-h-11 px-4 text-sm font-light text-(--accent) border border-(--border) rounded-sm hover:border-(--accent) transition-colors disabled:opacity-40 disabled:hover:border-(--border)";
 
   return (
@@ -122,7 +122,7 @@ export default function FlightPoster() {
             onChange={(e) => setText(e.target.value)}
             rows={8}
             spellCheck={false}
-            className="w-full bg-transparent border border-(--border) focus:border-(--accent) outline-none rounded-sm p-3 text-sm font-mono text-(--text) transition-colors"
+            className="w-full bg-transparent border border-(--border) focus:border-(--accent) outline-hidden rounded-sm p-3 text-sm font-mono text-(--text) transition-colors"
             placeholder={"TPE-NRT\nNRT-LAX"}
           />
           <p className="text-[11px] text-(--muted) font-light mt-1 leading-relaxed">

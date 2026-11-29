@@ -1,61 +1,7 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { __closeDb, getDb, listDecisions, listTodos, logEvent, recentEvents, recentLogins, recordLogin, saveDecision, sql, tx } from "@/lib/admin/db";
-import { parseTodo, readTodo } from "@/lib/admin/todo";
+import { __closeDb, getDb, listDecisions, logEvent, recentEvents, recentLogins, recordLogin, saveDecision, sql, tx } from "@/lib/admin/db";
+import { readTodo } from "@/lib/admin/todo";
 
-const md = [
-    "# TODO",
-    "## 🙋 你要動手的",
-    "- [ ] **登入 `gh`**（11/25）：桌機跑 `gh auth login`",
-    "  - [ ] **縮排的不算**：說明",
-    "## ⚙️ 還沒做的點子",
-    "**B. 網站功能（🟧／🟩）**",
-    "- [ ] **B16. 稀有機型首頁提示** 🟩：雷達收到 747 就提示，說明裡的 🙋 不算",
-    "- [ ] **E1. `/hire` 接案頁** ⭐ 🟧 🙋：[make-money](make-money.md) 階段一",
-    "- [x] **B1. 做完的不算**：x",
-    "- [ ] **A2. 停電也不斷線 ⭐ 🙋**（設計好了）：說明",
-    "  - **做法**：Tunnel 接兩個來源",
-    "    → 細節第二層",
-    "### 🟥 A9 大段設計（11/25）",
-    "**進度**：做一半",
-    "**門禁（兩層）**",
-    "| a | b |",
-    "**C. 維運**",
-    "## 評估過、先不做",
-    "- **I3. 轉貼到別的平台**（11/25）：不做，理由在這",
-    "  補充理由",
-  ].join("\r\n");
-
-describe("parseTodo", () => {
-
-  it("編號、大小、🙋、⭐、分區都抓對", () => {
-    const items = parseTodo(md);
-    expect(items.map((i) => i.id)).toEqual(["t:登入 gh", "B16", "E1", "A2", "A9", "I3"]);
-    expect(items[3]).toMatchObject({ title: "停電也不斷線", recommended: true, needsYou: true });
-    expect(items[0]).toMatchObject({ section: "你要動手的", needsYou: false, size: null });
-    expect(items[1]).toMatchObject({ code: "B16", title: "稀有機型首頁提示", size: "S", needsYou: false, group: "B. 網站功能" });
-    expect(items[2]).toMatchObject({ title: "/hire 接案頁", size: "M", needsYou: true, recommended: true, summary: "make-money 階段一" });
-  });
-
-  it("子項目、### 大段、評估過不做的都收進 detail／status", () => {
-    const items = parseTodo(md);
-    const a2 = items.find((i) => i.id === "A2")!;
-    expect(a2.detail).toBe("（設計好了）：說明\n- **做法**：Tunnel 接兩個來源\n  → 細節第二層");
-    expect(a2.summary).toBe("說明");
-    const a9 = items.find((i) => i.id === "A9")!;
-    expect(a9).toMatchObject({ title: "大段設計", size: "L", status: "open" });
-    expect(a9.detail).toContain("**門禁（兩層）**");
-    expect(a9.detail).toContain("| a | b |");
-    expect(a9.summary).toBe("做一半");
-    expect(items.find((i) => i.id === "I3")).toMatchObject({ status: "dropped", detail: "（11/25）：不做，理由在這\n補充理由" });
-  });
-
-  it("TODO.md 已經搬進資料庫：現在的檔案解析不出待辦（不會被誤匯入）", () => {
-    expect(parseTodo(fs.readFileSync("TODO.md", "utf8"))).toEqual([]);
-  });
-});
 
 describe("admin db", () => {
   beforeEach(() => vi.stubEnv("ADMIN_DB_FILE", ":memory:"));
@@ -72,19 +18,15 @@ describe("admin db", () => {
     expect(recentEvents().map((e) => e.action)).toEqual(["decision.clear", "decision.set", "decision.set", "decision.set"]);
   });
 
-  it("todos 表是空的 → 從 TODO_FILE 匯入一次，之後讀資料庫", () => {
-    const file = path.join(os.tmpdir(), `todo-import-${process.pid}.md`);
-    fs.writeFileSync(file, md);
-    vi.stubEnv("TODO_FILE", file);
-    const first = readTodo();
-    fs.rmSync(file);
-    expect(first.map((i) => i.id)).toEqual(["t:登入 gh", "B16", "E1", "A2", "A9"]);
-    expect(first.every((i) => i.status === "open")).toBe(true);
-    expect(readTodo({ all: true }).some((i) => i.status === "dropped")).toBe(true);
-    vi.stubEnv("TODO_FILE", "不存在.md");
-    expect(readTodo().length).toBe(first.length); // 已經在資料庫了，不再讀檔
-    expect(listTodos()[0].sort).toBe(10);
-    expect(recentEvents().map((e) => e.action)).toContain("todo.import");
+  it("readTodo 讀資料庫：預設只有還沒做的、all 含完成；摘要拿掉開頭的（日期）跟「進度：」", () => {
+    expect(readTodo()).toEqual([]);
+    const add = sql(
+      "INSERT INTO todos (id, code, title, detail, section, grp, size, needs_you, recommended, status, sort, created_at, updated_at) VALUES (?, ?, ?, ?, '點子', NULL, ?, 0, 0, ?, ?, 0, 0)",
+    );
+    add.run("B16", "B16", "稀有機型提示", "（11/25）**進度**：雷達收到 747 就提示\n- 子項目", "S", "open", 10);
+    add.run("t:做完的", null, "做完的", "x", null, "done", 20);
+    expect(readTodo().map((i) => [i.id, i.summary])).toEqual([["B16", "雷達收到 747 就提示"]]);
+    expect(readTodo({ all: true }).map((i) => i.status)).toEqual(["open", "done"]);
   });
 
   it("choice 不是三種之一 → 資料庫擋下", () => {

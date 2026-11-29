@@ -27,7 +27,7 @@ export type Draft = {
 };
 
 const draftsDir = () => process.env.BLOG_DRAFTS_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "content", "drafts"); // 執行期讀的草稿，不是程式碼依賴（不加會跳 NFT over-trace 警告）
-export const isDraftSlug = (s: string) => /^[a-z0-9][a-z0-9-]{0,100}$/.test(s);
+const isDraftSlug = (s: string) => /^[a-z0-9][a-z0-9-]{0,100}$/.test(s);
 
 type ReviewRow = { slug: string; status: ReviewStatus; note: string; updated_at: number };
 

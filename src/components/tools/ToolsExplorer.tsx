@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import Link from "next/link";
 import { matchItems, type ToolKind } from "@/lib/site/site-map";
+import { useLocalStorage } from "@/lib/client/hooks";
 
 // /tools 總覽的搜尋＋分類篩選＋收藏（2026-11-29，使用者：「讓小工具好找一點」）。
 // 清單從 server 傳進來（lib/site/site-map.ts 的 TOOL_PAGES）；沒開 JS 時也是完整清單（SSR 會把全部列出來）。
 // 收藏存在這個瀏覽器的 localStorage（key：tool-favs，網址用空格分隔），不上傳——已經列在 /cookies。
-export interface ExplorerTool {
+interface ExplorerTool {
   href: Route;
   zh: string;
   en: string;
@@ -17,30 +18,6 @@ export interface ExplorerTool {
   kind: ToolKind;
   isNew?: boolean;
 }
-
-const KEY = "tool-favs";
-const listeners = new Set<() => void>();
-const subscribe = (cb: () => void) => {
-  listeners.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    listeners.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-};
-const readRaw = () => {
-  try {
-    return localStorage.getItem(KEY) ?? "";
-  } catch {
-    return ""; // 無痕模式讀不到：當成沒有收藏
-  }
-};
-const writeFavs = (set: Set<string>) => {
-  try {
-    localStorage.setItem(KEY, [...set].join(" "));
-  } catch {}
-  listeners.forEach((l) => l());
-};
 
 function Row({ t, fav, onFav }: { t: ExplorerTool; fav: boolean; onFav: () => void }) {
   return (
@@ -71,13 +48,13 @@ export default function ToolsExplorer({ tools, kinds }: { tools: ExplorerTool[];
   const router = useRouter();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<ToolKind | "all">("all");
-  const raw = useSyncExternalStore(subscribe, readRaw, () => "");
+  const [raw, setRaw] = useLocalStorage("tool-favs");
   const favs = new Set(raw.split(" ").filter(Boolean));
 
   const toggle = (href: string) => {
     const next = new Set(favs);
     if (!next.delete(href)) next.add(href);
-    writeFavs(next);
+    setRaw([...next].join(" "));
   };
 
   const searching = q.trim() !== "";
@@ -107,7 +84,7 @@ export default function ToolsExplorer({ tools, kinds }: { tools: ExplorerTool[];
               if (e.key === "Escape") setQ("");
             }}
             placeholder={`在 ${tools.length} 個小工具裡搜尋`}
-            className="w-full bg-transparent border border-(--border) rounded-sm px-3 py-2.5 text-base text-(--text) font-sans font-light focus:outline-none focus:border-(--accent)"
+            className="w-full bg-transparent border border-(--border) rounded-sm px-3 py-2.5 text-base text-(--text) font-sans font-light focus:outline-hidden focus:border-(--accent)"
           />
         </label>
         <div className="flex flex-wrap gap-2" role="group" aria-label="分類">

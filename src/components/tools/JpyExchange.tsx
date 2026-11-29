@@ -59,7 +59,7 @@ export default function JpyExchange() {
           inputMode="numeric"
           value={twd}
           onChange={(e) => onChange(e.target.value)}
-          className="w-48 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+          className="w-48 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
         />
       </label>
 

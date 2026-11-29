@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import coast from "./radar-coast.json";
-import aviation from "./radar-aviation.json";
-import counties from "./radar-counties.json";
+import coast from "@/lib/live/radar-map/coast.json";
+import aviation from "@/lib/live/radar-map/aviation.json";
+import counties from "@/lib/live/radar-map/counties.json";
 import AtcMeter from "./AtcMeter";
 import IdleCarousel from "./IdleCarousel";
+import { twClock, twClockSec } from "@/lib/format";
 
 // /radar/live：給 OBS「瀏覽器來源」直播用的全螢幕雷達動畫（2026-11-27，使用者要直播到 YouTube，說明欄導流到網站）。
 // 資料：/api/radar/live 每 15 秒一次，只有「1 分鐘前」的位置取樣；這裡用取樣之間的內插＋速度／航向外推，
@@ -59,8 +60,6 @@ const C = {
   muted: "#8aa0b5",
 };
 
-const twTime = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-const twHM = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** 飛機剪影（朝上，單位約 ±1） */
 const PLANE = "M0,-1 L0.14,-0.35 L1,0.15 L1,0.38 L0.14,0.12 L0.1,0.72 L0.38,0.92 L0.38,1 L0,0.9 L-0.38,1 L-0.38,0.92 L-0.1,0.72 L-0.14,0.12 L-1,0.38 L-1,0.15 L-0.14,-0.35 Z";
@@ -538,7 +537,7 @@ export default function RadarLiveScreen() {
         lastPublish = tick;
         list.sort((x, y) => (y.alt ?? -1) - (x.alt ?? -1));
         setShown(list);
-        setClock(twTime.format(P));
+        setClock(twClockSec(P));
       }
     };
     raf = requestAnimationFrame(draw);
@@ -687,7 +686,7 @@ export default function RadarLiveScreen() {
           offline
             ? "會自動重新連線 · Reconnecting automatically"
             : frame?.lastAircraftAt
-              ? `上一架 ${twHM.format(frame.lastAircraftAt)}（台灣時間）· 夜間機場有宵禁，飛機本來就少`
+              ? `上一架 ${twClock(frame.lastAircraftAt)}（台灣時間）· 夜間機場有宵禁，飛機本來就少`
               : "夜間機場有宵禁，飛機本來就少"
         }
       />

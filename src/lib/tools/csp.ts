@@ -4,8 +4,8 @@
 
 export type Severity = "high" | "medium" | "low" | "info" | "good";
 export type Finding = { severity: Severity; directive?: string; text: string; fix?: string };
-export type Directive = { name: string; values: string[]; explain: string; duplicate: boolean };
-export type CspResult = { directives: Directive[]; findings: Finding[]; reportOnly: boolean; empty: boolean };
+type Directive = { name: string; values: string[]; explain: string; duplicate: boolean };
+type CspResult = { directives: Directive[]; findings: Finding[]; reportOnly: boolean; empty: boolean };
 
 const EXPLAIN: Record<string, string> = {
   "default-src": "其他「-src」指令沒寫時的預設來源（fallback）",

@@ -1,40 +1,19 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { useLocalStorage } from "@/lib/client/hooks";
+import { twDate } from "../../../scripts/lib/tw-time.js";
 import { dayIndex, makeQuiz, N5_KANJI, type Question } from "@/lib/tools/kanji-n5";
 
 // N5 漢字每日卡片＋小測驗（TODO J8，2026-11-29）。進度（標了「會了」的字）只存在這個瀏覽器的 localStorage，不用帳號、不上傳。
 // 今天的漢字用台灣日期算（每天換一個）；server 端不知道訪客的「今天」，所以那一塊水合後才出現（server 先放同高的空位，不跳版）。
-const KEY = "n5-known";
-const taipeiToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date());
+const taipeiToday = () => twDate();
 
-// localStorage 的「會了」清單：用 useSyncExternalStore 讀（server 端一律空），寫入後通知訂閱者
-const listeners = new Set<() => void>();
-const subscribe = (cb: () => void) => {
-  listeners.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    listeners.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-};
-const readRaw = () => {
-  try {
-    return localStorage.getItem(KEY) ?? "";
-  } catch {
-    return ""; // 無痕模式讀不到：當成沒有進度
-  }
-};
-const writeKnown = (set: Set<string>) => {
-  try {
-    localStorage.setItem(KEY, [...set].join(""));
-  } catch {}
-  listeners.forEach((l) => l());
-};
 const noop = () => () => {};
 
 export default function KanjiN5() {
-  const raw = useSyncExternalStore(subscribe, readRaw, () => "");
+  // 「會了」的字（localStorage n5-known，字直接接在一起）
+  const [raw, setRaw] = useLocalStorage("n5-known");
   const known = new Set([...raw]);
   const today = useSyncExternalStore(noop, taipeiToday, () => "");
   const todayKanji = today ? N5_KANJI[dayIndex(today)] : null;
@@ -49,7 +28,7 @@ export default function KanjiN5() {
     const next = new Set(known);
     if (next.has(ch)) next.delete(ch);
     else next.add(ch);
-    writeKnown(next);
+    setRaw([...next].join(""));
   };
   const start = () => {
     setQuiz(makeQuiz(known));

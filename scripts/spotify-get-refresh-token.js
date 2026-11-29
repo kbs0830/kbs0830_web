@@ -8,43 +8,14 @@
 //   4. node scripts/spotify-get-refresh-token.js <code>
 //      → 換到的 refresh token 會直接寫進 .env.local，不會印在畫面上
 
-const fs = require("node:fs");
-const path = require("node:path");
 
-const envPath = path.join(__dirname, "..", ".env.local");
+const { readEnvFile, writeEnvVar } = require("./lib/env-file");
 const REDIRECT_URI = "https://kbs0830.com/";
 // 2026-11-29（TODO D9）加 user-top-read：Spotify 本月最常聽。要重新授權一次才會拿到新權限
 const SCOPES = "user-read-currently-playing user-read-recently-played user-top-read";
 
-function readEnv() {
-  const env = {};
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, "utf8").split("\n")) {
-      const m = line.match(/^([A-Z_]+)=(.*)$/);
-      if (m) env[m[1]] = m[2].trim();
-    }
-  }
-  return env;
-}
-
-function writeEnvVar(key, value) {
-  let lines = fs.existsSync(envPath)
-    ? fs.readFileSync(envPath, "utf8").split("\n")
-    : [];
-  let found = false;
-  lines = lines.map((line) => {
-    if (line.startsWith(`${key}=`)) {
-      found = true;
-      return `${key}=${value}`;
-    }
-    return line;
-  });
-  if (!found) lines.push(`${key}=${value}`);
-  fs.writeFileSync(envPath, lines.filter((l, i, arr) => l !== "" || i !== arr.length - 1).join("\n") + "\n");
-}
-
 async function main() {
-  const env = readEnv();
+  const env = readEnvFile();
   const clientId = env.SPOTIFY_CLIENT_ID;
   const clientSecret = env.SPOTIFY_CLIENT_SECRET;
 

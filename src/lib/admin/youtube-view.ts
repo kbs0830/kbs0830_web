@@ -1,16 +1,17 @@
 import type { ViewModel } from "@/components/admin/AdminView";
 import { readYoutube, readYoutubeReferrals, viewDeltas } from "@/lib/stats/youtube";
+import { twStamp } from "@/lib/format";
 
 const nf = new Intl.NumberFormat("zh-TW");
 
 /** YouTube Analytics 流量來源代碼 → 中文（沒列到的顯示原代碼） */
-export const SOURCE_NAMES: Record<string, string> = {
+const SOURCE_NAMES: Record<string, string> = {
   YT_SEARCH: "YouTube 搜尋", SUGGESTED_VIDEO: "推薦影片", BROWSE: "首頁／瀏覽", SHORTS: "短片動態", EXT_URL: "外部網站",
   NOTIFICATION: "通知", SUBSCRIBER: "訂閱內容", YT_CHANNEL: "頻道頁", PLAYLIST: "播放清單", YT_OTHER_PAGE: "YouTube 其他頁面",
   END_SCREEN: "結尾畫面", HASHTAGS: "主題標籤", LIVE_REDIRECT: "直播轉址", NO_LINK_OTHER: "其他／直接", RELATED_VIDEO: "相關影片",
   ADVERTISING: "廣告", ANNOTATION: "註解", CAMPAIGN_CARD: "資訊卡", SOUND_PAGE: "音樂頁", PROMOTED: "推廣", NO_LINK_EMBEDDED: "嵌入播放",
 };
-export const fmtDur = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)} 分 ${Math.round(sec % 60)} 秒` : `${Math.round(sec)} 秒`);
+const fmtDur = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)} 分 ${Math.round(sec % 60)} 秒` : `${Math.round(sec)} 秒`);
 const ytLink = (id: string) => `https://youtu.be/${id}`;
 
 /** 站長後台 · YouTube（2026-11-29）：頻道數字、每支影片成效、YouTube 帶了多少人來網站。畫面用 AdminView 共用那一份 */
@@ -47,7 +48,7 @@ export function youtubeModel(now = new Date()): ViewModel {
 
   const deltas = viewDeltas(yt.history, yt.videos);
   const week = yt.videos.reduce((n, v) => n + (deltas[v.id] ?? 0), 0);
-  const fetched = new Date(yt.fetchedAt).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false });
+  const fetched = twStamp(yt.fetchedAt);
   const an = yt.analytics;
   const anByVideo = new Map((an?.videos ?? []).map((v) => [v.id, v]));
   const tiles: ViewModel["tiles"] = [

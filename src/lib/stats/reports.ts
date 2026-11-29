@@ -30,7 +30,7 @@ const addDays = (d: string, n: number) => new Date(parse(d) + n * DAY).toISOStri
 const wd = (d: string) => WEEKDAY[new Date(parse(d)).getUTCDay()];
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parse(s));
 
-export interface Range {
+interface Range {
   period: Period;
   from: string;
   to: string; // 這一期的最後一天（可能還沒到）

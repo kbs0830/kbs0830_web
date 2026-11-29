@@ -18,7 +18,6 @@ export const BLOG_TOPICS = [
   "Accessibility",
 ] as const;
 
-export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /**
  * 舊 tag 的網址片段 → 併進去的主題片段（next.config.ts 的 redirects 用，/blog/tags/windows → /blog/tags/devops）。

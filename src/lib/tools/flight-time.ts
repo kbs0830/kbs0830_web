@@ -39,7 +39,7 @@ export function localToInstant(local: string, tz: string): number | null {
   return Number.isNaN(second) ? null : second;
 }
 
-export function instantToLocal(ms: number, tz: string): string {
+function instantToLocal(ms: number, tz: string): string {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
       .formatToParts(new Date(ms))

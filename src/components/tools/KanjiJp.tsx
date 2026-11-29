@@ -18,7 +18,7 @@ export default function KanjiJp() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={3}
-          className="bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-none focus:border-(--accent)"
+          className="bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)"
         />
       </label>
       <div>

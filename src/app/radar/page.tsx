@@ -6,6 +6,7 @@ import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
 import BulletList from "@/components/ui/BulletList";
 import RadarLive from "@/components/live/RadarLive";
+import RadarHourly from "@/components/live/RadarHourly";
 import { BarChart, ShareList, Tiles } from "@/components/ui/StatCharts";
 import { detail, dex, readState } from "../../../scripts/lib/radar.js";
 import { DEX_HIDDEN } from "@/lib/live/aircraft-dex";
@@ -110,23 +111,7 @@ async function RadarContent() {
 
           <section className="mb-12">
             <SectionHeading en="Hourly">一天的節奏</SectionHeading>
-            <BarChart
-              label="每小時最多同時收到幾架飛機（近 7 天平均）"
-              bars={d.hours.map((v, h) => ({
-                key: String(h),
-                value: v ?? 0,
-                title: v == null ? `${h} 時：還沒有資料` : `${h} 時：平均最多同時 ${v} 架`,
-              }))}
-              caption={
-                <>
-                  <span>0 時</span>
-                  <span>6 時</span>
-                  <span>12 時</span>
-                  <span>18 時</span>
-                  <span>23 時</span>
-                </>
-              }
-            />
+            <RadarHourly hours={d.hours} />
             <p className="text-xs text-(--muted) font-light mt-3">每小時最多同時收到幾架，近 7 天平均。深夜航班本來就少。</p>
           </section>
 

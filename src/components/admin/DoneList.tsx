@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import MiniMarkdown from "@/components/admin/MiniMarkdown";
 
-// 完成紀錄（原本的 DONE.md，2026-11-26 搬進資料庫）：依月份分組、可搜尋（標題＋全文）、點標題展開全文。
+// 完成紀錄（data/admin.db 的 done_log 表）：依月份分組、可搜尋（標題＋全文）、點標題展開全文。
 // 2026-11-26 晚（使用者：「admin 後台開始卡了」→「也改完成頁」）：列表只帶日期＋標題，
 // 全文點開才打 GET /api/admin/done?id=；搜尋交給伺服器（?q=，搜全文），結果 5 筆以內順便帶全文、直接展開。
 // 沒有日期的舊分類段落歸在最後一組。
-export type DoneItem = { id: number; day: string | null; title: string };
+type DoneItem = { id: number; day: string | null; title: string };
 
 const monthOf = (d: DoneItem) => (d.day ? d.day.slice(0, 7) : "更早、沒有日期的分類");
 

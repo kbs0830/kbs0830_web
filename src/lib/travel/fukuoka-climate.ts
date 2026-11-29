@@ -5,7 +5,7 @@ import data from "@/lib/travel/climate-data.json";
 // 穿著建議是照「平均最高溫、平均最低溫」分幾個區間給的一般建議，不是預報；梅雨、颱風的說明是九州的一般氣候常識。
 // ⚠️ 這是 ERA5 再分析（約 25 公里格點）的平均，跟氣象站實測會差一兩度，頁面上要寫清楚資料來源，不寫成氣象局的官方統計。
 
-export type Month = { high: number; low: number; rainyDays: number };
+type Month = { high: number; low: number; rainyDays: number };
 
 export const SOURCE = data.source;
 export const YEAR_RANGE = data.years as [number, number];
@@ -21,7 +21,7 @@ export function parseMonth(s: string): number | null {
   return Number(s);
 }
 
-export type Outfit = { tier: string; summary: string; items: string[] };
+type Outfit = { tier: string; summary: string; items: string[] };
 
 /** 依平均最高溫分區間；平均最低溫很低（< 5°C）時一律當冬季重裝 */
 export function outfitFor(high: number, low: number): Outfit {
@@ -60,7 +60,7 @@ export function outfitFor(high: number, low: number): Outfit {
   };
 }
 
-export type MonthInfo = {
+type MonthInfo = {
   month: number;
   fukuoka: Month;
   kaohsiung: Month;

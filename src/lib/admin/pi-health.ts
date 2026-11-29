@@ -52,7 +52,7 @@ const TEMP_WARN = 70;
 const uptimeText = (s: number) => (s >= 86400 ? `${Math.floor(s / 86400)} 天` : s >= 3600 ? `${Math.floor(s / 3600)} 小時` : `${Math.max(1, Math.floor(s / 60))} 分鐘`);
 const gb = (mb: number) => `${(mb / 1024).toFixed(1)} GB`;
 
-export const readPiHealth = () => readJsonFile<HealthFile>(dataFile("RADAR_HEALTH_FILE", "radar-health.json"));
+const readPiHealth = () => readJsonFile<HealthFile>(dataFile("RADAR_HEALTH_FILE", "radar-health.json"));
 
 /** 總覽頁「自家雷達」磚塊底下的一行：樹莓派溫度＋有沒有問題 */
 export function piHealthLine(now = Date.now()): { text: string; bad: boolean } | null {

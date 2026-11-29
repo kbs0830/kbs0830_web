@@ -21,6 +21,8 @@
 /.next-a/
 /.next-b/
 /.next-test*/
+# test-server.js e2e 跑的時候暫時產生、跑完自己刪（2026-11-30：git add -A 差點把它一起 commit）
+/playwright.local-*.config.ts
 /tsconfig.deploy.json
 /out/
 

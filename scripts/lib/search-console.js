@@ -20,6 +20,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..", "..");
+const { readEnvFile } = require("./env-file");
 const SITE = "https://kbs0830.com";
 const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
 // 只有重新提交 sitemap 用（部署後，deploy.ps1 → `node search-console.js --submit-sitemap`）；週報、月報還是唯讀
@@ -41,16 +42,6 @@ const COVERAGE_ZH = {
   "Duplicate, Google chose different canonical than user": "重複網頁，Google 選了別的標準網址",
   "Excluded by ‘noindex’ tag": "被 noindex 排除",
 };
-
-function readEnv(file) {
-  const env = {};
-  if (!fs.existsSync(file)) return env;
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
-    if (m) env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
-  }
-  return env;
-}
 
 const b64url = (v) => Buffer.from(v).toString("base64url");
 
@@ -116,7 +107,7 @@ function summarizeInspections(results) {
 }
 
 async function run({ inspect = true } = {}) {
-  const env = readEnv(path.join(REPO, ".env.local"));
+  const env = readEnvFile();
   const keyFile = process.env.GSC_KEY_FILE || env.GSC_KEY_FILE;
   if (!keyFile) return { skipped: ".env.local 沒有 GSC_KEY_FILE" };
   if (!fs.existsSync(keyFile)) return { error: `找不到金鑰檔 ${keyFile}` };
@@ -215,7 +206,7 @@ async function run({ inspect = true } = {}) {
 /** 重新提交 sitemap（2026-11-25，TODO I5 那輪）：部署有改到內容就叫 Google 回來讀。
  *  服務帳號在 Search Console 要是「完整」權限（siteFullUser，11/25 確認過已經是）；受限權限會回 403 */
 async function submitSitemap() {
-  const env = readEnv(path.join(REPO, ".env.local"));
+  const env = readEnvFile();
   const keyFile = process.env.GSC_KEY_FILE || env.GSC_KEY_FILE;
   if (!keyFile) return { skipped: ".env.local 沒有 GSC_KEY_FILE" };
   const key = JSON.parse(fs.readFileSync(keyFile, "utf8"));
@@ -289,4 +280,4 @@ if (require.main === module && process.argv.includes("--index")) {
     .then((out) => process.stdout.write(JSON.stringify(out)));
 }
 
-module.exports = { run, readEnv, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };
+module.exports = { run, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };

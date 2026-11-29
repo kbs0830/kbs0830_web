@@ -18,22 +18,10 @@ const path = require("node:path");
 const { twDate } = require("./tw-time.js");
 
 const REPO = path.resolve(__dirname, "..", "..");
+const { readEnvFile } = require("./env-file");
 const API = "https://www.googleapis.com/youtube/v3";
 const KEEP_DAYS = 120;
 const KEEP_HOURS = 24 * 14;
-
-function readEnv() {
-  const cfg = {};
-  try {
-    for (const line of fs.readFileSync(path.join(REPO, ".env.local"), "utf8").split(/\r?\n/)) {
-      const m = line.match(/^\s*(YOUTUBE_[A-Z_]+)\s*=\s*"?(.*?)"?\s*$/);
-      if (m) cfg[m[1]] = m[2];
-    }
-  } catch {
-    // 沒有 .env.local 就當沒設定
-  }
-  return cfg;
-}
 
 const cacheFile = () => process.env.YOUTUBE_CACHE_FILE || path.join(process.env.DATA_DIR || path.join(REPO, "data"), "youtube.json");
 
@@ -208,7 +196,7 @@ function writeAtomic(file, value) {
 }
 
 async function main() {
-  const cfg = readEnv();
+  const cfg = readEnvFile();
   if (!cfg.YOUTUBE_API_KEY || !cfg.YOUTUBE_CHANNEL) {
     console.log("skipped：.env.local 沒有 YOUTUBE_API_KEY / YOUTUBE_CHANNEL");
     return;

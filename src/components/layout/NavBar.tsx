@@ -5,7 +5,7 @@ import Link from "next/link";
 import Collapse from "@/components/ui/Collapse";
 import SiteIndex from "@/components/layout/SiteIndex";
 import PageMenu from "@/components/layout/PageMenu";
-import { useMenuDismiss } from "@/components/layout/useMenuDismiss";
+import { useMenuDismiss } from "@/lib/client/menu-dismiss";
 import QuickJumpButton from "@/components/layout/QuickJumpButton";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import { useMediaQuery, useScrolledPast } from "@/lib/client/hooks";

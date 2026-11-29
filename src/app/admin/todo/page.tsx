@@ -9,7 +9,7 @@ import PageShell from "@/components/layout/PageShell";
 import { listDecisions, recentEvents } from "@/lib/admin/db";
 import { readTodo, withoutDetail } from "@/lib/admin/todo";
 
-// 站長後台 · 待辦決策表（TODO G1「決策表」）：TODO.md 每一項選先做／之後／不做，存在 data/admin.db。
+// 站長後台 · 待辦決策表（TODO G1「決策表」）：每一項待辦選先做／之後／不做，存在 data/admin.db。
 // Claude 開工前用 `node scripts/admin-db.js decisions` 讀「先做」的清單。
 const ACTION: Record<string, string> = {
   "decision.set": "決定",
@@ -50,7 +50,7 @@ async function AdminTodo() {
   return (
     <AdminShell title="待辦" intro={intro}>
       {items.length === 0 ? (
-        <p className="text-sm font-light text-(--warn) mb-12">還沒有待辦（data/admin.db 的 todos 表是空的，TODO.md 也讀不到）。</p>
+        <p className="text-sm font-light text-(--warn) mb-12">還沒有待辦（data/admin.db 的 todos 表是空的）。</p>
       ) : (
         <DecisionTable items={withoutDetail(items)} decisions={decisions} />
       )}

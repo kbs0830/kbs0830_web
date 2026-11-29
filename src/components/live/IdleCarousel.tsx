@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { decodeMetar } from "@/lib/tools/metar";
+import { twClockSec } from "@/lib/format";
 
 // 直播畫面「沒有飛機時」中下方輪播的四張卡片（2026-11-29，使用者：「小港起飛，小港降落，現在天氣，近三天的雷達資料，這四個圖卡輪轉」；
 // 「天氣跟小港機場時刻表，跟福岡不要有關係」；位置：右欄左邊那塊空地的正中間）。資料來自 /api/radar/idle，每分鐘更新一次；
@@ -214,9 +215,8 @@ function Board({ rows }: { rows: Row[] }) {
  * 左：今天收到幾架（大數字）＋ 24 小時每小時最多同時幾架（現在這個小時亮起來）；
  * 右：上一架是誰、幾分鐘前；下一班起飛、下一班降落的倒數（每秒走）。倒數用這台的台灣時間算。
  */
-const tpeHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const secOfDay = (ms: number) => {
-  const [h, m, s] = tpeHM.format(ms).split(":").map(Number);
+  const [h, m, s] = twClockSec(ms).split(":").map(Number);
   return h * 3600 + m * 60 + s;
 };
 

@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import Collapse from "@/components/ui/Collapse";
 import SiteIndex from "@/components/layout/SiteIndex";
-import { useMenuDismiss } from "@/components/layout/useMenuDismiss";
+import { useMenuDismiss } from "@/lib/client/menu-dismiss";
 
 // 子頁面（PageShell）的手機選單（2026-11-24，使用者：「手機版多利用右上角選單做收納」）。
 // 跟首頁 NavBar 的抽屜同一份目錄（SiteIndex）跟同樣的收起規則（useMenuDismiss）；

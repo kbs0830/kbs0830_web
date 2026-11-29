@@ -43,6 +43,42 @@ export function useMediaQuery(query: string): boolean | null {
   );
 }
 
+// localStorage 寫入時通知同一頁的其他元件（別的分頁靠瀏覽器的 storage 事件）
+const storageListeners = new Set<() => void>();
+const subscribeStorage = (cb: () => void) => {
+  storageListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    storageListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+
+/**
+ * localStorage 的一個字串值（2026-11-30 從 KanjiN5、ToolsExplorer 各抄一份的 store 合併）。
+ * server 端、無痕模式讀不到時是 ""；寫入失敗（容量滿、被擋）就只是沒存，畫面照樣更新不了也不丟錯。
+ */
+export function useLocalStorage(key: string): [string, (value: string) => void] {
+  const value = useSyncExternalStore(
+    subscribeStorage,
+    () => {
+      try {
+        return localStorage.getItem(key) ?? "";
+      } catch {
+        return "";
+      }
+    },
+    () => "",
+  );
+  const set = (next: string) => {
+    try {
+      localStorage.setItem(key, next);
+    } catch {}
+    storageListeners.forEach((l) => l());
+  };
+  return [value, set];
+}
+
 export function usePrefersReducedMotion(): boolean {
   return useMediaQuery("(prefers-reduced-motion: reduce)") ?? false;
 }

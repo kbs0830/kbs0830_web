@@ -174,7 +174,7 @@ export default function LostPlane() {
         ref={canvasRef}
         tabIndex={0}
         aria-label="小遊戲：用滑鼠、手指或左右方向鍵，把迷路的紙飛機帶回高雄或福岡"
-        className="w-full aspect-[2/1] border border-(--border) rounded-sm bg-(--surface) touch-none cursor-crosshair focus:outline-none focus-visible:border-(--accent)"
+        className="w-full aspect-[2/1] border border-(--border) rounded-sm bg-(--surface) touch-none cursor-crosshair focus:outline-hidden focus-visible:border-(--accent)"
       />
       {landed ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-(--bg)/80 rounded-sm">

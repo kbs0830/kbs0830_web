@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   if (!itemId || itemId.length > 200 || choice === undefined || note.length > 1000) {
     return NextResponse.json({ error: "bad request" }, { status: 400, headers: noStore });
   }
-  // 只收 TODO.md 裡現在有的項目；已經不在 TODO.md 的舊紀錄只能清掉，不能再改
+  // 只收資料庫裡還沒做的待辦；已經做完或刪掉的舊紀錄只能清掉，不能再改
   const known = readTodo().some((i) => i.id === itemId);
   const existing = listDecisions().some((d) => d.itemId === itemId);
   if (!known && !(existing && !choice && !note.trim())) {

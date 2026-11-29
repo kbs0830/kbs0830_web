@@ -26,20 +26,14 @@ type App = {
 async function cf<T>(path: string, init?: RequestInit): Promise<T> {
   const token = process.env.CLOUDFLARE_CONFIG_TOKEN;
   if (!token) throw new Error("沒有 CLOUDFLARE_CONFIG_TOKEN");
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 8000);
-  try {
-    const res = await fetch(`${API}${path}`, {
-      ...init,
-      signal: ac.signal,
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    });
-    const body = (await res.json()) as { success: boolean; result: T; errors?: { message: string }[] };
-    if (!body.success) throw new Error(body.errors?.map((e) => e.message).join("；") || `HTTP ${res.status}`);
-    return body.result;
-  } finally {
-    clearTimeout(timer);
-  }
+  const res = await fetch(`${API}${path}`, {
+    ...init,
+    signal: AbortSignal.timeout(8000),
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+  });
+  const body = (await res.json()) as { success: boolean; result: T; errors?: { message: string }[] };
+  if (!body.success) throw new Error(body.errors?.map((e) => e.message).join("；") || `HTTP ${res.status}`);
+  return body.result;
 }
 
 let accountId: string | null = null;

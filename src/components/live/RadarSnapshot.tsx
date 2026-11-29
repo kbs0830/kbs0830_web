@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { nf } from "@/lib/format";
 import { useJson } from "@/lib/client/hooks";
-import { BarChart, Tiles } from "@/components/ui/StatCharts";
+import { Tiles } from "@/components/ui/StatCharts";
+import RadarHourly from "@/components/live/RadarHourly";
 
 // 「自架 FR24 雷達站」作品頁的首圖（TODO M14，2026-11-26 使用者選 A）：原本是一張雷達頁的截圖，
 // 上面被裁掉一截、字小到讀不到。改成直接放真的數字跟「一天的節奏」長條圖，每次打開都是現在的資料。
@@ -49,24 +50,7 @@ export default function RadarSnapshot() {
           />
           </div>
           <p className="text-xs text-(--accent) font-mono tracking-[0.15em] mb-3">一天的節奏 · Hourly</p>
-          <BarChart
-            label="每小時最多同時收到幾架飛機（近 7 天平均）"
-            height="h-28 sm:h-36"
-            bars={d.hours.map((v, h) => ({
-              key: String(h),
-              value: v ?? 0,
-              title: v == null ? `${h} 時：還沒有資料` : `${h} 時：平均最多同時 ${v} 架`,
-            }))}
-            caption={
-              <>
-                <span>0 時</span>
-                <span>6 時</span>
-                <span>12 時</span>
-                <span>18 時</span>
-                <span>23 時</span>
-              </>
-            }
-          />
+          <RadarHourly hours={d.hours} height="h-28 sm:h-36" />
         </>
       ) : null}
     </div>

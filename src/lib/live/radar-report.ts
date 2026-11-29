@@ -11,7 +11,7 @@ import { AIRLINE_NAMES, TYPE_NAMES, readState } from "../../../scripts/lib/radar
 // ⚠️ 隱私：跟 /radar 同一條規則——只有數量、時段、航空公司、機型；不寫位置、距離、機場、涵蓋範圍（FORBIDDEN 會擋）。
 // 觸發：有人打開 /radar、而且昨天的日報還沒寫，就用 after() 在回應送出後產生（不用新的排程工作）；同時只跑一個，失敗 10 分鐘內不重試。
 
-export interface DayFacts {
+interface DayFacts {
   date: string;
   unique: number;
   peak: number;
@@ -27,7 +27,7 @@ export interface DayFacts {
   uptime: number | null;
 }
 
-export interface RadarReport {
+interface RadarReport {
   /** 這份日報寫的是哪一天（台灣日期） */
   date: string;
   text: string;
@@ -158,7 +158,7 @@ async function askModel(facts: string, names: string[]): Promise<string | null> 
 }
 
 /** 產生並存檔「昨天」的日報；昨天沒有資料回 null（不寫檔） */
-export async function generateRadarReport(now = Date.now()): Promise<RadarReport | null> {
+async function generateRadarReport(now = Date.now()): Promise<RadarReport | null> {
   const date = twDate(now - 86400_000);
   const facts = reportFacts(readState(dataFile("RADAR_FILE", "radar.json")) as State, date);
   if (!facts) return null;

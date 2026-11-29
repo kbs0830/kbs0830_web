@@ -3,7 +3,7 @@ import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import { readSiteFacts, type SiteFacts } from "@/lib/ops/colophon";
-import { nf } from "@/lib/format";
+import { nf, twDateTime } from "@/lib/format";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
@@ -23,15 +23,7 @@ export const metadata: Metadata = withShare(
 
 const loadFacts = () => readSiteFacts(Date.now());
 
-function ago(iso: string | null) {
-  if (!iso) return "—";
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-      .formatToParts(new Date(iso))
-      .map((p) => [p.type, p.value]),
-  );
-  return `${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
-}
+const ago = (iso: string | null) => (iso ? twDateTime(iso) : "—");
 function span(seconds: number) {
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
@@ -265,7 +257,7 @@ function Diagram({ items }: { items: NodeDef[] }) {
       {items.map((n) => {
         const w = n.x === MAIN_X ? W_MAIN : W_SIDE;
         return (
-          <a key={n.id} href={`#${n.id}`} aria-label={`${n.title}：${n.live}`} className="group outline-none">
+          <a key={n.id} href={`#${n.id}`} aria-label={`${n.title}：${n.live}`} className="group outline-hidden">
             <rect
               x={n.x}
               y={n.y}

@@ -17,7 +17,7 @@ type Counts = Record<string, number>;
 const read = (): Counts => readJsonFile<Counts>(reportFile()) ?? {};
 
 /** blocked-uri 只留到網域（inline／eval／data 這種關鍵字原樣保留） */
-export function blockedSource(uri: string): string {
+function blockedSource(uri: string): string {
   if (!uri) return "(none)";
   try {
     const u = new URL(uri);
@@ -28,7 +28,7 @@ export function blockedSource(uri: string): string {
 }
 
 /** 舊格式（report-uri：{"csp-report": {...}}）跟新格式（Reporting API：[{type, body}]）都收 */
-export function parseReports(json: unknown): { directive: string; blocked: string; page: string }[] {
+function parseReports(json: unknown): { directive: string; blocked: string; page: string }[] {
   const items = Array.isArray(json) ? json.map((r) => r?.body) : [(json as { "csp-report"?: unknown })?.["csp-report"]];
   return items
     .filter((r): r is Record<string, string> => !!r && typeof r === "object")

@@ -7,8 +7,8 @@ import { ShareList } from "@/components/ui/StatCharts";
 // 訪客參觀（lib/admin/demo-data.ts 的範例）給同一種資料，畫面只有一份。Server Component，資料要能序列化。
 
 export type ViewTile = { label: string; value: string; tone?: Tone; sub?: string };
-export type ViewLogRow = { time: string; text: string; tone?: "ok" | "warn" };
-export type ViewBlock =
+type ViewLogRow = { time: string; text: string; tone?: "ok" | "warn" };
+type ViewBlock =
   | { kind: "log"; title: string; en?: string; rows: ViewLogRow[]; limit?: number; empty?: string }
   | { kind: "share"; title: string; en?: string; entries: [string, number][]; total: number; note?: string }
   | { kind: "series"; title: string; en?: string; points: SeriesPoint[]; unit: string; warn?: number; min?: number; max?: number }

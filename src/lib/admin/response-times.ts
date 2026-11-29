@@ -2,6 +2,7 @@ import "server-only";
 import { dataFile, readJsonFile } from "@/lib/data-file";
 import { mergeCells, percentile } from "../../../scripts/lib/response-times.js";
 import type { Deploy } from "@/lib/ops/status";
+import { twDate } from "../../../scripts/lib/tw-time.js";
 
 // 後台維運頁的「是不是越來越慢」兩張趨勢圖的資料（TODO W4，2026-11-29）。
 // 回應時間：scripts/lib/response-times.js 記的每小時直方圖（data/response-times.json），這裡併成每天一點。
@@ -42,7 +43,7 @@ export function deploySeries(deploys: Deploy[], days = 30): [number, number | nu
   const byDay = new Map<string, number[]>();
   for (const d of deploys) {
     if (d.result !== "ok" || d.seconds === undefined) continue;
-    const day = new Date(Date.parse(d.start) + 8 * 3600_000).toISOString().slice(0, 10);
+    const day = twDate(Date.parse(d.start));
     byDay.set(day, [...(byDay.get(day) ?? []), d.seconds]);
   }
   const since = Date.now() - days * DAY;

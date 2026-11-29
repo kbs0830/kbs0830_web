@@ -12,7 +12,7 @@ export interface BonsaiInput {
   month: number; // 1～12（台灣）
 }
 
-export type Season = "spring" | "summer" | "autumn" | "winter";
+type Season = "spring" | "summer" | "autumn" | "winter";
 export const seasonOf = (month: number): Season =>
   month >= 3 && month <= 5 ? "spring" : month >= 6 && month <= 9 ? "summer" : month >= 10 && month <= 11 ? "autumn" : "winter";
 

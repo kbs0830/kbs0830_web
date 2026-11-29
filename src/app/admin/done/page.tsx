@@ -7,11 +7,11 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageShell from "@/components/layout/PageShell";
 import { listDone } from "@/lib/admin/db";
 
-// 站長後台 · 完成紀錄（原本的 DONE.md，2026-11-26 搬進 data/admin.db 的 done_log 表）。
+// 站長後台 · 完成紀錄（data/admin.db 的 done_log 表；2026-11-26 從 DONE.md 搬進來，DONE.md 已刪）。
 // Claude 新增用 `node scripts/admin-db.js done add …`，查用 `done search <關鍵字>`。
 export const metadata: Metadata = { title: "完成" };
 
-const intro = "做完的事，新的在上面，可以搜尋、點開看全文。Claude 做完東西直接寫進這裡（不再改 DONE.md）。";
+const intro = "做完的事，新的在上面，可以搜尋、點開看全文。Claude 做完東西直接寫進這裡。";
 
 export default function Page() {
   return (

@@ -3,7 +3,7 @@ import Link from "next/link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { BarChart, ShareList } from "@/components/ui/StatCharts";
 import { PERIOD_NAMES, buildReport, delta, resolveRange, type Entry, type Period, type Report, type ReportRange } from "@/lib/stats/reports";
-import { nf, monthDay as md, regionName } from "@/lib/format";
+import { nf, monthDay as md, regionName, twDateTime } from "@/lib/format";
 import { pageTitle } from "@/lib/site/page-title";
 import { readSearchConsole, type GscCache } from "@/lib/stats/search-console";
 import { readSearchIndex, type SearchIndex } from "@/lib/stats/search-index";
@@ -15,8 +15,7 @@ import { connection } from "next/server";
 // 頁面在 app/admin/reports/page.tsx（AdminShell＋Suspense），舊網址 /reports 回 404。資料跟寄信是同一份 lib/stats/reports.ts。
 // 週報、月報另外寄信（scripts/report-mail.ps1），日報只在這裡看。
 const N = (n: number) => nf.format(n);
-const twTime = (iso: string) =>
-  new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+const twTime = twDateTime;
 const PERIODS: Period[] = ["day", "week", "month"];
 const RAW_NAMES: Record<string, string> = { browser: "瀏覽器", ai: "AI 爬蟲", search: "搜尋引擎", bot: "其他機器人" };
 const RESULT_NAMES = { ok: "成功", failed: "失敗", rollback: "退回", running: "進行中" } as const;

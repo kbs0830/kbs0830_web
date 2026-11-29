@@ -8,7 +8,7 @@ import BulletList from "@/components/ui/BulletList";
 import { notFound } from "next/navigation";
 import { EMAIL, HIRE_ENABLED, OWNER_NAME } from "@/lib/site/site";
 
-// 接案頁（TODO E1，2026-11-27；make-money.md 階段一第 1 項）。
+// 接案頁（TODO E1，2026-11-27；docs/make-money.md 階段一第 1 項）。
 // 只寫「這個網站上看得到證據」的服務，每一項都連到做過的東西。
 // ⚠️ 沒有寫價位、每週時數、接不接日本的案子：使用者還沒給條件（待辦「接案條件」），價位寫「依需求報價」。
 //    他給了條件之後，加在下面「怎麼合作」那一節，不要自己編。

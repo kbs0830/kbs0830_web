@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { dataFile } from "@/lib/data-file";
+import { twDate } from "../../../scripts/lib/tw-time.js";
 
-// 站長後台的資料庫（TODO A1／G1 決策表，2026-11-26）：SQLite，用 Node 24 內建的 node:sqlite（不用裝套件，桌機不能手動 pnpm add）。
+// 站長後台的資料庫（TODO A1／G1 決策表，2026-11-26）：SQLite，用 Node 內建的 node:sqlite（不用裝套件，桌機不能手動 pnpm add）。
 // 檔案在 data/admin.db（不進 git，ADMIN_DB_FILE 可以換；單元測試用 ":memory:"）。
 // - 同步 API：跟 lib/data-file.ts 一樣，「讀 → 改 → 寫」中間沒有 await，單一 process 不會交錯
 // - journal_mode = WAL（2026-11-27，TODO S1）：網站（後台按鈕）跟 scripts/admin-db.js 會同時寫同一個檔，WAL 讓讀寫互不擋。
@@ -16,7 +17,7 @@ export type Choice = "now" | "later" | "skip";
 export const CHOICES: readonly Choice[] = ["now", "later", "skip"];
 
 export type Decision = { itemId: string; choice: Choice | null; note: string; updatedAt: number };
-export type AdminEvent = { id: number; at: number; action: string; detail: string };
+type AdminEvent = { id: number; at: number; action: string; detail: string };
 
 const MIGRATIONS = [
   `CREATE TABLE decisions (
@@ -249,39 +250,13 @@ export type TodoRow = {
   done_at: number | null;
 };
 
-export type TodoInput = {
-  id: string;
-  code: string | null;
-  title: string;
-  detail: string;
-  section: string;
-  group: string | null;
-  size: "L" | "M" | "S" | null;
-  needsYou: boolean;
-  recommended: boolean;
-  status: "open" | "done" | "dropped";
-};
-
 /** 全部待辦（含完成、不做），照 sort 排 */
 export function listTodos(): TodoRow[] {
   return sql("SELECT * FROM todos ORDER BY sort").all() as TodoRow[];
 }
 
-/** 從 TODO.md 一次匯入（只在 todos 表是空的時候呼叫）。照原本順序，sort 每項間隔 10，之後插隊有空間 */
-export function importTodos(items: TodoInput[], now = Date.now()) {
-  const stmt = sql(
-    `INSERT OR IGNORE INTO todos (id, code, title, detail, section, grp, size, needs_you, recommended, status, sort, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-  tx(() =>
-    items.forEach((t, i) =>
-      stmt.run(t.id, t.code, t.title, t.detail, t.section, t.group, t.size, t.needsYou ? 1 : 0, t.recommended ? 1 : 0, t.status, (i + 1) * 10, now, now),
-    ),
-  );
-}
-
 // ── 登入紀錄 ────────────────────────────────────────────
-export type LoginRow = {
+type LoginRow = {
   session: string;
   via: "access" | "ip" | "local";
   email: string | null;
@@ -306,7 +281,7 @@ export function recentLogins(limit = 10): LoginRow[] {
 }
 
 // ── 完成紀錄 ────────────────────────────────────────────
-export type DoneRow = { id: number; day: string | null; title: string; body: string; sort: number; created_at: number };
+type DoneRow = { id: number; day: string | null; title: string; body: string; sort: number; created_at: number };
 
 /** 完成紀錄，新的在前（sort 小的在前；新增的 sort 比現有最小的還小） */
 export function listDone(): DoneRow[] {
@@ -315,7 +290,7 @@ export function listDone(): DoneRow[] {
 
 /** 新增一筆完成紀錄（放最前面）。day 預設今天（台灣） */
 export function addDone(title: string, body: string, day: string | null = null, now = Date.now()): number {
-  const d = day ?? new Date(now + 8 * 3600_000).toISOString().slice(0, 10);
+  const d = day ?? twDate(now);
   // 讀 MIN(sort) 跟寫入要在同一個交易：不然 scripts/admin-db.js 剛好同時新增時兩筆會拿到同一個 sort
   return tx(() => {
     const sort = ((sql("SELECT MIN(sort) m FROM done_log").get() as { m: number | null }).m ?? 10) - 10;

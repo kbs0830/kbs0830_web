@@ -22,7 +22,7 @@ const QUICK: { label: string; v: string; u: AreaUnit }[] = [
   { label: "25㎡（1K）", v: "25", u: "sqm" },
 ];
 const fmt = (n: number) => (n >= 100 ? nf.format(Math.round(n)) : n.toFixed(2).replace(/\.?0+$/, ""));
-const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-none focus:border-(--accent)";
+const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
 const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
 
 export default function AreaConverter() {
