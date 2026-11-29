@@ -215,17 +215,17 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
 
   return (
     // content-visibility：捲不到的列先不排版、不繪製（手機上 98 列不用一次畫完；Ctrl+F 照樣找得到；TODO S2）
-    <li className="relative pl-4 pr-3 py-3 sm:grid sm:grid-cols-[1fr_auto] sm:gap-x-5 [content-visibility:auto] [contain-intrinsic-size:auto_96px]">
-      <span aria-hidden className={`absolute left-0 inset-y-0 w-[3px] ${BAR[choice ?? "none"]}`} />
+    <li className="dt-row">
+      <span aria-hidden className={`dt-bar ${BAR[choice ?? "none"]}`} />
       <div className="min-w-0">
         <p id={titleId} className="text-sm leading-snug text-(--text)">
           {item.code && <span className="font-mono text-[11px] text-(--muted) mr-1.5">{item.code}</span>}
           {item.title}
           {item.size && <span className="ml-1.5 font-mono text-[10px] text-(--muted)">{SIZE_LABEL[item.size]}</span>}
-          {item.needsYou && <span className="ml-1.5 align-[1px] rounded-full px-1.5 py-px text-[10px] bg-(--warn-lt) text-(--warn)">要你</span>}
-          {item.recommended && <span className="ml-1.5 align-[1px] rounded-full px-1.5 py-px text-[10px] bg-(--accent-lt) text-(--accent)">推薦</span>}
+          {item.needsYou && <span className="dt-chip dt-chip-warn">要你</span>}
+          {item.recommended && <span className="dt-chip dt-chip-accent">推薦</span>}
           {(item.asked ?? /^>\s*\*\*Claude 問/m.test(item.detail)) && item.status === "open" && (
-            <span className="ml-1.5 align-[1px] rounded-full px-1.5 py-px text-[10px] bg-(--later-lt) text-(--later)">Claude 有問題</span>
+            <span className="dt-chip dt-chip-later">Claude 有問題</span>
           )}
         </p>
         {item.summary && !expanded && (
@@ -273,16 +273,14 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
           />
         )}
       </div>
-      {!readOnly && <div role="group" aria-labelledby={titleId} className="mt-2.5 sm:mt-0 grid grid-cols-[1fr_1fr_1fr_auto] gap-1.5 sm:flex sm:self-start">
+      {!readOnly && <div role="group" aria-labelledby={titleId} className="dt-acts">
         {(["now", "later", "skip"] as const).map((c) => (
           <button
             key={c}
             type="button"
             aria-pressed={choice === c}
             onClick={() => onSave({ choice: choice === c ? null : c, note: draft })}
-            className={`h-9 sm:h-8 sm:px-3 rounded-sm border text-xs transition-colors ${
-              choice === c ? FILLED[c] : "border-(--border) text-(--muted) hover:text-(--text) hover:border-(--text)"
-            }`}
+            className={`dt-act dt-act-choice ${choice === c ? FILLED[c] : ""}`}
           >
             {LABEL[c]}
           </button>
@@ -292,9 +290,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
           aria-label={`${item.title}：${note ? "改" : "加"}備註`}
           aria-expanded={editing}
           onClick={() => setEditing((v) => !v)}
-          className={`h-9 sm:h-8 px-2.5 rounded-sm border text-xs transition-colors ${
-            editing || note ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--text)"
-          }`}
+          className={`dt-act dt-act-note ${editing || note ? "border-(--accent) text-(--accent)" : ""}`}
         >
           備註
         </button>

@@ -941,3 +941,22 @@ details[open]::details-content {
   .hm-l3 { fill: color-mix(in srgb, var(--accent) 76%, var(--border)); }
   .hm-l4 { fill: var(--accent); }
 }
+
+/* 後台待辦表（DecisionTable）每一列重複的 class 抽成類別（TODO S6，2026-11-29）：94 列 × 每列約 1KB 的 Tailwind 字串，
+   HTML 跟 RSC 資料各一份就是兩倍。放在 @layer components：選中的顏色（bg-(--ok) 等）、備註按鈕的強調色仍用 utility 蓋過去。 */
+@layer components {
+  .dt-row { position: relative; padding: 0.75rem 0.75rem 0.75rem 1rem; content-visibility: auto; contain-intrinsic-size: auto 96px; }
+  @media (width >= 40rem) { .dt-row { display: grid; grid-template-columns: 1fr auto; column-gap: 1.25rem; } }
+  .dt-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+  .dt-chip { margin-left: 0.375rem; vertical-align: 1px; border-radius: 9999px; padding: 1px 0.375rem; font-size: 10px; }
+  .dt-chip-warn { background: var(--warn-lt); color: var(--warn); }
+  .dt-chip-accent { background: var(--accent-lt); color: var(--accent); }
+  .dt-chip-later { background: var(--later-lt); color: var(--later); }
+  .dt-acts { margin-top: 0.625rem; display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.375rem; }
+  @media (width >= 40rem) { .dt-acts { margin-top: 0; display: flex; align-self: start; } }
+  .dt-act { height: 2.25rem; border-radius: 0.125rem; border: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; line-height: 1rem; transition: color 0.15s, border-color 0.15s, background-color 0.15s; }
+  .dt-act:hover { color: var(--text); border-color: var(--text); }
+  .dt-act-choice { padding-inline: 0; }
+  .dt-act-note { padding-inline: 0.625rem; }
+  @media (width >= 40rem) { .dt-act { height: 2rem; } .dt-act-choice { padding-inline: 0.75rem; } }
+}
