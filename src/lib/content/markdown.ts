@@ -140,7 +140,7 @@ ${footer(`blog/${slug}`)}`;
 }
 
 function resume() {
-  const featured = projects.filter((p) => resumeFeaturedSlugs.includes(p.slug));
+  const featured = resumeFeaturedSlugs.flatMap((slug) => projects.filter((p) => p.slug === slug));
   return `# ${OWNER_NAME}（${cfg.altNames[0]}）— 履歷 · Resume
 
 ${resumeRole}

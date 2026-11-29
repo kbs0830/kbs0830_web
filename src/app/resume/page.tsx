@@ -10,11 +10,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
 
 export const metadata: Metadata = withShare({
   title: `履歷 · Resume — ${OWNER_NAME}`,
-  description: "PINGWEI LI 履歷：教育背景、技能、作品集、證照，可下載 PDF。",
+  description: "PINGWEI LI 履歷：教育背景、技能、作品集、證照。",
   alternates: { canonical: "/resume", types: { "text/markdown": "/resume.md" } },
 });
 
-const featured = projects.filter((p) => resumeFeaturedSlugs.includes(p.slug));
+const featured = resumeFeaturedSlugs.flatMap((slug) => projects.filter((p) => p.slug === slug));
 
 function ResumeSection({ title, children }: { title: string; children: ReactNode }) {
   return (

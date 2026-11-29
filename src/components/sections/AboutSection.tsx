@@ -14,6 +14,7 @@ import { RadarBadge } from "@/components/live/RadarStatus";
 import Eyebrow from "@/components/ui/Eyebrow";
 import Link from "next/link";
 import Tabs from "@/components/ui/Tabs";
+import Phrase from "@/components/ui/Phrase";
 import { flightStats } from "@/lib/travel/flights";
 import { hotelStats } from "@/lib/travel/hotels";
 import { planningCountries, skills, statusLines, timeline, visitedCountries } from "@/lib/content/about";
@@ -144,14 +145,53 @@ const skillCount = skills.reduce((n, g) => n + g.items.length, 0);
 
 function TimelinePanel() {
   return (
-    <div className="relative">
-      <div className="absolute left-[72px] top-2 bottom-2 w-[1px] bg-(--border)" />
-      <div className="space-y-6">
-        {timeline.map((item, i) => (
-          // 同一年可以有兩件事（2024：全國佳作、高工畢業），key 不能只用年份
-          <TimelineItem key={`${item.year}-${item.zh}`} item={item} index={i} />
-        ))}
+    <>
+      <div className="relative lg:hidden">
+        <div className="absolute left-[72px] top-2 bottom-2 w-[1px] bg-(--border)" />
+        <div className="space-y-6">
+          {timeline.map((item, i) => (
+            // 同一年可以有兩件事（2024：全國佳作、高工畢業），key 不能只用年份
+            <TimelineItem key={`${item.year}-${item.zh}`} item={item} index={i} />
+          ))}
+        </div>
       </div>
+      <TimelineRow />
+    </>
+  );
+}
+
+// 桌機（1024px 以上）的橫向時間軸（2026-11-29 美編，使用者「三個都做」）：
+// 直式只用到左邊約 700px，右半邊跟下面空一大片；2021→2026 本來就是一條往前走的線，橫著排剛好用滿寬度。
+// 一排 6 個節點，年份用明朝體大字當錨點，補充說明直接攤開（橫排有空間，不需要滑過去才展開）。
+// 分頁面板有最小高度（以最高的「足跡」為準，切換時下面不跳），時間軸在裡面上下置中，空白變成上下等距的「間」。1024 以下維持直式
+function TimelineRow() {
+  return (
+    <div className="hidden lg:flex lg:min-h-[28rem] items-center">
+      <ol className="grid w-full relative" style={{ gridTemplateColumns: `repeat(${timeline.length}, minmax(0, 1fr))` }}>
+        <li aria-hidden className="absolute left-0 right-0 top-[3.25rem] h-px bg-(--border) list-none" />
+        {timeline.map((item, i) => (
+          // 每欄五列（年份／圓點／中文／英文／補充）用 subgrid 跟其他欄對齊：中文標題長短不一時，補充說明的分隔線還是同一條水平線
+          <li key={`${item.year}-${item.zh}`} className="pr-8 grid grid-rows-subgrid row-span-5">
+            <Reveal delay={i * 0.08} margin={60} className="group/tl grid grid-rows-subgrid row-span-5">
+              <p className="h-9 text-3xl font-light font-serif text-(--text) leading-none tracking-wide">{item.year}</p>
+              <div className="relative h-6 my-1">
+                <span
+                  className="absolute left-0 top-1/2 -translate-y-1/2 size-2 rounded-full border border-(--accent) bg-(--bg) scale-0 transition-[scale] duration-300 group-data-shown/tl:scale-100"
+                  style={{ transitionDelay: `${i * 0.08 + 0.15}s` }}
+                />
+              </div>
+              <p className="mt-2 text-sm 3xl:text-[15px] font-light text-(--text) leading-snug">
+                <Phrase>{item.zh}</Phrase>
+              </p>
+              <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-1 leading-snug">{item.en}</p>
+              <div className="mt-4 pt-4 border-t border-(--border) space-y-1 self-start">
+                <p className="text-xs 3xl:text-[13px] font-light text-(--muted) leading-relaxed">{item.detailZh}</p>
+                <p className="text-[11px] 3xl:text-xs font-light text-(--muted) leading-relaxed">{item.detailEn}</p>
+              </div>
+            </Reveal>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

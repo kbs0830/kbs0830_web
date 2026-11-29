@@ -100,4 +100,6 @@ export const resumeSkillGroups = [
   { label: "工具", items: ["Git", "Jetson Nano", "Raspberry Pi", "Arduino", "丙級電腦硬體裝修"] },
 ];
 
-export const resumeFeaturedSlugs = ["foodlens-advisor", "kbs0830-web", "ticketing-system", "auto-following-robot"];
+// 履歷上的作品，照這個順序列（2026-11-29 美編，使用者「三個都做」）：看履歷的人多半只看前兩項，
+// 所以先放還在運作、看得到成果的（本站、FR24 雷達站），再放得獎的機器人；已停止維護的活動報名系統拿掉
+export const resumeFeaturedSlugs = ["kbs0830-web", "fr24-receiver", "auto-following-robot", "foodlens-advisor"];
