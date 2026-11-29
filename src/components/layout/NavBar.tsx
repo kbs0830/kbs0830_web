@@ -93,7 +93,11 @@ export default function NavBar() {
           <li className="flex items-center gap-2">
             <QuickJumpButton icon className={iconButton} />
             <ThemeToggle className={iconButton} />
-            {/* 站長後台入口（2026-11-26 G5）2026-11-29 移到頁尾說明頁那排（使用者同意健檢建議：頁首最顯眼的位置留給訪客用的東西） */}
+            {/* 站長後台入口（2026-11-26 G5，使用者：「首頁上加一格登入後台的按鈕」）→ /login 再分訪客參觀／站長登入。
+                2026-11-29 健檢時一度移到頁尾，使用者：「我的登陸按鈕消失了!!!!」→ 放回頁首，不要再移走（頁尾的「後台」小字留著） */}
+            <Link href="/login" className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
+              登入
+            </Link>
             {/* 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表」：全站目錄＋小工具（跟子頁面同一個 PageMenu） */}
             <PageMenu className="ml-2" buttonClassName={hitArea} panelClassName="mt-5" />
           </li>
@@ -103,6 +107,9 @@ export default function NavBar() {
         <div className="flex sm:hidden items-center gap-2">
           <QuickJumpButton icon className={iconButton} />
           <ThemeToggle className={iconButton} />
+          <Link href="/login" className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
+            登入
+          </Link>
           <button
             ref={buttonRef}
             onClick={() => setMenuOpen((v) => !v)}

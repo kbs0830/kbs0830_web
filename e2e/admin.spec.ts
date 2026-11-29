@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { gotoReady } from "./helpers";
 
 // 站長後台（TODO A1）的門禁：本機放行、經過 Cloudflare（帶 cf-connecting-ip）一律 404，而且不能進 sitemap
 const PATHS = ["/admin", "/admin/reports", "/admin/traffic", "/admin/ops", "/admin/mail", "/admin/todo", "/api/admin/me", "/api/admin/decisions"];
@@ -48,14 +49,16 @@ test("訪客參觀的決策表：按了有變、但不送出", async ({ page }) 
 });
 
 // 登入入口（TODO G5）＋維持登入 API 的門禁（G6）
-// 入口 2026-11-29 從頁首的「登入」移到頁尾說明頁那排的「後台」
-test("/login 分成站長登入跟訪客參觀，首頁頁尾有後台入口", async ({ page, request }) => {
+// 入口：首頁頁首的「登入」（2026-11-29 一度移到頁尾，使用者要求放回來）＋頁尾說明頁那排的「後台」
+test("/login 分成站長登入跟訪客參觀，首頁頁首有登入按鈕", async ({ page, request }) => {
   await page.goto("/login");
   await expect(page.getByRole("link", { name: "登入後台 →" })).toHaveAttribute("href", "/admin");
   await expect(page.getByRole("link", { name: "訪客參觀 →" })).toHaveAttribute("href", "/demo/admin");
   await expect(page.getByText("內網")).toBeVisible();
   const home = await (await request.get("/")).text();
   expect(home).toContain('href="/login"');
+  await gotoReady(page, "/");
+  await expect(page.locator("header").getByRole("link", { name: "登入", exact: true })).toBeVisible();
 });
 
 test("/api/admin/session：外部 404、沒帶 Origin 的 POST 403", async ({ request }) => {
