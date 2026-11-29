@@ -1,70 +1,261 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import SectionHeading from "@/components/ui/SectionHeading";
+import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
 import { EMAIL, OWNER_NAME } from "@/lib/site/site";
 
-// 隱私權政策（2026-11-29）：Google OAuth 同意畫面（YouTube Analytics 授權）要求有一個公開的隱私權政策網址。
-// ⚠️ 這頁寫的每一句都要跟程式實際做的事一致：訪客統計見 lib/stats/visit-detail.ts（只存彙總）、/ask 紀錄見 lib/ai/ask-log.ts（90 天）。
-//    以後新增收集資料的功能（表單、登入、第三方追蹤）要回來改這頁。
+// 隱私權聲明（2026-11-29 第一版：Google OAuth 同意畫面（YouTube Analytics 授權）要求公開的隱私權政策網址；
+// 同一天擴充成完整版：使用者「幫我做網站的隱私權聲明跟各種妳懂得那種很多文字的頁面」）。
+// ⚠️ 每一句都要跟程式實際做的事一致，寫的時候對照過：
+//   訪客統計 lib/stats/visit-detail.ts＋api/visitor-stats（只存彙總、120 天）、未過濾流量 scripts/lib/raw-traffic.js、
+//   404 scripts/lib/not-found.js（35 天）、回應時間 scripts/lib/response-times.js（90 天）、請求 log scripts/server.js（5MB 輪替、含網址參數、不含 IP／UA）、
+//   錯誤 lib/ops/server-errors.ts、Web Vitals api/web-vitals（每組 200 筆）、CSP api/csp-report、Hero 版本 api/hero-stats、
+//   /ask lib/ai/ask-log.ts（90 天、2000 筆、先遮個資）、回饋 lib/stats/feedback.ts（365 天）、在線人數 lib/stats/presence.ts（只在記憶體）、
+//   /go lib/stats/go-clicks.ts（120 天）、後台登入 lib/admin/login-log.ts、備份 scripts/backup.ps1、CSP 允許的外部網域 next.config.ts。
+//   YouTube 那一節是 OAuth 審核要看的，改之前先確認 Google Cloud 同意畫面的設定。
 export const metadata: Metadata = withShare({
-  title: `隱私權政策 · Privacy — ${OWNER_NAME}`,
-  description: `${OWNER_NAME} 個人網站收集什麼、不收集什麼：訪客統計只存彙總數字、不用 cookie；/ask 的提問保留 90 天；站長用 YouTube Analytics 唯讀讀取自己頻道的報表。`,
+  title: `隱私權聲明 · Privacy — ${OWNER_NAME}`,
+  description: `${OWNER_NAME} 個人網站收集什麼、存多久、不收集什麼：訪客統計只存彙總數字、不記 IP、不用 cookie；「問我」的提問保留 90 天；站長用 YouTube Analytics 唯讀讀取自己頻道的報表。`,
   alternates: { canonical: "/privacy" },
 });
 
+const mail = (
+  <a href={`mailto:${EMAIL}`} className={textLink}>
+    {EMAIL}
+  </a>
+);
+
+const sections: PolicySection[] = [
+  {
+    id: "who",
+    zh: "誰在管這個網站",
+    en: "Who runs this site",
+    body: (
+      <p>
+        這是 {OWNER_NAME} 的個人網站，由站長一個人架設、維護。網站跑在站長自己家裡的電腦上，透過 Cloudflare 連上網路。
+        沒有公司、廣告商或合作夥伴拿得到這裡的訪客資料。
+      </p>
+    ),
+  },
+  {
+    id: "stats",
+    zh: "訪客統計",
+    en: "Visitor statistics",
+    body: (
+      <>
+        <p>
+          你的瀏覽器真的執行這個網站的程式時，每換一頁會送一次「看了哪一頁」。伺服器收到後只把它加進「分類 → 次數」，不留下一筆一筆的紀錄：
+        </p>
+        <BulletList
+          items={[
+            "會記的分類：頁面路徑（不含 ? 後面的參數）、從哪個網站點進來（只留網域）、國家（Cloudflare 判斷的國碼）、手機／平板／桌機、瀏覽器與作業系統的大類、台灣時間幾點。",
+            "不記：IP、完整的瀏覽器識別字串（User-Agent）、完整網址、cookie，也沒有任何能把兩次造訪連到同一個人的代碼。",
+            <>「新訪客」「新的一次瀏覽」是你的瀏覽器自己記一個「來過」的標記，送出去的只有「是／否」（每個標記是什麼，見 <In href="/cookies">Cookie 與本機儲存</In>）。</>,
+            <>網址帶著 <Code>?ref=標記</Code> 進來時（站長發文用的連結），會把這個標記當成來源記下來，然後從網址列拿掉。</>,
+            "每天的分類保留 120 天；累計的總數（例如各國累計造訪次數）會一直保留。",
+            "同一個 IP 10 分鐘內最多算 20 次，避免有人灌數字（這個計數只在記憶體裡，見下面「防濫用」）。",
+          ]}
+        />
+        <p>
+          統計結果公開在 <In href="/stats">訪客分析</In>，只有彙總數字。
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "server-logs",
+    zh: "伺服器自動產生的紀錄",
+    en: "Server logs",
+    body: (
+      <>
+        <p>不管有沒有執行程式，每個送到伺服器的請求都會留下以下這些。全部都不存 IP：</p>
+        <BulletList
+          items={[
+            "請求紀錄：時間、方法、網址（含 ? 後面的參數）、回應狀態、花了幾毫秒；不含 IP、User-Agent。用途是網站出錯時查原因。檔案滿 5MB 就換新、只留前一份，照現在的流量大約保留幾個小時到一天。",
+            "未過濾流量：依 User-Agent 把每個頁面請求分成瀏覽器、搜尋引擎、AI 爬蟲、其他機器人，只存次數跟爬蟲的名稱（例如 Googlebot），每天的數字保留 120 天。",
+            "找不到的網址（404）：只存路徑（不含參數）跟次數，保留 35 天；找漏洞的掃描器只算總數，不記路徑。",
+            "回應速度：每小時的耗時分布，不含網址，保留 90 天。",
+            "程式錯誤：網站程式出錯時記下時間、路徑（不含參數）、錯誤訊息；不記 cookie、header、IP。",
+          ]}
+        />
+        <p>
+          <strong className="font-normal">防濫用：</strong>
+          「問我」、搜尋、文章回饋、訪客統計、AI 爬蟲檢查這幾個功能會用連線的 IP 計算短時間內的次數（例如每 10 分鐘最多幾次）。這個計數只放在記憶體裡、不寫進檔案，伺服器重新啟動就清空。
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "performance",
+    zh: "網頁效能與技術回報",
+    en: "Performance reports",
+    body: (
+      <BulletList
+        items={[
+          "載入速度（Web Vitals）：瀏覽器回報這一頁多快顯示出來、多快回應操作（LCP、INP、CLS、FCP、TTFB 這五項數值）、手機或電腦、頁面路徑。每頁每一項只留最近 200 筆，不存 IP、User-Agent。",
+          "首頁 3D 背景：每個分頁回報一次實際用了哪一個版本（例如 WebGL），只存每天的次數。",
+          "安全政策（CSP）回報：瀏覽器擋下不在允許清單裡的外部資源時，會自動回報「哪一條規則、被擋的網域、頁面路徑」，只存次數；不存 IP、完整網址。",
+        ]}
+      />
+    ),
+  },
+  {
+    id: "you-send",
+    zh: "你主動送出的東西",
+    en: "What you choose to send",
+    body: (
+      <>
+        <p>
+          <strong className="font-normal">「問我」的提問（<In href="/ask">/ask</In>）</strong>：由跑在站長電腦上的本地 AI 回答，
+          <strong className="font-normal">不會送到雲端 AI 服務</strong>。會記下：時間、問題、回答（截斷）、列出的來源、花了多久、是這段對話的第幾個問題、有沒有答完。
+          email、電話號碼、看起來像金鑰的長字串會先遮掉才存。不記 IP、User-Agent 或任何帳號。保留 90 天、最多 2000 筆，只有站長看得到，用來看大家想知道什麼、哪些題目答得不好；沒有拿來訓練模型。
+          請不要在裡面輸入個人隱私資料。
+        </p>
+        <p>
+          <strong className="font-normal">文章最後的「有幫到你嗎？」</strong>：只記「哪一篇、有或沒有、沒有的原因（三選一）、哪一天」的次數，不記是誰按的，保留 365 天。
+          你的瀏覽器會記住「這篇答過了」，下次就不再問。
+        </p>
+        <p>
+          <strong className="font-normal">搜尋</strong>（Ctrl+K 快速跳轉、404 頁的「你是不是要找」）：搜尋字不另外儲存，但跟其他請求一樣，網址會短暫出現在上面的請求紀錄裡。
+        </p>
+        <p>
+          <strong className="font-normal"><In href="/tools">小工具</In></strong>：大部分在你的瀏覽器裡計算，輸入的內容不會送出（例如飛行紀錄海報、CSP 解讀、User-Agent 判斷）。
+          需要伺服器的幾個——AI 爬蟲檢查（伺服器替你去讀對方網站的 robots.txt）、METAR 翻譯機的「載入最新」電報——不記錄誰查了什麼，只有網址會短暫出現在請求紀錄裡。
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "presence",
+    zh: "「現在幾個人在看」與外部連結",
+    en: "Online count & outbound links",
+    body: (
+      <BulletList
+        items={[
+          "現在在線人數：每個分頁每 30 秒回報一次「還在」，用的是分頁裡臨時產生的隨機代碼（關掉分頁就沒了）。伺服器只放在記憶體，70 秒沒回報就不算，不寫檔、不存 IP。",
+          <>
+            外部連結：部分站外連結會先經過 <Code>/go/代號</Code> 再轉過去，只記「哪個代號、哪一天、幾次」，保留 120 天；不記 IP、從哪一頁點的、cookie。
+            只會轉到事先列好的網址，不會被拿去轉到任意網站。
+          </>,
+        ]}
+      />
+    ),
+  },
+  {
+    id: "third-parties",
+    zh: "第三方服務",
+    en: "Third parties",
+    body: (
+      <>
+        <BulletList
+          items={[
+            <>
+              <strong className="font-normal">Cloudflare</strong>：網站的網域、加密連線、快取跟防護都經過 Cloudflare。它是網路服務商，會處理連線資訊（包括 IP）；站長只拿得到每天的彙總數字（不重複訪客數、瀏覽數、請求數）。
+              細節見 <Ext href="https://www.cloudflare.com/privacypolicy/">Cloudflare 的隱私權政策</Ext>。
+            </>,
+            <>
+              <strong className="font-normal">Cloudflare Web Analytics</strong>：Cloudflare 會在網頁裡加入一小段分析程式（<Code>static.cloudflareinsights.com</Code>），把頁面載入速度跟瀏覽次數回報給 Cloudflare。依 Cloudflare 的說明，這個服務不使用 cookie、不做跨站追蹤。
+            </>,
+            "Cloudflare 的 email 保護：頁面上的信箱會被 Cloudflare 編碼、再由同網域的一小段程式還原，避免被爬蟲收集。",
+            <>
+              <strong className="font-normal">Spotify</strong>：首頁「正在聽」是伺服器向 Spotify 讀取站長自己的播放狀態；專輯封面圖片由你的瀏覽器直接從 Spotify 的圖片伺服器（<Code>i.scdn.co</Code>）載入，所以 Spotify 會收到一般的圖片請求（包括你的 IP）。
+            </>,
+            <>
+              <strong className="font-normal">GitHub 貢獻圖</strong>：平常是網站自己畫的；抓不到 GitHub 資料時，會改由你的瀏覽器直接載入 <Code>ghchart.rshah.org</Code> 的圖片。
+            </>,
+          ]}
+        />
+        <p>
+          字型、程式庫都放在這個網站自己身上，不從 Google Fonts 或其他 CDN 載入。天氣、匯率、機場航班、空氣品質、飛機機型這些即時資料，是伺服器自己去公開來源抓的，不會帶上任何訪客的資料。
+        </p>
+        <p>
+          這個網站<strong className="font-normal">沒有</strong>：廣告、Google Analytics、Facebook Pixel 之類的追蹤程式、社群分享按鈕、嵌入的影片或留言系統。
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "youtube",
+    zh: "站長的 YouTube 頻道資料",
+    en: "YouTube",
+    body: (
+      <p>
+        站長把雷達週報等影片發布在自己的 YouTube 頻道，並用 YouTube Data API 與 YouTube Analytics API（唯讀權限）讀取
+        <strong className="font-normal">自己頻道</strong>的觀看數、觀看時間、流量來源等報表，顯示在只有站長能看的後台。
+        這個網站不讀取、不儲存任何訪客或其他 YouTube 使用者的資料，也不會把這些報表提供給第三方。
+        站長可隨時在 Google 帳戶的「第三方存取權」撤銷授權。使用 YouTube 服務也適用
+        <Ext href="https://policies.google.com/privacy"> Google 隱私權政策</Ext>。
+      </p>
+    ),
+  },
+  {
+    id: "admin",
+    zh: "站長後台",
+    en: "Admin area",
+    body: (
+      <p>
+        <Code>/admin</Code> 只有站長進得去：從外面連進來要先通過 Cloudflare 的登入頁（Google 帳號或 email 驗證碼），輸入的帳號由 Cloudflare 處理。
+        後台的登入紀錄只記站長自己的登入：登入方式、國家、裝置大類（例如「桌機 · Windows · Chrome」），不存 IP、完整 User-Agent。
+        一般訪客不會被記到這裡；想看後台長什麼樣，可以用 <In href="/demo/admin">範例資料參觀</In>。
+      </p>
+    ),
+  },
+  {
+    id: "backup",
+    zh: "備份",
+    en: "Backups",
+    body: (
+      <p>
+        統計的彙總數字跟站長後台的資料每天備份兩份：一份在同一台電腦的另一顆硬碟（保留最近 30 份），一份加密後存在站長的私人雲端倉庫。
+        「問我」的提問紀錄、文章回饋、外部連結點擊數、伺服器請求紀錄<strong className="font-normal">不在</strong>備份裡。
+      </p>
+    ),
+  },
+  {
+    id: "choices",
+    zh: "你可以怎麼做",
+    en: "Your choices",
+    body: (
+      <>
+        <BulletList
+          items={[
+            "不想被算進統計：關掉 JavaScript，或用會擋分析程式的擴充功能。網站大部分的內容照樣看得到，只有需要互動的功能（問我、小工具、即時資料）會不能用。",
+            <>清掉存在你瀏覽器裡的設定：在瀏覽器的網站設定裡清除 kbs0830.com 的資料（每一項是什麼見 <In href="/cookies">Cookie 與本機儲存</In>）。</>,
+            "統計只有彙總數字，連站長也找不出「哪一筆是你」，所以沒有可以查詢或刪除的個人資料。",
+            "想刪掉自己在「問我」問過的問題：寫信告訴我大概的時間跟內容，我找到就刪。",
+          ]}
+        />
+        <p>想看、更正或刪除跟你有關的資料，或對這份聲明有任何問題，寫信到 {mail}。</p>
+      </>
+    ),
+  },
+  {
+    id: "changes",
+    zh: "這份聲明的變更",
+    en: "Changes",
+    body: (
+      <p>
+        網站新增或修改收集資料的功能時，會直接更新這一頁，上方的「最後更新」日期跟著改；每一次修改的內容都看得到（上方的「修改紀錄」，網站的原始碼是公開的）。
+      </p>
+    ),
+  },
+];
+
 export default function PrivacyPage() {
   return (
-    <PageShell eyebrow="Privacy" title={<>隱私權政策 &nbsp;·&nbsp; Privacy</>} intro="這是個人網站，不賣東西、不放廣告、不追蹤你。下面是實際收集的資料。">
-      <div className="space-y-10 text-[15px] sm:text-sm font-light leading-[1.9] sm:leading-relaxed text-(--text)">
-        <section>
-          <SectionHeading en="Visitor statistics">訪客統計</SectionHeading>
-          <BulletList
-            items={[
-              "只存「分類 → 次數」：哪個頁面被看了幾次、從哪個網站連來、哪個國家、手機或電腦、什麼瀏覽器。",
-              "不記 IP、不記完整的瀏覽器識別字串、不記完整網址與網址參數。",
-              "不使用 cookie，也不送出任何個人識別碼；「來過沒」只存在你自己的瀏覽器裡，網站收不到。",
-              "網站經過 Cloudflare：它作為網路服務商會處理連線（含 IP）並提供流量彙總；細節見 Cloudflare 的隱私權政策。",
-            ]}
-          />
-        </section>
-
-        <section>
-          <SectionHeading en="Ask">「問我」的提問</SectionHeading>
-          <p>
-            在 /ask 輸入的問題會由跑在站長自己電腦上的本地 AI 回答，<strong className="font-normal">不會送到雲端 AI 服務</strong>。問題與回答會記錄起來給站長檢查回答品質，
-            保留 90 天（最多 2000 筆），只有站長看得到。請不要在裡面輸入個人隱私資料。
-          </p>
-        </section>
-
-        <section>
-          <SectionHeading en="Your browser">存在你瀏覽器的東西</SectionHeading>
-          <p>只有顯示偏好（深色／淺色模式）等小設定，存在你瀏覽器的本機儲存空間，不會傳給網站。</p>
-        </section>
-
-        <section>
-          <SectionHeading en="YouTube">站長的 YouTube 頻道資料</SectionHeading>
-          <p>
-            站長把雷達週報等影片發布在自己的 YouTube 頻道，並用 YouTube Data API 與 YouTube Analytics API（唯讀權限）讀取
-            <strong className="font-normal">自己頻道</strong>的觀看數、觀看時間、流量來源等報表，顯示在只有站長能看的後台。
-            這個網站不讀取、不儲存任何訪客或其他 YouTube 使用者的資料，也不會把這些報表提供給第三方。
-            站長可隨時在 Google 帳戶的「第三方存取權」撤銷授權。使用 YouTube 服務也適用
-            <a href="https://policies.google.com/privacy" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)"> Google 隱私權政策</a>。
-          </p>
-        </section>
-
-        <section>
-          <SectionHeading en="Contact">聯絡</SectionHeading>
-          <p>
-            想看、更正或刪除跟你有關的資料，寫信到{" "}
-            <a href={`mailto:${EMAIL}`} className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-              {EMAIL}
-            </a>
-            。這份政策如果有變動，會直接更新這一頁。
-          </p>
-        </section>
-      </div>
-    </PageShell>
+    <PolicyPage
+      href="/privacy"
+      eyebrow="Privacy"
+      title={<>隱私權聲明 &nbsp;·&nbsp; Privacy</>}
+      intro="這是個人網站，不賣東西、不放廣告、不追蹤你。下面每一項都是照網站實際的程式寫的：收了什麼、存多久、誰看得到。"
+      updated="2026-11-29"
+      summary={[
+        "網站自己不設 cookie，也沒有廣告或跨站追蹤。",
+        "訪客統計只存「分類 → 次數」，不存 IP、不存一筆一筆的瀏覽紀錄。",
+        "會留下你打的文字的，只有「問我」的提問（先遮掉 email、電話，保留 90 天）。",
+        "網站跑在站長自己的電腦上，經過 Cloudflare；Spotify 封面、Cloudflare 分析是瀏覽器會直接連到的第三方。",
+      ]}
+      sections={sections}
+    />
   );
 }

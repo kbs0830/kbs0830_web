@@ -1,4 +1,4 @@
-import { SITE_GROUPS, TOOL_PAGES } from "./site-map";
+import { POLICY_PAGES, SITE_GROUPS, TOOL_PAGES } from "./site-map";
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 
@@ -8,7 +8,7 @@ import { getAllPosts } from "@/lib/content/blog";
 
 const NAMES = new Map<string, string>([
   ["/", "首頁"],
-  ...[...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES].map((p): [string, string] => [p.href, p.zh]),
+  ...[...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...POLICY_PAGES].map((p): [string, string] => [p.href, p.zh]),
 ]);
 
 export function pageTitle(path: string): string {

@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { HIRE_ENABLED, SITE_URL } from "@/lib/site/site";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { POLICY_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
 import { allRouteSlugs } from "@/lib/tools/popular-routes";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
 
@@ -37,7 +37,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/2026", "weekly", 0.4),
     page("/status", "daily", 0.4),
     page("/colophon", "weekly", 0.5),
-    page("/privacy", "yearly", 0.2),
+    // 說明頁（隱私權、Cookie、條款、無障礙、授權、AI、安全回報）跟頁尾那排共用 site-map.ts 的 POLICY_PAGES
+    ...POLICY_PAGES.map((p) => page(p.href, "yearly", 0.2)),
     page("/developers", "monthly", 0.4),
     page("/tools", "monthly", 0.6),
     // 工具清單跟 /tools、Ctrl+K 共用 site-map.ts 的 TOOL_PAGES（2026-11-25 之前這裡另外手寫一份）

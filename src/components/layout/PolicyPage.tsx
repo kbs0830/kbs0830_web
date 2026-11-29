@@ -1,0 +1,134 @@
+import type { ReactNode } from "react";
+import type { Route } from "next";
+import Link from "next/link";
+import PageShell from "@/components/layout/PageShell";
+import SectionHeading from "@/components/ui/SectionHeading";
+import BulletList from "@/components/ui/BulletList";
+import { POLICY_PAGES } from "@/lib/site/site-map";
+import { REPO_URL } from "@/lib/site/site";
+
+// 說明頁共用外框（2026-11-29）：/privacy、/cookies、/terms、/accessibility、/license、/ai、/security。
+// 版面：說明 → 最後更新＋GitHub 修改紀錄 →（選用）重點 → 目次 → 一節一節 → 其他說明。
+// 內容用資料陣列傳（sections），目次跟各節的錨點從同一份產生，不會對不上。
+//
+// ⚠️ 這幾頁每一句都要跟程式實際的做法一致（2026-11-29 逐一讀過程式碼才寫的，對照在 .claude/skills/kbs-site/parts/16.md）。
+//    新增或改了收集資料、存在瀏覽器、連到外部的功能，要回來改對應的那一頁，並改 updated 日期。
+
+export const textLink = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors";
+
+/** 站外連結（新分頁開） */
+export function Ext({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={textLink}>
+      {children}
+    </a>
+  );
+}
+
+/** 站內連結 */
+export function In({ href, children }: { href: Route; children: ReactNode }) {
+  return (
+    <Link href={href} className={textLink}>
+      {children}
+    </Link>
+  );
+}
+
+/** 程式碼、網址、鍵名 */
+export function Code({ children }: { children: ReactNode }) {
+  // break-words：放得下就整個不拆，只有比一整行還長才斷（break-all 會把 localStorage 從中間切開）
+  return <code className="font-mono text-[13px] px-1 py-px rounded-sm bg-(--surface) break-words">{children}</code>;
+}
+
+export interface PolicySection {
+  /** 錨點（英數字、-） */
+  id: string;
+  zh: string;
+  en: string;
+  body: ReactNode;
+}
+
+export default function PolicyPage({
+  href,
+  eyebrow,
+  title,
+  intro,
+  updated,
+  summary,
+  sections,
+}: {
+  href: Route;
+  eyebrow: string;
+  title: ReactNode;
+  intro: ReactNode;
+  /** 最後更新（YYYY-MM-DD，內容真的改了才改） */
+  updated: string;
+  /** 一句話版的重點（放最上面） */
+  summary?: ReactNode[];
+  sections: PolicySection[];
+}) {
+  const others = POLICY_PAGES.filter((p) => p.href !== href);
+  const history = `${REPO_URL}/commits/main/src/app${href}/page.tsx`;
+  return (
+    <PageShell eyebrow={eyebrow} title={title}>
+      <p className="text-sm font-light text-(--muted) leading-relaxed">{intro}</p>
+      <p className="mt-4 mb-12 text-xs font-mono tracking-wider text-(--muted)">
+        最後更新 <time dateTime={updated}>{updated}</time>
+        <span aria-hidden> · </span>
+        <a href={history} target="_blank" rel="noopener noreferrer" className="inline-block py-1 -my-1 underline underline-offset-4 decoration-(--border) hover:text-(--accent) hover:decoration-(--accent) transition-colors">
+          修改紀錄
+        </a>
+      </p>
+
+      {summary && (
+        <div className="mb-12 rounded-sm bg-(--surface) px-5 py-5 sm:px-6">
+          <p className="mb-3 text-xs tracking-[0.2em] text-(--muted) font-mono">重點 · In short</p>
+          <BulletList items={summary} />
+        </div>
+      )}
+
+      {sections.length >= 4 && (
+        <nav aria-label="目次" className="mb-14">
+          <p className="mb-2 text-xs tracking-[0.2em] text-(--muted) font-mono">目次 · Contents</p>
+          <ol className="grid sm:grid-cols-2 gap-x-8 text-sm font-light">
+            {sections.map((s, i) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className="group flex items-baseline gap-3 py-1.5 text-(--text) hover:text-(--accent) transition-colors">
+                  <span className="w-5 shrink-0 text-right font-mono text-[11px] text-(--muted) group-hover:text-(--accent)">{i + 1}</span>
+                  <span>{s.zh}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
+      <div className="space-y-12 text-[15px] sm:text-sm font-light leading-[1.9] sm:leading-relaxed text-(--text)">
+        {sections.map((s) => (
+          // scroll-mt：頁首固定在上方（PageTopBar），點目次跳過來時標題不要被蓋住
+          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24">
+            <SectionHeading as="h2" en={s.en} className="mb-4">
+              <span id={`${s.id}-h`}>{s.zh}</span>
+            </SectionHeading>
+            <div className="space-y-4">{s.body}</div>
+          </section>
+        ))}
+      </div>
+
+      <nav aria-label="其他說明" className="mt-20 pt-8 border-t border-(--border)">
+        <p className="mb-3 text-xs tracking-[0.2em] text-(--muted) font-mono">其他說明 · Policies</p>
+        <ul className="grid sm:grid-cols-2 gap-x-8">
+          {others.map((p) => (
+            <li key={p.href}>
+              <Link href={p.href} className="group block py-2.5 border-b border-(--border)">
+                <span className="text-sm text-(--text) group-hover:text-(--accent) transition-colors">{p.zh}</span>
+                <span className="ml-2 text-[10px] tracking-wider text-(--muted) font-mono">{p.en}</span>
+                <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed">{p.desc}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </PageShell>
+  );
+}

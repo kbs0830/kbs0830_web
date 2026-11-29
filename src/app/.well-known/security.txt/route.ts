@@ -18,6 +18,8 @@ async function body() {
     `Expires: ${expires}`,
     "Preferred-Languages: zh-TW, en, ja",
     `Canonical: ${SITE_URL}/.well-known/security.txt`,
+    // 回報方式、範圍、測試規則（2026-11-29，app/security）
+    `Policy: ${SITE_URL}/security`,
     "",
   ].join("\n");
   return text;

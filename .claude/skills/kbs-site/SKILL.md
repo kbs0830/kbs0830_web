@@ -21,6 +21,7 @@ description: kbs0830_web 各頁面與區塊的設計紀錄全文：NavBar／Foot
 | Site Sections | 5.7 `/colophon` 本站構造（2026-11-21，TODO A8） | `parts/10.md` | 0.7 KB |
 | Site Sections | 5.8 公開 API `/api/v1`、MCP 伺服器 `/mcp`、說明頁 `/developers`（2026-11-21，TODO A9／A10） | `parts/11.md` | 1.1 KB |
 | Site Sections | 5.9 `/airports` 機場時刻表＋課程作品的「線上版」（2026-11-22，TODO D2／D5／D6） | `parts/12.md` | 3.0 KB |
+| Site Sections | 5.10 說明頁：`/privacy`、`/cookies`、`/terms`、`/accessibility`、`/license`、`/ai`、`/security`（2026-11-29；改了收集資料的功能要回來改） | `parts/16.md` | 3.3 KB |
 | Site Sections | 7. `/resume`（獨立頁面） | `parts/13.md` | 1.1 KB |
 | Site Sections | 8. 站長後台 `/admin`（門禁、資料庫、命令列、後台相關維運功能、多個 session 一起改的注意事項；2026-11-27） | `parts/15.md` | 7.2 KB |
 |  | Project Structure | `parts/14.md` | 6.1 KB |

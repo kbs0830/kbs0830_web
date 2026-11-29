@@ -49,10 +49,23 @@ export const SITE_GROUPS: { label: string; pages: SitePage[] }[] = [
       { href: "/status", zh: "維運狀態", en: "Status", desc: "可用率、部署紀錄、事故報告" },
       { href: "/stats", zh: "訪客分析", en: "Stats", desc: "流量、來源、裝置" },
       { href: "/changelog", zh: "更新紀錄", en: "Changelog", desc: "新功能上線紀錄" },
-      { href: "/privacy", zh: "隱私權", en: "Privacy", desc: "收集什麼、不收集什麼" },
       { href: "/developers", zh: "開發者", en: "API & MCP", desc: "公開 JSON API、MCP 伺服器" },
     ],
   },
+];
+
+// 說明頁（2026-11-29，使用者：「幫我做網站的隱私權聲明跟各種妳懂得那種很多文字的頁面」）：
+// 頁尾最底下一排小字連結（手機也看得到，不用打開選單）＋每頁最下面的「其他說明」＋Ctrl+K。
+// /privacy 原本在上面「本站」欄，搬來這裡（頁尾每一頁都有這排，不用列兩次）。
+// short：頁尾那排用的短名字；每頁內容都要照程式實際的做法寫，改了收集資料的功能要回來改（見 components/layout/PolicyPage.tsx）
+export const POLICY_PAGES: (SitePage & { short: string })[] = [
+  { href: "/privacy", zh: "隱私權聲明", short: "隱私權", en: "Privacy", desc: "收集什麼、存多久、不收集什麼：訪客統計只存彙總、不記 IP、不用 cookie" },
+  { href: "/cookies", zh: "Cookie 與本機儲存", short: "Cookie", en: "Cookies", desc: "網站不設 cookie；瀏覽器裡存的每一個設定、離線快取" },
+  { href: "/terms", zh: "使用條款", short: "使用條款", en: "Terms", desc: "內容、即時資料、小工具、AI 回答、公開 API 的使用規則" },
+  { href: "/accessibility", zh: "無障礙聲明", short: "無障礙", en: "Accessibility", desc: "鍵盤、螢幕閱讀器、減少動態效果、深色模式、已知的限制" },
+  { href: "/license", zh: "授權與版權", short: "授權", en: "License", desc: "文章、程式碼能不能用；字型、程式庫、資料來源的授權" },
+  { href: "/ai", zh: "AI 使用說明", short: "AI", en: "AI", desc: "站上哪裡用了 AI、用什麼模型、資料會不會拿去訓練、給 AI 爬蟲的說明" },
+  { href: "/security", zh: "安全回報", short: "安全回報", en: "Security", desc: "發現漏洞怎麼回報、範圍、測試規則（security.txt）" },
 ];
 
 // 小工具（2026-11-24 決策表 J 系列）：頁尾只放一個「小工具」入口（7 個塞進頁尾會擠成兩行），
@@ -89,7 +102,7 @@ export const OPEN_QUICK_JUMP = "quickjump:open";
 
 const pageItem = (p: SitePage): JumpItem => ({ href: p.href, title: p.zh, sub: p.en, keywords: `${p.desc} ${p.href}` });
 
-export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES].map(pageItem);
+export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...POLICY_PAGES].map(pageItem);
 
 /** 多個詞 AND、不分大小寫的「包含」比對；標題開頭符合的排前面 */
 export function matchItems(items: JumpItem[], query: string): JumpItem[] {
