@@ -52,6 +52,9 @@ export const demoOps: ViewModel = {
     { label: "90 天部署／退回", value: "228／1", tone: "warn" },
   ],
   blocks: [
+    // 「是不是越來越慢」（TODO W4）：每天一點。範例是編的曲線，只示範圖長怎樣
+    { kind: "series", title: "部署花的時間（每天中位數）", en: "Deploy seconds", unit: "秒", min: 0, points: Array.from({ length: 14 }, (_, i): [number, number] => [Date.UTC(2026, 10, 10 + i), 28 + ((i * 7) % 9) + i]) },
+    { kind: "series", title: "頁面回應時間 p95", en: "Response p95", unit: "ms", min: 0, warn: 500, points: Array.from({ length: 14 }, (_, i): [number, number] => [Date.UTC(2026, 10, 10 + i), 90 + ((i * 37) % 70)]) },
     {
       kind: "log",
       title: "部署",
@@ -73,6 +76,14 @@ export const demoOps: ViewModel = {
         { time: t("11-04", "23:36"), text: "網站・watchdog 自動救回", tone: "ok" },
         { time: t("11-03", "22:01"), text: "Tunnel・要人處理", tone: "warn" },
       ],
+    },
+    {
+      kind: "log",
+      title: "最近的伺服器錯誤",
+      en: "Server errors",
+      limit: 5,
+      empty: "最近沒有伺服器端錯誤。",
+      rows: [{ time: t("11-24", "14:05"), text: "render GET /example：（範例）資料檔讀不到", tone: "warn" as const }],
     },
     {
       kind: "log",
@@ -138,6 +149,9 @@ export const demoTodos: TodoItem[] = [
     detail: "（範例）每月跑一次，作品的 GitHub 連結、文章引用的網址壞掉就寄信。" }),
   item({ id: "D4", title: "提供作品截圖", section: "你要決定或提供素材的", needsYou: true,
     detail: "（範例）有兩個作品還是示意圖，換成真機截圖會更有說服力。" }),
+  // Claude 有問題要問站長的樣子：說明最後一行「> **Claude 問**」會用紫色框顯示，列表標題旁出現「Claude 有問題」（2026-11-28 起）
+  item({ id: "D5", title: "要不要加英文版網站", section: "你要決定或提供素材的", needsYou: true, asked: true,
+    detail: "（範例）目前只有中文＋日文點綴。\n> **Claude 問（範例）**：英文版要 (A) 只翻首頁跟作品 (B) 全站 (C) 先不做？回 A、B 或 C。" }),
 ];
 
 export const demoDecisions: Decision[] = [
