@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { isTyping } from "@/lib/client/is-typing";
-import { EMAIL, GITHUB_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, OWNER_NAME } from "@/lib/site/site";
 import Modal from "@/components/ui/Modal";
 
 // 首頁的終端機彩蛋（` 鍵開關）。2026-11-26 B2 加：neofetch、uptime、status、blog、open、history、hero，
@@ -29,7 +29,7 @@ const HELP_TEXT = [
 ].join("\n");
 
 const ABOUT_TXT = [
-  "PINGWEI LI",
+  OWNER_NAME,
   "高雄 🇹🇼 ↔ 福岡 🇯🇵",
   "AI 工程師 · 網頁開發者",
   "日本語 N5 学習中",

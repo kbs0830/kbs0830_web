@@ -1,5 +1,5 @@
 import { API_BASE } from "@/lib/api/public-api";
-import { SITE_URL } from "@/lib/site/site";
+import { SITE_URL, OWNER_NAME } from "@/lib/site/site";
 
 // /api/v1/openapi.json（TODO A10，2026-11-21）。欄位要跟 lib/api/public-api.ts 回傳的一致——
 // openapi.test.ts 會拿真的資料比對 required 欄位，改 API 忘了改這裡會被抓到。
@@ -108,10 +108,10 @@ export const schemas = {
 export const openapi = {
   openapi: "3.1.0",
   info: {
-    title: "kbs0830.com public API",
+    title: `${new URL(SITE_URL).host} public API`,
     version: "1.0.0",
     description:
-      "PINGWEI LI 個人網站的公開唯讀 API：作品、文章、現況、飛行紀錄統計。內容跟網站頁面同一份資料，不需要金鑰，任何網域都可以讀（CORS *）。",
+      `${OWNER_NAME} 個人網站的公開唯讀 API：作品、文章、現況、飛行紀錄統計。內容跟網站頁面同一份資料，不需要金鑰，任何網域都可以讀（CORS *）。`,
     contact: { url: `${SITE_URL}/developers` },
   },
   servers: [{ url: API_BASE }],
