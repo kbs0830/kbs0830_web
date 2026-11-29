@@ -257,6 +257,18 @@ try {
     $env:BLOG_DRAFTS_DIR = Join-Path $repo "content\drafts"
     node (Join-Path $repo "node_modules\next\dist\bin\next") build 2>&1 | ForEach-Object { Log "  $_" }
     $buildExit = $LASTEXITCODE
+    # 失敗而且這一槽有留快取 → 快取可能壞了，整槽（連快取）清掉從頭再 build 一次。
+    # 2026-11-29：18:15 那次 build 在機器高負載時（好幾個 session 同時 build／跑測試）postcss 子程序逾時，之後 .next-b 每次 build 都在幾秒內
+    # 同樣「deadline has elapsed」，連續失敗 9 次、所有 push 都上不了線；手動清掉 .next-b\cache\turbopack 後第一次就成功。
+    # 失敗的部署不換槽，下一次又 build 到同一槽、讀到同一份壞快取，所以不會自己好。程式真的有錯的話第二次一樣失敗，只多花一次 build 的時間
+    $cacheDir = Join-Path $targetPath "cache"
+    if ($buildExit -ne 0 -and (Test-Path $cacheDir)) {
+        Log "[WARN] build 失敗（exit $buildExit），清掉 $targetSlot 的快取，從頭再 build 一次"
+        Remove-Item $targetPath -Recurse -Force
+        node (Join-Path $repo "node_modules\next\dist\bin\next") build 2>&1 | ForEach-Object { Log "  $_" }
+        $buildExit = $LASTEXITCODE
+        if ($buildExit -eq 0) { Log "清掉快取重 build 成功（上一次失敗是快取壞掉）" }
+    }
     Remove-Item Env:NEXT_DIST_DIR, Env:DATA_DIR, Env:LOGS_DIR, Env:BLOG_DRAFTS_DIR
     if ($buildExit -ne 0) { throw "Build failed (exit $buildExit)，線上沒動、還是 $activeSlot" }
 
