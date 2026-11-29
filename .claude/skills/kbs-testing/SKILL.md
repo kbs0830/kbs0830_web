@@ -66,8 +66,8 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 例外：`pnpm install` 還是會動到線上在用的 `node_modules`，不要在這裡手動跑，交給 deploy.ps1。
 
 **本機驗證要用自己專屬的 build 資料夾＋port（2026-11-27）**：多個 Claude session 同時在這個 repo 工作時，大家都 build 到 `.next-test`、都開 3200，會互相蓋掉 chunk
-（我的 E2E 因此一次 22 項假失敗：頁面沒樣式、chunk 500）。各用各的，例如 `NEXT_DIST_DIR=.next-test3`＋`PORT=3201`＋`playwright.local-3201.config.ts`，驗完關掉 server、刪掉資料夾。
-`.next-test*` 不在 `.gitignore` 裡（只有 `.next-test`），記得刪，別 commit。
+（我的 E2E 因此一次 22 項假失敗：頁面沒樣式、chunk 500）。**2026-11-29 起一律用 `node scripts/test-server.js start|e2e|stop`**：
+自動挑空 port、build 到 `.next-test-<port>`、暫存的 data／logs、低 CPU 優先順序、正在部署就先等、2 小時自己關，`stop` 會刪 build 資料夾（細節見 `kbs-test-3200`）。
 
 **其他 E2E 守則（2026-11-27）**：
 - `e2e/visual-guard.spec.ts`：樣式防呆（CSS 裸 `--變數`、方括號變數 class、強調色底透明、內文對比）；不做像素截圖比對（首頁有即時內容，桌機跟 A14 渲染不同）

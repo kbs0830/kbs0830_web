@@ -186,6 +186,15 @@ function warmUp(port, log) {
 }
 
 const port = Number(process.env.PORT) || 3000;
+// 測試 server 時間到自己關（2026-11-29）：不是 3000（正式站）的就預設 2 小時後結束，SERVER_TTL_MIN 可以改、0＝不關。
+// 那天有一個 3201 的測試 server 被 session 丟到背景後沒人關，開了一個多小時，還一直輪詢雷達、跟正式站搶同一個暫存檔
+const ttlMin = process.env.SERVER_TTL_MIN !== undefined ? Number(process.env.SERVER_TTL_MIN) : port === 3000 ? 0 : 120;
+if (ttlMin > 0) {
+  setTimeout(() => {
+    log(`test server on :${port} reached SERVER_TTL_MIN=${ttlMin}, exiting`);
+    process.exit(0);
+  }, ttlMin * 60_000).unref();
+}
 const app = next({ dev: false, dir: appDir });
 const handle = app.getRequestHandler();
 // 回應時間趨勢（lib/response-times.js，TODO W4）：記憶體累積、每 5 分鐘寫進 data/response-times.json

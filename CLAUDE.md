@@ -130,7 +130,9 @@
 
 ### 一定要記得的地雷
 **桌機限定**（正式站）：
-- **port 3100 留給 CI**，手動測試一律 3200，用完關掉（`kbs-test-3200` 技能）
+- **port 3100 留給 CI**；手動測試一律用 `node scripts/test-server.js start|e2e|stop|list`（2026-11-29）：
+  自動挑 3200～3299 的空 port、build 到自己的 `.next-test-<port>`、data／logs 用暫存資料夾、低 CPU 優先順序、正在部署就先等、2 小時自己關。
+  **不要再手動 `next build`＋`node scripts/server.js &`**（那天兩個測試 build＋E2E 跟部署搶 CPU，部署 build 逾時弄壞快取，連續失敗 9 次）
 - **不要手動 `pnpm install`／`add`**：交給 `deploy.ps1`
 - **不要建立 `data/maintenance.flag`**：測試用 `MAINTENANCE_FLAG=<暫存檔>`
 - 重啟網站只用 `Stop-ScheduledTask`／`Start-ScheduledTask kbs0830_NextJS`，**不要 taskkill node.exe**
@@ -140,9 +142,11 @@
 **兩台都適用**：
 - **待辦在站長後台資料庫，不是 TODO.md**（2026-11-26）：`node scripts/admin-db.js todo`（列出）／`decisions`（使用者選的先做）／`todo add|done|drop`，用法在那支檔案開頭；
   說明要寫完整（背景、使用者原話、做法）。**做完的紀錄也在資料庫，不寫 DONE.md**：`todo done` 會自動補一筆到完成紀錄（待辦頁不再有「已完成」分頁，歷史只看 `/admin/done`）；多項合併敘述才另外 `done add --title … --detail-file …`；查用 `search <字>`（待辦＋完成＋操作紀錄一次搜）或 `done search`。資料庫 `data/admin.db` 只在桌機——在 A14 上讀不到，請使用者看 `/admin/todo` 或回桌機再寫
-- **好幾個 session 同時開（2026-11-28，C14）**：寫程式的 session 開「用 worktree」（`.claude/worktrees/<名字>`，自己的分支＋暫存區）；
+- **好幾個 session 同時開（2026-11-28，C14）**：寫程式的 session 一定在 worktree 裡改（`.claude/worktrees/<名字>`，自己的分支＋暫存區）。
+  2026-11-29 起在正式站資料夾用 Edit／Write 改 git 追蹤的檔案會被 hookify 擋（`block-edit-in-live-folder`；草稿、data、logs、`.env.local` 不擋），
+  Stop hook 也會擋「自己碰過、沒 commit 就留在正式站資料夾的檔案」——這些會擋住部署更新正式站資料夾，排程跑的 `scripts\` 就一直是舊版；
   完成後 `git fetch && git rebase origin/main && git push origin HEAD:main` 觸發部署。worktree 沒有 `node_modules`／`data/`：往上層用正式站那份
-  （`next.config.ts` 會把 Turbopack root 拉上去），3200 驗證時 `RADAR_FILE` 等指到暫存檔。**在正式站資料夾裡** commit 一律 `git commit -m … -- <自己的檔案>`（hookify 擋沒列檔案的）。
+  （`next.config.ts` 會把 Turbopack root 拉上去），驗證用 `node scripts/test-server.js`（自動用暫存的 data／logs）。**在正式站資料夾裡** commit 一律 `git commit -m … -- <自己的檔案>`（hookify 擋沒列檔案的）。
   部署只 build 已 push 的程式碼（乾淨副本 `.live/`，C13）：**沒 push 的改動不會上線，`.live` 裡不要改檔案、不要刪**。
   session 要結束時，Stop hook（`.claude/settings.json` → `scripts/claude-stop-check.js`）看到有 commit 沒推到 origin/main 會擋一次：推上去，或跟使用者說明為什麼不推
 - 找 port 的 PID **不要加 `-State Listen`**（dual-stack socket 會顯示 Closed）

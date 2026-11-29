@@ -165,6 +165,10 @@ function Test-Deploy {
 Set-Location $repo
 
 Log "===== Deploy started ====="
+# 部署鎖（2026-11-29）：scripts/test-server.js 看到這個檔就先等部署做完再 build，不要跟部署搶 CPU
+# （18:15 那次就是測試 build、E2E 跟部署擠在一起，部署的 build 逾時、把快取弄壞）。finally 一定會刪
+$deployLock = Join-Path $repo "data\deploying.lock"
+try { Set-Content -Path $deployLock -Value "$PID $(Get-Date -Format o)" -Encoding ascii } catch { }
 
 try {
     Log "git fetch origin main"
@@ -173,7 +177,20 @@ try {
 
     # 正式站資料夾是大家的工作區：盡量跟上（只 fast-forward），跟不上也不擋部署——部署只看 .live
     git merge --ff-only origin/main 2>&1 | ForEach-Object { Log "  $_" }
-    if ($LASTEXITCODE -ne 0) { Log "[WARN] 正式站資料夾沒辦法 fast-forward 到 origin/main（有本機 commit，或沒 commit 的改動擋住）；不影響部署" }
+    if ($LASTEXITCODE -ne 0) {
+        # 跟不上的代價：排程工作（watchdog、備份、週報…）跑的是正式站資料夾的 scripts\，會一直是舊版。
+        # 把擋住的檔案寫出來（2026-11-29 兩次：別的 session 解衝突解到一半、沒 commit 的 deploy.ps1），落後太多就寄信
+        $blocking = @(git status --porcelain --untracked-files=no 2>$null) + @(git log --oneline origin/main..HEAD 2>$null | ForEach-Object { "本機 commit：$_" })
+        $behind = [int](git rev-list --count HEAD..origin/main 2>$null)
+        Log "[WARN] 正式站資料夾沒辦法 fast-forward 到 origin/main（落後 $behind 個 commit）；不影響部署，但排程跑的 scripts\ 是舊版。擋住的："
+        $blocking | Select-Object -First 15 | ForEach-Object { Log "    $_" }
+        if ($behind -ge 10) {
+            Log "通知：$(Send-Alert -Key 'repo-ff' -CooldownMinutes 360 -Subject '正式站資料夾跟不上 origin/main' -Body "落後 $behind 個 commit，排程工作跑的是舊版 scripts\。`n擋住的檔案（別的 session 沒 commit 的改動或本機 commit）：`n$(($blocking | Select-Object -First 15) -join "`n")`n`n處理：是誰的改動就 commit＋push 或移到 worktree，之後下一次部署會自動跟上。")"
+        }
+    } else {
+        $notified = Clear-Alert -Key "repo-ff" -Subject "正式站資料夾已跟上 origin/main"
+        if ($notified) { Log "通知：$notified" }
+    }
 
     # 乾淨副本：第一次建 worktree，之後每次強制 checkout origin/main（這裡不會有人改檔案，-f 只會蓋掉上次部署產生的架構圖／PDF）
     if (-not (Test-Path (Join-Path $live ".git"))) {
@@ -328,4 +345,7 @@ catch {
     $body = "commit：$(git log --oneline -1)`n錯誤：$($_.Exception.Message)`n$dirtyNote`n完整 log：logs\deploy.log`n`n$($tail -join "`n")"
     Log "通知：$(Send-Alert -Key 'deploy' -CooldownMinutes 0 -Subject '部署失敗' -Body $body)"
     exit 1
+}
+finally {
+    Remove-Item $deployLock -Force -ErrorAction SilentlyContinue
 }
