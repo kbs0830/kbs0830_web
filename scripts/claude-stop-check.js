@@ -4,7 +4,9 @@
 // 2. （2026-11-29）在正式站資料夾裡留下沒 commit 的改動，而且是「這個 session 碰過的檔案」：
 //    正式站資料夾是大家共用的工作區，部署每次要把它 fast-forward 到 origin/main，排程工作（watchdog、備份）也是跑這裡的 scripts\。
 //    沒 commit 的改動會擋住更新（那天兩次：別人解衝突解到一半、沒 commit 的 deploy.ps1），排程就一直跑舊版。
-//    「碰過」＝檔案路徑出現在這個 session 的對話紀錄（transcript）裡；別的 session 改的檔案不算，免得每個 session 結束都被同一批檔案擋
+//    「碰過」＝這個 session 自己用 Edit／Write 改過那個檔，或下過「像在寫檔」而且帶著那個路徑的指令（sed -i、> 檔案、git restore…）。
+//    只出現在工具結果（git status 的輸出）、自己的文字、唯讀指令（git diff -- 檔案）都不算——
+//    第一版連這些一起看，健檢時看過別人改的檔案就被擋（2026-11-29）
 //
 // - 只比本機的 origin/main（不 fetch，結束時不等網路）；push 會順便更新它，所以推完就不會再擋
 // - stop_hook_active＝已經擋過一次，這次放行，不會無限迴圈（故意的，例如開 PR、等使用者確認，說明一下就能結束）
@@ -14,12 +16,29 @@
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 
-function git(cwd, args) {
-  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+function gitRaw(cwd, args) {
+  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+}
+const git = (cwd, args) => gitRaw(cwd, args).trim();
+
+// 指令裡有這些才算「可能改了檔案」：sed -i、寫入的重新導向（> 檔案，不含 2>/dev/null、2>&1）、tee、mv/cp/rm、會改工作區的 git 指令、
+// python／node 腳本、PowerShell 的寫檔指令。只是 cat／grep／git diff 看一下的不算
+const WRITE_CMD =
+  /\bsed\s+(-[a-z]*i|--in-place)|(^|[^0-9&>])>{1,2}\s*(?!\/dev\/null|\$null|&)\S|\btee\b|\b(mv|cp|rm|touch)\s|\bgit\s+(checkout|restore|apply|stash|merge|rebase|reset|cherry-pick|am|pull|mv|rm)\b|\bpython3?\b|\bnode\s+(-e|--eval)\b|\b(Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item|New-Item)\b/i;
+
+/** 一個 tool_use 可能改到的路徑：編輯類工具的目標檔；Bash／PowerShell 只有像在寫檔的指令才算 */
+function touchedText(c) {
+  const input = c.input || {};
+  if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(c.name)) return String(input.file_path || input.notebook_path || "");
+  if (["Bash", "PowerShell"].includes(c.name) && WRITE_CMD.test(String(input.command || ""))) return String(input.command);
+  return "";
 }
 
-/** 對話紀錄的最後 8MB（夠涵蓋一個 session 碰過的檔案；整份可能好幾十 MB） */
-function readTranscript(file) {
+/**
+ * 這個 session 自己發出、可能改到檔案的工具呼叫（對話紀錄最後 8MB 裡 assistant 的 tool_use），串成一個字串、反斜線統一成 /。
+ * 不看工具結果跟一般文字，也不看唯讀的指令：看過、提到過別人的檔案不等於改過
+ */
+function ownToolInputs(file) {
   try {
     const size = fs.statSync(file).size;
     const len = Math.min(size, 8 * 1024 * 1024);
@@ -27,11 +46,36 @@ function readTranscript(file) {
     const buf = Buffer.alloc(len);
     fs.readSync(fd, buf, 0, len, size - len);
     fs.closeSync(fd);
-    // JSON 裡的反斜線是 \\，統一成 / 方便比對
-    return buf.toString("utf8").replace(/\\\\/g, "/").replace(/\\/g, "/");
+    const parts = [];
+    for (const line of buf.toString("utf8").split("\n")) {
+      let entry;
+      try {
+        entry = JSON.parse(line);
+      } catch {
+        continue; // 從中間截斷的第一行、空行
+      }
+      const msg = entry && entry.message;
+      if (!msg || msg.role !== "assistant" || !Array.isArray(msg.content)) continue;
+      for (const c of msg.content) if (c && c.type === "tool_use") parts.push(touchedText(c));
+    }
+    // Windows 路徑的反斜線統一成 / 方便跟 git 的路徑比對
+    return parts.filter(Boolean).join("\n").replace(/\\/g, "/");
   } catch {
     return "";
   }
+}
+
+/** git status 裡追蹤中、沒 commit 的檔案（-z：不加引號、不會因為 trim 吃掉第一行開頭的空白） */
+function dirtyTracked(top) {
+  const out = [];
+  const items = gitRaw(top, ["status", "--porcelain=v1", "-z", "--untracked-files=no"]).split("\0");
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.length < 4) continue;
+    out.push(it.slice(3));
+    if (it[0] === "R" || it[0] === "C") i++; // 改名／複製：下一項是原本的路徑
+  }
+  return out;
 }
 
 /** 這個 session 在正式站資料夾裡留下、沒 commit 的檔案（只看 git 追蹤的；未追蹤的新檔案不會擋部署） */
@@ -39,17 +83,14 @@ function touchedDirty(top, transcriptPath) {
   if (/[\\/]\.claude[\\/]worktrees[\\/]/.test(top)) return [];
   let dirty;
   try {
-    dirty = git(top, ["status", "--porcelain", "--untracked-files=no"]);
+    dirty = dirtyTracked(top);
   } catch {
     return [];
   }
-  if (!dirty) return [];
-  const transcript = readTranscript(transcriptPath || "");
-  if (!transcript) return [];
-  return dirty
-    .split("\n")
-    .map((l) => l.slice(3).replace(/^"|"$/g, "").split(" -> ").at(-1))
-    .filter((rel) => rel && transcript.includes(rel));
+  if (dirty.length === 0) return [];
+  const mine = ownToolInputs(transcriptPath || "");
+  if (!mine) return [];
+  return dirty.filter((rel) => mine.includes(rel));
 }
 
 function main(input) {
