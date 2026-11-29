@@ -57,6 +57,7 @@ jobs = {
   "fr24-receiver":      dict(name="fr24-receiver.jpg",      pad=0.0, bg=(250, 250, 248)),
   "auto-following-robot": dict(name="auto-following-robot.jpg", box=(100, 730, 1800, 1686)),
   "kbs0830-web":        dict(name=os.environ.get("HERO_PNG", "kbs0830-web-hero.png")),
+  "election-map":      dict(name="election-map.png", box=(0, 0, 1600, 900)),   # 2026-11-29：/apps/election-map 桌機 1600×900 截圖
 }
 only = sys.argv[3:] 
 for slug, j in jobs.items():
