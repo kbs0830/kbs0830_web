@@ -1,6 +1,6 @@
 import { getAllPosts } from "@/lib/content/blog";
 import { markdownToHtml } from "@/lib/content/md-html";
-import { SITE_URL } from "@/lib/site/site";
+import { SITE_URL, OWNER_NAME } from "@/lib/site/site";
 
 // /feed.xml：部落格的 RSS 2.0（TODO「RSS feed」，2026-11-09）。build 時產生，新增文章會自動跟上。
 // 2026-11-21 起附全文（TODO A6）：<content:encoded> 放 lib/content/md-html.ts 轉出來的 HTML，<description> 照舊是摘要。
@@ -36,7 +36,7 @@ ${p.tags.map((t) => `      <category>${escape(t)}</category>`).join("\n")}
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
-    <title>PINGWEI LI · 技術部落格</title>
+    <title>${OWNER_NAME} · 技術部落格</title>
     <link>${SITE_URL}/blog</link>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
     <description>踩過的坑、學到的東西、對某個技術的想法。</description>

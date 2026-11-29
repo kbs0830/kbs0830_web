@@ -8,22 +8,22 @@ import { projects, type Project } from "@/lib/content/projects";
 import { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug } from "@/lib/content/blog";
 import { skills, statusLines, timeline } from "@/lib/content/about";
 import { certifications, education, nowItems, resumeFeaturedSlugs, resumeRole, resumeSkillGroups, usesGroups } from "@/lib/content/page-content";
-import { EMAIL, GITHUB_URL, SITE_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, SITE_URL, OWNER_NAME } from "@/lib/site/site";
 import { AIRLINES, AIRPORTS, airportsByCountry, flightStats, routes } from "@/lib/travel/flights";
 import { GROUP_NAMES, hotelStats, hotelsByPlace, membershipsByKind } from "@/lib/travel/hotels";
 import { groupByMonth, readChangelog } from "@/lib/ops/changelog";
 import { API_BASE, API_ENDPOINTS } from "@/lib/api/public-api";
 import { travelPlaces, travelStats } from "@/lib/travel/travel";
 import { TOOLS } from "@/lib/api/mcp";
+import { siteConfig as cfg } from "@/config/site.config";
 
-const SITE_DESCRIPTION =
-  "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系，使用 Claude & Gemini 打造 AI × Web 專案。";
+const SITE_DESCRIPTION = cfg.longTagline;
 
 const list = (items: string[]) => items.map((i) => `- ${i}`).join("\n");
 const mdUrl = (path: string) => `${SITE_URL}/${path || "index"}.md`;
 const htmlUrl = (path: string) => `${SITE_URL}${path ? `/${path}` : ""}`;
 
-const AUTHOR = "PINGWEI LI（李秉威，Li Ping-Wei）";
+const AUTHOR = `${OWNER_NAME}（${cfg.altNames.slice(0, 2).join("，")}）`; // 本名只放在 Markdown 版這種不可見給爬蟲讀的地方（Key Constraints 1）
 
 function footer(path: string) {
   return `\n---\n\n作者：${AUTHOR}\n原始網頁：${htmlUrl(path)}\n`;
@@ -36,7 +36,7 @@ function projectLine(p: Project) {
 function home() {
   const personal = projects.filter((p) => p.isPersonal);
   const course = projects.filter((p) => !p.isPersonal);
-  return `# PINGWEI LI（李秉威）
+  return `# ${OWNER_NAME}（${cfg.altNames[0]}）
 
 > ${SITE_DESCRIPTION}
 
@@ -141,7 +141,7 @@ ${footer(`blog/${slug}`)}`;
 
 function resume() {
   const featured = projects.filter((p) => resumeFeaturedSlugs.includes(p.slug));
-  return `# PINGWEI LI（李秉威）— 履歷 · Resume
+  return `# ${OWNER_NAME}（${cfg.altNames[0]}）— 履歷 · Resume
 
 ${resumeRole}
 

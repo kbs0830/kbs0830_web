@@ -6,7 +6,7 @@ import { getAllPosts, getPostBySlug, readingMinutes, type BlogPost } from "@/lib
 import { nowItems } from "@/lib/content/page-content";
 import { statusLines } from "@/lib/content/about";
 import { AIRLINES, AIRPORTS, flightStats, routes } from "@/lib/travel/flights";
-import { GITHUB_URL, SITE_URL } from "@/lib/site/site";
+import { GITHUB_URL, SITE_URL, OWNER_NAME } from "@/lib/site/site";
 
 export const API_BASE = `${SITE_URL}/api/v1`;
 
@@ -115,7 +115,7 @@ export function apiPost(slug: string): (ApiPost & { content: string }) | null {
 
 export function apiProfile() {
   return {
-    name: "PINGWEI LI",
+    name: OWNER_NAME,
     role: "學生開發者 · Student developer",
     base: "高雄，台灣 ↔ 福岡，日本",
     focus: ["AI 工具應用（YOLOv8、ONNX、Gemini）", "後端（FastAPI、Flask）", "前端（Next.js、React、TypeScript）"],

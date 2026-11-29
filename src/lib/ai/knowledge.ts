@@ -11,7 +11,7 @@ import { projects, type Project } from "@/lib/content/projects";
 import { getAllPosts, type BlogPost } from "@/lib/content/blog";
 import { planningCountries, skills, statusLines, timeline, visitedCountries } from "@/lib/content/about";
 import { certifications, education, resumeSkillGroups } from "@/lib/content/page-content";
-import { EMAIL, GITHUB_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, OWNER_NAME } from "@/lib/site/site";
 
 export interface Chunk {
   id: string;
@@ -41,7 +41,7 @@ function splitLong(text: string): string[] {
 function aboutChunks(): Chunk[] {
   return [
     // 「日文＝日語」：問的人常寫日文，頁面上寫日語，兩個詞不同模型就容易答「沒寫」
-    { id: "about:profile", title: "關於 PINGWEI LI", href: "/#about", text: `${statusLines.join("\n")}\n（日文能力＝日語 N5 学習中）` },
+    { id: "about:profile", title: `關於 ${OWNER_NAME}`, href: "/#about", text: `${statusLines.join("\n")}\n（日文能力＝日語 N5 学習中）` },
     {
       id: "about:travel",
       title: "去過的國家與城市（足跡）",

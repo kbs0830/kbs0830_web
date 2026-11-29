@@ -1,6 +1,7 @@
 // HeroSceneGPU 的「形狀」：每顆粒子的家（Float32Array，每 3 個數字一顆）。雙擊時把家換成下一個形狀，GPU 那邊的彈簧會把粒子拉過去。
 // 每顆粒子在每個形狀上的位置是隨機抽的：數量依效能只用前面 N 顆時，形狀還是完整的（只是比較稀）。
 import { AIRPORTS, routes } from "@/lib/travel/flights";
+import { OWNER_NAME } from "@/lib/site/site";
 
 export type ShapeName = "stars" | "name" | "routes" | "icon" | "cities";
 
@@ -36,7 +37,7 @@ export function heroShapes(n: number, serifFont: string): Record<ShapeName, Floa
   const stars = make(() => [jitter(15), jitter(10), jitter(6) - 2]);
 
   // 名字：放在後面（z=-3）、放大，像背景的浮水印，不跟 Hero 的標題疊在同一層
-  const glyphs = textPoints("PINGWEI LI", serifFont);
+  const glyphs = textPoints(OWNER_NAME, serifFont);
   const name = make(() => {
     const [x, y] = glyphs.length ? glyphs[Math.floor(Math.random() * glyphs.length)] : [jitter(1), jitter(0.2)];
     return [x * 15, y * 3.3 + 0.2, -3 + jitter(0.25)];

@@ -3,10 +3,10 @@
 // 資料跟公開 API 同一份（lib/api/public-api.ts），只有網站上本來就公開的內容。
 import { apiFlights, apiNow, apiPost, apiPosts, apiProfile, apiProject, apiProjects, searchSite } from "@/lib/api/public-api";
 import { semanticSearch } from "@/lib/ai/retrieve";
-import { SITE_URL } from "@/lib/site/site";
+import { SITE_URL, OWNER_NAME } from "@/lib/site/site";
 
 export const SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-const SERVER_INFO = { name: "kbs0830", title: "PINGWEI LI · kbs0830.com", version: "1.0.0" };
+const SERVER_INFO = { name: "kbs0830", title: `${OWNER_NAME} · ${new URL(SITE_URL).host}`, version: "1.0.0" };
 
 type Json = Record<string, unknown>;
 interface Tool {
@@ -32,7 +32,7 @@ export const TOOLS: Tool[] = [
   {
     name: "get_profile",
     title: "簡介",
-    description: "PINGWEI LI 是誰：身分、所在地、專長、現況、連結。",
+    description: `${OWNER_NAME} 是誰：身分、所在地、專長、現況、連結。`,
     inputSchema: noArgs,
     run: () => apiProfile(),
   },
@@ -145,7 +145,7 @@ export function handleRpc(msg: RpcRequest): object | null | Promise<object | nul
         protocolVersion: asked && SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER_INFO,
-        instructions: `PINGWEI LI（台灣高雄的學生開發者）的個人網站 ${SITE_URL}。可以查作品、技術文章、現況、飛行紀錄統計。全部唯讀、都是網站上公開的內容。`,
+        instructions: `${OWNER_NAME}（台灣高雄的學生開發者）的個人網站 ${SITE_URL}。可以查作品、技術文章、現況、飛行紀錄統計。全部唯讀、都是網站上公開的內容。`,
       });
     }
     case "ping":
