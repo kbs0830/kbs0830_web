@@ -49,6 +49,8 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
   );
 }
 
+const PROSE = "max-w-2xl";
+
 export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   const { slug } = await params;
   const project = projects.find((p) => p.slug === slug);
@@ -134,11 +136,12 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
       <ProjectHighlight project={project} className="text-[13px] mb-10" />
 
       {/* Intro */}
-      <p className="text-[15px] sm:text-sm font-light text-(--text) leading-[1.9] sm:leading-relaxed mb-4">
+      {/* 2026-11-29 美編：文字段落收到 PROSE 寬（約跟文章頁一樣，一行四十幾個字）；截圖、架構圖、數字照舊滿版——寬的是畫面、窄的是文字 */}
+      <p className={`${PROSE} text-[15px] sm:text-sm font-light text-(--text) leading-[1.9] sm:leading-relaxed mb-4`}>
         {project.detail ? project.detail.intro : project.descriptionZh}
       </p>
       {!project.detail && (
-        <p className="text-xs font-light text-(--muted) leading-relaxed mb-10">
+        <p className={`${PROSE} text-xs font-light text-(--muted) leading-relaxed mb-10`}>
           {project.description}
         </p>
       )}
@@ -149,7 +152,11 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
       {project.liveWidget === "food-detect" && <FoodDetectDemo />}
 
       {/* 案例：背景 → 角色 → 關鍵決定 → 取捨 → 成果（TODO B9）；下面的架構圖、條列是技術細節 */}
-      {project.detail?.caseStudy && <CaseStudy data={project.detail.caseStudy} />}
+      {project.detail?.caseStudy && (
+        <div className={PROSE}>
+          <CaseStudy data={project.detail.caseStudy} />
+        </div>
+      )}
 
       {project.detail?.architectureDiagram && (
         <div className="mt-12">
@@ -162,8 +169,13 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
         <div className="space-y-10 mt-12">
           {project.detail.sections.map((section) => (
             <div key={section.heading}>
-              <SectionHeading en={section.headingEn}>{section.heading}</SectionHeading>
-              <BulletList items={section.body} />
+              {/* 上面已經有「架構圖 · Architecture」時，條列的「架構 · Architecture」改叫「架構細節」，不然兩個標題緊鄰像重複（2026-11-29） */}
+              {project.detail!.architectureDiagram && section.headingEn === "Architecture" ? (
+                <SectionHeading en="Details">架構細節</SectionHeading>
+              ) : (
+                <SectionHeading en={section.headingEn}>{section.heading}</SectionHeading>
+              )}
+              <BulletList items={section.body} className={`${PROSE} space-y-2.5`} />
               {section.images && (
                 <div className={`mt-5 grid gap-3 ${section.images.length > 1 ? "sm:grid-cols-2" : ""}`}>
                   {section.images.map((img) => (
@@ -190,7 +202,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
       {project.detail?.context && (
         <p className="text-xs font-light text-(--muted) mt-12 pt-6 border-t border-(--border)">
-          {project.detail.context}
+          <span className={`block ${PROSE}`}>{project.detail.context}</span>
         </p>
       )}
 

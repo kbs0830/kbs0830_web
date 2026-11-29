@@ -86,97 +86,110 @@ export default function AskChat() {
   const last = msgs.at(-1);
   const waiting = busy && last?.role === "assistant" && !last.content;
 
-  return (
-    <div>
-      <div className="min-h-[200px] space-y-8" aria-live="polite">
-        {msgs.length === 0 && (
-          <div>
-            <p className="text-sm text-(--muted) font-light">試試看：</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => void send(s)}
-                  className="px-3 py-2 text-sm border border-(--border) rounded-sm text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
+  const form = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send(input);
+      }}
+      className="flex flex-col gap-3"
+    >
+      <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
+        問一個問題 · Ask
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter 送出、Shift+Enter 換行；注音／日文輸入法選字時的 Enter 不算送出
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void send(input);
+            }
+          }}
+          rows={2}
+          maxLength={MAX_CHARS}
+          placeholder="例：他做過哪些 AI 專案？"
+          // 全站 :focus-visible 的粗外框沒包 layer，壓過 focus:outline-none（深色模式是一圈白粗框）；跟 QuickJump 一樣關掉，改用強調色邊框＋細 ring 表示聚焦
+          style={{ outline: "none" }}
+          className="w-full resize-y bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans font-light tracking-normal focus:border-(--accent) focus:ring-1 focus:ring-(--accent)"
+        />
+      </label>
+      <div className="flex items-center gap-4">
+        {/* 2026-11-29 美編：送出改成實心強調色（細框按鈕看起來像還不能按）；沒打字時半透明 */}
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          className="h-10 px-6 text-sm rounded-sm bg-(--accent) text-(--bg) font-light tracking-wide hover:opacity-85 transition-opacity disabled:opacity-40"
+        >
+          {busy ? "回答中…" : "送出"}
+        </button>
+        {busy && (
+          <button type="button" onClick={() => ctrlRef.current?.abort()} className="text-sm text-(--muted) hover:text-(--accent) transition-colors">
+            停止
+          </button>
         )}
-
-        {msgs.map((m, i) => (
-          <div key={i}>
-            <p className="text-[11px] font-mono tracking-wide text-(--muted)">{m.role === "user" ? "你 · You" : "小助理 · Assistant"}</p>
-            <p className={`mt-2 whitespace-pre-wrap leading-relaxed font-light ${m.role === "user" ? "text-(--muted)" : "text-(--text)"}`}>
-              {m.content || (waiting && i === msgs.length - 1 ? (slow ? "小助理在暖機，第一次要等一分鐘左右…" : "思考中…") : "")}
-            </p>
-            {m.sources && m.sources.length > 0 && m.content && (
-              <p className="mt-3 text-xs text-(--muted) font-mono">
-                來源 · Sources：
-                {m.sources.map((s, j) => (
-                  <span key={s.href}>
-                    {j > 0 && "、"}
-                    <Link href={s.href as Route} className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-                      {s.title}
-                    </Link>
-                  </span>
-                ))}
-              </p>
-            )}
-          </div>
-        ))}
-        <div ref={endRef} />
       </div>
+    </form>
+  );
+
+  // 2026-11-29 美編（使用者「兩個都做」）：這頁唯一要做的事是打字發問——還沒開始聊時，輸入框放最上面、範例問題放下面；
+  // 開始聊之後照聊天慣例，對話在上、輸入框在最下面。寬度收到 max-w-3xl（輸入框不再拉滿 1152px）。
+  // 對話區用 {cond && …} 佔住同一個位置，輸入框在 React 樹裡的位置不變，送出第一題後游標不會跳掉
+  const empty = msgs.length === 0;
+  return (
+    <div className="max-w-3xl">
+      {!empty && (
+        <div className="space-y-8 mb-10" aria-live="polite">
+          {msgs.map((m, i) => (
+            <div key={i}>
+              <p className="text-[11px] font-mono tracking-wide text-(--muted)">{m.role === "user" ? "你 · You" : "小助理 · Assistant"}</p>
+              <p className={`mt-2 whitespace-pre-wrap leading-relaxed font-light ${m.role === "user" ? "text-(--muted)" : "text-(--text)"}`}>
+                {m.content || (waiting && i === msgs.length - 1 ? (slow ? "小助理在暖機，第一次要等一分鐘左右…" : "思考中…") : "")}
+              </p>
+              {m.sources && m.sources.length > 0 && m.content && (
+                <p className="mt-3 text-xs text-(--muted) font-mono">
+                  來源 · Sources：
+                  {m.sources.map((s, j) => (
+                    <span key={s.href}>
+                      {j > 0 && "、"}
+                      <Link href={s.href as Route} className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                        {s.title}
+                      </Link>
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
+          ))}
+          <div ref={endRef} />
+        </div>
+      )}
 
       {error && (
-        <p role="alert" className="mt-6 text-sm text-(--warn) font-light">
+        <p role="alert" className="mb-6 text-sm text-(--warn) font-light">
           {error}
         </p>
       )}
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(input);
-        }}
-        className="mt-10 flex flex-col gap-3"
-      >
-        <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
-          問一個問題 · Ask
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter 送出、Shift+Enter 換行；注音／日文輸入法選字時的 Enter 不算送出
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void send(input);
-              }
-            }}
-            rows={2}
-            maxLength={MAX_CHARS}
-            placeholder="例：他做過哪些 AI 專案？"
-            className="w-full resize-y bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans font-light tracking-normal focus:outline-none focus:border-(--accent)"
-          />
-        </label>
-        <div className="flex items-center gap-4">
-          <button
-            type="submit"
-            disabled={busy || !input.trim()}
-            className="px-4 py-2 text-sm border border-(--accent) text-(--accent) rounded-sm hover:bg-(--accent-lt) transition-colors disabled:opacity-50"
-          >
-            {busy ? "回答中…" : "送出"}
-          </button>
-          {busy && (
-            <button type="button" onClick={() => ctrlRef.current?.abort()} className="text-sm text-(--muted) hover:text-(--accent) transition-colors">
-              停止
-            </button>
-          )}
+      {form}
+
+      {empty && (
+        <div className="mt-8">
+          <p className="text-xs text-(--muted) font-light">或者試試看：</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => void send(s)}
+                className="px-3 py-2 text-sm border border-(--border) rounded-sm text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
         </div>
-      </form>
+      )}
     </div>
   );
 }
