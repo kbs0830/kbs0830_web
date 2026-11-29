@@ -439,6 +439,7 @@ def build(keys, days, types, airlines, dex):
         f"我家自架 ADS-B 雷達的本週統計：{md(keys[0])}–{md(keys[-1])} 共 {total} 架次。\n"
         f"{new_line}最常見航空公司 {airline_label(a1[0])}。\n\n"
         "即時雷達：https://kbs0830.com/radar\n"
+        "想自己架一台？教學：https://kbs0830.com/blog/diy-adsb-receiver-raspberry-pi-rtl-sdr\n"
         "接收器怎麼做的：https://kbs0830.com/projects/fr24-receiver\n\n"
         "旁白為 AI 合成語音；數字來自自架接收器的統計。航空公司標誌為各公司所有，僅用於標示。\n"
         "#ADS-B #飛機 #雷達 #航空 #Shorts"
