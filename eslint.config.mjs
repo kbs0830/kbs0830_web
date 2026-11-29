@@ -19,6 +19,12 @@ const eslintConfig = defineConfig([
     ".claude/worktrees/**",
     // 部署用的乾淨副本（git worktree，deploy.ps1 維護，TODO C13）
     ".live/**",
+    // 3200 手動測試的 build（NEXT_DIST_DIR=.next-test、.next-test3…）：沒排除時 `eslint .` 會掃進去，
+    // 別的 session 正在 build 時還會讀到寫一半被刪的 chunk 直接 ENOENT 中斷（2026-11-29）
+    ".next-test*/**",
+    "test-results/**",
+    // 第三方壓縮過的 vendor 檔（ONNX Runtime），不是我們寫的
+    "public/vendor/**",
   ]),
   {
     // scripts/*.js 是直接用 `node scripts/xxx.js` 執行的 CommonJS Node 腳本，

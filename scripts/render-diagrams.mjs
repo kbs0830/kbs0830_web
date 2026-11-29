@@ -9,6 +9,7 @@
 // Geist Mono（從 Google Fonts 載入），量出來的寬度才會跟網站上實際顯示的一致。
 
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -18,7 +19,9 @@ import { diagramKey } from "../src/lib/content/diagram-key.ts";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "src", "generated", "diagrams");
-const mermaidJs = path.join(root, "node_modules", "mermaid", "dist", "mermaid.min.js");
+// 用 Node 的模組解析找 mermaid，不要寫死 <root>/node_modules：部署在 .live（git worktree）裡跑，那裡沒有自己的 node_modules，
+// 要往上層找到正式站資料夾那份。寫死路徑時 2026-11-28 起每次部署都 ENOENT、新的架構圖（fr24-receiver）一直沒畫出來
+const mermaidJs = createRequire(import.meta.url).resolve("mermaid/dist/mermaid.min.js");
 
 const charts = projects.flatMap((p) => (p.detail?.architectureDiagram ? [{ slug: p.slug, chart: p.detail.architectureDiagram }] : []));
 const wanted = new Map(charts.map((c) => [diagramKey(c.chart), c]));

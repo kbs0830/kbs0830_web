@@ -38,8 +38,10 @@ export function writeJsonFile(file: string, value: unknown, { atomic = false } =
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     if (atomic) {
-      fs.writeFileSync(`${file}.tmp`, JSON.stringify(value));
-      fs.renameSync(`${file}.tmp`, file);
+      // 暫存檔名帶 pid：兩個 server（正式站＋測試）同時寫同一檔時不會搶同一個 .tmp（見 scripts/lib/radar-live.js writeTrack）
+      const tmp = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(value));
+      fs.renameSync(tmp, file);
     } else {
       fs.writeFileSync(file, JSON.stringify(value));
     }

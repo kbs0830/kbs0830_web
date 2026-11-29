@@ -91,8 +91,10 @@ function createRecorder(file) {
     for (const old of keys.slice(0, Math.max(0, keys.length - KEEP_HOURS))) delete hours[old];
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(`${file}.tmp`, JSON.stringify({ bounds: BOUNDS, hours }));
-      fs.renameSync(`${file}.tmp`, file);
+      // 暫存檔名帶 pid：測試 server 沒另外指定 RESPONSE_TIMES_FILE 時會跟正式站寫同一檔（見 radar-live.js writeTrack）
+      const tmp = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ bounds: BOUNDS, hours }));
+      fs.renameSync(tmp, file);
       dirty = false;
       return true;
     } catch {

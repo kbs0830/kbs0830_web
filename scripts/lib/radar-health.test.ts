@@ -98,6 +98,18 @@ describe("problems（watchdog 寄信用）", () => {
     expect(active(state(SAMPLE.replace("disk=23", "disk=93")))).toEqual(["pi-disk"]);
     expect(active(state(SAMPLE.replace("mem=758", "mem=50")))).toEqual(["pi-mem"]);
   });
+  it("這輪讀不到（SSH 失敗／沒讀到溫度）就維持上一輪，不寄「恢復（null°C）」", () => {
+    const hot = nextState(null, { ok: true, health: { ...parseHealth(SAMPLE.replace("thr=0x0", "thr=0x50000")), tempC: 76 } }, t0, true);
+    expect(active(hot)).toEqual(["pi-hot", "pi-power"]);
+    const sshFail = nextState(hot, { ok: false, error: "SSH 連不上" }, t0 + 900_000, true);
+    expect(active(sshFail)).toEqual(["pi-hot", "pi-power"]);
+    // 信件文字用最後一次讀到的溫度，不是 null
+    expect(sshFail.problems.find((p) => p.key === "pi-hot")?.subject).toContain("76°C");
+    const noTemp = nextState(hot, { ok: true, health: { ...parseHealth(SAMPLE), tempC: null } }, t0 + 900_000, true);
+    expect(active(noTemp)).toEqual(["pi-hot"]);
+    // 本來就沒事的，讀不到也還是沒事
+    expect(active(nextState(state(SAMPLE), { ok: false, error: "SSH 連不上" }, t0 + 900_000, true))).toEqual([]);
+  });
   it("SSH 一小時連不上才寄；雷達本身也讀不到時不寄（雷達離線信已經會寄）", () => {
     const ok = state(SAMPLE);
     const fail = (dt: number, reach: boolean) => nextState(ok, { ok: false, error: "SSH 連不上" }, t0 + dt, reach);

@@ -39,5 +39,6 @@ describe("server-errors", () => {
     expect(fs.statSync(file).size).toBeLessThan(1_001_000);
     expect(lines.length).toBeLessThan(2000);
     expect(readServerErrors(1)[0].message.startsWith("2999 ")).toBe(true);
-  });
+    // 3000 次同步寫檔：單獨跑約 1.5 秒，整套平行跑（81 個檔）時會超過預設 5 秒而偶發逾時（2026-11-29 實測 5.9 秒）
+  }, 30_000);
 });

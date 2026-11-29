@@ -134,11 +134,16 @@ function readTrack(file) {
   }
 }
 
-/** 寫檔：先寫 .tmp 再改名（API 隨時在讀，不要讀到寫一半的） */
+/**
+ * 寫檔：先寫 .tmp 再改名（API 隨時在讀，不要讀到寫一半的）。
+ * 暫存檔名帶 pid：同時有兩個 server.js 在跑（正式站＋沒關雷達的 32xx 測試 server）時共用同一個 .tmp，
+ * 一邊改名後另一邊就 ENOENT／EPERM（2026-11-29 server.log 一小時幾十筆 RADAR poll error）
+ */
 function writeTrack(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(`${file}.tmp`, JSON.stringify(value));
-  fs.renameSync(`${file}.tmp`, file);
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(value));
+  fs.renameSync(tmp, file);
 }
 
 module.exports = { DELAY_MS, WINDOW_MS, recordTrack, buildFrame, readTrack, writeTrack, idOf };

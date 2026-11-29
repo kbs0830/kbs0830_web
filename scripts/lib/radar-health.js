@@ -114,15 +114,20 @@ function problems(state, prevActive, radarReachable, now) {
   const fresh = state.ok && h;
   const t = h && h.throttled;
   const out = [];
-  const add = (key, active, cooldown, subject, body, recover) => out.push({ key, active: Boolean(active), cooldown, subject, body, recover });
+  // known＝這輪有沒有新數字。沒有（SSH 失敗，或 vcgencmd 沒讀到溫度）就維持上一輪的判斷，不能當成「恢復」：
+  // 之前一律算成 false，watchdog 就寄出「✅ 溫度恢復（null°C）」（2026-11-29 10:31 真的寄過）。pi-ssh 本身就在判斷讀不讀得到，一律 known
+  const add = (key, active, cooldown, subject, body, recover, known = Boolean(fresh)) =>
+    out.push({ key, active: known ? Boolean(active) : Boolean(prevActive[key]), cooldown, subject, body, recover });
 
   const temp = fresh ? h.tempC : null;
+  // 讀不到時 h 是上一次成功的那份（applyHealth 保留的）：只拿來寫信，判斷一律用 temp
+  const lastTemp = h && h.tempC !== null ? h.tempC : "?";
   const hot = temp !== null && (temp >= TEMP_HOT || (prevActive["pi-hot"] && temp >= TEMP_COOL) || Boolean(t && t.now.softTemp));
-  add("pi-hot", hot, 720, `🌡️ 雷達樹莓派太熱（${temp}°C）`,
-    `樹莓派現在 ${temp}°C（24 小時最高 ${state.maxTemp24h}°C）。Pi 3B 到 80°C 會自動降頻，解碼可能掉訊息。
+  add("pi-hot", hot, 720, `🌡️ 雷達樹莓派太熱（${lastTemp}°C）`,
+    `樹莓派現在 ${lastTemp}°C（24 小時最高 ${state.maxTemp24h}°C）。Pi 3B 到 80°C 會自動降頻，解碼可能掉訊息。
 可以加散熱片／小風扇、別放在密閉空間或太陽直曬的地方。
 降到 ${TEMP_COOL}°C 以下會再寄一封恢復信。`,
-    `✅ 雷達樹莓派溫度恢復（${temp}°C）`);
+    `✅ 雷達樹莓派溫度恢復（${temp}°C）`, temp !== null);
 
   const powerNow = Boolean(fresh && t && (t.now.undervoltage || t.now.throttled || t.now.capped));
   const powerSince = Boolean(fresh && t && t.since.undervoltage);
@@ -153,7 +158,7 @@ function problems(state, prevActive, radarReachable, now) {
   add("pi-ssh", sshDown, 1440, "🔑 讀不到雷達樹莓派的健康狀態",
     `雷達本身在線，但 SSH 一小時以上連不上（${state.error}），溫度、記憶卡這些就監視不到了。
 可能是金鑰被清掉（11/23 斷電後 authorized_keys 變成 0 bytes 過）或 SSH 服務沒開。`,
-    "✅ 又讀得到雷達樹莓派的健康狀態");
+    "✅ 又讀得到雷達樹莓派的健康狀態", true);
   return out;
 }
 

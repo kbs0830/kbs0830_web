@@ -19,7 +19,14 @@ $githubDir = Join-Path $backupRoot "github"
 $stampFile = Join-Path $backupRoot "last-success.txt"
 $keyFile = Join-Path $userHome ".kbs0830-backup-key"
 $keepLocal = 30
-$openssl = "C:\Program Files\Git\mingw64\bin\openssl.exe"
+# 新版 Git for Windows 把 openssl 從 mingw64 搬到 ucrt64，寫死 mingw64 的舊路徑讓備份 2026-11-26～29 連續失敗（GitHub 加密備份沒推上去）。
+# 依序找，都沒有才用 PATH 上的 openssl。restore-drill.ps1 同一段
+$openssl = @(
+    "C:\Program Files\Git\ucrt64\bin\openssl.exe",
+    "C:\Program Files\Git\mingw64\bin\openssl.exe",
+    "C:\Program Files\Git\usr\bin\openssl.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $openssl) { $openssl = "openssl" }
 $tar = "$env:SystemRoot\System32\tar.exe"
 $logFile = Join-Path $repo "logs\backup.log"
 
