@@ -96,7 +96,7 @@ Workflow 設定：`.github/workflows/deploy.yml`；手動部署 `deploy.bat` 呼
 | 3D / WebGL | Three.js + React Three Fiber + Drei（首頁：桌機細線＋偶爾一顆流星；WebGPU 粒子版用 `?hero=webgpu` 看，手機 Canvas 2D 輕量版） |
 | Animation | 純 CSS（scroll-driven animation、`@starting-style`、原生 `<dialog>`／`<details>`），沒有動畫函式庫 |
 | Styling | Tailwind CSS v4 |
-| Package manager | pnpm 11 |
+| Package manager | pnpm 12 |
 | Tunnel | Cloudflare Tunnel (cloudflared) |
 | DNS | Cloudflare |
 
@@ -191,7 +191,7 @@ node scripts/generate-resume-pdf.js <url>    # 或指定其他 URL（例如本�
 
 ## 注意事項
 
-- pnpm v11：`dev` / `build` / `start` 直接呼叫 `node node_modules/next/dist/bin/next`
+- pnpm v11 起：`dev` / `build` / `start` 直接呼叫 `node node_modules/next/dist/bin/next`
 - ISP 封鎖 inbound port 80/443，故改用 Cloudflare Tunnel
 - 區網內裝置需將 DNS 改為 `8.8.8.8` 才能解析 `kbs0830.com`
 - 監控、Email 通知、每日自動備份、部署：見 `.claude/skills/kbs-ops/SKILL.md`

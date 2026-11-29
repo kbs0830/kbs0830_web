@@ -54,7 +54,7 @@
 | 路由 | `typedRoutes: true`：路徑型別用 `Route` 不要 `string`；新增路由後 `next typegen` |
 | 3D | Three.js + React Three Fiber + Drei |
 | 動畫 | **純 CSS，沒有動畫函式庫**（不要裝回 framer-motion）；換頁用 `<ViewTransition>` |
-| Styling／套件 | Tailwind CSS v4／pnpm 11 |
+| Styling／套件 | Tailwind CSS v4／pnpm 12（2026-11-29 從 11 升；原生執行檔，見 details.md「pnpm 注意事項」） |
 | 對外 | Cloudflare Tunnel + Cloudflare DNS |
 
 ### 找檔案：目錄地圖（新檔案照這個放，import 一律 `@/`）
@@ -102,7 +102,7 @@
 - Node 內建模組用 `node:` 開頭；`.at(-1)`、`.toSorted()`；背景工作用 `after()`；讀磁碟／外部 API 的模組加 `import "server-only"`
 
 ### 工具鏈（細節在 details.md）
-- **pnpm 11**：`dev`／`build`／`start` 直接呼叫 `node node_modules/next/dist/bin/next`（繞過 pnpm 的 install check）
+- **pnpm 12**（11 起）：`dev`／`build`／`start` 直接呼叫 `node node_modules/next/dist/bin/next`（繞過 pnpm 的 install check）
 - **`scripts/*.ps1` 有中日文就要存 UTF-8 with BOM**（桌機排程用 PowerShell 5.1，沒 BOM 會當 Big5 讀）
 - **pre-commit**：lint-staged（eslint --fix，`--max-arg-length 4000`）＋全專案 `tsc --noEmit`；`scripts/**/*.js` 是 CommonJS，不要因 lint 改成 ESM
 

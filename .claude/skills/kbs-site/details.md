@@ -103,8 +103,19 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 
 ### pnpm 注意事項
 
-pnpm v11 native build 限制：`sharp` 和 `unrs-resolver` 需要 build scripts。
-目前解法：`dev` / `build` / `start` scripts 改為直接呼叫 `node node_modules/next/dist/bin/next`，繞過 pnpm 的 pre-run install check。
+pnpm v11 起的 native build 限制：`sharp` 和 `unrs-resolver` 需要 build scripts。
+目前解法：`dev` / `build` / `start` scripts 改為直接呼叫 `node node_modules/next/dist/bin/next`，繞過 pnpm 的 pre-run install check（不經過 pnpm，升到 12 也一樣成立）。
+
+**pnpm 12（2026-11-29 從 11.7.0 升到 12.23.0）**：
+- 全域裝在 `%APPDATA%\npm`（`npm i -g pnpm@<版本>`，不用管理員）。12 是原生執行檔（`@pnpm/exe.win32-x64`），
+  裝完套件資料夾裡有 `pnpm.exe`、`pnpm.cmd` 指向它；npm 套件的 `bin\` 只剩 `pnpm.mjs`、`pnpx.mjs`，**11 的 `bin\pnpm.cjs` 沒了**。
+  Node 26 附的 npm 11.20 會警告「install scripts not yet covered by allowScripts」，這次照樣裝好（`pnpm -v` 跟 `node bin\pnpm.mjs -v` 都是 12.23.0）；
+  哪天 npm 真的擋掉、`pnpm.exe` 沒出現，就用 `npm install -g --allow-scripts=pnpm pnpm@<版本>`
+- `deploy.ps1`／`pr-check.ps1` 用 `node %APPDATA%\npm\node_modules\pnpm\bin\pnpm.mjs`（11、12 都有；找不到才退回 `.cjs`、PATH），deploy.log 會印出用的是哪支
+- lockfile 還是 `lockfileVersion: '9.0'`，11 寫的 lockfile 12 用 `--frozen-lockfile` 直接吃、不改；store 也是同一個（`AppData\Local\pnpm\store\v11`）；
+  `pnpm-workspace.yaml` 的 `allowBuilds`、`minimumReleaseAgeExclude` 12 照樣認得（12 起不認得的設定會警告）
+- `package.json` 沒寫 `packageManager`：寫了 pnpm 會自動下載那一版來跑、設定錯誤也會變成硬錯誤，目前不需要
+- 筆電 A14 也要自己升（`npm i -g pnpm@12`，ARM64 會裝 `@pnpm/exe.win32-arm64`）
 
 ```bash
 
