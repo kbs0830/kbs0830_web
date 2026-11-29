@@ -9,7 +9,7 @@
 隱私：只用每日統計，不畫地圖、不寫接收器位置與涵蓋範圍（見 CLAUDE.md 與 memory「自家雷達的位置隱私」）。
 
 用法：python3 scripts/radar-weekly-video.py [--days 7] [--voice zh-TW-HsiaoYuNeural] [--no-audio]
-聲音可換：zh-TW-HsiaoChenNeural（女，預設）、zh-TW-HsiaoYuNeural（女）、zh-TW-YunJheNeural（男，2026-11-29 實測收不到音訊）
+聲音可換（edge-tts，實測可用）：zh-CN-YunjianNeural（男，激昂播報，預設）、zh-CN-YunxiNeural（男）、zh-CN-XiaoxiaoNeural（女）、zh-TW-HsiaoChenNeural／HsiaoYuNeural（女，台灣腔）；zh-TW-YunJheNeural 2026-11-29 收不到音訊
 依賴：pip install --user edge-tts imageio-ffmpeg Pillow
 """
 import argparse
@@ -105,6 +105,32 @@ def prog(t, start, dur):
     return ease((t - start) / dur)
 
 
+def back(t, start, dur):
+    """衝過頭再彈回來（overshoot），有彈性的出場。"""
+    x = max(0.0, min(1.0, (t - start) / dur))
+    c1 = 2.2
+    return 1 + (c1 + 1) * (x - 1) ** 3 + c1 * (x - 1) ** 2
+
+
+# 背景飛過的小飛機：(y, 速度, 起點偏移, 拖尾長度)，固定值所以每次重畫一樣
+PLANES = [(560, 340, 0, 110), (860, 260, 410, 80), (1180, 420, 770, 140), (1420, 300, 190, 90), (1640, 380, 600, 120), (420, 230, 880, 70)]
+
+
+def planes(d, t):
+    for y, v, off, tail in PLANES:
+        x = (off + t * v) % (W + 400) - 200
+        d.line([x - tail, y + tail * 0.18, x, y], fill=SURFACE, width=4)
+        d.polygon([(x, y), (x - 18, y - 8), (x - 14, y), (x - 18, y + 8)], fill=mix(BG, ACCENT, 0.35))
+
+
+def wipe(im, t):
+    """每張畫面開頭一道藍色橫掃轉場（約 0.2 秒）。"""
+    p = t / 0.28
+    if 0 <= p < 1:
+        ImageDraw.Draw(im).rectangle([int(W * max(0.0, (p - 0.5) * 2)), 0, int(W * min(1.0, p * 2)), H], fill=ACCENT)
+    return im
+
+
 @lru_cache(maxsize=None)
 def rgb(c):
     return ImageColor.getrgb(c)
@@ -130,6 +156,7 @@ def frame(t, gt, gtotal, title, sub=None):
     """共用外框：頂端進度條、旋轉雷達掃描、標題滑入、網址。"""
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
+    planes(d, t)
     d.rectangle([0, 0, int(W * gt / gtotal), 10], fill=ACCENT)
     cx, cy, r = 900, 210, 70
     d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=SURFACE, width=4)
@@ -147,16 +174,24 @@ def frame(t, gt, gtotal, title, sub=None):
 
 
 # ---------- 各張畫面（回傳 draw(t, gt, gtotal)）----------
+def pings(d, t, start):
+    """從雷達圖示往外擴散的圈圈（數字到位時用）。"""
+    for k in range(3):
+        a = (t - start - k * 0.18) / 0.7
+        if 0 < a < 1:
+            r = 70 + 260 * ease(a)
+            d.ellipse([900 - r, 210 - r, 900 + r, 210 + r], outline=mix(BG, ACCENT, 1 - a), width=4)
+
+
 def slide_title(keys, total):
     def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "雷達週報", "Radar Weekly")
-        text_in(d, 80, 620, f"{md(keys[0])} – {md(keys[-1])}", font(64, True), MUTED, t, 0.1)
-        text_in(d, 80, 760, "這週天上飛過", font(84), TEXT, t, 0.2)
-        n = count_up(total, t, 0.3, 1.0)
-        pop = 1 + 0.06 * math.sin(min(1, max(0, (t - 1.3) / 0.4)) * math.pi)  # 數字到位時彈一下
-        d.text((80, 900), f"{n}", font=font(int(330 * pop), True), fill=ACCENT)
-        text_in(d, 80, 1290, "架次飛機", font(84), TEXT, t, 0.5)
-        text_in(d, 80, 1420, "我家自架 ADS-B 雷達全部收進來", font(44), MUTED, t, 0.8)
+        im, d = frame(t, gt, gtotal, "雷達週報")
+        text_in(d, 80, 330, f"{md(keys[0])} – {md(keys[-1])}", font(48, True), MUTED, t, 0.1)
+        n = count_up(total, t, 0.1, 0.8)
+        s = max(0.01, back(t, 0.1, 0.6))
+        d.text((80, 700), f"{n}", font=font(int(380 * min(s, 1.15)), True), fill=ACCENT)
+        text_in(d, 80, 1180, "架次", font(120, True), TEXT, t, 0.7, rise=90, dur=0.35)
+        pings(d, t, 0.9)
         return im
     return draw
 
@@ -166,49 +201,56 @@ def slide_daily(keys, days):
     top = max(vals)
 
     def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "每天收到幾架", "同一架飛機一天只算一次")
+        im, d = frame(t, gt, gtotal, "每天幾架")
         x0, y_base, bar_w, gap = 100, 1500, 90, 30
         for i, (k, v) in enumerate(zip(keys, vals)):
-            a = prog(t, 0.25 + i * 0.07, 0.5)
+            st = 0.1 + i * 0.07
+            a = max(0.0, back(t, st, 0.45))
             h = int(800 * v / top * a)
             x = x0 + i * (bar_w + gap)
-            d.rectangle([x, y_base - h, x + bar_w, y_base], fill=ACCENT if v == top else SURFACE)
+            hot = v == top
+            flash = hot and t > 0.9 and int((t - 0.9) * 6) % 2 == 0
+            d.rectangle([x, y_base - h, x + bar_w, y_base], fill=(TEXT if flash else ACCENT) if hot else SURFACE)
             if a > 0.05:
-                d.text((x + bar_w / 2, y_base - h - 20), str(int(round(v * a))), font=font(36, True), fill=TEXT, anchor="ms")
+                d.text((x + bar_w / 2, y_base - h - 20), str(int(round(v * min(a, 1)))), font=font(36, True), fill=TEXT, anchor="ms")
             d.text((x + bar_w / 2, y_base + 20), md(k), font=font(30), fill=MUTED, anchor="mt")
-        text_in(d, 80, 420, "最忙！", font(64, True), ACCENT, t, 1.0)
+        text_in(d, 80, 330, f"{md(keys[vals.index(top)])} 最多", font(64, True), ACCENT, t, 0.8)
         return im
     return draw
 
 
-def slide_ranking(title, sub, rows):
+def slide_ranking(title, rows):
     top = max(c for _, c in rows)
 
     def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, title, sub)
-        y = 460
+        im, d = frame(t, gt, gtotal, title)
+        y = 440
         for i, (label, c) in enumerate(rows):
-            st = 0.2 + i * 0.16
-            a = prog(t, st, 0.35)
+            st = 0.08 + i * 0.1
+            a = prog(t, st, 0.3)
             col = ACCENT if i == 0 else TEXT
             if a > 0:
-                d.text((80 - 60 * (1 - a), y), label, font=font(52, True), fill=mix(BG, TEXT, a))
-                d.text((W - 80, y), str(count_up(c, t, st, 0.6)), font=font(52, True), fill=mix(BG, col, a), anchor="ra")
-                bw = int((W - 160) * c / top * prog(t, st, 0.6))
-                d.rectangle([80, y + 90, 80 + bw, y + 110], fill=ACCENT if i == 0 else SURFACE)
-            y += 230
+                slide = 140 * (1 - max(0.0, back(t, st, 0.4)))
+                d.text((80 - slide, y), label, font=font(56, True), fill=mix(BG, TEXT, a))
+                d.text((W - 80 + slide, y), str(count_up(c, t, st, 0.5)), font=font(56, True), fill=mix(BG, col, a), anchor="ra")
+                bw = int((W - 160) * c / top * max(0.0, back(t, st + 0.05, 0.5)))
+                pulse = i == 0 and t > 0.8 and int((t - 0.8) * 5) % 2 == 0
+                d.rectangle([80, y + 95, 80 + bw, y + 117], fill=(TEXT if pulse else ACCENT) if i == 0 else SURFACE)
+            y += 235
         return im
     return draw
 
 
 def slide_notable(items):
     def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "少見的稀客", "這一週有出現")
+        im, d = frame(t, gt, gtotal, "稀客")
         y = 520
         for i, (code, c) in enumerate(items):
-            st = 0.2 + i * 0.3
-            text_in(d, 80, y, type_label(code), font(100, True), ACCENT, t, st, rise=80, dur=0.4)
-            text_in(d, 80, y + 130, f"出現 {c} 次", font(44), MUTED, t, st + 0.1)
+            st = 0.1 + i * 0.25
+            s = max(0.0, back(t, st, 0.45))
+            if s > 0.02:
+                d.text((80, y + 60), type_label(code), font=font(max(8, int(110 * s)), True), fill=ACCENT, anchor="lm")
+                text_in(d, 80, y + 150, f"{c} 次", font(44), MUTED, t, st + 0.2)
             y += 300
         return im
     return draw
@@ -216,17 +258,18 @@ def slide_notable(items):
 
 def slide_outro():
     def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "想看即時的？")
-        text_in(d, 80, 700, "完整即時雷達", font(72), TEXT, t, 0.15)
-        text_in(d, 80, 810, "kbs0830.com/radar", font(84, True), ACCENT, t, 0.3)
-        w = 880 * (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 5)))  # 底線呼吸
-        d.rectangle([80, 925, 80 + int(w), 931], fill=ACCENT)
-        text_in(d, 80, 1010, "連結在說明欄", font(48), MUTED, t, 0.6)
-        a = prog(t, 0.9, 0.35)
-        if a > 0:
-            d.rounded_rectangle([80, 1150, 80 + int(560 * a), 1270], radius=12, fill=ACCENT)
-            if a > 0.8:
-                d.text((360, 1210), "訂閱 · 每週更新", font=font(46, True), fill="#ffffff", anchor="mm")
+        im, d = frame(t, gt, gtotal, "即時雷達")
+        text_in(d, 80, 640, "kbs0830.com/radar", font(84, True), ACCENT, t, 0.1)
+        w = 880 * (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 6)))  # 底線呼吸
+        d.rectangle([80, 765, 80 + int(w), 771], fill=ACCENT)
+        text_in(d, 80, 840, "連結在說明欄", font(48), MUTED, t, 0.3)
+        a = max(0.0, back(t, 0.5, 0.45))
+        if a > 0.02:
+            grow = 1 + 0.04 * math.sin(t * 7)
+            bw, bh = int(560 * a * grow), int(120 * a * grow)
+            d.rounded_rectangle([80, 1000, 80 + bw, 1000 + bh], radius=14, fill=ACCENT)
+            if a > 0.9:
+                d.text((80 + bw / 2, 1000 + bh / 2), "訂閱", font=font(56, True), fill="#ffffff", anchor="mm")
         return im
     return draw
 
@@ -240,21 +283,21 @@ def build(keys, days, types, airlines):
     notable = [(c, n) for c, n in sorted(types.items(), key=lambda a: a[1]) if c in NOTABLE][:3]
     t1, a1 = top_types[0], top_air[0]
 
-    # (畫面函式, 旁白, 語速, 音高)：旁白短而有力，語速與音高每段不同，抑揚頓挫
+    # (畫面函式, 旁白, 語速, 音高)：只講數字，沒有客套話；每段語速音高不同
     slides = [
-        (slide_title(keys, total), f"這週天上，飛過{total}架次！我家自架的雷達，全都收進來了！", "+34%", "+6Hz"),
-        (slide_daily(keys, days), f"最瘋狂的是{md_spoken(best)}！一天就{days[best]['unique']}架！", "+30%", "+4Hz"),
-        (slide_ranking("最常出現的機型", "本週前五名", [(type_label(c), n) for c, n in top_types]),
-         f"機型冠軍，{type_spoken(t1[0])}！{t1[1]}架次！"
-         + (f"亞軍是{type_spoken(top_types[1][0])}，{top_types[1][1]}架次！" if len(top_types) > 1 else ""), "+30%", "+3Hz"),
-        (slide_ranking("最常出現的航空公司", "本週前五名", [(airline_label(c), n) for c, n in top_air]),
-         f"航空公司呢？{airline_label(a1[0])}稱霸，{a1[1]}架次！"
-         + (f"{airline_label(top_air[1][0])}緊追在後，{top_air[1][1]}架次！" if len(top_air) > 1 else ""), "+30%", "+3Hz"),
+        (slide_title(keys, total), f"本週，{total}架次！", "+30%", "+4Hz"),
+        (slide_daily(keys, days), f"{md_spoken(best)}最多，{days[best]['unique']}架！", "+30%", "+3Hz"),
+        (slide_ranking("機型", [(type_label(c), n) for c, n in top_types]),
+         f"機型第一，{type_spoken(t1[0])}，{t1[1]}！"
+         + (f"第二，{type_spoken(top_types[1][0])}，{top_types[1][1]}！" if len(top_types) > 1 else ""), "+30%", "+3Hz"),
+        (slide_ranking("航空公司", [(airline_label(c), n) for c, n in top_air]),
+         f"航空公司，{airline_label(a1[0])}第一，{a1[1]}！"
+         + (f"{airline_label(top_air[1][0])}第二，{top_air[1][1]}！" if len(top_air) > 1 else ""), "+30%", "+3Hz"),
     ]
     if notable:
         names = "、".join(type_spoken(c) for c, _ in notable)
-        slides.append((slide_notable(notable), f"還有稀客！{names}，這週也露臉了！", "+28%", "+5Hz"))
-    slides.append((slide_outro(), "想看即時畫面？連結在說明欄！訂閱我，每週一起看飛機！", "+30%", "+5Hz"))
+        slides.append((slide_notable(notable), f"稀客：{names}！", "+25%", "+4Hz"))
+    slides.append((slide_outro(), "即時雷達，連結在說明欄。訂閱！", "+30%", "+4Hz"))
 
     title = f"【雷達週報】{md(keys[0])}–{md(keys[-1])} 自架雷達收到 {total} 架次，最多是 {type_label(t1[0])}"
     desc = (
@@ -293,7 +336,7 @@ def render_clip(draw, dur, gt0, gtotal, mp3, clip):
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     for f in range(n):
         t = f / FPS
-        pr.stdin.write(draw(t * 1.3, gt0 + t, gtotal).tobytes())
+        pr.stdin.write(wipe(draw(t * 1.3, gt0 + t, gtotal), t * 1.3).tobytes())
     pr.stdin.close()
     err = pr.stderr.read().decode("utf-8", "ignore")
     if pr.wait() != 0:
@@ -309,7 +352,7 @@ def run(cmd):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=7)
-    ap.add_argument("--voice", default="zh-TW-HsiaoChenNeural")
+    ap.add_argument("--voice", default="zh-CN-YunjianNeural")
     ap.add_argument("--no-audio", action="store_true", help="只輸出封面與 meta，不配音不合成")
     args = ap.parse_args()
 
@@ -321,7 +364,7 @@ def main():
     out = ROOT / "data" / "radar-video" / keys[-1]
     out.mkdir(parents=True, exist_ok=True)
     (out / "meta.txt").write_text(f"{title}\n\n{desc}\n", encoding="utf-8")
-    slides[0][0](1.8, 1.8, 30).save(out / "cover.png")
+    slides[0][0](1.4, 1.4, 30).save(out / "cover.png")
     (out / "script.txt").write_text("\n".join(s[1] for s in slides), encoding="utf-8")
     if args.no_audio:
         return print(f"完成（無影片）：{out}")
