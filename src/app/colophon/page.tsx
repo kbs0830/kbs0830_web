@@ -275,7 +275,9 @@ function Diagram({ items }: { items: NodeDef[] }) {
               strokeWidth={1.2}
             />
             <text x={n.x + 14} y={n.y + 27} fontSize={15} className="fill-(--text) font-serif">
-              {n.title}
+              {/* 結尾空白畫面上看不到（SVG 會收掉），但讀文字時兩個 <text> 才不會黏成「CloudflareCDN」：
+                  英文開頭的 live（例如沒有 Cloudflare 數字時的「CDN · WAF」）會被 axe 判成 label-content-name-mismatch */}
+              {`${n.title} `}
             </text>
             <text x={n.x + 14} y={n.y + 48} fontSize={11.5} className="fill-(--accent) font-mono">
               {n.live}
