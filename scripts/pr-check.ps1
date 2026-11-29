@@ -54,9 +54,11 @@ try {
     Log "試跑的是 $((git -C $dir log --oneline -1) -join '')"
     Set-Location $dir
 
-    $pnpmEntry = Join-Path $env:APPDATA "npm\node_modules\pnpm\bin\pnpm.cjs"
+    # bin\pnpm.mjs：pnpm 11 跟 12 都有；pnpm.cjs 只有 11 有（2026-11-29，見 deploy.ps1）
+    $pnpmEntry = @("bin\pnpm.mjs", "bin\pnpm.cjs") | ForEach-Object { Join-Path $env:APPDATA "npm\node_modules\pnpm\$_" } |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
     Step "pnpm install --frozen-lockfile" {
-        if (Test-Path $pnpmEntry) { node $pnpmEntry install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" } }
+        if ($pnpmEntry) { node $pnpmEntry install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" } }
         else { pnpm install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" } }
     }
     Step "型別檢查（tsc --noEmit）" {

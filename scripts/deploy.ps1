@@ -226,9 +226,11 @@ try {
 
         # 跟 package.json scripts 同一個思路：直接用 node 執行 pnpm 的 JS 入口，
         # 不依賴 runner 執行環境的 PATH 有沒有 pnpm。
-        $pnpmEntry = Join-Path $env:APPDATA "npm\node_modules\pnpm\bin\pnpm.cjs"
-        Log "pnpm install --frozen-lockfile"
-        if (Test-Path $pnpmEntry) {
+        # bin\pnpm.mjs：pnpm 11 跟 12 都有（12 是原生執行檔，pnpm.mjs 會去找它來跑）；pnpm.cjs 只有 11 有（2026-11-29）
+        $pnpmEntry = @("bin\pnpm.mjs", "bin\pnpm.cjs") | ForEach-Object { Join-Path $env:APPDATA "npm\node_modules\pnpm\$_" } |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+        Log "pnpm install --frozen-lockfile（$(if ($pnpmEntry) { $pnpmEntry } else { 'PATH 上的 pnpm' })）"
+        if ($pnpmEntry) {
             node $pnpmEntry install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" }
         } else {
             pnpm install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" }
