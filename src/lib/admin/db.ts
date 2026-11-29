@@ -114,20 +114,69 @@ const MIGRATIONS = [
      note       TEXT NOT NULL DEFAULT '',
      updated_at INTEGER NOT NULL
    );`,
+  // 7：拿掉沒人用的索引（2026-11-29 健檢）：操作紀錄都照 id 排（recentEvents、admin-db.js log），從來沒照 at 查，
+  //    這個索引只是每次 logEvent 多寫一份
+  `DROP INDEX IF EXISTS admin_log_at;`,
 ];
 
-let db: { file: string; conn: DatabaseSync } | null = null;
+// 連線設定（2026-11-29 健檢）：
+// - journal_size_limit：WAL checkpoint 之後把 -wal 檔截回 4MB。沒設（-1）時 -wal 只會長不會縮，當時 6.4MB 比資料庫本身 5MB 還大
+// - optimize=0x10002：SQLite 官方建議長駐連線開啟時跑一次（只在統計資料過期的表上 ANALYZE，平常幾乎是零成本）；
+//   每天的完整整理在 `node scripts/admin-db.js maintain`（backup.ps1 備份前呼叫）
+const PRAGMAS =
+  "PRAGMA busy_timeout = 3000; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA journal_size_limit = 4194304;";
 
-export function getDb(): DatabaseSync {
+type StatementSync = ReturnType<DatabaseSync["prepare"]>;
+let db: { file: string; conn: DatabaseSync; stmts: Map<string, StatementSync> } | null = null;
+
+function open() {
   const file = dataFile("ADMIN_DB_FILE", "admin.db");
-  if (db?.file === file) return db.conn;
+  if (db?.file === file) return db;
   db?.conn.close();
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
   const conn = new DatabaseSync(file);
-  conn.exec("PRAGMA busy_timeout = 3000; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+  conn.exec(PRAGMAS);
   migrate(conn);
-  db = { file, conn };
-  return conn;
+  conn.exec("PRAGMA optimize = 0x10002");
+  db = { file, conn, stmts: new Map() };
+  return db;
+}
+
+export function getDb(): DatabaseSync {
+  return open().conn;
+}
+
+/**
+ * 編譯好的 SQL（同一句只 prepare 一次，之後重複用）。網站是長駐的 process，後台每頁都會跑同樣幾句查詢；
+ * 之前每次呼叫都重新 prepare（解析＋產生執行計畫）。換資料庫檔（測試）時快取跟著連線一起丟掉
+ */
+export function sql(text: string): StatementSync {
+  const d = open();
+  let s = d.stmts.get(text);
+  if (!s) {
+    s = d.conn.prepare(text);
+    d.stmts.set(text, s);
+  }
+  return s;
+}
+
+/**
+ * 多句寫入包成一個交易：要嘛全部寫進去、要嘛都沒寫，也只 commit 一次。
+ * BEGIN IMMEDIATE：一開始就拿寫入鎖，跟 scripts/admin-db.js 同時寫時是排隊等（busy_timeout），不會讀到一半才搶鎖失敗。
+ * 已經在交易裡（例如 saveDecision 裡面呼叫 logEvent）就直接執行，不再開一層
+ */
+export function tx<T>(fn: () => T): T {
+  const conn = getDb();
+  if (conn.isTransaction) return fn();
+  conn.exec("BEGIN IMMEDIATE");
+  try {
+    const result = fn();
+    conn.exec("COMMIT");
+    return result;
+  } catch (e) {
+    conn.exec("ROLLBACK");
+    throw e;
+  }
 }
 
 function migrate(conn: DatabaseSync) {
@@ -149,37 +198,37 @@ type DecisionRow = { item_id: string; choice: Choice | null; note: string; updat
 const toDecision = (r: DecisionRow): Decision => ({ itemId: r.item_id, choice: r.choice, note: r.note, updatedAt: r.updated_at });
 
 export function listDecisions(): Decision[] {
-  return (getDb().prepare("SELECT * FROM decisions ORDER BY updated_at DESC").all() as DecisionRow[]).map(toDecision);
+  return (sql("SELECT * FROM decisions ORDER BY updated_at DESC").all() as DecisionRow[]).map(toDecision);
 }
 
 /** 存一項的選擇＋備註。choice 是 null 而且沒有備註＝清掉這一列。回傳存好的結果（清掉回 null） */
 export function saveDecision(itemId: string, choice: Choice | null, note: string, now = Date.now()): Decision | null {
-  const conn = getDb();
   const trimmed = note.trim();
-  if (!choice && !trimmed) {
-    conn.prepare("DELETE FROM decisions WHERE item_id = ?").run(itemId);
-    logEvent("decision.clear", itemId, now);
-    return null;
-  }
-  conn
-    .prepare(
+  return tx(() => {
+    if (!choice && !trimmed) {
+      sql("DELETE FROM decisions WHERE item_id = ?").run(itemId);
+      logEvent("decision.clear", itemId, now);
+      return null;
+    }
+    sql(
       `INSERT INTO decisions (item_id, choice, note, updated_at) VALUES (?, ?, ?, ?)
        ON CONFLICT (item_id) DO UPDATE SET choice = excluded.choice, note = excluded.note, updated_at = excluded.updated_at`,
-    )
-    .run(itemId, choice, trimmed, now);
-  logEvent("decision.set", `${itemId} → ${choice ?? "（只有備註）"}`, now);
-  return { itemId, choice, note: trimmed, updatedAt: now };
+    ).run(itemId, choice, trimmed, now);
+    logEvent("decision.set", `${itemId} → ${choice ?? "（只有備註）"}`, now);
+    return { itemId, choice, note: trimmed, updatedAt: now };
+  });
 }
 
 /** 後台的操作紀錄（之後重寄信、清快取這類寫入動作也記在這裡）。只留最近 1000 筆 */
 export function logEvent(action: string, detail = "", now = Date.now()) {
-  const conn = getDb();
-  conn.prepare("INSERT INTO admin_log (at, action, detail) VALUES (?, ?, ?)").run(now, action, detail.slice(0, 500));
-  conn.prepare("DELETE FROM admin_log WHERE id <= (SELECT MAX(id) - 1000 FROM admin_log)").run();
+  tx(() => {
+    sql("INSERT INTO admin_log (at, action, detail) VALUES (?, ?, ?)").run(now, action, detail.slice(0, 500));
+    sql("DELETE FROM admin_log WHERE id <= (SELECT MAX(id) - 1000 FROM admin_log)").run();
+  });
 }
 
 export function recentEvents(limit = 20): AdminEvent[] {
-  return getDb().prepare("SELECT id, at, action, detail FROM admin_log ORDER BY id DESC LIMIT ?").all(limit) as AdminEvent[];
+  return sql("SELECT id, at, action, detail FROM admin_log ORDER BY id DESC LIMIT ?").all(limit) as AdminEvent[];
 }
 
 // ── 待辦 ────────────────────────────────────────────────
@@ -215,26 +264,20 @@ export type TodoInput = {
 
 /** 全部待辦（含完成、不做），照 sort 排 */
 export function listTodos(): TodoRow[] {
-  return getDb().prepare("SELECT * FROM todos ORDER BY sort").all() as TodoRow[];
+  return sql("SELECT * FROM todos ORDER BY sort").all() as TodoRow[];
 }
 
 /** 從 TODO.md 一次匯入（只在 todos 表是空的時候呼叫）。照原本順序，sort 每項間隔 10，之後插隊有空間 */
 export function importTodos(items: TodoInput[], now = Date.now()) {
-  const conn = getDb();
-  const stmt = conn.prepare(
+  const stmt = sql(
     `INSERT OR IGNORE INTO todos (id, code, title, detail, section, grp, size, needs_you, recommended, status, sort, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  conn.exec("BEGIN");
-  try {
+  tx(() =>
     items.forEach((t, i) =>
       stmt.run(t.id, t.code, t.title, t.detail, t.section, t.group, t.size, t.needsYou ? 1 : 0, t.recommended ? 1 : 0, t.status, (i + 1) * 10, now, now),
-    );
-    conn.exec("COMMIT");
-  } catch (e) {
-    conn.exec("ROLLBACK");
-    throw e;
-  }
+    ),
+  );
 }
 
 // ── 登入紀錄 ────────────────────────────────────────────
@@ -251,17 +294,15 @@ export type LoginRow = {
 
 /** 記一次後台瀏覽：同一個 session 只更新最後時間、頁數＋1 */
 export function recordLogin(row: { session: string; via: LoginRow["via"]; email?: string | null; country?: string | null; device: string }, now = Date.now()) {
-  getDb()
-    .prepare(
-      `INSERT INTO logins (session, via, email, country, device, first_at, last_at, views) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-       ON CONFLICT (session) DO UPDATE SET last_at = excluded.last_at, views = views + 1, device = excluded.device,
-         country = COALESCE(excluded.country, country)`,
-    )
-    .run(row.session, row.via, row.email ?? null, row.country ?? null, row.device, now, now);
+  sql(
+    `INSERT INTO logins (session, via, email, country, device, first_at, last_at, views) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+     ON CONFLICT (session) DO UPDATE SET last_at = excluded.last_at, views = views + 1, device = excluded.device,
+       country = COALESCE(excluded.country, country)`,
+  ).run(row.session, row.via, row.email ?? null, row.country ?? null, row.device, now, now);
 }
 
 export function recentLogins(limit = 10): LoginRow[] {
-  return getDb().prepare("SELECT * FROM logins ORDER BY last_at DESC LIMIT ?").all(limit) as LoginRow[];
+  return sql("SELECT * FROM logins ORDER BY last_at DESC LIMIT ?").all(limit) as LoginRow[];
 }
 
 // ── 完成紀錄 ────────────────────────────────────────────
@@ -269,17 +310,19 @@ export type DoneRow = { id: number; day: string | null; title: string; body: str
 
 /** 完成紀錄，新的在前（sort 小的在前；新增的 sort 比現有最小的還小） */
 export function listDone(): DoneRow[] {
-  return getDb().prepare("SELECT * FROM done_log ORDER BY sort, id").all() as DoneRow[];
+  return sql("SELECT * FROM done_log ORDER BY sort, id").all() as DoneRow[];
 }
 
 /** 新增一筆完成紀錄（放最前面）。day 預設今天（台灣） */
 export function addDone(title: string, body: string, day: string | null = null, now = Date.now()): number {
-  const conn = getDb();
-  const sort = ((conn.prepare("SELECT MIN(sort) m FROM done_log").get() as { m: number | null }).m ?? 10) - 10;
   const d = day ?? new Date(now + 8 * 3600_000).toISOString().slice(0, 10);
-  const r = conn.prepare("INSERT INTO done_log (day, title, body, sort, created_at) VALUES (?, ?, ?, ?, ?)").run(d, title, body, sort, now);
-  logEvent("done.add", title, now);
-  return Number(r.lastInsertRowid);
+  // 讀 MIN(sort) 跟寫入要在同一個交易：不然 scripts/admin-db.js 剛好同時新增時兩筆會拿到同一個 sort
+  return tx(() => {
+    const sort = ((sql("SELECT MIN(sort) m FROM done_log").get() as { m: number | null }).m ?? 10) - 10;
+    const r = sql("INSERT INTO done_log (day, title, body, sort, created_at) VALUES (?, ?, ?, ?, ?)").run(d, title, body, sort, now);
+    logEvent("done.add", title, now);
+    return Number(r.lastInsertRowid);
+  });
 }
 
 // ── 全文搜尋（TODO S4）────────────────────────────────────
@@ -296,24 +339,19 @@ export const MARK_CLOSE = "⟧";
 export function searchAdmin(query: string, limit = 40): SearchHit[] {
   const q = query.trim();
   if (!q) return [];
-  const conn = getDb();
   if ([...q].length >= 3) {
     const phrase = `"${q.replace(/"/g, '""')}"`; // 整串當一個片語，使用者打的 - * : 這類符號才不會被當成 FTS 語法
-    return conn
-      .prepare(
-        `SELECT src, ref, highlight(search, 2, ?, ?) AS title, snippet(search, 3, ?, ?, '…', 14) AS snippet
-         FROM search WHERE search MATCH ? ORDER BY rank LIMIT ?`,
-      )
-      .all(MARK_OPEN, MARK_CLOSE, MARK_OPEN, MARK_CLOSE, phrase, limit) as SearchHit[];
+    return sql(
+      `SELECT src, ref, highlight(search, 2, ?, ?) AS title, snippet(search, 3, ?, ?, '…', 14) AS snippet
+       FROM search WHERE search MATCH ? ORDER BY rank LIMIT ?`,
+    ).all(MARK_OPEN, MARK_CLOSE, MARK_OPEN, MARK_CLOSE, phrase, limit) as SearchHit[];
   }
   // LIKE 的跳脫字元用 !（不用反斜線，免得在 SQL 字串跟 JS 字串之間來回跳脫）
   const like = `%${q.replace(/[!%_]/g, (c) => `!${c}`)}%`;
-  return conn
-    .prepare(
-      `SELECT src, ref, title, substr(body, 1, 80) AS snippet FROM search
-       WHERE title LIKE ? ESCAPE '!' OR body LIKE ? ESCAPE '!' LIMIT ?`,
-    )
-    .all(like, like, limit) as SearchHit[];
+  return sql(
+    `SELECT src, ref, title, substr(body, 1, 80) AS snippet FROM search
+     WHERE title LIKE ? ESCAPE '!' OR body LIKE ? ESCAPE '!' LIMIT ?`,
+  ).all(like, like, limit) as SearchHit[];
 }
 
 /** 只給測試用 */

@@ -66,6 +66,9 @@ try {
     # 2026-11-27 改 WAL 模式後不能直接複製 .db（資料可能還在 -wal）：用 VACUUM INTO 產生一致的單檔，並自己跑 integrity_check（TODO S1）
     if (Test-Path (Join-Path $repo "data\admin.db")) {
         New-Item -ItemType Directory -Path (Join-Path $dest "data") -Force | Out-Null
+        # 先整理（2026-11-29）：全文索引合併、VACUUM、WAL 截短。失敗不擋備份，只記一行
+        $maintain = & node (Join-Path $repo "scripts\admin-db.js") maintain 2>&1
+        Log "  admin.db $($maintain -join ' ')"
         $adminBackup = & node (Join-Path $repo "scripts\admin-db.js") backup (Join-Path $dest "data\admin.db") 2>&1
         if ($LASTEXITCODE -ne 0) { throw "admin.db 備份失敗：$adminBackup" }
         Log "  $adminBackup"

@@ -22,13 +22,17 @@ const { startRadarHealthPoller } = require("./lib/radar-health");
 
 // projectDir＝正式站資料夾：data/、logs/、node_modules/、.env.local 都在這裡（Task Scheduler 直接跑這支 server.js）。
 const projectDir = path.join(__dirname, "..");
-const dataDir = path.join(projectDir, "data");
+// DATA_DIR／LOGS_DIR 可以從外面指到暫存資料夾（2026-11-29）：手動測試的 32xx server 之前一定寫正式站的 data/、logs/——
+// 訪客統計、Web Vitals 這幾個路徑是寫死的，測試想換也換不掉；測試的請求 log 也混進 server.log，一小時就滿 5MB 輪替掉。
+// 正式站（Task Scheduler）沒設這兩個變數，跟以前一樣
+const dataDir = process.env.DATA_DIR || path.join(projectDir, "data");
 
 // deploy.ps1 輪流 build 到兩個槽，data/next-dist-dir.txt 記著目前上線的是哪一槽（next.config.ts 讀 NEXT_DIST_DIR）。
 // 2026-11-28（TODO C13）起槽放在乾淨副本 .live/ 裡（git worktree，只有已 push 的程式碼）：指標檔寫 ".live/.next-a"
 // → 程式（appDir）在 .live，資料、log 還是用這裡的。舊格式 ".next-a" 就是這個資料夾本身（退回舊版時用得到）。
 // 手動測試（3200）直接設 NEXT_DIST_DIR，同樣可以寫 ".live/.next-test"；沒有指標檔就是預設的 .next。
-const distDirFile = path.join(dataDir, "next-dist-dir.txt");
+// 指標檔一律看正式站資料夾那份（測試的 DATA_DIR 裡沒有；測試本來就自己設 NEXT_DIST_DIR）
+const distDirFile = path.join(projectDir, "data", "next-dist-dir.txt");
 const slotSpec = process.env.NEXT_DIST_DIR || (fs.existsSync(distDirFile) ? fs.readFileSync(distDirFile, "utf8").trim() : "");
 const slotMatch = slotSpec.match(/^(.+)[\\/]([^\\/]+)$/);
 const appDir = slotMatch ? path.join(projectDir, slotMatch[1]) : projectDir;
@@ -40,7 +44,7 @@ if (slotSpec) process.env.NEXT_DIST_DIR = slotMatch ? slotMatch[2] : slotSpec;
 // → 500 而不是 404（2026-11-05 才發現，Search Console 的 5xx 也有一部分是這個）。
 // 切到 appDir：文章、架構圖 SVG、git log（/changelog）都讀乾淨副本裡的
 process.chdir(appDir);
-const logDir = path.join(projectDir, "logs");
+const logDir = process.env.LOGS_DIR || path.join(projectDir, "logs");
 
 // .env.local 在正式站資料夾（不進 git，.live 裡只有部署時複製的一份）：先載入這裡的，改了金鑰重啟就生效、不用等部署。
 // 已經有的環境變數不蓋（Next 自己載入時也不蓋）：手動測試用 RADAR_HOST= 關掉雷達要照樣有效
@@ -66,27 +70,27 @@ if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 // 沒有個別環境變數的資料檔（admin.db 等）：lib/data-file.ts 用 DATA_DIR；草稿（不進 git，.live 裡沒有）用這裡的
 process.env.DATA_DIR = process.env.DATA_DIR || dataDir;
 process.env.BLOG_DRAFTS_DIR = process.env.BLOG_DRAFTS_DIR || path.join(projectDir, "content", "drafts");
-process.env.VISITOR_STATS_FILE = path.join(dataDir, "visitor-stats.json");
-process.env.WEB_VITALS_FILE = path.join(dataDir, "web-vitals.json");
+process.env.VISITOR_STATS_FILE = process.env.VISITOR_STATS_FILE || path.join(dataDir, "visitor-stats.json");
+process.env.WEB_VITALS_FILE = process.env.WEB_VITALS_FILE || path.join(dataDir, "web-vitals.json");
 // 未過濾流量（含 AI 爬蟲／搜尋引擎／掃描器）：跟上面的「造訪」相反，這份就是要在 server 端對每個
 // request 計數，才數得到不執行 JS 的爬蟲。細節見 lib/raw-traffic.js
-process.env.RAW_TRAFFIC_FILE = path.join(dataDir, "raw-traffic.json");
+process.env.RAW_TRAFFIC_FILE = process.env.RAW_TRAFFIC_FILE || path.join(dataDir, "raw-traffic.json");
 // 404 統計（決策表 C3，lib/not-found.js）：週報用。測試時可以從外面指到暫存檔
 const notFoundFile = process.env.NOT_FOUND_FILE || path.join(dataDir, "not-found.json");
 // Cloudflare 每天的流量數字（src/lib/stats/cloudflare-analytics.ts 一小時抓一次、合併存在這裡）
-process.env.CLOUDFLARE_STATS_FILE = path.join(dataDir, "cloudflare-daily.json");
+process.env.CLOUDFLARE_STATS_FILE = process.env.CLOUDFLARE_STATS_FILE || path.join(dataDir, "cloudflare-daily.json");
 // CSP report-only 的違規回報（src/app/api/csp-report/route.ts）
-process.env.CSP_REPORT_FILE = path.join(dataDir, "csp-reports.json");
+process.env.CSP_REPORT_FILE = process.env.CSP_REPORT_FILE || path.join(dataDir, "csp-reports.json");
 // 訪客分析明細（src/lib/stats/visit-detail.ts）：頁面、來源、裝置、時段、新訪客
-process.env.VISITS_DETAIL_FILE = path.join(dataDir, "visits-detail.json");
+process.env.VISITS_DETAIL_FILE = process.env.VISITS_DETAIL_FILE || path.join(dataDir, "visits-detail.json");
 // 新功能上線 12 小時（deploy.ps1 寫，分頁圖示櫻花粉）
-process.env.FEATURE_RELEASE_FILE = path.join(dataDir, "feature-release.json");
+process.env.FEATURE_RELEASE_FILE = process.env.FEATURE_RELEASE_FILE || path.join(dataDir, "feature-release.json");
 // 自家 FR24 雷達的彙總（lib/radar.js；下面 prepare 之後開始每 5 秒讀，.env.local 要有 RADAR_HOST）
 process.env.RADAR_FILE = process.env.RADAR_FILE || path.join(dataDir, "radar.json");
 process.env.RADAR_HEALTH_FILE = process.env.RADAR_HEALTH_FILE || path.join(dataDir, "radar-health.json");
 // 維運狀態頁 /status（src/lib/ops/status.ts）：watchdog 每 5 分鐘一行的可用率、deploy.log、watchdog.log
 process.env.UPTIME_FILE = process.env.UPTIME_FILE || path.join(dataDir, "uptime.log");
-process.env.LOGS_DIR = process.env.LOGS_DIR || path.join(projectDir, "logs");
+process.env.LOGS_DIR = logDir;
 
 function rotateIfNeeded() {
   try {

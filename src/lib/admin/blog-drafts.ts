@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { getDb, logEvent } from "@/lib/admin/db";
+import { logEvent, sql, tx } from "@/lib/admin/db";
 
 // 站長後台 · 部落格專區（2026-11-28）：content/drafts/*.mdx 是 Claude 寫好、還沒上線的草稿（不進 git），
 // 使用者在 /admin/blog 看全文、核准或退回；核准後 Claude 用 `node scripts/admin-db.js blog` 讀到，才搬進 content/blog/ 發布。
@@ -34,7 +34,7 @@ type ReviewRow = { slug: string; status: ReviewStatus; note: string; updated_at:
 export function listDrafts(): Draft[] {
   const dir = draftsDir();
   if (!fs.existsSync(dir)) return [];
-  const reviews = new Map((getDb().prepare("SELECT slug, status, note, updated_at FROM blog_review").all() as ReviewRow[]).map((r) => [r.slug, r]));
+  const reviews = new Map((sql("SELECT slug, status, note, updated_at FROM blog_review").all() as ReviewRow[]).map((r) => [r.slug, r]));
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith(".mdx") && isDraftSlug(f.slice(0, -4)))
@@ -62,9 +62,11 @@ export function listDrafts(): Draft[] {
 /** 存審批結果；草稿檔不存在回 null（不接受任意 slug） */
 export function reviewDraft(slug: string, status: ReviewStatus, note: string, now = Date.now()): { status: ReviewStatus; note: string; updatedAt: number } | null {
   if (!isDraftSlug(slug) || !fs.existsSync(path.join(draftsDir(), `${slug}.mdx`))) return null;
-  getDb()
-    .prepare("INSERT INTO blog_review (slug, status, note, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(slug) DO UPDATE SET status = excluded.status, note = excluded.note, updated_at = excluded.updated_at")
-    .run(slug, status, note.slice(0, 1000), now);
-  logEvent("blog.review", `${slug} → ${status}${note.trim() ? `（${note.trim().slice(0, 60)}）` : ""}`, now);
+  tx(() => {
+    sql(
+      "INSERT INTO blog_review (slug, status, note, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(slug) DO UPDATE SET status = excluded.status, note = excluded.note, updated_at = excluded.updated_at",
+    ).run(slug, status, note.slice(0, 1000), now);
+    logEvent("blog.review", `${slug} → ${status}${note.trim() ? `（${note.trim().slice(0, 60)}）` : ""}`, now);
+  });
   return { status, note: note.slice(0, 1000), updatedAt: now };
 }

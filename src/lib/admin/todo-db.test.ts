@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { __closeDb, listDecisions, listTodos, recentEvents, recentLogins, recordLogin, saveDecision } from "@/lib/admin/db";
+import { __closeDb, getDb, listDecisions, listTodos, logEvent, recentEvents, recentLogins, recordLogin, saveDecision, sql, tx } from "@/lib/admin/db";
 import { parseTodo, readTodo } from "@/lib/admin/todo";
 
 const md = [
@@ -89,6 +89,36 @@ describe("admin db", () => {
 
   it("choice 不是三種之一 → 資料庫擋下", () => {
     expect(() => saveDecision("B16", "maybe" as never, "", 1)).toThrow();
+  });
+
+  it("tx：中途出錯整個復原；裡面再呼叫 logEvent 不會開第二層交易", () => {
+    expect(() =>
+      tx(() => {
+        logEvent("a");
+        logEvent("b");
+        throw new Error("boom");
+      }),
+    ).toThrow("boom");
+    expect(recentEvents()).toEqual([]);
+    expect(getDb().isTransaction).toBe(false);
+    tx(() => logEvent("c"));
+    expect(recentEvents().map((e) => e.action)).toEqual(["c"]);
+  });
+
+  it("sql：同一句只 prepare 一次；換連線後重新 prepare", () => {
+    const s = sql("SELECT 1 AS one");
+    expect(sql("SELECT 1 AS one") === s).toBe(true);
+    __closeDb();
+    // 舊連線關掉後舊的 statement 已經 finalize（碰它的屬性會丟錯），只比對是不是同一個物件
+    expect(sql("SELECT 1 AS one") === s).toBe(false);
+    expect(sql("SELECT 1 AS one").get()).toEqual({ one: 1 });
+  });
+
+  it("migration 7 拿掉沒用的 admin_log_at 索引", () => {
+    const names = (getDb().prepare("SELECT name FROM sqlite_schema WHERE type = 'index'").all() as { name: string }[]).map((r) => r.name);
+    expect(names).not.toContain("admin_log_at");
+    expect(names).toContain("todos_status_sort");
+    expect((getDb().prepare("PRAGMA user_version").get() as { user_version: number }).user_version).toBe(7);
   });
 });
 

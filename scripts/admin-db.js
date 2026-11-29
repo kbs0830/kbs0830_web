@@ -26,6 +26,9 @@
 //   node scripts/admin-db.js done import [DONE.md]  只在 done_log 是空的時候，把舊的 DONE.md 一次匯入
 // 部落格草稿（2026-11-28 起審批在後台 /admin/blog，不再放待辦）：
 //   node scripts/admin-db.js blog                 content/drafts/ 的草稿與審批狀態（待審／已核准／已退回＋使用者備註）；已核准的才搬進 content/blog/ 發布
+// 維護（backup.ps1 每天呼叫，平常不用手動跑）：
+//   node scripts/admin-db.js backup <檔案>         VACUUM INTO 產生一致的單檔備份
+//   node scripts/admin-db.js maintain              全文索引合併、PRAGMA optimize、VACUUM、WAL 寫回並截短
 // id：有編號就是編號（B16），沒有就是 "t:標題"。ADMIN_DB_FILE 可以換檔案（跟網站同一個環境變數）。
 // 資料庫要網站先開過一次後台（建表、從 TODO.md 匯入）；表還沒建會提示。
 const path = require("node:path");
@@ -61,12 +64,15 @@ if (!fs.existsSync(file)) {
   console.log(`還沒有資料庫（${file}）：先開一次 /admin/todo（網站會建表、從 TODO.md 匯入）。`);
   process.exit(0);
 }
+// backup／maintain 是整個資料庫層級的操作（VACUUM 不能在交易裡跑），其他寫入指令整個包成一個交易
+const wholeDb = cmd === "backup" || cmd === "maintain";
 const writing =
-  cmd === "backup" ||
+  wholeDb ||
   (cmd === "todo" && ["add", "edit", "done", "drop", "reopen", "ask", "say"].includes(rest[0])) || (cmd === "done" && ["add", "import"].includes(rest[0]));
 const db = new DatabaseSync(file, { readOnly: !writing });
 db.exec("PRAGMA busy_timeout = 3000");
-if (writing) db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;"); // 跟網站（src/lib/admin/db.ts）同一套；唯讀連線不能改模式
+// 跟網站（src/lib/admin/db.ts）同一套；唯讀連線不能改模式
+if (writing) db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA journal_size_limit = 4194304;");
 const version = db.prepare("PRAGMA user_version").get().user_version;
 if ((cmd === "todo") && version < 2) {
   console.log("資料庫還沒有 todos 表：先開一次 /admin/todo（網站會升級資料庫、從 TODO.md 匯入）。");
@@ -86,6 +92,12 @@ if (cmd === "done" && version < 4) {
     process.exit(1);
   }
 }
+
+// 寫入指令從這裡到最後 COMMIT 是同一個交易（2026-11-29 健檢）：
+// - 「todo done」改待辦＋補完成紀錄＋兩筆操作紀錄，之前是四次各自 commit，中間出錯會只寫一半
+// - 「讀 MAX／MIN(sort) 再寫入」之前沒鎖，兩個 session 同時新增會拿到同一個 sort；BEGIN IMMEDIATE 一開始就拿寫入鎖，另一邊排隊等
+// - need() 失敗是 process.exit(1)、出例外是 process 直接結束：交易沒 COMMIT，SQLite 會整個復原，不會留下一半
+if (writing && !wholeDb) db.exec("BEGIN IMMEDIATE");
 
 const decisionsMap = () => new Map(db.prepare("SELECT item_id, choice, note FROM decisions").all().map((d) => [d.item_id, d]));
 const log = (action, detail) =>
@@ -291,22 +303,39 @@ ${rows.length} 筆符合。`);
     need(entries.length > 0, `${src} 解析不出任何一筆`);
     const stmt = db.prepare("INSERT INTO done_log (day, title, body, sort, created_at) VALUES (?, ?, ?, ?, ?)");
     const now = Date.now();
-    db.exec("BEGIN");
-    try {
-      for (const e of entries) stmt.run(e.day, e.title, e.body, e.sort, now);
-      db.exec("COMMIT");
-    } catch (e) {
-      db.exec("ROLLBACK");
-      throw e;
-    }
+    for (const e of entries) stmt.run(e.day, e.title, e.body, e.sort, now); // 已經在上面的 BEGIN IMMEDIATE 裡
     log("done.import", `從 ${path.basename(src)} 匯入 ${entries.length} 筆`);
     console.log(`匯入 ${entries.length} 筆`);
   } else {
     console.log("用法見 scripts/admin-db.js 開頭的說明");
     process.exitCode = 1;
   }
+} else if (cmd === "maintain") {
+  // 每天整理一次（backup.ps1 備份前呼叫；2026-11-29 健檢）：
+  // 1. 全文索引合併：每次改待辦，trigger 都是「刪掉舊的、插入新的」，FTS5 的索引會越切越碎（當時 2.4MB，是資料本身的好幾倍）
+  // 2. PRAGMA optimize：更新查詢規劃用的統計
+  // 3. VACUUM：把刪掉留下的空頁還回去。網站那邊正在寫的話會等 busy_timeout，等不到就這次跳過，明天再來
+  // 4. checkpoint(TRUNCATE)：WAL 寫回主檔、-wal 檔歸零
+  const size = () => ["", "-wal"].map((s) => (fs.existsSync(file + s) ? fs.statSync(file + s).size : 0));
+  const kb = ([d, w]) => `db ${Math.round(d / 1024)}KB＋wal ${Math.round(w / 1024)}KB`;
+  const before = size();
+  if (version >= 5) db.exec("INSERT INTO search (search) VALUES ('optimize')");
+  db.exec("PRAGMA optimize");
+  let vacuum = "VACUUM ok";
+  try {
+    db.exec("VACUUM");
+  } catch (e) {
+    vacuum = `VACUUM 跳過（${e instanceof Error ? e.message : e}）`;
+  }
+  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  const after = size();
+  log("db.maintain", `${kb(before)} → ${kb(after)}；${vacuum}`);
+  // 記完操作紀錄再 checkpoint 一次，-wal 才真的是 0（busy=1：網站剛好在讀，這次沒截完，下次會）
+  const cp = db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get();
+  console.log(`整理完成：${kb(before)} → ${kb(after)}；${vacuum}；checkpoint busy=${cp.busy}`);
 } else {
-  console.log("用法：node scripts/admin-db.js [todo|done|decisions|log]（詳見檔案開頭）");
+  console.log("用法：node scripts/admin-db.js [todo|done|decisions|log|search|blog|backup|maintain]（詳見檔案開頭）");
   process.exitCode = 1;
 }
+if (db.isTransaction) db.exec("COMMIT");
 db.close();

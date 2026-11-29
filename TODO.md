@@ -8,8 +8,8 @@
   - 列出：`todo`（`--all` 含完成）、看全文：`todo show <id>`、使用者的決定：`decisions`
   - 新增：`todo add --title … --section … [--group …] [--code B22] [--size S|M|L] [--you] [--star] --detail …`——說明要寫完整（背景、使用者原話、做法、要使用者做什麼）
   - 完成：`todo done <id> --note "做了什麼"`；不做：`todo drop <id> --note "理由"`
-- 做完的事一樣記在 [DONE.md](DONE.md)（給人看的歷史紀錄）
-- 備份：`scripts/backup.ps1` 每天備份 `data/admin.db`
+- 做完的事也在資料庫（`done_log` 表，`/admin/done`）：`todo done` 會自動補一筆；[DONE.md](DONE.md) 一樣不再更新
+- 備份：`scripts/backup.ps1` 每天整理（`admin-db.js maintain`）再備份 `data/admin.db`
 - 搬家前最後一版的 TODO.md 在 git 歷史：`git show 128ccd9:TODO.md`
 
 📬 有日期的提醒照舊在 `reminders.json`（自動寄信到通知信箱）。
