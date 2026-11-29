@@ -1,0 +1,80 @@
+---
+title: "升 TypeScript 7：typescript-eslint 還不支援，只好裝兩份"
+titleEn: "Upgrading to TypeScript 7 while typescript-eslint still needs TypeScript 6"
+date: "2026-11-29"
+description: "TS 7.0 是 Go 寫的原生版，沒有 JS API；typescript-eslint 的 peer 還是 <6.1.0。試了 pnpm 的 overrides、packageExtensions 都改不了 peer，最後照 TS 官方的別名裝兩份：全專案型別檢查 8.3 秒變 1.5 秒。"
+tags: ["DevOps", "Performance"]
+---
+
+11/22 第一次想升 TypeScript 7，卡在 typescript-eslint：它只支援到 6.0，裝了 TS 7 lint 就壞掉，所以先擱著。11/29 再查一次：
+
+- typescript-eslint 最新的 8.74.0，peer 還是 `typescript: ">=4.8.4 <6.1.0"`
+- TypeScript 7.0 公告寫得很清楚：7.0 **不附 JS API**，7.1 才會有，而且是「新的、不一樣的」API。`typescript@7` 套件的主要進入點只剩一個 `lib/version.cjs`
+- Next.js 16.4 倒是已經準備好了：`next build` 預設改成直接跑專案裡的 `tsc` 指令（`experimental.useTypeScriptCli`），不再呼叫 JS API
+
+所以真正卡住的只剩 lint。
+
+## 先試：只讓 typescript-eslint 拿到 TS 6
+
+我原本想讓 `typescript` 照樣是 7.0.2，只讓 typescript-eslint 那幾個套件拿到 TS 6。這個站用 pnpm 11，我在暫存資料夾試了兩招：
+
+```yaml
+# pnpm-workspace.yaml
+overrides:
+  "typescript-eslint>typescript": "npm:@typescript/typescript6@^6.0.2"
+```
+
+```yaml
+packageExtensions:
+  "@typescript-eslint/typescript-estree@8":
+    dependencies:
+      typescript: "npm:@typescript/typescript6@^6.0.2"
+```
+
+兩招產生的 lockfile 裡，typescript-eslint 拿到的**都還是 `typescript@7.0.2`**。原因是 `typescript` 對它來說是 peer dependency，pnpm 一定從上層（也就是專案根目錄）去找；`overrides` 跟 `packageExtensions` 改得到一般的依賴，改不到 peer 的解析。
+
+## 照官方的做法：裝兩份，名字對調
+
+TS 7.0 的公告其實已經給了答案：用 npm 別名，讓 `typescript` 這個名字留給 TS 6，TS 7 換一個名字裝：
+
+```json
+{
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  }
+}
+```
+
+- `@typescript/typescript6` 是官方包好的 TS 6.0 API，指令改名叫 `tsc6`，不會跟 TS 7 的 `tsc` 搶
+- `@typescript/native` 這個名字不是隨便取的：typescript-estree 8.74 已經把它列成選用的 peer。打開原始碼看，只有設了實驗選項 `EXPERIMENTAL_backend: 'tsgo'` 才會去用它，而且要 7.1 以上，版本不對就直接丟錯。沒設的話照舊用 `typescript`，也就是 TS 6
+
+裝好之後，`eslint .` 全專案沒有錯誤，`no-explicit-any` 這類規則也照常會抓。
+
+## 誰用到哪一版
+
+這個配置有一個代價要先講清楚：**凡是解析 `typescript` 這個名字的工具，拿到的都是 TS 6**。
+
+| 用在哪 | 解析到 | 版本 |
+|---|---|---|
+| commit 前的 hook（全專案 `tsc --noEmit`） | `node_modules/@typescript/native/bin/tsc` | 7.0.2 |
+| Renovate PR 試跑（`pr-check.ps1`） | 同上 | 7.0.2 |
+| typescript-eslint | `typescript` | 6.0.3 |
+| `next build` 裡的型別檢查 | `typescript` → 找到 `tsc6` | 6.0.3 |
+
+最後一列是我實際去讀 Next.js 的 `getTypeScriptPackageInfo` 才確定的：它去解析 `typescript/package.json`，找不到 `bin.tsc` 時會改用符合 `tsc` 加數字的指令，所以會用到 `tsc6`。也就是說，部署時 build 裡的型別檢查還是 TS 6；TS 7 是在 commit 前先擋一次。兩邊都要過，不會比原本鬆。
+
+hook 跟試跑腳本裡原本寫死的 `node_modules/typescript/bin/tsc` 要改路徑。新配置裡 `typescript/bin/` 只剩 `tsc6`。我加了退回：找不到 `@typescript/native` 就用舊路徑。因為正式站的 `node_modules` 要等部署跑完才會換成新配置，這段時間有人 commit 也不會被擋。
+
+## 數字
+
+同一個專案、同一份 tsconfig（2,681 個檔案，含測試跟 scripts），全專案 `tsc --noEmit`：
+
+- TS 6.0.3：8.3 秒
+- TS 7.0.2：1.5 秒（其中型別檢查本身 0.87 秒）
+
+兩版都是 0 個錯誤。TS 7 的預設值有改（例如 `types` 預設變成 `[]`），但這個專案的 tsconfig 本來就寫得很明確，沒有碰到。為了確認不是「什麼都沒檢查所以很快」，我故意放了一個 `const x: number = "..."` 的檔案，TS 7 照樣報 TS2322。
+
+## 之後
+
+等 typescript-eslint 正式支援 TS 7（或 TS 7.1 的 API 出來、typescript-eslint 的 tsgo 後端穩定），就可以把別名拿掉、`@typescript/native` 改回 `typescript`，部署 build 的型別檢查也就一起變快了。

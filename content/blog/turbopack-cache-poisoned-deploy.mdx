@@ -1,0 +1,120 @@
+---
+title: "一次逾時之後，部署連續失敗 9 次：壞掉的 Turbopack 快取，和不換槽的雙槽部署"
+seoTitle: "Next.js Turbopack 快取壞掉：postcss「deadline has elapsed」連續 build 失敗，雙槽部署失敗不換槽的陷阱"
+titleEn: "One timeout, nine failed deploys: a broken Turbopack cache and a slot that never rotates"
+date: "2026-11-29"
+description: "部署為了變快改成保留 Turbopack 編譯快取，當天晚上桌機滿載、postcss 子程序逾時一次，之後連續 9 次部署都在 globals.css 報同一個錯，最後只花 3 秒就失敗。負載早就恢復了，問題是失敗不換槽，每次都讀到同一份壞快取。清掉快取 46 秒就過，現在部署失敗會自動清快取重試。"
+series: "自架網站維運"
+seriesOrder: 14
+tags: ["Next.js", "DevOps"]
+commits: ["5bc9c3d", "28386a3"]
+---
+
+這個網站跑在我家的桌機上。push 到 `main` 之後，桌機上的 GitHub Actions runner 會跑部署腳本：在乾淨副本 `.live` 裡 `next build`，build 到**現在沒在線上的那一槽**（`.next-a`／`.next-b` 輪流用），健檢過了才切過去。build 失敗的話線上那槽完全不受影響，網站照常服務。
+
+11/29 凌晨我做了一個加速：部署原本每次 build 前把整個槽刪掉，連 Turbopack 的編譯快取（`.next-x/cache`）也一起刪，log 永遠寫 `No build cache found`。改成「刪掉 `cache` 以外的東西」，兩個槽輪流用，所以每一槽隔一次部署就能用上快取。
+
+那天在這之前部署成功了 33 次、一次都沒失敗，兩個槽各自用快取 build 過好幾次。晚上 18:15 起，部署連續失敗 9 次，到 19:00 修好之前，push 的 10 個 commit 一個都沒上線。
+
+## 每次都是同一個錯
+
+```
+./.live/src/app/globals.css
+Error: Node.js subprocess crashed while evaluating loaders [postcss]: failed to receive message
+
+Caused by:
+- Node.js process is still running or its exit status is unavailable
+- reading packet length
+- timeout while receiving message from process
+- deadline has elapsed
+```
+
+Turbopack 處理 CSS 時，會開 Node.js 子程序跑 postcss（Tailwind 就是靠它）。這個錯的意思是：主程序等子程序回話等到逾時。
+
+## 第一次：機器真的滿了
+
+18:15 那時我同時開了好幾個 Claude Code session，各自在 build、跑測試。桌機 CPU 100%，node 程序 86～150 個，可用記憶體剩約 2.4 GB，連 Git Bash 都出現過 fork 失敗。
+
+部署 log 看得出來有多慢：光是 Next.js 啟動就花了 2 分鐘，`Running next.config.ts` 平常 0.5 秒，那次 24.6 秒。進到編譯階段 10 分鐘後，postcss 子程序逾時，build 失敗。
+
+到這裡都還合理：機器太忙，逾時了。
+
+## 之後：負載恢復了，還是一直失敗
+
+接下來每 push 一次就失敗一次，而且失敗得越來越快：
+
+| 第幾次 | commit | `next.config.ts` | 編譯多久後失敗 |
+|---|---|---|---|
+| 1 | `b153933` | 24.6 秒 | 605 秒 |
+| 2 | `539cd10` | 7.1 秒 | 143 秒 |
+| 3 | `332eab5` | 1.0 秒 | 15 秒 |
+| 4 | `7a517c7` | 0.53 秒 | 17 秒 |
+| 5 | `7a517c7` | 0.43 秒 | 2.9 秒 |
+| 6 | `7a517c7` | 0.51 秒 | 3.1 秒 |
+| 7 | `a942232` | 0.47 秒 | 18.7 秒 |
+| 8 | `a942232` | 0.56 秒 | 2.8 秒 |
+| 9 | `6d39e38` | 0.59 秒 | 4.7 秒 |
+
+關鍵在第二欄。`next.config.ts` 跑多久，基本上反映機器有多忙；從第 3 次開始它就回到平常的 0.5 秒，表示負載早就恢復了。第四欄卻還在失敗，最後 3 秒就失敗。**3 秒不可能是真的「等子程序等到逾時」**，比較像是 build 一開始就拿到「這一步之前失敗過」的結果。
+
+而且同一個 commit，在另一個 worktree 裡用別的輸出資料夾（`NEXT_DIST_DIR=.next-test`，沒有那份快取）build 是過的。程式碼沒問題。
+
+## 為什麼一直壞在同一個地方
+
+把三件事放在一起就說得通了：
+
+1. **失敗不換槽**：build 失敗就不切換，線上還是 `.next-a`，所以下一次部署的目標**還是 `.next-b`**
+2. **快取跟著槽走**：凌晨的加速讓 `.next-b/cache` 不再被刪
+3. 所以第 2～9 次部署，**每次都讀到第 1 次失敗時留下的同一份快取**
+
+雙槽部署原本的好處是「失敗了也不影響線上」；但它也代表失敗的那一槽會一直被重用。快取不刪，那一槽就永遠帶著上一次失敗時的狀態。
+
+## 驗證：清掉快取就過
+
+刪掉 `.live/.next-b/cache/turbopack` 後重跑同一個 commit（`6d39e38`）：
+
+- log 又出現 `No build cache found`
+- `Compiled successfully in 46s`，19:02 部署成功
+- 那時候的 node 程序大約 108 個，跟失敗時差不多。所以不是負載降下來才過的
+
+之後 `.next-b` 再 build 一次，用上新的快取，編譯 24.4 秒。所以保留快取本身沒有錯：沒快取 46 秒，有快取 24 秒。
+
+## 修法：失敗就清掉那一槽的快取，再 build 一次
+
+`scripts/deploy.ps1`：
+
+```powershell
+node (Join-Path $repo "node_modules\next\dist\bin\next") build 2>&1 | ForEach-Object { Log "  $_" }
+$buildExit = $LASTEXITCODE
+$cacheDir = Join-Path $targetPath "cache"
+if ($buildExit -ne 0 -and (Test-Path $cacheDir)) {
+    Log "[WARN] build 失敗（exit $buildExit），清掉 $targetSlot 的快取，從頭再 build 一次"
+    Remove-Item $targetPath -Recurse -Force
+    node (Join-Path $repo "node_modules\next\dist\bin\next") build 2>&1 | ForEach-Object { Log "  $_" }
+    $buildExit = $LASTEXITCODE
+}
+```
+
+如果第一次失敗是因為快取壞了，第二次從頭 build 就會過；如果程式真的有錯，第二次一樣失敗，只是多花一次 build 的時間（約 46 秒）。部署不會再卡死在同一份快取上。
+
+## 沒弄清楚的地方
+
+- **快取裡到底壞了什麼，我沒有拆開來看。**「Turbopack 把失敗的結果存進快取」是從上面那張表推出來的，不是讀原始碼確認的
+- **第一次那 10 分鐘，是真的負載逾時，還是當時的快取就已經有問題**，分不出來。`.next-b` 那天已經用保留下來的快取成功 build 過好幾次（例如 17:57、18:03），所以快取是在那 10 分鐘裡壞掉，還是更早就壞了，log 看不出來
+
+## 順帶一件事：我自己也擋了一次部署
+
+修好之後，我在正式站資料夾裡也改了一版 `deploy.ps1`，還沒 commit，就看到另一個 session 已經 push 了同樣的修法。就在那幾秒內，下一次部署開始了。部署會先讓正式站資料夾 `git merge --ff-only` 跟上最新版，結果被我這份沒 commit 的 `deploy.ps1` 擋住：
+
+```
+error: Your local changes to the following files would be overwritten by merge:
+	scripts/deploy.ps1
+```
+
+這只是警告，不擋部署（build 讀的是乾淨副本 `.live`）。但排程工作（監控、備份）跑的是正式站資料夾裡的 `scripts\`，它們會一直用舊版。現在多了一條 hook：**在正式站資料夾裡直接改 git 追蹤的檔案會被擋下**，要改就開自己的 worktree。
+
+## 學到的
+
+- **會在失敗之後留下來的快取，一定要有「失敗就清掉」的出口。**尤其是雙槽、藍綠這種「失敗不切換」的部署，失敗的那一槽一定會被重用
+- **判斷是不是負載造成的，看同一次 build 裡跟負載有關的數字。**這次是 `next.config.ts` 的時間：它恢復了，錯誤卻還在，問題就不在負載
+- **一直出同一個錯、而且越失敗越快，先懷疑快取。**真的逾時只會越來越慢，不會越來越快
