@@ -72,15 +72,46 @@ function portFree(port) {
   });
 }
 
+/** 佔住 port（2026-11-30）：build 要一分多鐘，以前是 build 前檢查「空的」、build 完才真的開 server——
+ *  中間別的 session 也挑到同一個 port 先開了，這邊的 server 起不來（EADDRINUSE），檢查卻打到對方的 server 回 200，以為成功。
+ *  現在挑到就先用一個空的 listener 佔著，build 完、開 server 前一刻才放掉 */
+function reserve(port) {
+  return new Promise((resolve) => {
+    const s = net.createServer();
+    s.once("error", () => resolve(null));
+    s.once("listening", () => resolve(s));
+    s.listen(port, "::"); // dual-stack：IPv4、IPv6 有人佔都算佔用
+  });
+}
+
 async function pickPort(wanted) {
   if (wanted) {
     const p = Number(wanted);
     if (!(p >= PORT_MIN && p <= PORT_MAX)) throw new Error(`--port 只能 ${PORT_MIN}～${PORT_MAX}（3000 是正式站、3100 是 CI）`);
-    if (!(await portFree(p))) throw new Error(`port ${p} 已經有人在用：node scripts/test-server.js list`);
-    return p;
+    const holder = await reserve(p);
+    if (!holder) throw new Error(`port ${p} 已經有人在用：node scripts/test-server.js list`);
+    return { port: p, holder };
   }
-  for (let p = PORT_MIN; p <= PORT_MAX; p++) if (await portFree(p)) return p;
+  for (let p = PORT_MIN; p <= PORT_MAX; p++) {
+    const holder = await reserve(p);
+    if (holder) return { port: p, holder };
+  }
   throw new Error(`${PORT_MIN}～${PORT_MAX} 全滿：node scripts/test-server.js list 看看誰沒關`);
+}
+
+/** 正在聽這個 port 的 PID（Windows 的 netstat；別的系統回 null，就不比對） */
+function pidOnPort(port) {
+  if (process.platform !== "win32") return null;
+  try {
+    const out = require("node:child_process").execFileSync("netstat", ["-ano", "-p", "TCP"], { encoding: "utf8", windowsHide: true });
+    for (const line of out.split(/\r?\n/)) {
+      const f = line.trim().split(/\s+/); // Proto  Local  Foreign  State  PID
+      if (f.length >= 5 && f[3] === "LISTENING" && f[1].endsWith(`:${port}`)) return Number(f[4]);
+    }
+  } catch {
+    // 查不到就不比對
+  }
+  return null;
 }
 
 const stateFile = (port) => path.join(registry, String(port), "state.json");
@@ -133,7 +164,7 @@ function tail(file, n = 30) {
 
 async function start(a) {
   lowerPriority();
-  const port = await pickPort(a.port);
+  const { port, holder } = await pickPort(a.port);
   const base = path.join(registry, String(port));
   const dataDir = path.join(base, "data");
   const logsDir = path.join(base, "logs");
@@ -177,6 +208,8 @@ async function start(a) {
     throw new Error(`--no-build 但 ${distDir} 不存在，先不加 --no-build 跑一次`);
   }
 
+  // build 完才放掉佔位的 listener，馬上開 server（中間只差幾毫秒，別的 session 搶不到）
+  await new Promise((r) => holder.close(r));
   const outFile = path.join(base, "server.out");
   const out = fs.openSync(outFile, "w");
   const child = spawn(process.execPath, [path.join(repo, "scripts", "server.js")], {
@@ -191,8 +224,15 @@ async function start(a) {
   const state = { port, pid: child.pid, root: repo, distDir, base, startedAt: Date.now(), ttlMin: Number(env.SERVER_TTL_MIN) };
   fs.writeFileSync(stateFile(port), JSON.stringify(state, null, 2));
   for (let i = 0; i < 60; i++) {
+    if (!alive(child.pid)) break; // 自己的 server 已經結束（例如 EADDRINUSE）：不要被別人的 server 回 200 騙過
     const code = await get(port);
     if (code >= 200 && code < 400) {
+      const owner = pidOnPort(port);
+      if (owner && owner !== child.pid) {
+        console.error(`port ${port} 回應的是別的程式（pid ${owner}），不是剛開的 server（pid ${child.pid}）：\n${tail(outFile)}`);
+        await stopOne(state, { "keep-build": true });
+        process.exit(1);
+      }
       console.log(`✓ http://localhost:${port}  pid ${child.pid}，${state.ttlMin} 分鐘後自己關`);
       console.log(`  E2E：node scripts/test-server.js e2e --port ${port} [spec…]　關：node scripts/test-server.js stop --port ${port}`);
       return;
