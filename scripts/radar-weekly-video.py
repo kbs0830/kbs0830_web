@@ -65,8 +65,13 @@ def type_label(code):
     return TYPES.get(code, code)
 
 
+SPOKEN = {"GL6T": "Global 六千", "GL5T": "Global 五千", "E35L": "Legacy 六百", "CL65": "Challenger 六五零", "E55P": "Phenom 三百", "A169": "A W 一六九"}
+
+
 def type_spoken(code):
-    return spoken_code(TYPES.get(code, code)).replace("-", " ").replace("neo", " neo")
+    if code in SPOKEN:
+        return SPOKEN[code]
+    return spoken_code(info(code)[0]).replace("-", " ").replace("neo", " neo")
 
 
 def airline_label(code):
@@ -84,7 +89,7 @@ def load_week(n_days):
     for k in keys:
         types.update(days[k].get("types", {}))
         airlines.update(days[k].get("airlines", {}))
-    return keys, days, types, airlines
+    return keys, days, types, airlines, data.get("dex", {})
 
 
 def md(k):
@@ -174,68 +179,52 @@ def frame(t, gt, gtotal, title, sub=None):
 
 
 # ---------- 各張畫面（回傳 draw(t, gt, gtotal)）----------
-def pings(d, t, start):
-    """從雷達圖示往外擴散的圈圈（數字到位時用）。"""
-    for k in range(3):
-        a = (t - start - k * 0.18) / 0.7
-        if 0 < a < 1:
-            r = 70 + 260 * ease(a)
-            d.ellipse([900 - r, 210 - r, 900 + r, 210 + r], outline=mix(BG, ACCENT, 1 - a), width=4)
-
-
-def slide_title(keys, total):
-    def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "雷達週報")
-        text_in(d, 80, 330, f"{md(keys[0])} – {md(keys[-1])}", font(48, True), MUTED, t, 0.1)
-        n = count_up(total, t, 0.1, 0.8)
-        s = max(0.01, back(t, 0.1, 0.6))
-        d.text((80, 700), f"{n}", font=font(int(380 * min(s, 1.15)), True), fill=ACCENT)
-        text_in(d, 80, 1180, "架次", font(120, True), TEXT, t, 0.7, rise=90, dur=0.35)
-        pings(d, t, 0.9)
-        return im
-    return draw
-
-
-def slide_daily(keys, days):
-    vals = [days[k]["unique"] for k in keys]
-    top = max(vals)
-
-    def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "每天幾架")
-        x0, y_base, bar_w, gap = 100, 1500, 90, 30
-        for i, (k, v) in enumerate(zip(keys, vals)):
-            st = 0.1 + i * 0.07
-            a = max(0.0, back(t, st, 0.45))
-            h = int(800 * v / top * a)
-            x = x0 + i * (bar_w + gap)
-            hot = v == top
-            flash = hot and t > 0.9 and int((t - 0.9) * 6) % 2 == 0
-            d.rectangle([x, y_base - h, x + bar_w, y_base], fill=(TEXT if flash else ACCENT) if hot else SURFACE)
-            if a > 0.05:
-                d.text((x + bar_w / 2, y_base - h - 20), str(int(round(v * min(a, 1)))), font=font(36, True), fill=TEXT, anchor="ms")
-            d.text((x + bar_w / 2, y_base + 20), md(k), font=font(30), fill=MUTED, anchor="mt")
-        text_in(d, 80, 330, f"{md(keys[vals.index(top)])} 最多", font(64, True), ACCENT, t, 0.8)
-        return im
-    return draw
-
-
 LOGO_DIR = ROOT / "assets" / "airline-logos"  # CAL.png、EVA.png…，用 scripts/fetch-airline-logos.py 下載，也可以自己放
+
+# 機型代碼 → 顯示名稱、分類（圖鑑新機型要能講得出「這是什麼」；沒列到的就顯示代碼、不寫分類）
+INFO = {
+    "B763": ("767-300", "客機"), "B739": ("737-900", "客機"), "E190": ("E190", "客機"), "F50": ("Fokker 50", "螺旋槳客機"),
+    "A169": ("AW169", "直升機"), "GL6T": ("Global 6000", "公務機"), "GL5T": ("Global 5000", "公務機"),
+    "E35L": ("Legacy 600", "公務機"), "CL65": ("Challenger 650", "公務機"), "E55P": ("Phenom 300", "公務機"),
+    "FA7X": ("Falcon 7X", "公務機"), "GLEX": ("Global Express", "公務機"), "P3": ("P-3", "軍用巡邏機"),
+    "B360": ("Beech 360", "螺旋槳機"), "DHC6": ("Twin Otter", "螺旋槳機"),
+}
+# 挑「最稀奇」的優先順序：直升機 > 軍用 > 公務機 > 螺旋槳 > 其他
+KIND_RANK = {"直升機": 0, "軍用巡邏機": 1, "公務機": 2, "螺旋槳客機": 3, "螺旋槳機": 3}
+
+
+def info(code):
+    return INFO.get(code) or (TYPES.get(code, code), "")
 
 
 def plane_kind(code):
-    """依機型分四種剪影：窄體、寬體、四發、螺旋槳。"""
+    """依機型分剪影：窄體、寬體、四發、螺旋槳、公務機、直升機。"""
+    kind = info(code)[1]
+    if kind == "直升機":
+        return "heli"
+    if kind == "公務機":
+        return "biz"
     if code in ("B744", "B748", "A388"):
         return "quad"
-    if code in ("AT76", "DHC6", "B360"):
+    if "螺旋槳" in kind or code in ("AT76", "DHC6", "B360", "P3"):
         return "prop"
     if code.startswith(("A33", "A34", "A35", "B77", "B78", "B76")):
         return "wide"
     return "narrow"
 
 
-def draw_plane(d, cx, cy, s, kind, fill):
+def draw_plane(d, cx, cy, s, kind, fill, t=0.0):
     """俯視飛機剪影（機頭朝上），s 是機身全長。自己畫的，不是任何機型的官方圖。"""
-    span = {"narrow": 0.40, "wide": 0.50, "quad": 0.50, "prop": 0.52}[kind]
+    if kind == "heli":
+        d.ellipse([cx - s * 0.11, cy - s * 0.2, cx + s * 0.11, cy + s * 0.1], fill=fill)
+        d.rectangle([cx - s * 0.025, cy + s * 0.08, cx + s * 0.025, cy + s * 0.5], fill=fill)
+        d.polygon([(cx - s * 0.1, cy + s * 0.5), (cx + s * 0.1, cy + s * 0.5), (cx, cy + s * 0.42)], fill=fill)
+        for k in range(2):  # 旋翼一直在轉
+            a = t * 14 + k * math.pi / 2
+            d.line([cx - s * 0.36 * math.cos(a), cy - s * 0.05 - s * 0.36 * math.sin(a),
+                    cx + s * 0.36 * math.cos(a), cy - s * 0.05 + s * 0.36 * math.sin(a)], fill=fill, width=max(2, int(s * 0.016)))
+        return
+    span = {"narrow": 0.40, "wide": 0.50, "quad": 0.50, "prop": 0.52, "biz": 0.30}[kind]
     sweep = 0.05 if kind == "prop" else 0.20
     fw = 0.06 if kind in ("wide", "quad") else 0.045
     d.rounded_rectangle([cx - s * fw, cy - s * 0.5, cx + s * fw, cy + s * 0.5], radius=int(s * fw), fill=fill)
@@ -244,8 +233,10 @@ def draw_plane(d, cx, cy, s, kind, fill):
                    (cx + sg * s * span, cy - s * 0.06 + s * (sweep + 0.07)), (cx + sg * s * 0.04, cy + s * 0.08)], fill=fill)
         d.polygon([(cx + sg * s * 0.03, cy + s * 0.38), (cx + sg * s * 0.19, cy + s * 0.50),
                    (cx + sg * s * 0.19, cy + s * 0.54), (cx + sg * s * 0.03, cy + s * 0.47)], fill=fill)
-        fr = (0.45, 0.75) if kind == "quad" else (0.5,) if kind != "prop" else (0.5,)
-        for f in fr:
+        if kind == "biz":  # 公務機：發動機在機尾兩側
+            d.rounded_rectangle([cx + sg * s * 0.09 - s * 0.03, cy + s * 0.28, cx + sg * s * 0.09 + s * 0.03, cy + s * 0.44], radius=int(s * 0.03), fill=fill)
+            continue
+        for f in ((0.45, 0.75) if kind == "quad" else (0.5,)):
             ex = cx + sg * s * (0.04 + f * (span - 0.04))
             ey = cy - s * 0.06 + s * sweep * f
             d.rounded_rectangle([ex - s * 0.035, ey - s * 0.07, ex + s * 0.035, ey + s * 0.05], radius=int(s * 0.03), fill=fill)
@@ -265,6 +256,63 @@ def draw_badge(im, d, x, y, size, code):
         d.rounded_rectangle([x, y, x + w, y + size], radius=size // 6, fill=SURFACE)
         d.text((x + w / 2, y + size / 2), code[:3], font=font(int(size * 0.4), True), fill=MUTED, anchor="mm")
     return w
+
+
+def pings(d, t, start):
+    """從雷達圖示往外擴散的圈圈（數字到位時用）。"""
+    for k in range(3):
+        a = (t - start - k * 0.18) / 0.7
+        if 0 < a < 1:
+            r = 70 + 260 * ease(a)
+            d.ellipse([900 - r, 210 - r, 900 + r, 210 + r], outline=mix(BG, ACCENT, 1 - a), width=4)
+
+
+def slide_hook(n, big_label, sub):
+    """開場：一個大數字（本週新增幾種機型）。"""
+    def draw(t, gt, gtotal):
+        im, d = frame(t, gt, gtotal, "雷達圖鑑更新")
+        text_in(d, 80, 330, sub, font(48, True), MUTED, t, 0.1)
+        s = max(0.01, back(t, 0.1, 0.6))
+        d.text((80, 640), str(count_up(n, t, 0.1, 0.7)), font=font(int(560 * min(s, 1.15)), True), fill=ACCENT)
+        text_in(d, 80, 1250, big_label, font(130, True), TEXT, t, 0.7, rise=90, dur=0.35)
+        pings(d, t, 0.9)
+        return im
+    return draw
+
+
+def slide_spot(code, label, kind, first_md, note):
+    """主角：這週最稀奇的一種。大剪影彈出＋名稱＋分類＋首次日期。"""
+    def draw(t, gt, gtotal):
+        im, d = frame(t, gt, gtotal, "最稀奇的一種")
+        s = max(0.0, back(t, 0.05, 0.55))
+        if s > 0.02:
+            draw_plane(d, W / 2, 800, int(560 * s), plane_kind(code), ACCENT, t)
+        text_in(d, W / 2, 1200, label, font(120, True), TEXT, t, 0.5, anchor="ma", rise=80)
+        if kind:
+            text_in(d, W / 2, 1360, kind, font(64, True), ACCENT, t, 0.7, anchor="ma")
+        text_in(d, W / 2, 1460, note or f"{first_md} 首次抓到", font(46), MUTED, t, 0.9, anchor="ma")
+        return im
+    return draw
+
+
+def slide_newlist(rows):
+    """其他新機型：剪影＋名稱＋分類＋日期，逐列滑進來。rows: [(code, label, kind, date)]"""
+    def draw(t, gt, gtotal):
+        im, d = frame(t, gt, gtotal, "還有這些")
+        y = 440
+        for i, (code, label, kind, dt) in enumerate(rows):
+            st = 0.08 + i * 0.12
+            a = prog(t, st, 0.3)
+            if a > 0:
+                slide = 140 * (1 - max(0.0, back(t, st, 0.4)))
+                draw_plane(d, 120 - slide, y + 36, 84, plane_kind(code), mix(BG, ACCENT, a), t)
+                d.text((220 - slide, y - 6), label, font=font(54, True), fill=mix(BG, TEXT, a))
+                d.text((220 - slide, y + 66), kind or "", font=font(34), fill=mix(BG, MUTED, a))
+                d.text((W - 80 + slide, y + 6), dt, font=font(44), fill=mix(BG, MUTED, a), anchor="ra")
+                d.rectangle([80, y + 135, 80 + int((W - 160) * prog(t, st + 0.05, 0.5)), y + 139], fill=SURFACE)
+            y += 215
+        return im
+    return draw
 
 
 def slide_ranking(title, rows, icon):
@@ -295,100 +343,108 @@ def slide_ranking(title, rows, icon):
     return draw
 
 
-def slide_notable(items):
+def slide_final(total, best_md, best_n):
+    """結尾：本週總數字＋即時雷達網址（不拉訂閱）。"""
     def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "稀客")
-        y = 520
-        for i, (code, c) in enumerate(items):
-            st = 0.1 + i * 0.25
-            s = max(0.0, back(t, st, 0.45))
-            if s > 0.02:
-                draw_plane(d, 160, y + 70, int(200 * s), plane_kind(code), ACCENT)
-                d.text((320, y + 40), type_label(code), font=font(max(8, int(100 * s)), True), fill=ACCENT, anchor="lm")
-                text_in(d, 320, y + 110, f"{c} 次", font(44), MUTED, t, st + 0.2)
-            y += 300
-        return im
-    return draw
-
-
-def slide_outro():
-    def draw(t, gt, gtotal):
-        im, d = frame(t, gt, gtotal, "即時雷達")
-        text_in(d, 80, 640, "kbs0830.com/radar", font(84, True), ACCENT, t, 0.1)
-        w = 880 * (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 6)))  # 底線呼吸
-        d.rectangle([80, 765, 80 + int(w), 771], fill=ACCENT)
-        text_in(d, 80, 840, "連結在說明欄", font(48), MUTED, t, 0.3)
-        a = max(0.0, back(t, 0.5, 0.45))
-        if a > 0.02:
-            grow = 1 + 0.04 * math.sin(t * 7)
-            bw, bh = int(560 * a * grow), int(120 * a * grow)
-            d.rounded_rectangle([80, 1000, 80 + bw, 1000 + bh], radius=14, fill=ACCENT)
-            if a > 0.9:
-                d.text((80 + bw / 2, 1000 + bh / 2), "訂閱", font=font(56, True), fill="#ffffff", anchor="mm")
+        im, d = frame(t, gt, gtotal, "本週合計")
+        s = max(0.01, back(t, 0.05, 0.55))
+        d.text((80, 480), str(count_up(total, t, 0.05, 0.7)), font=font(int(380 * min(s, 1.12)), True), fill=ACCENT)
+        text_in(d, 80, 900, "架次", font(110, True), TEXT, t, 0.5, rise=80)
+        text_in(d, 80, 1060, f"最忙 {best_md}，{best_n} 架", font(52), MUTED, t, 0.7)
+        text_in(d, 80, 1330, "即時雷達", font(52), MUTED, t, 0.9)
+        text_in(d, 80, 1410, "kbs0830.com/radar", font(80, True), ACCENT, t, 1.0)
+        w = 880 * (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 6)))
+        d.rectangle([80, 1520, 80 + int(w), 1526], fill=ACCENT)
         return im
     return draw
 
 
 # ---------- 封面 ----------
-def make_cover(total, top_type, best_n, path):
-    """直式封面 1080x1920：藍底大數字＋反白標語。數字都來自統計，標語不誇大。"""
+def make_cover(n, big_label, spot_text, bottom, path):
+    """直式封面 1080x1920：藍底大數字＋白底標語。數字都來自統計，標語不誇大。"""
     im = Image.new("RGB", (W, H), ACCENT)
     d = ImageDraw.Draw(im)
-    for i, (x, y, sz, kind) in enumerate([(880, 330, 330, "wide"), (210, 1500, 260, "narrow"), (900, 1560, 200, "quad"), (160, 660, 150, "narrow")]):
+    for i, (x, y, sz, kind) in enumerate([(880, 330, 330, "wide"), (210, 1500, 260, "biz"), (900, 1560, 200, "heli"), (160, 700, 150, "narrow")]):
         draw_plane(d, x, y, sz, kind, mix(ACCENT, "#ffffff", 0.16 if i < 2 else 0.1))
     d.rectangle([80, 170, 80 + 110, 180], fill="#ffffff")
     d.text((80, 215), "我自己組的雷達", font=font(84, True), fill="#ffffff")
-    d.text((80, 340), "這週抓到", font=font(70), fill=mix(ACCENT, "#ffffff", 0.8))
-    d.text((70, 600), str(total), font=font(500, True), fill="#ffffff")
-    d.text((80, 1160), "架飛機！", font=font(190, True), fill="#ffffff")
+    d.text((80, 340), "圖鑑本週新增", font=font(70), fill=mix(ACCENT, "#ffffff", 0.8))
+    d.text((70, 560), str(n), font=font(560, True), fill="#ffffff")
+    d.text((80, 1190), big_label, font=font(170, True), fill="#ffffff")
     d.rounded_rectangle([80, 1420, 1000, 1600], radius=20, fill="#ffffff")
-    d.text((540, 1510), f"最多的竟然是 {top_type}", font=font(78, True), fill=ACCENT, anchor="mm")
-    d.text((80, 1700), f"最忙一天 {best_n} 架", font=font(56), fill=mix(ACCENT, "#ffffff", 0.85))
+    d.text((540, 1510), spot_text, font=font(72, True), fill=ACCENT, anchor="mm")
+    d.text((80, 1700), bottom, font=font(56), fill=mix(ACCENT, "#ffffff", 0.85))
     im.save(path)
 
 
 # ---------- 組內容 ----------
-def build(keys, days, types, airlines):
+def new_types(keys, dex):
+    """這週圖鑑新增的機型：首次出現日在週期內，且不是圖鑑剛開張那天（那天所有機型都是『新的』）。"""
+    baseline = min(v["first"] for v in dex.values())
+    out = [(c, v["first"]) for c, v in dex.items() if baseline < v["first"] and keys[0] <= v["first"] <= keys[-1]]
+    return sorted(out, key=lambda a: (KIND_RANK.get(info(a[0])[1], 9), a[1]))
+
+
+def build(keys, days, types, airlines, dex):
     total = sum(days[k]["unique"] for k in keys)
     best = max(keys, key=lambda k: days[k]["unique"])
-    top_types = types.most_common(5)
-    top_air = airlines.most_common(5)
-    notable = [(c, n) for c, n in sorted(types.items(), key=lambda a: a[1]) if c in NOTABLE][:3]
-    t1, a1 = top_types[0], top_air[0]
-
-    # (畫面函式, 旁白, 語速, 音高)：只講數字，沒有客套話；每段語速音高不同
-    slides = [
-        (slide_title(keys, total), f"本週，{total}架次！", "+18%", "+4Hz"),
-        (slide_daily(keys, days), f"{md_spoken(best)}最多，{days[best]['unique']}架！", "+18%", "+3Hz"),
-        (slide_ranking("機型", [(type_label(c), n, c) for c, n in top_types], "plane"),
-         f"機型第一，{type_spoken(t1[0])}，{t1[1]}！"
-         + (f"第二，{type_spoken(top_types[1][0])}，{top_types[1][1]}！" if len(top_types) > 1 else ""), "+18%", "+3Hz"),
-        (slide_ranking("航空公司", [(airline_label(c), n, c.strip()) for c, n in top_air], "badge"),
-         f"航空公司，{airline_label(a1[0])}第一，{a1[1]}！"
-         + (f"{airline_label(top_air[1][0])}第二，{top_air[1][1]}！" if len(top_air) > 1 else ""), "+18%", "+3Hz"),
-    ]
-    if notable:
-        names = "、".join(type_spoken(c) for c, _ in notable)
-        slides.append((slide_notable(notable), f"稀客：{names}！", "+15%", "+4Hz"))
-    slides.append((slide_outro(), "即時雷達，連結在說明欄。訂閱！", "+18%", "+4Hz"))
-
     best_n = days[best]["unique"]
-    tl = type_label(t1[0])
-    titles = [
-        f"我自己組雷達，一週抓到 {total} 架飛機！最多的竟然是 {tl}",
-        f"天上一週飛過 {total} 架次，最忙那天 {best_n} 架！#雷達 #飛機",
-        f"自架雷達實測：{total} 架飛機、{airline_label(a1[0])}最多（{a1[1]} 架次）",
+    top_air = airlines.most_common(5)
+    a1 = top_air[0]
+    new = new_types(keys, dex)
+    if new:
+        spot_code, spot_first = new[0]
+        others = new[1:5]
+        note = None
+    else:  # 沒有新機型就改講本週最少見的一種
+        rare = sorted(((c, n) for c, n in types.items() if n <= 3), key=lambda a: (KIND_RANK.get(info(a[0])[1], 9), a[1]))
+        spot_code = rare[0][0] if rare else types.most_common(1)[0][0]
+        spot_first = keys[0]
+        n_rare = types.get(spot_code, 0)
+        note = f"本週只出現 {n_rare} 次"
+        others = [(c, keys[0]) for c, _ in rare[1:5]]
+    label, kind = info(spot_code)
+    n = len(new) or len(others) + 1
+    n_label = "種新機型" if new else "種少見機型"
+
+    slides = [
+        (slide_hook(n, n_label, f"{md(keys[0])} – {md(keys[-1])}，首次被抓到" if new else f"{md(keys[0])} – {md(keys[-1])}"),
+         f"本週，雷達圖鑑新增{n}種機型！" if new else f"本週，抓到{n}種少見機型！", "+18%", "+4Hz"),
+        (slide_spot(spot_code, label, kind, md(spot_first), note),
+         f"最稀奇的，{type_spoken(spot_code)}，{kind}！" + (f"{md_spoken(spot_first)}第一次抓到！" if new else f"本週只出現{types.get(spot_code, 0)}次！"), "+18%", "+3Hz"),
     ]
-    title = titles[0]
+    if others:
+        rows = [(c, info(c)[0], info(c)[1], md(f)) for c, f in others]
+        names = "、".join(type_spoken(c) for c, _ in others[:3])
+        slides.append((slide_newlist(rows), f"還有，{names}！", "+18%", "+3Hz"))
+    slides.append((slide_ranking("航空公司", [(airline_label(c), n_, c.strip()) for c, n_ in top_air], "badge"),
+                   f"航空公司，{airline_label(a1[0])}最多，{a1[1]}架次！" + (f"{airline_label(top_air[1][0])}第二，{top_air[1][1]}架次！" if len(top_air) > 1 else ""), "+18%", "+3Hz"))
+    slides.append((slide_final(total, md(best), best_n), f"本週共{total}架次！即時雷達，連結在說明欄。", "+18%", "+4Hz"))
+
+    spot_full = f"{label}{kind}"
+    if new:
+        titles = [
+            f"我自製的雷達，一週新抓到 {n} 種機型！最稀奇的是{spot_full}",
+            f"雷達圖鑑本週 +{n}：連{spot_full}都被我抓到了",
+            f"自架雷達一週 {total} 架次，還抓到{spot_full}",
+        ]
+    else:
+        titles = [
+            f"我自製的雷達，一週抓到 {total} 架飛機！最少見的是{spot_full}",
+            f"自架雷達一週 {total} 架次，最忙那天 {best_n} 架",
+            f"雷達實測：{airline_label(a1[0])}最多（{a1[1]} 架次）",
+        ]
+    new_line = ("本週圖鑑新增：" + "、".join(f"{info(c)[0]}{info(c)[1]}" for c, _ in new) + "\n") if new else ""
     desc = (
         f"我家自架 ADS-B 雷達的本週統計：{md(keys[0])}–{md(keys[-1])} 共 {total} 架次。\n"
-        f"最常見機型 {type_label(t1[0])}、最常見航空公司 {airline_label(a1[0])}。\n\n"
+        f"{new_line}最常見航空公司 {airline_label(a1[0])}。\n\n"
         "即時雷達：https://kbs0830.com/radar\n"
         "接收器怎麼做的：https://kbs0830.com/projects/fr24-receiver\n\n"
-        "旁白為 AI 合成語音；數字來自自架接收器的統計。\n"
+        "旁白為 AI 合成語音；數字來自自架接收器的統計。航空公司標誌為各公司所有，僅用於標示。\n"
         "#ADS-B #飛機 #雷達 #航空 #Shorts"
     )
-    return slides, title, desc, titles, (total, tl, best_n)
+    cover_args = (n, n_label, f"最稀奇：{spot_full}", f"本週共 {total} 架次")
+    return slides, titles[0], desc, titles, cover_args
 
 
 # ---------- 影音 ----------
@@ -436,10 +492,10 @@ def main():
     ap.add_argument("--no-audio", action="store_true", help="只輸出封面與 meta，不配音不合成")
     args = ap.parse_args()
 
-    keys, days, types, airlines = load_week(args.days)
+    keys, days, types, airlines, dex = load_week(args.days)
     if len(keys) < 3:
         sys.exit("有資料的天數少於 3 天，不產生週報")
-    slides, title, desc, titles, cover_args = build(keys, days, types, airlines)
+    slides, title, desc, titles, cover_args = build(keys, days, types, airlines, dex)
 
     out = ROOT / "data" / "radar-video" / keys[-1]
     out.mkdir(parents=True, exist_ok=True)
