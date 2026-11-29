@@ -166,7 +166,9 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 - **出現不合理的 `'/tools/xxx' is not assignable to type 'Route'`（頁面明明在）**：多半是舊的路由型別。依序：`next typegen` 重產 `.next/types`；
   刪掉根目錄舊的 `.next-test*/`（`**/*.ts` 會把裡面的 `types/routes.d.ts` 也算進來）；還是有就刪 `tsconfig.tsbuildinfo`——
   2026-11-30 正式站資料夾實測：前兩步做完、`.d.ts` 都是新的，增量 tsc 還是報同樣 3 個錯，`--incremental false` 是 0 個，刪掉 tsbuildinfo 才正常。
-  不修的話，在正式站資料夾 commit 會被 pre-commit 擋
+  不修的話，在正式站資料夾 commit 會被 pre-commit 擋。
+  （上面是 pre-commit 用 `tsconfig.json` 的那條路。`test-server.js start` 的 build 用的是 `tsconfig.deploy.json`，Next 每次 build 都往裡面加
+  `<distDir>/types`、不會拿掉，舊的 `.next-test-<port>` 就一直被收進來；51ab828 起 start 會先從 `tsconfig.json` 重抄一份，這條路不用手動清）
 
 任一步失敗都會擋下 commit。**改 `scripts/**/*.js` 這類 CommonJS 檔案時**，`eslint.config.mjs`
 已經對這個路徑關掉 `@typescript-eslint/no-require-imports`，不要因為 lint 錯誤誤以為要把
