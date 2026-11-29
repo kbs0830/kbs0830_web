@@ -9,7 +9,7 @@
 隱私：只用每日統計，不畫地圖、不寫接收器位置與涵蓋範圍（見 CLAUDE.md 與 memory「自家雷達的位置隱私」）。
 
 用法：python3 scripts/radar-weekly-video.py [--days 7] [--voice zh-TW-HsiaoYuNeural] [--no-audio]
-聲音可換：zh-TW-HsiaoYuNeural（女，預設）、zh-TW-HsiaoChenNeural（女）、zh-TW-YunJheNeural（男，2026-11-29 實測多數句子收不到音訊）
+聲音可換：zh-TW-HsiaoChenNeural（女，預設）、zh-TW-HsiaoYuNeural（女）、zh-TW-YunJheNeural（男，2026-11-29 實測收不到音訊）
 依賴：pip install --user edge-tts imageio-ffmpeg Pillow
 """
 import argparse
@@ -242,19 +242,19 @@ def build(keys, days, types, airlines):
 
     # (畫面函式, 旁白, 語速, 音高)：旁白短而有力，語速與音高每段不同，抑揚頓挫
     slides = [
-        (slide_title(keys, total), f"這週天上，飛過{total}架次！我家自架的雷達，全都收進來了！", "+18%", "+6Hz"),
-        (slide_daily(keys, days), f"最瘋狂的是{md_spoken(best)}！一天就{days[best]['unique']}架！", "+15%", "+4Hz"),
+        (slide_title(keys, total), f"這週天上，飛過{total}架次！我家自架的雷達，全都收進來了！", "+34%", "+6Hz"),
+        (slide_daily(keys, days), f"最瘋狂的是{md_spoken(best)}！一天就{days[best]['unique']}架！", "+30%", "+4Hz"),
         (slide_ranking("最常出現的機型", "本週前五名", [(type_label(c), n) for c, n in top_types]),
          f"機型冠軍，{type_spoken(t1[0])}！{t1[1]}架次！"
-         + (f"亞軍是{type_spoken(top_types[1][0])}，{top_types[1][1]}架次！" if len(top_types) > 1 else ""), "+15%", "+3Hz"),
+         + (f"亞軍是{type_spoken(top_types[1][0])}，{top_types[1][1]}架次！" if len(top_types) > 1 else ""), "+30%", "+3Hz"),
         (slide_ranking("最常出現的航空公司", "本週前五名", [(airline_label(c), n) for c, n in top_air]),
          f"航空公司呢？{airline_label(a1[0])}稱霸，{a1[1]}架次！"
-         + (f"{airline_label(top_air[1][0])}緊追在後，{top_air[1][1]}架次！" if len(top_air) > 1 else ""), "+15%", "+3Hz"),
+         + (f"{airline_label(top_air[1][0])}緊追在後，{top_air[1][1]}架次！" if len(top_air) > 1 else ""), "+30%", "+3Hz"),
     ]
     if notable:
         names = "、".join(type_spoken(c) for c, _ in notable)
-        slides.append((slide_notable(notable), f"還有稀客！{names}，這週也露臉了！", "+12%", "+5Hz"))
-    slides.append((slide_outro(), "想看即時畫面？連結在說明欄！訂閱我，每週一起看飛機！", "+15%", "+5Hz"))
+        slides.append((slide_notable(notable), f"還有稀客！{names}，這週也露臉了！", "+28%", "+5Hz"))
+    slides.append((slide_outro(), "想看即時畫面？連結在說明欄！訂閱我，每週一起看飛機！", "+30%", "+5Hz"))
 
     title = f"【雷達週報】{md(keys[0])}–{md(keys[-1])} 自架雷達收到 {total} 架次，最多是 {type_label(t1[0])}"
     desc = (
@@ -293,7 +293,7 @@ def render_clip(draw, dur, gt0, gtotal, mp3, clip):
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     for f in range(n):
         t = f / FPS
-        pr.stdin.write(draw(t, gt0 + t, gtotal).tobytes())
+        pr.stdin.write(draw(t * 1.3, gt0 + t, gtotal).tobytes())
     pr.stdin.close()
     err = pr.stderr.read().decode("utf-8", "ignore")
     if pr.wait() != 0:
@@ -309,7 +309,7 @@ def run(cmd):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=7)
-    ap.add_argument("--voice", default="zh-TW-HsiaoYuNeural")
+    ap.add_argument("--voice", default="zh-TW-HsiaoChenNeural")
     ap.add_argument("--no-audio", action="store_true", help="只輸出封面與 meta，不配音不合成")
     args = ap.parse_args()
 
@@ -330,7 +330,7 @@ def main():
     for i, (_, text, rate, pitch) in enumerate(slides):
         mp3 = out / f"s{i}.mp3"
         asyncio.run(tts(text, mp3, args.voice, rate, pitch))
-        durs.append(audio_seconds(mp3) + 0.2)  # 句尾只留 0.2 秒，節奏緊
+        durs.append(audio_seconds(mp3) + 0.06)  # 句尾只留 0.06 秒，節奏緊
     gtotal, gt0, clips = sum(durs), 0.0, []
     for i, (s, dur) in enumerate(zip(slides, durs)):
         clip = out / f"s{i}.mp4"
