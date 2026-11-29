@@ -685,7 +685,7 @@ const allProjects: Project[] = [
     descriptionZh:
       "即時日圓匯率監控平台。配置驅動並行爬蟲抓取 6 家銀行資料，Yahoo Finance 補全歷史走勢，LKG 回退確保高可用。購買力決策引擎直接輸出「現在就買／再等等」建議。",
     tags: ["Python", "Flask", "SQLite", "BeautifulSoup4", "Pandas", "Matplotlib", "Yahoo Finance API"],
-    github: "https://github.com/kbs0830/school",
+    github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
     highlight: "LKG fallback + purchase decision engine (actionable insight)",
     highlightZh: "LKG 容錯回退 ＋ 可執行購買建議（非僅資料展示）",
     status: "課程專題",
@@ -770,7 +770,7 @@ const allProjects: Project[] = [
     descriptionZh:
       "PyQt5 桌機記帳應用，資料存在 CSV 檔。支援預算監控（三段警示）、類別圓餅圖即時更新。程式設計（三）小組期末專題。",
     tags: ["Python", "PyQt5", "CSV", "Matplotlib", "資料視覺化"],
-    github: "https://github.com/kbs0830/school",
+    github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
     highlight: "Desktop GUI with live pie chart and 3-level budget alerts",
     highlightZh: "桌機 GUI ＋ 即時圓餅圖，預算超支三段警示",
     status: "課程專題",
@@ -935,7 +935,7 @@ const allProjects: Project[] = [
     descriptionZh:
       "用 Orange 比較 5 種分類模型（kNN、SVM、決策樹、隨機森林、神經網路）預測全台測站的空氣品質等級，另外用 k-means 看資料自己會分成幾群。刻意不把 AQI 本身當特徵，避免資料洩漏。",
     tags: ["Orange", "機器學習", "資料視覺化"],
-    github: "https://github.com/kbs0830/school",
+    github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
     highlight: "Decision tree & random forest: 17/17 correct on the held-out test set",
     highlightZh: "決策樹、隨機森林在測試集 17 筆全對",
     status: "課程專題",
@@ -1009,7 +1009,7 @@ const allProjects: Project[] = [
     descriptionZh:
       "在課程範例公司資料庫上寫了 30 多支分析查詢（業績、加班、請假、毛利）。其中一題發現參考答案少了一個 JOIN 條件，業績被灌大 18～27 倍，另外寫 Python 腳本證明。",
     tags: ["SQL", "Python"],
-    github: "https://github.com/kbs0830/school",
+    github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
     highlight: "Caught a missing JOIN in the reference answer — sales inflated 18–27×",
     highlightZh: "抓到參考答案少一個 JOIN，業績被灌大 18～27 倍",
     status: "課程專題",
@@ -1072,7 +1072,7 @@ const allProjects: Project[] = [
     descriptionZh:
       "用 pandas 清理 5 萬筆電商顧客流失資料：缺失值依比例分級處理並加缺失標記欄、邏輯檢查＋ IQR 縮尾處理偏離值、依類別特性選有序映射／One-hot／頻率編碼。報告裡每個數字都是程式實際輸出。",
     tags: ["Python", "Pandas", "資料視覺化"],
-    github: "https://github.com/kbs0830/school",
+    github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
     highlight: "50,000 × 25 → 49,832 × 44, only 168 rows dropped",
     highlightZh: "5 萬筆只刪 168 列，其餘全部補值或縮尾保留",
     status: "課程專題",
@@ -1154,7 +1154,7 @@ const allProjects: Project[] = [
     descriptionZh:
       "台股均線交叉回測：yfinance 抓日線，收盤價站上／跌破 MA10 買賣、跌破 MA60 清倉，每筆交易計算手續費與證交稅，多支股票用 ThreadPoolExecutor 同時回測。",
     tags: ["Python", "Pandas", "Yahoo Finance API"],
-    github: "https://github.com/kbs0830/school",
+    github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
     highlight: "One engine object per stock, run in parallel threads",
     highlightZh: "每支股票一個回測物件，多執行緒並行",
     status: "課程專題",
@@ -1231,7 +1231,7 @@ const allProjects: Project[] = [
     descriptionZh:
       "涵蓋 HTML／CSS／PHP、Python 程式設計二三、資料庫、大數據倉儲、人工智慧與深度學習、投資決策應用等課程，依學期整理。",
     tags: ["HTML/CSS", "PHP", "Python", "SQL", "PyQt5", "Flask", "Orange", "深度學習"],
-    github: "https://github.com/kbs0830/school",
+    github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
     highlight: "Organised learning journey from web basics to AI applications",
     highlightZh: "從網頁基礎到 AI 應用的完整學習歷程記録",
     status: "學習記錄",
