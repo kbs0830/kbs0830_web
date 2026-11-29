@@ -13,7 +13,8 @@ const path = require("node:path");
 
 const envPath = path.join(__dirname, "..", ".env.local");
 const REDIRECT_URI = "https://kbs0830.com/";
-const SCOPES = "user-read-currently-playing user-read-recently-played";
+// 2026-11-29（TODO D9）加 user-top-read：Spotify 本月最常聽。要重新授權一次才會拿到新權限
+const SCOPES = "user-read-currently-playing user-read-recently-played user-top-read";
 
 function readEnv() {
   const env = {};
