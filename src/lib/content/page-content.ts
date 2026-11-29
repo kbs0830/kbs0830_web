@@ -102,4 +102,5 @@ export const resumeSkillGroups = [
 
 // 履歷上的作品，照這個順序列（2026-11-29 美編，使用者「三個都做」）：看履歷的人多半只看前兩項，
 // 所以先放還在運作、看得到成果的（本站、FR24 雷達站），再放得獎的機器人；已停止維護的活動報名系統拿掉
-export const resumeFeaturedSlugs = ["kbs0830-web", "fr24-receiver", "auto-following-robot", "foodlens-advisor"];
+// 2026-11-29 使用者：台灣選舉地圖「放進去」——排第三（還在運作、有實際數字），在得獎的機器人前面
+export const resumeFeaturedSlugs = ["kbs0830-web", "fr24-receiver", "election-map", "auto-following-robot", "foodlens-advisor"];
