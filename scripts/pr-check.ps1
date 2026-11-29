@@ -3,7 +3,7 @@
 #
 # 為什麼不直接在正式站資料夾做：PR 的 lockfile 跟正式站不同，試跑要裝「PR 那一版」的套件才有意義，
 # 所以用自己的 git worktree（.pr-check\，gitignore），自己一份 node_modules（pnpm 的 store 是 hardlink，不佔太多空間），build 到 .pr-check\.next-pr。
-# 不碰 .next-a／.next-b、不停站、不動 3000／3100／3200 埠。build 讀的資料指回正式站的 data／logs（唯讀用途）。
+# 不碰 .next-a／.next-b、不停站、不動 3000／3100／3200 埠。build 讀的是 data 的複本（不含 admin.db），不是正式站的檔案。
 # 只在 workflow 確認「PR 來自這個 repo 自己的 renovate/ 分支」才會呼叫（fork 的 PR 不會跑，避免外人程式碼在這台桌機執行）。
 #
 # 手動試：powershell -File scripts\pr-check.ps1 -Ref origin/main
@@ -62,9 +62,15 @@ try {
     Step "型別檢查（tsc --noEmit）" { node (Join-Path $dir "node_modules\typescript\bin\tsc") --noEmit 2>&1 | ForEach-Object { Log "  $_" } }
     Step "單元測試（vitest）" { node (Join-Path $dir "node_modules\vitest\vitest.mjs") run 2>&1 | ForEach-Object { Log "  $_" } }
     Step "next build" {
+        # build 讀的資料用「複本」，不指向正式站的 data／logs：PR 的程式碼在 build 時能碰到的只有這份複本（資安檢查建議，2026-11-29）。admin.db（待辦、登入紀錄）不複製
+        $dataCopy = Join-Path $dir ".pr-data"
+        $logsCopy = Join-Path $dir ".pr-logs"
+        Remove-Item $dataCopy, $logsCopy -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Path $dataCopy, $logsCopy -Force | Out-Null
+        Get-ChildItem (Join-Path $repo "data") -File | Where-Object { $_.Name -notlike "admin.db*" -and $_.Name -notlike "*.bak*" } | Copy-Item -Destination $dataCopy
         $env:NEXT_DIST_DIR = ".next-pr"
-        $env:DATA_DIR = Join-Path $repo "data"
-        $env:LOGS_DIR = Join-Path $repo "logs"
+        $env:DATA_DIR = $dataCopy
+        $env:LOGS_DIR = $logsCopy
         $env:BLOG_DRAFTS_DIR = Join-Path $repo "content\drafts"
         try { node (Join-Path $dir "node_modules\next\dist\bin\next") build 2>&1 | ForEach-Object { Log "  $_" } }
         finally { Remove-Item Env:NEXT_DIST_DIR, Env:DATA_DIR, Env:LOGS_DIR, Env:BLOG_DRAFTS_DIR -ErrorAction SilentlyContinue }

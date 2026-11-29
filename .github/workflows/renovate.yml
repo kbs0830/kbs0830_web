@@ -23,4 +23,5 @@ jobs:
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_PAT }}
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: kbs0830/kbs0830_web
-        run: npx --yes renovate
+        # 版本寫死（2026-11-29 資安檢查建議）：這支拿著有寫入權限的 PAT，不要每次自動抓最新版執行。要升級就手動改這個版本號
+        run: npx --yes renovate@45.4.0

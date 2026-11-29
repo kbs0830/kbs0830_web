@@ -4,9 +4,12 @@ name: PR check
 # 這個 check 綠了，Renovate 才會自動合併 patch 更新（renovate.json 的 automerge）。實際做事的是 scripts\pr-check.ps1。
 # 不跑 E2E：只有一台 runner，E2E 要 5～7 分鐘，會讓部署排隊（見 e2e.yml 的說明）。
 #
-# ⚠️ 安全：這台桌機是正式站，PR 的程式碼會在上面執行（裝套件、跑測試、build）。所以只跑「這個 repo 自己的 renovate/ 分支」，
-# fork 來的 PR 一律不跑。workflow 檔案本身永遠用 main 上那份（pull_request 事件的 workflow 取自 PR 的合併結果，
-# 但只有 renovate/ 分支＋同 repo 才會進到 job；Renovate 只改依賴檔，不會改這個檔案）。
+# ⚠️ 安全（2026-11-29 資安檢查提醒過）：這台桌機是正式站，PR 裡的依賴套件會在上面執行（install 腳本、測試、build）。限制：
+#   - 只跑「同一個 repo 的 renovate/ 分支」，fork 的 PR 一律不跑（job 的 if）
+#   - build 讀 data 的複本（不含 admin.db），不碰正式站的資料
+#   - Renovate 的 patch 更新有 minimumReleaseAge 3 天才會進來
+#   - 剩下的風險：有人拿到這個 repo 的寫入權限、或某個套件的新版本被投毒而 3 天內沒被發現。更乾淨的做法是改用隔離的 runner／GitHub 代管 runner（沒有桌機的 data 跟金鑰），目前沒做。
+#   - 還要在 GitHub → Settings → Actions → General 把「Fork pull request workflows」設成 Require approval for all outside collaborators
 
 on:
   pull_request:

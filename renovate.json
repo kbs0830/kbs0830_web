@@ -11,9 +11,10 @@
       "groupName": "minor dependencies"
     },
     {
-      "description": "patch（2026-11-29，TODO C9）：單獨一組，pr-check.yml 試跑（tsc＋vitest＋build）全過才自動合併。platformAutomerge 關掉＝由 Renovate 自己用 PAT 合併，不依賴 branch protection；合併不受 schedule 限制，每天 06:00 的 workflow 會處理",
+      "description": "patch（2026-11-29，TODO C9）：單獨一組，pr-check.yml 試跑（tsc＋vitest＋build）全過才自動合併。platformAutomerge 關掉＝由 Renovate 自己用 PAT 合併，不依賴 branch protection；合併不受 schedule 限制，每天 06:00 的 workflow 會處理。minimumReleaseAge 3 天：新版剛發布的前三天不碰（套件被投毒通常幾天內會被發現下架）",
       "matchUpdateTypes": ["patch"],
       "groupName": "patch dependencies",
+      "minimumReleaseAge": "3 days",
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": false
