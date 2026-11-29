@@ -20,7 +20,7 @@ export function formatServerError(
   now = Date.now(),
 ): ServerError {
   const message = err instanceof Error ? err.message : String(err);
-  const digest = typeof err === "object" && err !== null && "digest" in err ? String((err as { digest: unknown }).digest) : undefined;
+  const digest = typeof err === "object" && err !== null && "digest" in err ? String(err.digest) : undefined;
   return {
     t: new Date(now).toISOString(),
     path: request.path.split("?")[0].slice(0, 200),

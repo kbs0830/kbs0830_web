@@ -27,6 +27,7 @@ export default function FlightPoster() {
   const [text, setText] = useState(EXAMPLE);
   const [title, setTitle] = useState("MY FLIGHTS");
   const [sub, setSub] = useState("2026");
+  const [pngFailed, setPngFailed] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const db = useMemo<Map<string, PosterAirport> | null>(
@@ -86,6 +87,7 @@ export default function FlightPoster() {
   const downloadSvg = () => save(new Blob([svgString()], { type: "image/svg+xml;charset=utf-8" }), "flight-poster.svg");
   const downloadPng = async () => {
     const svgUrl = URL.createObjectURL(new Blob([svgString()], { type: "image/svg+xml;charset=utf-8" }));
+    setPngFailed(false);
     try {
       const img = new Image();
       img.src = svgUrl;
@@ -95,7 +97,10 @@ export default function FlightPoster() {
       canvas.height = height * 2;
       canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
-      if (blob) save(blob, "flight-poster.png");
+      if (!blob) throw new Error("toBlob");
+      save(blob, "flight-poster.png");
+    } catch {
+      setPngFailed(true);
     } finally {
       URL.revokeObjectURL(svgUrl);
     }
@@ -144,13 +149,18 @@ export default function FlightPoster() {
           </p>
         )}
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={btn} onClick={downloadPng} disabled={!poster}>
+          <button type="button" className={btn} onClick={() => void downloadPng()} disabled={!poster}>
             下載 PNG
           </button>
           <button type="button" className={btn} onClick={downloadSvg} disabled={!poster}>
             下載 SVG
           </button>
         </div>
+        {pngFailed && (
+          <p role="status" className="text-xs text-(--warn) font-light leading-relaxed">
+            這個瀏覽器轉不出 PNG，改用「下載 SVG」（向量檔，放大也清楚）。
+          </p>
+        )}
         <p className="text-[11px] text-(--muted) font-light leading-relaxed">全部在你的瀏覽器裡算跟畫，航線不會上傳到任何地方。</p>
       </div>
 

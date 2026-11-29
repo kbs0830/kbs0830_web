@@ -113,7 +113,7 @@ export default function PostTranslate({ articleSelector = "article.blog-article"
     <div className="print:hidden mb-8 flex flex-wrap items-center gap-2" lang="zh-Hant">
       <span className="text-xs text-(--muted) font-mono mr-1">翻譯 · Translate</span>
       {TARGETS.map((t) => (
-        <button key={t.code} type="button" className={btn} disabled={state.phase === "busy"} onClick={() => run(t.code)}>
+        <button key={t.code} type="button" className={btn} disabled={state.phase === "busy"} onClick={() => void run(t.code)}>
           {t.label}
         </button>
       ))}

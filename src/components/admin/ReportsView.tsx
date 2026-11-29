@@ -412,7 +412,7 @@ export function ReportsBody({
             <Kpi label="收錄率" value={`${Math.round((gscIndex.index.indexed / Math.max(1, gscIndex.index.total)) * 100)}%`} />
           </dl>
           <div className="space-y-8">
-            <Shares label="各狀態頁數" entries={Object.entries(gscIndex.index.states).sort((a, b) => b[1] - a[1]) as Entry[]} />
+            <Shares label="各狀態頁數" entries={Object.entries(gscIndex.index.states).sort((a, b) => b[1] - a[1])} />
             {gscIndex.index.pages.some((p) => !p.indexed) && (
               <div>
                 <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-1">還沒收錄的頁</p>

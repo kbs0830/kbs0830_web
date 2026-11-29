@@ -13,7 +13,7 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    void (async () => {
       try {
         const { default: mermaid } = await import("mermaid");
         mermaid.initialize(mermaidConfig(document.documentElement.getAttribute("data-theme") === "dark"));

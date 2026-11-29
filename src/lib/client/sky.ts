@@ -146,7 +146,7 @@ function start() {
     } catch {}
   };
   void load();
-  setInterval(load, 30 * 60_000);
+  setInterval(() => void load(), 30 * 60_000);
 }
 
 export function useSky(): Sky | null {

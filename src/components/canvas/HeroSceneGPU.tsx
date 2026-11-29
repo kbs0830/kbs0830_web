@@ -57,16 +57,20 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
 
     (async () => {
       const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: true });
+      // 一建好就登記清理：後面任何一步失敗（含下面 .catch 退回 WebGL 版）卸載時都會釋放。dispose 是 async，錯誤要接住
+      cleanups.push(() => {
+        renderer.dispose().catch(() => {});
+      });
       try {
         await renderer.init();
       } catch (e) {
-        onFallback(`init: ${e instanceof Error ? e.message : e}`);
+        // init 還沒好就離開首頁（清理先 dispose 了）也會跑到這裡：那不是 WebGPU 不能用，不要記成退回 WebGL
+        if (!disposed) onFallback(`init: ${e instanceof Error ? e.message : e}`);
         return;
       }
-      if (disposed) return renderer.dispose();
+      if (disposed) return;
       if (!(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
         // 退回 WebGL2 後端的 WebGPURenderer 比原本的 WebGL 版慢很多（2026-11-22 量過 60 → 12 fps），不要用
-        renderer.dispose();
         onFallback("no-webgpu-backend");
         return;
       }
@@ -353,7 +357,7 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
         if (shapeSince && t - shapeSince > SHAPE_HOLD_MS) setShape(0);
         uQuiet.value += ((shapeIndex === 0 ? 1 : 0) - uQuiet.value) * 0.05;
 
-        renderer.compute(update);
+        void renderer.compute(update); // init 完之後是同步的，型別上可能回 Promise
         renderer.render(scene, camera);
 
         // 效能：每秒調一次數量
@@ -402,7 +406,6 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
         starMat.dispose();
         lineGeo.dispose();
         starGeo.dispose();
-        renderer.dispose();
       });
       // 給 E2E（e2e/hero-webgpu.spec.ts）看的：GPU 上的粒子真的有照玩法動。sample 會從 GPU 讀回前 n 顆的位置，
       // 只有測試呼叫時才讀，平常零成本
@@ -427,7 +430,10 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
       start();
       const hintTimer = setTimeout(() => !interacted && setHint(true), 1500);
       cleanups.push(() => clearTimeout(hintTimer));
-    })();
+    })().catch((e: unknown) => {
+      // 2026-11-30 型別感知 lint 抓到：原本 init 之後的錯誤沒人接，畫面停在空白；現在改用 WebGL 版
+      if (!disposed) onFallback(`setup: ${e instanceof Error ? e.message : e}`);
+    });
 
     return () => {
       disposed = true;

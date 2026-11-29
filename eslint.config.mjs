@@ -34,6 +34,24 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-require-imports": "off",
     },
   },
+  {
+    // 型別感知 lint（2026-11-30，使用者：「88個問題趕快修」）：這 3 條要型別資訊才查得出來——
+    // Promise 沒 await 也沒處理錯誤（失敗時是未處理的 rejection，畫面不會有任何提示）、把 async 函式傳給期待同步回呼的地方、
+    // await 不是 Promise 的東西。projectService 讓 typescript-eslint 照 tsconfig.json 找每個檔案的專案。
+    // 全專案 lint 11.7 → 約 24 秒；pre-commit 只 lint staged 的檔案，多幾秒。
+    // 之後 typescript-eslint 正式支援 TS 7.1 時，projectService 可以改 { EXPERIMENTAL_backend: "tsgo" }，實測再快 17%（kbs-site details.md）
+    //
+    // no-unnecessary-type-assertion 這次用來清了 16 個多餘的 as，但「不常駐」：它的自動修正看的是當下的型別，
+    // 沒跑過 next typegen 的 worktree 裡 typedRoutes 的 Route 會退化成 string，`as Route` 全被判成多餘、
+    // pre-commit 的 eslint --fix 就會把必要的 `as Route` 刪掉（那邊的 tsc 也看不出來，到部署 build 才失敗）
+    files: ["**/*.{ts,tsx,mts}"],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
+      "@typescript-eslint/await-thenable": "error",
+    },
+  },
 ]);
 
 export default eslintConfig;

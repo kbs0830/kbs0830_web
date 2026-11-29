@@ -25,7 +25,7 @@ export default function RadarCardChart() {
   useEffect(() => {
     if (!wide) return;
     const ctrl = new AbortController();
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch("/api/radar?hours=1", { signal: ctrl.signal });
         if (res.ok) setD((await res.json()) as Snapshot);

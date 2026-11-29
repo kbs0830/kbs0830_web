@@ -122,8 +122,8 @@ export default function RadarLiveScreen() {
         if (alive && !ctrl?.signal.aborted) setFailed(true);
       }
     };
-    load();
-    const timer = setInterval(load, POLL_MS);
+    void load();
+    const timer = setInterval(() => void load(), POLL_MS);
     return () => {
       alive = false;
       clearInterval(timer);
@@ -174,7 +174,7 @@ export default function RadarLiveScreen() {
     };
     const buildLand = () => {
       const p = new Path2D();
-      for (const ring of coast as number[][][]) {
+      for (const ring of coast) {
         ring.forEach(([lon, lat], i) => {
           const [x, y] = proj(lat, lon);
           if (i === 0) p.moveTo(x, y);
@@ -238,7 +238,7 @@ export default function RadarLiveScreen() {
       ctx.lineWidth = 1.4 * k;
       ctx.setLineDash([7 * k, 5 * k]);
       ctx.beginPath();
-      for (const line of counties.lines as number[][][]) {
+      for (const line of counties.lines) {
         line.forEach(([lon, lat], i) => {
           const [x, y] = proj(lat, lon);
           if (i === 0) ctx.moveTo(x, y);

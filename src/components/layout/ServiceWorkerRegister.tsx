@@ -8,7 +8,9 @@ import { useEffect } from "react";
 export default function ServiceWorkerRegister() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    const register = () => navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    const register = () => {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    };
     if (document.readyState === "complete") {
       (window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 2000)))(register);
       return;

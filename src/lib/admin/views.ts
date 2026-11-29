@@ -16,7 +16,7 @@ import { nf, regionName, twDateTime } from "@/lib/format";
 // 真後台各頁的資料（TODO G4 拆層，2026-11-26）：從 data/、logs/、資料庫讀出來，整理成 AdminView 吃的格式。
 // 訪客參觀用的範例在 demo-data.ts，格式一樣。這裡的函式要在 await connection() 之後呼叫（讀檔、Date.now）。
 
-const alertTone = (tag: string) => (tag === "FAILED" || tag === "WARN" ? "warn" : "ok") as "warn" | "ok";
+const alertTone = (tag: string) => (tag === "FAILED" || tag === "WARN" ? "warn" : "ok");
 
 export function overviewModel(now = new Date()): ViewModel {
   const facts = readSiteFacts(now.getTime());

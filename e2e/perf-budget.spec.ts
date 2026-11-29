@@ -50,7 +50,7 @@ async function measure(page: Page, path: string) {
 for (const { path, budget } of PAGES) {
   test(`效能預算：${path}`, async ({ page }) => {
     const m = await measure(page, path);
-    const over = (Object.keys(budget) as (keyof Budget)[]).filter((k) => budget[k] !== undefined && m[k] > (budget[k] as number));
+    const over = (Object.keys(budget) as (keyof Budget)[]).filter((k) => budget[k] !== undefined && m[k] > budget[k]);
     expect(over, `超過預算：${over.map((k) => `${k} ${m[k]} > ${budget[k]}`).join("、")}（量到 ${JSON.stringify(m)}）`).toEqual([]);
   });
 }

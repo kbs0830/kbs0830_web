@@ -65,10 +65,10 @@ export default function BlogSearch() {
         id="blog-search"
         type="search"
         value={query}
-        onFocus={load}
+        onFocus={() => void load()}
         onChange={(e) => {
           setQuery(e.target.value);
-          load();
+          void load();
         }}
         placeholder="搜尋文章（標題、內文、指令…）"
         autoComplete="off"

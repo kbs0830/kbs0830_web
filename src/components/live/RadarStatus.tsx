@@ -36,9 +36,9 @@ function useRadarSummary() {
         // abort 或網路錯誤：維持原本顯示
       }
     };
-    load();
-    const id = setInterval(load, 60_000);
-    document.addEventListener("visibilitychange", load, { signal: ac.signal });
+    void load();
+    const id = setInterval(() => void load(), 60_000);
+    document.addEventListener("visibilitychange", () => void load(), { signal: ac.signal });
     return () => {
       ac.abort();
       clearInterval(id);

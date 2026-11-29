@@ -109,8 +109,14 @@ export default function FoodDetectDemo() {
   }
 
   async function sample(file: string) {
-    const res = await fetch(`/image/food-demo/${file}`);
-    await detect(await res.blob());
+    try {
+      const res = await fetch(`/image/food-demo/${file}`);
+      if (!res.ok) throw new Error(`範例照片載入失敗（HTTP ${res.status}）`);
+      await detect(await res.blob());
+    } catch (e) {
+      // 2026-11-30 型別感知 lint 抓到：原本 fetch 失敗時是沒人接的 rejection，按了沒反應
+      setPhase({ name: "error", msg: e instanceof Error ? e.message : String(e) });
+    }
   }
 
   return (
@@ -123,7 +129,7 @@ export default function FoodDetectDemo() {
       </p>
 
       {phase.name === "idle" && (
-        <button type="button" onClick={start} className="mt-4 px-4 py-2 text-sm border border-(--accent) text-(--accent) rounded-full hover:bg-(--accent-light) transition-colors">
+        <button type="button" onClick={() => void start()} className="mt-4 px-4 py-2 text-sm border border-(--accent) text-(--accent) rounded-full hover:bg-(--accent-light) transition-colors">
           試試看（下載模型 36 MB）
         </button>
       )}
@@ -146,7 +152,7 @@ export default function FoodDetectDemo() {
                 key={s.file}
                 type="button"
                 disabled={busy}
-                onClick={() => sample(s.file)}
+                onClick={() => void sample(s.file)}
                 className="px-3 py-1.5 text-xs border border-(--border) rounded-full text-(--text) hover:border-(--accent) disabled:opacity-50 transition-colors"
               >
                 {s.label}
@@ -161,7 +167,7 @@ export default function FoodDetectDemo() {
                 disabled={busy}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) detect(f);
+                  if (f) void detect(f);
                   e.target.value = "";
                 }}
               />

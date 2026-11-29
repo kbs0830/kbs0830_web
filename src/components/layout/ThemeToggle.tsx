@@ -32,7 +32,7 @@ function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
       ),
     )
     .catch(() => {});
-  vt.finished.finally(() => root.removeAttribute("data-theme-vt"));
+  vt.finished.finally(() => root.removeAttribute("data-theme-vt")).catch(() => {});
 }
 
 export default function ThemeToggle({ className = "" }: { className?: string }) {

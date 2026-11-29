@@ -27,7 +27,7 @@ export default function DoneList({ items }: { items: DoneItem[] }) {
   useEffect(() => {
     if (!query) return;
     const ac = new AbortController();
-    const timer = setTimeout(async () => {
+    const search = async () => {
       setSearching(true);
       try {
         const res = await getJson<{ ids: number[]; bodies?: Record<string, string> }>(`/api/admin/done?q=${encodeURIComponent(query)}`, ac.signal);
@@ -38,7 +38,8 @@ export default function DoneList({ items }: { items: DoneItem[] }) {
       } finally {
         if (!ac.signal.aborted) setSearching(false);
       }
-    }, 250);
+    };
+    const timer = setTimeout(() => void search(), 250);
     return () => {
       clearTimeout(timer);
       ac.abort();
@@ -95,7 +96,7 @@ export default function DoneList({ items }: { items: DoneItem[] }) {
                     open={!!active && visible.length <= 5}
                     className="group/item"
                     onToggle={(e) => {
-                      if ((e.currentTarget as HTMLDetailsElement).open) void loadBody(i.id);
+                      if (e.currentTarget.open) void loadBody(i.id);
                     }}
                   >
                     <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-baseline gap-2 px-3 py-2.5">

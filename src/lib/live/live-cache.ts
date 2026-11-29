@@ -32,7 +32,7 @@ export async function cached<T>(
   let e = entries.get(key) as Entry<T> | undefined;
   if (!e) {
     e = { value: null, at: 0, failedAt: 0, pending: null };
-    entries.set(key, e as Entry<unknown>);
+    entries.set(key, e);
   }
   const fresh = e.value !== null && now - e.at < ttlMs;
   const coolingDown = now - e.failedAt < failRetryMs;

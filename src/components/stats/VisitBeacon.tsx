@@ -53,7 +53,7 @@ export default function VisitBeacon() {
           return JSON.stringify({ path: location.pathname, ref: newSession ? (campaignRef() ?? document.referrer) : "", newSession, newVisitor });
         })();
     // 不 abort：keepalive 就是要換頁後也送得出去
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch("/api/visitor-stats", { method: "POST", keepalive: true, body });
         const d: { newFeature?: { until: string } | null } = await res.json();

@@ -34,8 +34,8 @@ const DECOR: [number, number, number, number][] = [
 ];
 
 function MapLayer({ P, scale = 1, sweep = true }: { P: Proj; scale?: number; sweep?: boolean }) {
-  const land = (coast as number[][][]).map((r) => "M" + pts(P, r) + "Z").join("");
-  const cty = (counties.lines as number[][][]).map((l) => "M" + pts(P, l)).join("");
+  const land = coast.map((r) => "M" + pts(P, r) + "Z").join("");
+  const cty = counties.lines.map((l) => "M" + pts(P, l)).join("");
   const [sx, sy] = P(22.627, 120.301); // 掃描線圓心＝高雄市區
   const khh = aviation.airports.find((a) => a.id === "RCKH");
   let rw: [number, number, number, number] | null = null;

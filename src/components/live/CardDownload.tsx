@@ -43,7 +43,7 @@ export default function CardDownload({ svgId, file, width, height }: { svgId: st
   return (
     <button
       type="button"
-      onClick={download}
+      onClick={() => void download()}
       disabled={state === "busy"}
       className="rounded-sm border border-(--border) px-3 py-1.5 text-sm font-light hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50"
     >

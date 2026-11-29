@@ -38,8 +38,8 @@ export default function LocalClock() {
         setWeather(Object.fromEntries((data.cities ?? []).map((c) => [c.id, c])));
       } catch {}
     };
-    load();
-    const id = setInterval(load, 30 * 60_000);
+    void load();
+    const id = setInterval(() => void load(), 30 * 60_000);
     return () => {
       clearInterval(id);
       ctrl?.abort();

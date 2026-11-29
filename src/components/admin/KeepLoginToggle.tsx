@@ -19,7 +19,7 @@ export default function KeepLoginToggle() {
   useEffect(() => {
     if (known !== null) return;
     const ac = new AbortController();
-    (async () => {
+    void (async () => {
       try {
         const r = await fetch("/api/admin/session", { signal: ac.signal });
         if (r.ok) setKeep(((await r.json()) as { keep: boolean }).keep);
@@ -56,7 +56,7 @@ export default function KeepLoginToggle() {
         role="switch"
         aria-checked={keep}
         disabled={busy}
-        onClick={toggle}
+        onClick={() => void toggle()}
         className="inline-flex items-center gap-2 h-8 pl-1.5 pr-3 rounded-full border border-(--border) text-(--text) hover:border-(--accent) disabled:opacity-60 transition-colors"
       >
         <span aria-hidden className={`relative h-4 w-7 rounded-full transition-colors ${keep ? "bg-(--ok)" : "bg-(--border)"}`}>

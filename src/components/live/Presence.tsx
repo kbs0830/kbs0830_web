@@ -55,10 +55,13 @@ export default function Presence() {
       }
     };
     const bye = () => navigator.sendBeacon?.("/api/presence", JSON.stringify({ id, leave: true }));
-    const onVisibility = () => (document.hidden ? bye() : report());
+    const onVisibility = () => {
+      if (document.hidden) bye();
+      else void report();
+    };
 
-    report();
-    const timer = setInterval(report, 30_000);
+    void report();
+    const timer = setInterval(() => void report(), 30_000);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", bye);
     return () => {

@@ -15,7 +15,7 @@ export function useJson<T>(url: string): T | null | "error" {
   const [data, setData] = useState<{ url: string; value: T | "error" } | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(url, { signal: ctrl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

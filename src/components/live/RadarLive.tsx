@@ -85,8 +85,8 @@ export default function RadarLive({ initial }: { initial: Live }) {
         // abort 或網路錯誤：維持原本顯示
       }
     };
-    const id = setInterval(load, 2_000);
-    document.addEventListener("visibilitychange", load, { signal: ac.signal });
+    const id = setInterval(() => void load(), 2_000);
+    document.addEventListener("visibilitychange", () => void load(), { signal: ac.signal });
     return () => {
       ac.abort();
       clearInterval(id);

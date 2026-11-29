@@ -206,6 +206,6 @@ export function hotelStats() {
     // 「其他」固定排最後，其餘依間數
     groups: [...groups.entries()].sort((a, b) =>
       a[0] === "其他" ? 1 : b[0] === "其他" ? -1 : b[1] - a[1],
-    ) as [Group, number][],
+    ),
   };
 }

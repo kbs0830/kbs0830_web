@@ -26,6 +26,6 @@ let started = false;
 export function startAirportDelayRecorder() {
   if (started) return;
   started = true;
-  setTimeout(tick, 60_000).unref(); // 啟動一分鐘後第一次（不跟啟動搶資源）
-  setInterval(tick, INTERVAL_MS).unref();
+  setTimeout(() => void tick(), 60_000).unref(); // 啟動一分鐘後第一次（不跟啟動搶資源）
+  setInterval(() => void tick(), INTERVAL_MS).unref();
 }

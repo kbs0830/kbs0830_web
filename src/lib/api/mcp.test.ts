@@ -19,7 +19,7 @@ describe("MCP：協定", () => {
   it("通知不回應、不認識的方法回 -32601、格式錯回 -32600", () => {
     expect(call("notifications/initialized", undefined, null)).toBeNull();
     expect(call("resources/list")?.error?.code).toBe(-32601);
-    expect((handleRpc({ id: 1, method: "ping" } as never) as { error: { code: number } }).error.code).toBe(-32600);
+    expect((handleRpc({ id: 1, method: "ping" }) as { error: { code: number } }).error.code).toBe(-32600);
     expect(call("ping")?.result).toEqual({});
   });
 

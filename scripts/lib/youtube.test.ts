@@ -41,7 +41,7 @@ describe("youtube 快取", () => {
 
   it("超過 120 天的歷史會被清掉", () => {
     const prev = { history: { "2026-01-01": { subs: 1, views: 1, byVideo: {} } }, hourly: [] };
-    const c = buildCache(ch(), [], prev as never, new Date("2026-11-29T04:00:00Z"));
+    const c = buildCache(ch(), [], prev, new Date("2026-11-29T04:00:00Z"));
     expect(c.history["2026-01-01"]).toBeUndefined();
   });
 });
@@ -68,7 +68,7 @@ describe("youtube analytics", () => {
 
   it("沒有縮圖曝光資料就是 null；全空回應也不會當掉", () => {
     expect(buildAnalytics({ ...reports, impressions: null }, range).impressions).toBeNull();
-    const empty = buildAnalytics({ totals: { rows: [] }, daily: {}, sources: {}, videos: {}, impressions: null } as never, range);
+    const empty = buildAnalytics({ totals: { rows: [] }, daily: {}, sources: {}, videos: {}, impressions: null }, range);
     expect(empty.totals.views).toBe(0);
     expect(empty.daily).toEqual([]);
   });

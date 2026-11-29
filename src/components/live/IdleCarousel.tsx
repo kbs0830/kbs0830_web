@@ -59,7 +59,7 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
       }
     };
     void load();
-    const t = setInterval(load, 60_000);
+    const t = setInterval(() => void load(), 60_000);
     return () => {
       alive = false;
       ctrl.abort();

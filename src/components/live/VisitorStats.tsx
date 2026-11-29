@@ -25,7 +25,7 @@ export default function VisitorStats() {
   useEffect(() => {
     // 只讀。回報造訪是 layout 的 VisitBeacon（每一頁都算，2026-11-09 起），這裡再 POST 首頁會算兩次
     const ac = new AbortController();
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch("/api/visitor-stats", { signal: ac.signal });
         setStats(await res.json());

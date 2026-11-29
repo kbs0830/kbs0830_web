@@ -61,7 +61,7 @@ export default function MetarDecoder() {
             ))}
           </select>
         </label>
-        <button type="button" onClick={load} disabled={loading} className="rounded-sm border border-(--border) px-3 py-1 hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50">
+        <button type="button" onClick={() => void load()} disabled={loading} className="rounded-sm border border-(--border) px-3 py-1 hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50">
           {loading ? "載入中…" : "載入"}
         </button>
         <span className="text-(--muted) text-xs" aria-live="polite">{note}</span>

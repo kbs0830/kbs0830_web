@@ -76,14 +76,14 @@ function Item({ d }: { d: Draft }) {
       </details>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy || status === "approved"} onClick={() => apply("approved")} className={`${btn} border-(--accent) text-(--accent) hover:bg-(--accent-light)`}>
+        <button type="button" disabled={busy || status === "approved"} onClick={() => void apply("approved")} className={`${btn} border-(--accent) text-(--accent) hover:bg-(--accent-light)`}>
           核准發布
         </button>
-        <button type="button" disabled={busy || status === "rejected"} onClick={() => apply("rejected")} className={`${btn} border-(--border) text-(--text) hover:border-(--warn)`}>
+        <button type="button" disabled={busy || status === "rejected"} onClick={() => void apply("rejected")} className={`${btn} border-(--border) text-(--text) hover:border-(--warn)`}>
           退回
         </button>
         {status !== "pending" && (
-          <button type="button" disabled={busy} onClick={() => apply("pending")} className={`${btn} border-(--border) text-(--muted)`}>
+          <button type="button" disabled={busy} onClick={() => void apply("pending")} className={`${btn} border-(--border) text-(--muted)`}>
             改回待審
           </button>
         )}
@@ -98,7 +98,9 @@ function Item({ d }: { d: Draft }) {
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          onBlur={() => note !== saved && apply(status)}
+          onBlur={() => {
+                if (note !== saved) void apply(status);
+              }}
           maxLength={1000}
           placeholder="備註（要改哪裡、哪段不要放…），離開欄位自動存"
           className="w-full px-3 py-2 text-sm font-light bg-transparent border border-(--border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-none"

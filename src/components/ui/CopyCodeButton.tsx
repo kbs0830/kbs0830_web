@@ -34,7 +34,7 @@ export default function CopyCodeButton() {
       ref={ref}
       type="button"
       hidden
-      onClick={copy}
+      onClick={() => void copy()}
       aria-label="複製程式碼"
       className="absolute top-2 right-2 px-2 py-1 text-[11px] font-mono rounded-sm border border-(--border) bg-(--bg) text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
     >

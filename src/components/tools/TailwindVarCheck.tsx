@@ -60,7 +60,7 @@ export default function TailwindVarCheck() {
               <pre className="text-[13px] leading-relaxed p-4 pr-20 rounded-sm border border-(--border) bg-(--surface) font-mono whitespace-pre-wrap [overflow-wrap:anywhere]">{fixed}</pre>
               <button
                 type="button"
-                onClick={copy}
+                onClick={() => void copy()}
                 className="absolute top-8 right-2 px-2 py-1 text-[11px] font-mono rounded-sm border border-(--border) bg-(--bg) text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"
               >
                 {copied ? "已複製" : "複製"}

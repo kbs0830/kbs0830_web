@@ -64,7 +64,7 @@ export default function TimestampConverter() {
                 <dt className="text-[11px] text-(--muted) font-mono tracking-wide w-24 shrink-0">{l}</dt>
                 <dd className="flex-1 flex items-baseline justify-between gap-4 text-sm text-(--text) font-mono">
                   <span className="break-all">{v}</span>
-                  <button type="button" onClick={() => copy(v)} className="shrink-0 text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" aria-label={`複製${l}`}>
+                  <button type="button" onClick={() => void copy(v)} className="shrink-0 text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" aria-label={`複製${l}`}>
                     {copied === v ? "已複製" : "複製"}
                   </button>
                 </dd>

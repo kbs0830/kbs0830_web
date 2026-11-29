@@ -135,7 +135,7 @@ pnpm v11 起的 native build 限制：`sharp` 和 `unrs-resolver` 需要 build s
 - **`experimental.turbopackPluginRuntimeStrategy: 'workerThreads'`（不能用）**：Node 24.13.1 以後有 worker thread 結束時的 bug，Next 會自動退回 child processes；
   `forceWorkerThreads` 可能讓程序直接中止
 - **TS 7.1 beta＋typescript-eslint 的 tsgo 後端（不上線）**：要開型別感知 lint（`projectService`）才會用到，這個專案沒開。
-  暫時開來量：一般 lint 11.7 秒、型別感知傳統後端 24.1 秒、tsgo 後端 20.0 秒，兩邊找到的問題一樣（88 個，寫成後台待辦「開型別感知 lint」）。
+  暫時開來量：一般 lint 11.7 秒、型別感知傳統後端 24.1 秒、tsgo 後端 20.0 秒，兩邊找到的問題一樣（88 個；2026-11-30 已修完、規則常駐，見 eslint.config.mjs 跟 CLAUDE.md「型別感知 lint」）。
   tsc 7.1 beta 跟 7.0.2 一樣快（1.0 秒）。只寫 `TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo` 環境變數、沒開 projectService 時會默默用傳統後端；
   要確定有啟用，把 `projectService: { EXPERIMENTAL_backend: "tsgo" }` 寫進設定，條件不符會直接報錯
 

@@ -82,7 +82,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
   }
 
   const isClosed = filter === "done" || filter === "dropped";
-  const visible = isClosed ? closed[filter as "done" | "dropped"] : open.filter((i) => match(filter, choiceOf(i.id)));
+  const visible = isClosed ? closed[filter] : open.filter((i) => match(filter, choiceOf(i.id)));
   const groups = Map.groupBy(visible, (i) => i.group ?? i.section);
 
   return (
@@ -129,7 +129,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
               </summary>
               <ul className="divide-y divide-(--border)">
                 {list.map((item) => (
-                  <Row key={item.id} item={item} value={state[item.id]} readOnly={isClosed} onSave={(v) => save(item.id, item.title, v)} />
+                  <Row key={item.id} item={item} value={state[item.id]} readOnly={isClosed} onSave={(v) => void save(item.id, item.title, v)} />
                 ))}
               </ul>
             </details>
@@ -151,7 +151,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
                 </span>
                 <button
                   type="button"
-                  onClick={() => save(id, id.replace(/^t:/, ""), { choice: null, note: "" })}
+                  onClick={() => void save(id, id.replace(/^t:/, ""), { choice: null, note: "" })}
                   className="shrink-0 h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--warn) hover:border-(--warn)"
                 >
                   清掉
@@ -235,7 +235,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
           <button
             type="button"
             aria-expanded={expanded}
-            onClick={toggleDetail}
+            onClick={() => void toggleDetail()}
             className="mt-1 inline-flex items-center gap-1 text-[11px] text-(--accent) hover:underline underline-offset-2"
           >
             <span aria-hidden className={`inline-block transition-transform ${expanded ? "rotate-90" : ""}`}>▸</span>

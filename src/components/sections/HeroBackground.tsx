@@ -63,13 +63,17 @@ function useHeroTier(enabled: boolean, reduced: boolean): [Tier, boolean, (reaso
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    (async () => {
+    void (async () => {
       const param = new URLSearchParams(window.location.search).get("hero");
+      let stored: string | null = null;
+      try {
+        stored = sessionStorage.getItem(TIER_KEY);
+      } catch {}
       let next: Tier = "gl";
       if (param === "webgpu" && "gpu" in navigator) {
         next = "gpu";
         if (!cancelled) setForced(true);
-      } else if (AUTO_WEBGPU && param !== "webgl" && !reduced && sessionStorage.getItem(TIER_KEY) !== "gl" && "gpu" in navigator) {
+      } else if (AUTO_WEBGPU && param !== "webgl" && !reduced && stored !== "gl" && "gpu" in navigator) {
         try {
           const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
           // isFallbackAdapter：新版在 info 上、舊版在 adapter 上（TS 內建型別都還沒有）

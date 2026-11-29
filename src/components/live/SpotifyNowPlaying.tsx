@@ -25,9 +25,9 @@ export default function SpotifyNowPlaying() {
         // abort 或網路錯誤：維持原本顯示
       }
     };
-    fetchData();
-    const id = setInterval(fetchData, 60_000);
-    document.addEventListener("visibilitychange", fetchData, { signal: ac.signal });
+    void fetchData();
+    const id = setInterval(() => void fetchData(), 60_000);
+    document.addEventListener("visibilitychange", () => void fetchData(), { signal: ac.signal });
     return () => {
       ac.abort();
       clearInterval(id);
