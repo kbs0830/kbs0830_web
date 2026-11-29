@@ -119,6 +119,26 @@ pnpm v11 起的 native build 限制：`sharp` 和 `unrs-resolver` 需要 build s
 
 ```bash
 
+### Next 16.4 實驗功能：Rust 版 React Compiler、inlineCss（2026-11-30）
+
+使用者：「還有新的技術可以測試嗎?」→「三個都測」。量完上線兩個、一個不上線：
+
+- **`experimental.turbopackRustReactCompiler`（上線）**：React Compiler 在 Turbopack 裡用 Rust 跑，不經過 Babel，
+  `babel-plugin-react-compiler` 從 devDependencies 拿掉（pnpm 還是會當 next 的選用 peer 留著）。Turbopack 跑 Babel／PostCSS 用同一個
+  Node 子程序池（11-29 部署就是那裡的 postcss 逾時），React Compiler 不再佔用它。編譯 22.6 → 19.9 秒、頁面 JS 一樣、E2E 全過
+- **`experimental.inlineCss`（上線）**：CSS 內嵌進 HTML。量法：`perf-measure` 腳本（Playwright＋CDP 降速：RTT 150ms、1.6Mbps、CPU ×4，
+  390px 手機視窗，每頁 5 次、每次新的 context 取中位數；回訪模式＝先開過另一頁再整頁載入）。第一次來：首頁 FCP 1628 → 904ms、
+  LCP 1944 → 1128ms，/blog 1404 → 896、/tools/jpy 1164 → 668、/colophon 1396 → 1028ms；回訪也沒變慢（首頁 FCP 788 → 136ms）。
+  代價：HTML（gzip）首頁 87 → 144、/blog 36 → 94、/tools/jpy 16 → 74、/colophon 48 → 123 KB——Next 的已知限制，第一次載入 CSS 在 `<style>`
+  跟 RSC payload 各一份；站內換頁到預先產生的頁面照舊用 `<link>`。`e2e/perf-budget.spec.ts` 的 html 預算跟著調大（有寫理由）。
+  上線後看 `/stats` 的 Web Vitals（真實訪客）前後比較，變差就拿掉
+- **`experimental.turbopackPluginRuntimeStrategy: 'workerThreads'`（不能用）**：Node 24.13.1 以後有 worker thread 結束時的 bug，Next 會自動退回 child processes；
+  `forceWorkerThreads` 可能讓程序直接中止
+- **TS 7.1 beta＋typescript-eslint 的 tsgo 後端（不上線）**：要開型別感知 lint（`projectService`）才會用到，這個專案沒開。
+  暫時開來量：一般 lint 11.7 秒、型別感知傳統後端 24.1 秒、tsgo 後端 20.0 秒，兩邊找到的問題一樣（88 個，寫成後台待辦「開型別感知 lint」）。
+  tsc 7.1 beta 跟 7.0.2 一樣快（1.0 秒）。只寫 `TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo` 環境變數、沒開 projectService 時會默默用傳統後端；
+  要確定有啟用，把 `projectService: { EXPERIMENTAL_backend: "tsgo" }` 寫進設定，條件不符會直接報錯
+
 ### PowerShell script 編碼注意事項
 
 `scripts/*.ps1` 只要有中文/日文字元，檔案就必須是 **UTF-8 with BOM**（`EF BB BF` 開頭）。

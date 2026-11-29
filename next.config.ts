@@ -117,6 +117,12 @@ const nextConfig: NextConfig = {
     // 實測：編譯 22.6 → 19.9 秒（同時段前後各 build 一次）、頁面 load 前的 JS 一模一樣（首頁 203、/blog 176 KB）、E2E 208 個全過；
     // memo 區塊 775 → 804 個（Rust 版多記憶化幾處）。出問題就拿掉這行、把 babel-plugin-react-compiler 裝回 devDependencies
     turbopackRustReactCompiler: true,
+    // CSS 直接內嵌進 HTML 的 <style>，不再用 <link>（2026-11-30，Next 16.4 實驗功能）：第一次來的訪客少一個擋住首屏的請求。
+    // 實測（手機慢速網路：RTT 150ms、1.6Mbps、CPU 慢 4 倍，每頁 5 次取中位數）：首頁 FCP 1628 → 904ms、LCP 1944 → 1128ms，
+    // /blog、/tools/jpy、/colophon 的 FCP 快 26～44%；回訪（CSS 已在快取）也沒變慢。代價：HTML 每頁多 57～75 KB（gzip 後；
+    // 照 Next 的已知限制，第一次載入時 CSS 在 <style> 跟 RSC payload 各一份），站內換頁到預先產生的頁面時照舊用 <link>。
+    // 量法跟數字在 kbs-site details.md「inlineCss」；真實訪客的 Web Vitals 變差就拿掉這行
+    inlineCss: true,
   },
   // 不送 x-powered-by: Next.js（2026-11-25 安全檢查：不必告訴別人用什麼框架、哪一版）
   poweredByHeader: false,

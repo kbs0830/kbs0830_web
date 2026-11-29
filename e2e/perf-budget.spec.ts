@@ -7,16 +7,20 @@ import { test, expect, type Page } from "@playwright/test";
 // 預算＝2026-11-27 在正式 build 量到的數字再放寬約 30%（量法：performance resource timing 的 encodedBodySize，單位 KB）。
 // LCP 在本機沒有網路延遲、不降速，量到首頁約 1.3 秒；預算 2.5 秒（Google「良好」的門檻）。
 // 預算要調大請寫理由（新增什麼功能換來多少 KB），不要為了讓測試過就默默調高。
+// 2026-11-30 html 調大：next.config.ts 開了 experimental.inlineCss，CSS 改內嵌進 HTML（第一次載入時 <style> 跟 RSC payload 各一份），
+// 每頁 html 多 57～75 KB、外部 css 只剩 1 個檔案；換來手機慢速網路的 FCP／LCP 快 26～44%（量法跟數字見 kbs-site details.md「inlineCss」）。
+// html 預算＝開了之後量到的數字再放寬約 30%；其他項目不動。
+// /blog 的 js 會在 217／287 KB 之間跳：差別是量的那一刻 prefetch 抓了多少（Rust／Babel 版 React Compiler 都一樣，2026-11-30 各量 5 次）
 test.skip(!process.env.PERF_BUDGET, "只量正式 build：設 PERF_BUDGET=1 才跑");
 
 type Budget = { js: number; css: number; font: number; html: number; requests: number; lcp?: number };
 const PAGES: { path: string; budget: Budget }[] = [
-  // 量到（桌機）：js 452、css 116、font 440、html 93、53 個請求、LCP 1360ms
-  { path: "/", budget: { js: 600, css: 150, font: 600, html: 125, requests: 70, lcp: 2500 } },
-  // 量到：js 212、css 116、font 100、html 22、39 個請求
-  { path: "/blog", budget: { js: 280, css: 150, font: 200, html: 40, requests: 52 } },
-  // 量到：js 196、css 116、font 351、html 15、34 個請求
-  { path: "/tools/jpy", budget: { js: 260, css: 150, font: 480, html: 30, requests: 46 } },
+  // 量到（桌機）：js 452、css 116、font 440、html 93、53 個請求、LCP 1360ms（2026-11-30 inlineCss 之後：css 31、html 145）
+  { path: "/", budget: { js: 600, css: 150, font: 600, html: 190, requests: 70, lcp: 2500 } },
+  // 量到：js 212、css 116、font 100、html 22、39 個請求（inlineCss 之後：css 31、html 94）
+  { path: "/blog", budget: { js: 280, css: 150, font: 200, html: 125, requests: 52 } },
+  // 量到：js 196、css 116、font 351、html 15、34 個請求（inlineCss 之後：css 31、html 75）
+  { path: "/tools/jpy", budget: { js: 260, css: 150, font: 480, html: 100, requests: 46 } },
 ];
 
 async function measure(page: Page, path: string) {
