@@ -48,7 +48,8 @@ export interface Project {
   unlisted?: boolean;
   /** 卡片跟作品頁頂端的圖。2026-11-29 起統一用 public/image/projects/cover/*.webp：1600×900 透明畫布、
    *  中間 1376×774 圓角小視窗（截圖裁成 16:9），留白透明＝露出卡片的 --surface，深色模式自動換底。
-   *  用 scripts/frame-project-covers.py 產生；新增作品照同樣做法，不要直接放原始截圖 */
+   *  用 scripts/frame-project-covers.py 產生；新增作品照同樣做法，不要直接放原始截圖。
+   *  卡片上如果 lib/content/project-covers.ts 有這個 slug 的手繪示意圖，卡片改用示意圖，這張只在作品頁顯示 */
   image?: string;
   /** 圖不是截圖時寫清楚是什麼（示意圖、封面）；沒寫就用「○○ 截圖」 */
   imageAlt?: string;

@@ -15,6 +15,7 @@ import RadarCardChart from "@/components/live/RadarCardChart";
 import ProjectFilter, { type FilterGroup } from "@/components/sections/ProjectFilter";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 import { imageAlt } from "@/lib/content/image-alt";
+import { projectCover } from "@/lib/content/project-covers";
 
 // 篩選列：2 個以上作品用到的 tag 直接列出（多的排前面），只出現一次的收進「更多」。
 // 2026-11-09 作品加到 13 個、tag 變 42 個，全部攤開桌機要排 5 行。
@@ -41,6 +42,8 @@ function ProjectCard({
   // 2026-11-24 手機精簡版（使用者：「手機每次要滑到最底下都很久」，首頁 14.6 個螢幕、作品集一區就 9 個）：
   // 640px 以下改成「左邊小縮圖＋右邊標題、兩行說明、前 3 個 tag」，英文說明、成果、「查看詳情」只在 sm 以上顯示。
   // 整張卡片本來就是連結，點了進詳細頁看完整內容
+  // cover 的 SVG 是 repo 裡寫死的字串（不含任何使用者資料），所以下面用 dangerouslySetInnerHTML 是安全的
+  const cover = projectCover(project.slug);
   return (
     <Reveal distance={28} delay={index * 0.1} margin={60} className="flex min-w-0">
       <div className="group relative flex-1 min-w-0 border border-(--border) bg-(--bg) rounded-sm p-4 sm:p-7 hover:border-(--accent) hover:-translate-y-1 transition-all duration-300 flex flex-col">
@@ -56,13 +59,24 @@ function ProjectCard({
             <ViewTransition name={`project-image-${project.slug}`} share="morph" default="none">
               {/* 桌機的大圖（使用者：桌機不用改）。手機 display:none，lazy 圖不會下載 */}
               <div className="relative hidden sm:block overflow-hidden rounded-sm bg-(--surface) -mx-7 -mt-7 mb-5 aspect-video rounded-b-none">
-                <Image
-                  src={project.image}
-                  alt={project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`)}
-                  fill
-                  className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                />
+                {cover ? (
+                  // 手繪封面（lib/content/project-covers.ts）：原本的截圖不好看的作品改用照內容重畫的示意圖，
+                  // 只用網站的顏色變數，深色模式自動換色。實際截圖還是在作品頁
+                  <div
+                    role="img"
+                    aria-label={cover.alt}
+                    className="absolute inset-0 [&>svg]:size-full"
+                    dangerouslySetInnerHTML={{ __html: cover.svg() }}
+                  />
+                ) : (
+                  <Image
+                    src={project.image}
+                    alt={project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`)}
+                    fill
+                    className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                  />
+                )}
                 {/* 雷達站：截圖上面淡入即時小圖（TODO R6），抓到之前／抓不到就是截圖 */}
                 {project.slug === "fr24-receiver" && <RadarCardChart />}
               </div>
