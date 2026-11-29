@@ -66,6 +66,30 @@ export default function EraConverter() {
         <p className="text-sm font-light text-(--muted)">這個年份算不出來：元號有年數上限（例如昭和只到 64 年）、西元限 1868～2100、民國從 1 年起。</p>
       )}
 
+      <section aria-labelledby="era-table" className="space-y-3">
+        <h2 id="era-table" className="text-[11px] text-(--muted) font-mono tracking-wide">
+          近年對照（點一格帶入）
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
+          {Array.from({ length: 12 }, (_, i) => thisYear() - 8 + i).map((y) => {
+            const on = sys === "western" && Number(n) === y;
+            const e = erasOfYear(y)[0];
+            return (
+              <button
+                key={y}
+                type="button"
+                aria-pressed={on}
+                onClick={() => sync("western", String(y))}
+                className={`bg-(--bg) px-3 py-2.5 text-left text-xs font-mono transition-colors hover:text-(--accent) ${on ? "text-(--accent)" : "text-(--muted)"}`}
+              >
+                <span className={on ? "" : "text-(--text)"}>{y}</span>　{e.name}
+                {e.year}　民{minguoOfYear(y)}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {year && age !== null && (
         <p className="text-sm font-light text-(--text)">
           {age > 0 ? `距離今年 ${age} 年（今年出生的話，${age} 年前出生的人現在約 ${age} 歲）。` : age === 0 ? "就是今年。" : `是 ${-age} 年後。`}

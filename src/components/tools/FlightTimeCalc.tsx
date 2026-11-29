@@ -62,8 +62,20 @@ export default function FlightTimeCalc() {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-6">
+      <div className="flex flex-wrap gap-4 items-end">
         {zone("ft-from", from, set(setFrom, "from"), "從（起飛地的時區）")}
+        <button
+          type="button"
+          aria-label="對調起飛地跟降落地"
+          onClick={() => {
+            setFrom(to);
+            setTo(from);
+            sync({ from: to, to: from });
+          }}
+          className="size-10 text-lg text-(--muted) hover:text-(--accent) border border-(--border) rounded-sm transition-colors"
+        >
+          ⇄
+        </button>
         {zone("ft-to", to, set(setTo, "to"), "到（降落地的時區）")}
       </div>
 

@@ -12,6 +12,15 @@ const UNITS: { id: AreaUnit; label: string }[] = [
   { id: "tatami", label: "畳（日本榻榻米）" },
   { id: "sqft", label: "平方呎（ft²）" },
 ];
+// 看房常見的大小，一鍵帶入（單位跟著換）
+const QUICK: { label: string; v: string; u: AreaUnit }[] = [
+  { label: "4.5畳（小套房）", v: "4.5", u: "tatami" },
+  { label: "6畳", v: "6", u: "tatami" },
+  { label: "8畳", v: "8", u: "tatami" },
+  { label: "10坪", v: "10", u: "tsubo" },
+  { label: "20坪", v: "20", u: "tsubo" },
+  { label: "25㎡（1K）", v: "25", u: "sqm" },
+];
 const fmt = (n: number) => (n >= 100 ? nf.format(Math.round(n)) : n.toFixed(2).replace(/\.?0+$/, ""));
 const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-none focus:border-(--accent)";
 const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
@@ -30,8 +39,30 @@ export default function AreaConverter() {
   const per = r ? rentPerArea(Number(rent), r.sqm) : null;
   const jo = TATAMI.find((t) => t.id === tatami)!;
 
+  const pick = (q: (typeof QUICK)[number]) => {
+    setV(q.v);
+    setUnit(q.u);
+    sync({ v: q.v, u: q.u });
+  };
+
   return (
     <div className="space-y-8 min-h-[360px]">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="常見大小">
+        {QUICK.map((q) => {
+          const on = v === q.v && unit === q.u;
+          return (
+            <button
+              key={q.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => pick(q)}
+              className={`px-3 py-1.5 text-xs border rounded-sm transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`}
+            >
+              {q.label}
+            </button>
+          );
+        })}
+      </div>
       <div className="flex flex-wrap gap-6 items-end">
         <label className={lbl}>
           數字

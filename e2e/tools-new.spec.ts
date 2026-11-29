@@ -55,6 +55,41 @@ test("時間戳記：1700000000 = 台北 2023-11-15 06:13:20", async ({ page }) 
   }).toPass();
 });
 
+test("/tools 搜尋：Enter 直接開第一個結果", async ({ page }) => {
+  await page.goto("/tools");
+  const box = page.getByRole("searchbox");
+  await expect(async () => {
+    await box.fill("畳");
+    await box.press("Enter");
+    await expect(page).toHaveURL(/\/tools\/area/, { timeout: 1500 });
+  }).toPass();
+});
+
+test("坪畳換算：常用大小按鈕會帶入數字跟單位", async ({ page }) => {
+  await page.goto("/tools/area");
+  await expect(async () => {
+    await page.getByRole("button", { name: "20坪" }).click();
+    await expect(page.getByText("66.12 ㎡")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+});
+
+test("元號換算：近年對照點一格就帶入", async ({ page }) => {
+  await page.goto("/tools/era");
+  await expect(async () => {
+    await page.getByRole("button", { name: /^2019/ }).click();
+    await expect(page.getByText("令和元年 ／ 平成31年")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+});
+
+test("航班時差：日本 13:50 起飛飛 3 小時 → 台灣 15:50；對調成台灣起飛 → 日本 17:50", async ({ page }) => {
+  await page.goto("/tools/flight-time?dep=2026-12-01T13:50&h=3&m=0&from=Asia/Tokyo&to=Asia/Taipei");
+  await expect(page.getByText("2026-12-01 15:50")).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: "對調起飛地跟降落地" }).click();
+    await expect(page.getByText("2026-12-01 17:50")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+});
+
 test("工具頁最下面有「同類小工具」", async ({ page }) => {
   await page.goto("/tools/power-cost");
   await expect(page.getByRole("complementary", { name: "其他小工具" })).toBeVisible();
