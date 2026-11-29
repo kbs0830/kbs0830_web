@@ -69,6 +69,13 @@
       "date": "2028-12-31",
       "subject": "提醒：華航金卡 2028 到期，/hotels 會籍要更新",
       "body": "華航金卡今年底到期。/hotels 會籍寫的是「金卡（天合聯盟 Elite Plus）」，續了不用動；沒續就跟 Claude 說現在是哪一卡。\n資料在 src/lib/travel/hotels.ts 的 MEMBERSHIPS。"
+    },
+    {
+      "id": "2026-11-30-youtube-analytics",
+      "date": "2026-11-30",
+      "time": "20:00",
+      "subject": "提醒：看 YouTube Analytics 有沒有資料了",
+      "body": "11/29 才授權 YouTube Analytics，當時 YouTube 還沒給資料（新影片通常晚 1～3 天）。\n\n看 /admin/youtube：\n- 「近 28 天觀看時間」「平均觀看長度」不是 0\n- 「觀眾從哪裡來」有出現短片動態／推薦等來源\n\n還是全部 0（到 12/02 還沒有）就跟 Claude 說：「Analytics 還是沒資料」，它會查是 API 沒給還是設定問題。\n有資料就沒事了，之後排程每小時自動更新。"
     }
   ]
 }
