@@ -87,7 +87,8 @@ const distDir = process.env.NEXT_DIST_DIR || ".next";
 // （套件只在正式站資料夾那份，由 deploy.ps1 維護），Node 會往上層找到，但 Turbopack 只在「最近的 lockfile 那層」裡找檔案
 // → 報 Could not find the Next.js package。這裡沒有 node_modules 就往上找有 next 的那層當 root；正式站資料夾本身有，不受影響
 function findWorktreeRoot(dir: string): string | undefined {
-  if (existsSync(path.join(dir, "node_modules"))) return undefined;
+  // 看 node_modules/next 不是 node_modules：worktree 裡跑過 vitest 會自己長出只有快取的 node_modules/.vite（2026-11-29 踩到）
+  if (existsSync(path.join(dir, "node_modules", "next", "package.json"))) return undefined;
   for (let d = path.dirname(dir); d !== path.dirname(d); d = path.dirname(d)) {
     if (existsSync(path.join(d, "node_modules", "next", "package.json"))) return d;
   }
