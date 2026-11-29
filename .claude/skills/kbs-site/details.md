@@ -124,6 +124,15 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 1. `lint-staged`（`package.json` 的 `lint-staged` 欄位設定）：只對 staged 的 `*.{js,jsx,ts,tsx}` 跑 `eslint --fix`
 2. 全專案 `tsc --noEmit`（型別錯誤不像 lint 只在改到的檔案發生，任何檔案都可能因為別處改動而報錯，所以這步是全專案跑，不是只跑 staged 檔案）
 
+**TypeScript 7 的裝法（2026-11-29）**：TS 7.0（Go 原生版）沒有 JS API，typescript-eslint 8.x 的 peer 還是 `typescript <6.1.0`，
+所以照 TS 官方公告的別名做法裝兩份：
+- `"@typescript/native": "npm:typescript@^7.0.2"`：真的 TS 7。pre-commit、`scripts/pr-check.ps1` 跑的是 `node_modules/@typescript/native/bin/tsc`（舊配置的 node_modules 會退回 `typescript/bin/tsc`）
+- `"typescript": "npm:@typescript/typescript6@^6.0.2"`：TS 6 API（bin 是 `tsc6`）。typescript-eslint、`next build` 都解析 `typescript`，所以**部署 build 裡的型別檢查還是 TS 6**
+- pnpm 的 `overrides`（`typescript-eslint>typescript`）、`packageExtensions` 都改不了 peer 解析（實測），不要再試；typescript-estree 只有設 `EXPERIMENTAL_backend: 'tsgo'` 才會用 `@typescript/native`（而且要 7.1）
+- **worktree 裡 commit 跑的是正式站資料夾那份 `.husky/pre-commit`**：`core.hooksPath` 是絕對路徑（`<正式站>\.husky\_`），husky 的 `h` 照它自己的位置找 hook。
+  改 hook 本身時，push 之前在 worktree 裡生效的還是舊 hook；worktree 若自己裝了新配置的 node_modules，舊 hook 會找不到 `typescript/bin/tsc`——先刪掉 worktree 的 node_modules（讓它往上用正式站那份）再 commit，不要 `--no-verify`
+- 實測：全專案 tsc 8.3 秒（TS 6）→ 1.5 秒（TS 7），0 個錯誤。typescript-eslint 正式支援 TS 7 後：拿掉別名、`@typescript/native` 改回 `typescript`，pre-commit／pr-check 的路徑跟 `renovate.json` 那條一起改
+
 任一步失敗都會擋下 commit。**改 `scripts/**/*.js` 這類 CommonJS 檔案時**，`eslint.config.mjs`
 已經對這個路徑關掉 `@typescript-eslint/no-require-imports`，不要因為 lint 錯誤誤以為要把
 它們改寫成 ESM `import`。

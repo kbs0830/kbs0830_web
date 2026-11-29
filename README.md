@@ -91,7 +91,7 @@ Workflow 設定：`.github/workflows/deploy.yml`；手動部署 `deploy.bat` 呼
 | Layer | Choice |
 |---|---|
 | Framework | Next.js 16 (App Router, Turbopack) |
-| Language | TypeScript 6 |
+| Language | TypeScript 7（型別檢查；typescript-eslint／next build 用 TS 6 API 別名） |
 | UI | React 19.3（Server Components、React Compiler、`<ViewTransition>`） |
 | 3D / WebGL | Three.js + React Three Fiber + Drei（首頁：桌機細線＋偶爾一顆流星；WebGPU 粒子版用 `?hero=webgpu` 看，手機 Canvas 2D 輕量版） |
 | Animation | 純 CSS（scroll-driven animation、`@starting-style`、原生 `<dialog>`／`<details>`），沒有動畫函式庫 |

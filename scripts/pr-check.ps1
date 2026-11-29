@@ -59,7 +59,12 @@ try {
         if (Test-Path $pnpmEntry) { node $pnpmEntry install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" } }
         else { pnpm install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" } }
     }
-    Step "型別檢查（tsc --noEmit）" { node (Join-Path $dir "node_modules\typescript\bin\tsc") --noEmit 2>&1 | ForEach-Object { Log "  $_" } }
+    Step "型別檢查（tsc --noEmit）" {
+        # TypeScript 7 裝成 @typescript/native（typescript 是給 typescript-eslint 用的 TS 6 別名，2026-11-29）；PR 還是舊配置就退回 typescript\bin\tsc
+        $tsc = Join-Path $dir "node_modules\@typescript\native\bin\tsc"
+        if (-not (Test-Path $tsc)) { $tsc = Join-Path $dir "node_modules\typescript\bin\tsc" }
+        node $tsc --noEmit 2>&1 | ForEach-Object { Log "  $_" }
+    }
     Step "單元測試（vitest）" { node (Join-Path $dir "node_modules\vitest\vitest.mjs") run 2>&1 | ForEach-Object { Log "  $_" } }
     Step "next build" {
         # build 讀的資料用「複本」，不指向正式站的 data／logs：PR 的程式碼在 build 時能碰到的只有這份複本（資安檢查建議，2026-11-29）。admin.db（待辦、登入紀錄）不複製

@@ -20,9 +20,9 @@
       "platformAutomerge": false
     },
     {
-      "description": "typescript-eslint 8.x 只支援 typescript <6.1.0（TS 7 是 Go 原生版、沒有 JS API），lint 會崩潰。等 typescript-eslint 支援再拿掉，見 TODO.md",
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "<6.1"
+      "description": "TypeScript（2026-11-29 升到 7）：TS 7 裝成 @typescript/native（npm:typescript@^7），pre-commit／pr-check 的型別檢查用它；typescript 這個名字是 TS 6 的別名（npm:@typescript/typescript6），給 typescript-eslint（peer 還是 <6.1.0，TS 7.0 沒有 JS API）跟 next build 用。這條把 TS 6 別名鎖在 6.x；typescript-eslint 正式支援 TS 7 後拿掉別名、@typescript/native 改回 typescript",
+      "matchDepNames": ["typescript"],
+      "allowedVersions": "<7"
     },
     {
       "description": "@types/node 大版本要對齊桌機實際跑的 Node（目前 v24），桌機升級 Node 時再一起調整",

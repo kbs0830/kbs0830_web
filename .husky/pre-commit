@@ -4,4 +4,8 @@ root="$PWD"
 while [ ! -d "$root/node_modules/typescript" ] && [ "$root" != "$(dirname "$root")" ]; do root="$(dirname "$root")"; done
 # --max-arg-length：Windows 命令列上限約 8191 字，lint-staged 自動判斷會算錯（2026-11-25 一次改 150 多個檔案時「命令列太長」），分批送給 eslint
 node "$root/node_modules/lint-staged/bin/lint-staged.js" --max-arg-length 4000
-node "$root/node_modules/typescript/bin/tsc" --noEmit
+# 型別檢查用 TypeScript 7（Go 原生版，2026-11-29）：裝成 @typescript/native。`typescript` 這個名字是 TS 6 的別名
+# （@typescript/typescript6），因為 typescript-eslint 要 TS 6 的 JS API、TS 7.0 沒有。node_modules 還是舊配置時退回 typescript/bin/tsc
+tsc="$root/node_modules/@typescript/native/bin/tsc"
+[ -f "$tsc" ] || tsc="$root/node_modules/typescript/bin/tsc"
+node "$tsc" --noEmit
