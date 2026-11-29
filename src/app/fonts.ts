@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono, Noto_Serif_JP } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 
 // layout.tsx 跟 global-error.tsx 共用同一份宣告：兩邊各寫一次的話，Next 會產生兩份
@@ -19,21 +19,15 @@ const geistMono = Geist_Mono({
   weight: ["300", "400"],
 });
 
-// 只載 300／400（2026-11-29）：CJK 字型 Google 切成一百多片，每個字重每片一條 @font-face，三個字重是 373 條、284KB 的 CSS，
-// 而且這份 CSS 會擋住每一頁的第一次繪製（手機 Fast 4G 實測要 1.2～1.4 秒）。實際掃過 16 頁正式站，襯線字只有 300、400，
-// 500 從來沒用到——拿掉省三分之一。要加粗的襯線字之前，先確認真的需要再加回來
-const notoSerifJP = Noto_Serif_JP({
-  variable: "--font-serif-google",
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  display: "swap",
-});
-
+// Noto Serif JP 的完整字（2026-11-29 起不經 next/font/google）：next/font 會把 124 片切片的 @font-face 打包成一支擋住首屏的 CSS
+// （Brotli 後 33KB，手機 Fast 4G 1.2～1.4 秒）。改成自己放在 public/fonts/serif/，layout.tsx 用 script 非同步插入那支 CSS，
+// 字型家族名稱照舊叫 "Noto Serif JP"（globals.css 的 --font-serif、RadarCards 的 canvas）。產生方式見 scripts/build-serif-webfont.mjs。
+// 實測 16 頁正式站，襯線字只用到 300、400 兩個字重；那批切片是 300～400 的可變字型
 
 // 首頁襯線體用到的 43 個字（TODO Q18，2026-11-29）：Google 的 Noto Serif JP 被切成 124 片，首頁那 43 個字散在 12 片裡，手機一開首頁就下載約 330KB；
 // 這裡只放那 43 個字的 300／400 兩個字重（各約 7KB，scripts/build-serif-subset.py 產生），unicode-range 只涵蓋這 43 個字。
-// 其他字（別頁的標題、之後新增的字）不在範圍內，瀏覽器會往後找上面那個 Google 版，所以不會缺字。
-// adjustFontFallback: false＋fallback: []：不要讓這個字型自己多帶一個 Arial 後備擋在 Google 版前面
+// 其他字（別頁的標題、之後新增的字）不在範圍內，瀏覽器會往後找自架的完整版（public/fonts/serif/），所以不會缺字。
+// adjustFontFallback: false＋fallback: []：不要讓這個字型自己多帶一個 Arial 後備擋在完整版前面
 const notoSerifJPHome = localFont({
   src: [
     { path: "./fonts/noto-serif-jp-home-300.woff2", weight: "300", style: "normal" },
@@ -52,4 +46,4 @@ const notoSerifJPHome = localFont({
   ],
 });
 
-export const fontVariables = `${geistSans.variable} ${geistMono.variable} ${notoSerifJP.variable} ${notoSerifJPHome.variable}`;
+export const fontVariables = `${geistSans.variable} ${geistMono.variable} ${notoSerifJPHome.variable}`;

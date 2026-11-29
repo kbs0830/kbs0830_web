@@ -8,6 +8,17 @@
 /* Tailwind v4 變數寫法檢查工具的範例跟正規式長得像錯誤寫法（TODO J14），掃到會編出壞掉的 CSS */
 @source not "../lib/tools/tailwind-vars.ts";
 
+/* Noto Serif JP 切片還沒載到時的後備（2026-11-29）：數值照抄原本 next/font 自動產生的那條，讓 Times New Roman 的英數字寬高接近 Noto Serif JP，
+   字型換上時標題不會跳動（CLS）。這條很小、跟著主 CSS 一起載；切片本身的 CSS 在 public/fonts/serif/，由 layout.tsx 非同步插入 */
+@font-face {
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  ascent-override: 95.04%;
+  descent-override: 23.62%;
+  line-gap-override: 0%;
+  size-adjust: 121.11%;
+}
+
 :root {
   --bg:        #fafaf8;
   --surface:   #f0ede8;
@@ -27,8 +38,9 @@
 
   --nav-bg:    rgb(250 250 248 / 0.88);
 
-  /* 先找首頁那 43 個字的小字型（fonts.ts，TODO Q18），沒有的字再找 Google 的 Noto Serif JP */
-  --font-serif: var(--font-serif-home), var(--font-serif-google, "Noto Serif JP"), "Noto Serif TC", Georgia, serif;
+  /* 先找首頁那 43 個字的小字型（fonts.ts，TODO Q18），沒有的字再找自架的 Noto Serif JP 切片（public/fonts/serif/，家族名 "Noto Serif JP"，2026-11-29 起非同步載入、不擋首屏）；
+     切片還沒到時用量過字寬的後備字型，換字時版面不跳（下面的 @font-face） */
+  --font-serif: var(--font-serif-home), "Noto Serif JP", "Noto Serif JP Web Fallback", "Noto Serif TC", Georgia, serif;
   /* --font-mono 由 next/font（app/fonts.ts 的 Geist Mono）掛在 <html> 上，這裡不要再定義 */
 
   /* 全站唯一一條動畫 easing（原本 framer 每個元件各寫一次 [0.25, 0.1, 0.25, 1]） */

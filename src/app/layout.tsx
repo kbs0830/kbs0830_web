@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { fontVariables } from "./fonts";
+import { SERIF_WEBFONT_CSS } from "@/generated/serif-webfont";
 import { EMAIL, GITHUB_URL, INSTAGRAM_URL, PERSON_ID, SITE_URL } from "@/lib/site/site";
 import { siteConfig as cfg } from "@/config/site.config"; // 名字、簡介、學歷這些「是誰的網站」的資料（TODO E12）
 import JsonLd from "@/components/ui/JsonLd";
@@ -109,6 +110,17 @@ export default function RootLayout({
             __html: `{const d=document.documentElement.dataset;try{const s=localStorage.getItem('theme');d.theme=s==='dark'||s==='light'?s:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch{d.theme='light'}}`,
           }}
         />
+        {/* 標題襯線字的切片 CSS（2026-11-29，scripts/build-serif-webfont.mjs）：用 script 插進來的樣式表不會擋住第一次繪製，
+            preload 讓它跟 HTML 一起開始下載；沒開 JS 的走 noscript 照常載入。字到之前先用 globals.css 的後備字型（量過字寬，換字時版面不跳） */}
+        <link rel="preload" href={SERIF_WEBFONT_CSS} as="style" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `{const l=document.createElement('link');l.rel='stylesheet';l.href=${JSON.stringify(SERIF_WEBFONT_CSS)};document.head.appendChild(l)}`,
+          }}
+        />
+        <noscript>
+          <link rel="stylesheet" href={SERIF_WEBFONT_CSS} />
+        </noscript>
         <JsonLd data={jsonLd} />
       </head>
       <body className="min-h-full flex flex-col">
