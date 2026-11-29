@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import AdminShell from "@/components/admin/AdminShell";
+import AdminView from "@/components/admin/AdminView";
+import LoadingBlock from "@/components/ui/LoadingBlock";
+import PageShell from "@/components/layout/PageShell";
+import { youtubeModel } from "@/lib/admin/youtube-view";
+
+// 站長後台 · YouTube（2026-11-29）：雷達週報短片的成效、YouTube 帶了多少人來網站。資料每小時更新（scripts/lib/youtube.js）。
+export const metadata: Metadata = { title: "YouTube" };
+
+const intro = "頻道數字、每支影片的觀看，以及從 YouTube 點進網站的人數。每小時更新一次。";
+
+export default function Page() {
+  return (
+    <Suspense fallback={<PageShell compact eyebrow="站長後台 · Admin" title="YouTube" intro={intro}><LoadingBlock /></PageShell>}>
+      <AdminYoutube />
+    </Suspense>
+  );
+}
+
+async function AdminYoutube() {
+  await connection();
+  return (
+    <AdminShell title="YouTube" intro={intro}>
+      <AdminView model={youtubeModel()} />
+    </AdminShell>
+  );
+}

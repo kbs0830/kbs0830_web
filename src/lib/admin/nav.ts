@@ -5,6 +5,7 @@ export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string
   { href: "/admin", label: "總覽", en: "Overview", desc: "今天訪客、上次部署、最近告警、雷達、下一封報表" },
   { href: "/admin/reports", label: "報表", en: "Reports", desc: "日報／週報／月報" },
   { href: "/admin/traffic", label: "流量", en: "Traffic", desc: "未過濾流量、爬蟲、404 清單、來源細節" },
+  { href: "/admin/youtube", label: "YouTube", en: "YouTube", desc: "雷達週報短片的觀看、讚、留言，以及 YouTube 帶了多少人來網站", private: true },
   { href: "/admin/ops", label: "維運", en: "Ops", desc: "部署紀錄、排程工作、告警歷史、備份" },
   { href: "/admin/ask", label: "問我", en: "Ask", desc: "訪客在 /ask 問過什麼、小助理怎麼答、哪些沒有來源", private: true },
   { href: "/admin/blog", label: "部落格", en: "Blog", desc: "Claude 寫好的文章草稿：看全文、核准發布或退回、留備註", private: true },
