@@ -61,3 +61,6 @@ next-env.d.ts
 
 # 部落格草稿：使用者看過才搬進 content/blog/（見 CLAUDE.md）
 content/drafts/
+
+# 航空公司 LOGO（商標，自己下載，不進 repo）
+assets/airline-logos/

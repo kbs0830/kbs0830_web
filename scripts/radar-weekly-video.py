@@ -219,8 +219,7 @@ def slide_daily(keys, days):
     return draw
 
 
-LOGO_DIR = ROOT / "assets" / "airline-logos"  # 放 CAL.png、EVA.png…（自備的官方 LOGO），有檔就用，沒有就畫色塊徽章
-BADGE_COLORS = ["#2d5a8e", "#8e2d4a", "#2d8e6b", "#8e6b2d", "#5a2d8e", "#2d7a8e"]
+LOGO_DIR = ROOT / "assets" / "airline-logos"  # CAL.png、EVA.png…，用 scripts/fetch-airline-logos.py 下載，也可以自己放
 
 
 def plane_kind(code):
@@ -253,16 +252,19 @@ def draw_plane(d, cx, cy, s, kind, fill):
 
 
 def draw_badge(im, d, x, y, size, code):
-    """航空公司徽章：有自備 LOGO 檔就貼上，沒有就畫帶代碼的色塊（不模仿任何品牌）。"""
+    """航空公司 LOGO 牌：白底圓角卡片＋官方 LOGO（assets/airline-logos/<代碼>.png，由 fetch-airline-logos.py 下載）。
+    沒有 LOGO 檔的小公司只放灰底代碼，不用顏色冒充品牌。回傳卡片寬度。"""
+    w = int(size * 2.9)
     f = LOGO_DIR / f"{code}.png"
     if f.exists():
+        d.rounded_rectangle([x, y, x + w, y + size], radius=size // 6, fill="#ffffff", outline=SURFACE, width=3)
         logo = Image.open(f).convert("RGBA")
-        logo.thumbnail((size, size))
-        im.paste(logo, (x + (size - logo.width) // 2, y + (size - logo.height) // 2), logo)
-        return
-    col = BADGE_COLORS[sum(map(ord, code)) % len(BADGE_COLORS)]
-    d.rounded_rectangle([x, y, x + size, y + size], radius=size // 4, fill=col)
-    d.text((x + size / 2, y + size / 2), code[:3], font=font(int(size * 0.34), True), fill="#ffffff", anchor="mm")
+        logo.thumbnail((w - 28, size - 24))
+        im.paste(logo, (x + (w - logo.width) // 2, y + (size - logo.height) // 2), logo)
+    else:
+        d.rounded_rectangle([x, y, x + w, y + size], radius=size // 6, fill=SURFACE)
+        d.text((x + w / 2, y + size / 2), code[:3], font=font(int(size * 0.4), True), fill=MUTED, anchor="mm")
+    return w
 
 
 def slide_ranking(title, rows, icon):
@@ -278,11 +280,12 @@ def slide_ranking(title, rows, icon):
             col = ACCENT if i == 0 else TEXT
             if a > 0:
                 slide = 140 * (1 - max(0.0, back(t, st, 0.4)))
+                lx = 200 - slide
                 if icon == "plane":
                     draw_plane(d, 80 + 40 - slide, y + 30, 80, plane_kind(code), mix(BG, ACCENT if i == 0 else MUTED, a))
                 else:
-                    draw_badge(im, d, int(80 - slide), y - 12, 84, code)
-                d.text((200 - slide, y), label, font=font(56, True), fill=mix(BG, TEXT, a))
+                    lx = 80 + draw_badge(im, d, int(80 - slide), y - 12, 84, code) + 25 - slide
+                d.text((lx, y), label, font=font(56, True), fill=mix(BG, TEXT, a))
                 d.text((W - 80 + slide, y), str(count_up(c, t, st, 0.5)), font=font(56, True), fill=mix(BG, col, a), anchor="ra")
                 bw = int((W - 160) * c / top * max(0.0, back(t, st + 0.05, 0.5)))
                 pulse = i == 0 and t > 0.8 and int((t - 0.8) * 5) % 2 == 0
