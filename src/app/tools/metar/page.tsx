@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import MetarDecoder from "@/components/tools/MetarDecoder";
+import MetarGuide from "@/components/tools/MetarGuide";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 
@@ -23,6 +24,7 @@ export default function MetarPage() {
     >
       <ToolJsonLd href="/tools/metar" />
       <MetarDecoder />
+      <MetarGuide />
       <ToolNote href="/tools/metar">
         <p>
           METAR 是機場的例行天氣電報（通常每半小時一次），全世界用同一套寫法：風、能見度、天氣、雲、氣溫露點、氣壓。
