@@ -667,11 +667,6 @@ export default function RadarLiveScreen() {
         </ul>
       </aside>
 
-      {/* 上中：有飛機時輪播「現在天上」的小數字（最高、最快、爬升下降、今天累計），每 9 秒換一則，讓畫面持續有新東西 */}
-      <div className="absolute top-[2em]" style={{ left: "44em", right: "28em", opacity: idle ? 0 : 1, transition: "opacity 1s ease", pointerEvents: "none" }} aria-hidden={idle}>
-        <SkyFacts shown={shown} today={frame?.today ?? null} />
-      </div>
-
       {/* 左下：延遲說明＋資料時間 */}
       <div className="absolute bottom-[2em] left-[2.4em] font-mono" style={{ color: C.muted, fontSize: "0.95em" }}>
         <p>
@@ -704,43 +699,6 @@ export default function RadarLiveScreen() {
           完整統計與怎麼架的，在說明欄連結 · Details in the description
         </p>
       </div>
-    </div>
-  );
-}
-
-/** 「現在天上」輪播：從目前畫面上的飛機算出幾則小事實，每 9 秒換一則 */
-function SkyFacts({ shown, today }: { shown: Shown[]; today: { unique?: number; peak?: number } | null }) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setI((n) => n + 1), 9_000);
-    return () => clearInterval(t);
-  }, []);
-
-  const facts: { label: string; value: string; sub?: string }[] = [];
-  const air = shown.filter((s) => s.alt != null && s.alt > 300);
-  const hi = air.toSorted((a, b) => (b.alt ?? 0) - (a.alt ?? 0))[0];
-  if (hi) facts.push({ label: "現在最高 · HIGHEST", value: `${(Math.round((hi.alt ?? 0) / 100) * 100).toLocaleString("en-US")} ft`, sub: hi.info?.f ?? undefined });
-  const fast = shown.filter((s) => s.sp != null).toSorted((a, b) => (b.sp ?? 0) - (a.sp ?? 0))[0];
-  if (fast && (fast.sp ?? 0) > 100) facts.push({ label: "現在最快 · FASTEST", value: `${Math.round((fast.sp ?? 0) * 1.852)} km/h`, sub: fast.info?.f ?? undefined });
-  const withVr = shown.filter((s) => s.vr != null);
-  if (withVr.length >= 2) {
-    const up = withVr.filter((s) => (s.vr ?? 0) >= 300).length;
-    const down = withVr.filter((s) => (s.vr ?? 0) <= -300).length;
-    facts.push({ label: "爬升／下降／平飛 · CLIMB／DESCEND／LEVEL", value: `${up}／${down}／${withVr.length - up - down}`, sub: "架" });
-  }
-  const airlines = new Set(shown.map((s) => s.info?.an ?? s.info?.al).filter(Boolean));
-  if (airlines.size >= 2) facts.push({ label: "天上的航空公司 · AIRLINES", value: `${airlines.size} 家` });
-  if (today?.unique) facts.push({ label: "今天累計 · TODAY", value: `${today.unique} 架`, sub: today.peak ? `最多同時 ${today.peak} 架` : undefined });
-
-  if (facts.length === 0) return null;
-  const f = facts[i % facts.length];
-  return (
-    <div key={`${i % facts.length}-${f.label}`} className="enter-fade w-fit min-w-[14em] rounded-sm border px-[1.1em] py-[0.7em]" style={{ background: "rgba(14,26,38,0.55)", borderColor: "rgba(255,255,255,0.08)", ["--enter-duration" as string]: "1.2s" }}>
-      <p className="font-mono tracking-[0.14em]" style={{ color: C.muted, fontSize: "0.75em" }}>{f.label}</p>
-      <p className="mt-[0.15em] flex items-baseline gap-[0.6em]">
-        <span className="font-serif font-light leading-none" style={{ fontSize: "2.2em" }}>{f.value}</span>
-        {f.sub && <span className="font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>{f.sub}</span>}
-      </p>
     </div>
   );
 }
