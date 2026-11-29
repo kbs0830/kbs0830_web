@@ -4,6 +4,7 @@ import { copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { GISCUS } from "./src/lib/site/giscus";
 import { hiddenProjectRedirects } from "./src/lib/content/projects";
+import { LEGACY_TAG_REDIRECTS } from "./src/lib/content/blog-topics";
 
 // 頁尾的「版本＋最後更新時間」：build 當下 HEAD 的 commit（hash 跟 commit 時間）。
 // 部署一定是在 git repo 裡 build；萬一讀不到（沒有 git）就顯示 dev，不讓 build 失敗
@@ -149,6 +150,12 @@ const nextConfig: NextConfig = {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "private, no-cache, max-age=0, must-revalidate" }],
       },
+      // 自架的 Noto Serif JP 切片＋CSS（scripts/build-serif-webfont.mjs）：檔名都帶內容雜湊，內容不會變，快取一年。
+      // 沒這條的話 public/ 的檔案 Next 預設送 max-age=0，每次換頁都要回來問
+      {
+        source: "/fonts/serif/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   // Markdown for Agents（lib/content/markdown.ts）：AI 工具帶 `Accept: text/markdown`、或網址加 `.md`，
@@ -184,6 +191,11 @@ const nextConfig: NextConfig = {
       ...hiddenProjectRedirects,
       // 有些瀏覽器／工具照舊慣例要 /site.webmanifest，本站的是 /manifest.webmanifest（app/manifest.ts）
       { source: "/site.webmanifest", destination: "/manifest.webmanifest", permanent: true },
+      // 部落格 45 個 tag 收成 11 個主題（2026-11-29，lib/content/blog-topics.ts）：舊 tag 頁轉到併進去的主題，Markdown 版也一樣
+      ...Object.entries(LEGACY_TAG_REDIRECTS).flatMap(([from, to]) => [
+        { source: `/blog/tags/${from}`, destination: `/blog/tags/${to}`, permanent: true },
+        { source: `/blog/tags/${from}.md`, destination: `/blog/tags/${to}.md`, permanent: true },
+      ]),
       // 作品沒有獨立的列表頁，在首頁的作品區（2026-11-29）：把網址刪到 /projects 的人原本拿到 404
       { source: "/projects", destination: "/#portfolio", permanent: false },
     ];

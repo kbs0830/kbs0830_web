@@ -16,18 +16,22 @@ const HOME_SECTIONS: SitePage[] = [
   { href: "/#about", zh: "自己紹介", en: "About", desc: "關於我、歷程、技能、足跡" },
   { href: "/#portfolio", zh: "製作物", en: "Work", desc: "作品集：個人專案、課程專題" },
   { href: "/#contact", zh: "連絡先", en: "Contact", desc: "Email、GitHub" },
+  // 小工具總覽：選單裡小工具自己有一整區（TOOL_KINDS 分組）＋「全部說明 →」，不再放進下面的「本站」欄；這裡留著讓 Ctrl+K 搜得到
+  { href: "/tools", zh: "小工具", en: "Tools", desc: "日幣換匯、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查" },
 ];
 
+// 分組（2026-11-29 健檢後重排，使用者同意）：履歷原本放在「文章」底下、小工具放在「本站」（跟維運狀態、更新紀錄這些網站本身的說明擠在一起）。
+// 改成「我」＝關於我的東西＋我寫的東西，「本站」只放網站本身的說明。桌機選單是三欄，維持三組
 export const SITE_GROUPS: { label: string; pages: SitePage[] }[] = [
   {
-    label: "文章 · Writing",
+    label: "我 · Me",
     pages: [
       { href: "/blog", zh: "記事", en: "Notes", desc: "技術部落格：真的踩過的坑跟修法" },
+      { href: "/resume", zh: "履歷", en: "Resume", desc: "教育、技能、作品、證照" },
       { href: "/now", zh: "近況", en: "Now", desc: "現在在做什麼、在學什麼" },
       { href: "/uses", zh: "開発環境", en: "Uses", desc: "硬體、軟體、工具" },
       { href: "/ask", zh: "問我", en: "Ask", desc: "本地 AI 小助理：問作品、技術，附來源連結" },
       ...(HIRE_ENABLED ? [{ href: "/hire" as const, zh: "接案", en: "Hire", desc: "私有 AI 小助理、網站、影像辨識，每一項都連到做過的作品" }] : []),
-      { href: "/resume", zh: "履歷", en: "Resume", desc: "教育、技能、作品、證照" },
     ],
   },
   {
@@ -44,7 +48,6 @@ export const SITE_GROUPS: { label: string; pages: SitePage[] }[] = [
   {
     label: "本站 · Site",
     pages: [
-      { href: "/tools", zh: "小工具", en: "Tools", desc: "日幣換匯、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查" },
       { href: "/colophon", zh: "本站構造", en: "Colophon", desc: "網站架構、部署方式" },
       { href: "/status", zh: "維運狀態", en: "Status", desc: "可用率、部署紀錄、事故報告" },
       { href: "/stats", zh: "訪客分析", en: "Stats", desc: "流量、來源、裝置" },

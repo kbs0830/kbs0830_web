@@ -6,7 +6,7 @@ date: "2026-11-29"
 description: "首頁加了 CSS 原生輪播（::scroll-marker）之後，GitHub Actions 開始排隊，最久排了一小時。測試本身 7 分鐘就跑完了，真正卡住的是 log：一條 CSS 解析警告印了 45 萬次，log 有 1500 萬行，光上傳就佔住唯一的 runner 半小時。"
 series: "自架網站維運"
 seriesOrder: 10
-tags: ["CI", "CSS", "Next.js", "DevOps"]
+tags: ["DevOps", "CSS", "Next.js"]
 ---
 
 這個網站的 CI 跑在我自己的桌機上：一台 self-hosted runner，每次 push 會觸發兩個 workflow，「部署」跟「E2E 測試」。runner 一次只能跑一個 job，所以平常就是排一下隊，幾分鐘內輪完。

@@ -60,6 +60,10 @@ export default function SiteIndex({ onNavigate }: { onNavigate?: () => void }) {
         </summary>
         <ToolGroups onNavigate={onNavigate} />
       </details>
+      {/* 手機的小工具總覽入口（2026-11-29：/tools 從「本站」欄拿掉後）：放在收合區外面，不用先展開就看得到 */}
+      <Link href="/tools" onClick={onNavigate} className={`sm:hidden ${link}`}>
+        小工具總覽 →
+      </Link>
       <div className="hidden sm:block pt-5 border-t border-(--border)">
         <p className={`${label} mb-2`}>
           小工具 · Tools（{TOOL_PAGES.length}）

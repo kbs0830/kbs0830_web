@@ -66,6 +66,12 @@ export default function SiteFooter({
                   </Link>
                 </li>
               ))}
+              {/* 後台入口（原本在頁首的「登入」，2026-11-29 移來）：/login 分站長登入跟訪客參觀，所以寫「後台」不寫「登入」 */}
+              <li>
+                <Link href="/login" className={`${small} ${tap} inline-block tracking-[0.1em] hover:text-(--accent) transition-colors`}>
+                  後台
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>

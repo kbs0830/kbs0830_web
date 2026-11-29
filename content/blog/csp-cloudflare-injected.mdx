@@ -5,7 +5,7 @@ date: "2026-11-28"
 description: "開 Content-Security-Policy 之前，全站 43 頁在兩個瀏覽器測過都沒有違規。正式上線後用真的瀏覽器打開線上網站，回報馬上進來：被擋的是 Cloudflare 自己在 edge 插進頁面的統計 script——本機、curl、自動測試都看不到它。"
 series: "自架網站維運"
 seriesOrder: 9
-tags: ["Security", "Cloudflare", "DevOps"]
+tags: ["Security", "DevOps"]
 ---
 
 Content-Security-Policy（CSP）是一個 HTTP header，告訴瀏覽器「這個網站只准從哪些地方載入 script、圖片、字型」。有人在頁面塞了奇怪的 script，瀏覽器會直接拒絕執行。

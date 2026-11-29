@@ -184,6 +184,15 @@ try {
         else { $drift += "HSTS 沒開（enabled=$($sh.enabled) max_age=$($sh.max_age)）" }
     } else { $report += "HSTS：ok" }
 
+    # 2b. Email Obfuscation 關掉（2026-11-29，使用者同意）：頁尾有 Email，Cloudflare 就在每一頁插一支 email-decode.min.js 把網址還原——
+    #     多一個請求、要在 CSP 開洞，/colophon 的 SVG 連結還讓它丟例外（o.href.indexOf is not a function）。
+    #     信箱本來就公開在 JSON-LD、llms.txt，混淆擋不了什麼爬蟲
+    $eo = (Cf GET "/settings/email_obfuscation").result.value
+    if ($eo -ne "off") {
+        if ($Apply) { Cf PATCH "/settings/email_obfuscation" @{ value = "off" } | Out-Null; $report += "Email Obfuscation：已關" }
+        else { $drift += "Email Obfuscation 是 $eo（應該關）" }
+    } else { $report += "Email Obfuscation：ok（關）" }
+
     # 3. www → 裸網域（dashboard 範本建的那條也算：導向規則、條件裡有 www）
     $r = Set-RuleIfMissing "http_request_dynamic_redirect" $wwwRule { param($x) $x.action -eq "redirect" -and "$($x.expression)" -match "www" }
     if ($r -eq "ok") { $report += "www 導向：ok" } elseif ($Apply) { $report += "www 導向：$r" } else { $drift += "www 導向：$r" }

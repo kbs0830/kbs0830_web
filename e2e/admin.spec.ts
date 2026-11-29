@@ -48,7 +48,8 @@ test("訪客參觀的決策表：按了有變、但不送出", async ({ page }) 
 });
 
 // 登入入口（TODO G5）＋維持登入 API 的門禁（G6）
-test("/login 分成站長登入跟訪客參觀，首頁有登入按鈕", async ({ page, request }) => {
+// 入口 2026-11-29 從頁首的「登入」移到頁尾說明頁那排的「後台」
+test("/login 分成站長登入跟訪客參觀，首頁頁尾有後台入口", async ({ page, request }) => {
   await page.goto("/login");
   await expect(page.getByRole("link", { name: "登入後台 →" })).toHaveAttribute("href", "/admin");
   await expect(page.getByRole("link", { name: "訪客參觀 →" })).toHaveAttribute("href", "/demo/admin");
