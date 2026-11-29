@@ -47,7 +47,7 @@ export const usesGroups = [
   {
     title: "技術棧 · Stack",
     items: [
-      { name: "Next.js 16 + TypeScript", detail: "本網站" },
+      { name: "Next.js 16 + TypeScript 7", detail: "本網站（型別檢查用 TS 7 原生版；lint 工具用的那份還是 TS 6）" },
       { name: "FastAPI / Flask", detail: "後端 API" },
       { name: "YOLOv8 / ONNX Runtime / Gemini API", detail: "AI 推論" },
       { name: "Tailwind CSS v4 + 原生 CSS 動畫 / View Transitions", detail: "樣式與動畫" },

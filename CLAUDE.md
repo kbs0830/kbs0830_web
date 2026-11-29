@@ -55,6 +55,7 @@
 | 3D | Three.js + React Three Fiber + Drei |
 | 動畫 | **純 CSS，沒有動畫函式庫**（不要裝回 framer-motion）；換頁用 `<ViewTransition>` |
 | Styling／套件 | Tailwind CSS v4／pnpm 12（2026-11-29 從 11 升；原生執行檔，見 details.md「pnpm 注意事項」） |
+| 執行環境 | Node.js 26 LTS（2026-11-29 從 24 升；桌機是 winget MSI，升級步驟見 kbs-ops parts/04.md） |
 | 對外 | Cloudflare Tunnel + Cloudflare DNS |
 
 ### 找檔案：目錄地圖（新檔案照這個放，import 一律 `@/`）
@@ -99,7 +100,8 @@
 - 標題 `text-wrap: balance`、內文 `pretty`（已全域設好）；彈窗只用 `<Modal>`
 - **共用模組先用，不要再抄一份**：資料檔 `lib/data-file.ts`、台灣日期 `scripts/lib/tw-time.js`、真人判斷 `isBrowserUA`、client 抓 JSON `useJson`、
   數字／日期／國名 `lib/format.ts`（`regionName` 會擋不合法國碼）、頁名 `lib/site/page-title.ts`、POST body 大小與頻率限制 `lib/api/request-guard.ts`
-- Node 內建模組用 `node:` 開頭；`.at(-1)`、`.toSorted()`；背景工作用 `after()`；讀磁碟／外部 API 的模組加 `import "server-only"`
+- Node 內建模組用 `node:` 開頭；`.at(-1)`、`.toSorted()`；深拷貝用 `structuredClone()`（不要 `JSON.parse(JSON.stringify())`）；
+  Node 端等待用 `node:timers/promises` 的 `setTimeout`（`page.evaluate` 裡是瀏覽器，照舊）；背景工作用 `after()`；讀磁碟／外部 API 的模組加 `import "server-only"`
 
 ### 工具鏈（細節在 details.md）
 - **pnpm 12**（11 起）：`dev`／`build`／`start` 直接呼叫 `node node_modules/next/dist/bin/next`（繞過 pnpm 的 install check）

@@ -41,6 +41,12 @@ scope 到終端機自己的輸出。CI 是獨立的 `.github/workflows/e2e.yml`�
 `git pull origin main`（跟 `deploy.ps1` 同一招），不依賴 `deploy.yml` 先跑完就先幫忙把
 working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到對的版本。
 
+**Playwright 升版要另外裝瀏覽器**（2026-11-29，1.64.1 → 1.65.1 要 Chromium build 1255／159.0）：每一版 Playwright 綁一個 Chromium build，
+`e2e.yml` 每次會自己 `node node_modules/playwright/cli.js install chromium`；手動用 `test-server.js e2e` 或架構圖腳本（`render-diagrams.mjs`）
+之前，在裝了新版的那份 node_modules 旁邊跑同一個指令（裝到 `%LOCALAPPDATA%\ms-playwright\chromium-<build>`，各版共用）。
+要哪個 build 看 `node_modules/.pnpm/playwright-core@<版本>/node_modules/playwright-core/browsers.json`。
+新 Chromium 量字寬會差一點：架構圖全部重畫的話，標籤寬度會有零點幾到幾 px 的差別（不影響畫面）。
+
 ### 單元測試（Vitest）
 
 `src/**/*.test.ts`，`pnpm test:unit` 執行（`vitest.config.mts`，node 環境、`@/*` alias

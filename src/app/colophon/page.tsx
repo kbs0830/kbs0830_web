@@ -113,6 +113,8 @@ function nodes(f: SiteFacts): NodeDef[] {
       ],
       facts: [
         `這次啟動已經跑了 ${span(f.processUptime)}`,
+        // 讀當下真正在跑的版本，升 Node 不用回來改字（2026-11-29 從 24 升到 26 LTS）
+        `Node.js ${process.versions.node}`,
         `記憶體 ${f.memoryMB} MB`,
         // H7：網站就跑在這張顯卡旁邊（每 30 秒讀一次 nvidia-smi）
         f.gpu ? `旁邊的 ${f.gpu.name}：使用率 ${f.gpu.utilization}%、${f.gpu.tempC}°C、${f.gpu.powerW} W、顯存 ${nf.format(f.gpu.memUsedMB)}／${nf.format(f.gpu.memTotalMB)} MB` : "",
@@ -127,11 +129,15 @@ function nodes(f: SiteFacts): NodeDef[] {
       heading: "Next.js 16 · 兩個 build 資料夾輪流用",
       body: [
         "Next.js 16（App Router）＋ React 19 ＋ React Compiler。大部分頁面 build 時就產生好，像這頁這種要即時數字的才每次現算。",
+        "型別檢查用 TypeScript 7（Go 寫的原生版），全專案 2,600 多個檔案 1.5 秒；lint 工具還不支援 7，所以另外裝了一份 TypeScript 6 給它用。",
         "build 有兩個資料夾 .next-a／.next-b：新版 build 到沒在用的那個，好了才切過去，停站只有 1～2 秒；切過去健檢沒過，就指回原本那個。",
         "build 在一份乾淨的 git 副本裡做，只有已經 push 的程式碼：同一台電腦上正在改、還沒 commit 的東西不會被一起上線。",
       ],
       facts: [`現在線上的是 ${f.slot}`, `上次部署 ${ago(f.lastDeploy)}`],
-      links: [{ href: "/blog/vscode-locks-next" as Route, label: "為什麼是兩個資料夾" }],
+      links: [
+        { href: "/blog/vscode-locks-next" as Route, label: "為什麼是兩個資料夾" },
+        { href: "/blog/typescript-7-alongside-typescript-eslint" as Route, label: "TypeScript 7 怎麼跟 lint 並存" },
+      ],
     },
     {
       id: "data",
@@ -180,6 +186,7 @@ function nodes(f: SiteFacts): NodeDef[] {
       heading: "部署 · push 就上線",
       body: [
         "push 到 GitHub，跑在這台桌機上的 GitHub Actions runner 就執行部署腳本：拉新版、build 到沒在用的槽、切換、健檢，沒過自動退回。",
+        "套件版本有變才停站裝套件（pnpm 12，實測 2～7 秒）；沒變就不停站，只有切換那 1～2 秒。",
         "部署完清 Cloudflare 快取、通知 Bing 有新內容；履歷內容有變就自動重印 PDF。",
       ],
       facts: [`近 90 天部署 ${f.deploys90} 次，其中自動退回 ${f.rollbacks90} 次`],
