@@ -7,7 +7,7 @@ import { OWNER_NAME } from "@/lib/site/site";
 // AI 使用說明（2026-11-29）。對照：/ask＝api/chat（Ollama gemma3:4b，lib/ai/ollama.ts 的 CHAT_MODEL）＋lib/ai/retrieve.ts、
 // 語意搜尋＝api/search（embeddinggemma）、雷達日報＝lib/live/radar-report.ts、Claude Code＝lib/content/page-content.ts 的 /uses 說明、
 // AI 爬蟲＝app/robots.ts（只擋 /go/、/radar/live）、llms.txt、Markdown 版（next.config.ts 的 rewrites）、/mcp。
-// ⚠️ 「文章」那一條寫的是實際流程（AI 依操作紀錄起草、站長在後台審過才發布）；使用者如果不想公開這點，改這一條（2026-11-29 回報時列為待決定）。
+// 「文章」那一條寫的是實際流程（AI 依操作紀錄起草、站長在後台審過才發布）：使用者 2026-11-30 決定照實公開，不要拿掉。
 // 換模型（OLLAMA_MODEL／OLLAMA_EMBED_MODEL）要回來改模型名稱。
 export const metadata: Metadata = withShare({
   title: `AI 使用說明 · AI — ${OWNER_NAME}`,

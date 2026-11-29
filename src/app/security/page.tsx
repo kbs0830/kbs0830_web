@@ -7,6 +7,7 @@ import { OWNER_NAME, REPO_URL, SECURITY_EMAIL } from "@/lib/site/site";
 // 安全回報（2026-11-29）：/.well-known/security.txt（RFC 9116）的 Policy 指到這頁。
 // 聯絡信箱跟 security.txt 一樣用 SECURITY_EMAIL（2026-11-23 使用者指定系統信箱，TODO B8）。
 // 「已經做的防護」只列外面本來就看得到的（回應標頭、公開 repo 裡的做法），不寫內網、後台的細節。
+// 「善意測試不追究」（safe harbor）：使用者 2026-11-30 決定加上。只承諾站長自己做得到的事，不替 Cloudflare 等第三方或法律做保證。
 export const metadata: Metadata = withShare({
   title: `安全回報 · Security — ${OWNER_NAME}`,
   description: `發現 ${OWNER_NAME} 個人網站（kbs0830.com）的安全問題怎麼回報：聯絡方式、範圍、測試時請遵守的規則。這是個人網站，沒有漏洞獎金。`,
@@ -82,6 +83,26 @@ const sections: PolicySection[] = [
     ),
   },
   {
+    id: "safe-harbor",
+    zh: "善意測試不追究",
+    en: "Safe harbor",
+    body: (
+      <>
+        <p>只要你遵守上面的範圍跟測試規則、發現問題就回報，並且在修好之前不公開：</p>
+        <BulletList
+          items={[
+            "我把這樣的測試當成經過我同意的，不會對你提告，也不會向警方或其他單位檢舉。",
+            "如果有其他人因為這次測試找上你，我會說明你是照這份規則做的。",
+            "不確定某件事算不算在範圍內，先寫信問我，問了不算違規。",
+          ]}
+        />
+        <p className="text-(--muted)">
+          這是我（站長）個人的承諾，只能代表我自己；Cloudflare、GitHub 這些第三方的規則跟法律規定，不在我能保證的範圍內。
+        </p>
+      </>
+    ),
+  },
+  {
     id: "after",
     zh: "收到之後",
     en: "What happens next",
@@ -122,7 +143,7 @@ export default function SecurityPage() {
       eyebrow="Security"
       title={<>安全回報 &nbsp;·&nbsp; Security</>}
       intro="發現這個網站的漏洞或安全問題，請告訴我。下面是回報方式、範圍，跟測試時請遵守的規則。"
-      updated="2026-11-29"
+      updated="2026-11-30"
       sections={sections}
     />
   );

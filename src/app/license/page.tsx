@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
+import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME, REPO_URL } from "@/lib/site/site";
+import { POLICY_EMAIL, OWNER_NAME, REPO_URL } from "@/lib/site/site";
 
 // 授權與版權（2026-11-29）。
 // 「文章與內容」：保留所有權利、歡迎附連結引用片段——使用者 2026-11-29 決定維持（「文章授權維持現狀」），不改 CC。
-// ⚠️ 下面兩條還是暫定的預設，等使用者決定：
-//   - repo 沒有 LICENSE 檔（gh repo view：licenseInfo null）＝法律上保留所有權利；site.config.ts 提到之後可能賣模板（TODO E12），所以沒有自己加開源授權
-//   - 文章裡的程式碼片段：可以自由使用
+// 網站原始碼：repo 根目錄 LICENSE.md＝PolyForm Noncommercial 1.0.0（使用者 2026-11-30 選的；MIT 會讓之後賣模板〔TODO E12〕沒有意義）。
+//   「程式碼」那一節是那份條款的白話摘要，改 LICENSE.md 的範圍（排除哪些資料夾）要同步改這裡。
+// 文章裡的程式碼片段：可以自由使用（2026-11-29 的預設，LICENSE.md 也寫了同一句）。
 // 第三方授權是 2026-11-29 從 node_modules 的 package.json 讀的；資料來源對照 lib/live/*.ts、lib/travel/*.ts、scripts/lib/radar.js。
 export const metadata: Metadata = withShare({
   title: `授權與版權 · License — ${OWNER_NAME}`,
@@ -48,9 +48,28 @@ const sections: PolicySection[] = [
               <strong className="font-normal">文章裡的程式碼片段</strong>（指令、設定檔、範例程式）：可以自由複製、修改、用在自己的專案裡，包括商業用途，不用標示出處（附上連結的話我會很開心）。
             </>,
             <>
-              <strong className="font-normal">這個網站的原始碼</strong>公開在 <Ext href={REPO_URL}>GitHub</Ext>，歡迎看、歡迎參考做法。不過目前沒有附開源授權條款，
-              法律上等於保留所有權利；想直接拿整份或大段程式去用，請先寫信。
+              <strong className="font-normal">這個網站的原始碼</strong>公開在 <Ext href={REPO_URL}>GitHub</Ext>，以{" "}
+              <Ext href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</Ext> 授權（條款全文在 repo 的{" "}
+              <Ext href={`${REPO_URL}/blob/main/LICENSE.md`}>LICENSE.md</Ext>）。
             </>,
+          ]}
+        />
+        <p>PolyForm Noncommercial 的意思是：</p>
+        <BulletList
+          items={[
+            "可以：個人學習、研究、實驗、興趣專案這類沒有打算拿來賺錢的用途；學校、非營利組織、公共研究機構、政府機關使用也可以。範圍內可以自由使用、修改、分享。",
+            <>
+              分享（包括改過的版本）時：要附上授權條款或它的網址，以及 LICENSE.md 裡 <Code>Required Notice:</Code> 開頭的那一行。
+            </>,
+            "商業使用（公司產品、接案交付、拿去賣）：不在授權範圍內，請先寫信，可以另外談授權。",
+            "它不是 OSI 認定的「開源授權」，比較接近「原始碼公開、非商業可用」。",
+          ]}
+        />
+        <p>不在這份授權內的：</p>
+        <BulletList
+          items={[
+            "文章、照片、作品說明、履歷、名字與頭像：照上一節，保留所有權利。",
+            "repo 裡別人的東西：字型（SIL OFL 1.1）、ONNX Runtime Web（MIT）、作品頁示範用的 YOLOX 模型（Apache-2.0）、選舉地圖跟機場的公開資料，依各自的授權與來源條款。",
           ]}
         />
       </>
@@ -115,8 +134,8 @@ const sections: PolicySection[] = [
     body: (
       <p>
         轉載、授權、或發現網站用了你的東西但沒有標示清楚，寫信到{" "}
-        <a href={`mailto:${EMAIL}`} className={textLink}>
-          {EMAIL}
+        <a href={`mailto:${POLICY_EMAIL}`} className={textLink}>
+          {POLICY_EMAIL}
         </a>
         。
       </p>
@@ -131,11 +150,11 @@ export default function LicensePage() {
       eyebrow="License"
       title={<>授權與版權 &nbsp;·&nbsp; License</>}
       intro="文章跟照片能不能用、程式碼可以拿去做什麼，還有這個網站用到的字型、程式庫、公開資料。"
-      updated="2026-11-29"
+      updated="2026-11-30"
       summary={[
         "引用一小段文章、附上連結：不用問。整篇轉載、商業使用：先寫信。",
         "文章裡的程式碼片段：自由使用，商業用途也可以。",
-        "網站原始碼公開在 GitHub 供參考，但沒有附開源授權。",
+        "網站原始碼：非商業用途可以自由使用、修改（PolyForm Noncommercial）；商業使用先寫信。",
       ]}
       sections={sections}
     />

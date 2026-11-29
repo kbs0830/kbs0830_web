@@ -197,3 +197,10 @@ node scripts/generate-resume-pdf.js <url>    # 或指定其他 URL（例如本�
 - 監控、Email 通知、每日自動備份、部署：見 `.claude/skills/kbs-ops/SKILL.md`
 - 待辦事項見 `TODO.md`、已完成紀錄見 `DONE.md`；每次都要遵守的規則見 `CLAUDE.md`，各主題的完整紀錄在 `.claude/skills/`
 - 舊的一次性報告放 `docs/archive/`
+
+---
+
+## 授權 · License
+
+程式碼以 **PolyForm Noncommercial 1.0.0** 授權：非商業用途（個人學習、研究、興趣專案、學校、非營利組織）可以自由使用、修改、分享；商業使用請先聯絡。
+文章、照片、名字與個人資料不在授權內（保留所有權利）。範圍與全文見 [`LICENSE.md`](LICENSE.md)，白話說明見 <https://kbs0830.com/license>。

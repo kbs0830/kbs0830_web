@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME } from "@/lib/site/site";
+import { POLICY_EMAIL, OWNER_NAME } from "@/lib/site/site";
 
 // 隱私權聲明（2026-11-29 第一版：Google OAuth 同意畫面（YouTube Analytics 授權）要求公開的隱私權政策網址；
 // 同一天擴充成完整版：使用者「幫我做網站的隱私權聲明跟各種妳懂得那種很多文字的頁面」）。
@@ -20,8 +20,8 @@ export const metadata: Metadata = withShare({
 });
 
 const mail = (
-  <a href={`mailto:${EMAIL}`} className={textLink}>
-    {EMAIL}
+  <a href={`mailto:${POLICY_EMAIL}`} className={textLink}>
+    {POLICY_EMAIL}
   </a>
 );
 
@@ -248,7 +248,7 @@ export default function PrivacyPage() {
       eyebrow="Privacy"
       title={<>隱私權聲明 &nbsp;·&nbsp; Privacy</>}
       intro="這是個人網站，不賣東西、不放廣告、不追蹤你。下面每一項都是照網站實際的程式寫的：收了什麼、存多久、誰看得到。"
-      updated="2026-11-29"
+      updated="2026-11-30"
       summary={[
         "網站自己不設 cookie，也沒有廣告或跨站追蹤。",
         "訪客統計只存「分類 → 次數」，不存 IP、不存一筆一筆的瀏覽紀錄。",

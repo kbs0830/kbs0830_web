@@ -6,6 +6,9 @@ export const SITE_URL = siteConfig.siteUrl;
 export const EMAIL = siteConfig.email;
 // 系統用信箱（告警信也寄這裡）：/.well-known/security.txt 的聯絡方式（TODO B8，2026-11-23 使用者指定用這個，不用真人信箱）
 export const SECURITY_EMAIL = siteConfig.securityEmail;
+// 說明頁（/privacy、/terms、/accessibility、/license…，POLICY_PAGES 那 7 頁）的聯絡信箱：跟 security.txt 同一個系統信箱。
+// 使用者 2026-11-30：「都用otemon」。首頁 Contact、/resume、JSON-LD 這些「找站長本人」的地方照舊用 EMAIL
+export const POLICY_EMAIL = siteConfig.securityEmail;
 export const GITHUB_URL = siteConfig.github;
 // 這個網站自己的 repo（公開）：/changelog 每一項連到對應的 commit
 export const REPO_URL = `${GITHUB_URL}/${siteConfig.repoName}`;

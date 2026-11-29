@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME } from "@/lib/site/site";
+import { POLICY_EMAIL, OWNER_NAME } from "@/lib/site/site";
 
 // 使用條款（2026-11-29）。寫的是這個網站實際有的東西：文章、即時資料（匯率、航班、天氣、雷達）、小工具、/ask（本機小模型）、
 // 公開 API（/api/v1，CORS 全開、快取一小時）與 MCP（/mcp，有次數限制）、/go 轉址。
@@ -146,8 +146,8 @@ const sections: PolicySection[] = [
     body: (
       <p>
         條款修改時會直接更新這一頁，上方的日期跟著改，每次改了什麼都看得到（「修改紀錄」）。有任何問題，寫信到{" "}
-        <a href={`mailto:${EMAIL}`} className={textLink}>
-          {EMAIL}
+        <a href={`mailto:${POLICY_EMAIL}`} className={textLink}>
+          {POLICY_EMAIL}
         </a>
         。
       </p>
@@ -162,7 +162,7 @@ export default function TermsPage() {
       eyebrow="Terms"
       title={<>使用條款 &nbsp;·&nbsp; Terms</>}
       intro="不是很長，也盡量不寫法律腔。重點是：內容僅供參考、即時資料以官方為準、請不要攻擊這台家用電腦。"
-      updated="2026-11-29"
+      updated="2026-11-30"
       summary={[
         "文章是實際做過的紀錄，但不保證適合你的環境；照著做之前先備份。",
         "匯率、航班、天氣以官方資訊為準；小工具的結果是估算。",
