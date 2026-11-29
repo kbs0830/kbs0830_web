@@ -49,6 +49,7 @@ export const SITE_GROUPS: { label: string; pages: SitePage[] }[] = [
       { href: "/status", zh: "維運狀態", en: "Status", desc: "可用率、部署紀錄、事故報告" },
       { href: "/stats", zh: "訪客分析", en: "Stats", desc: "流量、來源、裝置" },
       { href: "/changelog", zh: "更新紀錄", en: "Changelog", desc: "新功能上線紀錄" },
+      { href: "/privacy", zh: "隱私權", en: "Privacy", desc: "收集什麼、不收集什麼" },
       { href: "/developers", zh: "開發者", en: "API & MCP", desc: "公開 JSON API、MCP 伺服器" },
     ],
   },

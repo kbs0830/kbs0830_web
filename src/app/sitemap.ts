@@ -37,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/2026", "weekly", 0.4),
     page("/status", "daily", 0.4),
     page("/colophon", "weekly", 0.5),
+    page("/privacy", "yearly", 0.2),
     page("/developers", "monthly", 0.4),
     page("/tools", "monthly", 0.6),
     // 工具清單跟 /tools、Ctrl+K 共用 site-map.ts 的 TOOL_PAGES（2026-11-25 之前這裡另外手寫一份）
