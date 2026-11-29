@@ -111,6 +111,13 @@ const nextConfig: NextConfig = {
   typescript: distDir === ".next" ? undefined : { tsconfigPath: "tsconfig.deploy.json" },
   // React Compiler：自動 memoization，取代手寫 useMemo/useCallback（2026-10 升級加入）
   reactCompiler: true,
+  experimental: {
+    // React Compiler 用 Rust 版、直接在 Turbopack 裡跑（2026-11-30，Next 16.4 實驗功能）：不用再裝 babel-plugin-react-compiler，
+    // 也不再佔用 Turbopack 跑 Babel／PostCSS 的 Node 子程序池（11-29 部署就是那個池子的 postcss 逾時連續失敗）。
+    // 實測：編譯 22.6 → 19.9 秒（同時段前後各 build 一次）、頁面 load 前的 JS 一模一樣（首頁 203、/blog 176 KB）、E2E 208 個全過；
+    // memo 區塊 775 → 804 個（Rust 版多記憶化幾處）。出問題就拿掉這行、把 babel-plugin-react-compiler 裝回 devDependencies
+    turbopackRustReactCompiler: true,
+  },
   // 不送 x-powered-by: Next.js（2026-11-25 安全檢查：不必告訴別人用什麼框架、哪一版）
   poweredByHeader: false,
   // <Link href> 寫錯路徑（打錯字、頁面改名刪掉）在 tsc／build 就會報錯，不會上線才發現 404

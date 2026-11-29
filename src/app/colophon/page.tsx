@@ -128,7 +128,7 @@ function nodes(f: SiteFacts): NodeDef[] {
       live: `線上：${f.slot}`,
       heading: "Next.js 16 · 兩個 build 資料夾輪流用",
       body: [
-        "Next.js 16（App Router）＋ React 19 ＋ React Compiler。大部分頁面 build 時就產生好，像這頁這種要即時數字的才每次現算。",
+        "Next.js 16（App Router）＋ React 19 ＋ React Compiler（Rust 版，直接在 Turbopack 裡編譯，不經過 Babel）。大部分頁面 build 時就產生好，像這頁這種要即時數字的才每次現算。",
         "型別檢查用 TypeScript 7（Go 寫的原生版），全專案 2,600 多個檔案 1.5 秒；lint 工具還不支援 7，所以另外裝了一份 TypeScript 6 給它用。",
         "build 有兩個資料夾 .next-a／.next-b：新版 build 到沒在用的那個，好了才切過去，停站只有 1～2 秒；切過去健檢沒過，就指回原本那個。",
         "build 在一份乾淨的 git 副本裡做，只有已經 push 的程式碼：同一台電腦上正在改、還沒 commit 的東西不會被一起上線。",

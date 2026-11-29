@@ -49,7 +49,7 @@
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js 16（App Router、Turbopack）、React 19.3 + React Compiler、TypeScript 7（2026-11-29；`typescript` 這個名字是 TS 6 別名，給 typescript-eslint 跟 next build 用，見 details.md「Git hooks」） |
+| Framework | Next.js 16（App Router、Turbopack）、React 19.3 + React Compiler（Rust 版，`experimental.turbopackRustReactCompiler`，2026-11-30；不用 babel-plugin-react-compiler）、TypeScript 7（2026-11-29；`typescript` 這個名字是 TS 6 別名，給 typescript-eslint 跟 next build 用，見 details.md「Git hooks」） |
 | 渲染 | **Cache Components**（`cacheComponents`＋`partialPrefetching`）：靜態外殼＋`<Suspense>` 串流即時資料，規則見下方 |
 | 路由 | `typedRoutes: true`：路徑型別用 `Route` 不要 `string`；新增路由後 `next typegen` |
 | 3D | Three.js + React Three Fiber + Drei |
