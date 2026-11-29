@@ -7,6 +7,8 @@
 @source not "../../content/**/*.mdx";
 /* Tailwind v4 變數寫法檢查工具的範例跟正規式長得像錯誤寫法（TODO J14），掃到會編出壞掉的 CSS */
 @source not "../lib/tools/tailwind-vars.ts";
+/* 選舉地圖的資料檔（JSON，3 MB）不是 class 來源 */
+@source not "../../public/election/**";
 
 /* Noto Serif JP 切片還沒載到時的後備（2026-11-29）：數值照抄原本 next/font 自動產生的那條，讓 Times New Roman 的英數字寬高接近 Noto Serif JP，
    字型換上時標題不會跳動（CLS）。這條很小、跟著主 CSS 一起載；切片本身的 CSS 在 public/fonts/serif/，由 layout.tsx 非同步插入 */

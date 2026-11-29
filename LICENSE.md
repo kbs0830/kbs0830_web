@@ -20,7 +20,7 @@ Noncommercial use is free; for commercial use, please get in touch first: <https
 | `public/fonts/`（Noto Serif JP） | SIL Open Font License 1.1 |
 | `public/vendor/ort/`（ONNX Runtime Web） | MIT |
 | `public/models/`（YOLOX-S） | Apache-2.0 |
-| `public/apps/election-map/data/`（中央選舉委員會開放資料）、`public/data/airports.json`（OurAirports） | 依原始來源的條款 |
+| `public/election/`（中央選舉委員會開放資料）、`public/data/airports.json`（OurAirports） | 依原始來源的條款 |
 | 透過 `package.json` 安裝的套件 | 各套件自己的授權 |
 
 ---

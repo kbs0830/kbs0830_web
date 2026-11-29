@@ -690,7 +690,7 @@ const allProjects: Project[] = [
     highlight: "622 county-level tallies cross-checked against township sums — every one matched",
     highlightZh: "歷屆縣市長 622 筆得票，縣市層級與鄉鎮加總完全相符",
     status: "完成",
-    // 2026-11-29：封面是 /apps/election-map 桌機截圖（2026 縣市長、台北市的歷屆時間軸），scripts/frame-project-covers.py 產生
+    // 2026-11-29：封面是選舉地圖桌機截圖（2026 縣市長、台北市的歷屆時間軸），scripts/frame-project-covers.py 產生
     image: "/image/projects/cover/election-map.webp",
     imageAlt: "台灣選舉地圖的畫面：2026 縣市長的政黨版圖，右側是台北市的得票與歷屆時間軸",
     isPersonal: true,
@@ -724,7 +724,7 @@ const allProjects: Project[] = [
         "tradeoffs": [
           "2026 是開票後的快照，不是中選會最終公告；雲林縣長只差 173 票、花蓮縣長只差 357 票，之後可能有重新計票",
           "鄉鎮界是 2010 年版且已簡化，之後的行政區微調沒反映；離島的位置與大小是示意",
-          "目前是獨立的靜態前端 App，用連結開；之後再改寫成站內的 React 元件、補深色模式"
+          "地圖原本是獨立的靜態前端 App，2026-11-30 改寫成站內 React 元件（深色模式、鍵盤操作、手機抽屜），代價是首頁以外多了一包約 60 KB 的元件程式碼，只在這一頁載入"
         ],
         "results": [
           "6 種選舉、縣市與 368 個鄉鎮市區都能點；每個縣市與鄉鎮有歷屆時間軸（連續執政幾屆、換黨幾次）",

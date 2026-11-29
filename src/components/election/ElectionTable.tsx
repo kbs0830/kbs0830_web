@@ -1,0 +1,114 @@
+"use client";
+
+import { DS_LABEL, dsDef, indepOf, pvOf, refView, villageOf, winnerOf } from "@/lib/election/model";
+import { partyColor, partyShort } from "@/lib/election/palette";
+import { prevCycle, recAt, refAt, sortedUnits, unitName, type Data, type State } from "@/lib/election/view";
+
+// 列表：跟地圖同一份資料的表格版（鍵盤、讀屏、手機都好用）。點一列＝選那個單位並捲回地圖。
+
+const f1 = (x: number) => x.toFixed(1);
+
+export default function ElectionTable({ s, data, onPick }: { s: State; data: Data; onPick: (k: string) => void }) {
+  const units = sortedUnits(data, s.county);
+  const ref = s.ds === "R";
+  const ds = data.ds;
+  const prev = prevCycle(ds, s);
+  const kase = data.ref?.cases.find((c) => c.k === s.kase);
+  const title = ref ? `公投 ${s.cyc} 案${kase?.no ?? ""}` : `${DS_LABEL[s.ds]} ${s.cyc}`;
+  const partyOnly = dsDef(s.ds).partyOnly;
+
+  const head = ref
+    ? ["地區", "同意率", "投票率", "同意/選舉人"]
+    : [
+        s.county ? "鄉鎮市區" : "縣市",
+        s.ds === "C" ? "最大政黨" : s.ds === "L" ? (s.metric === "pv" ? "政黨票最大政黨" : "區域最大政黨") : s.ds === "V" ? "最多里長政黨" : "當選",
+        s.ds === "V" ? "村里數" : "領先(pt)",
+        s.ds === "C" ? "無黨籍占比" : s.ds === "V" ? "政黨籍／女性" : "投票率",
+      ];
+
+  return (
+    <div className="elx-tblwrap">
+      <table className="elx-list">
+        <caption>
+          {s.county ? `${s.county} 各鄉鎮市區` : "各縣市"} · {title}
+        </caption>
+        <thead>
+          <tr>
+            {head.map((h) => (
+              <th key={h} scope="col">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {units.map((u) => {
+            const on = u.k === s.sel ? "elx-on" : undefined;
+            const pick = () => onPick(u.k);
+            const cells = ref ? <RefCells data={data} s={s} k={u.k} /> : ds ? <PartyCells s={s} data={data} k={u.k} prev={prev} partyOnly={partyOnly} /> : null;
+            return (
+              <tr key={u.k} className={on}>
+                <th scope="row">
+                  <button type="button" onClick={pick} aria-current={u.k === s.sel || undefined}>
+                    {unitName(data, s.county, u.k)}
+                  </button>
+                </th>
+                {cells}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RefCells({ s, data, k }: { s: State; data: Data; k: string }) {
+  const rr = data.ref ? refAt(data.ref, s.kase, s.county, k) : undefined;
+  if (!rr) return <td colSpan={3}>—</td>;
+  const v = refView(rr);
+  return (
+    <>
+      <td>
+        <span className="elx-chip" style={{ background: v.ag >= 50 ? "var(--election-yes)" : "var(--election-no)" }} />
+        {f1(v.ag)}%
+      </td>
+      <td>{v.to != null ? `${f1(v.to)}%` : "—"}</td>
+      <td>{v.th != null ? `${f1(v.th)}%` : "—"}</td>
+    </>
+  );
+}
+
+function PartyCells({ s, data, k, prev, partyOnly }: { s: State; data: Data; k: string; prev: string | null; partyOnly: boolean }) {
+  const ds = data.ds;
+  const r = ds ? recAt(ds, s.cyc, s.county, k) : undefined;
+  if (!ds || !r) return <td colSpan={3}>—</td>;
+  const pr = prev ? recAt(ds, prev, s.county, k) : undefined;
+  const pv = s.ds === "L" && s.metric === "pv" ? pvOf(r) : null;
+  const w = pv ? pv[0][0] : winnerOf(r);
+  const pname = partyShort(ds.parties[w[1]] ?? "");
+  const lead = s.ds === "V" ? String(villageOf(r)[0]) : f1(pv ? pv[1] : r[1]);
+  let last = "—";
+  if (s.ds === "C") last = `${f1(indepOf(r))}%`;
+  else if (s.ds === "V") {
+    const [n, , f] = villageOf(r);
+    last = `${(100 - indepOf(r)).toFixed(0)}% · ${((f / n) * 100).toFixed(0)}%`;
+  } else if (r[2] != null) last = `${f1(r[2])}%`;
+  return (
+    <>
+      <td>
+        <span className="elx-chip" style={{ background: partyColor(ds.parties[w[1]] ?? "", ds.colors) }} />
+        {partyOnly ? (
+          pname
+        ) : (
+          <>
+            {w[0]} <span className="elx-pt">{pname}</span>
+          </>
+        )}
+        {pr && winnerOf(pr)[1] !== w[1] && <span className="elx-tag">換黨</span>}
+      </td>
+      <td>{lead}</td>
+      <td>{last}</td>
+    </>
+  );
+}
