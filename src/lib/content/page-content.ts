@@ -84,10 +84,11 @@ export const education = [
 // 證照（2026-11-09 使用者給的 104 履歷 PDF「資格認證」那段，原文照抄、沒查到發證單位的就不寫）。
 // 同一份 PDF 裡的電話、地址、役別、工作經歷、求職條件都不放（使用者只說資格認證可以寫）。
 export const certifications = [
-  // 2026-11-29 使用者：「證照發證單位自己查」。GTC：官方說明頁 ipoetech.jyic.net/GTC 寫「發證單位：Stichting IPOE Education Foundation 艾葆教育基金會」；
+  // 2026-11-29 使用者：「證照發證單位自己查」。
+  // GTC：本來照 ipoetech.jyic.net/GTC 寫成「IPOE 艾葆教育基金會（荷蘭）」，同一天使用者說「艾葆教育基金會這是錯的」→ 拿掉，不要再照那個網頁加回來。
   // 業餘無線電：〈業餘無線電管理辦法〉第 2 條「本辦法之主管機關為國家通訊傳播委員會」，人員執照由主管機關測試後核發。
   // 珠算心算聯合測試：好幾個學會都辦「聯合測驗」，查不出是哪一個，先不寫
-  { group: "技術", items: [{ name: "丙級電腦硬體裝修技術士", issuer: "勞動部勞動力發展署技能檢定中心" }, { name: "GTC 全民科技力認證", issuer: "IPOE 艾葆教育基金會（荷蘭）" }, { name: "業餘無線電第三級", issuer: "國家通訊傳播委員會" }] },
+  { group: "技術", items: [{ name: "丙級電腦硬體裝修技術士", issuer: "勞動部勞動力發展署技能檢定中心" }, { name: "GTC 全民科技力認證" }, { name: "業餘無線電第三級", issuer: "國家通訊傳播委員會" }] },
   { group: "語言", items: [{ name: "Duolingo 英語測試", detail: "80 分" }] },
   { group: "其他", items: [{ name: "珠算心算聯合測試五級" }, { name: "普通小型車駕照（手排）", issuer: "交通部公路總局" }, { name: "普通重型機車駕照", issuer: "交通部公路總局" }] },
 ] satisfies { group: string; items: { name: string; issuer?: string; detail?: string }[] }[];
