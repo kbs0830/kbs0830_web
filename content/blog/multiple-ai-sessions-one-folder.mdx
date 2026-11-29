@@ -55,7 +55,7 @@ tags: ["Git", "DevOps", "Windows"]
 
 待辦清單放在 `data/admin.db`（SQLite），用命令列腳本新增。我整理待辦時準備新增一項，編號打算用 Q13；結果另一個 session 在這段時間裡已經新增了 Q13～Q17。
 
-資料庫本身沒壞——它早就改成 WAL 模式、設了 `busy_timeout`（經過寫在[SQLite WAL 與備份](/blog/sqlite-wal-vacuum-into-backup)），同時寫不會互相弄壞資料。壞的是**「先查最大編號、心裡記著、過一會兒再寫」**這種流程：查跟寫之間別人插隊了。改成在寫入前一刻才算下一個空號（我那項最後是 Q18），就順利寫進去了。
+資料庫本身沒壞——它早就改成 WAL 模式、設了 `busy_timeout`（經過寫在[SQLite WAL 與備份](/blog/sqlite-wal-vacuum-into-backup)），同時寫不會互相弄壞資料。壞的是「**先查最大編號、心裡記著、過一會兒再寫**」這種流程：查跟寫之間別人插隊了。改成在寫入前一刻才算下一個空號（我那項最後是 Q18），就順利寫進去了。
 
 ## 4. 順便踩到的：Git Bash 會改寫你的參數
 
