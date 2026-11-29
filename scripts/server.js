@@ -195,6 +195,16 @@ if (ttlMin > 0) {
     process.exit(0);
   }, ttlMin * 60_000).unref();
 }
+// 正式站（3000）用「高於正常」的 CPU 優先順序（2026-11-29）：那天 18:14～18:32 好幾個 session 同時 build、跑 E2E，
+// 正式站跟它們搶 CPU，首頁 10 秒沒回應、watchdog 重啟也救不回來，掛了約 18 分鐘。訪客的請求應該排在開發工作前面。
+// 只調到 ABOVE_NORMAL（不用管理員權限；HIGH 會連系統服務都搶）。測試 server 由 scripts/test-server.js 調成低於正常
+if (port === 3000) {
+  try {
+    require("node:os").setPriority(require("node:os").constants.priority.PRIORITY_ABOVE_NORMAL);
+  } catch (e) {
+    log(`[WARN] 調不了 CPU 優先順序：${e && e.message}`);
+  }
+}
 const app = next({ dev: false, dir: appDir });
 const handle = app.getRequestHandler();
 // 回應時間趨勢（lib/response-times.js，TODO W4）：記憶體累積、每 5 分鐘寫進 data/response-times.json

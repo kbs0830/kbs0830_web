@@ -1,6 +1,7 @@
 "use client";
 
 import { useReportWebVitals } from "next/web-vitals";
+import { vitalsPage } from "@/lib/stats/vitals-page";
 
 // 把真實訪客的 Core Web Vitals 回報給 /api/web-vitals（只送指標、數值、路徑）。
 // sendBeacon 在關分頁時也送得出去，LCP／CLS／INP 很多是離開頁面那一刻才定案。
@@ -10,7 +11,7 @@ import { useReportWebVitals } from "next/web-vitals";
 // 會用原始網址回報，/stats 的頁面清單越長越亂）②多帶 device（手機／桌機，跟 CSS 同一個斷點 768px），手機的 LCP 才分得出來
 function report({ name, value }: { name: string; value: number }) {
   const notFound = document.querySelector("[data-not-found]") !== null;
-  const page = notFound ? "/404" : location.pathname.replace(/^\/(projects|blog)\/[^/]+$/, "/$1/slug");
+  const page = notFound ? "/404" : vitalsPage(location.pathname);
   const device = matchMedia("(width < 768px)").matches ? "mobile" : "desktop";
   navigator.sendBeacon("/api/web-vitals", JSON.stringify({ name, value, page, device }));
 }

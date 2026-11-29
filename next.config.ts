@@ -184,6 +184,8 @@ const nextConfig: NextConfig = {
       ...hiddenProjectRedirects,
       // 有些瀏覽器／工具照舊慣例要 /site.webmanifest，本站的是 /manifest.webmanifest（app/manifest.ts）
       { source: "/site.webmanifest", destination: "/manifest.webmanifest", permanent: true },
+      // 作品沒有獨立的列表頁，在首頁的作品區（2026-11-29）：把網址刪到 /projects 的人原本拿到 404
+      { source: "/projects", destination: "/#portfolio", permanent: false },
     ];
   },
 };

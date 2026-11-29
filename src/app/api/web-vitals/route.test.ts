@@ -55,10 +55,17 @@ describe("web-vitals API route", () => {
       { name: "LCP", value: 999_999, page: "/" },
       { name: "LCP", value: 1000, page: "/../../etc/passwd" },
       { name: "LCP", value: 1000, page: "/a/b/c" },
+      { name: "LCP", value: 1000, page: "/a/b/slug/d" },
       "not json",
     ];
     for (const b of bad) expect((await POST(post(b))).status).toBe(400);
     expect(await (await GET()).json()).toEqual({});
+  });
+
+  it("三層的頁面（前端收成 /x/y/slug）收得進來", async () => {
+    const { POST, GET } = await import("./route");
+    expect((await POST(post({ name: "LCP", value: 1234, page: "/tools/airport-distance/slug" }))).status).toBe(204);
+    expect(Object.keys(await (await GET()).json())).toContain("/tools/airport-distance/slug");
   });
 
   it("爬蟲／headless 瀏覽器的回報不計入", async () => {

@@ -11,8 +11,10 @@ import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
 const METRICS = new Set(["LCP", "INP", "CLS", "FCP", "TTFB"]);
 // 每個「頁面 × 指標」只留最近幾筆，檔案不會無限長大；算 p75 這樣就夠
 const KEEP = 200;
-// 只收站上真的有的路徑形狀，擋掉亂打的字串把檔案灌爆
-const PATH_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)?)?$/;
+// 只收站上真的有的路徑形狀，擋掉亂打的字串把檔案灌爆。第三層只收字面上的 "slug"（2026-11-29）：
+// /tools/airport-distance/tpe-nrt、/blog/tags/隱私 這種三層的頁面，前端統一記成 /tools/airport-distance/slug；
+// 之前一律 400，42 頁的速度資料全丟、每個訪客 console 還多一行紅字
+const PATH_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+(?:\/slug)?)?)?$/;
 // 手機的樣本存在「頁面|m」這個 key（桌機、舊資料沒有後綴），讀的地方用 mobileKey() 取（TODO R2）
 export const mobileKey = (page: string) => `${page}|m`;
 

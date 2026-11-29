@@ -60,7 +60,9 @@ export async function GET() {
 
   // 「今天」那張卡：今天幾架、每小時最多同時幾架、上一架是誰（只有商用班號；track 的 recent 記錄時就擋過非商用班號）
   const todayDay = state?.days?.[twDate(now)];
-  const lastE = Object.values(readTrack(path.join(path.dirname(radarFile()), "radar-track.json")).recent as Record<string, { f: string; t: number }>).sort((a, b) => b.t - a.t)[0];
+  // readTrack 讀不到（檔案剛好在改名、或還沒有雷達資料）回 null：之前直接 .recent 會整支 API 500（2026-11-29 errors.log）
+  const recent = (readTrack(path.join(path.dirname(radarFile()), "radar-track.json"))?.recent ?? {}) as Record<string, { f: string; t: number }>;
+  const lastE = Object.values(recent).sort((a, b) => b.t - a.t)[0];
   const today = todayDay
     ? {
         unique: todayDay.unique ?? 0,

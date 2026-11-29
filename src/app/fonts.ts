@@ -19,10 +19,13 @@ const geistMono = Geist_Mono({
   weight: ["300", "400"],
 });
 
+// 只載 300／400（2026-11-29）：CJK 字型 Google 切成一百多片，每個字重每片一條 @font-face，三個字重是 373 條、284KB 的 CSS，
+// 而且這份 CSS 會擋住每一頁的第一次繪製（手機 Fast 4G 實測要 1.2～1.4 秒）。實際掃過 16 頁正式站，襯線字只有 300、400，
+// 500 從來沒用到——拿掉省三分之一。要加粗的襯線字之前，先確認真的需要再加回來
 const notoSerifJP = Noto_Serif_JP({
   variable: "--font-serif-google",
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
+  weight: ["300", "400"],
   display: "swap",
 });
 
