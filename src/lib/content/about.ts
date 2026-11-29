@@ -114,7 +114,8 @@ export const timeline = [
     detailEn: "Learned CNC machining and control wiring.",
   },
   {
-    year: "2023", zh: "自動跟隨機器人 · 全國專題競賽動力機械群佳作",    en: "Won Excellence Award at the national project competition (auto-following robot)",
+    // 2026-11-29 使用者確認是 2024（112 學年度的全國賽），原本誤寫 2023
+    year: "2024", zh: "自動跟隨機器人 · 全國專題競賽動力機械群佳作",    en: "Won Excellence Award at the national project competition (auto-following robot)",
     detailZh: "以 Jetson Nano ＋ Arduino 打造即時視覺追蹤系統。",
     detailEn: "Built a Jetson Nano + Arduino real-time vision-tracking system.",
   },

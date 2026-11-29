@@ -148,7 +148,8 @@ function TimelinePanel() {
       <div className="absolute left-[72px] top-2 bottom-2 w-[1px] bg-(--border)" />
       <div className="space-y-6">
         {timeline.map((item, i) => (
-          <TimelineItem key={item.year} item={item} index={i} />
+          // 同一年可以有兩件事（2024：全國佳作、高工畢業），key 不能只用年份
+          <TimelineItem key={`${item.year}-${item.zh}`} item={item} index={i} />
         ))}
       </div>
     </div>
