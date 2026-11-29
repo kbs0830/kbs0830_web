@@ -4,7 +4,9 @@ import { getBoards, upcoming, type Flight } from "@/lib/travel/airport-board";
 import { getWeather } from "@/lib/live/weather";
 import { getAirQuality } from "@/lib/live/air-quality";
 import { getMetarRaw } from "@/lib/live/metar";
-import { AIRLINE_NAMES, TYPE_NAMES, readState } from "../../../../../scripts/lib/radar.js";
+import path from "node:path";
+import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, readState } from "../../../../../scripts/lib/radar.js";
+import { readTrack } from "../../../../../scripts/lib/radar-live.js";
 import { twDate } from "../../../../../scripts/lib/tw-time.js";
 
 // 直播畫面（/radar/live）「沒有飛機時」輪播的四張卡片用的資料：小港起飛、小港降落、現在天氣（含高雄機場 METAR 電報）、近三天雷達資料。
@@ -56,6 +58,18 @@ export async function GET() {
       }
     : null;
 
+  // 「今天」那張卡：今天幾架、每小時最多同時幾架、上一架是誰（只有商用班號；track 的 recent 記錄時就擋過非商用班號）
+  const todayDay = state?.days?.[twDate(now)];
+  const lastE = Object.values(readTrack(path.join(path.dirname(radarFile()), "radar-track.json")).recent as Record<string, { f: string; t: number }>).sort((a, b) => b.t - a.t)[0];
+  const today = todayDay
+    ? {
+        unique: todayDay.unique ?? 0,
+        peak: todayDay.peak ?? 0,
+        hours: Array.isArray(todayDay.hourPeak) ? (todayDay.hourPeak as (number | null)[]) : null,
+        last: lastE ? { f: lastE.f, an: (AIRLINE_NAMES as Record<string, string>)[airlineOf(lastE.f) ?? ""] ?? null, t: lastE.t } : null,
+      }
+    : null;
+
   const kh = weather?.value.find((c) => c.id === "kh");
   return NextResponse.json(
     {
@@ -66,6 +80,7 @@ export async function GET() {
       aqi: aq ? { aqi: aq.value.aqi, status: aq.value.status, main: aq.value.main } : null,
       metar: metar ? { raw: metar.raw, at: metar.at } : null,
       last3,
+      today,
     },
     { headers: { "cache-control": "no-store" } },
   );

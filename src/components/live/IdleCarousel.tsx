@@ -18,12 +18,13 @@ type Idle = {
   weather: { temp: number; label: string } | null;
   aqi: { aqi: number; status: string; main: string | null } | null;
   metar: { raw: string; at: number } | null;
+  today: { unique: number; peak: number; hours: (number | null)[] | null; last: { f: string; an: string | null; t: number } | null } | null;
   last3: { unique: number; peak: number; days: { date: string; unique: number; peak: number }[]; airlines: { name: string; n: number }[]; types: { name: string; n: number }[] } | null;
 };
 
 const C = { muted: "#8aa0b5", line: "rgba(255,255,255,0.06)" };
 // 每張停留多久（毫秒）：看內容多少——時刻表 6 列要掃一遍、METAR 有原文＋8 項翻譯要讀，統計卡最少。淡入淡出另外算
-const DWELL: Record<string, number> = { dep: 14_000, arr: 14_000, wx: 18_000, l3: 12_000 };
+const DWELL: Record<string, number> = { dep: 14_000, arr: 14_000, today: 12_000, wx: 18_000, l3: 12_000 };
 const SLIDE_MS = 1000; // 換卡動畫的長度（舊卡移出、新卡淡入同一段時間）
 const FADE_MS = SLIDE_MS + 200; // 動畫結束後才把舊卡拿掉
 
@@ -33,6 +34,7 @@ function slideKeys(d: Idle | null): string[] {
   const k: string[] = [];
   if (d.dep?.length) k.push("dep");
   if (d.arr?.length) k.push("arr");
+  if (d.today) k.push("today");
   if (d.metar || d.weather || d.aqi) k.push("wx");
   if (d.last3) k.push("l3");
   return k;
@@ -99,6 +101,7 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
     const key = keys[n % keys.length];
     if (key === "dep") return { key, label: "小港機場 · 起飛 DEPARTURES", body: <Board rows={d.dep ?? []} /> };
     if (key === "arr") return { key, label: "小港機場 · 降落 ARRIVALS", body: <Board rows={d.arr ?? []} /> };
+    if (key === "today") return { key, label: "今天到現在 · TODAY SO FAR", sub: `${d.nowHm} 更新`, body: <Today d={d} /> };
     if (key === "wx") {
       // 「現在天氣」這頁只放完整的 METAR 電報原文，下面接白話翻譯（使用者：「那一頁只顯示完整 METAR，下面給翻譯」）
       return d.metar
@@ -203,6 +206,96 @@ function Board({ rows }: { rows: Row[] }) {
         </div>
       ))}
     </>
+  );
+}
+
+/**
+ * 「今天到現在」（使用者 2026-11-29：「4 可以做」＝加會一直在變的內容讓人想多看一下）：
+ * 左：今天收到幾架（大數字）＋ 24 小時每小時最多同時幾架（現在這個小時亮起來）；
+ * 右：上一架是誰、幾分鐘前；下一班起飛、下一班降落的倒數（每秒走）。倒數用這台的台灣時間算。
+ */
+const tpeHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const secOfDay = (ms: number) => {
+  const [h, m, s] = tpeHM.format(ms).split(":").map(Number);
+  return h * 3600 + m * 60 + s;
+};
+
+function useNow(intervalMs: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+function countdown(row: Row | undefined, now: number) {
+  if (!row) return null;
+  const [h, m] = (row.changed ?? row.t).split(":").map(Number);
+  const diff = h * 3600 + m * 60 - secOfDay(now);
+  if (diff <= 0) return { code: row.code, place: row.place, text: "即將" };
+  const mm = Math.floor(diff / 60);
+  const ss = String(diff % 60).padStart(2, "0");
+  return { code: row.code, place: row.place, text: mm >= 60 ? `${Math.floor(mm / 60)} 小時 ${mm % 60} 分` : `${mm}:${ss}` };
+}
+
+function Today({ d }: { d: Idle }) {
+  const now = useNow(1000);
+  const t = d.today!;
+  const hourNow = Math.floor(secOfDay(now) / 3600);
+  const hours = t.hours ?? [];
+  const max = Math.max(1, ...hours.map((x) => x ?? 0));
+  const ago = t.last ? Math.max(0, Math.round((now - t.last.t) / 60_000)) : null;
+  const agoText = ago == null ? "" : ago < 1 ? "剛剛" : ago < 60 ? `${ago} 分鐘前` : `${Math.floor(ago / 60)} 小時 ${ago % 60} 分前`;
+  const dep = countdown(d.dep?.[0], now);
+  const arr = countdown(d.arr?.[0], now);
+  return (
+    <div className="grid gap-[2em]" style={{ gridTemplateColumns: "1.15fr 1fr" }}>
+      <div>
+        <div className="flex items-baseline gap-[0.5em]">
+          <span className="font-serif" style={{ fontSize: "2.6em", lineHeight: 1.1 }}>{t.unique.toLocaleString("en-US")}</span>
+          <span style={{ color: C.muted }}>架次</span>
+          <span className="ml-auto font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>同時最多 {t.peak} 架</span>
+        </div>
+        <div className="mt-[0.6em] pt-[0.5em]" style={{ borderTop: `1px solid ${C.line}` }}>
+          <div className="flex items-end gap-[0.18em]" style={{ height: "4.2em" }}>
+            {Array.from({ length: 24 }, (_, h) => {
+              const v = hours[h];
+              const future = h > hourNow;
+              return (
+                <span
+                  key={h}
+                  className="flex-1 rounded-[1px]"
+                  style={{ height: `${v ? Math.max(8, (v / max) * 100) : 4}%`, background: h === hourNow ? "#e8f0f8" : "#6fa0d8", opacity: future ? 0.12 : h === hourNow ? 1 : v ? 0.8 : 0.25 }}
+                />
+              );
+            })}
+          </div>
+          <div className="mt-[0.3em] flex justify-between font-mono" style={{ color: C.muted, fontSize: "0.7em" }}>
+            <span>0</span><span>6</span><span>12</span><span>18</span><span>24 時</span>
+          </div>
+          <div className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.72em" }}>每小時最多同時幾架（亮白色是現在這個小時）</div>
+        </div>
+      </div>
+      <div className="grid gap-[1em] content-start" style={{ fontSize: "0.92em" }}>
+        <div>
+          <div className="font-mono tracking-[0.12em]" style={{ color: C.muted, fontSize: "0.78em", paddingBottom: "0.3em", borderBottom: `1px solid ${C.line}` }}>上一架經過</div>
+          <div className="flex items-baseline justify-between gap-[0.8em]" style={{ padding: "0.25em 0" }}>
+            <span className="truncate"><span className="font-mono font-semibold">{t.last?.f ?? "–"}</span>{t.last?.an ? <span style={{ color: C.muted }}>　{t.last.an}</span> : null}</span>
+            <span className="font-mono shrink-0" style={{ color: C.muted }}>{agoText}</span>
+          </div>
+        </div>
+        {([["下一班起飛", dep], ["下一班降落", arr]] as const).map(([title, c]) => (
+          <div key={title}>
+            <div className="font-mono tracking-[0.12em]" style={{ color: C.muted, fontSize: "0.78em", paddingBottom: "0.3em", borderBottom: `1px solid ${C.line}` }}>{title}</div>
+            <div className="flex items-baseline justify-between gap-[0.8em]" style={{ padding: "0.25em 0" }}>
+              <span className="truncate">{c ? <><span className="font-mono font-semibold">{c.code}</span><span style={{ color: C.muted }}>　{c.place}</span></> : "–"}</span>
+              <span className="font-mono shrink-0 font-semibold">{c?.text ?? ""}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
