@@ -5,8 +5,8 @@ import BulletList from "@/components/ui/BulletList";
 import { EMAIL, OWNER_NAME, REPO_URL } from "@/lib/site/site";
 
 // 授權與版權（2026-11-29）。
-// ⚠️ 「文章與內容」「網站原始碼」「文章裡的程式碼片段」這三條是暫定的保守預設，等使用者決定（2026-11-29 回報時列為待決定）：
-//   - 文章：保留所有權利、歡迎附連結引用片段（也可以改 CC BY 4.0 之類）
+// 「文章與內容」：保留所有權利、歡迎附連結引用片段——使用者 2026-11-29 決定維持（「文章授權維持現狀」），不改 CC。
+// ⚠️ 下面兩條還是暫定的預設，等使用者決定：
 //   - repo 沒有 LICENSE 檔（gh repo view：licenseInfo null）＝法律上保留所有權利；site.config.ts 提到之後可能賣模板（TODO E12），所以沒有自己加開源授權
 //   - 文章裡的程式碼片段：可以自由使用
 // 第三方授權是 2026-11-29 從 node_modules 的 package.json 讀的；資料來源對照 lib/live/*.ts、lib/travel/*.ts、scripts/lib/radar.js。

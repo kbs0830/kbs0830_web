@@ -6,7 +6,7 @@ import { EMAIL, OWNER_NAME } from "@/lib/site/site";
 
 // 使用條款（2026-11-29）。寫的是這個網站實際有的東西：文章、即時資料（匯率、航班、天氣、雷達）、小工具、/ask（本機小模型）、
 // 公開 API（/api/v1，CORS 全開、快取一小時）與 MCP（/mcp，有次數限制）、/go 轉址。
-// 刻意沒寫「準據法／管轄法院」：要不要寫、寫哪裡，等使用者決定（2026-11-29 回報時列為待決定）。
+// 刻意沒寫「準據法／管轄法院」：使用者 2026-11-29 決定不寫（「不寫管轄法院」），不要自己加回去。
 export const metadata: Metadata = withShare({
   title: `使用條款 · Terms — ${OWNER_NAME}`,
   description: `${OWNER_NAME} 個人網站的使用規則：文章與即時資料僅供參考、小工具是估算、AI 回答可能出錯、公開 API 請合理使用、請不要攻擊或灌流量。`,
