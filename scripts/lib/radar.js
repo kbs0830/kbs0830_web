@@ -20,7 +20,7 @@ const { twDate, twHour } = require("./tw-time");
 const path = require("node:path");
 const { recordTrack, readTrack, writeTrack } = require("./radar-live");
 
-const POLL_MS = 5_000; // 2026-11-29 使用者：「每 30 秒在家裡的區網讀一次，改成每五秒」（原本 30 秒；直播軌跡也是同一次讀取）
+const POLL_MS = 2_000; // 2026-11-29 使用者：「每 30 秒…改成每五秒」→「我要讓刷新變快」，再縮到 2 秒（原本 30 秒；直播軌跡也是同一次讀取）
 const KEEP_DAYS = 120;
 const RECENT_SECONDS = 60; // aircraft.json 會留 5 分鐘沒訊號的飛機；60 秒內有收到才算「現在」
 
@@ -362,8 +362,8 @@ function startRadarPoller({ host, file, typesFile, log }) {
       const sample = await pollRadar(host);
       const now = Date.now();
       const prev = readState(file);
-      // 機型查詢（問外面的 adsbdb）不跟著 5 秒一次：每 6 次（約 30 秒）才做一次，免得請求量變 6 倍
-      if (n++ % 6 === 0 && (await lookupTypes(prev, types, now))) fs.writeFileSync(typesPath, JSON.stringify(types));
+      // 機型查詢（問外面的 adsbdb）不跟著 5 秒一次：每 15 次（約 30 秒）才做一次，免得請求量變 6 倍
+      if (n++ % 15 === 0 && (await lookupTypes(prev, types, now))) fs.writeFileSync(typesPath, JSON.stringify(types));
       fs.writeFileSync(file, JSON.stringify(applySample(prev, sample, now, types)));
       // 直播畫面用的位置軌跡（只留 20 分鐘；規則見 radar-live.js）
       writeTrack(trackPath, recordTrack(readTrack(trackPath), sample, now));

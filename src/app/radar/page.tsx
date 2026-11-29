@@ -54,7 +54,7 @@ async function RadarContent() {
               [`${nf.format(d.today?.unique ?? 0)} 架`, "今天收到 · Today"],
               [`${nf.format(d.today?.peak ?? 0)} 架`, "今天最多同時 · Peak"],
               [`${nf.format(d.week?.unique ?? 0)} 架次`, "近 7 天 · 7 days", "每天收到幾架不同的飛機，7 天加起來。同一架飛機隔天又飛過會再算一次，所以叫「架次」。"],
-              [d.week?.uptime != null ? `${d.week.uptime}%` : "–", "在線率 · Uptime", "網站每 5 秒問一次接收器，近 7 天裡有回應、而且有在接收訊號的比例。"],
+              [d.week?.uptime != null ? `${d.week.uptime}%` : "–", "在線率 · Uptime", "網站每 2 秒問一次接收器，近 7 天裡有回應、而且有在接收訊號的比例。"],
             ]}
           />
 
@@ -179,7 +179,7 @@ async function RadarContent() {
             <BulletList
               items={[
                 "樹莓派（Flightradar24 的 Pi24 系統）＋ DVB-T 電視棒當 SDR 接收器，fr24feed 解碼後即時送到 Flightradar24",
-                "這個網站的伺服器每 5 秒在家裡的區網讀一次，只留數字：現在、今天、每小時幾架，跟航空公司、機型",
+                "這個網站的伺服器每 2 秒在家裡的區網讀一次，只留數字：現在、今天、每小時幾架，跟航空公司、機型",
                 "YouTube 24 小時直播畫面會在高雄周邊的地圖上畫出飛機即時的位置（座標粗化到約 100 公尺）；但地圖不以接收器為中心、不畫距離圈、不標接收器位置，這一頁也只放數字、不算涵蓋範圍",
                 "離線超過 15 分鐘，或白天 2 小時一架都沒收到，會自動寄信給我",
               ]}

@@ -18,7 +18,7 @@ const DELAY_MS = 0; // 位置延遲：2026-11-29 使用者指定 0（原本 5 �
 const WINDOW_MS = 8 * 60_000; // 一次給畫面多久的取樣（5 分鐘軌跡＋2～3 分鐘播放緩衝）
 const KEEP_MS = DELAY_MS + WINDOW_MS + 60_000;
 const POS_FRESH_S = 30; // 位置超過 30 秒沒更新的不畫（aircraft.json 會留著舊的）
-const MAX_SAMPLES = 300; // 5 秒一筆 × 20 分鐘 = 240
+const MAX_SAMPLES = 700; // 2 秒一筆 × 20 分鐘 = 600
 const RECENT_KEEP_MS = 24 * 60 * 60_000; // 剛剛經過的紀錄留 24 小時（半夜沒飛機時，列表還有前一天的班次）
 const RECENT_GONE_MS = 60_000; // 最後被看到的時間比「畫面時間」早這麼久，才算「剛剛經過」（還在畫面上的不算）
 const CALLSIGN = /^[A-Z]{2,3}\d{1,4}[A-Z]{0,2}$/;
