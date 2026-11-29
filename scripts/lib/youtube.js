@@ -7,7 +7,8 @@
 // 設定（.env.local，沒設就什麼都不做）：
 //   YOUTUBE_API_KEY=…      Google Cloud 主控台 → 啟用「YouTube Data API v3」→ 建立「API 金鑰」（建議限制只能用這個 API）
 //   YOUTUBE_CHANNEL=@你的頻道代碼   （@handle，或 UC 開頭的頻道 ID）
-// ⚠️ 這支看不到「觀看時間、點閱率、流量來源」：那是 YouTube Analytics API，要站長本人 OAuth 授權，還沒做。
+// 觀看時間、流量來源、點閱率是 YouTube Analytics API：要站長本人授權一次（node scripts/youtube-auth.js，步驟在那支檔案開頭），
+// 授權後 .env.local 多三個 YOUTUBE_OAUTH_*，這支每小時順便抓近 28 天的 Analytics。沒授權就只有公開數據。
 // ⚠️ 公開 API 的訂閱數只給三位有效數字（例：12,345 → 12,300），這是 YouTube 的限制。
 //
 // 手動跑：node scripts\lib\youtube.js    由排程工作 kbs0830_YoutubeCache 每小時呼叫 scripts\youtube-cache.ps1
@@ -86,6 +87,93 @@ function buildCache(channel, videos, prev, now = new Date()) {
   };
 }
 
+
+// ---------- YouTube Analytics API（需要 OAuth：scripts/youtube-auth.js 一次性授權）----------
+const ANALYTICS = "https://youtubeanalytics.googleapis.com/v2/reports";
+
+/** reports.query 的回應 → 物件陣列（欄位名稱當 key） */
+function rowsOf(report) {
+  const heads = (report?.columnHeaders ?? []).map((h) => h.name);
+  return (report?.rows ?? []).map((r) => Object.fromEntries(r.map((v, i) => [heads[i], v])));
+}
+
+/**
+ * 純函式：四份 Analytics 回應 → 快取裡的 analytics。
+ * totals：整段期間合計；daily：每天；sources：流量來源（依觀看數）；videos：每支影片；impressions：縮圖曝光與點閱率（API 不給就是 null）
+ */
+function buildAnalytics(reports, range, now = new Date()) {
+  const t = rowsOf(reports.totals)[0] ?? {};
+  const impressions = rowsOf(reports.impressions)[0];
+  return {
+    fetchedAt: now.toISOString(),
+    range,
+    totals: {
+      views: t.views ?? 0,
+      minutes: t.estimatedMinutesWatched ?? 0,
+      avgViewSec: t.averageViewDuration ?? 0,
+      avgViewPct: t.averageViewPercentage ?? 0,
+      subsGained: t.subscribersGained ?? 0,
+      subsLost: t.subscribersLost ?? 0,
+      likes: t.likes ?? 0,
+      comments: t.comments ?? 0,
+      shares: t.shares ?? 0,
+    },
+    daily: rowsOf(reports.daily).map((r) => ({ date: r.day, views: r.views ?? 0, minutes: r.estimatedMinutesWatched ?? 0, subs: (r.subscribersGained ?? 0) - (r.subscribersLost ?? 0) })),
+    sources: rowsOf(reports.sources).map((r) => ({ type: r.insightTrafficSourceType, views: r.views ?? 0, minutes: r.estimatedMinutesWatched ?? 0 })),
+    videos: rowsOf(reports.videos).map((r) => ({ id: r.video, views: r.views ?? 0, minutes: r.estimatedMinutesWatched ?? 0, avgViewSec: r.averageViewDuration ?? 0, avgViewPct: r.averageViewPercentage ?? 0 })),
+    impressions: impressions && impressions.videoThumbnailImpressions !== undefined ? { count: impressions.videoThumbnailImpressions, ctr: impressions.videoThumbnailImpressionsClickRate ?? null } : null,
+  };
+}
+
+async function accessToken(cfg) {
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: cfg.YOUTUBE_OAUTH_CLIENT_ID,
+      client_secret: cfg.YOUTUBE_OAUTH_CLIENT_SECRET,
+      refresh_token: cfg.YOUTUBE_OAUTH_REFRESH_TOKEN,
+      grant_type: "refresh_token",
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`換 access token 失敗 ${res.status}：${body.error_description || body.error || "未知"}（授權可能過期，重跑 scripts/youtube-auth.js）`);
+  return body.access_token;
+}
+
+async function report(token, params) {
+  const res = await fetch(`${ANALYTICS}?${new URLSearchParams({ ids: "channel==MINE", ...params })}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(20_000),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`analytics ${res.status}：${body.error?.message ?? "未知錯誤"}`);
+  return body;
+}
+
+/** 近 28 天（到前天為止：Analytics 的資料晚 1～3 天） */
+async function fetchAnalytics(cfg, now = new Date()) {
+  const day = (offset) => new Date(now.getTime() - offset * 864e5).toISOString().slice(0, 10);
+  const range = { start: day(29), end: day(2) };
+  const token = await accessToken(cfg);
+  const base = { startDate: range.start, endDate: range.end };
+  const reports = {
+    totals: await report(token, { ...base, metrics: "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost,likes,comments,shares" }),
+    daily: await report(token, { ...base, dimensions: "day", sort: "day", metrics: "views,estimatedMinutesWatched,subscribersGained,subscribersLost" }),
+    sources: await report(token, { ...base, dimensions: "insightTrafficSourceType", sort: "-views", metrics: "views,estimatedMinutesWatched" }),
+    videos: await report(token, { ...base, dimensions: "video", sort: "-views", maxResults: "25", metrics: "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage" }),
+    impressions: null,
+  };
+  // 縮圖曝光／點閱率：不是每個頻道、每個時期都有，拿不到就略過，不影響其他
+  try {
+    reports.impressions = await report(token, { ...base, metrics: "videoThumbnailImpressions,videoThumbnailImpressionsClickRate" });
+  } catch {
+    reports.impressions = null;
+  }
+  return buildAnalytics(reports, range, now);
+}
+
 async function api(endpoint, params, key) {
   const url = `${API}/${endpoint}?${new URLSearchParams({ ...params, key })}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
@@ -134,8 +222,21 @@ async function main() {
   }
   try {
     const { channel, videos } = await fetchAll(cfg);
-    writeAtomic(file, buildCache(channel, videos, prev));
-    console.log(`ok：${channel.snippet?.title}，${videos.length} 支影片`);
+    const next = buildCache(channel, videos, prev);
+    // Analytics（有授權才抓）：失敗不影響公開數據，保留上次的、記下錯誤
+    if (prev?.analytics) next.analytics = prev.analytics;
+    let note = "";
+    if (cfg.YOUTUBE_OAUTH_CLIENT_ID && cfg.YOUTUBE_OAUTH_CLIENT_SECRET && cfg.YOUTUBE_OAUTH_REFRESH_TOKEN) {
+      try {
+        next.analytics = await fetchAnalytics(cfg);
+        note = "，Analytics ok";
+      } catch (e) {
+        next.analyticsError = { at: new Date().toISOString(), message: String(e.message || e) };
+        note = "，Analytics 失敗：" + (e.message || e);
+      }
+    }
+    writeAtomic(file, next);
+    console.log(`ok：${channel.snippet?.title}，${videos.length} 支影片${note}`);
   } catch (e) {
     // 失敗時保留舊資料，只記下錯誤，讓後台顯示「上次更新失敗」
     if (prev) writeAtomic(file, { ...prev, lastError: { at: new Date().toISOString(), message: String(e.message || e) } });
@@ -144,5 +245,5 @@ async function main() {
   }
 }
 
-module.exports = { buildCache, durationSeconds };
+module.exports = { buildCache, buildAnalytics, durationSeconds };
 if (require.main === module) main();

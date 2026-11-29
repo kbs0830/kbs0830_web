@@ -7,6 +7,16 @@ import { readDetail } from "@/lib/stats/visit-detail";
 // 沒設 YOUTUBE_API_KEY／還沒抓過 → 沒有快取檔，readYoutube 回 null。
 
 export type YtVideo = { id: string; title: string; publishedAt: string; durationSec: number; views: number; likes: number; comments: number };
+/** YouTube Analytics（要站長授權，scripts/youtube-auth.js）：近 28 天（到前天為止） */
+export type YtAnalytics = {
+  fetchedAt: string;
+  range: { start: string; end: string };
+  totals: { views: number; minutes: number; avgViewSec: number; avgViewPct: number; subsGained: number; subsLost: number; likes: number; comments: number; shares: number };
+  daily: { date: string; views: number; minutes: number; subs: number }[];
+  sources: { type: string; views: number; minutes: number }[];
+  videos: { id: string; views: number; minutes: number; avgViewSec: number; avgViewPct: number }[];
+  impressions: { count: number; ctr: number | null } | null;
+};
 export type YtCache = {
   fetchedAt: string;
   channel: { title: string; handle: string; subs: number | null; views: number; videos: number };
@@ -14,6 +24,8 @@ export type YtCache = {
   history: Record<string, { subs: number | null; views: number; byVideo: Record<string, number> }>;
   hourly: { t: number; views: number; subs: number | null }[];
   lastError?: { at: string; message: string };
+  analytics?: YtAnalytics;
+  analyticsError?: { at: string; message: string };
 };
 
 export function readYoutube(): YtCache | null {
