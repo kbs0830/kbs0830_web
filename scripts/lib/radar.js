@@ -84,7 +84,7 @@ function flightsNow(current, types) {
  * 回傳新的 state，不改傳進來的那份。
  */
 function applySample(prev, sample, now, types) {
-  const state = prev && prev.days ? JSON.parse(JSON.stringify(prev)) : emptyState(now);
+  const state = prev && prev.days ? structuredClone(prev) : emptyState(now);
   const date = twDate(now);
   if (!state.today || state.today.date !== date) state.today = { date, seen: {} };
   if (!state.today.typed) state.today.typed = {}; // 今天已經算過機型的識別碼（換日跟 seen 一起丟）

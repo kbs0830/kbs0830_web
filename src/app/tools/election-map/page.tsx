@@ -37,7 +37,7 @@ export default function Page() {
           alt="2026 縣市長選舉的台灣政治版圖：以當選人所屬政黨上色，離島另放在左側小圖"
           width={1400}
           height={1800}
-          sizes="(max-width: 640px) 100vw, 640px"
+          sizes="(width <= 640px) 100vw, 640px"
           className="w-full h-auto"
           priority
         />

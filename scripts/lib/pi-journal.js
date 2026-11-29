@@ -65,7 +65,8 @@ function parseJournal(text) {
     const m = raw.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})([+-]\d{2})(\d{2}) \S+ (.*)$/);
     if (!m) {
       // 上一則的續行；上一則被濾掉就一起丟
-      if (!skipping && entries.length) entries[entries.length - 1].line += "\n" + redact(raw);
+      const last = entries.at(-1);
+      if (!skipping && last) last.line += "\n" + redact(raw);
       continue;
     }
     const ms = Date.parse(`${m[1]}${m[2]}:${m[3]}`);

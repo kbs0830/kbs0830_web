@@ -35,7 +35,7 @@ export function delayMinutes(sched: string, changed: string | null): number | nu
 
 /** 把這一次的看板併進紀錄（回傳新的，不改傳進來的那份） */
 export function recordBoard(prev: DelayStore | null, flights: Flight[], now: number): DelayStore {
-  const store: DelayStore = prev?.days ? JSON.parse(JSON.stringify(prev)) : { since: twDate(now), days: {} };
+  const store: DelayStore = prev?.days ? structuredClone(prev) : { since: twDate(now), days: {} };
   const date = twDate(now);
   const day = (store.days[date] ??= {});
   for (const f of flights) {

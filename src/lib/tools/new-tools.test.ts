@@ -96,7 +96,7 @@ describe("area", () => {
   });
   it("畳的大小排序：京間 > 中京間 > 廣告標準 > 江戸間 > 団地間", () => {
     const v = ["kyoma", "chukyo", "ad", "edoma", "danchi"].map((id) => TATAMI.find((t) => t.id === id)!.sqm);
-    expect([...v].sort((a, b) => b - a)).toEqual(v);
+    expect(v.toSorted((a, b) => b - a)).toEqual(v);
   });
   it("房租換每坪", () => {
     expect(rentPerArea(100000, 25)!.perSqm).toBe(4000);

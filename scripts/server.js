@@ -134,7 +134,7 @@ function serveMaintenance(req, res) {
 <!-- kbs0830-maintenance -->
 <title>維修中 · Maintenance — PINGWEI LI</title><meta name="robots" content="noindex">
 <link rel="icon" href="/status/maintenance.svg" type="image/svg+xml">
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fafaf8;color:#1a1a1a;font-family:system-ui,"Noto Sans TC",sans-serif;padding:24px;box-sizing:border-box}
+<style>body{margin:0;min-height:100svh;display:flex;align-items:center;justify-content:center;background:#fafaf8;color:#1a1a1a;font-family:system-ui,"Noto Sans TC",sans-serif;padding:24px;box-sizing:border-box}
 main{max-width:420px;text-align:center}img{width:72px;height:72px}h1{font-weight:300;font-size:28px;margin:24px 0 8px}
 p{color:#6b6b6b;line-height:1.8;margin:0 0 6px;font-size:15px}.en{font-size:13px}</style></head>
 <body><main><img src="/status/maintenance.svg" alt=""><h1>維修中 · Maintenance</h1>

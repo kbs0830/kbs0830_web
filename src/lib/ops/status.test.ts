@@ -81,7 +81,7 @@ describe("事故報告", () => {
   it("id 不重複、新的在前、欄位都有寫", () => {
     expect(new Set(incidents.map((i) => i.id)).size).toBe(incidents.length);
     const dates = incidents.map((i) => i.date);
-    expect([...dates].sort().reverse()).toEqual(dates);
+    expect(dates.toSorted().toReversed()).toEqual(dates);
     for (const i of incidents) for (const k of ["title", "duration", "impact", "detection", "cause", "fix", "prevention"] as const) expect(i[k]).toBeTruthy();
   });
 

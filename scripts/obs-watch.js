@@ -10,6 +10,7 @@
 
 "use strict";
 const net = require("node:net");
+const { setTimeout: sleep } = require("node:timers/promises");
 
 const WS_URL = process.env.OBS_WS || "ws://localhost:4455";
 const SOURCE = process.env.OBS_SOURCE || "瀏覽器";
@@ -85,7 +86,7 @@ async function main() {
       badSince = Date.now();
       log(`異常（HTTP ${status || "連不上"}），等恢復後刷新`);
     }
-    await new Promise((r) => setTimeout(r, EVERY_MS));
+    await sleep(EVERY_MS);
   }
 }
 

@@ -32,7 +32,7 @@ const main = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/.test(repo) ? path.resolv
 const registry = path.join(os.tmpdir(), "kbs0830-test");
 const PORT_MIN = 3200;
 const PORT_MAX = 3299;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { setTimeout: sleep } = require("node:timers/promises");
 
 function parseArgs(args) {
   const out = { _: [] };

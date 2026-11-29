@@ -6,6 +6,7 @@
 // 長提示用 content/blog 兩篇文章當內容：文章改了，數字不能跟舊的比。開頭每次加不同編號，避免前綴快取讓處理速度假得離譜。
 import fs from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const OLLAMA = "http://127.0.0.1:11434";
 const [out, ...models] = process.argv.slice(2);
@@ -15,8 +16,7 @@ const CONTEXT = (strip("tunnel-down-four-days.mdx") + " " + strip("task-schedule
 const SHORT = "請用繁體中文，分三段說明為什麼自架網站需要做健康檢查，每段兩三句。";
 const LONG = `你是這個網站的小助理，只根據下面的參考資料回答。\n【參考資料】${CONTEXT}\n\n【問題】這個網站曾經因為什麼原因掛掉？請用三句話回答。`;
 
-const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const median = (a) => a.toSorted((x, y) => x - y)[Math.floor(a.length / 2)];
 
 async function ps() {
   return (await (await fetch(`${OLLAMA}/api/ps`)).json()).models ?? [];

@@ -159,6 +159,6 @@ export function makeQuestion(k: Kanji, kind: QuizKind, rand: () => number = Math
 export function makeQuiz(known: Set<string>, n = 10, rand: () => number = Math.random): Question[] {
   const unknown = N5_KANJI.filter((k) => !known.has(k.ch));
   const source = unknown.length >= n ? unknown : N5_KANJI;
-  const picked = [...source].sort(() => rand() - 0.5).slice(0, n);
+  const picked = source.toSorted(() => rand() - 0.5).slice(0, n);
   return picked.map((k, i) => makeQuestion(k, i % 2 === 0 ? "meaning" : "reading", rand));
 }
