@@ -5,6 +5,7 @@ import BulletList from "@/components/ui/BulletList";
 import { nowItems, nowUpdated } from "@/lib/content/page-content";
 import { readChangelog } from "@/lib/ops/changelog";
 import TagBadge from "@/components/ui/TagBadge";
+import SpotifyTop from "@/components/live/SpotifyTop";
 import { OWNER_NAME } from "@/lib/site/site";
 
 export const metadata: Metadata = withShare({
@@ -65,6 +66,7 @@ export default function NowPage() {
         </h2>
         <BulletList items={nowItems} className="space-y-4" />
       </section>
+      <SpotifyTop />
     </PageShell>
   );
 }
