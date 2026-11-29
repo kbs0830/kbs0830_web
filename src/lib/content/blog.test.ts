@@ -72,16 +72,20 @@ describe("系列文、上一篇／下一篇、相關文章、tag、目錄（2026
     expect(getAdjacentPosts("沒有這篇")).toEqual({});
   });
 
-  it("相關文章：至少一個共同 tag、不含自己跟同系列", async () => {
+  it("相關文章：不含自己跟同系列、不重複、最多 3 篇；語意相似的（related.json）排在前面", async () => {
     const { getRelatedPosts } = await import("@/lib/content/blog");
     const post = getPostBySlug("task-scheduler-72-hours")!;
     const related = getRelatedPosts(post);
     expect(related.length).toBeGreaterThan(0);
+    expect(related.length).toBeLessThanOrEqual(3);
+    expect(new Set(related.map((r) => r.slug)).size).toBe(related.length);
     for (const r of related) {
       expect(r.slug).not.toBe(post.slug);
       expect(r.series).not.toBe(post.series);
-      expect(r.tags.some((t) => post.tags.includes(t))).toBe(true);
     }
+    // 沒有 related.json 的文章（或新文章）退回共同 tag
+    const fallback = getRelatedPosts({ ...post, slug: "不存在的文章" });
+    for (const r of fallback) expect(r.tags.some((t) => post.tags.includes(t))).toBe(true);
   });
 
   it("tag 網址：Next.js → next-js（結尾不會像 .js 檔），每個 tag 都找得回文章", async () => {

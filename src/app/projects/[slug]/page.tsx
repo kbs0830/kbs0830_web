@@ -21,6 +21,7 @@ import PageShell from "@/components/layout/PageShell";
 import ProjectHighlight from "@/components/ui/ProjectHighlight";
 import RadarSnapshot from "@/components/live/RadarSnapshot";
 import CaseStudy from "@/components/content/CaseStudy";
+import { imageAlt } from "@/lib/content/image-alt";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
@@ -121,7 +122,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           <div className="mb-10 border border-(--border) rounded-sm overflow-hidden bg-(--surface)">
             <Image
               src={project.image}
-              alt={project.imageAlt ?? `${project.titleZh} 截圖`}
+              alt={project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`)}
               width={1600}
               height={900}
               className="w-full h-auto in-data-[theme=dark]:brightness-90"

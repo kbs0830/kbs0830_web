@@ -69,15 +69,31 @@ export function getAdjacentPosts(slug: string): { older?: BlogPost; newer?: Blog
   return { newer: posts[i - 1], older: posts[i + 1] };
 }
 
-/** 相關文章：共同 tag 越多越前面，一樣多就新的在前；同系列的已經在系列導覽裡，不重複列 */
+/** scripts/gen-related.js 預先算好的語意相似文章（content/related.json）；檔案不存在或沒有這篇就是空的 */
+function semanticRelated(slug: string): string[] {
+  try {
+    const raw = fs.readFileSync(path.join(/* turbopackIgnore: true */ process.cwd(), "content", "related.json"), "utf8");
+    return (JSON.parse(raw) as Record<string, string[]>)[slug] ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 相關文章：先放語意最像的（embedding，離線算好存 related.json），不夠 limit 篇再用共同 tag 補（tag 越多越前面，一樣多就新的在前）。
+ * 同系列的已經在系列導覽裡，不重複列
+ */
 export function getRelatedPosts(post: BlogPost, limit = 3): BlogPost[] {
-  return getAllPosts()
-    .filter((p) => p.slug !== post.slug && !(post.series && p.series === post.series))
+  const all = getAllPosts().filter((p) => p.slug !== post.slug && !(post.series && p.series === post.series));
+  const bySlug = new Map(all.map((p) => [p.slug, p]));
+  const picked = semanticRelated(post.slug).flatMap((s) => bySlug.get(s) ?? []);
+  const byTag = all
+    .filter((p) => !picked.includes(p))
     .map((p) => ({ p, shared: p.tags.filter((t) => post.tags.includes(t)).length }))
     .filter(({ shared }) => shared > 0)
-    .sort((a, b) => b.shared - a.shared || b.p.date.localeCompare(a.p.date))
-    .slice(0, limit)
+    .toSorted((a, b) => b.shared - a.shared || b.p.date.localeCompare(a.p.date))
     .map(({ p }) => p);
+  return [...picked, ...byTag].slice(0, limit);
 }
 
 /** 同一個系列的全部文章，依 seriesOrder 排 */

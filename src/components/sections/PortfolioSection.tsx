@@ -14,6 +14,7 @@ import ProjectHighlight from "@/components/ui/ProjectHighlight";
 import RadarCardChart from "@/components/live/RadarCardChart";
 import ProjectFilter, { type FilterGroup } from "@/components/sections/ProjectFilter";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import { imageAlt } from "@/lib/content/image-alt";
 
 // 篩選列：2 個以上作品用到的 tag 直接列出（多的排前面），只出現一次的收進「更多」。
 // 2026-11-09 作品加到 13 個、tag 變 42 個，全部攤開桌機要排 5 行。
@@ -57,7 +58,7 @@ function ProjectCard({
               <div className="relative hidden sm:block overflow-hidden rounded-sm bg-(--surface) -mx-7 -mt-7 mb-5 aspect-video rounded-b-none">
                 <Image
                   src={project.image}
-                  alt={project.imageAlt ?? `${project.titleZh} 截圖`}
+                  alt={project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`)}
                   fill
                   className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
                   sizes="(max-width: 768px) 100vw, 50vw"

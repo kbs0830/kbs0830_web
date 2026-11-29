@@ -1,0 +1,16 @@
+{
+  "/image/projects/cover/aqi-classification.webp": "Orange 資料探勘流程圖：載入 aqi_data.csv 後分成訓練與測試資料，用 kNN、SVM、決策樹、隨機森林、神經網路五種分類器比較，輸出混淆矩陣與 ROC 曲線",
+  "/image/projects/cover/auto-following-robot.webp": "鏡頭畫面裡粉紅色兔子玩偶被紅框框住，畫面疊著 tensor 數值、編號 1 與信心分數 0.946，右側露出一小段 Python 程式碼",
+  "/image/projects/cover/churn-preprocessing.webp": "六組箱型圖，左半是偏離值處理前、右半是 IQR 縮尾後，涵蓋年齡、會員年數、每次瀏覽頁數、購物車放棄率、平均訂單價值、距上次購買天數；處理後極端值消失",
+  "/image/projects/cover/expense-tracker.webp": "記帳程式視窗：左邊是十二筆消費紀錄表格，右邊是消費類別圓餅圖（交通 46.5%、飲食 25.8%、娛樂 23.3%、其他 4.4%），上方顯示總花費 3300、預算 8000",
+  "/image/projects/cover/foodlens-advisor.webp": "FoodLens Advisor 網頁上半部：紫色標題列、「連線檢測」區的「測試 BFF 連線」按鈕，下方是「上傳食物圖像」標題",
+  "/image/projects/cover/fr24-receiver.webp": "雷達站統計頁：一天各小時同時收到的飛機數長條圖、近 30 天每日飛機數長條圖，以及中華、長榮、立榮航空的占比橫條",
+  "/image/projects/frc-robot.jpg": "室內地毯上的 FRC 比賽機器人，銀色鋁架、綠色輪子，保險桿是紅色布套，上面印著 7527",
+  "/image/projects/cover/kbs0830-web.webp": "本站首頁（淺藍灰色背景）：置中的 PINGWEI LI 大標題、「学生開発者 · AI × Web」副標與兩個連結，四周飄著細線與粒子",
+  "/image/projects/cover/lukou-pailei.webp": "路口排雷的深色介面：左邊是管理後台，有危險點數量統計、類別甜甜圈圖與嚴重度長條圖；右邊是手機版社群附議清單",
+  "/image/projects/cover/ma-backtest.webp": "台積電 2024 年均線交叉回測折線圖：收盤價、MA10、MA60 三條線，並標出綠色買進與紅色賣出的三角形訊號，股價從約 600 元漲到約 1,080 元",
+  "/image/projects/cover/sql-analysis.webp": "終端機執行 verify_cartesian_product.py 的輸出：說明答案的 SQL 少了 product 的 JOIN 條件，造成笛卡爾積，算出的 2017、2018 年數字與目標誤差都是 0%",
+  "/image/projects/cover/ticketing-system.webp": "線上報名系統的範例活動頁「鐵道深度旅遊專列」：活動倒數、字體加大選項、報名人數欄位、需展開公告才能勾選的同意條款，以及「開始填寫報名資料」按鈕",
+  "/image/projects/trash-collector.jpg": "一台自製的雙輪機器人車：黃色輪子、黑色馬達，車上接著藍色繼電器模組與雜亂的電線，停在石子地面上",
+  "/image/projects/cover/yen-rate-analyzer.webp": "深色介面的跨銀行日圓匯率查詢：左邊是最佳匯率 0.2023 與計算器，右邊是六間銀行的匯率表與長條圖"
+}

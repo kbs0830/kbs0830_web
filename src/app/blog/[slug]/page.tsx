@@ -26,6 +26,7 @@ import Comments from "@/components/content/Comments";
 import { RelatedTools } from "@/components/content/RelatedLinks";
 import PostFeedback from "@/components/content/PostFeedback";
 import Phrase from "@/components/ui/Phrase";
+import PostTranslate from "@/components/content/PostTranslate";
 
 type BlogPostPageProps = { params: Promise<{ slug: string }> };
 
@@ -212,6 +213,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         {series.length > 1 && <SeriesBox post={post} posts={series} />}
         {headings.length >= 4 && <Toc headings={headings} />}
       </div>
+
+      {/* 瀏覽器內建翻譯（Q15）：不支援的瀏覽器整個不顯示 */}
+      <PostTranslate />
 
       <article className="blog-article">
         <MDXRemote source={post.content} components={mdxComponents} options={mdxOptions} />
