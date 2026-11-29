@@ -78,7 +78,8 @@
 - **首頁 section 都是 Server Component**，只把需要瀏覽器的小元件標 `"use client"`；不要為了一個互動把整個 section 改成 client
 - client 元件要伺服器資料時，server 端算好當 prop 傳（不要在 client import `projects.ts` 這類大檔）
 - 首頁以外的頁面包 `<PageShell>`；網址、email、社群連結從 `lib/site/site.ts` 引用
-- 先找現成元件再寫：`SectionHeading`、`BulletList`、`StatusBadge`、`Tiles`、`Reveal`、`Collapse`、`Modal`、`Tabs`、`LoadingBlock`
+- 先找現成元件再寫：`SectionHeading`、`BulletList`、`StatusBadge`、`Tiles`、`Reveal`、`Collapse`、`Modal`、`Tabs`、`LoadingBlock`；
+  中文標題（文章、作品名這類長標題）包 `<Phrase>`，才不會在詞中間斷行（只能在 Server Component 用）
 - 動畫用現成的：`<Reveal>`、`.enter-up`／`.enter-fade`、`<Collapse>`、`<Modal>`（原生 `<dialog>`，要留在 `@layer components` 裡）、`useMediaQuery`／`useScrolledPast`／`useAccentColor`；唯一的 easing 是 `--ease-ma`
 - Hero 的 `<h1>` 是 LCP 元素，不能在載入時改字；React Compiler 下 three.js 每幀要改的狀態放 module 層級
 

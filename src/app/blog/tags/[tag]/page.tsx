@@ -5,6 +5,7 @@ import { withShare } from "@/lib/site/share-meta";
 import { getAllTags, getPostsByTagSlug } from "@/lib/content/blog";
 import TagBadge from "@/components/ui/TagBadge";
 import PageShell from "@/components/layout/PageShell";
+import Phrase from "@/components/ui/Phrase";
 
 // 依 tag 列文章（TODO「Tag 頁」，2026-11-09）。網址用 tagSlug()：`Next.js` → /blog/tags/next-js
 type TagPageProps = { params: Promise<{ tag: string }> };
@@ -49,7 +50,7 @@ export default async function TagPage({ params }: TagPageProps) {
         {found.posts.map((post) => (
           <Link key={post.slug} href={`/blog/${post.slug}`} className="group block">
             <p className="text-xs text-(--muted) tracking-[0.15em] mb-1.5 font-mono">{post.date}</p>
-            <h2 className="text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors mb-2">{post.title}</h2>
+            <h2 className="text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors mb-2"><Phrase>{post.title}</Phrase></h2>
             <p className="text-sm font-light text-(--muted) leading-relaxed mb-3">{post.description}</p>
             <div className="flex flex-wrap gap-1.5">
               {post.tags.map((t) => (

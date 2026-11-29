@@ -25,6 +25,7 @@ import CopyCodeButton from "@/components/ui/CopyCodeButton";
 import Comments from "@/components/content/Comments";
 import { RelatedTools } from "@/components/content/RelatedLinks";
 import PostFeedback from "@/components/content/PostFeedback";
+import Phrase from "@/components/ui/Phrase";
 
 type BlogPostPageProps = { params: Promise<{ slug: string }> };
 
@@ -194,7 +195,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {/* 列印版（TODO B11）：紙上看不到網址列，開頭印一行原文網址；文章底下的導覽、相關文章、留言不印 */}
       <p className="hidden print:block text-xs font-mono mb-2">原文：{`${SITE_URL}/blog/${post.slug}`}</p>
       <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
-        <h1 className="text-2xl sm:text-3xl font-light text-(--text) mb-4 leading-snug font-serif">{post.title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-light text-(--text) mb-4 leading-snug font-serif"><Phrase>{post.title}</Phrase></h1>
       </ViewTransition>
       <p className="text-sm font-light text-(--muted) mb-6">{post.titleEn}</p>
 
@@ -253,7 +254,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             系列「{post.series}」下一篇 →
           </span>
           <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">
-            {seriesNext.title}
+            <Phrase>{seriesNext.title}</Phrase>
           </span>
         </Link>
       )}
@@ -275,7 +276,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <li key={p.slug}>
                 <Link href={`/blog/${p.slug}`} className="group block">
                   <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors">
-                    {p.title}
+                    <Phrase>{p.title}</Phrase>
                   </span>
                   <span className="block text-xs text-(--muted) font-mono mt-0.5">{p.tags.join(" · ")}</span>
                 </Link>
@@ -295,7 +296,7 @@ function PostLink({ post, label, direction, className = "" }: { post: BlogPost; 
     <Link href={`/blog/${post.slug}`} transitionTypes={[direction]} className={`group block ${className}`}>
       <span className="block text-xs text-(--muted) font-mono tracking-wide mb-1">{label}</span>
       <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">
-        {post.title}
+        <Phrase>{post.title}</Phrase>
       </span>
     </Link>
   );

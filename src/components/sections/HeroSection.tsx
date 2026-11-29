@@ -7,7 +7,6 @@ import HeroBackground from "@/components/sections/HeroBackground";
 import HeroSky from "@/components/sections/HeroSky";
 import Typewriter from "@/components/sections/Typewriter";
 import HeroNameScramble from "@/components/sections/HeroNameScramble";
-import HeroTwoCities from "@/components/sections/HeroTwoCities";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 
 const enter = (delay: number) => ({ "--enter-delay": `${delay}s` }) as CSSProperties;
@@ -19,7 +18,8 @@ const SUBTITLE_TEXT = "学生開発者  ·  AI × Web";
 //     （同一天先做過「PINGWEI / LI」兩行，使用者不喜歡斷行）
 //   - 片假名讀音「リー ビンウェイ」（使用者要的；不是漢字本名，不違反「頁面不顯示中文本名」）：
 //     2026-11-25 改成直書，貼在右側邊緣（像日本海報、書背），使用者選的創意 1
-//   - 按鈕上方一行「高雄 ⇄ 福岡」兩地即時時刻（HeroTwoCities，創意 2）
+//   - （2026-11-29 拿掉）按鈕上方原本有一行「高雄 ⇄ 福岡」兩地時刻（創意 2）：首頁同一組時刻出現三次（封面、連絡先航線、頁尾），
+//     封面上方已經有「高雄・福岡」地名、直書片假名、天氣列，小字太多分散對名字跟按鈕的注意。航線是連絡先的主題，留那裡
 //   ⚠️ 使用者：「桌機版不用改，只要手機版特調」——這裡的改動全部只在 640px 以下，sm: 以上維持原樣
 //   - 文字區塊在導覽列跟按鈕之間垂直置中；按鈕移到螢幕下方（拇指好按），兩顆並排的實心按鈕
 //   - 手機不放「SCROLL」提示：底部的按鈕就是下一步
@@ -84,8 +84,7 @@ export default function HeroSection() {
 
         {/* 手機：螢幕下方兩顆並排的按鈕（拇指範圍、高 48px） */}
         <div className="enter-up sm:hidden mt-10" style={enter(0.6)}>
-          <HeroTwoCities />
-          <div className="grid grid-cols-2 gap-3 mt-4">
+          <div className="grid grid-cols-2 gap-3">
           <a href="#portfolio" className="flex items-center justify-center h-12 rounded-sm bg-(--accent) text-(--bg) text-[15px] font-light tracking-wide">
             查看作品
           </a>

@@ -57,7 +57,7 @@ export default function BlogSearch() {
   const related = wantSemantic && semantic?.q === term ? semantic.items.filter((r) => r.href.startsWith("/blog/") && !literal.has(r.href)) : [];
 
   return (
-    <div ref={wrap} hidden className="mb-12 -mt-4">
+    <div ref={wrap} hidden className="mb-6">
       <label htmlFor="blog-search" className="sr-only">
         搜尋文章
       </label>

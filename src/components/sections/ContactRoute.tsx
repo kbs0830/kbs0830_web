@@ -1,11 +1,11 @@
 "use client";
 
 import { PlaneIcon } from "@/components/ui/icons";
-import { useTwoCityTimes } from "@/components/sections/HeroTwoCities";
+import { useTwoCityTimes } from "@/lib/client/two-city-times";
 
 // 連絡先最底下的一條航線（TODO M16，2026-11-26）：● 高雄 HH:MM ─ ─ ✈ ─ ─ 福岡 HH:MM ●
 // 接住全站的飛機主題，當頁尾前的收尾。虛線畫出來、小飛機從高雄滑到福岡都是 CSS 捲動動畫（globals.css .contact-route-*），
-// 這個元件只負責兩地時刻（跟手機封面同一個 hook）。減少動態效果、不支援的瀏覽器：直接顯示畫好的線、飛機停在終點
+// 這個元件只負責兩地時刻（lib/client/two-city-times.ts）。減少動態效果、不支援的瀏覽器：直接顯示畫好的線、飛機停在終點
 export default function ContactRoute() {
   const [kh, fk] = useTwoCityTimes();
   return (

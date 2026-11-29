@@ -7,6 +7,7 @@ import TagBadge from "@/components/ui/TagBadge";
 import PageShell from "@/components/layout/PageShell";
 import BlogSearch from "@/components/content/BlogSearch";
 import { OWNER_NAME } from "@/lib/site/site";
+import Phrase from "@/components/ui/Phrase";
 
 export const metadata: Metadata = withShare({
   title: `記事 · 技術部落格 — ${OWNER_NAME}`,
@@ -16,6 +17,7 @@ export const metadata: Metadata = withShare({
 
 export default function BlogIndexPage() {
   const posts = getAllPosts();
+  const tags = getAllTags();
   // 列表項目：一般文章一筆；系列文在「系列裡最新的那篇」出現的位置變成一張系列卡，其他篇不再單獨列
   const seen = new Set<string>();
   const entries = posts.flatMap((post): ({ kind: "post"; post: BlogPost } | { kind: "series"; name: string; posts: BlogPost[] })[] => {
@@ -29,18 +31,26 @@ export default function BlogIndexPage() {
   return (
     <PageShell eyebrow="Blog" title={<>記事 &nbsp;·&nbsp; Notes</>} intro="踩過的坑都寫下來，下次就不用再踩一次。">
 
-      {/* 2026-11-25 拿掉「RSS 訂閱 · Feed」連結（使用者沒有要做訂閱功能）。/feed.xml 還在，只寫在 <head> 給搜尋引擎、AI 抓；
-          原本這行 -mt-10＋mb-12 跟下面的 -mt-6 剛好抵銷，拿掉後下面改 mt-0，位置不變 */}
-      {/* 標籤連結 py-1 -my-1：點擊範圍 16→24px（TODO M12），行距不變 */}
-      <nav aria-label="依標籤瀏覽" className="flex flex-wrap gap-x-4 gap-y-2 mb-12 text-xs font-mono">
-        {getAllTags().map((t) => (
-          <Link key={t.slug} href={`/blog/tags/${t.slug}`} className="inline-block py-1 -my-1 text-(--muted) hover:text-(--accent) transition-colors">
-            #{t.tag} <span>{t.count}</span>
-          </Link>
-        ))}
-      </nav>
-
+      {/* 2026-11-29（美編建議 3）：搜尋框放最上面，標籤收成一列「依主題 · Topics」點開才列。
+          原本 38 個標籤攤開，手機上 13 行、第一篇文章要滑到第二屏；來這頁是要看文章，不是看標籤。
+          （更早：2026-11-25 拿掉「RSS 訂閱 · Feed」連結，/feed.xml 只寫在 <head>。）
+          標籤連結 py-1 -my-1：點擊範圍 16→24px（TODO M12），行距不變；summary 同樣 py-1 */}
       <BlogSearch />
+
+      <details className="group mb-12">
+        <summary className="inline-flex items-center gap-2 py-1 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-(--muted) hover:text-(--accent) transition-colors">
+          依主題 · Topics <span>{tags.length}</span>
+          <span aria-hidden className="group-open:hidden">▾</span>
+          <span aria-hidden className="hidden group-open:inline">▴</span>
+        </summary>
+        <nav aria-label="依標籤瀏覽" className="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-xs font-mono">
+          {tags.map((t) => (
+            <Link key={t.slug} href={`/blog/tags/${t.slug}`} className="inline-block py-1 -my-1 text-(--muted) hover:text-(--accent) transition-colors">
+              #{t.tag} <span>{t.count}</span>
+            </Link>
+          ))}
+        </nav>
+      </details>
 
       {/* 2026-11-26（TODO M10，使用者選 B）：系列文合成一張「系列卡」，放在系列最新一篇的位置，點開才列篇目（照 1、2、3… 的順序）。
           之前 5 篇散在列表裡，同一天的順序還亂掉（2、5、3、4），看不出要從哪篇讀起 */}
@@ -65,7 +75,7 @@ function PostItem({ post }: { post: BlogPost }) {
       </p>
       {/* O3（2026-11-26）：點進文章時標題 morph 到文章頁的 <h1>，跟作品卡→作品頁同一套 */}
       <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
-        <h2 className="text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors mb-2">{post.title}</h2>
+        <h2 className="text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors mb-2"><Phrase>{post.title}</Phrase></h2>
       </ViewTransition>
       <p className="text-sm font-light text-(--muted) leading-relaxed mb-3">
         {post.description}
@@ -107,7 +117,7 @@ function SeriesCard({ name, posts }: { name: string; posts: BlogPost[] }) {
               <span className="text-xs text-(--muted) font-mono shrink-0 w-5 pt-0.5">{i + 1}.</span>
               <span className="min-w-0">
                 <ViewTransition name={`post-title-${p.slug}`} share="morph" default="none">
-                  <span className="block text-[15px] font-light text-(--text) group-hover/item:text-(--accent) transition-colors leading-relaxed">{p.title}</span>
+                  <span className="block text-[15px] font-light text-(--text) group-hover/item:text-(--accent) transition-colors leading-relaxed"><Phrase>{p.title}</Phrase></span>
                 </ViewTransition>
                 <span className="block text-xs text-(--muted) font-mono mt-0.5">{p.date}</span>
               </span>

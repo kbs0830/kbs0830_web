@@ -6,6 +6,7 @@ import { getAllPosts } from "@/lib/content/blog";
 import Reveal from "@/components/ui/Reveal";
 import Eyebrow from "@/components/ui/Eyebrow";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import Phrase from "@/components/ui/Phrase";
 
 // 輪播圓點的規則不放 globals.css：Lightning CSS（Next 的 CSS 處理）不認得 ::scroll-marker-group／::scroll-marker，
 // next dev 每處理一次就印一次警告，CI 一次 E2E 印了 45 萬次、log 大到卡住 runner（2026-11-28）。寫成字串就不經過它。
@@ -62,7 +63,7 @@ export default function LatestPosts() {
                   {/* 跟文章頁的 <h1> 同名，點進去標題會 morph 過去（TODO O3） */}
                   <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
                     <span className="text-[15px] 3xl:text-[17px] font-light text-(--text) leading-relaxed group-hover:text-(--accent) transition-colors mb-2">
-                      {post.title}
+                      <Phrase>{post.title}</Phrase>
                     </span>
                   </ViewTransition>
                   <span className="text-xs 3xl:text-[13px] text-(--muted) font-light leading-relaxed line-clamp-3">{post.description}</span>
