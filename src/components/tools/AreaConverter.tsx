@@ -1,0 +1,116 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { TATAMI, convertArea, rentPerArea, type AreaUnit, type TatamiId } from "@/lib/tools/area";
+import { nf } from "@/lib/format";
+
+// 坪・畳・㎡ 換算＋每坪租金。全部在瀏覽器算；網址 ?v=6&u=tatami 可以分享
+const UNITS: { id: AreaUnit; label: string }[] = [
+  { id: "sqm", label: "平方公尺（㎡）" },
+  { id: "tsubo", label: "坪" },
+  { id: "tatami", label: "畳（日本榻榻米）" },
+  { id: "sqft", label: "平方呎（ft²）" },
+];
+const fmt = (n: number) => (n >= 100 ? nf.format(Math.round(n)) : n.toFixed(2).replace(/\.?0+$/, ""));
+const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-none focus:border-(--accent)";
+const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
+
+export default function AreaConverter() {
+  const p = useSearchParams();
+  const [v, setV] = useState(() => p.get("v")?.replace(/[^\d.]/g, "").slice(0, 8) || "6");
+  const [unit, setUnit] = useState<AreaUnit>(() => UNITS.find((u) => u.id === p.get("u"))?.id ?? "tatami");
+  const [tatami, setTatami] = useState<TatamiId>(() => TATAMI.find((t) => t.id === p.get("t"))?.id ?? "ad");
+  const [rent, setRent] = useState("");
+
+  const sync = (n: { v?: string; u?: AreaUnit; t?: TatamiId }) =>
+    history.replaceState(null, "", `?${new URLSearchParams({ v, u: unit, t: tatami, ...n })}`);
+
+  const r = convertArea(Number(v), unit, tatami);
+  const per = r ? rentPerArea(Number(rent), r.sqm) : null;
+  const jo = TATAMI.find((t) => t.id === tatami)!;
+
+  return (
+    <div className="space-y-8 min-h-[360px]">
+      <div className="flex flex-wrap gap-6 items-end">
+        <label className={lbl}>
+          數字
+          <input
+            inputMode="decimal"
+            value={v}
+            onChange={(e) => {
+              const x = e.target.value.replace(/[^\d.]/g, "").slice(0, 8);
+              setV(x);
+              sync({ v: x });
+            }}
+            className={`${field} w-32`}
+          />
+        </label>
+        <label className={lbl}>
+          單位
+          <select
+            value={unit}
+            onChange={(e) => {
+              setUnit(e.target.value as AreaUnit);
+              sync({ u: e.target.value as AreaUnit });
+            }}
+            className={`${field} text-base`}
+          >
+            {UNITS.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={lbl}>
+          1 畳等於
+          <select
+            value={tatami}
+            onChange={(e) => {
+              setTatami(e.target.value as TatamiId);
+              sync({ t: e.target.value as TatamiId });
+            }}
+            className={`${field} text-base`}
+          >
+            {TATAMI.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {r ? (
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
+          {[
+            [`${fmt(r.sqm)} ㎡`, "平方公尺"],
+            [`${fmt(r.tsubo)} 坪`, "坪"],
+            [`${fmt(r.tatami)} 畳`, `畳（1 畳 ≈ ${jo.sqm.toFixed(2)}㎡）`],
+            [`${fmt(r.sqft)} ft²`, "平方呎"],
+          ].map(([val, l]) => (
+            <div key={l} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
+              <dt className="text-[11px] text-(--muted) font-mono tracking-wide">{l}</dt>
+              <dd className="text-xl font-light text-(--text) font-mono mb-1">{val}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-sm font-light text-(--muted)">輸入大於 0 的數字就會換算。</p>
+      )}
+
+      <div className="space-y-3 pt-2">
+        <label className={lbl}>
+          想順便算每坪租金？填月租（不分幣別）
+          <input inputMode="numeric" value={rent} onChange={(e) => setRent(e.target.value.replace(/\D/g, "").slice(0, 9))} placeholder="例如 68000" className={`${field} w-40`} />
+        </label>
+        {per && (
+          <p className="text-sm font-light text-(--text)">
+            每 ㎡ {nf.format(Math.round(per.perSqm))}／月，每坪 {nf.format(Math.round(per.perTsubo))}／月。
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

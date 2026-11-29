@@ -1,0 +1,77 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { SYSTEMS, erasOfYear, minguoOfYear, toWestern, zodiacOfYear, type EraSystem } from "@/lib/tools/era";
+
+// 元號・民國・西元換算。全部在瀏覽器算；網址 ?sys=reiwa&n=8 可以分享
+const thisYear = () => new Date().getFullYear();
+
+export default function EraConverter() {
+  const params = useSearchParams();
+  const [sys, setSys] = useState<EraSystem>(() => SYSTEMS.find((s) => s.id === params.get("sys"))?.id ?? "western");
+  const [n, setN] = useState(() => params.get("n")?.replace(/\D/g, "").slice(0, 4) || String(thisYear()));
+
+  const sync = (s: EraSystem, v: string) => {
+    setSys(s);
+    setN(v);
+    history.replaceState(null, "", `?sys=${s}&n=${v}`);
+  };
+
+  const year = n ? toWestern(sys, Number(n)) : null;
+  const eras = year ? erasOfYear(year) : [];
+  const z = year ? zodiacOfYear(year) : null;
+  const age = year ? thisYear() - year : null;
+
+  const seg = (on: boolean) => `px-3 py-1.5 text-xs border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+
+  return (
+    <div className="space-y-8 min-h-[320px]">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">我手上的年份是</legend>
+        <div className="flex flex-wrap gap-2">
+          {SYSTEMS.map((s) => (
+            <button key={s.id} type="button" aria-pressed={sys === s.id} className={`${seg(sys === s.id)} rounded-sm`} onClick={() => sync(s.id, n)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
+        年（數字）
+        <input
+          inputMode="numeric"
+          value={n}
+          onChange={(e) => sync(sys, e.target.value.replace(/\D/g, "").slice(0, 4))}
+          className="w-32 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+        />
+      </label>
+
+      {year ? (
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
+          {[
+            [`${year} 年`, "西元"],
+            [year >= 1912 ? `民國 ${minguoOfYear(year)} 年` : `民前 ${1912 - year} 年`, "民國"],
+            [eras.map((e) => `${e.name}${e.year === 1 ? "元" : e.year}年`).join(" ／ "), "日本元號"],
+            [`${z!.ganzhi}年・${z!.animal}`, "干支・生肖"],
+          ].map(([v, l]) => (
+            <div key={l} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
+              <dt className="text-[11px] text-(--muted) font-mono tracking-wide">{l}</dt>
+              <dd className="text-lg font-light text-(--text) mb-1">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-sm font-light text-(--muted)">這個年份算不出來：元號有年數上限（例如昭和只到 64 年）、西元限 1868～2100、民國從 1 年起。</p>
+      )}
+
+      {year && age !== null && (
+        <p className="text-sm font-light text-(--text)">
+          {age > 0 ? `距離今年 ${age} 年（今年出生的話，${age} 年前出生的人現在約 ${age} 歲）。` : age === 0 ? "就是今年。" : `是 ${-age} 年後。`}
+          {eras.length > 1 && "這一年中途換了元號，所以有兩種寫法。"}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -82,7 +82,8 @@ export const TOOL_KINDS: { kind: ToolKind; label: string }[] = [
   { kind: "data", label: "資料・計算" },
 ];
 
-export const TOOL_PAGES: (SitePage & { kind: ToolKind })[] = [
+// isNew：「新」標記（/tools 總覽、選單）。上線一個月後拿掉；desc 也拿來搜尋，把大家可能打的字寫進去（例如「畳」「坪」「令和」）
+export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴" },
   { kind: "travel", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
   { kind: "travel", href: "/tools/fukuoka-weather", zh: "福岡穿搭", en: "Weather", desc: "福岡跟高雄現在差幾度、這幾天要帶什麼衣服" },
@@ -100,6 +101,10 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind })[] = [
   { kind: "travel", href: "/tools/metar", zh: "METAR 翻譯機", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）" },
   { kind: "data", href: "/tools/power-cost", zh: "架站電費", en: "Power", desc: "家裡電腦 24 小時開機一年多少電費、跟租 VPS 比划不划算" },
   { kind: "data", href: "/tools/election-map", zh: "台灣選舉地圖", en: "Election Map", desc: "縣市長、總統、立委、議員、村里長、公投的政黨版圖與投票率，點進每個縣市看鄉鎮市區（中選會開放資料）" },
+  { kind: "japan", isNew: true, href: "/tools/era", zh: "元號・民國・西元換算", en: "Era", desc: "令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },
+  { kind: "japan", isNew: true, href: "/tools/area", zh: "坪・畳・㎡ 換算", en: "Area", desc: "日本租屋 6畳是幾坪？坪、畳、平方公尺、平方呎互相換算，畳可選京間、江戸間，還能算每坪租金" },
+  { kind: "travel", isNew: true, href: "/tools/flight-time", zh: "航班時差換算", en: "Flight Time", desc: "起飛當地時間加飛行時間算幾點到、隔不隔天；或起降時間反推飛多久（時區、夏令時間自動算）" },
+  { kind: "dev", isNew: true, href: "/tools/timestamp", zh: "時間戳記轉換", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間、ISO 8601、幾小時前" },
 ];
 
 /** 快速跳轉的一筆結果（頁面、作品、文章共用） */

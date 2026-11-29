@@ -7,7 +7,7 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 // Cookie 與本機儲存（2026-11-29）。下面的清單是 grep 整個 src 的 localStorage／sessionStorage 找出來的（2026-11-29 當下全部）：
 //   theme（ThemeToggle、layout 的 inline script）、kbs-visited／kbs-session（VisitBeacon）、kbs-tab（live/Presence）、
-//   hero-reported／hero-tier（HeroBackground）、fb:<slug>（PostFeedback）、n5-known（KanjiN5）、
+//   hero-reported／hero-tier（HeroBackground）、fb:<slug>（PostFeedback）、n5-known（KanjiN5）、tool-favs（ToolsExplorer）、
 //   kbs-not-me（lib/client/not-me.ts）、kbs-not-me-auto（admin/AutoNotMe）、live-reload-at（RadarLiveScreen，OBS 直播畫面）。
 // 正式站回應沒有 Set-Cookie（2026-11-29 curl -sI 首頁、/blog 確認）。Service Worker 規則見 public/sw.js。
 // ⚠️ 新增任何存在瀏覽器的東西，要加進這張表。
@@ -28,6 +28,7 @@ const VISITOR: Item[] = [
   { key: "hero-tier", where: "sessionStorage", what: "這個分頁的 3D 背景改用比較輕的版本（較新的版本太慢或失敗時）", sent: "不送出", life: "關掉分頁就消失" },
   { key: "fb:文章代號", where: "localStorage", what: "這篇文章的「有幫到你嗎？」已經回答過，不再問", sent: "不送出（回答本身只算次數）", life: "直到你清除" },
   { key: "n5-known", where: "localStorage", what: <>N5 漢字卡片裡標了「會了」的字（<In href="/tools/kanji-n5">N5 漢字卡片</In>）</>, sent: "不送出", life: "直到你清除" },
+  { key: "tool-favs", where: "localStorage", what: <>小工具總覽裡按星號收藏的工具網址（<In href="/tools">小工具</In>）</>, sent: "不送出", life: "直到你清除" },
 ];
 
 const OWNER: Item[] = [

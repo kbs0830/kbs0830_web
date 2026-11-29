@@ -7,6 +7,15 @@ import { nf } from "@/lib/format";
 // 家裡電腦架站的電費（TODO J11）。全部在瀏覽器算
 const num = (s: string) => Number(s.replace(/[^\d.]/g, ""));
 
+// 常見機器「平常有在跑東西」的平均耗電（2026-11-29 加，概略值；閒置會低很多、滿載會高很多）
+const PRESETS = [
+  { label: "樹莓派", watts: 5 },
+  { label: "迷你主機", watts: 15 },
+  { label: "筆電", watts: 30 },
+  { label: "一般桌機", watts: 80 },
+  { label: "獨顯桌機", watts: 150 },
+];
+
 export default function PowerCost() {
   const [watts, setWatts] = useState("80");
   const [hours, setHours] = useState("24");
@@ -31,6 +40,22 @@ export default function PowerCost() {
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-col gap-2">
+        <p className="text-[11px] text-(--muted) font-mono tracking-wide">不知道耗電？先套一個常見的（大概值，實際請用插座電表量）</p>
+        <div className="flex flex-wrap gap-2">
+          {PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              aria-pressed={watts === String(p.watts)}
+              onClick={() => setWatts(String(p.watts))}
+              className={`px-3 py-1.5 text-xs border rounded-sm transition-colors ${watts === String(p.watts) ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`}
+            >
+              {p.label} {p.watts}W
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="flex flex-wrap gap-6">
         {field("平均耗電（W）", watts, setWatts, "插座電表量最準")}
         {field("每天開幾小時", hours, setHours, "架站通常 24")}
