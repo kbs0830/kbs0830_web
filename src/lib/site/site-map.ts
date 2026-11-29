@@ -68,6 +68,7 @@ export const TOOL_PAGES: SitePage[] = [
   { href: "/tools/tailwind-v4-vars", zh: "Tailwind v4 變數檢查", en: "Tailwind v4", desc: "升級 v4 後顏色不見？找出方括號變數寫法、一鍵改成小括號" },
   { href: "/tools/ps1-encoding", zh: "PowerShell 亂碼檢查", en: "PS1 BOM", desc: "有中文的 .ps1 在 PowerShell 5.1 變亂碼？檢查有沒有 BOM、一鍵補上" },
   { href: "/tools/kanji-jp", zh: "繁體→日文漢字", en: "Kanji", desc: "輸入繁體中文，標出日文寫法不一樣的字（學→学、發→発）" },
+  { href: "/tools/kanji-n5", zh: "N5 漢字卡片", en: "N5 Kanji", desc: "每天一個 N5 漢字、10 題小測驗，標記會了的字（進度只存在瀏覽器）" },
   { href: "/tools/vram", zh: "顯存計算機", en: "VRAM", desc: "顯卡跑得動幾 B 模型？選顯存、量化、context 估算本機 LLM 要多少 VRAM" },
   { href: "/tools/csp", zh: "CSP 標頭解讀", en: "CSP", desc: "貼上 Content-Security-Policy，逐條解釋、標出 unsafe-inline 這類風險、給修改建議" },
   { href: "/tools/metar", zh: "METAR 翻譯機", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）" },
