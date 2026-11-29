@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import TagBadge from "@/components/ui/TagBadge";
-import { groupByMonth, readChangelog } from "@/lib/ops/changelog";
+import { groupByMonth, groupByWeek, readChangelog, splitDetail, type ChangelogEntry } from "@/lib/ops/changelog";
 import { REPO_URL, OWNER_NAME } from "@/lib/site/site";
 
 // 網站更新紀錄（TODO B1，2026-11-21）：build 時從 git 的 feat commit 產生，說明見 lib/ops/changelog.ts。
@@ -17,7 +17,9 @@ export const metadata: Metadata = withShare(
 );
 
 export default function ChangelogPage() {
-  const months = groupByMonth(readChangelog());
+  const all = readChangelog();
+  const first = all[0];
+  const months = groupByMonth(all);
 
   return (
     <PageShell
@@ -36,35 +38,77 @@ export default function ChangelogPage() {
                 <h2 className="text-xs tracking-[0.2em] text-(--accent) font-mono mb-4">
                   {y} 年 {Number(m)} 月<span className="text-(--muted) tracking-normal"> · {items.length} 項</span>
                 </h2>
-                <ul className="divide-y divide-(--border) border-y border-(--border)">
-                  {items.map((e) => (
-                    <li key={e.sha} className="py-3 grid grid-cols-[auto_1fr_auto] items-baseline gap-x-3 gap-y-1">
-                      <time dateTime={e.date} className="text-[11px] text-(--muted) font-mono">
-                        {e.date.slice(5)}
-                      </time>
-                      <span className="text-[15px] sm:text-sm font-light text-(--text) leading-relaxed">
-                        <span className="mr-2 align-[1px]">
-                          <TagBadge>{e.scope}</TagBadge>
+                {/* 2026-11-29 美編：一個月一百多項，手機要滑二十幾個畫面。按週收合，只打開最新那一週 */}
+                <div className="border-t border-(--border)">
+                  {groupByWeek(items).map((w) => (
+                    <details key={w.from} open={w.items[0] === first} className="group border-b border-(--border)">
+                      <summary className="flex items-baseline gap-3 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-(--muted) hover:text-(--accent) transition-colors">
+                        <span aria-hidden="true" className="group-open:hidden">▸</span>
+                        <span aria-hidden="true" className="hidden group-open:inline">▾</span>
+                        <span>
+                          {w.from.slice(5).replace("-", "/")}
+                          {w.to !== w.from && <> – {w.to.slice(5).replace("-", "/")}</>}
                         </span>
-                        {e.text}
-                      </span>
-                      <a
-                        href={`${REPO_URL}/commit/${e.sha}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`commit ${e.sha}（GitHub）`}
-                        className="text-[11px] text-(--muted) hover:text-(--accent) transition-colors font-mono py-2 -my-2"
-                      >
-                        {e.sha}
-                      </a>
-                    </li>
+                        <span>· {w.items.length} 項</span>
+                      </summary>
+                      <EntryList items={w.items.slice(0, SHOW)} />
+                      {w.items.length > SHOW && (
+                        <details className="group/more border-t border-(--border)">
+                          <summary className="py-3 pl-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-(--muted) hover:text-(--accent) transition-colors">
+                            <span className="group-open/more:hidden">這週其他 {w.items.length - SHOW} 項 ▸</span>
+                            <span className="hidden group-open/more:inline">這週其他 {w.items.length - SHOW} 項 ▾</span>
+                          </summary>
+                          <EntryList items={w.items.slice(SHOW)} />
+                        </details>
+                      )}
+                    </details>
                   ))}
-                </ul>
+                </div>
               </section>
             );
           })}
         </div>
       )}
     </PageShell>
+  );
+}
+
+// 一週可能一百多項（2026-11 最後一週 116 項），先列最新 10 項，其他再收一層
+const SHOW = 10;
+
+function EntryList({ items }: { items: ChangelogEntry[] }) {
+  return (
+    <ul className="divide-y divide-(--border) border-t border-(--border)">
+      {items.map((e) => (
+        <Entry key={e.sha} e={e} />
+      ))}
+    </ul>
+  );
+}
+
+function Entry({ e }: { e: ChangelogEntry }) {
+  const { main, detail } = splitDetail(e.text);
+  return (
+    <li className="py-3 grid grid-cols-[auto_1fr_auto] items-baseline gap-x-3 gap-y-1">
+      <time dateTime={e.date} className="text-[11px] text-(--muted) font-mono">
+        {e.date.slice(5)}
+      </time>
+      <span className="text-[15px] sm:text-sm font-light text-(--text) leading-relaxed">
+        <span className="mr-2 align-[1px]">
+          <TagBadge>{e.scope}</TagBadge>
+        </span>
+        {main}
+        {detail && <span className="block mt-0.5 text-xs text-(--muted) leading-relaxed">{detail}</span>}
+      </span>
+      <a
+        href={`${REPO_URL}/commit/${e.sha}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`commit ${e.sha}（GitHub）`}
+        className="text-[11px] text-(--muted) hover:text-(--accent) transition-colors font-mono py-2 -my-2"
+      >
+        {e.sha}
+      </a>
+    </li>
   );
 }

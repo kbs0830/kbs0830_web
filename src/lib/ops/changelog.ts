@@ -110,3 +110,38 @@ export function groupByMonth(entries: ChangelogEntry[]): [month: string, items: 
   }
   return [...groups.entries()];
 }
+
+/**
+ * commit 訊息結尾的全形括號補充說明拆出來（2026-11-29 美編）：主句給訪客讀，
+ * 括號裡常是排程名稱、log 路徑這類寫給自己看的細節，頁面上用小一號淡色字放在下面。
+ * 只拆「結尾」那一段；括號在句中、或括號沒配對的就整句照舊。
+ */
+export function splitDetail(text: string): { main: string; detail?: string } {
+  if (!text.endsWith("）")) return { main: text };
+  // 從結尾往前找跟最後一個「）」配對的「（」（裡面可能還有一層括號）
+  let depth = 0;
+  for (let i = text.length - 1; i >= 0; i--) {
+    const c = text[i];
+    if (c === "）") depth++;
+    else if (c === "（" && --depth === 0) {
+      const main = text.slice(0, i).trim();
+      const detail = text.slice(i + 1, -1).trim();
+      return main && detail ? { main, detail } : { main: text };
+    }
+  }
+  return { main: text };
+}
+
+/** 一個月份裡再按週分（週一開始；新的在前，順序跟輸入一樣）。跨月的那週會分在兩個月各一段 */
+export function groupByWeek(entries: ChangelogEntry[]): { from: string; to: string; items: ChangelogEntry[] }[] {
+  const groups = new Map<string, ChangelogEntry[]>();
+  for (const e of entries) {
+    const d = new Date(`${e.date}T00:00:00Z`);
+    const monday = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+    groups.set(monday, [...(groups.get(monday) ?? []), e]);
+  }
+  return [...groups.values()].map((items) => {
+    const dates = items.map((e) => e.date).toSorted();
+    return { from: dates[0], to: dates.at(-1)!, items };
+  });
+}

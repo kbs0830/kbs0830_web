@@ -174,6 +174,12 @@ function now() {
 這頁寫我最近在忙什麼，想到就更新（點子來自 nownownow.com）。
 
 ${list(nowItems)}
+
+## 最近寫的
+
+${getAllPosts().slice(0, 3).map((p) => `- [${p.title}](${mdUrl(`blog/${p.slug}`)})（${p.date}）`).join("\n")}
+
+網站本身的更新見 [更新紀錄](${mdUrl("changelog")})。
 ${footer("now")}`;
 }
 

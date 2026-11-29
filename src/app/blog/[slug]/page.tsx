@@ -208,7 +208,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       </div>
 
       {/* 標籤、系列清單、目錄都是導覽，列印時不印（不然每個連結後面都印一串網址） */}
-      <div className="print:hidden">
+      <div className="print:hidden mb-10 space-y-4 empty:hidden">
         {series.length > 1 && <SeriesBox post={post} posts={series} />}
         {headings.length >= 4 && <Toc headings={headings} />}
       </div>
@@ -302,20 +302,23 @@ function PostLink({ post, label, direction, className = "" }: { post: BlogPost; 
   );
 }
 
-// 系列文導覽：放在內文前面，看得出這篇是第幾篇、還有哪幾篇
+// 系列文導覽：放在內文前面，看得出這篇是第幾篇。
+// 2026-11-29 美編：原本整個清單攤開，系列長到 13 篇後手機要滑一個半畫面才看到正文；
+// 改成跟目錄一樣的一行 <details>（零 JS），平常只顯示「第幾篇」，點開才列全部
 function SeriesBox({ post, posts }: { post: BlogPost; posts: BlogPost[] }) {
   const n = posts.findIndex((p) => p.slug === post.slug) + 1;
   return (
-    <aside className="mb-10 border border-(--border) rounded-sm bg-(--surface) px-5 py-4">
-      <p className="text-xs text-(--accent) font-mono tracking-wide mb-3">
-        系列「{post.series}」第 {n} 篇，共 {posts.length} 篇
-      </p>
-      <ol className="space-y-1.5">
+    <details className="border-l-2 border-(--border) pl-4 group">
+      <summary className="cursor-pointer text-xs text-(--muted) font-mono tracking-wide hover:text-(--accent) transition-colors list-none [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="group-open:hidden">▸</span>
+        <span aria-hidden="true" className="hidden group-open:inline">▾</span> 系列 · <span className="text-(--accent)">{post.series}</span>（第 {n}／{posts.length} 篇）
+      </summary>
+      <ol className="mt-3 space-y-1.5">
         {posts.map((p, i) => (
           <li key={p.slug} className="flex gap-3 text-[13px] leading-relaxed">
             <span className="text-(--muted) font-mono shrink-0">{i + 1}.</span>
             {p.slug === post.slug ? (
-              <span className="text-(--text)">{p.title}</span>
+              <span className="text-(--text)" aria-current="page">{p.title}</span>
             ) : (
               <Link href={`/blog/${p.slug}`} className="text-(--muted) hover:text-(--accent) transition-colors">
                 {p.title}
@@ -324,14 +327,14 @@ function SeriesBox({ post, posts }: { post: BlogPost; posts: BlogPost[] }) {
           </li>
         ))}
       </ol>
-    </aside>
+    </details>
   );
 }
 
 // 長文目錄（4 個小標以上才出現）。原生 <details>，零 JS；預設收起來，不擋開頭
 function Toc({ headings }: { headings: { text: string; id: string }[] }) {
   return (
-    <details className="mb-10 border-l-2 border-(--border) pl-4 group">
+    <details className="border-l-2 border-(--border) pl-4 group">
       <summary className="cursor-pointer text-xs text-(--muted) font-mono tracking-wide hover:text-(--accent) transition-colors list-none">
         <span className="group-open:hidden">▸</span>
         <span className="hidden group-open:inline">▾</span> 目錄 · Contents（{headings.length}）
