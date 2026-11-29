@@ -27,7 +27,8 @@
 
   --nav-bg:    rgb(250 250 248 / 0.88);
 
-  --font-serif: "Noto Serif JP", "Noto Serif TC", Georgia, serif;
+  /* 先找首頁那 43 個字的小字型（fonts.ts，TODO Q18），沒有的字再找 Google 的 Noto Serif JP */
+  --font-serif: var(--font-serif-home), var(--font-serif-google, "Noto Serif JP"), "Noto Serif TC", Georgia, serif;
   /* --font-mono 由 next/font（app/fonts.ts 的 Geist Mono）掛在 <html> 上，這裡不要再定義 */
 
   /* 全站唯一一條動畫 easing（原本 framer 每個元件各寫一次 [0.25, 0.1, 0.25, 1]） */

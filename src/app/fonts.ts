@@ -1,4 +1,5 @@
 import { Geist, Geist_Mono, Noto_Serif_JP } from "next/font/google";
+import localFont from "next/font/local";
 
 // layout.tsx 跟 global-error.tsx 共用同一份宣告：兩邊各寫一次的話，Next 會產生兩份
 // @font-face CSS，global-error 那份每頁都被 preload 卻用不到（Noto Serif JP 一份就 280KB），
@@ -19,10 +20,33 @@ const geistMono = Geist_Mono({
 });
 
 const notoSerifJP = Noto_Serif_JP({
-  variable: "--font-serif",
+  variable: "--font-serif-google",
   subsets: ["latin"],
   weight: ["300", "400", "500"],
   display: "swap",
 });
 
-export const fontVariables = `${geistSans.variable} ${geistMono.variable} ${notoSerifJP.variable}`;
+
+// 首頁襯線體用到的 43 個字（TODO Q18，2026-11-29）：Google 的 Noto Serif JP 被切成 124 片，首頁那 43 個字散在 12 片裡，手機一開首頁就下載約 330KB；
+// 這裡只放那 43 個字的 300／400 兩個字重（各約 7KB，scripts/build-serif-subset.py 產生），unicode-range 只涵蓋這 43 個字。
+// 其他字（別頁的標題、之後新增的字）不在範圍內，瀏覽器會往後找上面那個 Google 版，所以不會缺字。
+// adjustFontFallback: false＋fallback: []：不要讓這個字型自己多帶一個 Arial 後備擋在 Google 版前面
+const notoSerifJPHome = localFont({
+  src: [
+    { path: "./fonts/noto-serif-jp-home-300.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/noto-serif-jp-home-400.woff2", weight: "400", style: "normal" },
+  ],
+  variable: "--font-serif-home",
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: [],
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+47,U+4C,U+4E,U+50,U+54,U+61,U+63,U+65-66,U+68-69,U+6C,U+6E-6F,U+72-75,U+B7,U+30A4,U+30A6-30A7,U+30D3,U+30EA,U+30F3,U+30FC,U+4E8B,U+4ECB,U+4F5C,U+5148,U+5DF1,U+6211,U+65B0,U+65BC,U+6700,U+7269,U+7D39,U+7D61,U+81EA,U+88FD,U+8A18,U+9023,U+95DC",
+    },
+  ],
+});
+
+export const fontVariables = `${geistSans.variable} ${geistMono.variable} ${notoSerifJP.variable} ${notoSerifJPHome.variable}`;
