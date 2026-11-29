@@ -361,10 +361,23 @@ function startRadarPoller({ host, file, typesFile, log }) {
     try {
       const sample = await pollRadar(host);
       const now = Date.now();
-      const prev = readState(file);
+      // 檔案「壞掉／讀到一半」不能當成「沒有檔案」：以前這樣會用空統計覆蓋整份歷史
+      // （2026-11-29：15:56～17:00 之間今天的 148 架被清成 0，過去幾天的紀錄也一起不見）。只有真的不存在才從頭開始；讀不出來就跳過這一輪
+      let prev = null;
+      try {
+        prev = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (e) {
+        if (!e || e.code !== "ENOENT") {
+          if (log) log(`RADAR state unreadable, skip this tick: ${e && e.message ? e.message : e}`);
+          return;
+        }
+      }
       // 機型查詢（問外面的 adsbdb）不跟著 5 秒一次：每 15 次（約 30 秒）才做一次，免得請求量變 6 倍
       if (n++ % 15 === 0 && (await lookupTypes(prev, types, now))) fs.writeFileSync(typesPath, JSON.stringify(types));
-      fs.writeFileSync(file, JSON.stringify(applySample(prev, sample, now, types)));
+      // 先寫暫存檔再改名（換版時新舊兩個 server 短暫同時在跑，直接覆寫會讓另一邊讀到半份檔案）
+      const tmp = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(applySample(prev, sample, now, types)));
+      fs.renameSync(tmp, file);
       // 直播畫面用的位置軌跡（只留 20 分鐘；規則見 radar-live.js）
       writeTrack(trackPath, recordTrack(readTrack(trackPath), sample, now));
     } catch (e) {
