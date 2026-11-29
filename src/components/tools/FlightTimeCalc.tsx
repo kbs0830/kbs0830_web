@@ -14,19 +14,26 @@ const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-w
 const dayText = (days: number) => (days === 0 ? "同一天" : days > 0 ? `隔 ${days} 天` : `前 ${-days} 天`);
 const show = (local: string) => `${local.slice(0, 10)} ${local.slice(11)}`;
 
-export default function FlightTimeCalc() {
-  const p = useSearchParams();
-  const [mode, setMode] = useState<Mode>(p.get("mode") === "duration" ? "duration" : "arrive");
-  const [from, setFrom] = useState(() => tzOk(p.get("from"), "Asia/Taipei"));
-  const [to, setTo] = useState(() => tzOk(p.get("to"), "Asia/Tokyo"));
-  const [dep, setDep] = useState(() => (dt.test(p.get("dep") ?? "") ? p.get("dep")! : "2026-12-01T10:00"));
-  const [arr, setArr] = useState(() => (dt.test(p.get("arr") ?? "") ? p.get("arr")! : "2026-12-01T13:50"));
-  const [h, setH] = useState(() => p.get("h")?.replace(/\D/g, "") || "2");
-  const [m, setM] = useState(() => p.get("m")?.replace(/\D/g, "") || "50");
+/**
+ * prefix：網址參數的前綴（2026-11-30）。這個計算機併進「機場距離」頁之後，兩個工具共用同一個網址，
+ * 機場距離用 from／to 放機場代碼、這裡的 from／to 是時區——不加前綴會互相蓋掉。嵌在機場距離頁時傳 "t"（tfrom、tdep…）
+ */
+export default function FlightTimeCalc({ prefix = "" }: { prefix?: string }) {
+  const sp = useSearchParams();
+  const get = (k: string) => sp.get(prefix + k);
+  const [mode, setMode] = useState<Mode>(get("mode") === "duration" ? "duration" : "arrive");
+  const [from, setFrom] = useState(() => tzOk(get("from"), "Asia/Taipei"));
+  const [to, setTo] = useState(() => tzOk(get("to"), "Asia/Tokyo"));
+  const [dep, setDep] = useState(() => (dt.test(get("dep") ?? "") ? get("dep")! : "2026-12-01T10:00"));
+  const [arr, setArr] = useState(() => (dt.test(get("arr") ?? "") ? get("arr")! : "2026-12-01T13:50"));
+  const [h, setH] = useState(() => get("h")?.replace(/\D/g, "") || "2");
+  const [m, setM] = useState(() => get("m")?.replace(/\D/g, "") || "50");
 
+  // 只改自己的參數、保留網址上別人的參數跟 #錨點（同一頁還有機場距離的 from／to）
   const sync = (next: Record<string, string>) => {
-    const q = new URLSearchParams({ mode, from, to, dep, arr, h, m, ...next });
-    history.replaceState(null, "", `?${q}`);
+    const q = new URLSearchParams(location.search);
+    for (const [k, v] of Object.entries({ mode, from, to, dep, arr, h, m, ...next })) q.set(prefix + k, v);
+    history.replaceState(null, "", `?${q}${location.hash}`);
   };
   const set = <T extends string>(setter: (v: T) => void, key: string) => (v: T) => {
     setter(v);

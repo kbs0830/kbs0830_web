@@ -5,6 +5,8 @@ titleEn: "Running local LLMs on an RTX 3070 8GB: tokens/s, VRAM and power for ei
 date: "2026-11-27"
 description: "在 RTX 3070 8GB 上用 Ollama 實測 Gemma 3（1B、4B 三種量化、12B）、Llama 3.2 3B、Llama 3.1 8B、Phi-4 mini：生成速度、1500 token 提示的首字等待、顯存、冷啟動、整卡功耗與每個 token 的耗電，兩輪取範圍。包含提示快取讓數字假得離譜、單次測量飄 30% 這些我踩到的測量陷阱。"
 tags: ["AI", "Performance"]
+series: "本地 AI"
+seriesOrder: 5
 ---
 
 [顯存計算器](/tools/vram)只能估算，那頁最下面我寫了「實際跑起來的數字之後會另外整理」。這篇就是那個數字：**一張 RTX 3070 8GB，用 Ollama 實際跑 8 個模型，量速度、顯存、功耗。**

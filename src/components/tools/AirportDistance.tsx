@@ -26,7 +26,13 @@ export default function AirportDistance({ zh }: { zh: Record<string, string> }) 
   const update = (f: string, t: string) => {
     setFrom(f);
     setTo(t);
-    if (f.length === 3 && t.length === 3) history.replaceState(null, "", `?from=${f}&to=${t}`);
+    if (f.length === 3 && t.length === 3) {
+      // 只改自己的 from／to，保留同一頁「抵達時間」計算機的 t* 參數跟 #錨點（2026-11-30 兩個工具合成一頁）
+      const q = new URLSearchParams(location.search);
+      q.set("from", f);
+      q.set("to", t);
+      history.replaceState(null, "", `?${q}${location.hash}`);
+    }
   };
 
   if (db === "error") return <p className="text-sm text-(--muted) font-light">機場資料下載失敗，重新整理再試一次。</p>;

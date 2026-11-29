@@ -6,8 +6,8 @@ import type { Route } from "next";
 export const POST_TOOLS: Record<string, Route[]> = {
   "tailwind-v4-bracket-var": ["/tools/tailwind-v4-vars"],
   "task-scheduler-72-hours": ["/tools/ps1-encoding"],
-  "visitor-stats-bot-pollution": ["/tools/user-agent", "/tools/ai-crawlers"],
-  "ci-polluted-stats": ["/tools/user-agent", "/tools/ai-crawlers"],
+  "visitor-stats-bot-pollution": ["/tools/ai-crawlers"],
+  "ci-polluted-stats": ["/tools/ai-crawlers"],
   "tunnel-down-four-days": ["/tools/power-cost"],
   "vscode-locks-next": ["/tools/power-cost"],
 };

@@ -41,8 +41,10 @@ test("坪畳換算：6 畳（廣告標準）= 9.72㎡", async ({ page }) => {
   await expect(page.getByText("9.72 ㎡")).toBeVisible();
 });
 
+// 2026-11-30 航班時差併進機場距離頁的 #arrival：開舊網址，順便驗證 app/tools/flight-time/route.ts 把參數改成 t* 帶過去
 test("航班時差：台北 10:00 起飛、飛 2 小時 50 分 → 日本 13:50", async ({ page }) => {
   await page.goto("/tools/flight-time?dep=2026-12-01T10:00&h=2&m=50");
+  await expect(page).toHaveURL(/\/tools\/airport-distance\?.*tdep=2026-12-01T10%3A00.*#arrival$/);
   await expect(page.getByText("2026-12-01 13:50")).toBeVisible();
 });
 
@@ -83,6 +85,8 @@ test("元號換算：近年對照點一格就帶入", async ({ page }) => {
 
 test("航班時差：日本 13:50 起飛飛 3 小時 → 台灣 15:50；對調成台灣起飛 → 日本 17:50", async ({ page }) => {
   await page.goto("/tools/flight-time?dep=2026-12-01T13:50&h=3&m=0&from=Asia/Tokyo&to=Asia/Taipei");
+  // 時區參數變成 tfrom／tto，機場距離的 from／to 不受影響（預設 KHH → FUK）
+  await expect(page.getByText(/KHH/).first()).toBeVisible();
   await expect(page.getByText("2026-12-01 15:50")).toBeVisible();
   await expect(async () => {
     await page.getByRole("button", { name: "對調起飛地跟降落地" }).click();

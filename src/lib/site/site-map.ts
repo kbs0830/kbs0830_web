@@ -82,20 +82,19 @@ export const TOOL_KINDS: { kind: ToolKind; label: string }[] = [
   { kind: "data", label: "資料・計算" },
 ];
 
+// 2026-11-30 合併三組（使用者：「小工具現在增長有點胖」）：UA 判斷併進爬蟲檢查、N5 卡片併進日文漢字、航班時差併進機場距離（舊網址轉址見 next.config.ts）。
 // isNew：「新」標記（/tools 總覽、選單）。上線一個月後拿掉；desc 也拿來搜尋，把大家可能打的字寫進去（例如「畳」「坪」「令和」）
 export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴" },
   { kind: "travel", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
   { kind: "travel", href: "/tools/fukuoka-weather", zh: "福岡穿搭", en: "Weather", desc: "福岡跟高雄現在差幾度、這幾天要帶什麼衣服" },
-  { kind: "travel", href: "/tools/airport-distance", zh: "機場距離", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久" },
+  { kind: "travel", href: "/tools/airport-distance", zh: "機場距離・抵達時間", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久；起飛當地時間加飛行時間，算降落地幾點到、隔不隔天（時差）" },
   { kind: "travel", href: "/tools/flight-poster", zh: "飛行紀錄海報", en: "Poster", desc: "貼上搭過的航線，畫成一張航線地圖海報，下載 PNG／SVG（資料不上傳）" },
   { kind: "japan", href: "/tools/japan-tax", zh: "日本消費稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣" },
-  { kind: "dev", href: "/tools/ai-crawlers", zh: "AI 爬蟲檢查", en: "robots.txt", desc: "輸入網域，看 GPTBot、ClaudeBot 等 AI 爬蟲有沒有被擋" },
-  { kind: "dev", href: "/tools/user-agent", zh: "UA 是爬蟲嗎", en: "User-Agent", desc: "貼一串 User-Agent，判斷是瀏覽器、搜尋引擎、AI 爬蟲還是機器人" },
+  { kind: "dev", href: "/tools/ai-crawlers", zh: "爬蟲檢查", en: "Crawlers", desc: "網站的 robots.txt 擋了 GPTBot、ClaudeBot 哪些 AI 爬蟲；貼一串 User-Agent 判斷是瀏覽器、搜尋引擎還是爬蟲" },
   { kind: "dev", href: "/tools/tailwind-v4-vars", zh: "Tailwind v4 變數檢查", en: "Tailwind v4", desc: "升級 v4 後顏色不見？找出方括號變數寫法、一鍵改成小括號" },
   { kind: "dev", href: "/tools/ps1-encoding", zh: "PowerShell 亂碼檢查", en: "PS1 BOM", desc: "有中文的 .ps1 在 PowerShell 5.1 變亂碼？檢查有沒有 BOM、一鍵補上" },
-  { kind: "japan", href: "/tools/kanji-jp", zh: "繁體→日文漢字", en: "Kanji", desc: "輸入繁體中文，標出日文寫法不一樣的字（學→学、發→発）" },
-  { kind: "japan", href: "/tools/kanji-n5", zh: "N5 漢字卡片", en: "N5 Kanji", desc: "每天一個 N5 漢字、10 題小測驗，標記會了的字（進度只存在瀏覽器）" },
+  { kind: "japan", href: "/tools/kanji-jp", zh: "日文漢字", en: "Kanji", desc: "繁體轉日文寫法（學→学、發→発）；N5 漢字每日卡片＋10 題小測驗（進度只存在瀏覽器）" },
   { kind: "data", href: "/tools/vram", zh: "顯存計算機", en: "VRAM", desc: "顯卡跑得動幾 B 模型？選顯存、量化、context 估算本機 LLM 要多少 VRAM" },
   { kind: "dev", href: "/tools/csp", zh: "CSP 標頭解讀", en: "CSP", desc: "貼上 Content-Security-Policy，逐條解釋、標出 unsafe-inline 這類風險、給修改建議" },
   { kind: "travel", href: "/tools/metar", zh: "METAR 翻譯機", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）" },
@@ -103,7 +102,6 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "data", href: "/tools/election-map", zh: "台灣選舉地圖", en: "Election Map", desc: "縣市長、總統、立委、議員、村里長、公投的政黨版圖與投票率，點進每個縣市看鄉鎮市區（中選會開放資料）" },
   { kind: "japan", isNew: true, href: "/tools/era", zh: "元號・民國・西元換算", en: "Era", desc: "令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },
   { kind: "japan", isNew: true, href: "/tools/area", zh: "坪・畳・㎡ 換算", en: "Area", desc: "日本租屋 6畳是幾坪？坪、畳、平方公尺、平方呎互相換算，畳可選京間、江戸間，還能算每坪租金" },
-  { kind: "travel", isNew: true, href: "/tools/flight-time", zh: "航班時差換算", en: "Flight Time", desc: "起飛當地時間加飛行時間算幾點到、隔不隔天；或起降時間反推飛多久（時區、夏令時間自動算）" },
   { kind: "dev", isNew: true, href: "/tools/timestamp", zh: "時間戳記轉換", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間、ISO 8601、幾小時前" },
 ];
 

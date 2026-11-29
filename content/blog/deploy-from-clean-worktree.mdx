@@ -4,9 +4,9 @@ seoTitle: "自架 Next.js 部署：用 git worktree 當乾淨的 build 目錄，
 titleEn: "Deploying from a clean git worktree: only pushed code goes live"
 date: "2026-11-29"
 description: "以前部署直接在正式站資料夾 build，別的 AI session 改到一半的檔案也會被一起 build。改成每次在 git worktree .live 裡 checkout origin/main 再 build，資料、log、node_modules 還是共用原本那份，排程工作一行都不用改。"
-series: "自架網站維運"
-seriesOrder: 11
 tags: ["DevOps", "Next.js"]
+series: "自架網站維運"
+seriesOrder: 10
 ---
 
 前面寫過〈同一個資料夾開好幾個 AI session〉，留了一個問題沒解：部署腳本在正式站資料夾裡 `git pull` 完直接 `next build`，**build 讀的是資料夾裡的檔案，不是 git 裡的版本**。別的 session 改到一半、還沒 commit 的檔案會被一起 build；build 失敗是小事，build 成功就直接上線了，git 裡卻沒有這份程式碼。

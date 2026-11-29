@@ -9,7 +9,7 @@ import { OWNER_NAME } from "@/lib/site/site";
 // 同日加搜尋、分類篩選、收藏（components/tools/ToolsExplorer.tsx）。清單跟 Ctrl+K 共用 lib/site/site-map.ts 的 TOOL_PAGES（頁尾只放一個「小工具」入口）
 export const metadata: Metadata = withShare({
   title: `小工具 · Tools — ${OWNER_NAME}`,
-  description: "日幣換匯比價、台灣⇄福岡直飛班機、福岡穿搭、機場距離、航班時差、日本消費稅、日本元號換算、坪畳換算、AI 爬蟲檢查、時間戳記轉換。免費、不用登入、不存你輸入的東西。",
+  description: "日幣換匯比價、台灣⇄福岡直飛班機、福岡穿搭、機場距離與抵達時間、日本消費稅、日本元號換算、坪畳換算、日文漢字、爬蟲檢查、時間戳記轉換。免費、不用登入、不存你輸入的東西。",
   alternates: { canonical: "/tools" },
 });
 

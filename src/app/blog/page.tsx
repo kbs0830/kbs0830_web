@@ -3,7 +3,6 @@ import { ViewTransition } from "react";
 import { withShare } from "@/lib/site/share-meta";
 import Link from "next/link";
 import { getAllPosts, getAllTags, getSeriesPosts, type BlogPost } from "@/lib/content/blog";
-import TagBadge from "@/components/ui/TagBadge";
 import PageShell from "@/components/layout/PageShell";
 import BlogSearch from "@/components/content/BlogSearch";
 import { OWNER_NAME } from "@/lib/site/site";
@@ -18,14 +17,13 @@ export const metadata: Metadata = withShare({
 export default function BlogIndexPage() {
   const posts = getAllPosts();
   const tags = getAllTags();
-  // 列表項目：一般文章一筆；系列文在「系列裡最新的那篇」出現的位置變成一張系列卡，其他篇不再單獨列
-  const seen = new Set<string>();
-  const entries = posts.flatMap((post): ({ kind: "post"; post: BlogPost } | { kind: "series"; name: string; posts: BlogPost[] })[] => {
-    if (!post.series) return [{ kind: "post", post }];
-    if (seen.has(post.series)) return [];
-    seen.add(post.series);
-    return [{ kind: "series", name: post.series, posts: getSeriesPosts(post.series) }];
-  });
+  // 2026-11-30 整理（使用者：「BLOG 跟小工具現在增長有點胖」，選了「加系列＋精簡列表」）：
+  // 手機原本要滑約 12 個畫面——系列卡散在列表中間、其他 28 篇每篇都是標題＋整段描述＋標籤。
+  // 改成：①所有系列集中在最上面一區（依最新一篇排）②其他文章依月份分組、一篇一行（日期＋標題，描述只留一行，標籤到文章頁才看）
+  const seriesNames = [...new Set(posts.flatMap((p) => (p.series ? [p.series] : [])))];
+  const series = seriesNames.map((name) => ({ name, posts: getSeriesPosts(name) }));
+  const singles = posts.filter((p) => !p.series);
+  const months = Map.groupBy(singles, (p) => p.date.slice(0, 7));
   // 2026-11-26（TODO N6）：導覽列、首頁區塊、這頁統一叫「記事 · Notes」；<title> 留「技術部落格」給搜尋
 
   return (
@@ -52,65 +50,82 @@ export default function BlogIndexPage() {
         </nav>
       </details>
 
-      {/* 2026-11-26（TODO M10，使用者選 B）：系列文合成一張「系列卡」，放在系列最新一篇的位置，點開才列篇目（照 1、2、3… 的順序）。
-          之前 5 篇散在列表裡，同一天的順序還亂掉（2、5、3、4），看不出要從哪篇讀起 */}
-      <div className="space-y-10">
-        {entries.map((e) =>
-          e.kind === "series" ? (
-            <SeriesCard key={`series-${e.name}`} name={e.name} posts={e.posts} />
-          ) : (
-            <PostItem key={e.post.slug} post={e.post} />
-          ),
-        )}
-      </div>
+      {/* 系列（2026-11-26 TODO M10 起合成「系列卡」，點開才列篇目、照 1、2、3… 的順序；2026-11-30 集中到最上面一區） */}
+      <section aria-labelledby="blog-series" className="mb-14">
+        <h2 id="blog-series" className={sectionLabel}>
+          系列 · Series <span>{series.length}</span>
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 sm:items-start">
+          {series.map((s) => (
+            <SeriesCard key={s.name} name={s.name} posts={s.posts} />
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="blog-notes">
+        <h2 id="blog-notes" className={sectionLabel}>
+          單篇 · Notes <span>{singles.length}</span>
+        </h2>
+        <div className="space-y-8">
+          {[...months].map(([month, items]) => (
+            <div key={month}>
+              <h3 className="text-xs font-mono tracking-[0.15em] text-(--muted) pb-2 border-b border-(--border)">
+                {month.replace("-", " · ")}
+              </h3>
+              <ul>
+                {items.map((post) => (
+                  <PostRow key={post.slug} post={post} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
     </PageShell>
   );
 }
 
-function PostItem({ post }: { post: BlogPost }) {
+const sectionLabel = "mb-4 text-xs font-mono tracking-[0.2em] uppercase text-(--muted)";
+
+function PostRow({ post }: { post: BlogPost }) {
   return (
-    <Link href={`/blog/${post.slug}`} className="group block">
-      <p className="text-xs text-(--muted) tracking-[0.15em] mb-1.5 font-mono">
-        {post.date}
-      </p>
-      {/* O3（2026-11-26）：點進文章時標題 morph 到文章頁的 <h1>，跟作品卡→作品頁同一套 */}
-      <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
-        <h2 className="text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors mb-2"><Phrase>{post.title}</Phrase></h2>
-      </ViewTransition>
-      <p className="text-sm font-light text-(--muted) leading-relaxed mb-3">
-        {post.description}
-      </p>
-      <div className="flex flex-wrap gap-1.5">
-        {post.tags.map((tag) => (
-          <TagBadge key={tag}>{tag}</TagBadge>
-        ))}
-      </div>
-    </Link>
+    <li className="border-b border-(--border)">
+      <Link href={`/blog/${post.slug}`} className="group grid grid-cols-[2.75rem_1fr] gap-x-3 py-3">
+        <span className="text-xs text-(--muted) font-mono pt-1">{post.date.slice(5)}</span>
+        <span className="min-w-0">
+          {/* O3（2026-11-26）：點進文章時標題 morph 到文章頁的 <h1>，跟作品卡→作品頁同一套 */}
+          <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
+            <span className="block text-[15px] sm:text-base font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">
+              <Phrase>{post.title}</Phrase>
+            </span>
+          </ViewTransition>
+          <span className="mt-0.5 text-sm font-light text-(--muted) line-clamp-1">{post.description}</span>
+        </span>
+      </Link>
+    </li>
   );
 }
 
 function SeriesCard({ name, posts }: { name: string; posts: BlogPost[] }) {
   const first = posts[0];
   const last = posts.at(-1)!;
+  const dates = posts.map((p) => p.date).toSorted();
+  const range = dates[0] === dates.at(-1) ? dates[0] : `${dates[0]} – ${dates.at(-1)}`;
   return (
-    <details className="group border border-(--border) rounded-sm bg-(--surface) px-5 py-5">
+    <details className="group border border-(--border) rounded-sm bg-(--surface) px-4 py-4">
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <p className="text-xs text-(--muted) tracking-[0.15em] mb-1.5 font-mono">
-          {first.date === last.date ? last.date : `${first.date} – ${last.date}`}
-          <span className="text-(--accent)"> · 系列 · Series</span>
-        </p>
-        <h2 className="text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors mb-2">
-          「{name}」系列，共 {posts.length} 篇
-        </h2>
-        <p className="text-sm font-light text-(--muted) leading-relaxed">
-          從第 1 篇「{first.title}」開始照順序讀最完整。
-          <span className="ml-2 text-xs text-(--accent) font-mono whitespace-nowrap">
-            <span className="group-open:hidden">展開篇目 ▾</span>
-            <span className="hidden group-open:inline">收合 ▴</span>
-          </span>
-        </p>
+        <span className="block text-base font-light text-(--text) group-hover:text-(--accent) transition-colors">
+          {name} <span className="text-sm text-(--muted)">· {posts.length} 篇</span>
+        </span>
+        <span className="block mt-1 text-xs text-(--muted) font-mono">{range}</span>
+        <span className="mt-1 text-sm font-light text-(--muted) line-clamp-1">從「{first.title}」開始讀</span>
+        <span className="block mt-2 text-xs text-(--accent) font-mono">
+          <span className="group-open:hidden">展開篇目 ▾</span>
+          <span className="hidden group-open:inline">收合 ▴</span>
+        </span>
+        <span className="sr-only">最新一篇：{last.title}</span>
       </summary>
-      <ol className="mt-5 pt-4 border-t border-(--border) space-y-3">
+      <ol className="mt-4 pt-3 border-t border-(--border) space-y-3">
         {posts.map((p, i) => (
           <li key={p.slug}>
             <Link href={`/blog/${p.slug}`} className="group/item flex gap-3 py-1 -my-1">

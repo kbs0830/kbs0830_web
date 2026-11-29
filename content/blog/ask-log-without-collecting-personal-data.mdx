@@ -5,6 +5,8 @@ titleEn: "Logging what visitors ask the site's AI, without collecting personal d
 date: "2026-11-27"
 description: "/ask 一開始決定不存任何對話，後來要看訪客想知道什麼、哪題答不好，改成記錄。做法：先遮掉 email、電話與疑似金鑰，不記 IP，只留 90 天、最多 2000 筆，頁面明講，後台才看得到。"
 tags: ["AI", "Next.js", "隱私"]
+series: "本地 AI"
+seriesOrder: 4
 ---
 
 [/ask](/ask) 的第一版，我很得意地寫了一句「不存對話、不記誰問了什麼」。後來我自己想看：訪客到底問了什麼？哪些題小模型答不好？知識庫缺什麼？沒有紀錄這些全是猜的。所以改成記錄，但把可能出事的地方先處理掉。

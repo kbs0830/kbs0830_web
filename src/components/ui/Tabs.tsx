@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+
+const subscribeHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
+const readHash = () => decodeURIComponent(location.hash.slice(1));
 
 type TabItem = {
   key: string;
@@ -19,7 +25,12 @@ type TabItem = {
 //   - 底下那條指示線滑到選中的分頁（直接改 style，不 re-render）；列印時全部面板都印出來（globals.css）
 /** panelClassName：每個面板都加上的 class，例如最小高度——各頁高度差很多時，切換分頁下面的內容才不會整塊上下跳（About，TODO P5） */
 export default function Tabs({ items, label, panelClassName = "" }: { items: TabItem[]; label: string; panelClassName?: string }) {
-  const [active, setActive] = useState(items[0].key);
+  // 網址 #<分頁 key> 直接打開那一頁（2026-11-30）：小工具合併後，舊網址轉址到新頁的指定分頁（/tools/user-agent → /tools/ai-crawlers#ua）。
+  // hash 決定「預設」是哪一頁，使用者點過之後以點的為準；只認得 items 裡有的 key，其他 hash（#about 這種錨點）不受影響。
+  // 伺服器端沒有 hash，照樣先畫第一頁（useSyncExternalStore 的 server snapshot），水合後才換
+  const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
+  const [picked, setActive] = useState<string | null>(null);
+  const active = picked ?? (items.some((i) => i.key === hash) ? hash : items[0].key);
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);

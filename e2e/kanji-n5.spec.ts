@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 // N5 漢字卡片（TODO J8，2026-11-29）：今日の漢字、小測驗、標記「會了」存在 localStorage。
+// 2026-11-30 併進「日文漢字」（/tools/kanji-jp）的 N5 分頁：開舊網址，順便驗證轉址跟 #n5 會打開那個分頁
 test("今日の漢字能翻、小測驗跑完 10 題、標記會了重新整理還在", async ({ page }) => {
   await page.goto("/tools/kanji-n5");
+  await expect(page).toHaveURL(/\/tools\/kanji-jp#n5$/);
+  await expect(page.getByRole("tab", { name: /N5 每日卡片/ })).toHaveAttribute("aria-selected", "true");
 
   // 今日の漢字：按字才看得到讀音
   const card = page.getByRole("button", { name: /按一下看讀音和意思/ });

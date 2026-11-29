@@ -45,13 +45,14 @@ const writeFavs = (set: Set<string>) => {
 function Row({ t, fav, onFav }: { t: ExplorerTool; fav: boolean; onFav: () => void }) {
   return (
     <li className="flex items-start gap-2 border-b border-(--border)">
-      <Link href={t.href} className="group flex flex-col gap-1 py-4 flex-1 min-w-0">
+      <Link href={t.href} className="group flex flex-col gap-1 py-3 flex-1 min-w-0">
         <span className="flex items-baseline gap-3 flex-wrap">
           <span className="text-base font-light text-(--text) group-hover:text-(--accent) transition-colors">{t.zh}</span>
           <span className="text-[11px] text-(--muted) font-mono tracking-wider">{t.en}</span>
           {t.isNew && <span className="text-[10px] text-(--accent) font-mono border border-(--accent) rounded-sm px-1.5 leading-4">新</span>}
         </span>
-        <span className="text-sm font-light text-(--muted) leading-relaxed">{t.desc}</span>
+        {/* 說明只留一行（2026-11-30 精簡）：完整說明在工具頁，這裡讓人掃得到是什麼就好；搜尋照樣比對完整說明 */}
+        <span className="text-sm font-light text-(--muted) leading-relaxed line-clamp-1">{t.desc}</span>
       </Link>
       <button
         type="button"
@@ -139,22 +140,38 @@ export default function ToolsExplorer({ tools, kinds }: { tools: ExplorerTool[];
           沒有符合「{q}」的小工具。換個字試試，或按 Ctrl＋K 搜尋整個網站。
         </p>
       ) : (
-        kinds
-          .filter((k) => visible.some((t) => t.kind === k.kind))
-          .map(({ kind: k, label }) => (
-            <section key={k} aria-labelledby={`tools-${k}`}>
-              <h2 id={`tools-${k}`} className="text-xs tracking-[0.2em] text-(--accent) font-mono mb-2">
-                {label}
-              </h2>
-              <ul className="grid md:grid-cols-2 md:gap-x-10 border-t border-(--border)">
-                {visible
-                  .filter((t) => t.kind === k)
-                  .map((t) => (
-                    <Row key={t.href} t={t} fav={favs.has(t.href)} onFav={() => toggle(t.href)} />
-                  ))}
-              </ul>
-            </section>
-          ))
+        // 分類（2026-11-30 精簡，使用者：「小工具現在增長有點胖」）：桌機照舊兩欄攤開；手機每類收成一行（原生 <details>），點開才列。
+        // 用兩份 markup（md:hidden／hidden md:block）而不是 JS 判斷螢幕寬度：不用等 JS、載入後也不會「先全部列出來再收起來」造成版面跳動。
+        // 有在搜尋或選了分類就全部展開（key 換掉讓 details 重新建立），結果不會被收在裡面
+        <div className="md:space-y-10">
+          {kinds
+            .filter((k) => visible.some((t) => t.kind === k.kind))
+            .map(({ kind: k, label }) => {
+              const items = visible.filter((t) => t.kind === k);
+              const rows = items.map((t) => <Row key={t.href} t={t} fav={favs.has(t.href)} onFav={() => toggle(t.href)} />);
+              const open = searching || kind !== "all";
+              return (
+                <section key={k} aria-labelledby={`tools-${k}`}>
+                  <div className="hidden md:block">
+                    <h2 id={`tools-${k}`} className="text-xs tracking-[0.2em] text-(--accent) font-mono mb-2">
+                      {label}
+                    </h2>
+                    <ul className="grid grid-cols-2 gap-x-10 border-t border-(--border)">{rows}</ul>
+                  </div>
+                  <details key={open ? "open" : "closed"} open={open || undefined} className="md:hidden group border-b border-(--border)">
+                    <summary className="flex items-center justify-between py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                      <span className="text-xs tracking-[0.2em] text-(--accent) font-mono">{label}</span>
+                      <span className="text-xs text-(--muted) font-mono">
+                        {items.length} 個 <span aria-hidden className="group-open:hidden">▾</span>
+                        <span aria-hidden className="hidden group-open:inline">▴</span>
+                      </span>
+                    </summary>
+                    <ul className="border-t border-(--border)">{rows}</ul>
+                  </details>
+                </section>
+              );
+            })}
+        </div>
       )}
       {searching && visible.length > 0 && (
         <p className="text-[11px] text-(--muted) font-mono" role="status">

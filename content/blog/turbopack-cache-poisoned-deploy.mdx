@@ -4,9 +4,9 @@ seoTitle: "Next.js Turbopack 快取壞掉：postcss「deadline has elapsed」連
 titleEn: "One timeout, nine failed deploys: a broken Turbopack cache and a slot that never rotates"
 date: "2026-11-29"
 description: "部署為了變快改成保留 Turbopack 編譯快取，當天晚上桌機滿載、postcss 子程序逾時一次，之後連續 9 次部署都在 globals.css 報同一個錯，最後只花 3 秒就失敗。負載早就恢復了，問題是失敗不換槽，每次都讀到同一份壞快取。清掉快取 46 秒就過，現在部署失敗會自動清快取重試。"
-series: "自架網站維運"
-seriesOrder: 14
 tags: ["Next.js", "DevOps"]
+series: "自架網站維運"
+seriesOrder: 12
 commits: ["5bc9c3d", "28386a3"]
 ---
 

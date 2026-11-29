@@ -5,6 +5,8 @@ titleEn: "Beyond chat: semantic search, 404 suggestions and an MCP tool, powered
 date: "2026-11-27"
 description: "把 /ask 用的 embeddinggemma 拿來做站內語意搜尋：Ctrl+K 字面找不到時補相關文章、404 頁猜訪客要找哪一頁、MCP 多一個 semantic_search 工具。不碰聊天模型，暖機後約 35 毫秒。以及打錯字的網址為什麼向量對不準、要補網址比對。"
 tags: ["AI", "Next.js"]
+series: "本地 AI"
+seriesOrder: 3
 ---
 
 [/ask](/ask) 做完之後，網站上其實有一個更便宜的東西可以重複利用：**embedding 模型**。它不生成文字，只把一段話變成一串數字，意思接近的話數字也接近。聊天要等幾秒、佔 GPU，embedding 一次只要幾十毫秒，所以適合塞進每個「找東西」的地方。

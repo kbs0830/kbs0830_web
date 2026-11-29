@@ -191,6 +191,10 @@ const nextConfig: NextConfig = {
       ...hiddenProjectRedirects,
       // 有些瀏覽器／工具照舊慣例要 /site.webmanifest，本站的是 /manifest.webmanifest（app/manifest.ts）
       { source: "/site.webmanifest", destination: "/manifest.webmanifest", permanent: true },
+      // 小工具合併（2026-11-30）：舊網址轉到合併後那頁的指定分頁（Tabs 認得 #<分頁 key>）。
+      // /tools/flight-time 要改參數名，另外寫在 app/tools/flight-time/route.ts
+      { source: "/tools/user-agent", destination: "/tools/ai-crawlers#ua", permanent: true },
+      { source: "/tools/kanji-n5", destination: "/tools/kanji-jp#n5", permanent: true },
       // 部落格 45 個 tag 收成 11 個主題（2026-11-29，lib/content/blog-topics.ts）：舊 tag 頁轉到併進去的主題，Markdown 版也一樣
       ...Object.entries(LEGACY_TAG_REDIRECTS).flatMap(([from, to]) => [
         { source: `/blog/tags/${from}`, destination: `/blog/tags/${to}`, permanent: true },

@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 
 test("/tools 總覽列出所有工具", async ({ page }) => {
   await page.goto("/tools");
-  for (const name of ["日幣換匯比價", "台灣⇄福岡直飛", "福岡穿搭", "機場距離", "日本消費稅", "AI 爬蟲檢查", "UA 是爬蟲嗎", "Tailwind v4 變數檢查", "PowerShell 亂碼檢查"]) {
+  for (const name of ["日幣換匯比價", "台灣⇄福岡直飛", "福岡穿搭", "機場距離・抵達時間", "日本消費稅", "爬蟲檢查", "日文漢字", "Tailwind v4 變數檢查", "PowerShell 亂碼檢查"]) {
     await expect(page.getByRole("main").getByRole("link", { name: new RegExp(name) })).toBeVisible();
   }
 });
@@ -22,14 +22,17 @@ test("日本消費稅：未稅 1000 日圓、10% → 含稅 1100", async ({ page
   await expect(page.getByText("¥100", { exact: true })).toBeVisible();
 });
 
+// 2026-11-30 併進「爬蟲檢查」（/tools/ai-crawlers）的 UA 分頁：開舊網址，順便驗證轉址跟 #ua 會打開那個分頁；斷言只看那個分頁
 test("UA 判斷：ClaudeBot 是 AI 爬蟲", async ({ page }) => {
   await page.goto("/tools/user-agent");
-  const box = page.getByRole("textbox", { name: "User-Agent" });
+  await expect(page).toHaveURL(/\/tools\/ai-crawlers#ua$/);
+  const panel = page.getByRole("tabpanel", { name: /User-Agent/ });
+  const box = panel.getByRole("textbox", { name: "User-Agent" });
   await expect(async () => {
     await box.fill("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)");
-    await expect(page.getByText("（ClaudeBot）")).toBeVisible({ timeout: 1000 });
+    await expect(panel.getByText("（ClaudeBot）")).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(page.getByText("AI 爬蟲", { exact: true })).toBeVisible();
+  await expect(panel.getByText("AI 爬蟲", { exact: true })).toBeVisible();
 });
 
 test("AI 爬蟲檢查：不收內網名稱（防 SSRF）", async ({ request }) => {

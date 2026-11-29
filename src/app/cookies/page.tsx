@@ -27,7 +27,7 @@ const VISITOR: Item[] = [
   { key: "hero-reported", where: "sessionStorage", what: "首頁 3D 背景的版本這個分頁回報過了，不要重複回報", sent: "不送出", life: "關掉分頁就消失" },
   { key: "hero-tier", where: "sessionStorage", what: "這個分頁的 3D 背景改用比較輕的版本（較新的版本太慢或失敗時）", sent: "不送出", life: "關掉分頁就消失" },
   { key: "fb:文章代號", where: "localStorage", what: "這篇文章的「有幫到你嗎？」已經回答過，不再問", sent: "不送出（回答本身只算次數）", life: "直到你清除" },
-  { key: "n5-known", where: "localStorage", what: <>N5 漢字卡片裡標了「會了」的字（<In href="/tools/kanji-n5">N5 漢字卡片</In>）</>, sent: "不送出", life: "直到你清除" },
+  { key: "n5-known", where: "localStorage", what: <>N5 漢字卡片裡標了「會了」的字（<In href="/tools/kanji-jp#n5">日文漢字的 N5 卡片</In>）</>, sent: "不送出", life: "直到你清除" },
   { key: "tool-favs", where: "localStorage", what: <>小工具總覽裡按星號收藏的工具網址（<In href="/tools">小工具</In>）</>, sent: "不送出", life: "直到你清除" },
 ];
 
