@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { nf } from "@/lib/format";
 
-// /radar 頁首：大數字「現在幾架」＋ 裝飾用的雷達圓盤（每 30 秒跟 /api/radar 更新；伺服器先給第一份數字，不會閃）。
+// /radar 頁首：大數字「現在幾架」＋ 裝飾用的雷達圓盤（每 5 秒跟 /api/radar 更新；伺服器先給第一份數字，不會閃）。
 // 圓盤只是裝飾：同心圓＋慢慢轉的掃描線＋殘影（TODO L3，2026-11-26）。
 // 光點的「數量」＝現在收到的架數（上限 24），掃描線掃過去的瞬間亮起再慢慢淡掉；**位置不是真的**——沒有座標（隱私，見 scripts/lib/radar.js），
 // 點是照黃金角平均撒在圓盤上的（blipPositions），所以每次看到的排列都一樣，也不會被誤認成飛機的方位。
@@ -85,7 +85,7 @@ export default function RadarLive({ initial }: { initial: Live }) {
         // abort 或網路錯誤：維持原本顯示
       }
     };
-    const id = setInterval(load, 30_000);
+    const id = setInterval(load, 5_000);
     document.addEventListener("visibilitychange", load, { signal: ac.signal });
     return () => {
       ac.abort();
@@ -114,7 +114,7 @@ export default function RadarLive({ initial }: { initial: Live }) {
           </p>
         ) : null}
         <p className="text-xs text-(--muted) font-mono mt-4">現在收到的飛機 · Aircraft in range now</p>
-        <p className="text-[11px] text-(--muted) font-mono mt-1">每 30 秒更新 · Updates every 30 s</p>
+        <p className="text-[11px] text-(--muted) font-mono mt-1">每 5 秒更新 · Updates every 5 s</p>
       </div>
       <RadarScope active={live.online} count={live.aircraftNow} />
     </div>
