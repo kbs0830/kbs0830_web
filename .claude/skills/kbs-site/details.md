@@ -163,6 +163,10 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 - **worktree 裡 commit 跑的是正式站資料夾那份 `.husky/pre-commit`**：`core.hooksPath` 是絕對路徑（`<正式站>\.husky\_`），husky 的 `h` 照它自己的位置找 hook。
   改 hook 本身時，push 之前在 worktree 裡生效的還是舊 hook；worktree 若自己裝了新配置的 node_modules，舊 hook 會找不到 `typescript/bin/tsc`——先刪掉 worktree 的 node_modules（讓它往上用正式站那份）再 commit，不要 `--no-verify`
 - 實測：全專案 tsc 8.3 秒（TS 6）→ 1.5 秒（TS 7），0 個錯誤。typescript-eslint 正式支援 TS 7 後：拿掉別名、`@typescript/native` 改回 `typescript`，pre-commit／pr-check 的路徑跟 `renovate.json` 那條一起改
+- **出現不合理的 `'/tools/xxx' is not assignable to type 'Route'`（頁面明明在）**：多半是舊的路由型別。依序：`next typegen` 重產 `.next/types`；
+  刪掉根目錄舊的 `.next-test*/`（`**/*.ts` 會把裡面的 `types/routes.d.ts` 也算進來）；還是有就刪 `tsconfig.tsbuildinfo`——
+  2026-11-30 正式站資料夾實測：前兩步做完、`.d.ts` 都是新的，增量 tsc 還是報同樣 3 個錯，`--incremental false` 是 0 個，刪掉 tsbuildinfo 才正常。
+  不修的話，在正式站資料夾 commit 會被 pre-commit 擋
 
 任一步失敗都會擋下 commit。**改 `scripts/**/*.js` 這類 CommonJS 檔案時**，`eslint.config.mjs`
 已經對這個路徑關掉 `@typescript-eslint/no-require-imports`，不要因為 lint 錯誤誤以為要把
