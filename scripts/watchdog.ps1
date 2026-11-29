@@ -90,6 +90,18 @@ if ($exitCode -eq 0) { Notify (Clear-Alert -Key "site" -Subject "✅ 網站已�
 $tunnelPending = Join-Path $repo "data\alerts\tunnel.pending"
 if ($exitCode -eq 0 -and -not $inMaintenance) {
     $public = Test-SiteHealth -Url "https://kbs0830.com/" -MaxWaitSeconds 30
+    # 首頁跟 JS chunk 都是 Cloudflare 快取回的，Tunnel 斷了也照樣 200：2026-11-29 22:11 重開機後 Cloudflared（延遲啟動）晚了幾分鐘才起來，
+    # 那段時間所有即時頁、API 都是 530，這裡卻記 p=1。再打一次 Cloudflare 一定不快取的 /api/（快取規則排除 /api/），回得來才算外網通
+    if ($public.Success) {
+        try {
+            $probe = Invoke-WebRequest -Uri "https://kbs0830.com/api/v1" -UseBasicParsing -TimeoutSec 20 -Headers @{ "User-Agent" = "kbs0830-watchdog" }
+            if ($probe.StatusCode -ne 200) {
+                $public = [PSCustomObject]@{ Success = $false; Reason = "繞過快取的 /api/v1 回 $($probe.StatusCode)（首頁是 Cloudflare 快取回的，Tunnel 可能斷了）" }
+            }
+        } catch {
+            $public = [PSCustomObject]@{ Success = $false; Reason = "繞過快取的 /api/v1 失敗：$($_.Exception.Message)（首頁是 Cloudflare 快取回的，Tunnel 可能斷了）" }
+        }
+    }
     if ($public.Success) {
         if (Test-Path $tunnelPending) {
             Remove-Item $tunnelPending -Force
