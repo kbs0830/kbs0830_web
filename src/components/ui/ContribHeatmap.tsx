@@ -1,12 +1,13 @@
+import type { CSSProperties } from "react";
 import type { ContribDay } from "@/lib/live/github-contrib";
 
 // 自己畫的 GitHub 貢獻熱力圖（TODO D1，2026-11-28）：SVG，顏色用全站的 --accent 混 --border（深淺色自動跟著走）、沒有白底卡。
-// 桌機畫一整年，手機畫最近 20 週（兩張 SVG 用 CSS 切換，都是 server 端產生，沒有 JS）。每格 <title> 是游標移上去的「N 次貢獻」。
+// 桌機畫一整年、手機同一張可以左右滑（一開始停在最近的幾週），都是 server 端產生，沒有 JS。每格 <title> 是游標移上去的「N 次貢獻」。
 // 資料由呼叫端取（lib/live/github-contrib.ts）；抓不到時呼叫端放備案圖。
 
 const CELL = 10;
 const GAP = 3;
-const LEVEL_MIX = [0, 28, 52, 76, 100]; // 等級 0 用 --border 的灰，1～4 是 --accent 逐漸變濃
+// 等級 0 用 --border 的灰，1～4 是 --accent 逐漸變濃：顏色在 globals.css 的 .hm-l0～l4（28／52／76／100%）
 
 function weeksOf(days: ContribDay[]) {
   // 第一格補到星期日開頭（GitHub 的欄是日～六）
@@ -17,7 +18,11 @@ function weeksOf(days: ContribDay[]) {
   return weeks;
 }
 
-function Chart({ weeks, label, className }: { weeks: (ContribDay | null)[][]; label: string; className: string }) {
+// 2026-11-29（TODO Q2）：首頁 HTML 瘦身——這張圖原本佔 74KB（HTML 跟 RSC 資料各一份就是 148KB）：
+// ① 每格 <rect> 的 fill 是一長串 color-mix(...)，改成等級用 class（色在 globals.css 的 .hm-l0～l4）、格子大小用 CSS（[&_rect]:w-[10px]…），每格只剩 x、y 跟 <title>
+// ② 手機不再另外畫一張 20 週的圖：同一張放寬一點、可以左右滑；外層 dir="rtl" 讓捲動位置一開始就在最右邊＝最近的幾週
+//    （試過用 <use> 在手機重複桌機那份：<use> 的複本吃不到 Tailwind 的 class，格子畫不出來，放棄）
+function Chart({ weeks, label }: { weeks: (ContribDay | null)[][]; label: string }) {
   const top = 14; // 上面放月份
   const w = weeks.length * (CELL + GAP) - GAP;
   const h = top + 7 * (CELL + GAP) - GAP;
@@ -25,27 +30,29 @@ function Chart({ weeks, label, className }: { weeks: (ContribDay | null)[][]; la
   const months = weeks.map((wk) => wk.find(Boolean)?.date.slice(5, 7));
   const labelAt = months.map((m, x) => !!m && x > 0 && x < weeks.length - 2 && m !== months[x - 1]);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className={`${className} h-auto w-full`} style={{ maxWidth: w * 1.3 }}>
-      {weeks.map((wk, x) => {
-        const month = months[x];
-        const showMonth = labelAt[x];
-        return (
-          <g key={x} transform={`translate(${x * (CELL + GAP)} 0)`}>
-            {showMonth && (
-              <text y={9} fontSize={9} className="fill-(--muted) font-mono">
-                {Number(month)}月
-              </text>
-            )}
-            {wk.map((d, y) =>
-              d ? (
-                <rect key={y} y={top + y * (CELL + GAP)} width={CELL} height={CELL} rx={2} fill={`color-mix(in srgb, var(--accent) ${LEVEL_MIX[d.level]}%, var(--border))`}>
-                  <title>{d.count > 0 ? `${d.date}：${d.count} 次貢獻` : `${d.date}：沒有貢獻`}</title>
-                </rect>
-              ) : null,
-            )}
-          </g>
-        );
-      })}
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={label}
+      className="[direction:ltr] h-auto w-(--hm-mobile) max-w-none sm:w-full sm:max-w-(--hm-max) [&_rect]:w-[10px] [&_rect]:h-[10px] [&_rect]:[rx:2px]"
+      style={{ "--hm-max": `${w * 1.3}px`, "--hm-mobile": `${Math.round(w * 1.33)}px` } as CSSProperties}
+    >
+      {weeks.map((wk, x) => (
+        <g key={x}>
+          {labelAt[x] && (
+            <text x={x * (CELL + GAP)} y={9} fontSize={9} className="fill-(--muted) font-mono">
+              {Number(months[x])}月
+            </text>
+          )}
+          {wk.map((d, y) =>
+            d ? (
+              <rect key={y} className={`hm-l${d.level}`} x={x * (CELL + GAP)} y={top + y * (CELL + GAP)}>
+                <title>{d.count > 0 ? `${d.date}：${d.count} 次貢獻` : `${d.date}：沒有貢獻`}</title>
+              </rect>
+            ) : null,
+          )}
+        </g>
+      ))}
     </svg>
   );
 }
@@ -56,10 +63,11 @@ export default function ContribHeatmap({ user, days }: { user: string; days: Con
   const label = `${user} 在 GitHub 過去一年的貢獻熱力圖，共 ${total} 次`;
   return (
     <div>
-      <Chart weeks={weeks} label={label} className="hidden sm:block" />
-      <Chart weeks={weeks.slice(-20)} label={`${user} 最近 20 週的 GitHub 貢獻熱力圖`} className="sm:hidden" />
+      <div dir="rtl" className="overflow-x-auto sm:overflow-visible [scrollbar-width:none]">
+        <Chart weeks={weeks} label={label} />
+      </div>
       <p className="text-[11px] text-(--muted) font-light mt-3 font-mono">
-        過去一年 {total} 次貢獻<span className="sm:hidden"> · 手機顯示最近 20 週</span>
+        過去一年 {total} 次貢獻<span className="sm:hidden"> · 往右滑看更早</span>
       </p>
     </div>
   );

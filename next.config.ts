@@ -119,7 +119,13 @@ const nextConfig: NextConfig = {
   // 換頁時先預先載入下一頁的靜態外殼（官方要求跟 cacheComponents 一起明講）
   partialPrefetching: true,
   // next/image 優先給 AVIF（比 WebP 再小 20～30%），不支援的瀏覽器照舊拿 WebP
-  images: { formats: ["image/avif", "image/webp"] },
+  // 尺寸清單縮短（TODO Q2）：預設 8＋8 個寬度，每張圖的 srcset 都帶 9 組完整網址（首頁 29 張圖光 <img> 就 40KB，HTML 跟 RSC 各一份）。
+  // 這個網站最大的圖是作品卡（頁面寬的一半），手機 2x 約 800px、桌機 2x 約 1300px：4 個斷點夠用，也少產生一堆用不到的轉檔快取
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [640, 828, 1080, 1920],
+    imageSizes: [32, 64, 128, 256],
+  },
   env: { BUILD_COMMIT_SHA: head.sha, BUILD_COMMIT_TIME: head.time, BUILD_COMMIT_COUNT: head.count, BUILD_FIRST_COMMIT_TIME: head.first, BUILD_FEAT_LOG: gitFeatLog() },
   async headers() {
     return [

@@ -932,3 +932,12 @@ details[open]::details-content {
   from { translate: 0 0; }
   to { translate: calc(100cqw - 16px) 0; }
 }
+
+/* GitHub 貢獻熱力圖的格子顏色（components/ui/ContribHeatmap.tsx，TODO Q2）：等級 0 是 --border 的灰，1～4 是 --accent 逐漸變濃 */
+@layer components {
+  .hm-l0 { fill: var(--border); }
+  .hm-l1 { fill: color-mix(in srgb, var(--accent) 28%, var(--border)); }
+  .hm-l2 { fill: color-mix(in srgb, var(--accent) 52%, var(--border)); }
+  .hm-l3 { fill: color-mix(in srgb, var(--accent) 76%, var(--border)); }
+  .hm-l4 { fill: var(--accent); }
+}
