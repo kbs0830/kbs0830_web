@@ -6,10 +6,11 @@ import PageShell from "@/components/layout/PageShell";
 import AiCrawlers from "@/components/tools/AiCrawlers";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // AI 爬蟲檢查（TODO J12，2026-11-24）。API：/api/tools/robots（防 SSRF 的做法在 lib/tools/safe-fetch.ts）
 export const metadata: Metadata = withShare({
-  title: "AI 爬蟲檢查：你的網站有沒有擋 GPTBot、ClaudeBot？ · robots.txt — PINGWEI LI",
+  title: `AI 爬蟲檢查：你的網站有沒有擋 GPTBot、ClaudeBot？ · robots.txt — ${OWNER_NAME}`,
   description: "輸入網域，讀它的 robots.txt，看 GPTBot、ClaudeBot、Google-Extended、PerplexityBot 等 AI 爬蟲跟搜尋引擎能不能抓你的網站，順便檢查有沒有 llms.txt。",
   alternates: { canonical: "/tools/ai-crawlers" },
 });

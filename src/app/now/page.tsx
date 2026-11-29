@@ -5,9 +5,10 @@ import BulletList from "@/components/ui/BulletList";
 import { nowItems, nowUpdated } from "@/lib/content/page-content";
 import { readChangelog } from "@/lib/ops/changelog";
 import TagBadge from "@/components/ui/TagBadge";
+import { OWNER_NAME } from "@/lib/site/site";
 
 export const metadata: Metadata = withShare({
-  title: "近況 · 現在在做什麼、在學什麼 — PINGWEI LI",
+  title: `近況 · 現在在做什麼、在學什麼 — ${OWNER_NAME}`,
   description: "PINGWEI LI 的近況：現在在做的專案、最近改了網站哪些地方、在學的技術（WebGPU、React Three Fiber、本地端 ML 推論），不定期更新。",
   alternates: { canonical: "/now", types: { "text/markdown": "/now.md" } },
 }, { ownImage: true });

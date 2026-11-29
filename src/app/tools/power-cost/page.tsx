@@ -4,10 +4,11 @@ import PageShell from "@/components/layout/PageShell";
 import PowerCost from "@/components/tools/PowerCost";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 2026-11-25（TODO J11）：計算全部在瀏覽器，邏輯在 lib/tools/
 export const metadata: Metadata = withShare({
-  title: "家裡電腦 24 小時架站一年多少電費？跟 VPS 月租比較 · Power Cost — PINGWEI LI",
+  title: `家裡電腦 24 小時架站一年多少電費？跟 VPS 月租比較 · Power Cost — ${OWNER_NAME}`,
   description: "輸入電腦平均耗電（瓦）跟每度電價，算出 24 小時開機一個月、一年的用電度數跟電費，再跟租 VPS 的月租比較，看幾個月回本。",
   alternates: { canonical: "/tools/power-cost" },
 });

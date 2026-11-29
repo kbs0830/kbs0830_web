@@ -8,10 +8,11 @@ import RadarStatus from "@/components/live/RadarStatus";
 import { AIRLINES, AIRPORTS, MOON_DISTANCE_KM, airportsByCountry, flightStats, routes, type Route } from "@/lib/travel/flights";
 import { formatFlightCode } from "@/lib/travel/aircraft";
 import { nf } from "@/lib/format";
+import { OWNER_NAME } from "@/lib/site/site";
 
 export const metadata: Metadata = withShare({
   // 搜尋結果用的標題跟說明（TODO R3，2026-11-28）：具體的機場、航線比抽象描述容易被點；「不記日期」的說明留在頁面內
-  title: "搭過的航線與機場：高雄、福岡、台北、東京… · Flight Log — PINGWEI LI",
+  title: `搭過的航線與機場：高雄、福岡、台北、東京… · Flight Log — ${OWNER_NAME}`,
   description: "航迷小筆記：搭過的航線（距離、次數）、機場與航空公司，附航線地圖和機型紀錄。",
   alternates: { canonical: "/flights", types: { "text/markdown": "/flights.md" } },
 }, { ownImage: true });

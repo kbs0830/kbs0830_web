@@ -3,13 +3,13 @@ import { withShare } from "@/lib/site/share-meta";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { projects } from "@/lib/content/projects";
-import { EMAIL, GITHUB_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, OWNER_NAME } from "@/lib/site/site";
 import { certifications, education, resumeFeaturedSlugs, resumeRole, resumeSkillGroups } from "@/lib/content/page-content";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 export const metadata: Metadata = withShare({
-  title: "履歷 · Resume — PINGWEI LI",
+  title: `履歷 · Resume — ${OWNER_NAME}`,
   description: "PINGWEI LI 履歷：教育背景、技能、作品集、證照，可下載 PDF。",
   alternates: { canonical: "/resume", types: { "text/markdown": "/resume.md" } },
 });

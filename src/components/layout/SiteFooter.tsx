@@ -3,6 +3,7 @@ import FooterNavLink from "@/components/layout/FooterNavLink";
 import BuildInfo from "@/components/live/BuildInfo";
 import Link from "next/link";
 import { CONTACT_LINKS, SITE_GROUPS } from "@/lib/site/site-map";
+import { OWNER_NAME } from "@/lib/site/site";
 
 const contactLink = "inline-flex items-baseline gap-2 py-1 text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
 const small = "text-xs text-(--muted) font-light font-mono";
@@ -85,7 +86,7 @@ export default function SiteFooter({
         )}
         <div className="pr-12 sm:pr-0 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
           <p className={`${small} tracking-[0.2em]`}>
-            © {years} PINGWEI LI ·{" "}
+            © {years} {OWNER_NAME} ·{" "}
             <Link href="/" className="inline-block py-1 -my-1 hover:text-(--accent) transition-colors">kbs0830</Link>
           </p>
           <BuildInfo className={`${small} ${tap} tracking-[0.1em] hover:text-(--accent) transition-colors`} />

@@ -6,14 +6,14 @@ import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
 import BulletList from "@/components/ui/BulletList";
 import { notFound } from "next/navigation";
-import { EMAIL, HIRE_ENABLED } from "@/lib/site/site";
+import { EMAIL, HIRE_ENABLED, OWNER_NAME } from "@/lib/site/site";
 
 // 接案頁（TODO E1，2026-11-27；make-money.md 階段一第 1 項）。
 // 只寫「這個網站上看得到證據」的服務，每一項都連到做過的東西。
 // ⚠️ 沒有寫價位、每週時數、接不接日本的案子：使用者還沒給條件（待辦「接案條件」），價位寫「依需求報價」。
 //    他給了條件之後，加在下面「怎麼合作」那一節，不要自己編。
 export const metadata: Metadata = withShare({
-  title: "接案 · Hire — 私有 AI 小助理、網站、影像辨識 — PINGWEI LI",
+  title: `接案 · Hire — 私有 AI 小助理、網站、影像辨識 — ${OWNER_NAME}`,
   description: "PINGWEI LI 接小型案子：資料不出你家的本地 AI 小助理（Ollama）、Next.js 網站、YOLOv8／ONNX 影像辨識、Python 後端。每一項都連到網站上做過的作品。",
   alternates: { canonical: "/hire" },
 });

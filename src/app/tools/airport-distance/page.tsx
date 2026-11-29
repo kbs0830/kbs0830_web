@@ -8,10 +8,11 @@ import ToolNote from "@/components/tools/ToolNote";
 import { AIRPORTS } from "@/lib/travel/flights";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { DESTINATIONS, ORIGINS, routeSlug } from "@/lib/tools/popular-routes";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 機場距離／航程（TODO J5，2026-11-24）。我飛過的機場用中文名（lib/travel/flights.ts），其他用 OurAirports 的英文城市名
 export const metadata: Metadata = withShare({
-  title: "機場飛行距離計算：台北到福岡飛多遠、要飛多久 · Airport Distance — PINGWEI LI",
+  title: `機場飛行距離計算：台北到福岡飛多遠、要飛多久 · Airport Distance — ${OWNER_NAME}`,
   description: "機場距離計算：輸入兩個三碼機場代碼（例如 TPE、FUK），算出飛行距離（公里、英里）跟大概要飛多久。全球約 3,200 個有定期航班的機場。",
   alternates: { canonical: "/tools/airport-distance" },
 });

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { loadSubsetFont, OG_FONT_NAME } from "@/lib/site/og-font";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 獨立頁面（/flights、/hotels、/stats、/now、/uses、/radar）的分享圖（TODO B7，2026-11-21）。
 // 之前這幾頁分享出去都是首頁那張「PINGWEI LI — Portfolio」。版面跟文章／作品分享圖一致：
@@ -95,7 +96,7 @@ function render(card: PageCard, font: ArrayBuffer | null) {
             ))}
           </div>
           <div style={{ display: "flex", color: "#9b9b9b", fontSize: 20, letterSpacing: "0.15em" }}>
-            PINGWEI LI · kbs0830.com
+            {OWNER_NAME} · kbs0830.com
           </div>
         </div>
       </div>

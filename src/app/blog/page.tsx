@@ -6,9 +6,10 @@ import { getAllPosts, getAllTags, getSeriesPosts, type BlogPost } from "@/lib/co
 import TagBadge from "@/components/ui/TagBadge";
 import PageShell from "@/components/layout/PageShell";
 import BlogSearch from "@/components/content/BlogSearch";
+import { OWNER_NAME } from "@/lib/site/site";
 
 export const metadata: Metadata = withShare({
-  title: "記事 · 技術部落格 — PINGWEI LI",
+  title: `記事 · 技術部落格 — ${OWNER_NAME}`,
   description: "Next.js 16、Tailwind v4、Cloudflare Tunnel、Windows 自架網站的踩坑紀錄：每篇都是真的發生過、附解法，下次就不用再踩一次。",
   alternates: { canonical: "/blog", types: { "text/markdown": "/blog.md", "application/rss+xml": "/feed.xml" } },
 });

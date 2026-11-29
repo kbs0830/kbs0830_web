@@ -6,10 +6,11 @@ import PageShell from "@/components/layout/PageShell";
 import JapanTax from "@/components/tools/JapanTax";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 日本消費稅換算（TODO J6，2026-11-24）
 export const metadata: Metadata = withShare({
-  title: "日本消費稅計算機：税抜・税込換算、8% 和 10%、換台幣 · Japan Tax — PINGWEI LI",
+  title: `日本消費稅計算機：税抜・税込換算、8% 和 10%、換台幣 · Japan Tax — ${OWNER_NAME}`,
   description: "日本消費稅計算機：標價寫「税抜」到底要付多少？輸入價格，馬上算出含稅、未稅、消費稅（10% 或外帶食品 8%），順便用今天的匯率換成台幣。",
   alternates: { canonical: "/tools/japan-tax" },
 });

@@ -12,6 +12,7 @@ import { getBoards, khhFuk, upcoming, type Flight } from "@/lib/travel/airport-b
 import { summarizeDelays } from "@/lib/travel/airport-delays";
 import { readDelays } from "@/lib/travel/airport-delay-recorder";
 import { nf } from "@/lib/format";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 機場即時時刻表（TODO D6，2026-11-22）：小港（KHH）跟福岡（FUK），最上面是高雄 ⇄ 福岡的直飛班機。
 // 資料由伺服器 3 分鐘抓一次（lib/travel/airport-board.ts）。Cache Components：標題、說明、資料來源是 build 時畫好的外殼，
@@ -20,7 +21,7 @@ import { nf } from "@/lib/format";
 
 export const metadata: Metadata = withShare(
   {
-    title: "小港機場航班動態：高雄、福岡機場即時航班（出發・抵達・延誤） · Airport Boards — PINGWEI LI",
+    title: `小港機場航班動態：高雄、福岡機場即時航班（出發・抵達・延誤） · Airport Boards — ${OWNER_NAME}`,
     description: "小港機場、福岡機場航班動態即時查詢：出發、抵達、延誤、取消，還有今天高雄 ⇄ 福岡的直飛班機。每 3 分鐘更新。",
     alternates: { canonical: "/airports" },
   },

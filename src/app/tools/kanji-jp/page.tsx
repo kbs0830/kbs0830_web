@@ -4,10 +4,11 @@ import PageShell from "@/components/layout/PageShell";
 import KanjiJp from "@/components/tools/KanjiJp";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 2026-11-25（TODO J7）：計算全部在瀏覽器，邏輯在 lib/tools/
 export const metadata: Metadata = withShare({
-  title: "繁體轉日文漢字對照表：學→学、發→発、國→国 · 日本新字体 — PINGWEI LI",
+  title: `繁體轉日文漢字對照表：學→学、發→発、國→国 · 日本新字体 — ${OWNER_NAME}`,
   description: "繁體轉日文漢字對照表：輸入繁體中文，標出日文寫法不一樣的漢字（學→学、發→発、鐵→鉄、說→説），台灣人學日文、寫日文時對照用。收錄 200 多組常用字。",
   alternates: { canonical: "/tools/kanji-jp" },
 });

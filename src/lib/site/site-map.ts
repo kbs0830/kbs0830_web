@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { EMAIL, GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL, OWNER_NAME } from "@/lib/site/site";
 
 // 全站頁面索引（2026-11-23，「頁面瀏覽方便程度」）：頁尾的頁面清單（SiteFooter）跟 Ctrl+K 快速跳轉（QuickJump）共用這一份。
 // 新增獨立頁面時加進對應的分組，兩邊就都找得到（還是要另外加進 sitemap.ts）。
@@ -12,7 +12,7 @@ interface SitePage {
 }
 
 const HOME_SECTIONS: SitePage[] = [
-  { href: "/", zh: "首頁", en: "Home", desc: "PINGWEI LI 個人網站首頁" },
+  { href: "/", zh: "首頁", en: "Home", desc: `${OWNER_NAME} 個人網站首頁` },
   { href: "/#about", zh: "自己紹介", en: "About", desc: "關於我、歷程、技能、足跡" },
   { href: "/#portfolio", zh: "製作物", en: "Work", desc: "作品集：個人專案、課程專題" },
   { href: "/#contact", zh: "連絡先", en: "Contact", desc: "Email、GitHub" },

@@ -5,10 +5,11 @@ import MetarDecoder from "@/components/tools/MetarDecoder";
 import MetarGuide from "@/components/tools/MetarGuide";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // METAR 翻譯機（2026-11-29）。解碼：lib/tools/metar.ts（純函式、有測試）；最新電報：/api/metar（NOAA 航空氣象中心，伺服器 5 分鐘抓一次）
 export const metadata: Metadata = withShare({
-  title: "METAR 翻譯機：機場天氣電報白話解讀、VFR／IFR 分類 · METAR Decoder — PINGWEI LI",
+  title: `METAR 翻譯機：機場天氣電報白話解讀、VFR／IFR 分類 · METAR Decoder — ${OWNER_NAME}`,
   description: "貼上機場的 METAR 天氣電報，逐個欄位翻成白話：風向風速、能見度、雲底高度、氣溫露點、氣壓、天氣現象，還有 VFR／MVFR／IFR／LIFR 分類。在你的瀏覽器裡解碼，不送出去。",
   alternates: { canonical: "/tools/metar" },
 });

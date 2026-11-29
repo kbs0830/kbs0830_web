@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { fontVariables } from "./fonts";
 import { EMAIL, GITHUB_URL, INSTAGRAM_URL, PERSON_ID, SITE_URL } from "@/lib/site/site";
+import { siteConfig as cfg } from "@/config/site.config"; // 名字、簡介、學歷這些「是誰的網站」的資料（TODO E12）
 import JsonLd from "@/components/ui/JsonLd";
 import WebVitals from "@/components/stats/WebVitals";
 import VisitBeacon from "@/components/stats/VisitBeacon";
@@ -10,21 +11,21 @@ import ServiceWorkerRegister from "@/components/layout/ServiceWorkerRegister";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PINGWEI LI — 学生開発者 · Portfolio",
-  description: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系，使用 Claude & Gemini 打造 AI × Web 專案。",
+  title: `${cfg.name} — ${cfg.headline}`,
+  description: cfg.longTagline,
   metadataBase: new URL(SITE_URL),
   // 子頁面自己宣告 alternates 會整個蓋掉這裡，所以這行的 Markdown 版只對首頁有效（各頁自己有寫）
   alternates: { canonical: "/", types: { "text/markdown": "/index.md", "application/rss+xml": "/feed.xml" } },
   openGraph: {
-    title: "PINGWEI LI — Portfolio",
-    description: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。",
+    title: `${cfg.name} — Portfolio`,
+    description: cfg.tagline,
     url: SITE_URL,
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PINGWEI LI — 学生開発者 · Portfolio",
-    description: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。",
+    title: `${cfg.name} — ${cfg.headline}`,
+    description: cfg.tagline,
   },
 };
 
@@ -37,41 +38,33 @@ const jsonLd = {
     {
       "@type": "Person",
       "@id": PERSON_ID,
-      name: "PINGWEI LI",
-      alternateName: ["李秉威", "Li Ping-Wei", "Ping-Wei Li", "Pingwei Li", "kbs0830"],
+      name: cfg.name,
+      alternateName: cfg.altNames,
       url: SITE_URL,
-      image: `${SITE_URL}${encodeURI("/image/大頭貼.jpg")}`,
+      image: `${SITE_URL}${encodeURI(cfg.image)}`,
       email: EMAIL,
-      jobTitle: "AI Engineer / Web Developer",
-      description:
-        "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系。",
+      jobTitle: cfg.jobTitle,
+      description: cfg.personDescription,
       address: {
         "@type": "PostalAddress",
-        addressLocality: "Kaohsiung",
-        addressCountry: "TW",
+        addressLocality: cfg.address.locality,
+        addressCountry: cfg.address.country,
       },
-      alumniOf: [
-        {
-          "@type": "CollegeOrUniversity",
-          name: "國立高雄科技大學",
-          alternateName: "National Kaohsiung University of Science and Technology",
-        },
-        {
-          "@type": "HighSchool",
-          name: "高雄市立中正高級工業職業學校",
-          alternateName: "Kaohsiung Municipal Chung-Cheng Industrial High School",
-        },
-      ],
-      knowsLanguage: ["zh-TW", "en", "ja"],
+      alumniOf: cfg.schools.map((x) => ({
+        "@type": x.kind === "college" ? "CollegeOrUniversity" : "HighSchool",
+        name: x.name,
+        alternateName: x.nameEn,
+      })),
+      knowsLanguage: cfg.languages,
       // Facebook 2026-11-05 依使用者要求先拿掉（頁面上也隱藏了），要恢復一起加回來
       sameAs: [GITHUB_URL, INSTAGRAM_URL],
-      knowsAbout: ["Python", "FastAPI", "YOLOv8", "Next.js", "React", "TypeScript", "Machine Learning"],
+      knowsAbout: cfg.knowsAbout,
     },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
-      name: "PINGWEI LI",
+      name: cfg.name,
       inLanguage: "zh-Hant",
       author: { "@id": PERSON_ID },
     },

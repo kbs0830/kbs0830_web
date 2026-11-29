@@ -3,11 +3,11 @@ import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import AskChat from "@/components/ask/AskChat";
-import { HIRE_ENABLED } from "@/lib/site/site";
+import { HIRE_ENABLED, OWNER_NAME } from "@/lib/site/site";
 
 // 「問我」AI 助理（TODO H1，2026-11-27）。後端 /api/chat、知識庫 lib/ai/（細節在 kbs-integrations 技能）
 export const metadata: Metadata = withShare({
-  title: "問我 · Ask — 用站上的作品與文章回答的 AI 小助理 — PINGWEI LI",
+  title: `問我 · Ask — 用站上的作品與文章回答的 AI 小助理 — ${OWNER_NAME}`,
   description: "跑在站長自己桌機 RTX 3070 上的本地 AI 小助理（Gemma 3 4B）：問他做過哪些專案、會什麼技術，根據網站的作品與文章回答，並附上來源連結。",
   alternates: { canonical: "/ask" },
 });

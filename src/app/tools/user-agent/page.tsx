@@ -6,10 +6,11 @@ import UserAgentCheck from "@/components/tools/UserAgentCheck";
 import ToolNote from "@/components/tools/ToolNote";
 import { AI_BOTS, SEARCH_BOTS } from "../../../../scripts/lib/bot-patterns.js";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 這個 User-Agent 是爬蟲嗎？（TODO J13，2026-11-24）
 export const metadata: Metadata = withShare({
-  title: "User-Agent 判斷：這是 AI 爬蟲、搜尋引擎還是真人？ · UA Check — PINGWEI LI",
+  title: `User-Agent 判斷：這是 AI 爬蟲、搜尋引擎還是真人？ · UA Check — ${OWNER_NAME}`,
   description: "貼上一串 User-Agent，判斷是一般瀏覽器、Google／Bing 搜尋引擎、GPTBot／ClaudeBot 這類 AI 爬蟲，還是其他機器人。在瀏覽器裡判斷，不會送出你貼的內容。",
   alternates: { canonical: "/tools/user-agent" },
 });

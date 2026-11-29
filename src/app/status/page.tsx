@@ -21,6 +21,7 @@ import { Suspense } from "react";
 import Bonsai from "@/components/content/Bonsai";
 import { connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 維運狀態頁（TODO A4，2026-11-21）：這個網站跑在自家桌機上，可用率、部署、自動重啟、出過的事故都公開。
 // 資料見 lib/ops/status.ts（只公開彙總，不放 log 原文）、事故報告在 lib/ops/incidents.ts。
@@ -28,7 +29,7 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 
 export const metadata: Metadata = withShare(
   {
-    title: "維運狀態 · Status — PINGWEI LI",
+    title: `維運狀態 · Status — ${OWNER_NAME}`,
     description: "自家桌機架的網站：90 天可用率、每次部署（含自動退回）、watchdog 自動重啟紀錄，跟出過的事故報告。",
     alternates: { canonical: "/status" },
   },

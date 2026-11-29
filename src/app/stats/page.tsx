@@ -14,6 +14,7 @@ import { nf, regionName } from "@/lib/format";
 import { pageTitle } from "@/lib/site/page-title";
 import { Suspense } from "react";
 import LoadingBlock from "@/components/ui/LoadingBlock";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 訪客分析頁（2026-11-09 公開流量頁 → 同天使用者要「訪客分析的頁面」，升級成這頁）。
 // 這個網站是自己桌機架的，流量本身就是作品的一部分。只有彙總數字：不記 IP、完整 UA、完整網址、cookie。
@@ -25,7 +26,7 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 // 每次請求現讀資料檔，所以沒有 Markdown 版（那是 build 時預先產生的）。
 
 export const metadata: Metadata = withShare({
-  title: "訪客分析 · Analytics — PINGWEI LI",
+  title: `訪客分析 · Analytics — ${OWNER_NAME}`,
   description: "這個自架網站的訪客：每天多少人、看哪些頁、從哪裡來、用什麼裝置，還有 Cloudflare 跟 AI 爬蟲的數字。",
   alternates: { canonical: "/stats" },
 }, { ownImage: true });

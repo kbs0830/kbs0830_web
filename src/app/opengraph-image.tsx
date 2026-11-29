@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { OWNER_NAME } from "@/lib/site/site";
 
-export const alt = "PINGWEI LI — Portfolio";
+export const alt = "PINGWEI LI — Portfolio"; // 要是寫死的字串（Next 靜態分析 metadata 檔），換人時這行也要改
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -57,7 +58,7 @@ export default function Image() {
             lineHeight: 1,
           }}
         >
-          PINGWEI LI
+          {OWNER_NAME}
         </h1>
 
         {/* tagline */}

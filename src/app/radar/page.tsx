@@ -14,6 +14,7 @@ import { nf, monthDay as md } from "@/lib/format";
 import { Suspense } from "react";
 import { after, connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 自家雷達頁（2026-11-21，使用者：「自家雷達 · My Radar 沒能給更好看的頁面嗎?」）。
 // 資料：scripts/server.js 每 5 秒在區網讀雷達寫的 data/radar.json（scripts/lib/radar.js 的 detail()）。
@@ -22,7 +23,7 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 //    也不寫離哪個機場多近（CLAUDE.md「自家 FR24 雷達」）。
 
 export const metadata: Metadata = withShare({
-  title: "自架 ADS-B 飛機雷達：樹莓派＋SDR 接收、分享給 Flightradar24 · My Radar — PINGWEI LI",
+  title: `自架 ADS-B 飛機雷達：樹莓派＋SDR 接收、分享給 Flightradar24 · My Radar — ${OWNER_NAME}`,
   description: "家裡自己架的 ADS-B 接收器（樹莓派＋SDR），即時顯示現在收到幾架飛機、一天的節奏、航空公司，資料同時分享給 Flightradar24。",
   alternates: { canonical: "/radar" },
 }, { ownImage: true });

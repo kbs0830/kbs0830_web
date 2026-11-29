@@ -9,12 +9,13 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 import { Tiles } from "@/components/ui/StatCharts";
 import { nf } from "@/lib/format";
 import { readYearReview } from "@/lib/stats/year-review";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 「kbs0830.com 的 2026」年度回顧（TODO B18，2026-11-28）：網站從第一個 commit 到現在，全部用網站自己記下來的數字。
 // 讀即時資料：Shell＋Suspense＋內容元件第一行 connection()；「現在」在元件外的函式取（Cache Components 的規則）。
 export const metadata: Metadata = withShare(
   {
-    title: "kbs0830.com 的 2026：年度回顧 — PINGWEI LI",
+    title: `kbs0830.com 的 2026：年度回顧 — ${OWNER_NAME}`,
     description: "這個跑在家裡桌機上的網站，從第一個 commit 到現在：commit、部署、可用率、出過的事故、訪客與自家雷達的數字。",
     alternates: { canonical: "/2026" },
   },

@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { OWNER_NAME } from "@/lib/site/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "PINGWEI LI — Portfolio",
-    short_name: "PINGWEI LI",
+    name: `${OWNER_NAME} — Portfolio`,
+    short_name: OWNER_NAME,
     description: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。",
     start_url: "/",
     display: "standalone",

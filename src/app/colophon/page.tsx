@@ -7,13 +7,14 @@ import { nf } from "@/lib/format";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
+import { OWNER_NAME } from "@/lib/site/site";
 
 // 本站構造（TODO A8，2026-11-21）：CLAUDE.md「部署架構」那一大段，做成給人看的一張圖。
 // 點圖上的方塊跳到下面那張說明卡（<a href="#…"> ＋ CSS :target，零 JS）。每個方塊上的數字是現在的值（每次請求現讀）。
 
 export const metadata: Metadata = withShare(
   {
-    title: "本站構造 · Colophon — PINGWEI LI",
+    title: `本站構造 · Colophon — ${OWNER_NAME}`,
     description: "這個網站怎麼跑在家裡的桌機上：Cloudflare、Tunnel、自訂 server、雙槽部署、watchdog、備份，每個環節的即時數字。",
     alternates: { canonical: "/colophon" },
   },
