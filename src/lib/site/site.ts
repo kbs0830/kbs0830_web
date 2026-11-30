@@ -7,8 +7,9 @@ export const EMAIL = siteConfig.email;
 // 系統用信箱（告警信也寄這裡）：/.well-known/security.txt 的聯絡方式（TODO B8，2026-11-23 使用者指定用這個，不用真人信箱）
 export const SECURITY_EMAIL = siteConfig.securityEmail;
 // 公開顯示用的系統信箱（跟 security.txt 同一個）：說明頁（POLICY_PAGES 那 7 頁）、右上角選單「找我」（CONTACT_LINKS）、
-// layout.tsx 的 Person JSON-LD 都用這個。使用者 2026-11-30：「都用otemon」「頁尾跟 JSON-LD 也改 otemon」。
-// 真人信箱 EMAIL 還留在：首頁 Contact 區、/resume、鍵盤快捷鍵 e、終端機彩蛋、llms.txt／Markdown 版、/ask 的知識庫（使用者沒說要改）
+// layout.tsx 的 Person JSON-LD、首頁 Contact 區（＋它的 Markdown 版）、llms.txt 都用這個。
+// 使用者 2026-11-30：「都用otemon」「頁尾跟 JSON-LD 也改 otemon」「Contact 跟 llms.txt 也改 otemon」。
+// 真人信箱 EMAIL 還留在：/resume（＋它的 Markdown 版）、鍵盤快捷鍵 e、終端機彩蛋、/ask 的知識庫（使用者沒說要改）
 export const PUBLIC_EMAIL = siteConfig.securityEmail;
 export const GITHUB_URL = siteConfig.github;
 // 這個網站自己的 repo（公開）：/changelog 每一項連到對應的 commit

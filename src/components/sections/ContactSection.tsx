@@ -7,6 +7,7 @@
 //   - 捲到時從內縮的圓角卡片推成滿版（globals.css .contact-stage，CSS 捲動動畫，區塊填滿螢幕時剛好展開完）。
 //     NavBar／封面的「聯絡我」只負責捲下來，展開是捲動自己播的；用滾輪捲的人也看得到
 //   - 標題保留「連絡先 · Get in Touch」（決定 1），放大；Email 當主角；最底下高雄 → 福岡的航線收尾
+// 信箱是系統信箱 PUBLIC_EMAIL，不是真人信箱 EMAIL（使用者 2026-11-30：「Contact 跟 llms.txt 也改 otemon」）
 import type { ReactNode } from "react";
 import Magnetic from "@/components/ui/Magnetic";
 import Underline, { underlineLinkClass } from "@/components/ui/Underline";
@@ -14,7 +15,7 @@ import { GitHubIcon, InstagramIcon } from "@/components/ui/icons";
 import Eyebrow from "@/components/ui/Eyebrow";
 import CopyEmailButton from "@/components/sections/CopyEmailButton";
 import ContactRoute from "@/components/sections/ContactRoute";
-import { EMAIL, GITHUB_URL, INSTAGRAM_URL } from "@/lib/site/site";
+import { GITHUB_URL, INSTAGRAM_URL, PUBLIC_EMAIL } from "@/lib/site/site";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 
 const linkClass = `${underlineLinkClass} text-(--muted) hover:text-(--text)`;
@@ -47,11 +48,16 @@ export default function ContactSection() {
             Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
           </p>
 
-          {/* Email 是主角：大字，點一下複製；其他連結小字放下面 */}
-          <CopyEmailButton
-            email={EMAIL}
-            className="group relative inline-flex items-center gap-3 sm:gap-4 pb-2 text-[clamp(1.375rem,6.5vw,3rem)] font-light tracking-wide text-(--text) hover:text-(--accent) transition-colors whitespace-nowrap [&>svg]:size-[0.7em]"
-          />
+          {/* Email 是主角：大字，點一下複製；其他連結小字放下面。
+              字級跟著這一欄的寬度（cqi）走，整行（圖示＋信箱）剛好塞得下：2026-11-30 換成較長的系統信箱（23 字）後，
+              原本的 6.5vw 在 390px 貼到螢幕右緣、320px 超出畫面。÷14 ≈ 這個信箱實測的寬度（13.8em，含圖示）；換更長的信箱要重算。
+              展開動畫用 clip-path，不改版面寬度，所以捲動時字級不會跟著變 */}
+          <div className="@container">
+            <CopyEmailButton
+              email={PUBLIC_EMAIL}
+              className="group relative inline-flex items-center gap-3 sm:gap-4 pb-2 text-[clamp(1.125rem,calc((100cqi_-_1rem)/14),3rem)] font-light tracking-wide text-(--text) hover:text-(--accent) transition-colors whitespace-nowrap [&>svg]:size-[0.7em]"
+            />
+          </div>
           <div className="flex flex-wrap gap-x-8 gap-y-3 mt-8">
             {links.map(({ href, label, icon, download }) => (
               <Magnetic key={href}>

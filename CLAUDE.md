@@ -13,8 +13,8 @@
 |---|---|
 | Display name | **PINGWEI LI**（頁面可見內容一律不顯示中文本名，見 Key Constraints 第 1 條） |
 | GitHub | kbs0830 |
-| Email（真人聯絡） | 1394kbs@gmail.com（首頁 Contact section、`/resume`／GitHub 上顯示的聯絡信箱：`EMAIL`） |
-| Email（系統） | otemon.pcwork@gmail.com（Uptime、CI/CD、週報月報等系統寄信一律用這個；2026-11-30 起說明頁、右上角選單「找我」、JSON-LD、security.txt 也顯示這個：`PUBLIC_EMAIL`） |
+| Email（真人聯絡） | 1394kbs@gmail.com（`/resume`、GitHub 上顯示的聯絡信箱：`EMAIL`） |
+| Email（系統） | otemon.pcwork@gmail.com（Uptime、CI/CD、週報月報等系統寄信一律用這個；2026-11-30 起網站上公開的信箱也是這個——首頁 Contact、右上角選單「找我」、說明頁、JSON-LD、llms.txt、security.txt：`PUBLIC_EMAIL`） |
 | Facebook | 2026-11-05 起**先隱藏**：Contact 連結、JSON-LD `sameAs` 都拿掉（`e2e/privacy.spec.ts` 會擋）。恢復方法在 `ContactSection.tsx`／`layout.tsx` 註解 |
 | Base | 高雄，台灣 🇹🇼 ↔ 福岡，日本 🇯🇵 |
 | Background | Python (FastAPI, Flask)、ML (YOLOv8, ONNX, Gemini)、Web (Next.js, React, TS) |

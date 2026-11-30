@@ -146,7 +146,7 @@ export function matchItems(items: JumpItem[], query: string): JumpItem[] {
 // 原本在頁尾，2026-11-29 頁尾索引拿掉後只剩右上角選單（SiteIndex：首頁 NavBar 抽屜、其他頁 PageMenu）。
 export const CONTACT_LINKS: { label: string; en: string; href: string; external?: boolean }[] = [
   // 2026-11-26：跟首頁 Contact 區同一組、同一個順序；API 拿掉（「本站」欄已經有「開發者 · API & MCP」，重複）
-  // 信箱用系統信箱 PUBLIC_EMAIL（使用者 2026-11-30「頁尾跟 JSON-LD 也改 otemon」），跟首頁 Contact 區的真人信箱不同，是刻意的
+  // 信箱用系統信箱 PUBLIC_EMAIL（使用者 2026-11-30「頁尾跟 JSON-LD 也改 otemon」；同一天首頁 Contact 區也改成同一個）
   { label: "Email", en: "寫信", href: `mailto:${PUBLIC_EMAIL}` },
   { label: "GitHub", en: "kbs0830", href: GITHUB_URL, external: true },
   { label: "Instagram", en: "IG", href: INSTAGRAM_URL, external: true },
