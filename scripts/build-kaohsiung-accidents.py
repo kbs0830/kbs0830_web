@@ -13,14 +13,23 @@
   years、geo（高雄各行政區的邊界，取自選舉地圖的鄉鎮界）、cells（熱點格子）、hotspots（各年排行）、
   yearly／hourly／weekHour／causes／involve／form／ages。座標用地圖座標（跟 geo 同一把尺）。
 
-新增一年：在 DATASETS 加一行（民國年 → data.gov.tw 資料集編號）再重跑；原始 ZIP 快取在 --zip-dir，重跑不會重抓。
+新增一年：手動的話在 DATASETS 加一行（民國年 → data.gov.tw 資料集編號）再重跑；原始 ZIP 快取在 --zip-dir，重跑不會重抓。
+排程（--sync，scripts/accident-stats-update.ps1 每天呼叫）：警政署每年才上架一包（114 年那包 2026-03-06 才出現，更新頻率「不定期」），
+  所以平常只做輕量檢查——（a）上一個完整年度的資料集還沒進 DATASETS 就用 data.gov.tw 的 REST API 往上掃新編號找它，
+  （b）每包 ZIP 的大小（HEAD 的 Content-Length）跟上次建置時比。都沒變就什麼都不做；有變才重新下載變動的 ZIP、整批重建（約 5～10 分鐘）。
+  狀態存在 --zip-dir/state.json：built＝上次「成功寫進 repo」時各年 ZIP 的大小，pending＝這次剛建好、等呼叫端確認 commit／push 成功後用 --accept-state 轉正
+  （推失敗就不轉正，隔天會再重建，不會漏）。
 
 用法（專案根目錄；只用標準函式庫＋系統 curl）：
-  python3 scripts/build-kaohsiung-accidents.py [--zip-dir 資料夾]
+  python3 scripts/build-kaohsiung-accidents.py [--zip-dir 資料夾]            手動重建
+  python3 scripts/build-kaohsiung-accidents.py --sync --zip-dir 資料夾        排程用（沒新資料就直接結束）
+  python3 scripts/build-kaohsiung-accidents.py --accept-state --zip-dir 資料夾  把 pending 轉成 built
+  --force：不管有沒有變都重建並寫檔（generated 日期會更新）
 """
 
 import argparse
 import collections
+import concurrent.futures
 import csv
 import datetime
 import gzip
@@ -78,18 +87,116 @@ def curl(url: str, out: Path | None = None) -> bytes:
     return r.stdout
 
 
-def ensure_zip(zip_dir: Path, roc: int) -> Path:
+def rest_dataset(dataset_id: int) -> dict | None:
+    """data.gov.tw 的官方 REST API（GET /api/v2/rest/dataset/{id}）。編號不存在回 None；網路或格式錯誤丟例外（不要當成「沒有」）。"""
+    raw = curl(f"https://data.gov.tw/api/v2/rest/dataset/{dataset_id}")
+    try:
+        j = json.loads(raw.decode("utf-8"))
+    except ValueError as e:
+        raise RuntimeError(f"data.gov.tw REST 回傳不是 JSON（dataset {dataset_id}）：{raw[:80]!r}") from e
+    if j.get("success"):
+        return j["result"]
+    if (j.get("error") or {}).get("error_type") == "Not Found":
+        return None
+    raise RuntimeError(f"data.gov.tw REST 回傳錯誤（dataset {dataset_id}）：{j.get('error')}")
+
+
+def dataset_zip_url(dataset_id: int) -> str:
+    r = rest_dataset(dataset_id)
+    urls = [d.get("resourceDownloadUrl") for d in (r or {}).get("distribution", []) if d.get("resourceFormat") == "ZIP" and d.get("resourceDownloadUrl")]
+    if not urls:
+        raise RuntimeError(f"資料集 {dataset_id}：REST API 找不到 ZIP 下載網址")
+    return urls[0]
+
+
+def remote_size(url: str) -> int:
+    """HEAD 取 Content-Length（跟著轉址，取最後一組標頭）。"""
+    r = subprocess.run(["curl", "-sIL", "--max-time", "60", "-A", "Mozilla/5.0 (kbs0830 accident-stats build script)", url], capture_output=True, check=False)
+    sizes = re.findall(r"(?im)^content-length:\s*(\d+)", r.stdout.decode("latin-1"))
+    if r.returncode != 0 or not sizes:
+        raise RuntimeError(f"HEAD 取不到檔案大小（curl {r.returncode}）：{url}")
+    return int(sizes[-1])
+
+
+def ensure_zip(zip_dir: Path, roc: int, expect: int | None = None) -> Path:
+    """expect＝遠端現在的檔案大小：快取的檔案大小不同（上游更新、或上次下載到一半）就重抓；下載完再核對一次。"""
     f = zip_dir / f"y{roc}" / f"a{roc}.zip"
-    if f.exists() and f.stat().st_size > 1_000_000:
+    expect = EXPECT.get(roc) if expect is None else expect
+    if f.exists() and f.stat().st_size > 1_000_000 and (expect is None or f.stat().st_size == expect):
         return f
     f.parent.mkdir(parents=True, exist_ok=True)
-    html = curl(f"https://data.gov.tw/dataset/{DATASETS[roc]}").decode("utf-8", "replace")
-    m = re.search(r'"contentUrl":"([^"]+)"', html)
-    if not m:
-        raise RuntimeError(f"{roc} 年：資料集頁面找不到下載網址")
     print(f"  下載 {roc} 年…", flush=True)
-    curl(m.group(1).replace("\\u0026", "&"), f)
+    curl(dataset_zip_url(DATASETS[roc]), f)
+    if expect is not None and f.stat().st_size != expect:
+        raise RuntimeError(f"{roc} 年 ZIP 下載後大小 {f.stat().st_size:,} ≠ 遠端 {expect:,}（下載不完整？）")
     return f
+
+
+# ───────────────────────── 排程用：偵測上游有沒有新東西 ─────────────────────────
+
+EXPECT: dict[int, int] = {}  # --sync 時：各年 ZIP 的遠端大小（ensure_zip 用來判斷快取是否過期）
+TITLE_RE = re.compile(r"^(\d{3})年傷亡道路交通事故資料")
+SCAN_BATCH = 64  # 一次平行查幾個編號（約 8 天的新資料集量）
+SCAN_LOOKBACK = 200  # 每次從「上次看到的最大編號」往回多查幾個：編號是建立時給的、審核後才上架，晚上架的會比較小
+SCAN_THREADS = 8
+
+
+def load_state(zip_dir: Path) -> dict:
+    f = zip_dir / "state.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def save_state(zip_dir: Path, state: dict) -> None:
+    zip_dir.mkdir(parents=True, exist_ok=True)
+    (zip_dir / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def discover_new_years(state: dict) -> None:
+    """上一個完整年度（今年 - 1）的資料集還沒進 DATASETS 才查：從已知最大編號往上掃 REST API，找標題「xxx年傷亡道路交通事故資料」的新資料集。
+    編號在最前面連續存在（實測 2026-11-30：177136 到 179396 都有、179397 起沒有），掃到一整批都不存在就是盡頭。找到的存進 state["extra"]。"""
+    want = datetime.date.today().year - 1911 - 1
+    if want in DATASETS:
+        return
+    start = max(state.get("scanned", 0) - SCAN_LOOKBACK, max(DATASETS.values()) + 1)
+    top = state.get("scanned", 0)
+    print(f"  {want} 年（{want + 1911}）的資料集還沒加入，往上找新資料集（從編號 {start} 起）…", flush=True)
+    nxt = start
+    with concurrent.futures.ThreadPoolExecutor(SCAN_THREADS) as ex:
+        while True:
+            ids = list(range(nxt, nxt + SCAN_BATCH))
+            titles = [(i, (r or {}).get("title") if r else None) for i, r in zip(ids, ex.map(rest_dataset, ids))]
+            existing = [i for i, t in titles if t is not None]
+            for i, t in titles:
+                m = t and TITLE_RE.match(t)
+                if m and int(m.group(1)) not in DATASETS:
+                    DATASETS[int(m.group(1))] = i
+                    state.setdefault("extra", {})[m.group(1)] = i
+                    print(f"  ★ 找到新資料集：{t}（編號 {i}）", flush=True)
+            if not existing:
+                break
+            top = max(top, max(existing))
+            nxt = top + 1
+    state["scanned"] = top
+    if want not in DATASETS:
+        print(f"  還沒找到 {want} 年的資料集（警政署通常隔年 3 月前後才上架）", flush=True)
+
+
+def check_upstream(zip_dir: Path, state: dict) -> dict[int, int]:
+    """各年 ZIP 目前在遠端的大小（順便把下載網址記在 state["urls"]，省得每天都打 REST）。"""
+    state.setdefault("extra", {})
+    DATASETS.update({int(k): v for k, v in state["extra"].items()})
+    discover_new_years(state)
+    urls = state.setdefault("urls", {})
+    sizes: dict[int, int] = {}
+    for roc in sorted(DATASETS):
+        url = urls.get(str(roc)) or dataset_zip_url(DATASETS[roc])
+        try:
+            sizes[roc] = remote_size(url)
+        except RuntimeError:
+            url = dataset_zip_url(DATASETS[roc])  # 網址可能換了：重查一次
+            sizes[roc] = remote_size(url)
+        urls[str(roc)] = url
+    return sizes
 
 
 # ───────────────────────── 解析 ─────────────────────────
@@ -323,8 +430,24 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--zip-dir", default=str(Path(tempfile.gettempdir()) / "kbs0830-accident-zips"))
     ap.add_argument("--collected-cache", help="開發用：把「讀完 8 年 CSV 合併成事故」的結果存成這個檔，下次直接讀（調整門檻時省掉 4 分鐘）；資料更新後要刪掉")
+    ap.add_argument("--sync", action="store_true", help="排程用：先檢查上游，沒新資料就直接結束")
+    ap.add_argument("--accept-state", action="store_true", help="把 pending 轉成 built（呼叫端確認 commit／push 成功後才叫）")
+    ap.add_argument("--force", action="store_true", help="不管有沒有變都重建並寫檔")
     args = ap.parse_args()
     zip_dir = Path(args.zip_dir)
+
+    state = load_state(zip_dir)
+    if args.accept_state:
+        if "pending" in state:
+            state["built"] = state.pop("pending")
+            save_state(zip_dir, state)
+        return
+    if args.sync:
+        EXPECT.update(check_upstream(zip_dir, state))
+        save_state(zip_dir, state)  # 發現的新資料集、下載網址、掃描進度先存起來
+        if {str(k): v for k, v in EXPECT.items()} == state.get("built") and OUT.exists() and not args.force:
+            print("沒有新資料（各年 ZIP 大小與上次建置相同）")
+            return
 
     roc_years = sorted(DATASETS)
     years = [r + 1911 for r in roc_years]
@@ -523,8 +646,15 @@ def main() -> None:
         "ages": {k: {"labels": [b[0] for b in AGE_BRACKETS], "counts": v} for k, v in ages.items()},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"寫入 {OUT.relative_to(ROOT)}（{OUT.stat().st_size / 1024:.0f} KB）：{len(out_cells):,} 個格子")
+    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
+    if old and not args.force and {**old, "generated": ""} == {**json.loads(json.dumps(data)), "generated": ""}:
+        print("內容跟現有檔案相同（只有 generated 日期不同），不寫檔")
+    else:
+        OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        print(f"寫入 {OUT.relative_to(ROOT)}（{OUT.stat().st_size / 1024:.0f} KB）：{len(out_cells):,} 個格子")
+    if args.sync:
+        state["pending"] = {str(k): v for k, v in EXPECT.items()}
+        save_state(zip_dir, state)
     for y in years:
         v = yearly[y]
         nat = national[str(y)]
