@@ -149,6 +149,15 @@ node scripts/phone-check.mjs --base http://localhost:3201      # 自動 adb reve
 - 全部沒有 console 錯誤、頁面例外、失敗請求、橫向溢出；LCP 都在 2.5 秒「良好」內（Wi-Fi，TTFB 0.2～0.6 秒）
 - **Hero 背景（`HeroSceneLite`，Canvas 2D）**：停在最上面時每秒畫 30 次＝設計上限，rAF 每秒只花約 32ms（每幀約 1ms），主執行緒 60fps、沒有長影格；捲走後降到每秒 6 次再停。低階手機上 Hero 不是負擔
 - **WebGPU：用不了**。`navigator.gpu` 有，但 `requestAdapter()` 回 null（Chrome 印「No available adapters.」），相容模式 `featureLevel: "compatibility"` 也是 null；chrome://gpu 卻寫 WebGPU「Hardware accelerated」——同一頁 **Vulkan: Disabled**，Android 的 WebGPU 要走 Vulkan。WebGL2 正常（renderer `Mali-G52`、最大貼圖 4096）。另外 **Multiple Raster Threads: Disabled**（只有一條點陣化執行緒）。手機版本來就不載 WebGPU（< 768px 一律 `HeroSceneLite`），不用改
-- **首頁捲動是全站最卡的**：螢幕 44～46fps（其他頁 53～59）、長影格 120～160ms，但長影格裡**沒有 script、樣式／版面只 1～2ms**（不是 JS）。用 `--css` A/B（每種 2 次）：主執行緒 fps（基準 36～43）拿掉 NavBar 的 `backdrop-filter` 39～41、全頁紙紋疊層 `body::after` 39～42、Hero 畫布 39～43；螢幕 fps（基準 44～46）拿掉所有圖片 45～48、陰影／濾鏡 45～46——**都在基準範圍內，原因還不知道 (?)**。`--reduced-motion` 反而更卡（主執行緒 27～31fps），推測是 `[data-reveal]` 區塊一次全部顯示、要點陣化的內容變多 (?)
+- **首頁捲動是全站最卡的 → 已找到原因並修好（C18，同日）**：螢幕 44～46fps（其他頁 53～59）、長影格 120～160ms，但長影格裡沒有 script、樣式／版面只 1～2ms（不是 JS）。
+  一開始用整段捲動 A/B（NavBar `backdrop-filter`、紙紋 `body::after`、Hero 畫布、圖片、陰影／濾鏡）全部沒差——**關鍵是分「第一遍／第二遍」**：
+  同一頁捲回頂端再捲一次是 59fps、0 個慢影格，只有第一遍卡，而且慢影格都落在「新區塊從螢幕下緣進來」的時候 → 是**內容第一次出現的代價**，不是捲動本身。
+  接著只看第一遍 A/B（`scripts` 外的一次性探測，每種 2 次、跟基準交錯）：換系統字型沒差（48～51）；關掉全部淡入 56～58；只關逐字標題 49～52；**只關 48 個 `[data-reveal]` 區塊淡入 57～58** → 兇手是區塊淡入。
+  再拆：Chrome 142 走 `animation-timeline: view()` 的 `reveal-up` keyframes（opacity 0→1＋translate）。**起點改 opacity 0.01**：58、58fps、掉格 3、1（基準 50、51，掉格 16、12；「重新注入一模一樣的 keyframes」對照 51、51）。
+  推測：起點 opacity 0 的圖層 Chrome 不先點陣化，第一次捲進畫面才臨時畫，A21s 只有一條點陣化執行緒 (?)。只有 opacity 沒有位移的版本起點 0 也不卡（原因沒查）。
+  修法在 `globals.css` 的 `@keyframes reveal-up／reveal-left`。axe 掃描要開「減少動態效果」（那條路徑不用這組 keyframes，還沒捲到的維持 opacity 0）：`e2e/a11y.spec.ts` 本來就開，`tablet-check.mjs` 也補上了。
+  `--reduced-motion` 反而更卡（主執行緒）是因為那條路徑改用 JS（IntersectionObserver 加 `data-shown`），主執行緒慢影格 17～18；螢幕 fps 沒差
+- **逐字淡入的標題（`[data-reveal-chars]`，11 個）**：不影響螢幕，但第一遍主執行緒慢影格 7～10（關掉 2）——每個字一個 inline-block span 各自轉場。會拖慢捲動時的點擊回應，沒改（設計上的效果），要改再評估
+- phone-check 之後每頁都會捲**第二遍**（`scroll2`），並記慢影格發生在哪個捲動位置（`slowAt`）：第一遍卡、第二遍順＝第一次出現的代價（淡入、點陣化、圖片解碼、字型）；兩遍都卡＝每一格都貴
 - 首頁、/blog 都有 Chrome 警告：一個 woff2 字型 preload 了卻幾秒內沒用到（手機多下載一個字型）(?)；第一次造訪文章頁 1.6 MB、選舉地圖 1.1 MB 偏重
 - 結果檔：`%TEMP%\kbs0830-phone\`（run1＝含截圖、cold1＝第一次造訪、ab-*／ab2-*＝首頁 A/B、sf2＝螢幕 fps）。文章 `content/blog/galaxy-a21s-real-phone-testing.mdx`（2026-11-30 發布）

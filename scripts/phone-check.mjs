@@ -249,6 +249,14 @@ async function checkPage(context, p, first) {
       });
       const screen = sf?.read() ?? null; // 螢幕實際送出的影格（合成器），跟主執行緒的 rAF 分開看
       row.scroll = { ...(await page.evaluate(stopSampling)), screen, distance: dist, scrolledTo: await page.evaluate(() => Math.round(scrollY)) };
+      // 第二遍：回到最上面再捲一次。內容都已經點陣化過、淡入也播過，只有第一遍卡＝「第一次出現的代價」（C18 就是這樣找到的），兩遍都卡＝一直都慢
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await sleep(2500);
+      await page.evaluate(startSampling);
+      sf?.clear();
+      await cdp.send("Input.synthesizeScrollGesture", { x: Math.round(row.width / 2), y: Math.round(row.height * 0.75), yDistance: -dist, speed: 1200, gestureSourceType: "touch" });
+      const screen2 = sf?.read() ?? null;
+      row.scroll2 = { ...(await page.evaluate(stopSampling)), screen: screen2 };
       await cdp.detach().catch(() => {});
     }
 
@@ -400,9 +408,10 @@ async function capabilities() {
 // 量影格：用原生 rAF（不算進 rafCost）記每一幀的間隔
 function startSampling() {
   const v = window.__pc;
-  const s = (v.s = { gaps: [], last: 0, run: true, d0: v.heroDraws, c0: v.rafCost, t0: performance.now(), l0: v.loaf.length });
+  const s = (v.s = { gaps: [], slowAt: [], last: 0, run: true, d0: v.heroDraws, c0: v.rafCost, t0: performance.now(), l0: v.loaf.length });
   const tick = (t) => {
     if (s.last) s.gaps.push(t - s.last);
+    if (s.last && t - s.last > 50) s.slowAt.push(Math.round(scrollY)); // 慢影格發生時捲到哪（對照區塊位置用）
     s.last = t;
     if (s.run) v.raf(tick);
   };
@@ -429,6 +438,7 @@ function stopSampling() {
     loaf: loaf.length,
     loafMax: loaf.length ? Math.max(...loaf.map((l) => l.d)) : 0,
     loafTop: loaf.toSorted((a, b) => b.d - a.d).slice(0, 3),
+    slowAt: s.slowAt.slice(0, 12),
   };
 }
 
@@ -452,8 +462,9 @@ function line(r) {
   if (r.error) return `${r.path.padEnd(34)} ✗ ${r.error}`;
   const hero = r.hero ? ` Hero ${r.idle?.heroPerSec ?? "?"}次/秒` : "";
   const scr = r.scroll?.screen;
+  const scr2 = r.scroll2?.screen;
   const scroll = r.scroll
-    ? `捲動 螢幕 ${scr ? `${scr.fps}fps（掉格 ${scr.janky}、最長 ${scr.maxMs}ms）` : "?"}／主執行緒 ${r.scroll.fps}fps（>50ms ${r.scroll.slow}）`
+    ? `捲動 螢幕 ${scr ? `${scr.fps}fps（掉格 ${scr.janky}、最長 ${scr.maxMs}ms）` : "?"}／主執行緒 ${r.scroll.fps}fps（>50ms ${r.scroll.slow}）｜第二遍 螢幕 ${scr2 ? `${scr2.fps}fps（掉格 ${scr2.janky}）` : "?"}`
     : "捲動 —";
   const noise = [r.consoleErrors.length && `console 錯誤 ${r.consoleErrors.length}`, r.errors.length && `例外 ${r.errors.length}`, r.failed.length && `失敗請求 ${r.failed.length}`, r.overflowX > 0 && `橫向溢出 ${r.overflowX}px`].filter(Boolean);
   return `${r.path.padEnd(34)} LCP ${r.lcp}ms CLS ${r.cls} 載入 ${r.loadMs}ms｜待機 ${r.idle?.fps}fps${hero}｜${scroll}｜${noise.length ? noise.join("、") : "乾淨"}`;
@@ -466,7 +477,7 @@ function summary() {
     .map((r) =>
       r.error
         ? `| \`${r.path}\` | ✗ ${r.error.replace(/\|/g, "／")} | | | | | | |`
-        : `| \`${r.path}\` | ${r.lcp}（${r.lcpEl.replace(/\|/g, "／")}） | ${r.cls} | ${r.loadMs} | ${r.idle?.fps}${r.hero ? `／Hero ${r.idle?.heroPerSec}` : ""} | ${r.scroll?.screen ? `${r.scroll.screen.fps}（掉格 ${r.scroll.screen.janky}）` : "—"} | ${r.scroll ? `${r.scroll.fps}（>50ms ${r.scroll.slow}、最長 ${r.scroll.max}ms）` : "—"} | ${r.consoleErrors.length}／${r.errors.length}／${r.failed.length} |`,
+        : `| \`${r.path}\` | ${r.lcp}（${r.lcpEl.replace(/\|/g, "／")}） | ${r.cls} | ${r.loadMs} | ${r.idle?.fps}${r.hero ? `／Hero ${r.idle?.heroPerSec}` : ""} | ${r.scroll?.screen ? `${r.scroll.screen.fps}（掉格 ${r.scroll.screen.janky}）` : "—"}${r.scroll2?.screen ? `；第二遍 ${r.scroll2.screen.fps}（${r.scroll2.screen.janky}）` : ""} | ${r.scroll ? `${r.scroll.fps}（>50ms ${r.scroll.slow}、最長 ${r.scroll.max}ms）` : "—"} | ${r.consoleErrors.length}／${r.errors.length}／${r.failed.length} |`,
     )
     .join("\n");
   return `# 手機實機檢查 ${stamp}
@@ -477,7 +488,7 @@ function summary() {
 - WebGL2 renderer：${c.glRenderer ?? "?"}
 - CPU 核心 ${c.cores ?? "?"}、deviceMemory ${c.deviceMemoryGB ?? "?"} GB、網路 ${c.connection ?? "?"}
 
-| 頁面 | LCP ms（元素） | CLS | 載入 ms | 待機 fps／Hero 次/秒 | 捲動：螢幕 fps | 捲動：主執行緒 fps | console 錯誤／例外／失敗請求 |
+| 頁面 | LCP ms（元素） | CLS | 載入 ms | 待機 fps／Hero 次/秒 | 捲動：螢幕 fps（第一遍；第二遍） | 捲動：主執行緒 fps | console 錯誤／例外／失敗請求 |
 |---|---|---|---|---|---|---|---|
 ${rowsMd}
 `;

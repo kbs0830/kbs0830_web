@@ -114,7 +114,11 @@ try {
             cls: Math.round((window.__vitals?.cls ?? 0) * 1000) / 1000,
           })),
         );
+        // axe 掃描期間開「減少動態效果」（跟 e2e/a11y.spec.ts 一樣）：捲動淡入的起點是 opacity 0.01（globals.css，C18），
+        // 不開的話還沒捲到的區塊會被 axe 當成看得見、對比不足。減少動態時那些區塊維持 opacity 0，axe 會略過
+        await page.emulateMedia({ reducedMotion: "reduce" });
         const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude("canvas").analyze();
+        await page.emulateMedia({ reducedMotion: null });
         row.axe = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}×${v.nodes.length}`);
         // 不用 fullPage：Android Chrome 的整頁截圖會把 position:fixed 的 Hero 背景每一格都重畫（2026-11-30 實測：首頁變成 10 個 Hero 疊在一起，
         // 不是網站的問題）。改成一個螢幕高度一張、往下捲，最多 8 張

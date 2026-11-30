@@ -429,12 +429,17 @@ html[data-theme-vt]::view-transition-new(root) {
     [data-reveal="left"] { animation-name: reveal-left; }
   }
 }
+/* 起點是 opacity 0.01、不是 0（2026-11-30，TODO C18，Galaxy A21s 實機量的）：起點 0 的話，Chrome 不會先把這些圖層畫好，
+   等它們第一次捲進畫面才臨時點陣化。低階手機只有一條點陣化執行緒，首頁 48 個區塊輪流這樣，第一次往下捲就一直掉格
+   （螢幕 50fps、掉 12～16 格；第二次捲已經畫好了是 58～59）。改成 0.01 之後第一次捲 58fps、掉 1～3 格（跟基準交錯各量 2 次）。
+   1% 的不透明度看不出來。同樣起點 0 但只有 opacity、沒有位移時不會卡（原因沒查）。
+   axe 掃描要開「減少動態效果」（a11y.spec.ts、tablet-check.mjs 都有）：那條路徑不用這組 keyframes，還沒捲到的維持 opacity 0 */
 @keyframes reveal-up {
-  from { opacity: 0; translate: 0 var(--reveal-distance, 20px); }
+  from { opacity: 0.01; translate: 0 var(--reveal-distance, 20px); }
   to { opacity: 1; translate: none; }
 }
 @keyframes reveal-left {
-  from { opacity: 0; translate: calc(var(--reveal-distance, 12px) * -1) 0; }
+  from { opacity: 0.01; translate: calc(var(--reveal-distance, 12px) * -1) 0; }
   to { opacity: 1; translate: none; }
 }
 
