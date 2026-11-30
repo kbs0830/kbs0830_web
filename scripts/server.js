@@ -219,9 +219,13 @@ app
     const server = http.createServer(async (req, res) => {
       const start = Date.now();
       res.on("finish", () => {
-        // 自己人的工具（UA 有 kbs0830-：上面的開機預熱、edge-warm.js、部署後的 320px 檢查）成功的請求不寫（2026-11-30）：
-        // 320px 檢查用真的瀏覽器開 sitemap 每一頁，一輪幾千行，一天部署幾十次，server.log（5MB）半天就輪替掉。4xx／5xx 照寫
-        const ownTool = res.statusCode < 400 && String(req.headers["user-agent"] || "").includes("kbs0830-");
+        // 本機自己人的工具（開機預熱、部署後的 320px 檢查）成功的請求不寫（2026-11-30）：
+        // 320px 檢查用真的瀏覽器開 sitemap 每一頁，一輪幾千行，一天部署幾十次，server.log（5MB）半天就輪替掉。4xx／5xx 照寫。
+        // UA 誰都能偽造，所以還要「本機直連、沒經過 Cloudflare」：cloudflared 也是從 127.0.0.1 連進來，但一定帶 cf-connecting-ip；
+        // 區網別台不是 loopback。外面的人把 UA 改成 kbs0830- 也藏不掉自己的請求（edge-warm.js 經過 Cloudflare，照寫）
+        const from = req.socket.remoteAddress || "";
+        const local = (from === "127.0.0.1" || from === "::1" || from === "::ffff:127.0.0.1") && !req.headers["cf-connecting-ip"];
+        const ownTool = local && res.statusCode < 400 && String(req.headers["user-agent"] || "").includes("kbs0830-");
         if (!ownTool) log(`${req.method} ${req.url} ${res.statusCode} ${Date.now() - start}ms`);
         recordRawHit(process.env.RAW_TRAFFIC_FILE, req);
         recordNotFound(notFoundFile, req, res.statusCode);

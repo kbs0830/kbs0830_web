@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // 回應時間統計（scripts/lib/response-times.js）略過自己人工具；直接打 3000 沒有 cf-ipcountry，訪客統計、Web Vitals、上線人數本來就不算
 const external = process.env.E2E_BASE_URL;
 const chrome = devices["Desktop Chrome"];
+const OWN_UA = `${chrome.userAgent} kbs0830-e2e`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -19,7 +20,13 @@ export default defineConfig({
     baseURL: external ?? "http://localhost:3100",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...chrome, ...(external ? { userAgent: `${chrome.userAgent} kbs0830-e2e` } : {}) } }],
+  projects: [
+    {
+      name: "chromium",
+      // 瀏覽器層也換（--user-agent）：頁面離開時的 sendBeacon（Web Vitals、上線人數）不吃 context 的 userAgent，實測一輪 400 行照樣寫進 server.log
+      use: external ? { ...chrome, userAgent: OWN_UA, launchOptions: { args: [`--user-agent=${OWN_UA}`] } } : { ...chrome },
+    },
+  ],
   webServer: external
     ? undefined
     : {

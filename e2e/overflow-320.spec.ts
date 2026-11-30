@@ -21,11 +21,10 @@ for (let shard = 0; shard < SHARDS; shard++) {
     expect(all.length).toBeGreaterThan(10);
     const paths = all.filter((_, i) => i % SHARDS === shard);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    // /ask 一打開就叫伺服器把聊天模型載進 GPU（/api/chat/warm）。部署後對正式站跑（scripts/overflow-check.ps1）時不要每次都去暖機，
-    // 版面也不靠它的回應（失敗前端本來就吞掉）
-    await page.route("**/api/chat/**", (route) => route.abort());
-    // 連結的預先載入（?_rsc=）跟 Web Vitals 回報也擋掉：都不影響版面，一頁就少十幾個請求（對正式站跑時少佔它的 CPU）
-    await page.route((url) => url.searchParams.has("_rsc") || url.pathname === "/api/web-vitals", (route) => route.abort());
+    // ⚠️ 不要加 page.route（2026-11-30 實測）：網站有 Speculation Rules（滑過連結就在背景整頁載好），捲動時滑鼠剛好停在連結上就會觸發；
+    // 下一個 goto 剛好是那一頁時 Chrome 直接換上預先載好的分頁，那個分頁的請求 Playwright 的 route 接不到、一直卡著，
+    // goto 等不到 load，三份都卡到 10 分鐘逾時（沒 route 的版本 1.4～1.8 分鐘跑完）。
+    // 對正式站跑的副作用改在伺服器端擋：/api/chat/warm 看到 UA 有 kbs0830- 就不暖機；Web Vitals、上線人數看 cf-ipcountry 本來就不算
 
     const problems: string[] = [];
     for (const path of paths) {
