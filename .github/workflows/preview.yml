@@ -1,0 +1,24 @@
+name: Preview
+
+# 預覽站（TODO U3，2026-11-30）：push 到 `preview` 分支就把那一版 build 到預覽站（preview.kbs0830.com，只有站長進得去），
+# 改版先在手機、Tab S9+ 上看過再進 main。用法：在自己的 worktree commit 好，`git push -f origin HEAD:preview`。
+# 實際做事的是 scripts\preview-deploy.ps1（低 CPU 優先順序、正在部署就先等）。正式站（deploy.yml）完全不受影響。
+on:
+  push:
+    branches: [preview]
+
+# 一次只跑一個預覽 build；新的 push 進來就取消還在排的舊的
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: self-hosted
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: C:\Users\user\Desktop\kbs0830_web-master
+    steps:
+      - name: Deploy preview
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\preview-deploy.ps1 -Ref origin/preview

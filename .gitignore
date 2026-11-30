@@ -31,6 +31,9 @@
 # 部署用的乾淨副本：deploy.ps1 在這裡 checkout origin/main、build、正式站從這裡執行（TODO C13，2026-11-28）
 /.live/
 /.pr-check/
+/.preview/
+/data-preview/
+/logs-preview/
 
 # runtime logs
 /logs/
