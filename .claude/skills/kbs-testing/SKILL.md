@@ -1,6 +1,6 @@
 ---
 name: kbs-testing
-description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、正式站目錄裡 next build 的注意事項。寫或改 e2e/*.spec.ts、src/**/*.test.ts，或要跑測試、看 a11y 失敗原因時先讀。實際起 3200 驗證流程見 kbs-test-3200。
+description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、正式站目錄裡 next build 的注意事項、Android 實機測試（Tab S9+ 平板 tablet-check.mjs、Galaxy A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
 ---
 
 ### E2E 測試（Playwright）
@@ -88,3 +88,65 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - **不要用 `fullPage` 截圖**：Android Chrome 會把 `position:fixed` 的 Hero 背景每一格都重畫，首頁變成 10 個 Hero 疊在一起（不是網站的問題）；腳本改成一個螢幕高度一張、往下捲。
 - 腳本會暫時把平板設成「充電中不休眠」、關自動旋轉（用 `user_rotation` 指定直／橫向），**結束後還原**（`finally`；被強制中斷就不會還原，手動：`adb shell settings put system accelerometer_rotation 1`、`settings put global stay_on_while_plugged_in 0`）。LCP 偶爾量到 0（頁面載入太快沒觸發觀察器），看趨勢不看單次。
 - 2026-11-30 第一次實測（正式站，首頁／文章／工具／雷達／履歷／記事列表，直向＋橫向）：全部沒有橫向溢出、沒有嚴重無障礙問題、LCP 340～840ms（平板晶片很快，代表「好手機」）、CLS ≤ 0.001。
+- 跟 A21s 同時連著時要分得出是哪台：腳本預設挑型號 `SM-X` 開頭的，或 `--serial` 指定（共用 `scripts/lib/android.mjs`，見下一節）。
+
+### 手機實機檢查（2026-11-30）：`node scripts/phone-check.mjs`
+使用者：「我有一格A21S閒置的可以做手機測試!」——Galaxy A21s（SM-A217F）當**低階手機**的測試機，補 Playwright 390px 模擬量不到的：模擬用的是桌機 CPU，A21s 是真的慢 CPU、真的手機 GPU、真的觸控捲動。平板（上一節）代表「好手機」，這支代表「便宜手機」。
+
+**接法比較（2026-11-30 查過、實際用的是第 1 種）**：
+| 接法 | 能做什麼 | 你要做什麼 |
+|---|---|---|
+| 1. **無線偵錯＋`adb forward`＋CDP（腳本用這個）** | 自動化：開頁、截圖、量 LCP／fps／console、觸控捲動；不用插線 | 一次：開發人員選項 → 無線偵錯 → 用配對碼配對（下面）。每次：手機亮著、解鎖、同一個 Wi-Fi |
+| 2. USB 偵錯＋桌機 Chrome `chrome://inspect` | 人工看：即時畫面、console、Performance 錄製、元素檢查 | 插 USB → 手機跳「允許 USB 偵錯嗎？」→ 勾「一律允許這部電腦」→ 允許（11/30 USB 那行還是 unauthorized＝還沒按）。只開無線偵錯時 chrome://inspect 看不看得到手機 (?)：Playwright 的 Chromium 開 chrome://inspect 是「No devices detected」，但那是乾淨的自動化設定檔，不能當結論 |
+| 3. Playwright `_android.launchBrowser` | 跟 1 一樣 | 手機 Chrome 要開 `chrome://flags/#enable-command-line-on-non-rooted-devices`，沒開會**無聲卡住**（平板實測）→ 不用 |
+| 4. 只用手機瀏覽器開網址 | 用眼睛看正式站 | 沒有。要看桌機上**沒部署**的版本，用 1 的 `adb reverse`（不用讓測試站聽區網、不用開防火牆） |
+
+**前置（一次，手機上你自己做）**：
+1. 設定 → 關於手機 → 軟體資訊 → 連按「版本號碼」7 次（問鎖定密碼就輸入）→ 開發人員選項出現在設定最下面
+2. 開發人員選項 → 打開「無線偵錯」（跟桌機同一個 Wi-Fi）→ 點進去 →「使用配對碼配對裝置」→ 桌機跑 `adb pair <畫面上的 IP:port> <6 位數配對碼>`（配對用的 port 跟連線用的不同）
+3. 之後不用再配對：連線 port 每次會變，但 `adb mdns services` 找得到、adb 會自己連上（`adb devices` 看得到一行 `device`）。換 Wi-Fi 或重開機後「無線偵錯」開關可能會自己關掉，再打開就好 (?)
+4. 三星的「自動封鎖程式」開著會擋開發人員模式（平板遇過；A21s 是 Android 11，沒有這個選項 (?)）
+- `adb` 在 `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`（Android Studio 裝的 SDK，**不在 PATH**，`where adb` 找不到不代表沒有）
+- 同一支手機會出現好幾行：`IP:port`、mDNS 名稱 `adb-<序號>-xxxx._adb-tls-connect._tcp`，插著 USB 但沒按允許還有一行 `unauthorized`。這時 adb 不加 `-s` 一律報 more than one device → `scripts/lib/android.mjs` 的 `pickDevice()` 用 `ro.serialno` 把同一支併成一台再帶 `-s`
+
+**腳本做什麼**（細節在檔案開頭）：每頁量 LCP（＋哪個元素）／CLS（＋位移的元素）、載入時間、橫向溢出；停在最上面 3 秒的 fps、Hero 背景每秒實際畫幾次（數 `.hero-scene` 畫布的 `clearRect`）、rAF 每秒花幾 ms；
+觸控捲動（CDP `Input.synthesizeScrollGesture`，走 Chrome 真的觸控手勢路徑）的**兩種 fps**：螢幕實際送出的影格（SurfaceFlinger）跟主執行緒的 rAF；long-animation-frame（拆成 script／樣式版面／繪製）；console 錯誤／警告、頁面例外、失敗請求；截圖（一個螢幕高一張）。
+裝置能力量一次：`navigator.gpu`＋`requestAdapter()`、WebGL2 renderer、**chrome://gpu 的 Feature Status**（內容在好幾層 shadow DOM 裡，innerText 拿不到，腳本有走訪 shadowRoot）；第一頁另外 `adb exec-out screencap` 拍真的螢幕。
+- **不改手機任何設定**（跟平板腳本不同，不碰旋轉、常亮）；螢幕關著或停在鎖定畫面就直接停（鎖定密碼我不會也不能輸入）
+- 預設在手機 Chrome 打開「不計入統計」（localStorage `kbs-not-me`，跟 /stats 最下面的開關同一個），測試流量不混進真人訪客；`--as-visitor` 不打開
+- **有別的程式正連著這支手機的 DevTools 就停下**（`adb forward --list` 找 chrome_devtools_remote 的 port，再看 netstat 有沒有人 ESTABLISHED）。2026-11-30 實際撞到：另一個 session 正用 tcp:9333 掃 sitemap，同時 connectOverCDP 卡到逾時；就算接得上，兩邊互搶低階手機的 CPU、前景分頁互換（背景分頁 rAF 停），數字也不能用
+- Android 11 的 `dumpsys power` 是 `getWakefulnessLocked()=Awake`，Android 16 是 `mWakefulness=Awake`，兩種都要認（只認後者 A21s 永遠被當成螢幕關著）
+
+**踩過的坑（2026-11-30，都已經寫進腳本／`lib/android.mjs`）**：
+- **手機上留著一個從沒導航過的空分頁（網址是空字串），`connectOverCDP` 就永遠卡住**：log 只到 `<ws connected>`，送出的 CDP 指令全部有回應——Playwright 是在等「每個既有分頁的第一次導航」（crPage 的 `_firstNonInitialNavigationCommittedPromise`）。`unstickEmptyTabs()` 連線前先用原生 CDP 把這種分頁導到 about:blank。查法：`DEBUG=pw:protocol` 看 SEND／RECV 的 id 有沒有落單，全都有回應就是在等事件
+- **Android 的新分頁建好後自己會再導一次 about:blank**，`newPage()` 後馬上 `goto` 會報 interrupted by another navigation → `newTab()` 先等 load＋0.8 秒
+- **捲動順不順要看螢幕、不是只看 rAF**：Android Chrome 的捲動在合成器做，主執行緒的 rAF fps 不等於畫面。螢幕實際送出的影格用 `dumpsys SurfaceFlinger --latency <圖層>` 讀，網頁內容在 **`com.android.chrome/ChromeChildSurface#0`**（chrome://gpu 的 Surface Control 開著時）；`SurfaceView - com.android.chrome/…` 那層是 0 格，不要用
+- 「No available adapters.」這個 console 警告是腳本自己的 WebGPU 探測造成的（已排除）；`?_rsc=` 的 `ERR_ABORTED` 是關分頁時被中斷的 Next 預先載入（已排除）
+- 不加 `--cold` 量的是回訪（有快取＋service worker），LCP 會比較好看；要「第一次造訪」加 `--cold`（只對腳本開的分頁關快取、繞過 SW，不會清手機的快取）
+
+**用法**（PowerShell 直接跑；Git Bash 會把 `/blog` 這種參數改成 `C:/Program Files/Git/blog`，要加 `MSYS_NO_PATHCONV=1`。11/30 實測是用 Git Bash＋`MSYS_NO_PATHCONV=1` 跑的，那個 session 的 PowerShell 工具壞了）：
+```powershell
+node scripts/phone-check.mjs                                   # 正式站 5 頁：/、/blog、一篇文章、/radar、/tools/election-map（回訪）
+node scripts/phone-check.mjs --cold                            # 第一次造訪
+node scripts/phone-check.mjs --paths /,/tools --shots 5        # 指定頁、每頁 5 張
+node scripts/phone-check.mjs --paths /,/ --shots 0 --css ".nav-fade::before{backdrop-filter:none!important}"   # A/B：拿掉某個效果會不會比較順（也有 --reduced-motion）
+node scripts/test-server.js start                              # 測還沒部署的版本：先起測試站（3200～3299）
+node scripts/phone-check.mjs --base http://localhost:3201      # 自動 adb reverse，手機的 localhost:3201 就是桌機的
+```
+輸出在 `%TEMP%\kbs0830-phone\<時間>\`：截圖、`device-screen.png`（真螢幕）、`results.json`、`summary.md`（可以直接貼的表格）。數字會飄：同一頁跑 2～3 次（`--paths /,/,/`）看範圍，不要拿單次比較。
+`adb reverse` 11/30 用一個只聽 127.0.0.1 的小 server 驗證過：手機 Chrome 開 `localhost:<port>` 拿到的是桌機那頁，跑完 reverse 有清掉。
+
+**2026-11-30 第一次實測（正式站，A21s：Exynos 850／Mali-G52、Android 11、Chrome 142、CSS 411×804、DPR 1.75、60Hz）**：
+| 頁面 | LCP 回訪／第一次 | CLS | 捲動：螢幕 fps（掉格） | 傳輸（第一次） |
+|---|---|---|---|---|
+| `/` | 1.2～1.4 s／1.55 s（h1 PINGWEI LI） | 0 | **44～46（20～26 格，最長 150～167ms）** | 483 KB |
+| `/blog` | 0.8～1.3 s／1.04 s | 0.058（`details.group.mb-12` 主題那塊） | 58（2） | 392 KB |
+| 文章 `task-scheduler-72-hours` | 0.96～1.04 s／1.08 s | 0 | 56～57（2） | 1631 KB |
+| `/radar` | 0.88 s／1.48 s | 0 | 59（2） | 444 KB |
+| `/tools/election-map` | 0.98 s／1.05 s | 0.025（資料載入後 `.elx-opts` 被推動） | 53（5） | 1107 KB |
+- 全部沒有 console 錯誤、頁面例外、失敗請求、橫向溢出；LCP 都在 2.5 秒「良好」內（Wi-Fi，TTFB 0.2～0.6 秒）
+- **Hero 背景（`HeroSceneLite`，Canvas 2D）**：停在最上面時每秒畫 30 次＝設計上限，rAF 每秒只花約 32ms（每幀約 1ms），主執行緒 60fps、沒有長影格；捲走後降到每秒 6 次再停。低階手機上 Hero 不是負擔
+- **WebGPU：用不了**。`navigator.gpu` 有，但 `requestAdapter()` 回 null（Chrome 印「No available adapters.」），相容模式 `featureLevel: "compatibility"` 也是 null；chrome://gpu 卻寫 WebGPU「Hardware accelerated」——同一頁 **Vulkan: Disabled**，Android 的 WebGPU 要走 Vulkan。WebGL2 正常（renderer `Mali-G52`、最大貼圖 4096）。另外 **Multiple Raster Threads: Disabled**（只有一條點陣化執行緒）。手機版本來就不載 WebGPU（< 768px 一律 `HeroSceneLite`），不用改
+- **首頁捲動是全站最卡的**：螢幕 44～46fps（其他頁 53～59）、長影格 120～160ms，但長影格裡**沒有 script、樣式／版面只 1～2ms**（不是 JS）。用 `--css` A/B（每種 2 次）：主執行緒 fps（基準 36～43）拿掉 NavBar 的 `backdrop-filter` 39～41、全頁紙紋疊層 `body::after` 39～42、Hero 畫布 39～43；螢幕 fps（基準 44～46）拿掉所有圖片 45～48、陰影／濾鏡 45～46——**都在基準範圍內，原因還不知道 (?)**。`--reduced-motion` 反而更卡（主執行緒 27～31fps），推測是 `[data-reveal]` 區塊一次全部顯示、要點陣化的內容變多 (?)
+- 首頁、/blog 都有 Chrome 警告：一個 woff2 字型 preload 了卻幾秒內沒用到（手機多下載一個字型）(?)；第一次造訪文章頁 1.6 MB、選舉地圖 1.1 MB 偏重
+- 結果檔：`%TEMP%\kbs0830-phone\`（run1＝含截圖、cold1＝第一次造訪、ab-*／ab2-*＝首頁 A/B、sf2＝螢幕 fps）。文章草稿 `content/drafts/galaxy-a21s-real-phone-testing.mdx`

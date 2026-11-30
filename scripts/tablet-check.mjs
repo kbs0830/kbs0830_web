@@ -8,19 +8,20 @@
 //
 // 前置（只做一次）：平板「開發人員選項 → 無線偵錯」用配對碼跟桌機配對（adb pair），關掉三星的「自動封鎖程式」；
 //   之後 `adb devices` 看得到平板（device）就行。平板要亮著、已解鎖、跟桌機同一個 Wi-Fi。
-// 用法：node scripts/tablet-check.mjs [--base https://kbs0830.com] [--paths /,/blog] [--out <資料夾>]
+// 用法：node scripts/tablet-check.mjs [--base https://kbs0830.com] [--paths /,/blog] [--out <資料夾>] [--serial <adb 裝置>]
+//   --serial：連著好幾台（例如 A21s 也在）時指定；沒給就挑型號 SM-X 開頭的那台。手機用 phone-check.mjs
 //   --base：預設打正式站（平板打不到桌機的 localhost）；要驗改動，部署後再跑，或給桌機區網 IP 的測試站（要放行防火牆）
 //   --paths：要檢查的路徑（逗號分隔）。預設：首頁、/blog、一篇文章、/tools、/radar、/resume
 // 輸出：截圖＋results.json 放在 --out（預設 <暫存資料夾>/kbs0830-tablet/<時間>），終端機印每頁一行摘要。
 // 做完會把平板的自動旋轉、螢幕常亮設定還原，並關掉自己開的分頁、移除 adb forward。不會裝任何東西到平板、不碰別的 App。
 
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { pickDevice } from "./lib/android.mjs";
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -33,18 +34,17 @@ const out = arg("out", path.join(os.tmpdir(), "kbs0830-tablet", stamp));
 const PORT = 9223;
 fs.mkdirSync(out, { recursive: true });
 
-// adb：環境變數 ADB > Android SDK 預設位置 > PATH
-const sdkAdb = process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Android", "Sdk", "platform-tools", "adb.exe") : "";
-const ADB = process.env.ADB || (sdkAdb && fs.existsSync(sdkAdb) ? sdkAdb : "adb");
-const adb = (...args) => execFileSync(ADB, args, { encoding: "utf8", windowsHide: true, timeout: 30_000 }).trim();
-const shell = (cmd) => adb("shell", cmd);
-
-const devices = adb("devices", "-l").split("\n").slice(1).filter((l) => /\sdevice\s/.test(l));
-if (devices.length === 0) {
-  console.error("找不到平板：先 `adb devices` 確認有一行 device（沒有的話重做無線偵錯的配對／連線）。");
+// 挑平板（scripts/lib/android.mjs）：預設型號 SM-X 開頭（Galaxy Tab），--serial 可指定。
+// 2026-11-30 A21s 也配對之後，原本「取 adb devices 第一行、指令不帶 -s」會報 more than one device，甚至改到手機的設定
+let dev;
+try {
+  dev = pickDevice({ serial: arg("serial"), model: arg("model", process.argv.includes("--serial") ? undefined : "SM-X") });
+} catch (e) {
+  console.error(e.message);
   process.exit(1);
 }
-console.log(`裝置：${/model:(\S+)/.exec(devices[0])?.[1] ?? devices[0]}`);
+const { adb, shell } = dev;
+console.log(`裝置：${dev.model}（${dev.id}）`);
 
 const prev = {
   auto: shell("settings get system accelerometer_rotation"),
