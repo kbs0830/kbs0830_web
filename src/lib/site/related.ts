@@ -8,7 +8,7 @@ export const POST_TOOLS: Record<string, Route[]> = {
   "task-scheduler-72-hours": ["/tools/ps1-encoding"],
   "visitor-stats-bot-pollution": ["/tools/ai-crawlers"],
   "ci-polluted-stats": ["/tools/ai-crawlers"],
-  "tunnel-down-four-days": ["/tools/power-cost"],
+  "tunnel-down-four-days": ["/tools/power-cost", "/tools/tunnel-config"],
   "vscode-locks-next": ["/tools/power-cost"],
 };
 
