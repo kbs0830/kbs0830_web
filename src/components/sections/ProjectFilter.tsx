@@ -15,6 +15,8 @@ export type FilterGroup = {
   items: { slug: string; tags: string[]; mobileFeatured?: boolean; card: ReactNode }[];
   /** 手機（640px 以下）先顯示前幾張，其他按「顯示全部」才展開；有選 tag 篩選時全部顯示（2026-11-24 手機「重點顯示，剩下收起來」） */
   mobileLimit?: number;
+  /** 桌機（640px 以上）先顯示前幾張：md＝lg 以下（一～兩欄）、lg＝三欄；照原本順序，沒有精選（2026-11-30 課程專題） */
+  desktopLimit?: { md: number; lg: number };
 };
 
 // 作品集的 tag 篩選。卡片本身是 server 產生好的 HTML（PortfolioSection 傳進來的 ReactNode），
@@ -48,12 +50,12 @@ export default function ProjectFilter({
   const [showMore, setShowMore] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
   // 「顯示全部」之後把焦點移到第一張新出現的卡片（TODO O5）：鍵盤、讀屏的使用者才知道新內容出現在哪
-  const focusAfterExpand = useRef<{ key: string; rank: number } | null>(null);
+  const focusAfterExpand = useRef<{ key: string; rank: number; attr: "rank" | "index" } | null>(null);
   useEffect(() => {
     const target = focusAfterExpand.current;
     if (!target) return;
     focusAfterExpand.current = null;
-    document.querySelector<HTMLElement>(`[data-filter-group="${target.key}"] [data-rank="${target.rank}"] a`)?.focus();
+    document.querySelector<HTMLElement>(`[data-filter-group="${target.key}"] [data-${target.attr}="${target.rank}"] a`)?.focus();
   }, [expanded]);
   // 再點一次目前選中的 tag = 取消篩選
   const select = (tag: string | null) => setChoice(activeTag === tag ? null : tag);
@@ -107,8 +109,16 @@ export default function ProjectFilter({
 
       {visible.map((g) => {
         // 收起來的卡片還在 HTML 裡（只是手機上 display:none），搜尋引擎、Ctrl+F 照樣看得到；桌機用 contents 不影響格線
-        const limit = !activeTag && g.mobileLimit && !expanded.includes(g.key) ? g.mobileLimit : Infinity;
+        const collapsed = !activeTag && !expanded.includes(g.key);
+        const limit = collapsed && g.mobileLimit ? g.mobileLimit : Infinity;
         const hiddenCount = Math.max(0, g.items.length - limit);
+        const dLimit = collapsed && g.desktopLimit ? g.desktopLimit : { md: Infinity, lg: Infinity };
+        const dIndex = new Map(g.items.map((i, n) => [i.slug, n]));
+        // 桌機收起來：lg 以上第 lg 張之後、lg 以下第 md 張之後 display:none（跟手機一樣還在 HTML 裡）
+        const desktopClass = (slug: string) => {
+          const n = dIndex.get(slug)!;
+          return n >= dLimit.lg ? " sm:hidden" : n >= dLimit.md ? " sm:max-lg:hidden" : "";
+        };
         // 手機上的排名：精選在前、其他照原本順序；排名超過 limit 的先收起來（桌機不看這個）
         const mobileRank = new Map([...g.items.filter((i) => i.mobileFeatured), ...g.items.filter((i) => !i.mobileFeatured)].map((i, n) => [i.slug, n]));
         return (
@@ -120,17 +130,30 @@ export default function ProjectFilter({
                 <div
                   key={i.slug}
                   data-rank={mobileRank.get(i.slug)}
-                  className={mobileRank.get(i.slug)! >= limit ? "hidden sm:contents" : i.mobileFeatured ? "contents max-sm:block max-sm:order-first" : "contents"}
+                  data-index={dIndex.get(i.slug)}
+                  className={(mobileRank.get(i.slug)! >= limit ? "contents max-sm:hidden" : i.mobileFeatured ? "contents max-sm:block max-sm:order-first" : "contents") + desktopClass(i.slug)}
                 >
                   {i.card}
                 </div>
               ))}
             </div>
+            {g.items.length > dLimit.md && (
+              <button
+                type="button"
+                onClick={() => {
+                  focusAfterExpand.current = { key: g.key, rank: matchMedia("(width >= 1024px)").matches ? dLimit.lg : dLimit.md, attr: "index" };
+                  setExpanded((e) => [...e, g.key]);
+                }}
+                className="hidden sm:block mt-5 w-full py-3 border border-dashed border-(--border) rounded-sm text-sm font-light text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"
+              >
+                顯示全部 {g.items.length} 個 · Show all ▾
+              </button>
+            )}
             {hiddenCount > 0 && (
               <button
                 type="button"
                 onClick={() => {
-                  focusAfterExpand.current = { key: g.key, rank: limit };
+                  focusAfterExpand.current = { key: g.key, rank: limit, attr: "rank" };
                   setExpanded((e) => [...e, g.key]);
                 }}
                 className="sm:hidden mt-3 w-full py-3 border border-dashed border-(--border) rounded-sm text-sm font-light text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"

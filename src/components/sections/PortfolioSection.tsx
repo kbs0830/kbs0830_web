@@ -145,11 +145,9 @@ function ProjectCard({
           <p className="text-sm sm:text-[13px] 3xl:text-sm font-light text-(--text) leading-relaxed mb-2 line-clamp-2 sm:line-clamp-none">
             {project.descriptionZh}
           </p>
-          <p className="hidden sm:block text-[12px] 3xl:text-[13px] font-light text-(--muted) leading-relaxed mb-4">
-            {project.description}
-          </p>
-
-          <ProjectHighlight project={project} className="hidden sm:block text-[11px] mb-4" />
+          {/* 2026-11-30（美編，使用者選「兩個都做」）：桌機首頁作品集 4,904px（5.4 個畫面），每張卡中英說明、中英成果各寫一次。
+              首頁只留中文說明＋中文成果，英文說明跟英文成果在作品頁；標題的「中文 · English」照舊 */}
+          <ProjectHighlight project={project} zhOnly className="hidden sm:block text-[11px] mt-2 mb-4" />
 
           {/* Tags */}
           <div className="flex flex-wrap gap-1.5 mt-auto sm:mb-3">
@@ -208,6 +206,8 @@ const groups: FilterGroup[] = [
     label: <SectionLabel label="Course Projects" labelZh="課程專題" />,
     items: toItems(courseProjects),
     mobileLimit: 2,
+    // 桌機也先露一排（lg 三欄 3 張、兩欄以下 2 張），其他按「顯示全部」（2026-11-30 美編）
+    desktopLimit: { md: 2, lg: 3 },
   },
 ];
 

@@ -71,6 +71,9 @@ export default function PolicyPage({
   const history = `${REPO_URL}/commits/main/src/app${href}/page.tsx`;
   return (
     <PageShell eyebrow={eyebrow} title={title}>
+      {/* 2026-11-30（美編）：內文原本拉滿約 1,150px，一行 80 個中文字；收到 max-w-2xl（約 670px，一行 40 多字），跟作品頁的文字同寬。
+          最下面「其他說明」兩欄連結維持整寬 */}
+      <div className="max-w-2xl">
       <p className="text-sm font-light text-(--muted) leading-relaxed">{intro}</p>
       <p className="mt-4 mb-12 text-xs font-mono tracking-wider text-(--muted)">
         最後更新 <time dateTime={updated}>{updated}</time>
@@ -113,6 +116,7 @@ export default function PolicyPage({
             <div className="space-y-4">{s.body}</div>
           </section>
         ))}
+      </div>
       </div>
 
       <nav aria-label="其他說明" className="mt-20 pt-8 border-t border-(--border)">
