@@ -103,6 +103,9 @@
   頁名 `lib/site/page-title.ts`、POST body 大小與頻率限制 `lib/api/request-guard.ts`、localStorage `useLocalStorage`、分享圖 `lib/site/og-card.tsx`、腳本讀寫 `.env.local` `scripts/lib/env-file.js`
 - Node 內建模組用 `node:` 開頭；`.at(-1)`、`.toSorted()`；深拷貝用 `structuredClone()`（不要 `JSON.parse(JSON.stringify())`）；fetch 逾時用 `AbortSignal.timeout()`；`.mjs` 用 `import.meta.dirname`；Tailwind 拿掉外框用 `outline-hidden`（v4 的 `outline-none` 在高對比模式會連對焦框都沒了）；
   Node 端等待用 `node:timers/promises` 的 `setTimeout`（`page.evaluate` 裡是瀏覽器，照舊）；背景工作用 `after()`；讀磁碟／外部 API 的模組加 `import "server-only"`
+- effect 裡要呼叫最新的 callback／讀最新的值、又不該讓它變依賴：用 `useEffectEvent`，不要「ref＋同步 effect」，也不要叫呼叫端包 `useCallback`（canvas／three.js 每幀讀的值照舊放 ref）；
+  **`Temporal` 只能在 Node 端用**：正式版 iOS Safari 還沒有（2026-11，訪客兩成是 Safari），會跑進瀏覽器的模組（含被 client 元件 import 的 `scripts/lib/*.js`）不要用；
+  Playwright 的 WebKit 會提早開實驗功能，不能拿來判斷 Safari 支不支援（2026-11-30 新技術 C 組，見 kbs-site details.md）
 
 ### 工具鏈（細節在 details.md）
 - **pnpm 12**（11 起）：`dev`／`build`／`start` 直接呼叫 `node node_modules/next/dist/bin/next`（繞過 pnpm 的 install check）

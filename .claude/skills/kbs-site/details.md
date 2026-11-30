@@ -143,7 +143,7 @@ pnpm v11 起的 native build 限制：`sharp` 和 `unrs-resolver` 需要 build s
 
 使用者再問「還有新的技術可以測試嗎？」→「A＋B 都測」。先對 Next 16.4.6 的 `ExperimentalConfig` 跟 `config-shared.js` 的預設值（樹搖、scope hoisting、
 build 快取 build 時本來就開了，不用測），瀏覽器支援度用桌機的 Playwright Chromium 159、WebKit 27.2 實際偵測（Firefox 本機那份太舊、跟 Playwright 1.65 不相容，沒測到；
-Playwright 的 WebKit 有時比正式版 Safari 先開功能）。比較都是「正式站（開之前）vs `test-server.js`（開之後）」，腳本在當天 session 的 scratchpad。
+Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就是：Playwright WebKit ✓、正式版 iOS Safari ✗，見下面 C 組。B 組四項都包在 `@supports`／功能偵測裡，不支援只是維持原樣）。比較都是「正式站（開之前）vs `test-server.js`（開之後）」，腳本在當天 session 的 scratchpad。
 
 **A 組（Next 實驗功能）：上線一個、兩個不能用**
 - **`experimental.useOffline`（上線）**：站內換頁、預先載入、Server Action 的 fetch 連不上時不丟錯，停在載入中、HEAD 探連線（0.5／1／2／3 秒），
@@ -174,8 +174,26 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能）。比較都是�
 - **`using`（`scripts/admin-db.js` 的 backup 驗證連線）**：Node 26 的 `DatabaseSync` 有 `Symbol.dispose`；離開區塊自動 close，
   中途 prepare 丟錯（備份檔少了 todos 表）實測連線也有關。網站那邊的連線是長駐的快取，不適用；`fs.openSync` 拿到的是數字，也不適用
 
-**C 組（列了沒做）**：`useEffectEvent`（約 8 處「ref 存最新值」，three.js 每幀讀的不能換）、`Temporal`（伺服器端 `scripts/lib/tw-time.js` 可以先換）、
-`<Activity>`（不適合 Tabs：`hidden="until-found"` 是為了讓搜尋引擎跟 Ctrl+F 找得到）。
+**C 組（使用者：「做 C 組」）：`useEffectEvent` 上線三處、`Temporal` 這次不換、`<Activity>` 不做**
+- **`useEffectEvent`（React 19.2）**：盤點 8 處「ref 存最新值」只有 1 處真的適合——
+  `AskChat`／`AiCrawlers` 的 `ctrlRef` 存的是 AbortController（資源，不是最新值）；`HeroSceneGPU` 的 `accentRef`、`TravelGlobe` 的 `selectedRef`、
+  `RadarLiveScreen` 的 `idleRef`／`focusRef`／`frameRef` 是 canvas／three.js 每幀讀的，照 CLAUDE.md 留在 ref。
+  改找「effect 為了讀 callback 把它放進依賴」（`scratchpad` 的 find-resub 腳本：依賴不空、裡面掛監聽器／計時器的 effect），又找到兩處。改了：
+  - `lib/client/menu-dismiss.ts`：`close` 不再是依賴 → `NavBar`、`PageMenu` 拿掉 `useCallback`（以前沒包好的話，選單開著時重 render 會整組重跑：焦點被拉回第一個連結）
+  - `canvas/HeroSceneGPU.tsx`：`onFallback` 不再是依賴 → `HeroBackground` 拿掉 `useCallback`（以前沒包好，父層一 render 整個 WebGPU 場景就重建）
+  - `live/IdleCarousel.tsx`：`keysRef`＋同步它的 effect → `const currentKeys = useEffectEvent(() => keyStr.split(…))`
+  實測改前改後行為一樣（Playwright：手機選單打開焦點／Esc／點外面／捲動、WebGPU 正常與強制退回、輪播 0→14→29 秒換卡）。
+  好處是結構上的（呼叫端不用再維持函式身分），專案沒有 jsdom／testing-library，寫不了「換 callback 不重跑」的單元測試
+- **`Temporal`（不換，等 Safari）**：TS 6.0.2、7.0.2 的 `esnext` lib 都有完整型別（故意寫錯會報 `ZonedDateTime` 型別錯）。
+  **但正式版 iOS Safari 還沒有**（2026-10 MDN 資料；Safari Technology Preview 249 才有，27.3 beta 未證實）——Playwright 的 WebKit 27.2 偵測到 ✓
+  是它提早開的，**不能拿 Playwright WebKit 判斷 Safari**。真實訪客 Safari 佔 20.5%（11/12 起 122 人，`data/visits-detail.json`），
+  所以會跑進瀏覽器的都不能換：`lib/tools/flight-time.ts`（`FlightTimeCalc`）、`scripts/lib/tw-time.js`（`KanjiN5` 也 import）。
+  實測比對（`temporal-compare.mts`）：tw-time 30 萬筆輸出一樣，Temporal 慢 3.6 倍（0.55 → 1.98µs）；flight-time 一般日子 3000 筆一樣、
+  **`arrival()` 快 40 倍（247 → 6µs，現在每次都 new Intl.DateTimeFormat）**；夏令時間切換前後 500 筆有 40 筆不同：
+  重複的那一小時（雪梨、倫敦、巴黎秋天）兩邊挑不同的合理答案；不存在的那一小時（美國春天 02:30）現在的寫法當成 01:30，
+  Temporal（`disambiguation: "compatible"`，跟 Date、行事曆一樣）當成 03:30——現在的寫法各時區不一致（「猜兩次」隨時差正負而變）。
+  Safari 正式版支援後第一個換 flight-time.ts（後台待辦有一條）。純 Node 端只有 `pi-journal.js` 的 `twIso`（固定 +8），換了量不到好處
+- **`<Activity>`（不做）**：不適合 Tabs，`hidden="until-found"` 是為了讓搜尋引擎跟 Ctrl+F 找得到。
 **沒碰**：`transitionIndicator`、`gestureTransition` 會讓 Next 改用 experimental 版 React（`lib/needs-experimental-react.js`）；
 `cachedNavigations`、`dynamicOnHover`、`concurrentRouterQueue`、`appNavFailHandling` 文件沒寫行為
 
