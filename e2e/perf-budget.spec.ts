@@ -21,6 +21,9 @@ const PAGES: { path: string; budget: Budget }[] = [
   { path: "/blog", budget: { js: 280, css: 150, font: 200, html: 125, requests: 52 } },
   // 量到：js 196、css 116、font 351、html 15、34 個請求（inlineCss 之後：css 31、html 75）
   { path: "/tools/jpy", budget: { js: 260, css: 150, font: 480, html: 100, requests: 46 } },
+  // 量到（2026-11-30 React 版選舉地圖，量 3 次）：js 200～213、css 31、font 581、html 82、39 個請求、LCP 380～812ms。
+  // js 不含資料檔：public/election/*.json 是 fetch，只算在 requests 裡；首屏只載縣市界（42 KB）與縣市長（278 KB）兩個，其他資料集切到才載入（e2e 有測）
+  { path: "/tools/election-map", budget: { js: 280, css: 60, font: 760, html: 110, requests: 52, lcp: 2500 } },
 ];
 
 async function measure(page: Page, path: string) {
