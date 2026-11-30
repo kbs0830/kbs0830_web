@@ -1,0 +1,103 @@
+---
+title: "一個反引號擋住部署：發布文章前先編譯一次 MDX，順便抓到兩種不會報錯的壞法"
+seoTitle: "MDX Could not parse expression with acorn：行內程式碼的大括號、next-mdx-remote 錯誤沒有行號"
+titleEn: "One backtick blocked a deploy: compiling every MDX post before publishing, and two failures that never throw"
+date: "2026-11-30"
+description: "一篇文章的行內程式碼裡有反引號，切開後大括號落在程式碼外，被 MDX 當成 JS 運算式，部署 build 才失敗。補了一支每篇都編譯一次的測試，過程中發現 next-mdx-remote 的錯誤訊息把行號弄丟了，還有合法的大括號會被默默刪掉、頁面上的字憑空消失。"
+tags: ["Next.js", "Debugging"]
+commits: ["4b61f57", "c123474", "6a892e3"]
+---
+
+這個網站的部落格是 MDX：每篇文章是 `content/blog/` 底下一個 `.mdx` 檔，文章頁用 `next-mdx-remote` 編譯。2026-11-30 晚上發布一篇高雄交通事故地圖的文章之後，部署失敗了。正式站沒有掛（部署是兩個槽輪流，壞掉的 build 不會換上去），但停在舊版，直到下一個修正推上去。
+
+## 壞在哪一行
+
+文章裡想示範 React 的一個寫法，原文是這樣：
+
+```md
+改成單一字串（`{`${...}`}`）就好。
+```
+
+本意是一整段行內程式碼。但 Markdown 的行內程式碼遇到**同樣長度的反引號**就結束，所以實際被切成三段：
+
+```md
+`{`        ← 程式碼
+${...}     ← 一般文字
+`}`        ← 程式碼
+```
+
+中間那段不在程式碼裡，而 MDX 裡的大括號是 JavaScript 運算式。`...` 不是合法的運算式，編譯器 acorn 解析失敗：
+
+```text
+Error: Could not parse expression with acorn
+```
+
+修法是外面改用**兩個**反引號，前後各留一個空格，裡面的單反引號就不會提早結束：
+
+```md
+改成單一字串（`` {`${...}`} ``）就好。
+```
+
+## 為什麼發布前沒抓到
+
+發布文章的流程會跑 ESLint、TypeScript 型別檢查、`src/lib/content` 的單元測試。這三樣都不會編譯 MDX——`.mdx` 只有在 `next build` 產生文章頁的時候才第一次被編譯，也就是已經 push、部署開始之後。
+
+所以補一支單元測試：把每篇文章用**跟文章頁同一組設定**編譯一次。為了確定是「同一組」，把文章頁原本寫在檔案裡的設定搬到 `src/lib/content/mdx-options.ts`，文章頁和測試都從那裡 import，之後文章頁加外掛，測試自動跟著用。
+
+```ts
+const { content: element } = await compileMDX({ source: content, options });
+renderToStaticMarkup(element);
+```
+
+測試放在 `src/lib/content/` 底下，發布流程本來就會跑到。54 篇文章全部編譯一次不到一秒。
+
+## 坑一：錯誤訊息沒有行號
+
+第一次讓它失敗，訊息只有這樣：
+
+```text
+[next-mdx-remote] error compiling MDX:
+Could not parse expression with acorn
+```
+
+沒有行號，也沒有程式碼片段。翻 `next-mdx-remote` 6.0.0 的原始碼：它把編譯器丟出來的錯誤重新包一次，行號從 `error.position` 拿。但這版 MDX 用的 `vfile-message` 4，錯誤物件上的欄位是 `place`、`line`、`column`，沒有 `position`——包裝的時候行號就丟了。
+
+測試裡的補法：失敗時再用 `next-mdx-remote` 底下**同一份** `@mdx-js/mdx` 編譯一次，只為了拿 `line`、`column`。在 pnpm 下 `@mdx-js/mdx` 是間接依賴，專案裡不能直接 import，要從 `next-mdx-remote` 的位置找：
+
+```ts
+const mdxPath = createRequire(requireHere.resolve("next-mdx-remote/package.json")).resolve("@mdx-js/mdx");
+```
+
+另一個細節：編譯器的行號是從 frontmatter **後面**算起的，要加回 frontmatter 的行數才對得上編輯器。最後訊息長這樣，點下去就跳到那一行：
+
+```text
+content/blog/kaohsiung-traffic-accidents-bad-coordinates.mdx:49:182 Could not parse expression with acorn
+```
+
+## 坑二：合法的大括號不會報錯，字會消失
+
+如果大括號裡剛好是合法的 JavaScript，例如：
+
+```md
+每格寫成 {h}:00 起
+```
+
+編譯完全成功、build 也成功，但頁面上只剩「每格寫成 :00 起」。原因是 `next-mdx-remote` 6 預設開著 `blockJS`：為了安全，把文章裡所有的 JS 運算式**直接刪掉**，不報錯、不警告。行首的 `import`／`export` 也一樣，會被當成模組語法刪掉。
+
+這比 build 失敗更糟：沒有任何東西會紅，要讀者自己發現字少了。所以測試另外掛一個小外掛，排在文章頁的外掛後面、`next-mdx-remote` 刪東西之前，把這些節點的位置記下來，有就失敗。目前 54 篇文章和 12 篇草稿都沒有這種情況。
+
+## 坑三：沒給的元件要 render 才會壞
+
+文章裡寫了 `Foo` 這種大寫開頭的標籤，但沒有對應的元件，編譯會成功，到 render 才丟錯：
+
+```text
+Expected component `Foo` to be defined: you likely forgot to import, pass, or provide it.
+```
+
+正式 build 也是在產生頁面時才失敗，所以測試編譯完還會用 `renderToStaticMarkup` 實際 render 一次。
+
+## 驗證
+
+- 把出事那個 commit 的舊版文章放回 `content/blog/`：測試失敗，報第 49 行第 182 欄，正好是大括號裡的 `...`
+- 拿掉之後 54 篇全部通過；草稿資料夾存在時也一起掃
+- 測試檔裡另外放了四個小案例：單反引號包反引號會失敗、雙反引號的修法會過、大括號裡的合法運算式會被抓出來、沒給的元件報得出行號——確保這道檢查本身真的有在檢查
