@@ -104,10 +104,11 @@ export default function AccidentExplorer() {
 
   return (
     <div>
+      {/* 320px（2026-11-30，e2e/overflow-320.spec.ts 抓到）：年份的橫向捲動列要 min-w-0，不然 flex 子項的下限是內容寬度、整排撐寬 26px；嚴重度兩顆按鈕放不下就換行 */}
       <div className="grid gap-3 mb-6" aria-label="篩選">
         <div className="flex items-center gap-3 min-w-0">
           <span className="shrink-0 w-10 text-[11px] text-(--muted) font-mono tracking-wide">年份</span>
-          <div role="group" aria-label="年份" className="flex gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none]">
+          <div role="group" aria-label="年份" className="flex gap-1.5 overflow-x-auto min-w-0 py-0.5 [scrollbar-width:none]">
             <button type="button" className={chip} aria-pressed={year === null} onClick={() => (setYear(null), setSel(null))}>
               全部
             </button>
@@ -120,7 +121,7 @@ export default function AccidentExplorer() {
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <span className="shrink-0 w-10 text-[11px] text-(--muted) font-mono tracking-wide">嚴重度</span>
-          <div role="group" aria-label="嚴重度" className="flex gap-1.5">
+          <div role="group" aria-label="嚴重度" className="flex flex-wrap gap-1.5">
             <button type="button" className={chip} aria-pressed={sev === "all"} onClick={() => (setSev("all"), setSel(null))}>
               傷亡事故（A1＋A2）
             </button>
