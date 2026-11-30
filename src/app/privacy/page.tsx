@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
-import { POLICY_EMAIL, OWNER_NAME } from "@/lib/site/site";
+import { PUBLIC_EMAIL, OWNER_NAME } from "@/lib/site/site";
 
 // 隱私權聲明（2026-11-29 第一版：Google OAuth 同意畫面（YouTube Analytics 授權）要求公開的隱私權政策網址；
 // 同一天擴充成完整版：使用者「幫我做網站的隱私權聲明跟各種妳懂得那種很多文字的頁面」）。
@@ -20,8 +20,8 @@ export const metadata: Metadata = withShare({
 });
 
 const mail = (
-  <a href={`mailto:${POLICY_EMAIL}`} className={textLink}>
-    {POLICY_EMAIL}
+  <a href={`mailto:${PUBLIC_EMAIL}`} className={textLink}>
+    {PUBLIC_EMAIL}
   </a>
 );
 
