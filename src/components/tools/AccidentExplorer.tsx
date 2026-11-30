@@ -104,11 +104,12 @@ export default function AccidentExplorer() {
 
   return (
     <div>
-      {/* 320px（2026-11-30，e2e/overflow-320.spec.ts 抓到）：年份的橫向捲動列要 min-w-0，不然 flex 子項的下限是內容寬度、整排撐寬 26px；嚴重度兩顆按鈕放不下就換行 */}
+      {/* 320px（2026-11-30，e2e/overflow-320.spec.ts 抓到，整頁多 26px）：原因是「嚴重度」兩顆按鈕不換行、把篩選格線撐寬，所以按鈕群組要 flex-wrap。
+          年份列不用 min-w-0：它是 overflow-x-auto 的捲動容器，flex 子項的自動最小寬度本來就是 0（在正式站拿掉量過，還是 0 溢出）。文章 overflow-320-every-page */}
       <div className="grid gap-3 mb-6" aria-label="篩選">
         <div className="flex items-center gap-3 min-w-0">
           <span className="shrink-0 w-10 text-[11px] text-(--muted) font-mono tracking-wide">年份</span>
-          <div role="group" aria-label="年份" className="flex gap-1.5 overflow-x-auto min-w-0 py-0.5 [scrollbar-width:none]">
+          <div role="group" aria-label="年份" className="flex gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none]">
             <button type="button" className={chip} aria-pressed={year === null} onClick={() => (setYear(null), setSel(null))}>
               全部
             </button>
