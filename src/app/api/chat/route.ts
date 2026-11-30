@@ -47,10 +47,13 @@ export async function POST(req: NextRequest) {
   try {
     // 檢索用最近兩則提問（追問「那它呢？」才找得到東西）；檢索失敗不影響回答，只是沒有參考資料
     const query = messages.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join("\n");
-    const { core, found, cited } = await retrieve(query, 3, signal).catch(() => ({ core: [], found: [], cited: [] }));
+    const { core, found, cited, grounded: retrievedGrounded } = await retrieve(query, 3, signal).catch(() => ({ core: [], found: [], cited: [], grounded: true }));
     const sources = [...techSources(query), ...sourcesOf(cited)].filter((s, i, all) => all.findIndex((x) => x.href === s.href) === i).slice(0, 3);
     // 「哪些作品用了 X」由程式算好，放在問題正後方（放在參考資料裡面，4B 模型會視而不見、照自己的印象列）
     const tech = techLines(query);
+    // 檢索完全沒找到相關內容（沒有文章／作品段落、基本資料也沒中）：明講「找不到」，不要讓小模型拿不相干的段落硬湊答案（2026-11-30）
+    const grounded = retrievedGrounded || tech.length > 0;
+    const missHint = grounded ? "" : "\n【檢索結果】沒有找到跟這個問題對應的作品或文章。〈基本資料〉有寫的照常回答（例如所在地、學歷、聯絡方式）；基本資料也沒有，才說網站沒有寫這件事，不要編。";
     const hint = tech.length ? `\n【已確認的事實，列作品時照這個，不要多列】${tech.join("；")}` : "";
 
     const upstream = await fetch(`${OLLAMA_URL}/api/chat`, {
@@ -63,7 +66,7 @@ export async function POST(req: NextRequest) {
         keep_alive: "10m",
         options: { temperature: 0.3, num_predict: 400, num_ctx: 6144 },
         // 參考資料放在最後一則提問的前面（小模型比較聽最近的內容；放在系統提示裡它常常視而不見）
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages.slice(0, -1), { role: "user", content: `${contextBlock(core, found)}\n\n【問題】${messages.at(-1)!.content}${hint}` }],
+        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages.slice(0, -1), { role: "user", content: `${contextBlock(core, found)}\n\n【問題】${messages.at(-1)!.content}${hint}${missHint}` }],
       }),
     });
     if (!upstream.ok || !upstream.body) {
@@ -78,7 +81,7 @@ export async function POST(req: NextRequest) {
     const record = (ok: boolean) => {
       if (logged) return;
       logged = true;
-      logAsk({ q: messages.at(-1)!.content, a: answer, src: sources.map((s) => s.href), ms: Date.now() - startedAt, turn: messages.filter((m) => m.role === "user").length, ok });
+      logAsk({ q: messages.at(-1)!.content, a: answer, src: sources.map((s) => s.href), ms: Date.now() - startedAt, turn: messages.filter((m) => m.role === "user").length, ok, ...(grounded ? {} : { miss: true }) });
     };
     const text = ollamaToTextStream(upstream.body).pipeThrough(
       new TransformStream({
@@ -107,6 +110,7 @@ export async function POST(req: NextRequest) {
         "cache-control": "no-store",
         "x-accel-buffering": "no",
         "x-sources": encodeURIComponent(JSON.stringify(sources)),
+        "x-grounded": grounded ? "1" : "0",
       },
     });
   } catch {

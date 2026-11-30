@@ -23,6 +23,8 @@ export interface AskEntry {
   turn: number;
   /** false＝中途失敗、逾時或訪客關掉 */
   ok: boolean;
+  /** true＝檢索沒找到對應內容（網站可能缺這個主題，後台「沒找到」清單用） */
+  miss?: boolean;
 }
 
 export const KEEP_DAYS = 90;

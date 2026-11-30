@@ -9,7 +9,7 @@ import type { Route } from "next";
 // 冷啟動：模型不在 GPU 上時第一次要等約一分鐘，所以頁面一開就先叫伺服器暖機（/api/chat/warm），等太久會明講在暖機。
 
 type Source = { title: string; href: string };
-type Msg = { role: "user" | "assistant"; content: string; sources?: Source[] };
+type Msg = { role: "user" | "assistant"; content: string; sources?: Source[]; ungrounded?: boolean };
 
 const SUGGESTIONS = ["做過哪些專案？", "會 YOLO 嗎？", "這個網站是怎麼架起來的？", "日語程度如何？"];
 const SLOW_MS = 6000;
@@ -63,7 +63,7 @@ export default function AskChat() {
       } catch {}
       clearTimeout(slowTimer);
       setSlow(false);
-      patchLast((m) => ({ ...m, sources }));
+      patchLast((m) => ({ ...m, sources, ungrounded: res.headers.get("x-grounded") === "0" }));
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       for (;;) {
         const { done, value } = await reader.read();
@@ -146,6 +146,9 @@ export default function AskChat() {
               <p className={`mt-2 whitespace-pre-wrap leading-relaxed font-light ${m.role === "user" ? "text-(--muted)" : "text-(--text)"}`}>
                 {m.content || (waiting && i === msgs.length - 1 ? (slow ? "小助理在暖機，第一次要等一分鐘左右…" : "思考中…") : "")}
               </p>
+              {m.ungrounded && m.content && (
+                <p className="mt-3 text-xs text-(--muted) font-light">這題沒有對應的文章或作品可以附來源；答案若不在基本資料裡，請當作參考就好。</p>
+              )}
               {m.sources && m.sources.length > 0 && m.content && (
                 <p className="mt-3 text-xs text-(--muted) font-mono">
                   來源 · Sources：
