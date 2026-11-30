@@ -435,6 +435,7 @@ export default function RadarLiveScreen() {
         blctx.drawImage(bg, 0, 0);
       }
       // 掃描線扇形：圓心放在高雄市區，很淡、12 秒一圈（原本每格都畫一個全螢幕的圓錐漸層）
+      // 2026-11-30：最亮處 0.16 → 0.09。這一大塊每格都在動，YouTube 會把位元率花在它上面，手機 480p 時周圍容易出色塊
       const R = Math.hypot(w, h);
       const theta = Math.PI * 2 * 0.08;
       wedgeH = Math.ceil(R * Math.sin(theta)) + 2;
@@ -446,7 +447,7 @@ export default function RadarLiveScreen() {
         const g = wctx.createConicGradient(0, 0, wedgeH);
         g.addColorStop(0, "rgba(45,90,142,0)");
         g.addColorStop(0.92, "rgba(45,90,142,0)");
-        g.addColorStop(1, "rgba(111,160,216,0.16)");
+        g.addColorStop(1, "rgba(111,160,216,0.09)");
         wctx.fillStyle = g;
         wctx.fillRect(0, 0, wedge.width, wedge.height);
       } else {
