@@ -141,13 +141,13 @@ export default function RadarLiveScreen() {
     };
   }, []);
 
-  // 「剛剛經過」沒有上限：依清單區塊的高度算放得下幾列（一列約 2.05em），放不下的不顯示，不會被切一半或擋到別的東西
+  // 「剛剛經過」沒有上限：依清單區塊的高度算放得下幾列（一列約 2.0em：2026-11-30 手機字級放大後量到實際每列 1.95em，留一點餘裕），放不下的不顯示，不會被切一半或擋到別的東西
   useEffect(() => {
     const el = passedRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
       const em = parseFloat(getComputedStyle(el).fontSize) || 20;
-      setPassedFit(Math.max(0, Math.floor(el.clientHeight / (em * 2.05))));
+      setPassedFit(Math.max(0, Math.floor(el.clientHeight / (em * 2.0))));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -516,7 +516,7 @@ export default function RadarLiveScreen() {
           ctx.save();
           ctx.translate(px, py);
           ctx.rotate((track * Math.PI) / 180);
-          ctx.scale(13 * k, 13 * k);
+          ctx.scale(15 * k, 15 * k); // 2026-11-30 手機：13 → 15（480p 縮到手機上，原本的飛機只剩幾個像素）
           ctx.fillStyle = onGround ? "rgba(232,240,248,0.5)" : C.plane;
           ctx.fill(planePath);
           ctx.restore();
@@ -527,7 +527,7 @@ export default function RadarLiveScreen() {
             ctx.strokeStyle = `rgba(111,160,216,${(0.95 * ra).toFixed(3)})`;
             ctx.lineWidth = 2 * k;
             ctx.beginPath();
-            ctx.arc(px, py, 27 * k, 0, Math.PI * 2);
+            ctx.arc(px, py, 31 * k, 0, Math.PI * 2);
             ctx.stroke();
           }
 
@@ -537,24 +537,25 @@ export default function RadarLiveScreen() {
             // 高度跟右欄焦點卡同一個寫法（12,000 ft，有千分位）
             const alt = a.row[3] == null ? "" : onGround ? "地面" : `${(Math.round(a.row[3] / 100) * 100).toLocaleString("en-US")} ft`;
             const line2 = [alt, info.tn].filter(Boolean).join(" · ");
-            const f1 = `600 ${19 * k}px ${mono}`;
-            const f2 = `${16 * k}px ${mono}`;
+            // 字級 2026-11-30 放大（手機看 YouTube：480p 再縮到手機橫放約 0.36 倍，原本 19／16 px 只剩 7／6 px）
+            const f1 = `600 ${23 * k}px ${mono}`;
+            const f2 = `500 ${19 * k}px ${mono}`;
             ctx.font = f1;
             const w1 = ctx.measureText(info.f).width;
             ctx.font = f2;
             const w2 = line2 ? ctx.measureText(line2).width : 0;
-            const bx = px + 13 * k;
+            const bx = px + 15 * k;
             ctx.fillStyle = "rgba(11,22,32,0.84)";
             ctx.beginPath();
-            ctx.roundRect(bx, py - 22 * k, Math.max(w1, w2) + 11 * k, (line2 ? 44 : 26) * k, 3 * k);
+            ctx.roundRect(bx, py - 26 * k, Math.max(w1, w2) + 13 * k, (line2 ? 52 : 31) * k, 3 * k);
             ctx.fill();
             ctx.fillStyle = C.text;
             ctx.font = f1;
-            ctx.fillText(info.f, px + 18 * k, py - 9 * k);
+            ctx.fillText(info.f, px + 21 * k, py - 11 * k);
             if (line2) {
               ctx.fillStyle = C.muted;
               ctx.font = f2;
-              ctx.fillText(line2, px + 18 * k, py + 11 * k);
+              ctx.fillText(line2, px + 21 * k, py + 13 * k);
             }
           }
         }
@@ -620,7 +621,7 @@ export default function RadarLiveScreen() {
         <p className="mt-[0.5em] font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.95em" }}>
           KAOHSIUNG ADS-B LIVE RADAR
         </p>
-        <p className="mt-[0.35em] font-light" style={{ color: C.muted, fontSize: "0.9em" }}>
+        <p className="mt-[0.35em]" style={{ color: C.muted, fontSize: "1em" }}>
           自己架的接收器（樹莓派＋SDR）· Self-built receiver
         </p>
       </div>
@@ -638,7 +639,7 @@ export default function RadarLiveScreen() {
       >
         <div className="flex items-end justify-between">
           <div>
-            <p className="font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.8em" }}>
+            <p className="font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.9em" }}>
               空中 · IN THE AIR
             </p>
             <p className="mt-[0.1em] font-serif font-light leading-none" style={{ fontSize: "3.6em" }}>
@@ -651,30 +652,30 @@ export default function RadarLiveScreen() {
           <div className="flex gap-[1.2em] pb-[0.2em] text-right">
             <div>
               <p className="font-serif font-light leading-none" style={{ fontSize: "1.7em" }}>{frame?.today?.unique ?? "–"}</p>
-              <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.7em" }}>今天 Today</p>
+              <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.85em" }}>今天 Today</p>
             </div>
             <div>
               <p className="font-serif font-light leading-none" style={{ fontSize: "1.7em" }}>{frame?.today?.peak ?? "–"}</p>
-              <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.7em" }}>最多 Peak</p>
+              <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.85em" }}>最多 Peak</p>
             </div>
           </div>
         </div>
 
         {/* 焦點航班：每 12 秒換下一架，地圖上會圈起來 */}
-        <p className="mt-[0.9em] border-t pt-[0.6em] font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.8em", borderColor: "rgba(255,255,255,0.08)" }}>
+        <p className="mt-[0.9em] border-t pt-[0.6em] font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.9em", borderColor: "rgba(255,255,255,0.08)" }}>
           焦點航班 · FOCUS{focus ? `　${(focusIdx % named.length) + 1}/${named.length}` : ""}
         </p>
         {focus ? (
           <div key={focus.id} className="enter-fade mt-[0.5em] rounded-sm px-[0.9em] py-[0.7em]" style={{ background: "rgba(45,90,142,0.18)", border: "1px solid rgba(111,160,216,0.35)", ["--enter-duration" as string]: "1.2s" }}>
             <p className="flex items-baseline justify-between gap-[0.6em]">
               <span className="font-mono font-semibold" style={{ fontSize: "1.55em" }}>{focus.info.f}</span>
-              <span className="truncate font-light" style={{ color: C.muted, fontSize: "0.95em" }}>{focus.info.an ?? focus.info.al ?? ""}</span>
+              <span className="truncate" style={{ color: C.muted, fontSize: "1em" }}>{focus.info.an ?? focus.info.al ?? ""}</span>
             </p>
-            <p className="truncate font-light" style={{ color: C.text, fontSize: "0.95em" }}>{focus.info.ft ?? focus.info.tn ?? "機型查詢中 · type unknown"}</p>
-            <p className="truncate font-mono" style={{ color: C.muted, fontSize: "0.8em" }}>
+            <p className="truncate" style={{ color: C.text, fontSize: "1.05em" }}>{focus.info.ft ?? focus.info.tn ?? "機型查詢中 · type unknown"}</p>
+            <p className="truncate font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>
               {[focus.info.rg, focus.info.cc, focus.info.ow && focus.info.ow !== focus.info.an ? focus.info.ow : null].filter(Boolean).join(" · ") || "註冊資料查詢中"}
             </p>
-            <dl className="mt-[0.6em] grid grid-cols-2 gap-x-[1em] gap-y-[0.45em]" style={{ fontSize: "0.9em" }}>
+            <dl className="mt-[0.6em] grid grid-cols-2 gap-x-[1em] gap-y-[0.45em]" style={{ fontSize: "1.05em" }}>
               <Stat label="高度 Alt" value={focus.alt == null ? "–" : `${(Math.round(focus.alt / 100) * 100).toLocaleString("en-US")} ft`} />
               <Stat label={`地速 GS${focus.sp == null ? "" : ` · ${Math.round(focus.sp * 1.852)} km/h`}`} value={focus.sp == null ? "–" : `${focus.sp} kt`} />
               <Stat label="航向 Trk" value={focus.tr == null ? "–" : `${Math.round(focus.tr)}° ${compass(focus.tr)}`} />
@@ -684,23 +685,23 @@ export default function RadarLiveScreen() {
             </dl>
           </div>
         ) : (
-          <p className="mt-[0.6em] font-light" style={{ color: C.muted, fontSize: "0.9em" }}>目前沒有航班 · No flights</p>
+          <p className="mt-[0.6em]" style={{ color: C.muted, fontSize: "1em" }}>目前沒有航班 · No flights</p>
         )}
 
-        <p className="mt-[0.9em] border-t pt-[0.6em] font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.8em", borderColor: "rgba(255,255,255,0.08)" }}>
+        <p className="mt-[0.9em] border-t pt-[0.6em] font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.9em", borderColor: "rgba(255,255,255,0.08)" }}>
           剛剛經過 · JUST PASSED
         </p>
         <ul ref={passedRef} className="mt-[0.4em] min-h-0 flex-1 space-y-[0.3em] overflow-hidden">
           {passed.length === 0 ? (
-            <li className="font-light" style={{ color: C.muted, fontSize: "0.85em" }}>還沒有紀錄 · None yet</li>
+            <li style={{ color: C.muted, fontSize: "0.95em" }}>還沒有紀錄 · None yet</li>
           ) : (
             passed.slice(0, passedFit).map((p) => (
               <li key={`${p.f}-${p.t}`} className="enter-fade flex items-baseline justify-between gap-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
                 <span className="min-w-0 truncate">
-                  <span className="font-mono font-semibold" style={{ fontSize: "0.95em" }}>{p.f}</span>
-                  <span className="ml-[0.6em] font-light" style={{ color: C.muted, fontSize: "0.78em" }}>{p.an ?? p.al ?? ""}{p.tn ? ` · ${p.tn}` : ""}</span>
+                  <span className="font-mono font-semibold" style={{ fontSize: "1.1em" }}>{p.f}</span>
+                  <span className="ml-[0.6em]" style={{ color: C.muted, fontSize: "0.9em" }}>{p.an ?? p.al ?? ""}{p.tn ? ` · ${p.tn}` : ""}</span>
                 </span>
-                <span className="shrink-0 font-mono" style={{ color: C.muted, fontSize: "0.78em" }}>{ago(passedAgoMs(frame, p))}</span>
+                <span className="shrink-0 font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>{ago(passedAgoMs(frame, p))}</span>
               </li>
             ))
           )}
@@ -735,7 +736,7 @@ export default function RadarLiveScreen() {
       {/* 右下：導流 */}
       <div className="absolute bottom-[2em] right-[2em] text-right">
         <p className="font-serif font-light tracking-[0.08em]" style={{ fontSize: "1.9em" }}>www.kbs0830.com/radar</p>
-        <p className="mt-[0.2em] font-light" style={{ color: C.muted, fontSize: "0.85em" }}>
+        <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.95em" }}>
           完整統計與怎麼架的，在說明欄連結 · Details in the description
         </p>
       </div>
@@ -746,7 +747,7 @@ export default function RadarLiveScreen() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt style={{ color: C.muted, fontSize: "0.78em" }}>{label}</dt>
+      <dt style={{ color: C.muted, fontSize: "0.8em" }}>{label}</dt>
       <dd className="font-mono">{value}</dd>
     </div>
   );

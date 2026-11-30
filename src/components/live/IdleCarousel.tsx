@@ -139,7 +139,7 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
     >
       <div className="text-center" style={{ marginBottom: hasCards ? "1.8em" : 0 }}>
         <p className="font-serif font-light tracking-[0.1em]" style={{ fontSize: "2.4em" }}>{headline}</p>
-        <p className="mt-[0.6em] font-light" style={{ color: C.muted, fontSize: "1em" }}>{subline}</p>
+        <p className="mt-[0.6em]" style={{ color: C.muted, fontSize: "1.1em" }}>{subline}</p>
       </div>
       {hasCards && (
         <>
