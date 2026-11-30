@@ -42,7 +42,7 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [維運狀態](${SITE_URL}/status)：可用率、部署紀錄、事故報告
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
-- [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
+- [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、轉頻碼（Squawk）解讀、色彩對比度檢查、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
 
 ## API 與 MCP
 
