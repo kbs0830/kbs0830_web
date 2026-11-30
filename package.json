@@ -11,6 +11,7 @@
     "diagrams": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/render-diagrams.mjs",
     "test:e2e": "node node_modules/@playwright/test/cli.js test",
     "test:unit": "node node_modules/vitest/vitest.mjs run",
+    "test:browser": "node node_modules/vitest/vitest.mjs run --config vitest.browser.config.mts",
     "lint": "eslint",
     "prepare": "husky"
   },
