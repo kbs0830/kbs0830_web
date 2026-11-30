@@ -46,7 +46,7 @@ commits: []
 
 ## 一個 React 19 的坑：SVG title 要單一字串
 
-星期×小時的熱度圖，每一格有 `<title>` 當游標提示。我寫成 `<title>{DAYS[wd]} {h}:00–{h}:59：{nf.format(v)} 起</title>`——多個文字子節點。結果正式 build 的 E2E「沒有 console 錯誤」那條失敗了：React 錯誤 #418（hydration 對不上）。改成單一字串（`{`${...}`}`）就好。
+星期×小時的熱度圖，每一格有 `<title>` 當游標提示。我寫成 `<title>{DAYS[wd]} {h}:00–{h}:59：{nf.format(v)} 起</title>`——多個文字子節點。結果正式 build 的 E2E「沒有 console 錯誤」那條失敗了：React 錯誤 #418（hydration 對不上）。改成單一字串（`` {`${...}`} ``）就好。
 
 找原因時還繞了一圈：我在瀏覽器窗格裡讀 console，一直看到同一個錯誤，連我把 `<title>` 整個拿掉之後都還在。原因是窗格有舊快取（網站有 service worker），讀到的是舊版的訊息。驗證修正要用全新的 Playwright 環境，不是同一個窗格重新整理。
 
