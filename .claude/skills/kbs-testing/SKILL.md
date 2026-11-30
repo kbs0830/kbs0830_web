@@ -81,3 +81,10 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - `e2e/csp.spec.ts` 會逐頁開 sitemap 全部頁面，頁數增加時時間上限要跟著放寬（11/27 CI 因頁數增加在 240 秒逾時，已改 600 秒）
 - 新增文章加進既有系列時，`src/lib/content/blog.test.ts` 裡寫死的系列篇數要跟著改
 
+### 平板實機檢查（TODO T2，2026-11-30）：`node scripts/tablet-check.mjs`
+- 用 Tab S9+（SM-X810，螢幕 1752×2800、密度 340dpi → **CSS 寬度直向 824px、橫向 1317px**，Chrome 158、Android 16）的**真 Chrome**直向＋橫向各檢查：LCP／CLS、有沒有橫向溢出、axe 嚴重問題，每頁往下捲截最多 8 張螢幕大小的圖（輸出在 `<暫存>\kbs0830-tablet\<時間>\`＋`results.json`）。預設打正式站（平板打不到桌機的 localhost）：改版**部署後**再跑，或 `--base` 指桌機區網 IP 的測試站（要放行防火牆）。路徑含 `/` 的參數在 Git Bash 會被轉成 `C:/Program Files/Git/…`，用 PowerShell 或加 `MSYS_NO_PATHCONV=1`。
+- **前置（一次）**：平板開發人員選項 → 無線偵錯 → 配對碼配對（`adb pair`）；**三星的「自動封鎖程式」要先關**（開著會擋開發人員模式／無線偵錯）；`adb` 在 `%LOCALAPPDATA%\Android\Sdk\platform-toolsdb.exe`（不在 PATH）。每次跑：平板要**亮著、已解鎖**、跟桌機同一個 Wi-Fi（鎖定密碼我不會也不能輸入；螢幕是關的腳本會直接停）。重開機或換網路後連線埠號會變，但 mDNS（`adb mdns services`）找得到、已配對的話 adb 會自動連。
+- **為什麼用 `adb forward` ＋ `chromium.connectOverCDP`，不用 Playwright 的 `_android.launchBrowser`**：後者要平板 Chrome 開 `chrome://flags/#enable-command-line-on-non-rooted-devices`，沒開就**無聲卡住**（2026-11-30 實測）；前者走 `localabstract:chrome_devtools_remote`（chrome://inspect 同一條路），不改平板任何設定。
+- **不要用 `fullPage` 截圖**：Android Chrome 會把 `position:fixed` 的 Hero 背景每一格都重畫，首頁變成 10 個 Hero 疊在一起（不是網站的問題）；腳本改成一個螢幕高度一張、往下捲。
+- 腳本會暫時把平板設成「充電中不休眠」、關自動旋轉（用 `user_rotation` 指定直／橫向），**結束後還原**（`finally`；被強制中斷就不會還原，手動：`adb shell settings put system accelerometer_rotation 1`、`settings put global stay_on_while_plugged_in 0`）。LCP 偶爾量到 0（頁面載入太快沒觸發觀察器），看趨勢不看單次。
+- 2026-11-30 第一次實測（正式站，首頁／文章／工具／雷達／履歷／記事列表，直向＋橫向）：全部沒有橫向溢出、沒有嚴重無障礙問題、LCP 340～840ms（平板晶片很快，代表「好手機」）、CLS ≤ 0.001。
