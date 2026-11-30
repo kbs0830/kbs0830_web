@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DELAY_MS, buildFrame, recordTrack } from "./radar-live.js";
+import { DELAY_MS, buildFrame, recordTrack, routeOf } from "./radar-live.js";
 
 const T0 = Date.parse("2026-11-27T04:00:00Z");
 const plane = (o = {}) => ({ hex: "AB12CD", flight: "EVA145  ", lat: 22.5742513, lon: 120.438995, seen_pos: 1, alt: 1275, speed: 151, track: 273, ...o });
@@ -107,5 +107,36 @@ describe("飛機詳細資料", () => {
     const f = buildFrame(t, null, names, T0 + 30_000 + DELAY_MS + 120_000);
     expect(f.samples.every((s: { p: unknown[] }) => s.p.length === 0)).toBe(true); // 地圖上沒有
     expect(f.recent.map((r: { f: string }) => r.f)).toEqual(["KAL123"]);
+  });
+});
+
+describe("routeOf／buildFrame 帶航線（焦點航班卡片）", () => {
+  const routes = {
+    EVA145: {
+      at: 1, v: 1, fi: "BR145", cs: "EVA",
+      o: { i: "KHH", c: "RCKH", n: "Kaohsiung International Airport", m: "Kaohsiung (Xiaogang)", k: "TW", la: 22.577, lo: 120.35, el: 31 },
+      d: { i: "NRT", c: "RJAA", n: "Narita International Airport", m: "Tokyo", k: "JP", la: 35.765, lo: 140.386, el: 141 },
+    },
+    NOPE1: { miss: 1, at: 1 },
+  };
+  it("機場用中文名、國碼轉中文；沒有的機場退回英文城市名；查不到的班號沒有 rt", () => {
+    const r = routeOf(routes, "EVA145");
+    expect(r).toMatchObject({ fi: "BR145", cs: "EVA", o: { i: "KHH", n: "高雄", kn: "台灣", la: 22.577 }, d: { i: "NRT", n: "東京成田", kn: "日本", el: 141 } });
+    expect(routeOf({ X1: { at: 1, o: { i: "ZZZ", m: "Somewhere" }, d: { i: "KHH" } } }, "X1")).toMatchObject({ o: { n: "Somewhere" }, d: { n: "高雄" } });
+    expect(routeOf(routes, "NOPE1")).toBeNull();
+    expect(routeOf(routes, "CAL1")).toBeNull();
+    expect(routeOf(null, "EVA145")).toBeNull();
+  });
+  it("buildFrame：商用班號帶 rt、沒班號（私人機）不帶；剛剛經過也帶", () => {
+    let t = recordTrack(null, ok([plane(), plane({ hex: "pr1vat", flight: "B12345" })]), T0);
+    t = recordTrack(t, ok([plane()]), T0 + 30_000);
+    const f = buildFrame(t, null, names, T0 + 30_000 + DELAY_MS, routes);
+    type RtInfo = { rt?: { d: { i: string } } };
+    const withRt = Object.values(f.info as Record<string, RtInfo>).filter((i) => i.rt);
+    expect(withRt).toHaveLength(1);
+    expect(withRt[0].rt?.d.i).toBe("NRT");
+    const later = buildFrame(t, null, names, T0 + 30_000 + 3600_000, routes);
+    expect((later.recent as { f: string; rt?: { d: { i: string } } }[]).find((r) => r.f === "EVA145")?.rt?.d.i).toBe("NRT");
+    expect(buildFrame(t, null, names, T0 + 30_000 + DELAY_MS).samples.length).toBeGreaterThan(0); // routes 省略也能用
   });
 });

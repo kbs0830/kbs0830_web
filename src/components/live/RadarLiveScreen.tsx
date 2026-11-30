@@ -18,7 +18,9 @@ import { twClock, twClockSec } from "@/lib/format";
 //   - 機場、跑道、導航台是公開的航空資料（OurAirports，公有領域），畫出來；文字不寫行政區、不寫接收器離機場多近
 
 type Row = [id: string, lat: number, lon: number, alt: number | null, speed: number | null, track: number | null, vrate: number | null];
-type Info = { f: string; al: string | null; an: string | null; ty: string | null; tn: string | null; rg?: string; mf?: string; ft?: string; ow?: string; cc?: string };
+type Ap = { i?: string; c?: string; n: string; e?: string; k?: string; kn?: string; la?: number; lo?: number; el?: number };
+type Route = { fi?: string; cs?: string; o: Ap; d: Ap };
+type Info = { f: string; al: string | null; an: string | null; ty: string | null; tn: string | null; rg?: string; mf?: string; ft?: string; ow?: string; cc?: string; rt?: Route };
 type Frame = {
   now: number;
   delayMs: number;
@@ -31,8 +33,10 @@ type Frame = {
   lastAircraftAt?: number | null;
   build?: string | null;
 };
-type Shown = { id: string; alt: number | null; sp: number | null; tr: number | null; vr: number | null; info: Info };
-type Passed = { f: string; al: string | null; an: string | null; ty: string | null; tn: string | null; t: number; alt: number | null; sp: number | null; tr: number | null };
+/** 航線進度：已飛／剩下的直線距離（km，大圓估算）、走了幾成、預計抵達時間（ms 時間戳，慢到不像在飛就沒有） */
+type Prog = { done: number; left: number; total: number; frac: number; eta: number | null };
+type Shown = { id: string; alt: number | null; sp: number | null; tr: number | null; vr: number | null; info: Info; prog: Prog | null };
+type Passed = { f: string; al: string | null; an: string | null; ty: string | null; tn: string | null; t: number; alt: number | null; sp: number | null; tr: number | null; rt?: Route };
 
 // 地圖範圍：高雄周邊（緯度跨約 1.6 度），中心點偏左，右邊留給資訊欄
 const LAT0 = 22.75;
@@ -44,6 +48,24 @@ const TRAIL_MS = 5 * 60_000;
 const RWY_SCALE = 2.6;
 const MAIN_AIRPORTS = new Set(["RCKH", "RCNN", "RCKU", "RCQC", "RCFN"]); // 畫進場中心線與跑道編號的機場
 const COMPASS = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
+/** 兩點的大圓距離（km） */
+function kmBetween(la1: number, lo1: number, la2: number, lo2: number) {
+  const r = Math.PI / 180;
+  const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+/** 這架現在在航線的哪裡：起飛點到目前位置（已飛）、目前位置到目的地（剩下）；機場座標缺一個就算不出來 */
+function progressOf(rt: Route | undefined, lat: number, lon: number, sp: number | null, now: number): Prog | null {
+  const o = rt?.o;
+  const d = rt?.d;
+  if (!o || !d || o.la == null || o.lo == null || d.la == null || d.lo == null) return null;
+  const done = kmBetween(o.la, o.lo, lat, lon);
+  const left = kmBetween(lat, lon, d.la, d.lo);
+  const total = kmBetween(o.la, o.lo, d.la, d.lo);
+  const frac = Math.min(1, Math.max(0, done / Math.max(1, done + left)));
+  const kmh = sp == null ? 0 : sp * 1.852;
+  return { done, left, total, frac, eta: kmh > 120 ? now + (left / kmh) * 3600_000 : null };
+}
 const compass = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 /** 地圖上的字：先用底色描一圈邊再填字，壓在海岸線、跑道、別的字上面也讀得出來（2026-11-30 美編：航班標籤原本跟機場名、跑道編號疊成一團） */
 function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, k: number) {
@@ -494,7 +516,7 @@ export default function RadarLiveScreen() {
           }
           const track = a.row[5] ?? (b ? (Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI : 0);
           const info = f.info[id];
-          list.push({ id, alt: a.row[3], sp: a.row[4], tr: a.row[5], vr: a.row[6] ?? null, info });
+          list.push({ id, alt: a.row[3], sp: a.row[4], tr: a.row[5], vr: a.row[6] ?? null, info, prog: progressOf(info?.rt, lat, lon, a.row[4], P) });
 
           // 尾跡（5 分鐘，越舊越淡）
           const trail = pts.filter((q) => q.t <= P && q.t >= P - TRAIL_MS);
@@ -668,10 +690,19 @@ export default function RadarLiveScreen() {
         {focus ? (
           <div key={focus.id} className="enter-fade mt-[0.5em] rounded-sm px-[0.9em] py-[0.7em]" style={{ background: "rgba(45,90,142,0.18)", border: "1px solid rgba(111,160,216,0.35)", ["--enter-duration" as string]: "1.2s" }}>
             <p className="flex items-baseline justify-between gap-[0.6em]">
-              <span className="font-mono font-semibold" style={{ fontSize: "1.55em" }}>{focus.info.f}</span>
+              <span className="font-mono font-semibold" style={{ fontSize: "1.55em" }}>
+                {focus.info.f}
+                {focus.info.rt?.fi && focus.info.rt.fi !== focus.info.f && (
+                  <span className="ml-[0.5em] font-normal" style={{ color: C.muted, fontSize: "0.55em" }}>{focus.info.rt.fi}</span>
+                )}
+              </span>
               <span className="truncate" style={{ color: C.muted, fontSize: "1em" }}>{focus.info.an ?? focus.info.al ?? ""}</span>
             </p>
-            <p className="truncate" style={{ color: C.text, fontSize: "1.05em" }}>{focus.info.ft ?? focus.info.tn ?? "機型查詢中 · type unknown"}</p>
+            {focus.info.rt && <RouteBlock rt={focus.info.rt} prog={focus.prog} />}
+            <p className="mt-[0.4em] truncate" style={{ color: C.text, fontSize: "1.05em" }}>
+              {typeLine(focus.info)}
+              {focus.info.ty && <span className="ml-[0.5em] font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>{focus.info.ty}</span>}
+            </p>
             <p className="truncate font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>
               {[focus.info.rg, focus.info.cc, focus.info.ow && focus.info.ow !== focus.info.an ? focus.info.ow : null].filter(Boolean).join(" · ") || "註冊資料查詢中"}
             </p>
@@ -679,9 +710,9 @@ export default function RadarLiveScreen() {
               <Stat label="高度 Alt" value={focus.alt == null ? "–" : `${(Math.round(focus.alt / 100) * 100).toLocaleString("en-US")} ft`} />
               <Stat label={`地速 GS${focus.sp == null ? "" : ` · ${Math.round(focus.sp * 1.852)} km/h`}`} value={focus.sp == null ? "–" : `${focus.sp} kt`} />
               <Stat label="航向 Trk" value={focus.tr == null ? "–" : `${Math.round(focus.tr)}° ${compass(focus.tr)}`} />
-              <Stat label="機型代碼 ICAO" value={focus.info.ty ?? "–"} />
-              <Stat label="製造商 Mfr" value={focus.info.mf ? focus.info.mf.replace(/ (Aircraft|Company|Corporation|Industries|Commercial).*$/i, "") : "–"} />
               <Stat label="升降 V/S" value={focus.vr == null ? "–" : Math.abs(focus.vr) < 300 ? "→ 平飛 level" : `${focus.vr > 0 ? "↑ 爬升" : "↓ 下降"} ${Math.abs(Math.round(focus.vr / 50) * 50).toLocaleString("en-US")} ft/min`} />
+              {focus.info.rt?.cs && <Stat label="無線電呼號 Callsign" value={focus.info.rt.cs} />}
+              {focus.info.rt?.d.el != null && <Stat label="目的地海拔 Dest elev" value={`${Math.round(focus.info.rt.d.el * 3.281).toLocaleString("en-US")} ft`} />}
             </dl>
           </div>
         ) : (
@@ -699,7 +730,7 @@ export default function RadarLiveScreen() {
               <li key={`${p.f}-${p.t}`} className="enter-fade flex items-baseline justify-between gap-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
                 <span className="min-w-0 truncate">
                   <span className="font-mono font-semibold" style={{ fontSize: "1.1em" }}>{p.f}</span>
-                  <span className="ml-[0.6em]" style={{ color: C.muted, fontSize: "0.9em" }}>{p.an ?? p.al ?? ""}{p.tn ? ` · ${p.tn}` : ""}</span>
+                  <span className="ml-[0.6em]" style={{ color: C.muted, fontSize: "0.9em" }}>{p.an ?? p.al ?? ""}{p.rt ? ` · ${p.rt.o.i ?? p.rt.o.n}→${p.rt.d.i ?? p.rt.d.n}` : ""}{p.tn ? ` · ${p.tn}` : ""}</span>
                 </span>
                 <span className="shrink-0 font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>{ago(passedAgoMs(frame, p))}</span>
               </li>
@@ -742,6 +773,50 @@ export default function RadarLiveScreen() {
       </div>
     </div>
   );
+}
+
+/** 焦點航班的航線：起降機場（代碼＋中文名＋國家）、進度條、已飛／剩下距離、預計抵達 */
+function RouteBlock({ rt, prog }: { rt: Route; prog: Prog | null }) {
+  const km = (v: number) => `${Math.round(v).toLocaleString("en-US")} km`;
+  return (
+    <div className="mt-[0.5em] border-t pt-[0.5em]" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+      <div className="flex items-start justify-between gap-[0.6em]">
+        <div className="min-w-0">
+          <p className="font-serif font-light leading-none" style={{ fontSize: "1.8em" }}>{rt.o.i ?? rt.o.c ?? "–"}</p>
+          <p className="mt-[0.2em] truncate" style={{ fontSize: "1em" }}>{rt.o.n}</p>
+          {rt.o.kn && <p className="truncate font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>{rt.o.kn}{rt.o.c ? ` · ${rt.o.c}` : ""}</p>}
+        </div>
+        <span className="pt-[0.3em]" style={{ color: "#6fa0d8", fontSize: "1.5em" }} aria-hidden>→</span>
+        <div className="min-w-0 text-right">
+          <p className="font-serif font-light leading-none" style={{ fontSize: "1.8em" }}>{rt.d.i ?? rt.d.c ?? "–"}</p>
+          <p className="mt-[0.2em] truncate" style={{ fontSize: "1em" }}>{rt.d.n}</p>
+          {rt.d.kn && <p className="truncate font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>{rt.d.kn}{rt.d.c ? ` · ${rt.d.c}` : ""}</p>}
+        </div>
+      </div>
+      {prog && (
+        <>
+          <div className="relative mt-[0.7em] h-[0.2em] rounded-full" style={{ background: "rgba(255,255,255,0.14)" }}>
+            <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(prog.frac * 100).toFixed(1)}%`, background: "#6fa0d8", transition: "width 1s linear" }} />
+            <div className="absolute top-1/2 size-[0.7em] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${(prog.frac * 100).toFixed(1)}%`, background: C.text, transition: "left 1s linear" }} />
+          </div>
+          <p className="mt-[0.45em] flex justify-between font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>
+            <span>已飛 {km(prog.done)}</span>
+            <span>剩 {km(prog.left)}</span>
+          </p>
+          <p className="font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>
+            {prog.eta ? `預計 ${twClock(prog.eta)} 抵達 · ` : ""}全程直線約 {km(prog.total)}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** 「Airbus A321-251NX」：型號沒有製造商就補上；adsbdb 沒有型號就用機型對照表 */
+function typeLine(i: Info) {
+  const mf = i.mf?.replace(/ (Aircraft|Company|Corporation|Industries|Commercial).*$/i, "");
+  if (!i.ft) return i.tn ?? "機型查詢中 · type unknown";
+  return mf && !i.ft.toLowerCase().includes(mf.split(" ")[0].toLowerCase()) ? `${mf} ${i.ft}` : i.ft;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

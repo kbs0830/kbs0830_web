@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airlineOf, applySample, detail, dex, lookupTypes, summarize } from "./radar.js";
+import { airlineOf, applySample, detail, dex, lookupRoutes, lookupTypes, summarize } from "./radar.js";
 import { twDate } from "./tw-time.js";
 
 type Plane = { hex: string; flight?: string; seen?: number; alt?: number | string };
@@ -203,5 +203,27 @@ describe("dex（機體図鑑）", () => {
     const old = { ...s, dex: undefined };
     const s2 = applySample(old, ok([]), T0 + 2 * 86400_000, types);
     expect(dex(s2).find((e) => e.code === "A321")).toEqual({ code: "A321", first: "2026-11-21", n: 2 });
+  });
+});
+
+describe("lookupRoutes（焦點航班的航線）", () => {
+  const acs = [{ flight: "CAL935 " }, { flight: "EVA145" }, { flight: "N123AB" }, { flight: "" }, { flight: "CAL935" }, { flight: "UIA9177" }];
+  it("只查有正常班號、快取沒有的；同班號只問一次；每輪最多 2 個", async () => {
+    const asked: string[] = [];
+    const routes: Record<string, object> = {};
+    const changed = await lookupRoutes(acs, routes, T0, async (cs: string, now: number) => (asked.push(cs), { at: now, o: { i: "KHH" }, d: { i: "HKG" } }));
+    expect(changed).toBe(true);
+    expect(asked).toEqual(["CAL935", "EVA145"]); // N123AB（註冊號）、空白不查；CAL935 只問一次；每輪 2 個
+    expect(Object.keys(routes).sort()).toEqual(["CAL935", "EVA145"]);
+  });
+  it("快取 12 小時內不重查、查不到的 3 小時後再試、網路錯誤就停", async () => {
+    const asked: string[] = [];
+    const routes: Record<string, { at?: number; miss?: number; o?: object; d?: object }> = { CAL935: { at: T0 - 11 * 3600_000, o: {}, d: {} }, EVA145: { miss: 1, at: T0 - 4 * 3600_000 }, UIA9177: { miss: 1, at: T0 - 1 * 3600_000 } };
+    await lookupRoutes(acs, routes, T0, async (cs: string) => (asked.push(cs), null));
+    expect(asked).toEqual(["EVA145"]); // CAL935 還新鮮、UIA9177 的 miss 還沒到 3 小時；EVA145 的 miss 過期了；回 null → 停
+    expect(routes.EVA145.miss).toBe(1);
+    const asked2: string[] = [];
+    await lookupRoutes(acs, { CAL935: { at: T0 - 13 * 3600_000, o: {}, d: {} } }, T0, async (cs: string, now: number) => (asked2.push(cs), { miss: 1, at: now }));
+    expect(asked2[0]).toBe("CAL935"); // 超過 12 小時重查
   });
 });

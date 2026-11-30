@@ -348,12 +348,82 @@ async function lookupTypes(state, types, now, fetcher = fetchType) {
   return changed;
 }
 
+// 航線（2026-11-30，焦點航班卡片要「從哪飛到哪」）：拿班號問 adsbdb /v0/callsign，存 data/flight-routes.json（班號 → 航線）。
+// 航線資料是班號層級的公開資訊（機場、航空公司），不含飛機位置。同班號每天可能換機型但航線大致固定，所以快取 12 小時
+const ROUTE_LOOKUPS_PER_TICK = 2;
+const ROUTE_TTL_MS = 12 * 3600_000;
+const ROUTE_MISS_TTL_MS = 3 * 3600_000; // 查不到（包機、貨機、資料庫沒有）：3 小時後再試
+const ROUTE_CACHE_MAX = 3000;
+const COMMERCIAL_CALLSIGN = /^[A-Z]{2,3}\d{1,4}[A-Z]{0,2}$/;
+
+/** adsbdb 查一個班號的航線：{ o, d, fi, cs, at } 查到、{ miss, at } 沒有這個班號、null 這次沒查成（下次再試） */
+async function fetchRoute(callsign, now) {
+  try {
+    const res = await fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`, { signal: AbortSignal.timeout(5000) });
+    if (res.status === 404) return { miss: 1, at: now };
+    if (!res.ok) return null;
+    const j = await res.json();
+    const r = j && j.response && j.response.flightroute;
+    if (!r || !r.origin || !r.destination) return { miss: 1, at: now };
+    const str = (v, max) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+    const coord = (v, lo, hi) => (typeof v === "number" && v >= lo && v <= hi ? Math.round(v * 1000) / 1000 : undefined);
+    const ap = (a) => ({
+      i: /^[A-Z]{3}$/.test(a.iata_code || "") ? a.iata_code : undefined,
+      c: /^[A-Z0-9]{3,4}$/.test(a.icao_code || "") ? a.icao_code : undefined,
+      n: str(a.name, 80), m: str(a.municipality, 60),
+      k: /^[A-Z]{2}$/.test(a.country_iso_name || "") ? a.country_iso_name : undefined,
+      la: coord(a.latitude, -90, 90), lo: coord(a.longitude, -180, 180),
+      el: typeof a.elevation === "number" ? Math.round(a.elevation) : undefined,
+    });
+    return {
+      at: now, v: 1,
+      fi: str(r.callsign_iata, 8), // 對旅客的班號（B79177 → 立榮 B7 9177）
+      cs: str(r.airline && r.airline.callsign, 24), // 航空公司的無線電呼號（GLORY、DYNASTY）
+      o: ap(r.origin), d: ap(r.destination),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 現在天上、航線快取沒有（或過期）的班號，挑幾個去查。回傳有沒有改到快取
+ * @param {{ flight?: string }[]} aircraft @param {Record<string, any>} routes @param {number} now
+ * @param {(cs: string, now: number) => Promise<object | null>} [fetcher]
+ */
+async function lookupRoutes(aircraft, routes, now, fetcher = fetchRoute) {
+  const todo = [];
+  for (const a of aircraft || []) {
+    const cs = String((a && a.flight) || "").trim().toUpperCase();
+    if (!COMMERCIAL_CALLSIGN.test(cs) || todo.includes(cs)) continue;
+    const c = routes[cs];
+    if (c && now - (c.at || 0) < (c.miss ? ROUTE_MISS_TTL_MS : ROUTE_TTL_MS)) continue;
+    todo.push(cs);
+  }
+  let changed = false;
+  for (const cs of todo.slice(0, ROUTE_LOOKUPS_PER_TICK)) {
+    const r = await fetcher(cs, now);
+    if (!r) break; // 網路有問題：這輪先停
+    routes[cs] = r;
+    changed = true;
+  }
+  const keys = Object.keys(routes);
+  if (keys.length > ROUTE_CACHE_MAX) {
+    keys.sort((a, b) => (routes[a].at || 0) - (routes[b].at || 0));
+    for (const k of keys.slice(0, keys.length - ROUTE_CACHE_MAX)) delete routes[k];
+    changed = true;
+  }
+  return changed;
+}
+
 /** server.js 呼叫：每 5 秒讀一次、寫檔（統計與直播軌跡共用同一次讀取）。寫檔是同步的（同一個 process 只有這裡寫，API 只讀） */
 function startRadarPoller({ host, file, typesFile, log }) {
   let running = false;
   let n = 0;
   const typesPath = typesFile || path.join(path.dirname(file), "aircraft-types.json");
   const types = readState(typesPath) || {};
+  const routesPath = path.join(path.dirname(file), "flight-routes.json");
+  const routes = readState(routesPath) || {};
   const trackPath = path.join(path.dirname(file), "radar-track.json");
   const tick = async () => {
     if (running) return;
@@ -374,6 +444,16 @@ function startRadarPoller({ host, file, typesFile, log }) {
       }
       // 機型查詢（問外面的 adsbdb）不跟著 5 秒一次：每 15 次（約 30 秒）才做一次，免得請求量變 6 倍
       if (n++ % 15 === 0 && (await lookupTypes(prev, types, now))) fs.writeFileSync(typesPath, JSON.stringify(types));
+      // 航線查詢：班號第一次出現就查（每輪最多 2 個），不跟機型一樣等 30 秒；失敗不影響統計
+      try {
+        if (await lookupRoutes(sample.aircraft, routes, now)) {
+          const rt = `${routesPath}.${process.pid}.tmp`;
+          fs.writeFileSync(rt, JSON.stringify(routes));
+          fs.renameSync(rt, routesPath);
+        }
+      } catch (e) {
+        if (log) log(`RADAR route lookup error: ${e && e.message ? e.message : e}`);
+      }
       // 先寫暫存檔再改名（換版時新舊兩個 server 短暫同時在跑，直接覆寫會讓另一邊讀到半份檔案）
       const tmp = `${file}.${process.pid}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(applySample(prev, sample, now, types)));
@@ -390,4 +470,4 @@ function startRadarPoller({ host, file, typesFile, log }) {
   return setInterval(tick, POLL_MS).unref();
 }
 
-module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, airlineOf, applySample, summarize, detail, dex, readState, startRadarPoller, flightsNow };
+module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, summarize, detail, dex, readState, startRadarPoller, flightsNow };

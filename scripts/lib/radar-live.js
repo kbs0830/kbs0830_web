@@ -13,6 +13,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { twDate } = require("./tw-time");
+const { AIRPORT_ZH, COUNTRY_ZH } = require("./airport-zh");
 
 const DELAY_MS = 0; // 位置延遲：2026-11-29 使用者指定 0（原本 5 分鐘 → 1 分鐘 → 0）。常數保留，要延遲再改這裡
 const WINDOW_MS = 8 * 60_000; // 一次給畫面多久的取樣（5 分鐘軌跡＋2～3 分鐘播放緩衝）
@@ -72,6 +73,27 @@ function detailOf(d) {
   return o;
 }
 
+/**
+ * 航線（radar.js 的 lookupRoutes 查的 data/flight-routes.json）整理成畫面用的小物件：
+ * { fi 旅客班號, cs 無線電呼號, o／d: { i IATA, c ICAO, n 中文名（沒有就退回英文城市名）, e 英文名, k 國碼, kn 國名, la, lo, el } }。
+ * 只有「班號層級」的資料（機場、航空公司），沒有飛機位置；查不到航線就回 null
+ * @param {Record<string, any> | null | undefined} routes @param {string} callsign
+ */
+function routeOf(routes, callsign) {
+  const r = routes && routes[callsign];
+  if (!r || r.miss || !r.o || !r.d) return null;
+  const ap = (a) => ({
+    ...(a.i ? { i: a.i } : {}),
+    ...(a.c ? { c: a.c } : {}),
+    n: (a.i && AIRPORT_ZH[a.i]) || a.m || a.n || a.i || a.c || "",
+    ...(a.n ? { e: a.n } : {}),
+    ...(a.k ? { k: a.k, kn: COUNTRY_ZH[a.k] || a.k } : {}),
+    ...(a.la != null && a.lo != null ? { la: a.la, lo: a.lo } : {}),
+    ...(a.el != null ? { el: a.el } : {}),
+  });
+  return { ...(r.fi ? { fi: r.fi } : {}), ...(r.cs ? { cs: r.cs } : {}), o: ap(r.o), d: ap(r.d) };
+}
+
 const idOf = (hex, date) => crypto.createHmac("sha256", SECRET).update(`${hex}|${date}`).digest("hex").slice(0, 8);
 
 const coarse = (v) => Math.round(v * 1000) / 1000; // 對外座標 3 位小數（約 100 公尺）
@@ -81,8 +103,9 @@ const coarse = (v) => Math.round(v * 1000) / 1000; // 對外座標 3 位小數�
  * @param track  readState(radar-track.json)
  * @param types  機型快取（hex → { t }），可 null
  * @param names  { airlines: {CAL:"中華航空"}, types: {A321:"A321"} }（radar.js 的對照表）
+ * @param {Record<string, any> | null} [routes] 航線快取（班號 → 航線，見 routeOf），可省略
  */
-function buildFrame(track, types, names, now) {
+function buildFrame(track, types, names, now, routes = null) {
   const cutoff = now - DELAY_MS;
   const date = twDate(now);
   // 最近 2 分鐘留完整取樣（5 秒一筆，動畫用），更早的每 3 筆留 1 筆（只拿來畫尾跡）
@@ -106,6 +129,7 @@ function buildFrame(track, types, names, now) {
         tn: ty ? (names.types[ty] || ty) : null,
         // 詳細資料只給「有正常航班代碼」的商用航班：註冊號跟 hex 一樣是飛機的公開識別碼，私人機的所屬人可能是個人姓名，沒班號的一律不帶
         ...(/^[A-Z]{2,3}\d{1,4}[A-Z]{0,2}$/.test(a.f) ? detailOf(d) : {}),
+        ...(CALLSIGN.test(a.f) && routeOf(routes, a.f) ? { rt: routeOf(routes, a.f) } : {}),
       };
       return [id, coarse(a.la), coarse(a.lo), a.al, a.sp, a.tr, a.vr ?? null];
     }),
@@ -121,7 +145,7 @@ function buildFrame(track, types, names, now) {
     .map(([hex, e]) => {
       const airline = (e.f.match(/^([A-Z]{3})\d/) || [])[1] || null;
       const ty = types && types[hex] && types[hex].t ? types[hex].t : null;
-      return { f: e.f, al: airline, an: airline ? names.airlines[airline] || null : null, ty, tn: ty ? names.types[ty] || ty : null, t: e.t, alt: e.al, sp: e.sp, tr: e.tr, ...detailOf((types && types[hex]) || {}) };
+      return { f: e.f, al: airline, an: airline ? names.airlines[airline] || null : null, ty, tn: ty ? names.types[ty] || ty : null, t: e.t, alt: e.al, sp: e.sp, tr: e.tr, ...detailOf((types && types[hex]) || {}), ...(routeOf(routes, e.f) ? { rt: routeOf(routes, e.f) } : {}) };
     });
   return { now, delayMs: DELAY_MS, samples: out, info, recent };
 }
@@ -146,4 +170,4 @@ function writeTrack(file, value) {
   fs.renameSync(tmp, file);
 }
 
-module.exports = { DELAY_MS, WINDOW_MS, recordTrack, buildFrame, readTrack, writeTrack, idOf };
+module.exports = { DELAY_MS, WINDOW_MS, recordTrack, buildFrame, routeOf, readTrack, writeTrack, idOf };

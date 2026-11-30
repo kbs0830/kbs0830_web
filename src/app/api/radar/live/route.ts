@@ -16,7 +16,7 @@ export async function GET() {
   const file = radarFile();
   const dir = path.dirname(file);
   const now = Date.now();
-  const frame = buildFrame(readTrack(path.join(dir, "radar-track.json")), readState(path.join(dir, "aircraft-types.json")), { airlines: AIRLINE_NAMES, types: TYPE_NAMES }, now);
+  const frame = buildFrame(readTrack(path.join(dir, "radar-track.json")), readState(path.join(dir, "aircraft-types.json")), { airlines: AIRLINE_NAMES, types: TYPE_NAMES }, now, readState(path.join(dir, "flight-routes.json")));
   const d = detail(readState(file), now);
   const stats =
     "daily" in d
