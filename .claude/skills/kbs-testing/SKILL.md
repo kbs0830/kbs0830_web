@@ -142,10 +142,10 @@ node scripts/phone-check.mjs --base http://localhost:3201      # 自動 adb reve
 | 頁面 | LCP 回訪／第一次 | CLS | 捲動：螢幕 fps（掉格） | 傳輸（第一次） |
 |---|---|---|---|---|
 | `/` | 1.2～1.4 s／1.55 s（h1 PINGWEI LI） | 0 | **44～46（20～26 格，最長 150～167ms）** | 483 KB |
-| `/blog` | 0.8～1.3 s／1.04 s | 0.058（`details.group.mb-12` 主題那塊） | 58（2） | 392 KB |
+| `/blog` | 0.8～1.3 s／1.04 s | 0.058（`details.group.mb-12` 主題那塊）→ **已修，見下** | 58（2） | 392 KB |
 | 文章 `task-scheduler-72-hours` | 0.96～1.04 s／1.08 s | 0 | 56～57（2） | 1631 KB |
 | `/radar` | 0.88 s／1.48 s | 0 | 59（2） | 444 KB |
-| `/tools/election-map` | 0.98 s／1.05 s | 0.025（資料載入後 `.elx-opts` 被推動） | 53（5） | 1107 KB |
+| `/tools/election-map` | 0.98 s／1.05 s | 0.025（資料載入後 `.elx-opts` 被推動）→ **已修，見下** | 53（5） | 1107 KB |
 - 全部沒有 console 錯誤、頁面例外、失敗請求、橫向溢出；LCP 都在 2.5 秒「良好」內（Wi-Fi，TTFB 0.2～0.6 秒）
 - **Hero 背景（`HeroSceneLite`，Canvas 2D）**：停在最上面時每秒畫 30 次＝設計上限，rAF 每秒只花約 32ms（每幀約 1ms），主執行緒 60fps、沒有長影格；捲走後降到每秒 6 次再停。低階手機上 Hero 不是負擔
 - **WebGPU：用不了**。`navigator.gpu` 有，但 `requestAdapter()` 回 null（Chrome 印「No available adapters.」），相容模式 `featureLevel: "compatibility"` 也是 null；chrome://gpu 卻寫 WebGPU「Hardware accelerated」——同一頁 **Vulkan: Disabled**，Android 的 WebGPU 要走 Vulkan。WebGL2 正常（renderer `Mali-G52`、最大貼圖 4096）。另外 **Multiple Raster Threads: Disabled**（只有一條點陣化執行緒）。手機版本來就不載 WebGPU（< 768px 一律 `HeroSceneLite`），不用改
@@ -157,7 +157,17 @@ node scripts/phone-check.mjs --base http://localhost:3201      # 自動 adb reve
   推測：起點 opacity 0 的圖層 Chrome 不先點陣化，第一次捲進畫面才臨時畫，A21s 只有一條點陣化執行緒 (?)。只有 opacity 沒有位移的版本起點 0 也不卡（原因沒查）。
   修法在 `globals.css` 的 `@keyframes reveal-up／reveal-left`。axe 掃描要開「減少動態效果」（那條路徑不用這組 keyframes，還沒捲到的維持 opacity 0）：`e2e/a11y.spec.ts` 本來就開，`tablet-check.mjs` 也補上了。
   `--reduced-motion` 反而更卡（主執行緒）是因為那條路徑改用 JS（IntersectionObserver 加 `data-shown`），主執行緒慢影格 17～18；螢幕 fps 沒差
-- **逐字淡入的標題（`[data-reveal-chars]`，11 個）**：不影響螢幕，但第一遍主執行緒慢影格 7～10（關掉 2）——每個字一個 inline-block span 各自轉場。會拖慢捲動時的點擊回應，沒改（設計上的效果），要改再評估
+- **逐字淡入的標題（`[data-reveal-chars]`，11 個）**：不影響螢幕，但第一遍主執行緒慢影格 7～10（關掉 2）——每個字一個 inline-block span 各自轉場。會拖慢捲動時的點擊回應，沒改（設計上的效果），要改再評估。
+  同日試過把 span 起點也改 opacity 0.01（C18 那招）：主執行緒 44／41fps、>50ms 4／8，基準 44／44、5／6，螢幕都是 56 → **沒用，沒改**。剩下的慢影格固定在捲到約 370／970／2030px（逐字標題觸發、大區塊開始淡入），螢幕每遍只掉 1～2 格
 - phone-check 之後每頁都會捲**第二遍**（`scroll2`），並記慢影格發生在哪個捲動位置（`slowAt`）：第一遍卡、第二遍順＝第一次出現的代價（淡入、點陣化、圖片解碼、字型）；兩遍都卡＝每一格都貴
-- 首頁、/blog 都有 Chrome 警告：一個 woff2 字型 preload 了卻幾秒內沒用到（手機多下載一個字型）(?)；第一次造訪文章頁 1.6 MB、選舉地圖 1.1 MB 偏重
+- 首頁、/blog 的 Chrome 警告「woff2 preload 了卻幾秒內沒用到」：**被警告的是上一次建置的字型檔**，來自 **Cloudflare 快取著部署前的首頁 RSC 預取**（`/?_rsc=…`，`cf-cache-status: HIT`、age 比部署還早、裡面的 buildId 跟字型 hash 都是舊的）。
+  部署後的清快取對首頁只清 `https://kbs0830.com/` 這個網址（`cloudflare-config.ps1 -Purge`），帶查詢字串的 `/?_rsc=*` 清不到；其他路徑用 prefix 清得到（同日量：都是 MISS）。
+  Next 收到舊的預取會丟掉重抓（站內換頁照常、不會整頁重載），影響是多一次往返＋偶爾多下載一個舊字型（只有建置換了字型 hash 時，例如部署 build 快取被清掉從頭 build）。
+  `deploymentId` 不能解：它只加 `x-deployment-id` 標頭，Cloudflare 快取 key 不看標頭，反而會讓 client 判定版本不合而整頁重載。修法要動 Cloudflare 快取規則（待使用者決定）。
+  查法：phone-check 的 consoleWarnings 看是哪個 hash；CDP `Network.responseReceived` 看 `_rsc` 回應的 `cf-cache-status`／`age`，`getResponseBody` 找 `"b":"<buildId>"` 跟 `*-s.p.*.woff2`
+- 第一次造訪文章頁 1.6 MB 裡 **1.3 MB 是襯線字切片**（`/fonts/serif/*.woff2`，每片 90～108 KB，標題＋小標的字散在 6 片）；選舉地圖 1.1 MB 裡 678 KB 是字。LCP 不受影響（後備字型量過字寬、`swap`），是流量問題。要減的話是改切片方式，還沒做
+- **版面位移的兩個來源（同日修好）**：
+  - /blog 0.058：搜尋框 `BlogSearch` 原本 `hidden`、水合後才 `removeAttribute`——A21s 上這一刻在載入後約 1.8 秒，冒出來把整頁往下推（桌機 Playwright 其實也量得到：1280px 0.037、411px 0.059）。改成一開始就渲染、`noscript:hidden`（`@media (scripting: none)`）
+  - 選舉地圖 0.025：「年份」列資料到之前是空的（6px → 38px），手機底部抽屜也從 50px 長到 92px。`.elx-chips`、收合的 `.elx-panel` 加 `min-height`
+  - 桌機上重現：Playwright 411px＋把資料 JSON 延後 1.5 秒（`page.route`），PerformanceObserver 收 layout-shift 的 `sources`（previousRect／currentRect 看誰長高了）
 - 結果檔：`%TEMP%\kbs0830-phone\`（run1＝含截圖、cold1＝第一次造訪、ab-*／ab2-*＝首頁 A/B、sf2＝螢幕 fps）。文章 `content/blog/galaxy-a21s-real-phone-testing.mdx`（2026-11-30 發布）

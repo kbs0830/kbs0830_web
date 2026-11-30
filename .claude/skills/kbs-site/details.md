@@ -91,6 +91,9 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 - `useRevealOnce` 直接在 DOM 加 `data-shown`，不走 React state，捲動時零 re-render
 - **`@keyframes reveal-up／reveal-left` 的起點是 opacity 0.01，不要改回 0**（2026-11-30，C18）：起點 0 的話，低階手機（Galaxy A21s）第一次往下捲首頁會一直掉格
   （螢幕 50fps → 改後 58），推測是 Chrome 不先點陣化 opacity 0 的圖層。量法跟數字在 kbs-testing「手機實機檢查」。axe 掃描要開減少動態效果
+- **要 JS 才能用的元件，不要「先 `hidden`、水合後才 `removeAttribute`」**（2026-11-30，A21s 實機）：水合完才冒出來的元件會把下面整頁往下推
+  （/blog 搜尋框：A21s 上在載入後約 1.8 秒、CLS 0.058；桌機也有 0.037）。改成一開始就渲染、只在沒開 JS 時藏：Tailwind `noscript:hidden`（＝`@media (scripting: none)`）。
+  絕對定位、不佔位置的可以照舊（`CopyCodeButton`）。同理：資料載入後才有內容的列，先用 `min-height` 把高度留好（選舉地圖的年份列、手機底部抽屜）
 - 全站唯一一條 easing 是 `--ease-ma`（`cubic-bezier(0.25, 0.1, 0.25, 1)`），Tailwind 用 `ease-(--ease-ma)`
 - `.enter-*` 的 fill-mode 是 `backwards`，不是 `both`：`both` 會在動畫結束後一直鎖住 opacity，
   之後同一個元素的 transition（例如 Konami 退場）就不會動

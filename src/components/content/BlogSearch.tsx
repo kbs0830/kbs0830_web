@@ -6,18 +6,16 @@ import type { Route } from "next";
 import { searchPosts, type IndexedPost, type SearchHit } from "@/lib/content/blog-search";
 
 // /blog 的全文搜尋框（TODO A6，2026-11-21）。第一次聚焦才下載索引（/blog/search-index.json，build 時產生），之後在瀏覽器裡比對。
-// 沒有 JS 時整塊不出現（initial hidden），文章清單照常可以用。
+// 沒有 JS 時整塊不出現（noscript:hidden＝@media (scripting: none)），文章清單照常可以用。
+// 2026-11-30 以前是先 hidden、水合後才拿掉：搜尋框水合完才冒出來，把下面整頁往下推
+// （A21s 實機在載入後約 1.8 秒、CLS 0.058；桌機 Playwright 也有 0.037）。改成一開始就佔好位置，只在瀏覽器回報「沒有 JS」時藏起來。
 export default function BlogSearch() {
-  const wrap = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState<IndexedPost[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const loading = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    wrap.current?.removeAttribute("hidden");
-    return () => loading.current?.abort();
-  }, []);
+  useEffect(() => () => loading.current?.abort(), []);
 
   const load = async () => {
     if (index || loading.current) return;
@@ -57,7 +55,7 @@ export default function BlogSearch() {
   const related = wantSemantic && semantic?.q === term ? semantic.items.filter((r) => r.href.startsWith("/blog/") && !literal.has(r.href)) : [];
 
   return (
-    <div ref={wrap} hidden className="mb-6">
+    <div className="mb-6 noscript:hidden">
       <label htmlFor="blog-search" className="sr-only">
         搜尋文章
       </label>
