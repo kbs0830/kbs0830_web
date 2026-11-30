@@ -163,7 +163,8 @@ node scripts/phone-check.mjs --base http://localhost:3201      # 自動 adb reve
 - 首頁、/blog 的 Chrome 警告「woff2 preload 了卻幾秒內沒用到」：**被警告的是上一次建置的字型檔**，來自 **Cloudflare 快取著部署前的首頁 RSC 預取**（`/?_rsc=…`，`cf-cache-status: HIT`、age 比部署還早、裡面的 buildId 跟字型 hash 都是舊的）。
   部署後的清快取對首頁只清 `https://kbs0830.com/` 這個網址（`cloudflare-config.ps1 -Purge`），帶查詢字串的 `/?_rsc=*` 清不到；其他路徑用 prefix 清得到（同日量：都是 MISS）。
   Next 收到舊的預取會丟掉重抓（站內換頁照常、不會整頁重載），影響是多一次往返＋偶爾多下載一個舊字型（只有建置換了字型 hash 時，例如部署 build 快取被清掉從頭 build）。
-  `deploymentId` 不能解：它只加 `x-deployment-id` 標頭，Cloudflare 快取 key 不看標頭，反而會讓 client 判定版本不合而整頁重載。修法要動 Cloudflare 快取規則（待使用者決定）。
+  `deploymentId` 不能解：它只加 `x-deployment-id` 標頭，Cloudflare 快取 key 不看標頭，反而會讓 client 判定版本不合而整頁重載。
+  **同日修好（C20，使用者選「用規則修」）**：Cloudflare 快取規則排除首頁的 `_rsc` 預取（細節在 kbs-integrations parts/03.md）。A21s 第一次造訪 /blog、首頁各 2 次，警告 0（修之前 /blog 連續 4 次每次 2 條）。
   查法：phone-check 的 consoleWarnings 看是哪個 hash；CDP `Network.responseReceived` 看 `_rsc` 回應的 `cf-cache-status`／`age`，`getResponseBody` 找 `"b":"<buildId>"` 跟 `*-s.p.*.woff2`
 - 第一次造訪文章頁 1.6 MB 裡 **1.3 MB 是襯線字切片**（`/fonts/serif/*.woff2`，每片 90～108 KB，標題＋小標的字散在 6 片）；選舉地圖 1.1 MB 裡 678 KB 是字。LCP 不受影響（後備字型量過字寬、`swap`），是流量問題。要減的話是改切片方式，還沒做
 - **版面位移的兩個來源（同日修好）**：

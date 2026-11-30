@@ -13,7 +13,9 @@
 #      桌機掛掉時快取過的頁面也還看得到。快取多久照 Next.js 送的 Cache-Control（靜態頁 s-maxage 一年、/stats no-store），
 #      所以「部署後一定要清快取」：deploy.ps1 部署成功（或退回）後帶 -Purge 呼叫。
 #      排除：/api/（沒送 Cache-Control，不排除的話 Cloudflare 會照預設存 2 小時）、/stats、
-#      Accept 要 text/markdown 的請求（Markdown for Agents 跟網頁同一個網址，快取 key 不看 Accept，混在一起會互相蓋掉）
+#      Accept 要 text/markdown 的請求（Markdown for Agents 跟網頁同一個網址，快取 key 不看 Accept，混在一起會互相蓋掉）、
+#      首頁的 RSC 預取 /?_rsc=…（2026-11-30，TODO C20：-Purge 對首頁只能清 https://kbs0830.com/ 這個網址，帶查詢字串的清不到，
+#      部署後 Cloudflare 一直回舊建置的預取，A21s 上出現「preload 了舊字型卻沒用到」的警告；其他路徑用 prefix 清得到，照舊快取）
 #
 # 用法（Windows PowerShell 5.1）：
 #   powershell -File scripts\cloudflare-config.ps1          只檢查，列出跟預期不同的地方（不改任何東西）
@@ -34,6 +36,15 @@ param([switch]$Apply, [switch]$Check, [switch]$Quiet, [switch]$Purge, [switch]$P
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $repo = Split-Path -Parent $PSScriptRoot
+# 在 worktree（.claude\worktrees\<名字>）裡跑時沒有 .env.local、logs\：改用主資料夾（正式站）那份，才能在推上去之前先 -Apply（2026-11-30，C20）
+if (-not (Test-Path (Join-Path $repo ".env.local"))) {
+    $common = ""
+    try { $common = (& git -C $repo rev-parse --path-format=absolute --git-common-dir 2>$null | Select-Object -First 1) } catch {}
+    if ($common) {
+        $main = Split-Path -Parent ($common -replace '/', '\')
+        if (Test-Path (Join-Path $main ".env.local")) { $repo = $main }
+    }
+}
 $zone = "bedff9fea6cd187647a5f2dbd02ae833"  # kbs0830.com（不是機密，lib/stats/cloudflare-analytics.ts 也寫死）
 $api = "https://api.cloudflare.com/client/v4/zones/$zone"
 $logFile = Join-Path $repo "logs\deploy.log"
@@ -97,10 +108,10 @@ $wafRule = @{
 }
 
 # 5. 快取：靜態頁照 origin 的 Cache-Control 存在 Cloudflare。not (... contains ...) 要加括號，not 的優先順序比 contains 高
-$cacheExpr = '(http.host eq "kbs0830.com" and not (http.request.uri.path contains "/api/") and http.request.uri.path ne "/stats" and not any(http.request.headers["accept"][*] contains "text/markdown"))'
+$cacheExpr = '(http.host eq "kbs0830.com" and not (http.request.uri.path contains "/api/") and http.request.uri.path ne "/stats" and not any(http.request.headers["accept"][*] contains "text/markdown") and not (http.request.uri.path eq "/" and http.request.uri.query contains "_rsc="))'
 $cacheRule = @{
     ref = "kbs0830_cache_static"
-    description = "靜態頁快取，照 origin Cache-Control；排除 /api/、/stats、Markdown（scripts/cloudflare-config.ps1）"
+    description = "靜態頁快取，照 origin Cache-Control；排除 /api/、/stats、Markdown、首頁的 RSC 預取（scripts/cloudflare-config.ps1）"
     expression = $cacheExpr
     action = "set_cache_settings"
     action_parameters = @{
@@ -215,7 +226,15 @@ try {
     # 5. 靜態頁快取（token 還沒加 Cache Rules 權限就 skipped，不算漂移）
     try {
         $r = Set-RuleIfMissing "http_request_cache_settings" $cacheRule { param($x) $x.ref -eq "kbs0830_cache_static" }
-        if ($r -eq "ok") { $report += "靜態頁快取：ok" } elseif ($Apply) { $report += "靜態頁快取：$r" } else { $drift += "靜態頁快取：$r" }
+        if ($r -eq "ok") {
+            # 規則在、也啟用中：條件（expression）跟預期不同也要更新（2026-11-30 C20 加排除首頁 RSC 預取時補的，之前只看規則在不在）
+            $epCache = Get-Entrypoint "http_request_cache_settings"
+            $curCache = @($epCache.rules) | Where-Object { $_.ref -eq "kbs0830_cache_static" } | Select-Object -First 1
+            if ($curCache -and "$($curCache.expression)" -ne $cacheExpr) {
+                if ($Apply) { Cf PATCH "/rulesets/$($epCache.id)/rules/$($curCache.id)" (@{ enabled = $true } + $cacheRule) | Out-Null; $report += "靜態頁快取：規則條件已更新" }
+                else { $drift += "靜態頁快取：規則條件跟預期不同（-Apply 會更新）" }
+            } else { $report += "靜態頁快取：ok" }
+        } elseif ($Apply) { $report += "靜態頁快取：$r" } else { $drift += "靜態頁快取：$r" }
     } catch {
         if (Test-NoPermission $_) { $report += "靜態頁快取：skipped（token 沒有 Cache Rules 權限）" } else { throw }
     }
@@ -257,7 +276,7 @@ if ($Apply) {
         $mark = "NG"; if ($code -eq $c.want) { $mark = "OK" }
         Say "  [$mark] $($c.name)：$code（預期 $($c.want)）"
     }
-    # 快取：同一頁打兩次，第二次要是 HIT（/stats 要一直是 BYPASS／DYNAMIC，不能被存）
+    # 快取：同一頁打兩次，第二次要是 HIT（/stats、首頁的 RSC 預取要一直是 BYPASS／DYNAMIC，不能被存）
     $cacheStatus = {
         param($url)
         try {
@@ -266,11 +285,11 @@ if ($Apply) {
             $resp = $wr.GetResponse(); $s = $resp.Headers["cf-cache-status"]; $resp.Close(); return "$s"
         } catch { return "error" }
     }
-    foreach ($u in "https://kbs0830.com/", "https://kbs0830.com/stats") {
+    foreach ($u in "https://kbs0830.com/", "https://kbs0830.com/stats", "https://kbs0830.com/?_rsc=cfcheck") {
         & $cacheStatus $u | Out-Null
         Start-Sleep -Seconds 2
         $s = & $cacheStatus $u
-        $want = "HIT"; if ($u -like "*/stats") { $want = "不是 HIT" }
+        $want = "HIT"; if ($u -like "*/stats" -or $u -like "*_rsc=*") { $want = "不是 HIT" }
         $ok = ($want -eq "HIT" -and $s -eq "HIT") -or ($want -ne "HIT" -and $s -ne "HIT")
         $mark = "NG"; if ($ok) { $mark = "OK" }
         Say "  [$mark] 快取 $u：cf-cache-status=$s（預期 $want）"
