@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kbs0830/kbs0830",
+  "title": "PINGWEI LI · kbs0830.com",
+  "description": "PINGWEI LI 個人網站的唯讀 MCP：作品、技術文章、現況、飛行紀錄統計，免金鑰",
+  "version": "1.0.0",
+  "websiteUrl": "https://kbs0830.com/developers",
+  "repository": {
+    "url": "https://github.com/kbs0830/kbs0830_web",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://kbs0830.com/mcp"
+    }
+  ]
+}
