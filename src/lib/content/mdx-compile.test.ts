@@ -76,24 +76,26 @@ async function checkMdx(name: string, raw: string): Promise<string[]> {
   return removed.map((n) => `${at(n.position?.start)} ${SILENTLY_REMOVED[n.type]}`);
 }
 
-async function checkDir(dir: string): Promise<{ count: number; problems: string[] }> {
+/** label 是訊息裡顯示的資料夾（一律 / 分隔；worktree 掃正式站的草稿時也不會變成一串 ../../..） */
+async function checkDir(dir: string, label: string): Promise<{ count: number; problems: string[] }> {
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".mdx")).toSorted();
   const problems: string[] = [];
-  for (const f of files) problems.push(...(await checkMdx(path.relative(root, path.join(dir, f)), fs.readFileSync(path.join(dir, f), "utf8"))));
+  for (const f of files) problems.push(...(await checkMdx(`${label}/${f}`, fs.readFileSync(path.join(dir, f), "utf8"))));
   return { count: files.length, problems };
 }
 
-const report = (problems: string[]) => `MDX 編譯不過或有字會消失（${HOW_TO_FIX}）：\n${problems.join("\n")}`;
+// 結尾換行：vitest 會在訊息後面接「: expected 1 to be +0」，不換行會黏在最後一筆的說明上
+const report = (problems: string[]) => `MDX 編譯不過或有字會消失（${HOW_TO_FIX}）：\n${problems.join("\n")}\n`;
 
 describe("MDX：每篇文章都編譯得過（跟文章頁同一套設定）", () => {
   it("content/blog 全部", { timeout: 120_000 }, async () => {
-    const { count, problems } = await checkDir(blogDir);
+    const { count, problems } = await checkDir(blogDir, "content/blog");
     expect(count).toBeGreaterThan(0);
     expect(problems.length, report(problems)).toBe(0);
   });
 
   it.skipIf(!fs.existsSync(draftsDir))("content/drafts 草稿（不進 git，正式站資料夾才有）", { timeout: 120_000 }, async () => {
-    const { problems } = await checkDir(draftsDir);
+    const { problems } = await checkDir(draftsDir, "content/drafts");
     expect(problems.length, report(problems)).toBe(0);
   });
 });
