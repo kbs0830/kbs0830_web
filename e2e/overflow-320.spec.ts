@@ -10,7 +10,8 @@ import { expect, test } from "@playwright/test";
 const WIDTH = 320;
 const SHARDS = 3;
 
-test.use({ viewport: { width: WIDTH, height: 700 } });
+// service worker 不裝：它自己發的請求不吃 Playwright 換的 UA，對正式站跑時會被當成一般請求寫進 server.log，版面也不靠它
+test.use({ viewport: { width: WIDTH, height: 700 }, serviceWorkers: "block" });
 
 for (let shard = 0; shard < SHARDS; shard++) {
   test(`sitemap 每一頁在 ${WIDTH}px 寬都不會左右滑（${shard + 1}/${SHARDS}）`, async ({ page, request }) => {
@@ -20,6 +21,11 @@ for (let shard = 0; shard < SHARDS; shard++) {
     expect(all.length).toBeGreaterThan(10);
     const paths = all.filter((_, i) => i % SHARDS === shard);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    // /ask 一打開就叫伺服器把聊天模型載進 GPU（/api/chat/warm）。部署後對正式站跑（scripts/overflow-check.ps1）時不要每次都去暖機，
+    // 版面也不靠它的回應（失敗前端本來就吞掉）
+    await page.route("**/api/chat/**", (route) => route.abort());
+    // 連結的預先載入（?_rsc=）跟 Web Vitals 回報也擋掉：都不影響版面，一頁就少十幾個請求（對正式站跑時少佔它的 CPU）
+    await page.route((url) => url.searchParams.has("_rsc") || url.pathname === "/api/web-vitals", (route) => route.abort());
 
     const problems: string[] = [];
     for (const path of paths) {

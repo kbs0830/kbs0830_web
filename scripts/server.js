@@ -219,7 +219,10 @@ app
     const server = http.createServer(async (req, res) => {
       const start = Date.now();
       res.on("finish", () => {
-        log(`${req.method} ${req.url} ${res.statusCode} ${Date.now() - start}ms`);
+        // 自己人的工具（UA 有 kbs0830-：上面的開機預熱、edge-warm.js、部署後的 320px 檢查）成功的請求不寫（2026-11-30）：
+        // 320px 檢查用真的瀏覽器開 sitemap 每一頁，一輪幾千行，一天部署幾十次，server.log（5MB）半天就輪替掉。4xx／5xx 照寫
+        const ownTool = res.statusCode < 400 && String(req.headers["user-agent"] || "").includes("kbs0830-");
+        if (!ownTool) log(`${req.method} ${req.url} ${res.statusCode} ${Date.now() - start}ms`);
         recordRawHit(process.env.RAW_TRAFFIC_FILE, req);
         recordNotFound(notFoundFile, req, res.statusCode);
         responseTimes.record(req, Date.now() - start);

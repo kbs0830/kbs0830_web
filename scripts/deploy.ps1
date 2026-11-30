@@ -319,6 +319,19 @@ try {
         $env:RUNNER_TRACKING_ID = $savedTracking
         Log "邊緣快取預熱已在背景開始（logs\edge-warm.log）"
     } catch { Log "[WARN] 邊緣快取預熱沒啟動：$($_.Exception.Message)" }
+    # 320px 橫向溢出檢查（2026-11-30）：sitemap 每一頁 320px 寬不能左右滑。不放進 GitHub Actions（唯一的 runner 會讓部署排隊），
+    # 一樣丟到背景：等 90 秒（預熱跑完）、低優先順序、新的部署一開始就自己停；有溢出寄信。結果在 logs\overflow-check.log
+    try {
+        $checkScript = Join-Path $PSScriptRoot "overflow-check.ps1"
+        if (Test-Path $checkScript) {
+            $savedTracking = $env:RUNNER_TRACKING_ID
+            $env:RUNNER_TRACKING_ID = ""
+            $sha = (git -C $live rev-parse --short HEAD).Trim()
+            Start-Process -FilePath "powershell" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$checkScript`" -Sha $sha" -WindowStyle Hidden -WorkingDirectory $repo
+            $env:RUNNER_TRACKING_ID = $savedTracking
+            Log "320px 溢出檢查已在背景開始（logs\overflow-check.log）"
+        }
+    } catch { Log "[WARN] 320px 溢出檢查沒啟動：$($_.Exception.Message)" }
     # 改用 .live 之前、在正式站資料夾裡的兩個舊槽：上一版也已經在 .live 裡（退回用不到它們）才清掉
     if ($activeSlot -like ".live/*") {
         foreach ($old in ".next-a", ".next-b") {
