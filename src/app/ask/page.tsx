@@ -45,6 +45,10 @@ export default function AskPage() {
           <Link href="/#contact" className={link}>
             Contact
           </Link>
+          。想試試「貼自己的文件、只根據文件回答」的版本：
+          <Link href="/ask/private" className={link}>
+            私有文件問答
+          </Link>
           。怎麼做的：
           <Link href="/blog/local-ai-ollama-gemma-chat-api" className={link}>
             在自己的 RTX 3070 上跑網站 AI 小助理
