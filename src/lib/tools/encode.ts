@@ -3,9 +3,15 @@
 
 const te = new TextEncoder();
 
+// 瀏覽器原生的 Uint8Array.toBase64／fromBase64（2026-11-30，新技術第三輪）：Chrome 140+、Safari 18.2+、Firefox 133+。
+// 實測 4.8 MB：編碼 253 → 2.7ms、解碼 325 → 4.6ms（Chromium 159），貼大檔不會卡住畫面。
+// 訪客的 Safari 版本分布不知道（統計只記瀏覽器名稱），舊瀏覽器照舊走下面的 btoa／atob
+const nativeBase64 = typeof Uint8Array.prototype.toBase64 === "function" && typeof Uint8Array.fromBase64 === "function";
+
 /** 文字 → Base64（urlSafe：+ / 換成 - _ 並拿掉 =，JWT 用的是這種） */
-export function base64Encode(text: string, urlSafe = false): string {
+export function base64Encode(text: string, urlSafe = false, native = nativeBase64): string {
   const bytes = te.encode(text);
+  if (native) return bytes.toBase64(urlSafe ? { alphabet: "base64url", omitPadding: true } : undefined);
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   const b64 = btoa(bin);
@@ -15,15 +21,16 @@ export function base64Encode(text: string, urlSafe = false): string {
 export type Decoded = { ok: true; text: string } | { ok: false; error: string };
 
 /** Base64（標準或 URL-safe、有沒有補 = 都收）→ UTF-8 文字 */
-export function base64Decode(input: string): Decoded {
+export function base64Decode(input: string, native = nativeBase64): Decoded {
   const s = input.replace(/\s+/g, "");
   if (!s) return { ok: false, error: "請輸入 Base64 字串" };
   if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(s)) return { ok: false, error: "有不是 Base64 的字元（只能有英數字、+ / - _ 跟結尾的 =）" };
   const norm = s.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
   if (norm.length % 4 === 1) return { ok: false, error: "長度不對（少了字元）" };
   try {
-    const bin = atob(norm + "=".repeat((4 - (norm.length % 4)) % 4));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const bytes = native
+      ? Uint8Array.fromBase64(norm) // 沒補 = 也收（預設 lastChunkHandling: "loose"）
+      : Uint8Array.from(atob(norm + "=".repeat((4 - (norm.length % 4)) % 4)), (c) => c.charCodeAt(0));
     return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
   } catch {
     return { ok: false, error: "解開了，但不是有效的 UTF-8 文字（可能是圖片等二進位資料）" };

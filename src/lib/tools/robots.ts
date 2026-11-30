@@ -48,9 +48,11 @@ function rulesFor(groups: RobotsGroup[], token: string): { rules: RobotsRule[]; 
   return { rules: [], via: "none" };
 }
 
+// RegExp.escape（2026-11-30，新技術第三輪；Node 24+，這支只在 /api/tools/robots 跑）：以前自己列要跳脫的字元，漏了中間的 $——
+// Google 的規格只有結尾的 $ 是錨點，「/a$b」裡的 $ 是一般字元，舊寫法變成正規表示式的行尾、永遠比不到
 function matches(pattern: string, path: string): boolean {
   const anchored = pattern.endsWith("$");
-  const body = (anchored ? pattern.slice(0, -1) : pattern).replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  const body = (anchored ? pattern.slice(0, -1) : pattern).split("*").map((part) => RegExp.escape(part)).join(".*");
   return new RegExp(`^${body}${anchored ? "$" : ""}`).test(path);
 }
 

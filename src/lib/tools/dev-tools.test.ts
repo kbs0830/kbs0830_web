@@ -90,24 +90,36 @@ describe("cron 白話", () => {
   });
 });
 
-describe("encode", () => {
+// 原生 toBase64／fromBase64（Node 26、新瀏覽器）跟舊的 btoa／atob（舊 Safari）兩條路都要對（2026-11-30）
+describe.each([true, false])("encode（原生 base64：%s）", (native) => {
   it("Base64 中文（UTF-8）來回", () => {
-    expect(base64Encode("你好")).toBe("5L2g5aW9");
-    expect(base64Decode("5L2g5aW9")).toEqual({ ok: true, text: "你好" });
-    expect(base64Encode("hello world")).toBe("aGVsbG8gd29ybGQ=");
+    expect(base64Encode("你好", false, native)).toBe("5L2g5aW9");
+    expect(base64Decode("5L2g5aW9", native)).toEqual({ ok: true, text: "你好" });
+    expect(base64Encode("hello world", false, native)).toBe("aGVsbG8gd29ybGQ=");
   });
   it("URL-safe：沒有 + / =，解的時候有沒有補 = 都行", () => {
-    const s = base64Encode("???>>>", true);
+    const s = base64Encode("???>>>", true, native);
     expect(s).toBe("Pz8_Pj4-");
-    expect(base64Decode("Pz8_Pj4-")).toEqual({ ok: true, text: "???>>>" });
-    expect(base64Decode("aGVsbG8")).toEqual({ ok: true, text: "hello" });
+    expect(base64Encode("hi", true, native)).toBe("aGk");
+    expect(base64Decode("Pz8_Pj4-", native)).toEqual({ ok: true, text: "???>>>" });
+    expect(base64Decode("aGVsbG8", native)).toEqual({ ok: true, text: "hello" });
+    expect(base64Decode("aGVsbG8=", native)).toEqual({ ok: true, text: "hello" });
   });
   it("壞的 Base64", () => {
-    expect(base64Decode("")).toMatchObject({ ok: false });
-    expect(base64Decode("hello!")).toMatchObject({ ok: false });
-    expect(base64Decode("a")).toMatchObject({ ok: false });
-    expect(base64Decode("/w==")).toMatchObject({ ok: false, error: expect.stringContaining("UTF-8") });
+    expect(base64Decode("", native)).toMatchObject({ ok: false });
+    expect(base64Decode("hello!", native)).toMatchObject({ ok: false });
+    expect(base64Decode("a", native)).toMatchObject({ ok: false });
+    expect(base64Decode("/w==", native)).toMatchObject({ ok: false, error: expect.stringContaining("UTF-8") });
   });
+  it("大的輸入（1 MB）兩條路結果一樣", () => {
+    const text = "中文 Base64 ✓ ".repeat(70_000);
+    const b64 = base64Encode(text, false, native);
+    expect(b64).toBe(base64Encode(text, false, !native));
+    expect(base64Decode(b64, native)).toEqual({ ok: true, text });
+  });
+});
+
+describe("encode", () => {
   it("URL 編解碼", () => {
     expect(urlEncode("台灣 & 日本")).toBe("%E5%8F%B0%E7%81%A3%20%26%20%E6%97%A5%E6%9C%AC");
     expect(urlDecode("%E5%8F%B0%E7%81%A3+%26")).toEqual({ ok: true, text: "台灣 &" });

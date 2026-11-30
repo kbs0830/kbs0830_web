@@ -48,7 +48,9 @@ async function getKey(team: string, kid: string, now: number): Promise<CryptoKey
   return (await loadKeys(team, now)).get(kid);
 }
 
-const b64url = (s: string) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (ch) => ch.charCodeAt(0));
+// 原生的 base64url 解碼（2026-11-30，新技術第三輪；Node 22+）：不用先換字元、atob 再逐字轉回位元組。
+// 這支只在伺服器跑（proxy、頁面、API），不用管瀏覽器支援；字元不對會丟例外，verifyAccessClaims 的 try 會接住回 null
+const b64url = (s: string) => Uint8Array.fromBase64(s, { alphabet: "base64url" });
 const decodeJson = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s))) as Record<string, unknown>;
 
 /** 驗 Cloudflare Access 的 JWT。任何一步不對都回 false（不丟例外）。 */

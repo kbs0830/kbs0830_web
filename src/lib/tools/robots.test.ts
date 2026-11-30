@@ -39,6 +39,14 @@ describe("parseRobots + verdict", () => {
     expect(isAllowed(rules, "/doc.pdf")).toBe(false);
     expect(isAllowed(rules, "/doc.pdf?x")).toBe(true);
   });
+  it("只有結尾的 $ 是錨點，中間的 $ 跟其他符號都當一般字元（RegExp.escape，2026-11-30）", () => {
+    const rules = parseRobots("User-agent: *\nDisallow: /price$list\nDisallow: /a+b(c)\nDisallow: /q?x=1|2")[0].rules;
+    expect(isAllowed(rules, "/price$list")).toBe(false);
+    expect(isAllowed(rules, "/a+b(c)/d")).toBe(false);
+    expect(isAllowed(rules, "/aab(c)")).toBe(true);
+    expect(isAllowed(rules, "/q?x=1|2&y")).toBe(false);
+    expect(isAllowed(rules, "/q?x=1")).toBe(true);
+  });
 });
 
 describe("safe-fetch 的檢查", () => {
