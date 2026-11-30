@@ -11,7 +11,7 @@ import { twClockSec } from "@/lib/format";
 // 只動 transform／opacity／filter（都在顯卡上合成），畫面是 2K60 也不會卡。每張停留時間依內容多寡（DWELL）。
 // METAR 用 lib/tools/metar.ts 在這裡解碼（跟 /tools/metar 同一份）。
 
-type Row = { t: string; changed: string | null; code: string; place: string; status: string; kind: string; gate: string | null };
+type Row = { t: string; changed: string | null; code: string; place: string; status: string; kind: "done" | "active" | "delayed" | "cancelled" | "scheduled"; gate: string | null };
 type Idle = {
   nowHm: string;
   dep: Row[] | null;
@@ -24,6 +24,8 @@ type Idle = {
 };
 
 const C = { muted: "#8aa0b5", line: "rgba(255,255,255,0.06)" };
+/** 時刻表狀態的顏色：登機中＝亮藍（畫面上唯一的強調）、延誤／取消＝琥珀；已飛走的跟整列一起退成灰；其他照預設白色 */
+const STATUS_COLOR: Partial<Record<Row["kind"], string>> = { active: "#8fb8e6", delayed: "#d9a766", cancelled: "#d9a766" };
 // 每張停留多久（毫秒）：看內容多少——時刻表 6 列要掃一遍、METAR 有原文＋8 項翻譯要讀，統計卡最少。淡入淡出另外算
 const DWELL: Record<string, number> = { dep: 14_000, arr: 14_000, today: 12_000, wx: 18_000, l3: 12_000 };
 const SLIDE_MS = 1000; // 換卡動畫的長度（舊卡移出、新卡淡入同一段時間）
@@ -196,13 +198,15 @@ function Board({ rows }: { rows: Row[] }) {
         <span style={{ fontSize: "0.72em" }}>狀態</span>
         <span className="text-right" style={{ fontSize: "0.72em" }}>登機門</span>
       </div>
+      {/* 2026-11-30（美編）：已起飛／已抵達的整列退成灰（還讀得到），還沒飛的維持亮白——傍晚 6 列裡常有 4 列是已經飛走的，
+          原本每列一樣亮，眼睛找不到「接下來是哪班」。登機中、延誤、取消另外上色 */}
       {rows.map((r) => (
-        <div key={`${r.t}-${r.code}`} className="grid items-baseline gap-[0.5em]" style={{ gridTemplateColumns: cols, padding: "0.26em 0", borderTop: `1px solid ${C.line}` }}>
+        <div key={`${r.t}-${r.code}`} className="grid items-baseline gap-[0.5em]" style={{ gridTemplateColumns: cols, padding: "0.26em 0", borderTop: `1px solid ${C.line}`, color: r.kind === "done" ? C.muted : undefined }}>
           <span className="font-mono">{r.t}</span>
-          <span className="font-mono font-semibold">{r.code}</span>
+          <span className={`font-mono ${r.kind === "done" ? "" : "font-semibold"}`}>{r.code}</span>
           <span className="truncate">{r.place}</span>
-          <span className="font-semibold" style={{ color: r.kind === "delayed" || r.kind === "cancelled" ? "#d9a766" : "#e8f0f8" }}>{r.status}</span>
-          <span className="text-right font-mono font-semibold">{r.gate ?? "–"}</span>
+          <span className={r.kind === "done" ? "" : "font-semibold"} style={{ color: STATUS_COLOR[r.kind] }}>{r.status}</span>
+          <span className={`text-right font-mono ${r.kind === "done" ? "" : "font-semibold"}`}>{r.gate ?? "–"}</span>
         </div>
       ))}
     </>
@@ -246,8 +250,10 @@ function Today({ d }: { d: Idle }) {
   const max = Math.max(1, ...hours.map((x) => x ?? 0));
   const ago = t.last ? Math.max(0, Math.round((now - t.last.t) / 60_000)) : null;
   const agoText = ago == null ? "" : ago < 1 ? "剛剛" : ago < 60 ? `${ago} 分鐘前` : `${Math.floor(ago / 60)} 小時 ${ago % 60} 分前`;
-  const dep = countdown(d.dep?.[0], now);
-  const arr = countdown(d.arr?.[0], now);
+  // 下一班＝第一班還沒飛走、沒取消的（時刻表前面常留著半小時內已起飛的班次；原本拿第一列，傍晚會顯示一班已經飛走的「即將」）
+  const upcoming = (rows: Row[] | null) => rows?.find((r) => r.kind !== "done" && r.kind !== "cancelled");
+  const dep = countdown(upcoming(d.dep), now);
+  const arr = countdown(upcoming(d.arr), now);
   return (
     <div className="grid gap-[2em]" style={{ gridTemplateColumns: "1.15fr 1fr" }}>
       <div>

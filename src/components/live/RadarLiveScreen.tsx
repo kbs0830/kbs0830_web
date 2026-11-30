@@ -45,6 +45,16 @@ const RWY_SCALE = 2.6;
 const MAIN_AIRPORTS = new Set(["RCKH", "RCNN", "RCKU", "RCQC", "RCFN"]); // 畫進場中心線與跑道編號的機場
 const COMPASS = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
 const compass = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+/** 地圖上的字：先用底色描一圈邊再填字，壓在海岸線、跑道、別的字上面也讀得出來（2026-11-30 美編：航班標籤原本跟機場名、跑道編號疊成一團） */
+function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, k: number) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(11,22,32,0.88)";
+  ctx.lineWidth = 4 * k;
+  ctx.lineJoin = "round";
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
 const BUFFER_MS = 4_000; // 播放時間再往前一點；取樣最多比播放時間早 30 秒（接收器暫時沒回應時），這段用速度外推
 const POLL_MS = 2_000;
 const KT_TO_DEG = 1 / 3600 / 60; // 1 節 = 1 海里/小時；1 度緯度 = 60 海里 → 每秒幾度（緯度方向）
@@ -250,7 +260,7 @@ export default function RadarLiveScreen() {
       ctx.font = `${18 * k}px ${mono}`;
       for (const c of counties.labels) {
         const [x, y] = proj(c.la, c.lo);
-        ctx.fillText(c.n, x - 27 * k, y);
+        haloText(ctx, c.n, x - 27 * k, y, k);
       }
 
       // 飛航設施：機場。主要機場畫「深色外框＋亮色跑道＋中心線」、跑道編號、向兩端延伸的進場中心線（每 5 海里一個刻度）。
@@ -328,24 +338,25 @@ export default function RadarLiveScreen() {
             ctx.font = `600 ${(khh ? 15 : 12) * k}px ${mono}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(bare(n1), x1 - ux * 22 * k, y1 - uy * 22 * k);
-            ctx.fillText(bare(n2), x2 + ux * 22 * k, y2 + uy * 22 * k);
+            haloText(ctx, bare(n1), x1 - ux * 22 * k, y1 - uy * 22 * k, k);
+            haloText(ctx, bare(n2), x2 + ux * 22 * k, y2 + uy * 22 * k, k);
             ctx.textAlign = "start";
           }
           if (khh && ft) {
             ctx.fillStyle = C.muted;
             ctx.font = `${13 * k}px ${mono}`;
-            ctx.fillText(`RWY ${n1}/${n2} · ${Math.round(ft * 0.3048).toLocaleString("en-US")} m`, (x1 + x2) / 2 - 62 * k, (y1 + y2) / 2 + 52 * k);
+            haloText(ctx, `RWY ${n1}/${n2} · ${Math.round(ft * 0.3048).toLocaleString("en-US")} m`, (x1 + x2) / 2 - 62 * k, (y1 + y2) / 2 + 52 * k, k);
           }
         });
         const [ax, ay] = proj(ap.la, ap.lo);
-        ctx.fillStyle = khh ? C.text : "rgba(138,160,181,0.85)";
-        ctx.font = `${khh ? "600 " : ""}${(khh ? 18 : 14) * k}px ${mono}`;
-        ctx.fillText(khh ? "高雄國際機場 RCKH / KHH" : ap.id + (ap.iata ? ` · ${ap.iata}` : ""), ax - (khh ? 100 : -12) * k, ay + (khh ? 34 : 16) * k);
+        // 高雄機場的名字：比其他機場亮，但比航班標籤暗一階（2026-11-30 美編：原本跟航班一樣是 600 粗、純白，搶走飛機的焦點）
+        ctx.fillStyle = khh ? "rgba(232,240,248,0.72)" : "rgba(138,160,181,0.85)";
+        ctx.font = `${khh ? "500 " : ""}${(khh ? 17 : 14) * k}px ${mono}`;
+        haloText(ctx, khh ? "高雄國際機場 RCKH / KHH" : ap.id + (ap.iata ? ` · ${ap.iata}` : ""), ax - (khh ? 100 : -12) * k, ay + (khh ? 34 : 16) * k, k);
         if (khh && ap.ft != null) {
           ctx.fillStyle = C.muted;
           ctx.font = `${13 * k}px ${mono}`;
-          ctx.fillText(`標高 ${ap.ft} ft`, ax - 100 * k, ay + 72 * k);
+          haloText(ctx, `標高 ${ap.ft} ft`, ax - 100 * k, ay + 72 * k, k);
         }
       }
       ctx.lineCap = "round";
@@ -367,7 +378,7 @@ export default function RadarLiveScreen() {
         }
         ctx.stroke();
         ctx.setLineDash([]);
-        if (n.t === "V") ctx.fillText(n.id, nx + 9 * k, ny - 7 * k); // NDB 太密，只畫圖示
+        if (n.t === "V") haloText(ctx, n.id, nx + 9 * k, ny - 7 * k, k); // NDB 太密，只畫圖示
       }
 
       // 城市名
@@ -379,7 +390,7 @@ export default function RadarLiveScreen() {
         ctx.beginPath();
         ctx.arc(x, y, 2.2 * k, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillText(c.n, x + 10 * k, y);
+        haloText(ctx, c.n, x + 10 * k, y, k);
       }
 
     };
@@ -521,13 +532,30 @@ export default function RadarLiveScreen() {
           }
 
           if (info?.f) {
+            // 資料框（2026-11-30 美編）：班號＋高度底下墊一塊半透明的深色底，像管制雷達的 data block。
+            // 飛機最常出現的地方就是機場附近，原本標籤直接壓在跑道、機場名、跑道編號上，三種白字疊成一團
+            // 高度跟右欄焦點卡同一個寫法（12,000 ft，有千分位）
+            const alt = a.row[3] == null ? "" : onGround ? "地面" : `${(Math.round(a.row[3] / 100) * 100).toLocaleString("en-US")} ft`;
+            const line2 = [alt, info.tn].filter(Boolean).join(" · ");
+            const f1 = `600 ${19 * k}px ${mono}`;
+            const f2 = `${16 * k}px ${mono}`;
+            ctx.font = f1;
+            const w1 = ctx.measureText(info.f).width;
+            ctx.font = f2;
+            const w2 = line2 ? ctx.measureText(line2).width : 0;
+            const bx = px + 13 * k;
+            ctx.fillStyle = "rgba(11,22,32,0.84)";
+            ctx.beginPath();
+            ctx.roundRect(bx, py - 22 * k, Math.max(w1, w2) + 11 * k, (line2 ? 44 : 26) * k, 3 * k);
+            ctx.fill();
             ctx.fillStyle = C.text;
-            ctx.font = `600 ${19 * k}px ${mono}`;
+            ctx.font = f1;
             ctx.fillText(info.f, px + 18 * k, py - 9 * k);
-            ctx.fillStyle = C.muted;
-            ctx.font = `${16 * k}px ${mono}`;
-            const alt = a.row[3] == null ? "" : onGround ? "地面" : `${Math.round(a.row[3] / 100) * 100} ft`;
-            ctx.fillText([alt, info.tn].filter(Boolean).join(" · "), px + 18 * k, py + 11 * k);
+            if (line2) {
+              ctx.fillStyle = C.muted;
+              ctx.font = f2;
+              ctx.fillText(line2, px + 18 * k, py + 11 * k);
+            }
           }
         }
       }
@@ -570,6 +598,19 @@ export default function RadarLiveScreen() {
       <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden />
 
       {/* 空域安靜／離線時地圖會模糊並壓暗：在 canvas 裡用預先模糊好的底圖淡入（見 rebuild／idleMix），標題與右欄在它上面、不受影響 */}
+
+      {/* 文字底下的暗角（2026-11-30 美編）：左上標題、下緣的狀態列與網址原本直接壓在地圖上（嘉義的機場名、跑道編號、蘭嶼都從字後面透出來），
+          用兩片靜態漸層把那幾塊地圖壓暗，中間的空域不受影響。純 CSS 漸層、不會動，合成成本跟一張圖一樣 */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: [
+            "radial-gradient(ellipse 52em 16em at 0 0, rgba(11,22,32,0.94) 38%, rgba(11,22,32,0) 100%)",
+            "linear-gradient(to top, rgba(11,22,32,0.92) 0, rgba(11,22,32,0.6) 4.5em, rgba(11,22,32,0) 9.5em)",
+          ].join(","),
+        }}
+      />
 
       {/* 左上：標題 */}
       <div className="absolute left-[2.4em] top-[2em]">
@@ -619,7 +660,7 @@ export default function RadarLiveScreen() {
           </div>
         </div>
 
-        {/* 焦點航班：每 8 秒換下一架，地圖上會圈起來 */}
+        {/* 焦點航班：每 12 秒換下一架，地圖上會圈起來 */}
         <p className="mt-[0.9em] border-t pt-[0.6em] font-mono tracking-[0.18em]" style={{ color: C.muted, fontSize: "0.8em", borderColor: "rgba(255,255,255,0.08)" }}>
           焦點航班 · FOCUS{focus ? `　${(focusIdx % named.length) + 1}/${named.length}` : ""}
         </p>
