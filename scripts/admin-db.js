@@ -127,10 +127,14 @@ if (cmd === "search") {
   fs.mkdirSync(path.dirname(path.resolve(dest)), { recursive: true });
   fs.rmSync(dest, { force: true });
   db.exec(`VACUUM INTO '${path.resolve(dest).replace(/'/g, "''")}'`);
-  const check = new DatabaseSync(dest, { readOnly: true });
-  const ok = check.prepare("PRAGMA integrity_check").get().integrity_check;
-  const n = check.prepare("SELECT COUNT(*) n FROM todos").get().n;
-  check.close();
+  // using（Node 24 起的 Explicit Resource Management，2026-11-30）：離開這個區塊就自動 close，
+  // 中間的 prepare 丟錯（備份檔壞掉、少了 todos 表）也一樣會關，不用自己寫 try/finally
+  let ok, n;
+  {
+    using check = new DatabaseSync(dest, { readOnly: true });
+    ok = check.prepare("PRAGMA integrity_check").get().integrity_check;
+    n = check.prepare("SELECT COUNT(*) n FROM todos").get().n;
+  }
   need(ok === "ok", `備份檔 integrity_check：${ok}`);
   console.log(`備份完成：${dest}（integrity_check ok、${n} 項待辦）`);
 } else if (cmd === "decisions") {
