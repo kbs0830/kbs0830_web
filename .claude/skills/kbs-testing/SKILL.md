@@ -1,6 +1,6 @@
 ---
 name: kbs-testing
-description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、正式站目錄裡 next build 的注意事項、Android 實機測試（Tab S9+ 平板 tablet-check.mjs、Galaxy A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
+description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、元件／hook 的瀏覽器模式測試（*.browser.test.tsx、vitest-browser-react）、正式站目錄裡 next build 的注意事項、Android 實機測試（Tab S9+ 平板 tablet-check.mjs、Galaxy A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
 ---
 
 ### E2E 測試（Playwright）
@@ -67,6 +67,21 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - `src/app/api/spotify/now-playing/route.ts`——`vi.stubGlobal("fetch", ...)` mock 掉
   對 Spotify API 的呼叫，蓋掉環境變數缺漏／token 失效／正在播放／fallback 到最近播放／
   網路錯誤這幾個分支
+
+### 元件／hook 測試：Vitest 瀏覽器模式（2026-11-30，新技術第三輪 C1）
+
+一般單元測試是 node 環境、沒有 DOM；**要 render、點、看焦點、用 `classList`／`parentElement` 的，寫成 `src/**/*.browser.test.tsx`**，
+在真的 Chromium 裡跑（`vitest.browser.config.mts`：`@vitest/browser-playwright`、headless、用 E2E 同一份 Playwright 瀏覽器，不用起網站）。
+- 跑：`node node_modules/vitest/vitest.mjs run --config vitest.browser.config.mts`（`pnpm test:browser`；worktree 用 `..\..\..\node_modules\vitest\vitest.mjs`，一樣要從 PowerShell 跑）。
+  兩個檔案、10 個測試約 1 秒。**不在 pre-commit、也不在 `test:unit` 裡**，改到有瀏覽器測試的檔案時自己跑
+- 寫法：`import { render } from "vitest-browser-react"`（`await render(<X />)`、`await screen.rerender(...)`、`screen.getByText`）、
+  `import { userEvent } from "vitest/browser"`（`click`、`keyboard("{Escape}")`）；非同步的狀態用 `vi.waitFor`。
+  `tsconfig` 的 `jsx: preserve` 是給 Next 的，設定檔裡 `oxc.jsx.runtime: "automatic"` 讓 Vite 自己轉
+- 失敗時截圖寫在 `.vitest/attachments/`（gitignore）
+- 目前測：`lib/client/menu-dismiss`（焦點、Esc、點外面、捲動；**onClose 換成新函式不會把焦點拉回第一個連結**——故意改回「onClose 放進 effect 依賴」的舊寫法，這條實測會失敗）、
+  `lib/stats/vitals-target`（Web Vitals 元素選擇器：Tailwind 的 `sm:`、`w-1/2`、`mt-0.5` 跳過、5 層、SVG、**前端組出來的一定過得了 API 的檢查**）
+- 套件是使用者在 worktree 跑 `pnpm install --lockfile-only` 產生 lockfile、push 後 deploy.ps1 裝的（`block-package-install` 擋 Claude 自己裝）；
+  部署那次停站約 37 秒（22:38:20 → 22:38:57）
 
 **正式站目錄裡跑 `next build`（2026-11 起）**：正式站跑的是 `.next-a`／`.next-b`（見「CI/CD」雙槽部署），
 手動 `next build` 只會寫 `.next`，**不再影響線上**，可以在這裡 build + `next start -p 3100` 測。

@@ -238,8 +238,9 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
 - **`text-box: trim-both`（不適合）**：注入正式站量，`cap alphabetic` 把「完成」徽章從 20.3 縮到 13.1px，中文字幾乎貼到框；中文要 `ideographic` 邊界，Chromium 159 還不支援
 
 **C 組（工具／基礎設施）**
-- **Vitest 瀏覽器模式（還沒做）**：要加 `@vitest/browser-playwright@5.1.2`、`vitest-browser-react@2.3.0`，`block-package-install` 擋下所有 `pnpm add`／`install`，
-  照規則交給使用者決定怎麼裝（後台待辦有寫）
+- **Vitest 瀏覽器模式（上線，使用者：「裝套件！」）**：加 `@vitest/browser-playwright`、`vitest-browser-react`（使用者在 worktree 跑 `pnpm install --lockfile-only`，
+  push 後 deploy.ps1 裝；`block-package-install` 擋 Claude 自己裝）。元件／hook 測試寫成 `*.browser.test.tsx`，在真的 Chromium 跑，用法在 kbs-testing「元件／hook 測試」。
+  第一個測 `menu-dismiss`：把 onClose 改回 effect 依賴的舊寫法，「換 callback 焦點被拉回第一個連結」那條實測會失敗——C 組 useEffectEvent 補上了測試
 - **共享字典壓縮 Compression Dictionary Transport（不做）**：Node 26 的 zstd／brotli 都能帶字典。Turbopack 的 chunk 檔名是純雜湊、沒有固定前綴，
   `Use-As-Dictionary` 沒辦法讓「舊版同一個 chunk」當字典，只能另外發一份合併字典（首頁 14 個 chunk，br 後約 193 KB，每個訪客都要先下載）。
   部署兩槽實算：**相鄰兩次部署，首頁／blog／radar／jpy 的 chunk 一個都沒變**（模組編號照路徑算、部署永遠在 `.live`，沒改到的就沿用）；
