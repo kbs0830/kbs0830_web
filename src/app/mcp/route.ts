@@ -15,8 +15,10 @@ const MAX_BODY = 64 * 1024;
 const MAX_BATCH = 10;
 const aiLimit = new RateLimiter(60_000, 30, 300);
 // 所有請求的總額度（2026-11-30，TODO C12 登記到 MCP Registry 前補的）：登記後可能有爬蟲、AI 工具成批打 /mcp，原本只有 semantic_search 有限流。
-// 每 IP 1 分鐘 120 則（一般 AI 工具一次對話遠低於這個）、全站 1 分鐘 1500 則，批次裡每一則都算；超過回 429＋Retry-After。只在記憶體算，重啟就清空
-const generalLimit = new RateLimiter(60_000, 120, 1500);
+// 每 IP 1 分鐘 120 則（一般 AI 工具一次對話遠低於這個），批次裡每一則都算；超過回 429＋Retry-After。只在記憶體算，重啟就清空。
+// **刻意沒有全站總額度**（資安檢查提醒：十幾個 IP 就能把總額度用完、鎖死所有人）：這些方法都只讀記憶體／檔案、很便宜，量大的流量 Cloudflare 擋；
+// 只有會打本機 Ollama 的 semantic_search 才需要全站上限（上面的 aiLimit）。IP 取自 cf-connecting-ip：桌機沒有對外的入站埠，只有 Tunnel 進得來，Cloudflare 會蓋掉這個標頭，外面偽造不了
+const generalLimit = new RateLimiter(60_000, 120);
 const isAiCall = (m: unknown) => {
   const x = m as { method?: unknown; params?: { name?: unknown } } | null;
   return x?.method === "tools/call" && x.params?.name === "semantic_search";
