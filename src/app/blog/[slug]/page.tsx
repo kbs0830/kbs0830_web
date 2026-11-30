@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
-import remarkGfm from "remark-gfm";
+import { mdxOptions } from "@/lib/content/mdx-options";
 import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
 import {
@@ -141,9 +141,6 @@ const mdxComponents = {
     <td className="font-light text-(--text) border-b border-(--border) py-2 pr-4 align-top" {...props} />
   ),
 };
-
-// GFM：表格、刪除線、任務清單、自動連結
-const mdxOptions = { mdxOptions: { remarkPlugins: [remarkGfm] } };
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
