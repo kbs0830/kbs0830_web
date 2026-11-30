@@ -14,6 +14,9 @@ const MAX_BODY = 64 * 1024;
 // 批次最多 10 則、一則一則依序處理，不用無上限的 Promise.all。
 const MAX_BATCH = 10;
 const aiLimit = new RateLimiter(60_000, 30, 300);
+// 所有請求的總額度（2026-11-30，TODO C12 登記到 MCP Registry 前補的）：登記後可能有爬蟲、AI 工具成批打 /mcp，原本只有 semantic_search 有限流。
+// 每 IP 1 分鐘 120 則（一般 AI 工具一次對話遠低於這個）、全站 1 分鐘 1500 則，批次裡每一則都算；超過回 429＋Retry-After。只在記憶體算，重啟就清空
+const generalLimit = new RateLimiter(60_000, 120, 1500);
 const isAiCall = (m: unknown) => {
   const x = m as { method?: unknown; params?: { name?: unknown } } | null;
   return x?.method === "tools/call" && x.params?.name === "semantic_search";
@@ -35,6 +38,12 @@ export async function POST(req: Request) {
   const messages = Array.isArray(body) ? body : [body];
   if (messages.length > MAX_BATCH) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Batch too large (max ${MAX_BATCH})` } }, 413);
   const ip = clientIp(req);
+  if (messages.some(() => generalLimit.limited(ip))) {
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limit exceeded" } }), {
+      status: 429,
+      headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60" },
+    });
+  }
   if (messages.filter(isAiCall).some(() => aiLimit.limited(ip))) return json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limit exceeded" } }, 429);
   if (Array.isArray(body)) {
     const out: object[] = [];

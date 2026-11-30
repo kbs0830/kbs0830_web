@@ -101,3 +101,23 @@ describe("MCP：HTTP 端點", () => {
     expect(statuses[3]).toBe(429);
   });
 });
+
+describe("MCP：總限流（TODO C12，登記到 MCP Registry 前補的）", () => {
+  const post = (ip: string, body: unknown = { jsonrpc: "2.0", id: 1, method: "ping" }) =>
+    POST(new Request("https://kbs0830.com/mcp", { method: "POST", headers: { "cf-connecting-ip": ip, "content-type": "application/json" }, body: JSON.stringify(body) }));
+
+  it("同一個 IP 1 分鐘超過 120 則回 429＋Retry-After，別的 IP 不受影響", async () => {
+    for (let i = 0; i < 120; i++) expect((await post("198.51.100.7")).status).toBe(200);
+    const over = await post("198.51.100.7");
+    expect(over.status).toBe(429);
+    expect(over.headers.get("retry-after")).toBe("60");
+    expect(((await over.json()) as { error: { message: string } }).error.message).toMatch(/Rate limit/);
+    expect((await post("198.51.100.8")).status).toBe(200);
+  });
+
+  it("批次裡每一則都算一次", async () => {
+    const batch = Array.from({ length: 10 }, (_, i) => ({ jsonrpc: "2.0", id: i + 1, method: "ping" }));
+    for (let i = 0; i < 12; i++) expect((await post("198.51.100.9", batch)).status).toBe(200); // 120 則
+    expect((await post("198.51.100.9", batch)).status).toBe(429);
+  });
+});
