@@ -89,6 +89,10 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 | Hero 捲走時文字上飄淡出（零 JS） | `.hero-parallax` | `globals.css` `@supports (animation-timeline: view())` |
 
 - `useRevealOnce` 直接在 DOM 加 `data-shown`，不走 React state，捲動時零 re-render
+- **`[data-reveal]` 依瀏覽器分三層**（`globals.css`，後面的蓋前面的）：①沒有捲動動畫 → `useRevealOnce` 加 `data-shown`、transition；
+  ②有 `animation-timeline: view()`、沒有觸發（Safari 26）→ 跟著捲動走（scrub，停在半路會半透明、往回捲會淡出）；
+  ③有捲動觸發 `timeline-trigger`（Chrome 145+）→ 元件頂端進入視窗 80px 觸發、0.7 秒播完一次（2026-11-30，新技術第三輪）。
+  `animation` 簡寫會重設 `animation-trigger`，**`animation-trigger` 要寫在 `animation` 後面**；三層都要記得 `prefers-reduced-motion`
 - **`@keyframes reveal-up／reveal-left` 的起點是 opacity 0.01，不要改回 0**（2026-11-30，C18）：起點 0 的話，低階手機（Galaxy A21s）第一次往下捲首頁會一直掉格
   （螢幕 50fps → 改後 58），推測是 Chrome 不先點陣化 opacity 0 的圖層。量法跟數字在 kbs-testing「手機實機檢查」。axe 掃描要開減少動態效果
 - **要 JS 才能用的元件，不要「先 `hidden`、水合後才 `removeAttribute`」**（2026-11-30，A21s 實機）：水合完才冒出來的元件會把下面整頁往下推
@@ -200,7 +204,48 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   Safari 正式版支援後第一個換 flight-time.ts（後台待辦有一條）。純 Node 端只有 `pi-journal.js` 的 `twIso`（固定 +8），換了量不到好處
 - **`<Activity>`（不做）**：不適合 Tabs，`hidden="until-found"` 是為了讓搜尋引擎跟 Ctrl+F 找得到。
 **沒碰**：`transitionIndicator`、`gestureTransition` 會讓 Next 改用 experimental 版 React（`lib/needs-experimental-react.js`）；
-`cachedNavigations`、`dynamicOnHover`、`concurrentRouterQueue`、`appNavFailHandling` 文件沒寫行為
+`cachedNavigations`、`dynamicOnHover`、`concurrentRouterQueue`、`appNavFailHandling` 文件沒寫行為（`cachedNavigations` 第三輪量了，見下）
+
+### 新技術第三輪：Next 旗標、捲動觸發動畫、原生 base64、共享字典（2026-11-30）
+
+使用者第三次問「還有新的技術可以測試嗎？」→「A＋B＋C 都測」。先確認已經在用的不重測：Cloudflare 已經是 zstd／br＋HTTP/3、
+`interestfor`＋anchor positioning（Hint）、Translator API（PostTranslate）、speculation rules、`interpolate-size`＋`::details-content`、帶方向的換頁動畫。
+比較都是同一份程式碼開關前後各 build 一次（`test-server.js`），腳本在當天 session 的 scratchpad（`js-measure2`、`nav-measure`／`nav-measure2`、`dict-measure`、`trigger-check`、`r3-final-check`）。
+
+**A 組（Next 16.4.6 旗標）：留一個、三個沒用**
+- **`strictRouteTypes`（上線）**：頁面 props／回傳值照路由檢查。故意把 `blog/[slug]` 的 params 寫成 `{ id }`：預設 0 個錯、開了 1 個；
+  也抓到 `/reports` 只呼叫 `notFound()` 被推成回傳 `void`（改成 `(): never`）。tsc 時間一樣（1.6 秒）、build 產物不變
+- **`cachedNavigations`（不留）**：做法是伺服器分階段 render、回應帶靜態部分長度，client 把靜態部分（含整頁載入 hydration 的結果）快取。
+  量法：CDP 加 300ms 延遲、`window.next.router.push` 換頁（不經過連結預先載入），兩個情境 × 5 頁 × 3 次：
+  「第一次 → 換走 → 再回動態頁」外殼本來就 20～40ms（既有的 segment cache）、內容約 340ms（一次來回），開關前後一樣；
+  「整頁打開 → 換走 → 換回」外殼／內容／RSC 請求數也一樣（靜態文章頁換回來兩邊都要 1.2 秒，原因沒查）
+- **`turbopackCrossModuleConstants`＋`turbopackCjsTreeShaking`（不留）**：158 個 chunk 原始 9,305,559 → 9,304,810 bytes（少 749），brotli 後少 172 bytes，
+  卻讓 20 個 chunk 換檔名（回訪的人要重抓）
+- **`typedEnv`（不留）**：只在 `next dev` 產生（`setup-dev-bundler.js`），而且 `@types/node` 的 `ProcessEnv` 有索引簽章，打錯字照樣不報錯
+- **`webVitalsAttribution`（沒效）**：App Router 的 `useReportWebVitals` 直接 import 不含歸因的 `next/dist/compiled/web-vitals`，
+  開了 beacon 照樣沒有 `attribution`（build log 那行是「·」不是「✓」）。要的功能改成 `WebVitals.tsx` 自己從 `metric.entries` 組選擇器（見 kbs-integrations `parts/08.md`），
+  實測 beacon 帶到 LCP 的文章標題 span、INP 的 `input#blog-search`、CLS 的 `main#main`；站長報表多一塊「是哪個元素造成的」
+
+**B 組（瀏覽器／JS）：上線兩個、一個不適合**
+- **捲動觸發動畫 `timeline-trigger`＋`animation-trigger: … play-once`（上線，`globals.css`）**：`[data-reveal]` 在 Chrome 145+ 改成捲到觸發、照時間播一次（三層的分工見上面「動畫」表下面）。
+  正式站（跟著捲動走的版本）首頁 390px：某區塊頂端進入視窗 120px 停住 → opacity 0.83，捲到底再捲回頂端 39 個裡 19 個又變淡；
+  觸發版：停住 1.2 秒後 1.00、捲回頂端 0 個變淡、捲到底 0 個沒出現。觸發點用 `entry 80px`（實測 70px 不觸發、90px 觸發），
+  觸發前 backwards fill 停在 keyframes 起點 0.01（A21s 那條照舊）。Lightning CSS 照原樣輸出 `@supports (timeline-trigger-name:--t)`。
+  還沒在 A21s 實機量第一次捲動的 fps (?)
+- **`Uint8Array.toBase64／fromBase64`、`RegExp.escape`（上線）**：`lib/tools/encode.ts`（瀏覽器跑，留 btoa／atob 退路，測試兩條路都跑）——4.8 MB 編碼 253 → 2.7ms、
+  解碼 325 → 4.6ms（Chromium 159；Node 26 是 415 → 2.8、443 → 4.7）；`lib/admin/auth.ts` 的 JWT 解碼（只在伺服器）；`lib/tools/robots.ts` 用 `RegExp.escape`——
+  順便修掉舊寫法漏跳脫中間的 `$`（「/price$list」永遠比不到）。`AtcMeter` 的 SHA-256 只有 32 bytes，沒換
+- **`text-box: trim-both`（不適合）**：注入正式站量，`cap alphabetic` 把「完成」徽章從 20.3 縮到 13.1px，中文字幾乎貼到框；中文要 `ideographic` 邊界，Chromium 159 還不支援
+
+**C 組（工具／基礎設施）**
+- **Vitest 瀏覽器模式（還沒做）**：要加 `@vitest/browser-playwright@5.1.2`、`vitest-browser-react@2.3.0`，`block-package-install` 擋下所有 `pnpm add`／`install`，
+  照規則交給使用者決定怎麼裝（後台待辦有寫）
+- **共享字典壓縮 Compression Dictionary Transport（不做）**：Node 26 的 zstd／brotli 都能帶字典。Turbopack 的 chunk 檔名是純雜湊、沒有固定前綴，
+  `Use-As-Dictionary` 沒辦法讓「舊版同一個 chunk」當字典，只能另外發一份合併字典（首頁 14 個 chunk，br 後約 193 KB，每個訪客都要先下載）。
+  部署兩槽實算：**相鄰兩次部署，首頁／blog／radar／jpy 的 chunk 一個都沒變**（模組編號照路徑算、部署永遠在 `.live`，沒改到的就沿用）；
+  共用程式碼真的改了的話字典能省 99%（首頁變了 11 個、189 KB → 2.2 KB），但只有 Chromium、要 Cloudflare 開 passthrough beta、`server.js` 自己做 dcz。
+  訪客大多是第一次來，不划算。worktree build 跟部署 build 的 chunk 也會整批不同（模組編號不同），比較時要注意
+- 小插曲：worktree 裡第一次跑 tsc 沒抓到 `demo-reports.ts` 少欄位，test-server 的 build（TS 6）擋下來；之後 TS 7 incremental／非 incremental 都重現不出漏報（原因沒查到）
 
 ### PowerShell script 編碼注意事項
 
