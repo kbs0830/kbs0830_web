@@ -122,7 +122,8 @@
   .elx-crumb { margin-bottom: 0.25rem; font-size: 0.8rem; min-height: 1.25rem; }
   .elx-hint { display: none; }
   .elx-quick { display: flex; }
-  .elx-grid { grid-template-columns: 1fr; gap: 0; }
+  /* minmax(0, 1fr)（2026-11-30）：1fr 的下限是內容的最小寬度，320px 時地圖把整頁撐寬 32px */
+  .elx-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .elx-map { border-radius: 0; padding: 2px; margin-inline: -1rem; }
   .elx-map svg { max-height: calc(100svh - 400px); min-height: 320px; }
   .elx-rel { margin: 1.25rem -1rem 0; border-radius: 0; border-inline: 0; padding: 0.75rem 1rem; }

@@ -33,7 +33,9 @@ export default function LatestPosts() {
     <section aria-labelledby="latest-posts" className="pb-20 md:pb-32">
       <style href="post-carousel-markers" precedence="default">{CAROUSEL_MARKERS}</style>
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
-        <Reveal className="flex items-baseline justify-between gap-4 mb-8 border-t border-(--border) pt-12">
+        {/* flex-wrap＋連結 ml-auto（2026-11-30）：320px 寬時標題（不換行）＋「全部 N 篇 →」放不下，連結被擠出畫面 26px、整頁能左右滑；
+            現在放不下就換到下一行、照樣靠右。360px 以上跟原本一樣在同一行 */}
+        <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-8 border-t border-(--border) pt-12">
           <div>
             <Eyebrow className="mb-3">Blog</Eyebrow>
             <h2 id="latest-posts" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
@@ -42,7 +44,7 @@ export default function LatestPosts() {
           </div>
           <Link
             href="/blog"
-            className="shrink-0 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
+            className="ml-auto shrink-0 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
           >
             全部 {getAllPosts().length} 篇 →
           </Link>

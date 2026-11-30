@@ -154,7 +154,7 @@ const sections: PolicySection[] = [
               細節見 <Ext href="https://www.cloudflare.com/privacypolicy/">Cloudflare 的隱私權政策</Ext>。
             </>,
             <>
-              <strong className="font-normal">Cloudflare Web Analytics</strong>：Cloudflare 會在網頁裡加入一小段分析程式（<Code>static.cloudflareinsights.com</Code>），把頁面載入速度跟瀏覽次數回報給 Cloudflare。依 Cloudflare 的說明，這個服務不使用 cookie、不做跨站追蹤。
+              <strong className="font-normal">Cloudflare Web Analytics</strong>：Cloudflare 會在網頁裡加入一小段分析程式（<Code>static.<wbr />cloudflareinsights.<wbr />com</Code>），把頁面載入速度跟瀏覽次數回報給 Cloudflare。依 Cloudflare 的說明，這個服務不使用 cookie、不做跨站追蹤。
             </>,
             "Cloudflare 的 email 保護：頁面上的信箱會被 Cloudflare 編碼、再由同網域的一小段程式還原，避免被爬蟲收集。",
             <>

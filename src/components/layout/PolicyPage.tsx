@@ -36,8 +36,9 @@ export function In({ href, children }: { href: Route; children: ReactNode }) {
 
 /** 程式碼、網址、鍵名 */
 export function Code({ children }: { children: ReactNode }) {
-  // break-words：放得下就整個不拆，只有比一整行還長才斷（break-all 會把 localStorage 從中間切開）
-  return <code className="font-mono text-[13px] px-1 py-px rounded-sm bg-(--surface) break-words">{children}</code>;
+  // wrap-anywhere：放得下就整個不拆，只有比一整行還長才斷（break-all 會把 localStorage 從中間切開）。
+  // 不用 break-words：它不影響 min-content，放在 BulletList 的 flex 項目裡時長網址（static.cloudflareinsights.com）照樣把 320px 的頁面撐寬（2026-11-30）
+  return <code className="font-mono text-[13px] px-1 py-px rounded-sm bg-(--surface) wrap-anywhere">{children}</code>;
 }
 
 export interface PolicySection {

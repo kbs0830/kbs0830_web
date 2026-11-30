@@ -23,7 +23,8 @@ const QUICK: { label: string; v: string; u: AreaUnit }[] = [
 ];
 const fmt = (n: number) => (n >= 100 ? nf.format(Math.round(n)) : n.toFixed(2).replace(/\.?0+$/, ""));
 const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
-const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
+// min-w-0 max-w-full（2026-11-30）：「1 畳等於」的選項字很長，select 的原始寬度在 320px 會把整頁撐寬；欄位最多跟容器一樣寬
+const lbl = "flex flex-col gap-2 min-w-0 max-w-full text-[11px] text-(--muted) font-mono tracking-wide";
 
 export default function AreaConverter() {
   const p = useSearchParams();
