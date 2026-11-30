@@ -387,7 +387,7 @@ function uxChecks() {
     if (el.closest("svg, canvas, script, style, noscript, [aria-hidden=true], .sr-only, dialog:not([open]), [hidden], [inert]")) continue;
     if (!el.checkVisibility({ contentVisibilityAuto: true })) continue;
     const r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) continue;
+    if (r.width <= 1 || r.height <= 1) continue; // 1×1 的是「只給螢幕閱讀器」的隱藏文字（例：選舉地圖的表格 caption），不算裁字
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.display === "none" || cs.contentVisibility === "hidden") continue;
     const ownText = [...el.childNodes].some((n) => n.nodeType === 3 && /\p{L}|\d/u.test(n.nodeValue));

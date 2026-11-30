@@ -211,6 +211,9 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
 - **工具頁的版面位移（A21s 全站掃描才看到）**：8 個工具頁＋雷達作品頁 CLS 0.016～0.081，都是 `ToolNote`（工具下面的說明）被推——工具用 `useSearchParams` 包在 Suspense 裡，
   伺服器只送 320～480px 的空白佔位，水合後換成真的工具（era 實際 726px）。桌機 CPU 快、水合在第一次繪製前做完，量不到；桌機 Playwright 用 CDP `Emulation.setCPUThrottlingRate: 6` 就重現得出來
   （數字跟 A21s 一樣）。修法：fallback 高度改成量到的實際高度（手機／桌機各一個），6 倍降速下 11 頁全部 0（jpy 0.002）
+- **部署後在 A21s 上的最後驗證（2026-12-01，e8f77ea＋2efc900 上線後）**：深色全站 171 頁出錯、溢出、console 錯誤、失敗請求、CLS>0.01、axe 全部 0（LCP 中位數 0.79 s、最慢 1.43 s）；
+  修過的 11 個工具頁＋雷達作品頁第一次造訪 CLS 都 0（jpy 0.002）；按鈕 23 步淺色、深色都正常；效能 5 頁回訪／第一次造訪 LCP 0.84～1.42 s、CLS 0、捲動 55～59fps。
+  最後剩的兩個：/radar/zukan「珍しい」10px → 11px；選舉地圖「裁字」是 1×1 的螢幕閱讀器 caption（誤報，phone-check 改成不算 ≤1px 的元素）
 - **E2E 在深夜會失敗的**：`/admin/wall`、`/demo/admin/wall` 22:00～06:00 只留一個很暗的時鐘（防烙印）→ 測試找不到數字格、axe 抓到暗時鐘的對比。測試加 `page.clock.setFixedTime(…14:00…)`。
   `tools-travel.spec` 的 `getByText(/舊制/)`、`/約 83%/` 也會比到下方說明段落（strict mode）→ 改找結果那句。`hero-webgpu` 全套平行跑偶爾失敗（GPU 被搶），單獨跑會過
 
