@@ -442,7 +442,7 @@ export function reportText(r: Report): string {
     L.push("");
   }
   if (r.vitalsTargets) {
-    L.push("【Web Vitals 是哪個元素造成的】（全站最近的樣本；超過 good 門檻的次數多的排前面）");
+    L.push("【Web Vitals 是哪個元素造成的】（全站最近的樣本；超過 good 門檻的次數多的排前面；選擇器是訪客瀏覽器送來的，只當線索）");
     for (const m of r.vitalsTargets) {
       L.push(`  ${m.metric}（${m.total} 筆）`);
       for (const x of m.rows) L.push(`    ${x.target}：${x.n} 次、超標 ${x.poor}、p75 ${x.p75}｜${x.pages.join("、")}`);

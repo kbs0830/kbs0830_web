@@ -15,16 +15,19 @@ import { vitalsPage } from "@/lib/stats/vitals-page";
 type ShiftSource = { node?: Node | null };
 type LayoutShift = PerformanceEntry & { value: number; sources?: ShiftSource[] };
 
+// id／class 只留英數字、_、-、括號（Tailwind 的 border-(--border) 這種）：sm:、w-1/2、mt-0.5 這類有 : / . 的跳過。
+// API 那邊只收同一套格式（不能有空白、: 或 /），選擇器會進站長報表跟報表信，不讓人塞網址或句子進去
+const SAFE_NAME = /^[\w()-]+$/;
 function selectorOf(node: Node | null | undefined): string | undefined {
   let el = node instanceof Element ? node : node?.parentElement;
   const parts: string[] = [];
   while (el && el.nodeName !== "HTML" && el.nodeName !== "BODY" && parts.length < 5) {
     const tag = el.nodeName.toLowerCase();
-    if (el.id) {
+    if (el.id && SAFE_NAME.test(el.id)) {
       parts.unshift(`${tag}#${el.id}`);
       break;
     }
-    const cls = [...el.classList].slice(0, 2).join(".");
+    const cls = [...el.classList].filter((c) => SAFE_NAME.test(c)).slice(0, 2).join(".");
     parts.unshift(cls ? `${tag}.${cls}` : tag);
     el = el.parentElement;
   }

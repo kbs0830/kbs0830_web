@@ -272,7 +272,7 @@ export function ReportsBody({
           {r.vitalsTargets?.map((m) => (
             <div key={m.metric}>
               <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-1">
-                {m.metric} 是哪個元素造成的（全站最近 {m.total} 筆；超過 good 門檻的次數多的排前面）
+                {m.metric} 是哪個元素造成的（全站最近 {m.total} 筆；超過 good 門檻的次數多的排前面；選擇器是訪客瀏覽器送來的，只當線索）
               </p>
               <ul className="border-y border-(--border) divide-y divide-(--border) text-sm">
                 {m.rows.map((x) => (

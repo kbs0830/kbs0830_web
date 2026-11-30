@@ -109,13 +109,20 @@ describe("web-vitals API route", () => {
     await POST(post({ name: "INP", value: 312.6, page: "/", target: "button#theme" }));
     await POST(post({ name: "TTFB", value: 80, page: "/", target: "html" }));
     await POST(post({ name: "LCP", value: 2000, page: "/", target: "<script>" + "x".repeat(300) }));
+    // 只收 WebVitals.tsx 組出來的格式：網址、空白、冒號、超過 5 層、一層超過兩個 class、大寫標籤、太長都不收（會進報表信，不讓人塞句子或網址）
+    for (const target of ["a.http://evil.example", "div.click here", "div.sm:flex", "a>b>c>d>e>f", "div.a.b.c", "DIV.x", "div#a#b", "div.x".padEnd(201, "y")]) {
+      await POST(post({ name: "CLS", value: 0.3, page: "/", target }));
+    }
+    await POST(post({ name: "LCP", value: 2200, page: "/", target: "ul>li.border-b.border-(--border)>a.group.grid>span.min-w-0>span.text-sm" }));
     await POST(post({ name: "LCP", value: 2100, page: "/", target: "\u0000bad" }));
     expect(readTargets()).toEqual({
       CLS: [["/blog", 0.25, "html>body>main>div.flex>img", 1]],
       INP: [["/", 313, "button#theme", 0]],
+      LCP: [["/", 2200, "ul>li.border-b.border-(--border)>a.group.grid>span.min-w-0>span.text-sm", 0]],
     });
     const body = await (await GET()).json();
-    expect(body["/"].LCP.n).toBe(2);
+    expect(body["/"].LCP.n).toBe(3);
+    expect(body["/"].CLS.n).toBe(8);
     expect(body["/"].TTFB.n).toBe(1);
   });
 
