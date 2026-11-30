@@ -3,7 +3,8 @@
 #
 # 管四件事：
 #   1. Always Use HTTPS（http:// → https:// 301）
-#   2. HSTS（瀏覽器記住只走 https；max-age 半年、不含子網域、不 preload——要撤回還來得及）
+#   2. HSTS（瀏覽器記住只走 https；max-age 一年、含子網域、不 preload——2026-11-30 使用者確認 kbs0830.com 底下沒有只能走 HTTP 的子網域後，
+#      從半年／不含子網域改成這樣（TODO R8）；不加 preload：進了瀏覽器內建清單要撤掉得等好幾個月）
 #   3. www → 裸網域 301（Single Redirect；dashboard 用範本建的那條也算數，不會重複建）
 #   4. WAF 自訂規則：擋掃描器（/wp-*、*.php、/.env、/.git、xmlrpc）。網站本身沒有這些路徑，
 #      server.log 裡這類請求佔大宗，在 Cloudflare 擋掉就不會打到桌機
@@ -72,7 +73,7 @@ function Cf($method, $path, $body) {
 }
 
 # --- 預期的樣子 ---
-$hsts = @{ enabled = $true; max_age = 15552000; include_subdomains = $false; preload = $false; nosniff = $true }
+$hsts = @{ enabled = $true; max_age = 31536000; include_subdomains = $true; preload = $false; nosniff = $true }
 $wwwRule = @{
     ref = "kbs0830_www_to_apex"
     description = "www → kbs0830.com（scripts/cloudflare-config.ps1）"
@@ -179,9 +180,9 @@ try {
 
     # 2. HSTS
     $sh = (Cf GET "/settings/security_header").result.value.strict_transport_security
-    if (-not $sh.enabled -or [int]$sh.max_age -lt $hsts.max_age) {
-        if ($Apply) { Cf PATCH "/settings/security_header" @{ value = @{ strict_transport_security = $hsts } } | Out-Null; $report += "HSTS：已打開（max-age 半年）" }
-        else { $drift += "HSTS 沒開（enabled=$($sh.enabled) max_age=$($sh.max_age)）" }
+    if (-not $sh.enabled -or [int]$sh.max_age -lt $hsts.max_age -or [bool]$sh.include_subdomains -ne $hsts.include_subdomains) {
+        if ($Apply) { Cf PATCH "/settings/security_header" @{ value = @{ strict_transport_security = $hsts } } | Out-Null; $report += "HSTS：已設成 max-age 一年＋含子網域" }
+        else { $drift += "HSTS 跟預期不同（enabled=$($sh.enabled) max_age=$($sh.max_age) includeSubDomains=$($sh.include_subdomains)；預期 一年＋含子網域）" }
     } else { $report += "HSTS：ok" }
 
     # 2b. Email Obfuscation 關掉（2026-11-29，使用者同意）：頁尾有 Email，Cloudflare 就在每一頁插一支 email-decode.min.js 把網址還原——
