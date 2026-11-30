@@ -77,10 +77,7 @@ export default function ElectionRelation({ s, data }: { s: State; data: Data }) 
             .toSorted((a, b) => b.pop - a.pop) // 大點先畫、小點壓在上面，才點得到
             .map((p) => (
               <circle key={p.id} cx={sx(p.x)} cy={sy(p.y)} r={2 + Math.sqrt(p.pop / maxPop) * 5} fill={p.color} className={`elx-dot${p.id === sel ? " elx-dot-sel" : ""}`}>
-                <title>
-                  {p.name}：{xm.label} {f1(p.x)}
-                  {xm.unit}，{Y_LABEL[y]} {f1(p.y)}%，戶籍人口 {p.pop.toLocaleString("zh-TW")}
-                </title>
+                <title>{`${p.name}：${xm.label} ${f1(p.x)}${xm.unit}，${Y_LABEL[y]} ${f1(p.y)}%，戶籍人口 ${p.pop.toLocaleString("zh-TW")}`}</title>
               </circle>
             ))}
           {fit && <line x1={sx(Math.min(...xs))} y1={sy(fit.a + fit.b * Math.min(...xs))} x2={sx(Math.max(...xs))} y2={sy(fit.a + fit.b * Math.max(...xs))} className="elx-fit" />}

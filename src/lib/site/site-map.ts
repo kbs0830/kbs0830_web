@@ -111,6 +111,7 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", isNew: true, href: "/tools/tax-free", zh: "日本退稅試算", en: "Tax Free", desc: "2026 年 11 月新制免稅：稅抜 5,000 日圓門檻、預計退多少、出境時海關確認的 90 天期限（先付含稅、出境再退）" },
   { kind: "travel", isNew: true, href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },
   { kind: "japan", isNew: true, href: "/tools/yen-card", zh: "日圓速算卡", en: "Yen Card", desc: "今天最優惠的匯率做成手機桌布：日圓標價換台幣、台幣換日圓對照表，下載 PNG" },
+  { kind: "data", isNew: true, href: "/tools/kaohsiung-accidents", zh: "高雄交通事故地圖", en: "Kaohsiung Accidents", desc: "警政署 A1／A2 逐案資料：高雄 2018 起的事故熱點地圖與排行、一天與一週的時段、警方初判肇因、涉入車種（排除座標填錯的事故）" },
   { kind: "data", isNew: true, href: "/tools/air-travel-stats", zh: "台日航空旅客統計", en: "Air Travel Stats", desc: "台灣人去日本有多瘋？訪日台灣旅客逐月（2003 起）跟台灣機場國際線旅客逐年（2016 起），疫情後各自回到哪裡（民航局＋日本政府観光局）" },
   { kind: "dev", isNew: true, href: "/tools/timestamp", zh: "時間戳記轉換", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間、ISO 8601、幾小時前" },
 ];
