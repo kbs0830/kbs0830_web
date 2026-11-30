@@ -1,0 +1,102 @@
+---
+title: "把閒置的 Galaxy A21s 變成測試機：真手機量到模擬器看不到的東西"
+seoTitle: "用 adb 無線偵錯＋Chrome DevTools Protocol 在真的低階 Android 手機上自動量網站：LCP、捲動掉格、WebGPU 能不能用"
+titleEn: "Turning a spare Galaxy A21s into a test phone: what a real low-end device shows that emulation can't"
+date: "2026-11-30"
+description: "網站的手機版一直只用 Playwright 的 390px 模擬檢查，但模擬用的是桌機 CPU。我把一支閒置的 Galaxy A21s 接成測試機：無線偵錯、不插線、不改手機設定，一支腳本量 LCP、螢幕實際的捲動 fps、WebGPU。結果首頁捲動是全站最卡的，chrome://gpu 說 WebGPU 硬體加速、實際上卻拿不到 adapter。"
+tags: ["Performance", "Debugging"]
+commits: ["59a72ba"]
+---
+
+這個網站的手機版，之前都是用 Playwright 把瀏覽器縮成 390px 寬來檢查。版面看得出問題，效能卻量不準：模擬器跑在桌機的 i7 上，「手機」其實一點都不慢。
+
+剛好家裡有一支閒置的 Galaxy A21s。這是 2020 年的入門機：Exynos 850、Mali-G52 GPU、3.6 GB RAM、Android 11。拿它當測試機，正好代表「訪客手上那支便宜手機」。
+
+## 怎麼接：無線偵錯，不插線
+
+最後用的組合是：
+
+1. 手機打開開發人員選項裡的「無線偵錯」，用配對碼跟桌機配對一次（`adb pair`）
+2. `adb forward tcp:0 localabstract:chrome_devtools_remote`：把手機 Chrome 的 DevTools socket 接到桌機的一個空 port（`chrome://inspect` 走的也是這條路）
+3. Playwright 用 `chromium.connectOverCDP()` 連上去，操作的就是**手機上真的那個 Chrome**
+
+Playwright 其實有 `_android` 可以直接開手機的 Chrome，但它要手機 Chrome 先開一個 flag，沒開的話會無聲無息地卡住（之前接平板時試過）。走 CDP 的話，手機不用改任何設定。
+
+要測桌機上**還沒部署**的版本，可以用 `adb reverse tcp:3201 tcp:3201`：手機上的 `localhost:3201` 會直接接到桌機的 `localhost:3201`。測試站不用改成聽區網，也不用動 Windows 防火牆。我起了一個只聽 127.0.0.1 的小 server 試過，手機上的 Chrome 打得開。
+
+## 量什麼
+
+每一頁量這些：
+
+- **LCP、CLS**：用 PerformanceObserver，連同是哪個元素造成的一起記
+- **Hero 背景每秒實際畫幾次**：手機版的 Hero 是 Canvas 2D 自己做的 3D 投影，每畫一幀會先 `clearRect` 一次，所以只要數 Hero 畫布上的 `clearRect` 次數就好
+- **觸控捲動順不順**：CDP 的 `Input.synthesizeScrollGesture` 送出真的觸控手勢，然後量兩種 fps（下面會解釋為什麼要量兩種）
+- console 錯誤、頁面例外、失敗的請求；外加截圖
+
+## 坑一：一個空白分頁讓連線卡死
+
+第一次連就卡住了。`connectOverCDP` 的 log 只停在 `<ws connected>`，60 秒後逾時。
+
+開 `DEBUG=pw:protocol` 看協定：送出的 43 個 CDP 指令全部都有回應，所以 Playwright 不是在等回覆，而是在等某個**事件**。手機上有一個網址是空字串的分頁，是之前某次開了沒用到的。Playwright 連上時，會等每一個既有分頁「第一次導航完成」，這個分頁永遠不會導航，於是就一直等下去。
+
+解法是連線之前，用原生 CDP 把網址是空字串的分頁導到 `about:blank`。分頁本來就是空的，不會弄丟東西。
+
+另外幾個小坑：
+
+- 同一支手機開了無線偵錯，`adb devices` 會出現兩行（`IP:port` 跟 mDNS 名稱），插著 USB 線但沒按允許又多一行 `unauthorized`。這時 adb 指令沒帶 `-s` 就會報「more than one device」，要用序號把同一支手機的多條連線併成一台
+- Android 11 的 `dumpsys power` 寫的是 `getWakefulnessLocked()=Awake`，Android 16 是 `mWakefulness=Awake`。只認後者的話，A21s 會一直被當成螢幕關著
+- Android Chrome 的新分頁建好之後，自己還會再導一次 `about:blank`。開了新分頁馬上 `goto`，就會被它打斷
+
+## 坑二：rAF 的 fps 不等於畫面的 fps
+
+一開始用 `requestAnimationFrame` 量捲動時的 fps，首頁只有 35～44。但 Android Chrome 的捲動是合成器在做，主執行緒慢的時候，畫面不一定會卡。
+
+要知道螢幕實際送出幾格，得問 Android 的 SurfaceFlinger：`dumpsys SurfaceFlinger --latency <圖層>` 會列出最近 127 格實際顯示的時間點。麻煩的是要找對圖層：名字最像的 `SurfaceView - com.android.chrome/…` 捲動時是 0 格，網頁內容其實畫在 `com.android.chrome/ChromeChildSurface#0`（chrome://gpu 裡 Surface Control 開著的時候），捲 1500px 有 100 格。
+
+換成螢幕的數字，首頁是 44～46fps，比 rAF 好一點，但還是全站最低。
+
+## 結果
+
+正式站、Wi-Fi，每頁至少量兩次：
+
+| 頁面 | LCP（第一次造訪） | 捲動：螢幕 fps | 掉格 |
+|---|---|---|---|
+| 首頁 | 1.55 s | 44～46 | 20～26 |
+| 記事列表 | 1.04 s | 58 | 2 |
+| 一篇文章 | 1.08 s | 56～57 | 2 |
+| 自家雷達 | 1.48 s | 59 | 2 |
+| 選舉地圖 | 1.05 s | 53 | 5 |
+
+- **LCP 全部在 2.5 秒內**。真的低階手機在 Wi-Fi 下，首頁是 1.2～1.55 秒（之前用模擬器加 4 倍 CPU 降速、慢速 4G 量是 2.5～3.5 秒，但網路條件差很多，兩個數字不能直接比）
+- **Hero 背景不是負擔**：停在首頁最上面時每秒畫 30 次（剛好是設計的上限），每秒只花約 32ms 主執行緒，沒有任何長影格
+- 沒有 console 錯誤、沒有橫向溢出；/blog 有一點版面位移（CLS 0.058），還在「良好」的 0.1 以內
+
+## WebGPU：chrome://gpu 說可以，實際上不行
+
+chrome://gpu 的 Graphics Feature Status 寫著 WebGPU「Hardware accelerated」。但在網頁裡呼叫 `navigator.gpu.requestAdapter()` 會回 `null`，Chrome 還印出「No available adapters.」。改用相容模式 `featureLevel: "compatibility"` 也一樣是 `null`。
+
+同一頁往下看：**Vulkan: Disabled**。Android 上的 WebGPU 要走 Vulkan，所以這支手機用不了。WebGL2 正常（renderer 是 Mali-G52）。
+
+網站手機版本來就不用 WebGPU（螢幕寬度小於 768px 一律是 Canvas 2D 的輕量版），所以這不影響訪客，但「chrome://gpu 說可以」不能當作「用得了」，要實際 `requestAdapter()` 一次才算數。
+
+（chrome://gpu 的內容包在好幾層 shadow DOM 裡，`document.body.innerText` 什麼都拿不到，要自己走訪每個 `shadowRoot`。）
+
+## 首頁為什麼最卡：還沒找到
+
+首頁捲動有 120～160ms 的長影格，可是拆開來看，裡面**沒有任何 script**，樣式跟版面也只花 1～2ms。所以不是 JavaScript 的問題。
+
+腳本有一個 `--css` 參數，可以在每頁多塞一段 CSS，不用改程式就能 A/B「拿掉某個效果會不會比較順」。我一個一個拿掉：
+
+- NavBar 的 `backdrop-filter: blur()`
+- 全頁那層固定在最上面的紙紋
+- Hero 畫布
+- 所有圖片
+- 陰影和濾鏡
+
+結果都在原本的範圍內，沒有一個是兇手。比較奇怪的是開「減少動態效果」反而更卡。我猜是捲到才淡入的區塊變成一次全部顯示，要畫的東西變多了，但還沒驗證。這支手機的 chrome://gpu 還寫著 Multiple Raster Threads: Disabled，也就是只有一條執行緒在做點陣化，可能也有關係。
+
+模擬器跑在桌機的 CPU 和顯卡上，量不出這種問題，要換到真的便宜手機才看得到。原因還在查。
+
+## 之後怎麼用
+
+一支腳本 `scripts/phone-check.mjs`：預設量正式站 5 頁，`--cold` 量第一次造訪，`--base http://localhost:<port>` 量還沒部署的版本，`--css` 做 A/B。它不改手機任何設定；如果發現有別的程式正連著同一支手機的 DevTools，就會停下來，因為兩邊同時操作一支低階手機，量出來的數字都不能用。這次真的遇過：另一個工作正在用同一支手機巡整個網站。

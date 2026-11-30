@@ -1,0 +1,81 @@
+---
+title: "在正式站那台桌機上升 Node 26 跟 pnpm 12：要重開機、部署腳本找不到 pnpm"
+titleEn: "Upgrading Node 26 and pnpm 12 on the machine that serves the site"
+date: "2026-11-30"
+description: "網站就跑在家裡的桌機上，升 Node 等於動正式站。先用免安裝版跑完測試再裝；裝完發現 80 個 node.exe 鎖住檔案要重開機、Cloudflared 延遲啟動讓外網斷了 2 分鐘、pnpm 12 改成原生執行檔，部署腳本寫死的 pnpm.cjs 不見了。"
+tags: ["DevOps"]
+---
+
+這個網站沒有雲端主機：Next.js 直接跑在家裡的桌機上，部署也是同一台桌機上的 GitHub Actions runner 在做。所以「升 Node」不是改個 CI 設定，而是換掉正式站正在用的那支 `node.exe`。這次從 Node 24 升到 26 LTS、pnpm 從 11.7.0 升到 12.23.0，順序跟踩到的東西記在這裡。
+
+## 先不碰系統的 Node
+
+裝之前，我先從 nodejs.org 抓免安裝的 `node-v26.13.1-win-x64.zip`（用官方的 `SHASUMS256.txt` 對過 SHA256），解壓到暫存資料夾，用它跑完整套驗證：
+
+- 型別檢查、lint、單元測試：直接用那支 `node.exe` 跑
+- build 加 E2E：這個站的測試腳本用「啟動它的那支 node」去跑 build 跟 server，所以用 Node 26 啟動它，整套就是在 Node 26 上跑
+
+後台資料庫用的是 Node 內建的 `node:sqlite`，也一起確認過。全部過了，才請人用管理員權限安裝。
+
+## 裝完不重開機，`node -v` 還是 24
+
+桌機的 Node 是 MSI 裝在 `C:\Program Files\nodejs`。安裝前我數了一下，有 **80 個** `node.exe` 正在用那支檔案：正式站本身、各個開發工具的背景程式、其他測試 server。
+
+MSI 安靜安裝時遇到檔案被占用，不會跳出來問你，而是排到下次開機才替換。不重開機的話，安裝程式說「成功」，`node -v` 卻還是舊版。這台以前就碰過「說修好了其實沒生效」，所以這次一開始就把重開機算進步驟，裝完一定 `node -v` 回查。
+
+正式站跟部署用的 runner 都是「開機觸發」的排程工作（不用登入就會跑），重開機後自己就起來了。
+
+## 重開機後外網斷了 2 分鐘
+
+重開機後我馬上去查，結果外網的 `/api/v1` 回 **530**（Cloudflare 連不到源站），Cloudflare Tunnel 的服務是 Stopped，結束代碼 1077，意思是「開機後還沒有人試著啟動它」。首頁倒是 200，那是 Cloudflare 的快取。
+
+我差點請人手動啟動服務，再看一次設定才發現：它是「自動（延遲啟動）」。Windows 會等其他自動啟動的服務都起來，大約 2 分鐘後才啟動這一類。實際紀錄：
+
+- 23:11:26 開機
+- 23:13:41 Cloudflared 服務啟動
+- 23:13:48 外網 `/api/v1` 回 200
+
+所以這不是壞掉，是每次重開機都會有的空窗。這個要寫下來，不然下次重開機又會被嚇一次。
+
+## pnpm 12：部署腳本寫死的 `pnpm.cjs` 不見了
+
+部署腳本為了不依賴 runner 環境的 PATH，是直接用 node 執行 pnpm 的 JS 入口：
+
+```powershell
+$pnpmEntry = Join-Path $env:APPDATA "npm\node_modules\pnpm\bin\pnpm.cjs"
+```
+
+升 pnpm 之前，我先用 `npm pack pnpm@12.23.0` 把套件抓下來看（不安裝、不跑任何 script）：pnpm 12 改成原生執行檔，npm 套件的 `bin\` 只剩 `pnpm.mjs` 跟 `pnpx.mjs`，**`pnpm.cjs` 沒了**。照原本的寫法，`Test-Path` 會失敗，再退回 PATH 上的 `pnpm`，能不能跑就看 runner 的環境。
+
+pnpm 11 的 `bin\` 裡 `pnpm.cjs`、`pnpm.mjs` 兩個都有（`package.json` 的 bin 其實指的是 `.mjs`），所以先改腳本、部署，再升 pnpm：
+
+```powershell
+$pnpmEntry = @("bin\pnpm.mjs", "bin\pnpm.cjs") |
+  ForEach-Object { Join-Path $env:APPDATA "npm\node_modules\pnpm\$_" } |
+  Where-Object { Test-Path $_ } | Select-Object -First 1
+```
+
+`pnpm.mjs` 在 12 是一個小小的包裝，會去找原生執行檔來跑，所以 11 跟 12 都能用。
+
+另外確認過的事：
+
+- 12 用 `--frozen-lockfile` 直接吃 11 寫的 lockfile（還是 `lockfileVersion: '9.0'`），不會改寫；套件 store 也是同一個，不會整包重新下載
+- `npm i -g pnpm@12.23.0` 時，Node 26 附的 npm 會警告「install scripts not yet covered by allowScripts」。這次照樣裝好了，`pnpm.cmd` 指向 `pnpm.exe`。如果哪天 npm 真的擋掉，要加 `--allow-scripts=pnpm`
+
+升級後第一次真正要裝套件的部署，log 是這樣：
+
+```text
+pnpm install --frozen-lockfile（…\npm\node_modules\pnpm\bin\pnpm.mjs）
+Packages: +175 -126
+Done in 6.3s using pnpm v12.23.0
+```
+
+## 順序
+
+這次的原則是「一次只換一樣，出事才知道是哪個」：
+
+1. TypeScript 7（[另一篇](/blog/typescript-7-alongside-typescript-eslint)）
+2. Node 26：先用免安裝版驗證 → 管理員安裝 → 重開機 → 回查 → 才 push `@types/node` 26
+3. pnpm 12：先改部署腳本、部署 → 再升 pnpm → 手動跑一次 PR 試跑腳本（裝套件、型別檢查、單元測試、build）→ 才改文件
+
+每一步都是分開 commit、分開部署。四次部署都成功，中間沒有退回。

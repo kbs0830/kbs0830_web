@@ -1,0 +1,78 @@
+---
+title: "給個人網站做一次全身健檢：三支小腳本找出重複程式、舊寫法，還有一支 5 次壞 3 次的測試"
+seoTitle: "Next.js 專案健檢：找重複程式碼、Node 26 新寫法（util.parseEnv、AbortSignal.timeout）、Tailwind v4 outline-hidden、hour12 午夜 24:05"
+titleEn: "A full health check on my personal site: duplicated code, outdated idioms, and a test that failed 3 out of 5 times"
+date: "2026-11-30"
+description: "網站做了五個月、900 個檔案，很多功能是好幾個 AI session 平行做的。我沒有裝 knip、jscpd 這類工具（正式站那台不能手動裝套件），寫了三支幾十行的 Node 腳本掃：import 圖、跨檔重複區塊、舊寫法規則。結果 115 個檔案、淨刪 596 行，順便抓到 hour12:false 午夜顯示 24:05、Tailwind v4 的 outline-none 在高對比模式會讓對焦框消失，還有一支 E2E 為什麼整套跑才會壞。"
+tags: ["Next.js", "Debugging", "Accessibility"]
+commits: ["7703fd2", "f41041b", "e1dad9a", "5b61560"]
+---
+
+這個網站從 2026 年 6 月做到現在，git 追蹤的檔案有 900 個左右。最近一個月很多功能是同時開好幾個 Claude session 平行做的：一個做雷達直播、一個做小工具、一個做後台。每個 session 都很守規矩，但它們互相看不到對方剛寫的東西，結果就是**同一件事被寫了好幾份**。
+
+這次請它整個掃一遍，條件是：只改真的有問題的地方、畫面不能變、每一項都要跑過測試。
+
+## 不裝工具，寫三支小腳本
+
+一般會用 knip（找沒用到的檔案和 export）、jscpd（找重複程式碼）。但這台桌機同時是正式站，規定不能手動 `pnpm add`（套件由部署腳本統一裝），所以改成寫三支各幾十行的 Node 腳本，用完就丟：
+
+1. **import 圖**：把每個檔案的 `import`／`require`／`import()` 解析出來，找出「沒有任何地方引用、又不是 Next.js 入口（`page.tsx`、`route.ts`…）或測試」的檔案，以及「export 了但別的檔案都沒用到」的名字
+2. **跨檔重複區塊**：每個檔案拿掉空行、註解、import，連續 7 行正規化後算 hash，同一個 hash 出現在兩個以上檔案就列出來
+3. **舊寫法規則**：40 多條 regex，例如內建模組沒加 `node:`、`new Promise((r) => setTimeout(r, …))`、`JSON.parse(JSON.stringify(…))`、`forwardRef`、`<Context.Provider>`、Tailwind 的 `[--var]` 方括號寫法
+
+React 19、Next.js 16 的廢棄寫法掃出來是 **0**，之前幾輪整理已經清掉了。剩下的問題集中在「同一件事寫好幾份」。
+
+## 重複程式：同一件事寫了好幾份
+
+| 東西 | 原本 | 改成 |
+|---|---|---|
+| 分享圖（OG） | 文章、作品各抄一份 100 行的版面，字型名、站名寫死 | 共用 `og-card.tsx`，作品圖新舊逐像素比對完全一樣 |
+| 台灣時間格式 | 9 個檔案各自 `new Intl.DateTimeFormat`，另外 5 處自己加 8 小時 | 集中到 `lib/format.ts` 的 4 個函式 |
+| localStorage 讀寫 | N5 漢字卡、小工具收藏各寫一份 store | 一個 `useLocalStorage` hook |
+| 讀寫 `.env.local` | 5 支腳本各寫一份解析 | 一個 `env-file.js`，用 Node 內建的 `util.parseEnv` |
+| 雷達每小時長條圖 | `/radar` 跟首頁快照各一份 | 一個元件 |
+
+重複本身不是 bug，麻煩的是**改一邊忘了另一邊**。分享圖就是例子：之前把「網站是誰的」集中到設定檔時，這兩份因為是抄的，名字還寫死在裡面。
+
+## 順便抓到的兩個真 bug
+
+### `hour12: false` 午夜會變 24:05
+
+時間格式集中的時候發現，有的檔案寫 `hour12: false`，有的寫 `hourCycle: "h23"`。之前雷達直播就踩過：`hour12: false` 在部分瀏覽器午夜會顯示 **24:05** 而不是 00:05。所以這次全部統一成 `hourCycle: "h23"`，`src/` 裡已經沒有 `hour12`。
+
+### Tailwind v4 的 `outline-none` 意思變了
+
+Tailwind v3 的 `outline-none` 其實是「2px 透明外框」；v4 改成真的 `outline-style: none`，v3 那種行為改名叫 `outline-hidden`。差別在 Windows 的**高對比模式**：透明外框會被系統畫成看得到的顏色，`none` 就什麼都沒有，用鍵盤操作的人會看不到焦點在哪。網站上有 29 處，全部換掉。
+
+## Node 26 的小地方
+
+- fetch 逾時：`AbortController` + `setTimeout` + `finally { clearTimeout }` 換成一行 `AbortSignal.timeout(8000)`（5 處）
+- `.mjs` 腳本：`path.dirname(fileURLToPath(import.meta.url))` 換成 `import.meta.dirname`
+- 讀 `.env`：自己寫的 regex 換成 `util.parseEnv`，引號、註解、`export` 前綴都照 dotenv 的規則處理
+
+也有刻意沒改的：`[...map.values()].sort()` 本來就是新陣列，改成 `toSorted()` 只會多複製一次；Tailwind v4 的 `rounded-sm`、`shadow-sm` 是合法名稱，只是尺寸跟 v3 不同。
+
+## 刪掉的東西
+
+- `TODO.md`、`DONE.md`：待辦早就搬進後台資料庫，這兩個檔案只剩一段「已搬家」的說明，但程式裡還留著「資料庫是空的就從 TODO.md 匯入」的解析器跟測試，加起來刪掉 300 多行
+- 只在自己檔案裡用到、卻被 `export` 的名字 59 個，完全沒人用的元件、型別各 1 個
+- 已經寄出的 5 則提醒信設定
+
+## 一支 5 次壞 3 次的 E2E
+
+整理完跑 E2E，208 個測試裡固定只有一個會壞：「子頁面右上角選單，點小工具會換頁」。單獨跑都過，整套一起跑 5 次壞 3 次。
+
+看 Playwright 的 trace，有兩層原因：
+
+1. **原本的寫法是「沒打開就再點一次」**。子頁面 hydration 前點的那一下，React 接手後會補放一次；迴圈以為沒打開又點一次，選單就開了又關
+2. **選單一打開就點連結**。這時展開動畫還沒播完，連結被裁在框裡，Playwright 會先捲動頁面去找它。但選單有「頁面捲超過 40px 就收起」的規則，結果連結變成 `inert`，點到逾時
+
+機器忙的時候動畫會掉幀、拖得更久，所以只有整套一起跑才會撞到。改成兩件事：等按鈕掛上 React 的 `__reactProps`（代表 React 已經接手）才點一次；等連結**整個進到畫面**（`toBeInViewport({ ratio: 1 })`）才點。修完連跑 3 次整套都過。
+
+網站本身沒有問題：真人不會在 0.2 秒內捲動頁面。但如果一直重跑到綠燈就放過，下次真的壞掉時，就分不出是真的壞還是又在亂跳了。
+
+## 數字
+
+- 115 個檔案，+453／−1049 行（另外 4 個 commit 是測試、文件、剩下的時間格式）
+- TS 7 型別檢查 0 錯、eslint 0、單元測試 505 個、E2E 208 個
+- 文件裡提到的檔案路徑逐一檢查過，過期的說明（`force-dynamic`、Node 24、「目前 8 篇文章」）一起改掉

@@ -1,0 +1,86 @@
+---
+title: "三個實驗功能實測：Rust 版 React Compiler、CSS 內嵌、tsgo lint 後端"
+titleEn: "Measuring three experimental features: Rust React Compiler, inlined CSS, and the tsgo lint backend"
+date: "2026-11-30"
+description: "套件都升到最新之後，挑了三個現在就能開的實驗功能，每個都先量再決定。CSS 內嵌讓手機首屏快了 26～44%，Rust 版 React Compiler 編譯快約 12%，tsgo lint 後端快 17%，但這個專案根本用不到。"
+tags: ["Next.js", "Performance"]
+---
+
+把套件全部升到最新之後，我去翻了 Next.js 16.4 文件裡標成 experimental 的設定，挑出三個跟這個網站現有問題有關的來測。原則只有一個：**先量，有明顯好處才上線**。
+
+## 怎麼量
+
+build 時間用專案自己的測試 server 腳本：每次都 build 到全新的資料夾（沒有快取），同一時段前後各 build 一次。那台桌機同時還有別的工作在跑，所以單次的數字會飄，只拿「同一時段前後兩次」來比。
+
+首屏時間另外寫了一支 Playwright 腳本，用 Chrome DevTools Protocol 模擬手機慢速網路，條件跟 Lighthouse 的手機測試同一組：
+
+- 延遲 150ms、下載 1.6 Mbps、CPU 慢 4 倍
+- 390px 寬的手機視窗
+- 每頁跑 5 次，每次都是新的瀏覽器 context（沒有快取），取中位數
+- 「回訪」模式：先開過另一頁讓 CSS／JS 進快取，再整頁載入目標頁
+
+## 一、Rust 版 React Compiler（上線）
+
+```ts
+reactCompiler: true,
+experimental: { turbopackRustReactCompiler: true },
+```
+
+React Compiler 原本是 Babel 外掛，Turbopack 要把每個檔案丟給 Node 子程序跑 Babel。開了這個，改成 Rust 版直接在 Turbopack 裡跑，`babel-plugin-react-compiler` 也不用裝了。
+
+| | Babel 版 | Rust 版 |
+|---|---|---|
+| 編譯（同時段前後各一次） | 22.6 秒 | 19.9 秒 |
+| 首頁載入前的 JS | 203 KB | 203 KB |
+| 編譯後的 memo 區塊 | 775 個 | 804 個 |
+
+快了大約 12%，不算多。對我來說更重要的是另一點：Turbopack 用**同一個 Node 子程序池**跑 Babel 跟 PostCSS。前一天部署連續失敗，錯誤正是那個池子跑 PostCSS 的時候逾時。React Compiler 不經過 Babel 之後，池子裡只剩 PostCSS 在用。
+
+memo 區塊多了 29 個，表示 Rust 版記憶化的範圍跟 Babel 版不完全一樣。E2E 全部通過，畫面沒有差別，但這是要記住的事：它不是「一模一樣、只是比較快」。
+
+## 二、CSS 內嵌（上線）
+
+```ts
+experimental: { inlineCss: true },
+```
+
+平常瀏覽器要先下載 HTML、讀到 `<link>`，再去下載 CSS，CSS 到之前畫面不會出來。開了之後，CSS 直接放在 HTML 的 `<style>` 裡。
+
+第一次來的訪客：
+
+| 頁面 | FCP 前 → 後 | LCP 前 → 後 |
+|---|---|---|
+| 首頁 | 1628 → 904ms | 1944 → 1128ms |
+| 文章列表 | 1404 → 896ms | 1404 → 896ms |
+| 匯率工具 | 1164 → 668ms | 1164 → 668ms |
+| 技術架構頁 | 1396 → 1028ms | 1396 → 1028ms |
+
+這是我沒預期到的大：快了 26～44%。
+
+代價是 HTML 變大。gzip 之後，首頁 87 → 144 KB、文章列表 36 → 94 KB。比我預期的多，原因寫在 Next 文件的已知限制裡：第一次載入時，CSS 會在 `<style>` 裡一份、在 RSC payload 裡又一份。站內換頁到預先產生好的頁面時，會改回用 `<link>`，不會一直重複。
+
+我原本擔心回訪的人會吃虧，因為 CSS 沒辦法單獨快取。實際量回訪模式，還是內嵌比較快（首頁 FCP 788 → 136ms）。就算 CSS 已經在快取裡，`<link>` 還是會擋住首屏。
+
+上線之後，這個網站自己有收真實訪客的 Web Vitals，接下來會比較前後的數字。實驗室的降速模擬不等於真實網路，變差的話拿掉一行設定就回去了。
+
+## 三、TS 7.1 beta＋typescript-eslint 的 tsgo 後端（不上線）
+
+typescript-eslint 8.74 已經準備好用 TypeScript 7 的原生 API：裝一份 7.1 beta 叫 `@typescript/native`，就能切到實驗的 tsgo 後端。
+
+結果先講：**這個專案用不到**。讀 typescript-estree 的原始碼才發現，tsgo 後端只用在「型別感知 lint」（`parserOptions.projectService`），這個專案沒開。只設環境變數 `TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo` 的話，它會默默退回傳統後端，什麼都不會變。
+
+所以我暫時開了型別感知 lint，加 4 條需要型別資訊的規則來量：
+
+| 全專案 lint | 時間 |
+|---|---|
+| 現在的設定（沒有型別資訊） | 11.7 秒 |
+| 型別感知，傳統後端（TS 6 API） | 24.1 秒 |
+| 型別感知，tsgo 後端（TS 7.1 beta） | 20.0 秒 |
+
+tsgo 快了 17%，兩邊找到的問題完全一樣。要確定 tsgo 真的有啟用，不能只看環境變數：把 `projectService: { EXPERIMENTAL_backend: "tsgo" }` 寫進設定，條件不符時它會直接報錯，不會默默退回。
+
+這個實驗最有用的副產品是那 4 條規則找到的 88 個問題：19 個 Promise 沒 await 也沒處理錯誤、37 個把 async 函式傳到不該傳的地方。這些可能是真的 bug，已經另外排進待辦。
+
+## 第四個：看起來能解決部署問題，其實不能用
+
+`turbopackPluginRuntimeStrategy: 'workerThreads'` 可以把剛才那個 Node 子程序池換成 worker threads，看起來能直接避開 PostCSS 逾時。但文件寫得很清楚：Node 24.13.1 以後有個 worker thread 結束時的 bug，Next 偵測到會自動退回原本的做法；強制開啟又可能讓整個程序中止。這個網站跑 Node 26，所以這條路現在走不通。
