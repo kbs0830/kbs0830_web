@@ -29,8 +29,8 @@ export default function Page() {
         </p>
         <p>
           手機、筆電的充電器多半標 100–240V，只要插頭插得進去就能用。想知道東京、福岡之間的更多差異（時差、飛行時間）可以看{" "}
-          <Link href="/tools/flight-time" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-            航班時差換算
+          <Link href="/tools/airport-distance#arrival" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+            機場距離・抵達時間
           </Link>
           。
         </p>
