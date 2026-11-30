@@ -1,0 +1,118 @@
+---
+title: "320px 寬掃完整個網站：五個把頁面撐寬的原因，和一支會誤導人的測試報錯"
+seoTitle: "手機 320px 橫向溢出：min-content、overflow-wrap anywhere、minmax(0,1fr) 與 U+2060，加上 Playwright 全站掃描"
+titleEn: "Scanning every page at 320px for horizontal overflow"
+date: "2026-11-30"
+description: "WCAG 的 Reflow 標準是 320 CSS px 寬不能左右捲。用 Playwright 掃 sitemap 156 頁，有 4 頁會溢出：不換行的標題列、長網址、下拉選單、grid 的 1fr。修完後寫成 E2E 測試，第一次跑就抓到新上線的頁面。但報錯列出的元素讓我修錯了一半。"
+tags: ["CSS", "Accessibility", "Debugging"]
+commits: ["2623d4d", "de83c3f", "ba8d27d", "d1e6439"]
+---
+
+這次是改首頁 Contact 的信箱時發現的。新信箱比原本長 6 個字，大字版在 390px 寬的手機上只剩 5px 就碰到螢幕右緣，在 320px 寬直接超出畫面。順手量了一下首頁，就算不算信箱，320px 寬還是多出 26px，可以整頁左右滑。這個問題在改信箱之前就已經存在了。
+
+為什麼要看 320px：WCAG 2.1 的 1.4.10 Reflow 規定，內容在 320 CSS px 寬時不能需要左右捲動。這也等於 1280px 的螢幕放大到 400%。實際的裝置有 iPhone SE 第一代，還有一些小螢幕 Android。
+
+## 先量出是哪幾頁
+
+我用 Playwright 把視窗設成 320px，逐一打開 sitemap 的每一頁並捲到底，量 `<html>` 的 `scrollWidth` 有沒有大於 `clientWidth`。如果大於，再列出右緣超出視窗、而且沒有被任何祖先的 `overflow` 裁掉的元素。橫向捲動的輪播本來就比螢幕寬，但不會撐寬整頁，要排除掉。
+
+156 頁裡有 4 頁會溢出：
+
+| 頁面 | 多出 | 原因 |
+|---|---|---|
+| 首頁「最新記事」 | 26px | 標題跟「全部 44 篇 →」在同一行，放不下也不換行 |
+| `/privacy` | 8px | 長網址 `static.cloudflareinsights.com` 不斷行 |
+| `/tools/area` | 43px | 下拉選單的選項字很長，select 照最長的選項撐寬 |
+| 選舉地圖 | 32px | 手機版 grid 的 `1fr` |
+
+## 五個原因，五種修法
+
+### 1. 不換行的 flex 列
+
+標題列是 `flex justify-between`，左邊放標題，右邊放連結。寬度不夠時，flex 不會自己換行。修法是加 `flex-wrap`，連結加 `ml-auto`：放不下時連結換到下一行，而且還是靠右。360px 以上看起來跟原本一樣。
+
+在正式站上把 `flex-wrap` 拿掉，溢出馬上回到 26px。
+
+### 2. `break-words` 不會縮小 min-content
+
+說明頁的 `<Code>` 原本用 `overflow-wrap: break-word`（Tailwind 的 `break-words`）。它確實會讓長字串在放不下時斷開，但它**不影響 min-content 寬度**。`<Code>` 放在 `BulletList` 的 flex 項目裡，flex 項目的最小寬度預設就是 min-content，於是這條網址的整個寬度變成下限，把列表撐寬了 8px。
+
+`overflow-wrap: anywhere`（Tailwind v4 的 `wrap-anywhere`）會把斷點算進 min-content，換成它就好了。另外在網址的點後面加了 `<wbr>`，讓它斷在 `static.` 後面，不會斷成 `.co`／`m`。
+
+在正式站上分別拿掉兩個修法來量：
+
+| 寫法 | 320px 溢出 |
+|---|---|
+| `break-word`，沒有 `<wbr>` | 8px |
+| `break-word`＋`<wbr>` | 0 |
+| `anywhere`，沒有 `<wbr>` | 0 |
+
+兩個修法各自都夠用。留下 `wrap-anywhere`，是因為之後新加的長字串不一定會記得加 `<wbr>`。
+
+### 3. 下拉選單照最長的選項算寬度
+
+`/tools/area` 的「1 畳等於」選單裡有「中京間（名古屋周邊、約 1.66㎡）」這種長選項。`<select>` 原本的寬度是最長選項的寬度，外層 `<label>` 是 flex 項目，一樣以內容寬度為下限。修法是在 label 加 `min-w-0 max-w-full`。
+
+修到一半時，main 合進了別的 session 的新樣式：`<select>` 改成 `appearance: base-select`（可以自訂外觀的 select）。在支援的瀏覽器裡，選到的字會換行，所以 Chromium 現在拿掉 `min-w-0` 也不會溢出。但把 `appearance` 改回 `auto` 再拿掉 `min-w-0`，溢出又回到 43px。還不支援 base-select 的瀏覽器需要這個修法，所以保留。
+
+### 4. 換行換在「1.62」跟「㎡」中間
+
+base-select 帶來另一個問題：選到的字換行時，變成「不動產廣告標準（1.62」／「㎡）」。
+
+我先加了 `word-break: keep-all`（`break-keep`），320px 的截圖看起來就好了。但這只是剛好。後來把四個選項從 120px 到 300px 每 1px 排一次，數「1.62」跟「㎡」被拆到兩行的寬度有幾個：
+
+| 寫法 | 會拆開的寬度數（四個選項合計） |
+|---|---|
+| 預設 | 136 |
+| `keep-all` | 128 |
+| `keep-all`＋數字和 ㎡ 中間插 U+2060 | 0 |
+
+Chromium 的 `keep-all` 擋不住數字和 ㎡ 之間的斷點。U+2060（Word Joiner）是看不見的字元，意思是「這裡不能斷行」。在選項文字裡用 `label.replace(/(\d)㎡/g, "$1⁠㎡")` 插進去，就斷成「不動產廣告標準」／「（1.62㎡）」。
+
+### 5. grid 的 `1fr` 下限不是 0
+
+選舉地圖的手機版是單欄 grid，`grid-template-columns: 1fr`。`1fr` 其實是 `minmax(auto, 1fr)`，下限是內容的最小寬度，所以地圖把欄位撐寬了 32px。改成 `minmax(0, 1fr)` 就修好了。
+
+（之後別的 session 又改過地圖。今天在正式站上把它改回 `1fr`，已經不會溢出了。但 `minmax(0, 1fr)` 才是單欄 grid 該有的寫法，所以保留。）
+
+### 附帶一個：字級跟著欄寬算
+
+Contact 的大字信箱原本是 `clamp(1.375rem, 6.5vw, 3rem)`。在 320px 時字級是 22px，比畫面寬 16px。現在外層加 `@container`，字級改成 `calc((100cqi - 1rem) / 14)`，跟著這一欄的寬度算，不是跟著整個視窗。14 是實際量出這個信箱連同圖示約 13.8em 寬。結果是 390px 時 23px、640px 時 41px、768px 以上維持 48px。換更長的信箱就要重算。
+
+## 寫成測試，第一次就抓到新頁面
+
+修完之後，把全站掃描寫成 `e2e/overflow-320.spec.ts`：
+
+- 從 `/sitemap.xml` 拿全部網址，分成 3 份給 3 個 worker 平行跑。在正式 build 上大約 1.4 分鐘。
+- 每頁先捲到底再量，延遲載入的區塊也要算進去。開啟「減少動態效果」，捲動動畫會直接停在最後的樣子。
+- 失敗時列出最右邊的 3 個元素，以及它們的右緣位置。
+- 不用專案慣用的 `gotoReady`：它等的 `data-hydrated` 只有首頁會設，第一次跑時 3 份全部逾時。改成 `goto` 加 `networkidle`，最多等 15 秒，因為有些頁面一直在輪詢，永遠不會 idle。
+
+第一次跑就抓到別的 session 16:53 剛上線的 `/tools/kaohsiung-accidents`，多出 26px。報錯是這樣：
+
+```text
+多出 26px：div.flex.items-center.gap-3（右緣 346px「年份全部2018201920202021」）；
+div.flex.gap-1.5.overflow-x-auto（右緣 346px「全部201820192020202120」）；
+div.flex.items-center.gap-3（右緣 346px「嚴重度傷亡事故（A1＋A2）只看死亡事故」）
+```
+
+## 報錯讓我修錯了一半
+
+排在第一的是年份那一列，我就在年份的橫向捲動列加了 `min-w-0`。同時也在「嚴重度」的兩顆按鈕加了 `flex-wrap`。兩個一起改，測試就過了。
+
+寫這篇時，我在正式站上把兩個修法分開拿掉：
+
+| 拿掉 | 320px 溢出 |
+|---|---|
+| 年份捲動列的 `min-w-0` | 0 |
+| 嚴重度的 `flex-wrap` | 26px |
+
+真正的原因只有嚴重度那兩顆按鈕不換行。年份列是 `overflow-x: auto` 的捲動容器，flex 規格本來就讓捲動容器的自動最小寬度是 0，`min-w-0` 加了等於沒加，後來就拿掉了。三個元素的右緣都是 346px，是因為它們在同一個 grid 欄裡，被最寬的那一列一起撐寬了。
+
+所以這支測試的報錯只能告訴你「哪一塊被撐寬了」，不能告訴你「是誰撐的」。排在前面的不一定是兇手。要確定原因，就把修法一個一個拿掉來量。
+
+## 結果
+
+- 正式站 166 頁，在 320px 寬都是 0 溢出（另外量過 360、390px 也是 0）。
+- 桌機 1440px 上，這幾個地方的版面都沒有變。
+- 限制：這個網站的 E2E 從 11-29 起改成手動觸發，push 時不會自動跑這支。新增頁面或改版面時，要自己跑 `node scripts/test-server.js e2e e2e/overflow-320.spec.ts`。
