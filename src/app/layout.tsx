@@ -9,6 +9,7 @@ import VisitBeacon from "@/components/stats/VisitBeacon";
 import Presence from "@/components/live/Presence";
 import QuickJump from "@/components/layout/QuickJump";
 import ServiceWorkerRegister from "@/components/layout/ServiceWorkerRegister";
+import OfflineNotice from "@/components/layout/OfflineNotice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -138,6 +139,7 @@ export default function RootLayout({
         <Presence />
         {children}
         <QuickJump />
+        <OfflineNotice />
       </body>
     </html>
   );

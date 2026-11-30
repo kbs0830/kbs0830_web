@@ -139,6 +139,46 @@ pnpm v11 起的 native build 限制：`sharp` 和 `unrs-resolver` 需要 build s
   tsc 7.1 beta 跟 7.0.2 一樣快（1.0 秒）。只寫 `TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo` 環境變數、沒開 projectService 時會默默用傳統後端；
   要確定有啟用，把 `projectService: { EXPERIMENTAL_backend: "tsgo" }` 寫進設定，條件不符會直接報錯
 
+### 新技術第二輪：useOffline、sri、模組切片＋瀏覽器原生功能（2026-11-30）
+
+使用者再問「還有新的技術可以測試嗎？」→「A＋B 都測」。先對 Next 16.4.6 的 `ExperimentalConfig` 跟 `config-shared.js` 的預設值（樹搖、scope hoisting、
+build 快取 build 時本來就開了，不用測），瀏覽器支援度用桌機的 Playwright Chromium 159、WebKit 27.2 實際偵測（Firefox 本機那份太舊、跟 Playwright 1.65 不相容，沒測到；
+Playwright 的 WebKit 有時比正式版 Safari 先開功能）。比較都是「正式站（開之前）vs `test-server.js`（開之後）」，腳本在當天 session 的 scratchpad。
+
+**A 組（Next 實驗功能）：上線一個、兩個不能用**
+- **`experimental.useOffline`（上線）**：站內換頁、預先載入、Server Action 的 fetch 連不上時不丟錯，停在載入中、HEAD 探連線（0.5／1／2／3 秒），
+  連上就自動做完；`next/offline` 的 `useOffline()` 給 `components/layout/OfflineNotice.tsx` 顯示「離線中 · 連上網路後會自動繼續」。
+  實測（換頁途中 `setOffline`／所有請求直接 abort 兩種，開關前後各 3 次）：
+  沒預先載入的 `/radar`：開之前整頁跳到 `/offline.html`（有 SW）或 Chrome 錯誤頁（沒 SW），**網路恢復也回不來**；開之後停在原頁＋提示，恢復後自動換過去（6／6）。
+  已預先載入的文章：開之後 6／6 直接打開（開之前有 SW 時會整頁跳離線頁）。代價：每頁 load 前 JS 多 1 KB。
+  ⚠️ 提示的外層（每頁都在的 live region）只寫 `aria-live`、**不寫 `role="status"`**：第一版寫了，頁面自己的狀態訊息用 `getByRole("status")`
+  變成對到兩個，E2E 一次擋下 4 個（決策表、航線海報、翻譯、/tools 搜尋）。全站常駐的元件都要避開會跟頁面撞的 role
+  跟 `public/sw.js` 不重疊：SW 只管整頁載入（navigate）跟 `/_next/static`，站內換頁的 RSC 請求不經過它的 respondWith
+- **`experimental.sri`（不留）**：Turbopack 有接（`build/turbopack-build/impl.js` 的 `sriEnabled`），但只幫一半的 `<script src>` 加 integrity
+  （`/blog` 12 個裡 6 個、首頁 14 個裡 6 個；各頁自己的 client chunk 沒有）。文件說能「維持靜態又嚴格 CSP」，實測 inline `<script>` 還有 61～128 個
+  （RSC payload、深色模式），CSP 拿掉 `'unsafe-inline'` 照樣 62 個違規、React 接不起來——`'unsafe-inline'` 要拿掉還是只能走 nonce（頁面變動態）
+- **`experimental.turbopackModuleFragments`（不能用）**：build 直接 panic：`Failed to write app endpoint /projects/[slug]/page`，
+  `ModuleId not found for ident: …mermaid@12.4.0/…/bpmnIcons-….mjs <internal part 1>`。文件寫「積極開發中」、build 跟 dev 預設都關；Next 升版後再試
+
+**B 組（瀏覽器原生功能取代 JS）：四個都上線**
+- **`<dialog closedby="any">`（`components/ui/Modal.tsx`）**：點外面關閉交給瀏覽器。抓到一個真的 bug：自己用 onClick 判斷 `e.target === e.currentTarget`
+  時，在 Ctrl+K 搜尋框按住選字、拖到外面才放開，click 的 target 是兩者共同的祖先（dialog），對話框就被關掉（正式站重現）。原生版看按下跟放開都在外面才關。
+  onClick 留著給不支援的瀏覽器（`"closedBy" in dialog` 判斷，免得支援的瀏覽器 onClose 跑兩次）。點外面、Esc 照樣會關
+- **textarea `field-sizing: content`（`globals.css` 的 base 層，一條規則管全部 7 個）**：開了之後 `rows` 不管用，最少高度改用
+  `calc(attr(rows type(<number>), 2) * 1lh + 1rem + 2px)`（py-2 的 padding＋框線；Chromium、WebKit 都支援 typed attr()），兩個都支援才套用，
+  最高 50svh 再框內捲。實測空的高度跟之前一模一樣（/tools/csp 166、/tools/metar 81、/ask 66px），貼 40 行長到 422px（390px 手機的半個畫面）
+- **`<select>` `appearance: base-select`（`globals.css`）**：下拉清單照網站樣子畫（米白底、細框、目前選項用強調色＋✓、淡入＋4px 位移）。
+  **只在 `(hover: hover) and (pointer: fine)`**：手機留原生選單（全螢幕滾輪／底部清單比網頁裡的小清單好點）。
+  ⚠️ 打開的狀態要寫 `select:open::picker(select)`；寫 `::picker(select):popover-open` 不會命中，清單會一直 `opacity: 0`（第一版就是這樣，箭頭轉了但看不到清單）。
+  鍵盤 ↓↓Enter、滑鼠點選項都實測選得到；深色模式、選舉地圖 22 個縣市的長清單（自動往上開、框內捲）都看過
+- **`using`（`scripts/admin-db.js` 的 backup 驗證連線）**：Node 26 的 `DatabaseSync` 有 `Symbol.dispose`；離開區塊自動 close，
+  中途 prepare 丟錯（備份檔少了 todos 表）實測連線也有關。網站那邊的連線是長駐的快取，不適用；`fs.openSync` 拿到的是數字，也不適用
+
+**C 組（列了沒做）**：`useEffectEvent`（約 8 處「ref 存最新值」，three.js 每幀讀的不能換）、`Temporal`（伺服器端 `scripts/lib/tw-time.js` 可以先換）、
+`<Activity>`（不適合 Tabs：`hidden="until-found"` 是為了讓搜尋引擎跟 Ctrl+F 找得到）。
+**沒碰**：`transitionIndicator`、`gestureTransition` 會讓 Next 改用 experimental 版 React（`lib/needs-experimental-react.js`）；
+`cachedNavigations`、`dynamicOnHover`、`concurrentRouterQueue`、`appNavFailHandling` 文件沒寫行為
+
 ### PowerShell script 編碼注意事項
 
 `scripts/*.ps1` 只要有中文/日文字元，檔案就必須是 **UTF-8 with BOM**（`EF BB BF` 開頭）。

@@ -123,6 +123,13 @@ const nextConfig: NextConfig = {
     // 照 Next 的已知限制，第一次載入時 CSS 在 <style> 跟 RSC payload 各一份），站內換頁到預先產生的頁面時照舊用 <link>。
     // 量法跟數字在 kbs-site details.md「inlineCss」；真實訪客的 Web Vitals 變差就拿掉這行
     inlineCss: true,
+    // 離線時站內換頁不丟錯、連上網路自動繼續（2026-11-30，Next 16.4 實驗功能）；畫面上的提示是 components/layout/OfflineNotice.tsx。
+    // 實測（Playwright 換頁途中斷網，開關前後各 4 種情境 × 3 次）：沒預先載入的頁面（/radar）原本整頁跳到 /offline.html 或 Chrome 錯誤頁、
+    // 連上網路也回不來 → 開了之後停在原頁顯示「離線中」，網路一恢復自動換過去（6／6）；已預先載入的文章照樣直接打得開。代價：每頁 JS 多 1 KB。
+    // 同一天也試了兩個、都沒留（數字在 kbs-site details.md「Next 16.4 實驗功能」）：
+    //   sri：Turbopack 只幫一半的 <script> 加 integrity（各頁自己的 chunk 沒有），CSP 拿掉 'unsafe-inline' 照樣 62 個違規、React 接不起來
+    //   turbopackModuleFragments：build 直接 panic（切 mermaid 的模組時 ModuleId not found）
+    useOffline: true,
   },
   // 不送 x-powered-by: Next.js（2026-11-25 安全檢查：不必告訴別人用什麼框架、哪一版）
   poweredByHeader: false,
