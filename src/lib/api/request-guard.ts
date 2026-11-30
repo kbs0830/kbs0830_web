@@ -39,6 +39,18 @@ export async function readLimitedJson(req: Request, maxBytes: number): Promise<u
 export const clientIp = (req: Request) =>
   req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 
+/**
+ * 限流用的 key（2026-11-30，資安檢查提醒）：IPv6 一個使用者通常拿到整個 /64（2^64 個位址），照完整位址算的話換個位址就能繞過每 IP 上限，
+ * 所以 IPv6 只取前 64 位元（前 4 組）當 key；IPv4、"local" 照舊。
+ */
+export function ipKey(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip; // IPv4、"local"、IPv4-mapped（::ffff:1.2.3.4）
+  const [head, tail = ""] = ip.split("::");
+  const h = head ? head.split(":") : [];
+  const groups = ip.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - (tail ? tail.split(":").length : 0))).fill("0"), ...(tail ? tail.split(":") : [])] : h;
+  return `${groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
 /** 滑動視窗計數：每個 key 在 windowMs 內最多 perKey 次，全部加起來最多 total 次（不給就不限） */
 export class RateLimiter {
   private hits = new Map<string, number[]>();
@@ -51,13 +63,18 @@ export class RateLimiter {
   ) {}
 
   /** 超過上限回 true（這次不算進去）；沒超過就記一次、回 false */
-  limited(key: string, now = Date.now()): boolean {
-    this.all = this.all.filter((t) => now - t < this.windowMs);
+  limited(rawKey: string, now = Date.now()): boolean {
+    const key = ipKey(rawKey);
+    // 沒有全站總額度（total＝Infinity）就不用記 all：不然洪水一來這個陣列會一直長、每次還要整個 filter 一遍
+    const counted = Number.isFinite(this.total);
+    if (counted) this.all = this.all.filter((t) => now - t < this.windowMs);
     const mine = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
-    if (this.all.length >= this.total || mine.length >= this.perKey) return true;
+    if ((counted && this.all.length >= this.total) || mine.length >= this.perKey) return true;
     mine.push(now);
-    this.all.push(now);
-    if (this.hits.size >= this.maxKeys && !this.hits.has(key)) this.hits.clear();
+    if (counted) this.all.push(now);
+    // key 太多時只丟掉最久沒出現的（Map 照插入順序），不整個清空：以前 clear() 會讓別人洗 key 就能把所有人的計數歸零
+    this.hits.delete(key);
+    if (this.hits.size >= this.maxKeys) this.hits.delete(this.hits.keys().next().value as string);
     this.hits.set(key, mine);
     return false;
   }
