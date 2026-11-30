@@ -200,3 +200,20 @@ export const demoPi: ViewModel = {
     },
   ],
 };
+
+// 維運看板範例（/demo/admin/wall，TODO T1）：跟真的看板同一個畫面（WallBoard），數字是編的。bad＝出事了的樣子
+export const demoWallTiles = (bad: boolean) => [
+  { label: "今天訪客", value: "37", tone: "info" as const },
+  { label: "現在線上", value: "2", tone: "info" as const },
+  bad
+    ? { label: "上次部署", value: "失敗", sub: "11/26 16:20", tone: "warn" as const }
+    : { label: "上次部署", value: "成功", sub: "11/26 16:20", tone: "ok" as const },
+  bad
+    ? { label: "自家雷達", value: "離線", sub: "樹莓派 無回應", tone: "warn" as const }
+    : { label: "自家雷達", value: "在線・6 架", sub: "樹莓派 58.2°C", tone: "ok" as const },
+  { label: "30 天可用率", value: "99.98%", tone: "ok" as const },
+];
+export const demoWallAlerts = [
+  { time: t("11-13", "01:47"), text: "外網連不到，watchdog 自動重啟 Tunnel 後恢復（範例）", warn: true },
+  { time: t("11-04", "23:36"), text: "網站重啟後恢復正常（範例）", warn: false },
+];

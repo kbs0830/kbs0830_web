@@ -18,7 +18,7 @@ test("訪客參觀：報表有各區塊、維運有新圖表、待辦有 Claude 
 test("訪客參觀：報表、維運、待辦沒有嚴重無障礙問題（淺色＋深色）", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const problems: string[] = [];
-  for (const path of ["/demo/admin/reports", "/demo/admin/ops", "/demo/admin/todo"]) {
+  for (const path of ["/demo/admin/reports", "/demo/admin/ops", "/demo/admin/todo", "/demo/admin/wall", "/demo/admin/wall/warn"]) {
     await page.goto(path);
     for (const theme of ["light", "dark"] as const) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
@@ -31,4 +31,15 @@ test("訪客參觀：報表、維運、待辦沒有嚴重無障礙問題（淺�
     }
   }
   expect(problems).toEqual([]);
+});
+
+// 維運看板範例（TODO T1）：平常「一切正常」、出事「2 件需要注意」；兩種都要有時鐘、日期、數字格、告警區
+test("訪客參觀：維運看板範例有總狀態、數字格、告警區", async ({ page }) => {
+  await page.goto("/demo/admin/wall");
+  await expect(page.getByText("一切正常")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("上次部署")).toBeVisible();
+  await expect(page.getByText("最近的告警 · ALERTS")).toBeVisible();
+  await page.goto("/demo/admin/wall/warn");
+  await expect(page.getByText("2 件需要注意")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("失敗")).toBeVisible();
 });

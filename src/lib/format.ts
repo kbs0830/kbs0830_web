@@ -22,6 +22,10 @@ const twDateTimeFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, month: "n
 /** ISO／毫秒 → 台灣時間 "11/25 14:05" */
 export const twDateTime = (t: string | number) => twDateTimeFmt.format(new Date(t));
 
+const twDayFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, month: "long", day: "numeric", weekday: "long" });
+/** ISO／毫秒 → 台灣日期加星期 "11月30日 星期日"（維運看板用） */
+export const twDay = (t: string | number) => twDayFmt.format(new Date(t));
+
 const twStampFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** ISO／毫秒 → 台灣時間 "2026-11-25 14:05"（sv-SE 的格式剛好是 ISO 樣子） */
 export const twStamp = (t: string | number) => twStampFmt.format(new Date(t));
