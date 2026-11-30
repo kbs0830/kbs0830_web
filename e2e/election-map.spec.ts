@@ -12,7 +12,7 @@ test.describe("選舉地圖入口頁", () => {
     await expect(page.getByRole("heading", { level: 1, name: "台灣選舉地圖" })).toBeVisible();
     await expect(page.locator(".elx-map svg")).toBeVisible();
     await expect(page.getByText("政府資料開放授權條款", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("data.gov.tw/license")).toBeVisible();
+    await expect(page.getByText("data.gov.tw/license").first()).toBeVisible(); // 中選會、戶政司各有一則顯名聲明，所以有兩個連結
   });
   test("在小工具清單與 sitemap 裡，舊的靜態 App 已移除", async ({ page, request }) => {
     await page.goto("/tools");
@@ -94,6 +94,42 @@ test.describe("選舉地圖", () => {
     await expect(page.locator(".elx-case")).toBeVisible();
     await pathOf(page, "台北市").click();
     await expect(page.getByText("同意票占選舉人").first()).toBeVisible();
+  });
+
+  test("人口結構（2026-11-30）：人口檔在縣市界之後才抓、老年人口圖層與關係圖都能用", async ({ page }) => {
+    const loaded = await page.evaluate(() => performance.getEntriesByType("resource").map((e) => e.name));
+    expect(loaded.some((u) => u.includes("/election/pop.json"))).toBe(true);
+    // 明細多一塊人口結構（人口檔載完才有）
+    await expect(page.locator(".elx-panel").getByText(/人口結構/)).toBeVisible();
+    // 「顯示」切到老年人口占比：圖例換成 65 歲以上占比、沒有灰色的縣市
+    await page.getByRole("group", { name: "顯示內容" }).getByRole("button", { name: "老年人口占比" }).click();
+    await expect(page.locator(".elx-legend")).toContainText("65 歲以上占比");
+    await expect(page.locator(".elx-error")).toHaveCount(0);
+    await expect(page.locator(".elx-map path.elx-nodata")).toHaveCount(0);
+    // 往前選 2014 年（戶政司月資料 2018 年起）：全灰、說明寫原因
+    await page.getByRole("group", { name: "年份" }).getByRole("button", { name: "2014", exact: true }).click();
+    await expect(page.locator(".elx-note").first()).toContainText("2018 年起");
+    await page.getByRole("group", { name: "年份" }).getByRole("button", { name: "2026", exact: true }).click();
+    // 關係圖：有散布圖、相關係數，切橫軸會重算
+    const rel = page.locator(".elx-rel");
+    await expect(rel.getByRole("img", { name: /散布圖/ })).toBeVisible();
+    await expect(rel.locator(".elx-relsum")).toContainText("相關係數 r =");
+    const before = await rel.locator(".elx-relsum").innerText();
+    await rel.getByRole("group", { name: "橫軸：人口指標" }).getByRole("button", { name: "中位年齡" }).click();
+    await expect(rel.getByRole("img", { name: /中位年齡與/ })).toBeVisible();
+    expect(await rel.locator(".elx-relsum").innerText()).not.toBe(before);
+    // 免責：地區層級、不能推論個人
+    await expect(rel).toContainText("不是一個人");
+  });
+
+  test("人口與結果的關係：看鄉鎮（高雄市）也能畫、手機不會橫向捲動", async ({ page }) => {
+    await pathOf(page, "高雄市").click();
+    await page.getByRole("button", { name: /看鄉鎮/ }).click();
+    await expect(page.locator(MAP)).toHaveCount(38);
+    await expect(page.locator(".elx-rel svg circle")).toHaveCount(38);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 
   test("列表：點一列選到那個縣市", async ({ page }) => {

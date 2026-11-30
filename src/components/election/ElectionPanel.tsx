@@ -16,7 +16,8 @@ import {
   type HistRow,
 } from "@/lib/election/model";
 import { partyColor, partyShort } from "@/lib/election/palette";
-import { nominalOf, prevCycle, recAt, refAt, unitName, type Data, type State } from "@/lib/election/view";
+import { nominalOf, prevCycle, recAt, refAt, unitName, electionDate, type Data, type State } from "@/lib/election/view";
+import { popAt, popMetric, snapFor, snapLabel } from "@/lib/election/pop";
 import type { Cand, PartyDs, Rec } from "@/lib/election/types";
 
 // 明細：桌機在右側欄，手機是底部抽屜（收合時只露出名稱與一句話，點標題列展開）。
@@ -103,8 +104,36 @@ function PartyBody({ s, data, k, name, onDrill, open, onToggle }: { s: State; da
           )}
         </>
       )}
+      <PopBlock s={s} data={data} k={k} />
       <History s={s} data={data} k={k} ds={ds} />
     </>
+  );
+}
+
+/** 這個地區的戶籍人口結構（對應這一屆投票日前最後一個月底；人口資料還沒載入或這屆在 2018 年前就不顯示） */
+function PopBlock({ s, data, k }: { s: State; data: Data; k: string }) {
+  if (!data.pop) return null;
+  const snap = snapFor(data.pop, electionDate(s, data.ds));
+  const r = snap ? popAt(data.pop, snap, s.county, k) : undefined;
+  if (!snap || !r) return null;
+  return (
+    <div className="elx-yr elx-popb">
+      <h3>人口結構 · {snapLabel(snap)}</h3>
+      <div className="elx-stats">
+        <span>
+          戶籍人口 <b>{nf(r[0])}</b>
+        </span>
+        <span>
+          65 歲以上 <b>{f1(popMetric("aging").value(r))}%</b>
+        </span>
+        <span>
+          20–39 歲 <b>{f1(popMetric("young").value(r))}%</b>
+        </span>
+        <span>
+          中位年齡 <b>{f1(popMetric("median").value(r))}</b> 歲
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -361,6 +390,7 @@ function RefBody({ s, data, k, name, onDrill, open, onToggle }: { s: State; data
               </span>
             </div>
           </div>
+          <PopBlock s={s} data={data} k={k} />
           <div className="elx-hist">
             <h3>各案同意率 · 投票率</h3>
             <table className="elx-hrows">

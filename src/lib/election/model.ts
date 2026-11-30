@@ -16,24 +16,27 @@ export interface DsDef {
   metrics: Metric[];
 }
 
+// 人口圖層（2026-11-30）：每個資料集都能直接畫「老年人口占比」，人口資料在 pop.json（lib/election/pop.ts）
+const POP_LAYER: Metric = { id: "aging", label: "老年人口占比" };
+
 export const DS: DsDef[] = [
-  { id: "M", label: "縣市長", file: "m", partyOnly: false, metrics: [{ id: "party", label: "政黨" }, { id: "turnout", label: "投票率" }] },
-  { id: "P", label: "總統", file: "p", partyOnly: false, metrics: [{ id: "party", label: "政黨" }, { id: "turnout", label: "投票率" }] },
+  { id: "M", label: "縣市長", file: "m", partyOnly: false, metrics: [{ id: "party", label: "政黨" }, { id: "turnout", label: "投票率" }, POP_LAYER] },
+  { id: "P", label: "總統", file: "p", partyOnly: false, metrics: [{ id: "party", label: "政黨" }, { id: "turnout", label: "投票率" }, POP_LAYER] },
   {
     id: "L",
     label: "立委",
     file: "l",
     partyOnly: true,
-    metrics: [{ id: "party", label: "區域最大政黨" }, { id: "pv", label: "政黨票最大政黨" }, { id: "turnout", label: "投票率" }, { id: "indep", label: "區域無黨籍占比" }],
+    metrics: [{ id: "party", label: "區域最大政黨" }, { id: "pv", label: "政黨票最大政黨" }, { id: "turnout", label: "投票率" }, { id: "indep", label: "區域無黨籍占比" }, POP_LAYER],
   },
   {
     id: "R",
     label: "公投",
     file: "ref",
     partyOnly: false,
-    metrics: [{ id: "agree", label: "同意率" }, { id: "turnout", label: "投票率" }, { id: "thr", label: "同意/選舉人" }],
+    metrics: [{ id: "agree", label: "同意率" }, { id: "turnout", label: "投票率" }, { id: "thr", label: "同意/選舉人" }, POP_LAYER],
   },
-  { id: "C", label: "議員", file: "c", partyOnly: true, metrics: [{ id: "party", label: "最大政黨" }, { id: "indep", label: "無黨籍占比" }] },
+  { id: "C", label: "議員", file: "c", partyOnly: true, metrics: [{ id: "party", label: "最大政黨" }, { id: "indep", label: "無黨籍占比" }, POP_LAYER] },
   {
     id: "V",
     label: "村里長",
@@ -45,6 +48,7 @@ export const DS: DsDef[] = [
       { id: "female", label: "女性占比" },
       { id: "unopp", label: "無競爭占比" },
       { id: "turnout", label: "投票率" },
+      POP_LAYER,
     ],
   },
 ];

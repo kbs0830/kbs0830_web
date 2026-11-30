@@ -24,7 +24,7 @@ function withFake2028(): PartyDs {
 
 describe("新增一屆不用改程式", () => {
   const ds = withFake2028();
-  const data: Data = { ds, ref: null, county: geo, town: null, nominal: {} };
+  const data: Data = { ds, ref: null, county: geo, town: null, nominal: {}, pop: null };
   const s: State = { ds: "P", cyc: "2028", kase: "", metric: "party", flip: true, county: null, sel: null };
 
   it("上一屆是資料裡的前一輪，不是寫死的年份", () => {

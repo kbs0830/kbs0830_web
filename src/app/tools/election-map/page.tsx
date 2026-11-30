@@ -18,7 +18,7 @@ const allTo = Math.max(...Object.values(D).map((x) => x.last));
 
 export const metadata: Metadata = withShare({
   title: `台灣選舉地圖：縣市長、總統、立委、議員、村里長、公投（細到鄉鎮） · Election Map — ${OWNER_NAME}`,
-  description: `${allFrom}–${allTo} 台灣縣市長、總統、立委、議員、村里長選舉與全國性公投的互動地圖：政黨版圖、投票率、歷屆連續執政與換黨，可點進每個縣市看鄉鎮市區。資料來自中央選舉委員會開放資料。`,
+  description: `${allFrom}–${allTo} 台灣縣市長、總統、立委、議員、村里長選舉與全國性公投的互動地圖：政黨版圖、投票率、歷屆連續執政與換黨，可點進每個縣市看鄉鎮市區，也能疊上戶籍人口結構（老年人口占比），看人口跟投票率、政黨得票的關係。資料來自中央選舉委員會與內政部戶政司開放資料。`,
   alternates: { canonical: "/tools/election-map" },
 });
 
@@ -44,6 +44,9 @@ export default function Page() {
         </li>
         <li>每一種都能看<b className="font-medium">縣市</b>和<b className="font-medium">鄉鎮市區</b>（368 個）；顏色可切成政黨、投票率（公投另有同意率）</li>
         <li>點開縣市或鄉鎮：前幾名得票、領先票數、<b className="font-medium">歷屆時間軸</b>（連續執政幾屆、換黨幾次）</li>
+        <li>
+          <b className="font-medium">人口結構</b>（2018 年起）：「顯示」選<b className="font-medium">老年人口占比</b>，地圖直接畫 65 歲以上的比例；明細多一塊戶籍人口、65 歲以上、20–39 歲、中位年齡；地圖下方的「<b className="font-medium">人口與結果的關係</b>」是散布圖，每個鄉鎮市區一個點，可選橫軸（65 歲以上占比、20–39 歲占比、中位年齡）與縱軸（投票率、民進黨或國民黨得票率、公投同意率），附相關係數
+        </li>
         <li>手機版：地圖在第一屏，明細放底部抽屜；深色模式、鍵盤操作都可以用</li>
       </ul>
 
@@ -56,6 +59,9 @@ export default function Page() {
           <li key={c}>{c}</li>
         ))}
         <li>鄉鎮界是 2010 年版、經過簡化，之後的行政區微調沒反映；離島位置與大小是示意。</li>
+        <li>
+          人口是<b className="font-medium">戶籍人口</b>（登記在那裡的人，不是實際住在那裡的人），取投票日前最後一個月底；戶政司的月資料從 2018 年起，更早的屆次沒有人口圖層。散布圖是地區層級的關係，<b className="font-medium">不能推論個人怎麼投</b>，也不是因果。烏坵鄉人口很少、地圖沒畫，只算進金門縣的縣市數字。
+        </li>
       </ul>
 
       <ToolNote href="/tools/election-map">
@@ -66,6 +72,12 @@ export default function Page() {
           顯名聲明：中央選舉委員會 2024 選舉資料庫(含選舉區資料)。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：
           <a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">https://data.gov.tw/license</a>
           。本頁不構成中央選舉委員會的推薦、同意或核准；結果與通過與否以中選會公告為準。
+        </p>
+        <p>
+          人口結構：內政部戶政司「村里戶數、單一年齡人口（新增區域代碼）」（政府資料開放平臺資料集 77132，API 逐月取得），已加總到鄉鎮市區並換算占比、中位年齡。
+          顯名聲明：內政部戶政司，村里戶數、單一年齡人口（新增區域代碼）。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：
+          <a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">https://data.gov.tw/license</a>
+          。本頁不構成內政部戶政司的推薦、同意或核准。
         </p>
         <p>
           地圖邊界：

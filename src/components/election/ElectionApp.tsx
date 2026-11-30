@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { dsDef, refEvents, type RefEvent } from "@/lib/election/model";
-import { loadCountyGeo, loadMeta, loadNominal, loadPartyDs, loadRef, loadTownGeo } from "@/lib/election/loader";
+import { loadCountyGeo, loadMeta, loadNominal, loadPartyDs, loadPop, loadRef, loadTownGeo } from "@/lib/election/loader";
 import { buildMap, isRef, sortedUnits, type Data, type State } from "@/lib/election/view";
 import type { CountyGeo, DsId, Meta, NominalNotes, PartyDs, RefData, TownGeo } from "@/lib/election/types";
+import type { PopData } from "@/lib/election/pop";
 import "./election.css";
 import ElectionControls from "./ElectionControls";
 import ElectionMap from "./ElectionMap";
 import ElectionPanel from "./ElectionPanel";
+import ElectionRelation from "./ElectionRelation";
 import ElectionTable from "./ElectionTable";
 
 // 台灣選舉地圖（2026-11-30 從獨立的靜態 App 改寫成站內元件）。
@@ -43,6 +45,7 @@ const loadOnce = async (name: string): Promise<unknown> => {
   if (name === "county") return loadCountyGeo();
   if (name === "town") return loadTownGeo();
   if (name === "nominal") return loadNominal();
+  if (name === "pop") return loadPop();
   return loadMeta();
 };
 
@@ -59,6 +62,8 @@ export default function ElectionApp() {
   const meta = metaRes.data as Meta | null;
   const dataset = useResource(raw.ds, loadDataset);
   const town = useResource(raw.county ? "town" : null, loadOnce);
+  // 人口結構（約 100 KB）：縣市界載好之後才抓，不跟首屏的地圖搶頻寬；明細、人口圖層、關係圖都用它
+  const pop = useResource(county.data ? "pop" : null, loadOnce);
 
   const ds = raw.ds === "R" ? null : (dataset.data as PartyDs | null);
   const ref = raw.ds === "R" ? (dataset.data as RefData | null) : null;
@@ -74,11 +79,12 @@ export default function ElectionApp() {
   const s: State = { ...raw, cyc, kase, metric };
 
   const data: Data | null = county.data
-    ? { ds, ref, county: county.data as CountyGeo, town: (town.data as TownGeo | null) ?? null, nominal: (nominal.data as NominalNotes | null) ?? {} }
+    ? { ds, ref, county: county.data as CountyGeo, town: (town.data as TownGeo | null) ?? null, nominal: (nominal.data as NominalNotes | null) ?? {}, pop: (pop.data as PopData | null) ?? null }
     : null;
   const units = data ? sortedUnits(data, s.county) : [];
   const sel = s.sel && units.some((u) => u.k === s.sel) ? s.sel : null;
-  const view = data && (isRef(s) ? ref : ds) ? buildMap({ ...s, sel }, data) : null;
+  // 老年人口圖層要等人口資料到了才畫（先顯示「載入中」，不要先畫一張全灰的）
+  const view = data && (isRef(s) ? ref : ds) && (s.metric !== "aging" || data.pop) ? buildMap({ ...s, sel }, data) : null;
   const hasPrev = !!ds && !isRef(s) && ds.cycles.indexOf(cyc) > 0;
   const flip = s.flip && hasPrev;
 
@@ -89,7 +95,7 @@ export default function ElectionApp() {
   const pickCycle = (c: string) => patch({ cyc: c, kase: "" });
   const jumpToMap = () => mapTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  const failed = county.error || dataset.error || (raw.county !== null && town.error);
+  const failed = county.error || dataset.error || (raw.county !== null && town.error) || (s.metric === "aging" && pop.error);
 
   return (
     <div className="elx">
@@ -154,6 +160,8 @@ export default function ElectionApp() {
           onDrill={drill}
         />
       </div>
+
+      {view && data && <ElectionRelation s={{ ...s, sel, flip }} data={data} />}
 
       {view && data && (
         <ElectionTable

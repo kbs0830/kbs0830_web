@@ -86,6 +86,20 @@
 .elx-hrows tr.elx-flipRow th::after { content: " ●"; color: var(--election-gold); font-size: 0.62rem; }
 .elx-hrows tr.elx-cur th, .elx-hrows tr.elx-cur td { background: var(--surface); }
 .elx-goldtext { color: var(--election-gold-text); }
+.elx-popb { padding-top: 0.625rem; border-top: 1px solid var(--border); }
+.elx-rel { margin-top: 2.25rem; padding: 1rem; border: 1px solid var(--border); border-radius: 10px; display: grid; gap: 0.625rem; }
+.elx-rel h2 { font: 600 1.05rem var(--font-serif); margin: 0 0 0.125rem; }
+.elx-rel svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0.25rem auto 0; }
+.elx-rel .elx-ax { fill: var(--muted); font-size: 10px; font-family: var(--font-mono); }
+.elx-gl { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.elx-dot { fill-opacity: 0.6; stroke: var(--bg); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.elx-dot-sel { fill-opacity: 1; stroke: var(--text); stroke-width: 2; }
+.elx-fit { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.8; vector-effect: non-scaling-stroke; }
+.elx-relsum { margin: 0; font-size: 0.875rem; line-height: 1.7; }
+.elx-relsum b { font-weight: 600; font-family: var(--font-mono); }
+.elx-caveat { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.78rem; line-height: 1.7; color: var(--muted); display: grid; gap: 0.25rem; }
+.elx-caveat b { color: var(--text); font-weight: 600; }
+.elx-seg button:disabled { opacity: 0.5; cursor: default; }
 .elx-tblwrap { margin-top: 2.25rem; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; padding: 0.875rem 1rem; }
 .elx-list { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .elx-list caption { text-align: left; font: 600 1.05rem var(--font-serif); padding-bottom: 0.5rem; }
@@ -111,6 +125,9 @@
   .elx-grid { grid-template-columns: 1fr; gap: 0; }
   .elx-map { border-radius: 0; padding: 2px; margin-inline: -1rem; }
   .elx-map svg { max-height: calc(100svh - 400px); min-height: 320px; }
+  .elx-rel { margin: 1.25rem -1rem 0; border-radius: 0; border-inline: 0; padding: 0.75rem 1rem; }
+  .elx-rel .elx-row { gap: 0.5rem; }
+  .elx-rel .elx-lab { display: block; }
   .elx-tblwrap { margin: 1.25rem -1rem 0; border-radius: 0; border-inline: 0; padding: 0.5rem 0.625rem; }
   .elx-list { font-size: 0.8rem; }
   .elx-list th, .elx-list td { padding: 0.5rem 0.3rem; white-space: normal; }
