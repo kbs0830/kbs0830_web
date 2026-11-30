@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, connection } from "next/server";
 import { writeJsonFile } from "@/lib/data-file";
 import { readLimitedJson } from "@/lib/api/request-guard";
 import { KEEP_TARGETS, isAttributed, p75, readTargets, readVitals, targetsFile, vitalsFile } from "@/lib/stats/web-vitals";
+import { isValidTarget } from "@/lib/stats/vitals-target";
 import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
 
 // 真實訪客的 Core Web Vitals（WebVitals.tsx 用 sendBeacon 回報）。用來回答「首頁 LCP 要不要
@@ -15,11 +16,7 @@ const KEEP = 200;
 // /tools/airport-distance/tpe-nrt、/blog/tags/隱私 這種三層的頁面，前端統一記成 /tools/airport-distance/slug；
 // 之前一律 400，42 頁的速度資料全丟、每個訪客 console 還多一行紅字
 const PATH_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+(?:\/slug)?)?)?$/;
-// 「是哪個元素造成的」（2026-11-30）：WebVitals.tsx 組的 CSS 選擇器，例如 main>section.mx-auto>img。
-// 只收那個格式：最多 5 層「標籤＋#id 或最多兩個 .class」用 > 串起來，名字只有英數字、_、-、括號，最長 200 字；
-// 不合格的忽略、樣本本身照收。選擇器會進站長報表跟報表信，第一版收任何可見 ASCII，安全檢查指出可以塞網址、句子進去（同日改）
-const PART = String.raw`[a-z][a-z0-9-]*(?:#[\w()-]+|(?:\.[\w()-]+){0,2})`;
-const TARGET_PATTERN = new RegExp(String.raw`^${PART}(?:>${PART}){0,4}$`);
+// 「是哪個元素造成的」（2026-11-30）：格式跟檢查在 lib/stats/vitals-target.ts（前端組、這裡驗，同一份）；不合格的忽略、樣本本身照收
 // 手機的樣本存在「頁面|m」這個 key（桌機、舊資料沒有後綴），讀的地方用 mobileKey() 取（TODO R2）
 export const mobileKey = (page: string) => `${page}|m`;
 
@@ -68,7 +65,7 @@ export async function POST(req: NextRequest) {
 
   writeJsonFile(vitalsFile(), vitals); // 寫檔失敗就算了，少一筆樣本不影響什麼
 
-  if (isAttributed(name) && typeof target === "string" && target.length <= 200 && TARGET_PATTERN.test(target)) {
+  if (isAttributed(name) && isValidTarget(target)) {
     const targets = readTargets();
     const list = (targets[name] ??= []);
     list.push([page, rounded, target, device === "mobile" ? 1 : 0]);
