@@ -99,7 +99,7 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
   （/blog 搜尋框：A21s 上在載入後約 1.8 秒、CLS 0.058；桌機也有 0.037）。改成一開始就渲染、只在沒開 JS 時藏：Tailwind `noscript:hidden`（＝`@media (scripting: none)`）。
   絕對定位、不佔位置的可以照舊（`CopyCodeButton`）。同理：資料載入後才有內容的列，先用 `min-height` 把高度留好（選舉地圖的年份列、手機底部抽屜）
 - **對話框裡的長清單只在打開時才畫**（2026-11-30，A21s）：`QuickJump` 原本關著也畫了 57～72 個 `<Link>`，每頁 HTML 都帶著、都要水合，打開時整串重畫。
-  現在 `open && useDeferredValue(open)` 才畫。另外 `showModal()`／關閉會讓整頁變 inert、整頁重算樣式（A21s 首頁 140～190ms），成本跟 DOM 大小成正比——別讓每頁多背用不到的節點
+  現在 `open && useDeferredValue(open)` 才畫（每頁少約 230 個 DOM 元素；開關的回應實測沒變快）。另外 `showModal()`／關閉會讓整頁變 inert、整頁重算樣式（A21s 首頁 140～190ms），成本跟 DOM 大小成正比——別讓每頁多背用不到的節點
 - 全站唯一一條 easing 是 `--ease-ma`（`cubic-bezier(0.25, 0.1, 0.25, 1)`），Tailwind 用 `ease-(--ease-ma)`
 - `.enter-*` 的 fill-mode 是 `backwards`，不是 `both`：`both` 會在動畫結束後一直鎖住 opacity，
   之後同一個元素的 transition（例如 Konami 退場）就不會動
