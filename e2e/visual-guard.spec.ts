@@ -26,8 +26,8 @@ for (const theme of THEMES) {
             if (r instanceof CSSStyleRule) {
               for (const prop of Array.from(r.style)) {
                 if (prop.startsWith("--")) continue; // 自訂屬性本身可以是任何值
-                // 這些屬性的值本來就是 --開頭的命名（dashed-ident）：捲動時間軸、錨點定位，不是壞掉的 var()
-                if (/^(view-timeline|scroll-timeline|animation-timeline|timeline-scope|anchor-name|anchor-scope|position-anchor|position-try)/.test(prop)) continue;
+                // 這些屬性的值本來就是 --開頭的命名（dashed-ident）：捲動時間軸、捲動觸發（2026-11-30）、錨點定位，不是壞掉的 var()
+                if (/^(view-timeline|scroll-timeline|animation-timeline|timeline-scope|timeline-trigger|animation-trigger|trigger-scope|anchor-name|anchor-scope|position-anchor|position-try)/.test(prop)) continue;
                 const v = r.style.getPropertyValue(prop).trim();
                 if (/^--[\w-]+$/.test(v)) bad.push(`${r.selectorText} { ${prop}: ${v} }`);
               }
