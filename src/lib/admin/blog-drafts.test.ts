@@ -41,6 +41,24 @@ describe("部落格草稿審批", () => {
     expect(reviewDraft("../etc/passwd", "approved", "")).toBeNull();
   });
 
+  it("已經發布、內容一樣（只差 date）的草稿不列；正式版內容不同（要改已發布的文章）的照列", async () => {
+    const posts = fs.mkdtempSync(path.join(os.tmpdir(), "posts-"));
+    process.env.BLOG_POSTS_DIR = posts;
+    try {
+      const { listDrafts } = await import("./blog-drafts");
+      const draft = (date: string, body: string) => `---\ntitle: "T"\ndate: "${date}"\n---\n\n${body}\n`;
+      fs.writeFileSync(path.join(dir, "published.mdx"), draft("2026-11-29", "內文"));
+      fs.writeFileSync(path.join(posts, "published.mdx"), draft("2026-11-30", "內文").replace(/\n/g, "\r\n")); // 發布時改了日期、git 換成 CRLF
+      fs.writeFileSync(path.join(dir, "updated.mdx"), draft("2026-11-30", "補了一段"));
+      fs.writeFileSync(path.join(posts, "updated.mdx"), draft("2026-11-30", "原本的內文"));
+      write("new-one", "還沒發布");
+      expect(listDrafts().map((d) => d.slug).toSorted()).toEqual(["new-one", "updated"]);
+    } finally {
+      delete process.env.BLOG_POSTS_DIR;
+      fs.rmSync(posts, { recursive: true, force: true });
+    }
+  });
+
   it("沒有草稿資料夾回空陣列", async () => {
     const { listDrafts } = await import("./blog-drafts");
     fs.rmSync(dir, { recursive: true, force: true });

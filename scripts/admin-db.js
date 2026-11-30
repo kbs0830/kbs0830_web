@@ -153,16 +153,26 @@ if (cmd === "search") {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".mdx")) : [];
   const rev = version >= 6 ? new Map(db.prepare("SELECT slug, status, note, updated_at FROM blog_review").all().map((r) => [r.slug, r])) : new Map();
   const LAB = { pending: "待審", approved: "已核准", rejected: "已退回" };
-  const rows = files.map((f) => {
+  // 已發布、內容跟 content/blog/ 那篇一樣（只差 date）的不列，跟後台 /admin/blog 同一套規則（lib/admin/blog-drafts.ts 的 alreadyPublished）
+  const withoutDate = (s) => s.replace(/\r\n/g, "\n").replace(/^date:.*$/m, "").trim();
+  const published = [];
+  const rows = files.flatMap((f) => {
     const slug = f.slice(0, -4);
-    const title = /^title:\s*"?(.*?)"?\s*$/m.exec(fs.readFileSync(path.join(dir, f), "utf8"))?.[1] ?? slug;
-    return { slug, title, r: rev.get(slug) };
+    const text = fs.readFileSync(path.join(dir, f), "utf8");
+    const post = path.join(root, "content", "blog", f);
+    if (fs.existsSync(post) && withoutDate(fs.readFileSync(post, "utf8")) === withoutDate(text)) {
+      published.push(f);
+      return [];
+    }
+    const title = /^title:\s*"?(.*?)"?\s*$/m.exec(text)?.[1] ?? slug;
+    return [{ slug, title, r: rev.get(slug) }];
   });
   const order = { approved: 0, pending: 1, rejected: 2 };
   rows.sort((a, b) => order[a.r?.status ?? "pending"] - order[b.r?.status ?? "pending"]);
-  if (rows.length === 0) console.log("沒有草稿（content/drafts/ 是空的）。");
+  if (rows.length === 0) console.log("沒有要審的草稿。");
   for (const { slug, title, r } of rows) console.log(`${LAB[r?.status ?? "pending"].padEnd(4, "　")} ${slug}　${title}${r?.note ? `　— ${r.note}` : ""}${r ? `　(${tw(r.updated_at)})` : ""}`);
-  console.log("\n已核准的：搬進 content/blog/、日期改當天、跑 vitest（lib/content）、push；做完把結果回給使用者。");
+  if (published.length) console.log(`\n（另有 ${published.length} 篇已經發布、內容一樣，沒列出也不會出現在後台：${published.join("、")}。移到 content/drafts/_published/ 收乾淨）`);
+  console.log("\n已核准的：搬進 content/blog/、日期改當天、跑 vitest（lib/content）、push，草稿移到 content/drafts/_published/（2026-11-30 使用者：「blog後台沒有清空阿」）；做完把結果回給使用者。");
 } else if (cmd === "log") {
   for (const r of db.prepare("SELECT at, action, detail FROM admin_log ORDER BY id DESC LIMIT 20").all()) {
     console.log(`${tw(r.at)}  ${r.action}  ${r.detail}`);
