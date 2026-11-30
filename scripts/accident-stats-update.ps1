@@ -55,7 +55,7 @@ function Confirm-State {
     if ($a.Code -ne 0) { Log "  ⚠️ --accept-state 失敗（下次會多重建一次，不影響資料）：$($a.Out)" }
 }
 
-$changed = Get-ChangedPaths
+$changed = @(Get-ChangedPaths)
 if ($Force -and $changed.Count -eq 0) {
     # 端到端測試用：資料沒變時 -Force 重建出來的內容跟已提交的一樣（generated 也可能同一天），沒有差異可以 commit。
     # 把 generated 改成帶時間的標記，讓測試分支真的有東西可推。只有手動加 -Force 才會發生，排程不會
@@ -64,7 +64,7 @@ if ($Force -and $changed.Count -eq 0) {
     $txt = [regex]::Replace($txt, '"generated":"[^"]*"', ('"generated":"' + (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss') + '"'), 1)
     [System.IO.File]::WriteAllText($jp, $txt, [System.Text.UTF8Encoding]::new($false))
     Log "  -Force：generated 欄位改成帶時間的標記（測試用）"
-    $changed = Get-ChangedPaths
+    $changed = @(Get-ChangedPaths)
 }
 if ($changed.Count -eq 0) {
     Confirm-State

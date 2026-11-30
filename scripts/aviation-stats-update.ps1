@@ -45,7 +45,7 @@ $r = Invoke-Native -File $py -Arguments $pyArgs
 foreach ($l in ($r.Out -split "`n")) { Log "  $l" }
 if ($r.Code -ne 0) { Fail "build-aviation-stats.py" $r.Out }
 
-$changed = Get-ChangedPaths
+$changed = @(Get-ChangedPaths)
 if ($Force -and $changed.Count -eq 0) {
     # 端到端測試用：資料沒變時 -Force 只會讓 python 重寫一模一樣的檔案（連 updated 日期都可能跟已提交的同一天），沒有差異可以 commit。
     # 這裡把 updated 改成帶時間的標記，讓測試分支真的有東西可推。只有手動加 -Force 才會發生，排程不會
@@ -54,7 +54,7 @@ if ($Force -and $changed.Count -eq 0) {
     $txt = [regex]::Replace($txt, '"updated":"[^"]*"', ('"updated":"' + (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss') + '"'), 1)
     [System.IO.File]::WriteAllText($jp, $txt, [System.Text.UTF8Encoding]::new($false))
     Log "  -Force：updated 欄位改成帶時間的標記（測試用）"
-    $changed = Get-ChangedPaths
+    $changed = @(Get-ChangedPaths)
 }
 if ($changed.Count -eq 0) {
     Log "[OK] 沒有新資料，不動"

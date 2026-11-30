@@ -102,7 +102,8 @@ function Get-UpdaterPython {
 # porcelain 每行是「狀態 路徑」；Invoke-Native 會把整段輸出 Trim，第一行開頭的空白會不見，所以不能用固定位移切，改成略過狀態欄位
 function Get-ChangedPaths {
     $st = Invoke-WtGit status --porcelain
-    return @($st.Out -split "`n" | ForEach-Object { ($_ -replace '^\s*\S+\s+', '').Trim().Trim('"') } | Where-Object { $_ })
+    # 前面的逗號：只有一個元素時 PowerShell 會把陣列拆成字串，呼叫端的 $changed[0] 就變成第一個字元（2026-11-30 端到端測試踩到）
+    return ,@($st.Out -split "`n" | ForEach-Object { ($_ -replace '^\s*\S+\s+', '').Trim().Trim('"') } | Where-Object { $_ })
 }
 
 # commit 指定的檔案（訊息用檔案傳，避開命令列的中文編碼問題）
