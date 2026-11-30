@@ -106,9 +106,12 @@ const mdxComponents = {
     />
   ),
   // 程式碼區塊：右上角有「複製」（CopyCodeButton 是唯一的 client 部分，程式碼本身照舊 server 產生）
+  // tabIndex={0}（2026-11-30，A21s 上跑 axe 抓到 scrollable-region-focusable）：手機寬度下長的程式碼會左右捲，
+  // 鍵盤要能對焦到才捲得動。桌機通常放得下所以之前的 a11y 測試沒抓到；e2e/a11y.spec.ts 的手機段加了這頁
   pre: (props: React.ComponentPropsWithoutRef<"pre">) => (
     <div className="relative group mb-5 -mx-6 sm:mx-0">
       <pre
+        tabIndex={0}
         className="text-[12.5px] sm:text-[13px] leading-relaxed p-4 rounded-none sm:rounded-sm border-y sm:border-x bg-(--surface) border-(--border) overflow-x-auto [&_code]:bg-transparent [&_code]:border-0 [&_code]:p-0 font-mono print:whitespace-pre-wrap print:break-words print:overflow-visible print:border print:mx-0"
         {...props}
       />

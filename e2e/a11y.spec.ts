@@ -68,5 +68,18 @@ test.describe("a11y 手機", () => {
         .map((v) => `${v.id}（${v.impact}）× ${v.nodes.length}：${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
       expect(problems).toEqual([]);
     });
+    // 文章（2026-11-30）：手機寬度下長的程式碼區塊會左右捲，要能用鍵盤對焦（scrollable-region-focusable），桌機放得下所以桌機掃不到
+    test(`a11y 手機 ${theme}：文章程式碼區塊`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });
+      await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+      await page.goto("/blog/task-scheduler-72-hours");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.waitForLoadState("networkidle");
+      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude("canvas").analyze();
+      const problems = result.violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => `${v.id}（${v.impact}）× ${v.nodes.length}：${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+      expect(problems).toEqual([]);
+    });
   }
 });

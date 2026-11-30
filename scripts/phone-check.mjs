@@ -21,6 +21,10 @@
 //           會自動 `adb reverse`，手機的 localhost 就是桌機的 localhost，不用讓測試站聽區網、不用開防火牆
 //   --paths：逗號分隔（Git Bash 會把開頭是 / 的參數改成 C:/Program Files/Git/…，用 PowerShell 跑或加 MSYS_NO_PATHCONV=1）
 //   --shots：每頁最多幾張螢幕截圖（預設 3；0＝不截）
+//   --dark：深色模式（2026-11-30）。只在腳本開的分頁裡讓 localStorage 的 theme 讀起來是 dark、prefers-color-scheme 也是 dark，
+//           不會改到手機上存的主題設定
+//   --axe：每頁最後在手機上跑一次 axe（WCAG 2.1 AA）。掃的時候開「減少動態效果」：捲動淡入的起點是 opacity 0.01，
+//           不開的話還沒捲到的區塊會被當成看得見的淡字，報一堆對比不足（C18）。深色模式的對比要靠這個查
 // 輸出：--out（預設 <暫存資料夾>/kbs0830-phone/<時間>）裡的截圖、results.json、summary.md；終端機每頁印一行。
 
 import fs from "node:fs";
@@ -28,6 +32,7 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { pickDevice, unstickEmptyTabs } from "./lib/android.mjs";
 
 const arg = (name, fallback) => {
@@ -41,6 +46,8 @@ const notMe = !process.argv.includes("--as-visitor");
 const cold = process.argv.includes("--cold");
 const reducedMotion = process.argv.includes("--reduced-motion");
 const extraCss = arg("css", "");
+const dark = process.argv.includes("--dark");
+const runAxe = process.argv.includes("--axe");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const out = arg("out", path.join(os.tmpdir(), "kbs0830-phone", stamp));
 fs.mkdirSync(out, { recursive: true });
@@ -204,8 +211,8 @@ async function checkPage(context, p, first) {
     if (r.status() >= 400) row.failed.push(`${r.status()} ${r.url().slice(0, 150)}`);
   });
   try {
-    await page.addInitScript(instrument, { notMe, css: extraCss });
-    if (reducedMotion) await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(instrument, { notMe, css: extraCss, dark });
+    if (reducedMotion || dark) await page.emulateMedia({ reducedMotion: reducedMotion ? "reduce" : null, colorScheme: dark ? "dark" : null });
     if (cold) {
       // 第一次造訪：這個分頁不用 HTTP 快取、不經過 service worker（只影響這個分頁的連線，不會清掉手機上的快取）
       const cdp = await context.newCDPSession(page);
@@ -269,6 +276,15 @@ async function checkPage(context, p, first) {
       await page.screenshot({ path: path.join(out, name), timeout: 60_000 });
       row.shots.push(name);
     }
+    if (runAxe) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: dark ? "dark" : null });
+      await sleep(800);
+      const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude("canvas").analyze();
+      row.axe = axe.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, targets: v.nodes.slice(0, 4).map((x) => String(x.target.at(-1)).slice(0, 80)), why: v.nodes[0]?.any?.[0]?.message?.slice(0, 160) ?? "" }));
+      await page.emulateMedia({ reducedMotion: reducedMotion ? "reduce" : null, colorScheme: dark ? "dark" : null });
+    }
+    row.theme = await page.evaluate(() => document.documentElement.dataset.theme ?? "");
     Object.assign(row, await page.evaluate(() => ({ heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null })));
   } catch (e) {
     row.error = String(e.message ?? e).slice(0, 200);
@@ -279,7 +295,14 @@ async function checkPage(context, p, first) {
 }
 
 /** 頁面腳本之前先裝好：LCP／CLS／長動畫影格觀察器、Hero 畫布每次重畫的計數、rAF 回呼花的時間 */
-function instrument({ notMe, css }) {
+function instrument({ notMe, css, dark }) {
+  if (dark) {
+    // layout.tsx 的 inline script 讀 localStorage.theme 決定 data-theme：只讓這個分頁讀到 dark，不寫進手機的 localStorage
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) {
+      return this === window.localStorage && k === "theme" ? "dark" : get.call(this, k);
+    };
+  }
   if (notMe && /(^|\.)kbs0830\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) {
     try {
       localStorage.setItem("kbs-not-me", "1");
@@ -467,7 +490,8 @@ function line(r) {
     ? `捲動 螢幕 ${scr ? `${scr.fps}fps（掉格 ${scr.janky}、最長 ${scr.maxMs}ms）` : "?"}／主執行緒 ${r.scroll.fps}fps（>50ms ${r.scroll.slow}）｜第二遍 螢幕 ${scr2 ? `${scr2.fps}fps（掉格 ${scr2.janky}）` : "?"}`
     : "捲動 —";
   const noise = [r.consoleErrors.length && `console 錯誤 ${r.consoleErrors.length}`, r.errors.length && `例外 ${r.errors.length}`, r.failed.length && `失敗請求 ${r.failed.length}`, r.overflowX > 0 && `橫向溢出 ${r.overflowX}px`].filter(Boolean);
-  return `${r.path.padEnd(34)} LCP ${r.lcp}ms CLS ${r.cls} 載入 ${r.loadMs}ms｜待機 ${r.idle?.fps}fps${hero}｜${scroll}｜${noise.length ? noise.join("、") : "乾淨"}`;
+  const axe = r.axe ? `｜axe ${r.axe.length ? r.axe.map((v) => `${v.id}×${v.n}`).join("、") : "0"}` : "";
+  return `${r.path.padEnd(34)} ${r.theme === "dark" ? "[深色] " : ""}LCP ${r.lcp}ms CLS ${r.cls} 載入 ${r.loadMs}ms｜待機 ${r.idle?.fps}fps${hero}｜${scroll}｜${noise.length ? noise.join("、") : "乾淨"}${axe}`;
 }
 
 function summary() {
@@ -482,7 +506,7 @@ function summary() {
     .join("\n");
   return `# 手機實機檢查 ${stamp}
 
-- 網站：${base}（${cold ? "第一次造訪：不用快取、不經過 service worker" : "回訪：用手機現有的快取"}）
+- 網站：${base}（${cold ? "第一次造訪：不用快取、不經過 service worker" : "回訪：用手機現有的快取"}${dark ? "；深色模式" : ""}）
 - 裝置：${info.model}，Android ${info.android}，Chrome ${info.chrome}，${info.gles}，RAM ${info.ramGB} GB，螢幕 ${info.screen} @ ${info.density}dpi → CSS ${rows[0]?.width ?? "?"}×${rows[0]?.height ?? "?"}（DPR ${rows[0]?.dpr ?? "?"}）
 - WebGPU：navigator.gpu ${c.webgpuApi ? "有" : "沒有"}、adapter ${c.webgpuAdapter ? "拿得到" : "拿不到"}${c.webgpuError ? `（${c.webgpuError}）` : ""}；chrome://gpu：WebGPU「${g.WebGPU ?? "?"}」、Vulkan「${g.Vulkan ?? "?"}」、WebGL2「${g.WebGL2 ?? "?"}」
 - WebGL2 renderer：${c.glRenderer ?? "?"}
@@ -491,5 +515,5 @@ function summary() {
 | 頁面 | LCP ms（元素） | CLS | 載入 ms | 待機 fps／Hero 次/秒 | 捲動：螢幕 fps（第一遍；第二遍） | 捲動：主執行緒 fps | console 錯誤／例外／失敗請求 |
 |---|---|---|---|---|---|---|---|
 ${rowsMd}
-`;
+${rows.some((r) => r.axe?.length) ? `\n## axe（減少動態效果下掃）\n\n${rows.filter((r) => r.axe?.length).map((r) => `- \`${r.path}\`：${r.axe.map((v) => `${v.id}（${v.impact}）×${v.n}：${v.targets.join("、")}${v.why ? `——${v.why}` : ""}`).join("；")}`).join("\n")}\n` : ""}`;
 }

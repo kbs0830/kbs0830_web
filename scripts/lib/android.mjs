@@ -108,13 +108,14 @@ export function device(d) {
             .filter((a) => a.length === 3 && a[1] > 0 && a[1] < 9e18)
             .map((a) => a[1])
             .toSorted((a, b) => a - b);
-          if (t.length < 2) return { frames: t.length, fps: 0, janky: 0, maxMs: 0 };
+          if (t.length < 2) return { frames: t.length, fps: 0, janky: 0, maxMs: 0, stalls: 0 };
           const gaps = t.slice(1).map((x, i) => x - t[i]);
           return {
             frames: t.length,
             fps: Math.round((t.length - 1) / ((t.at(-1) - t[0]) / 1e9)),
             janky: gaps.filter((g) => g > periodNs * 1.5).length,
             maxMs: Math.round(Math.max(...gaps) / 1e6),
+            stalls: gaps.filter((g) => g > 50e6).length, // 超過 50ms 沒有新畫面＝眼睛看得出的卡頓（按鈕動畫用這個看：Chrome 沒變化就不出影格，掉格數不準）
             refreshHz: Math.round(1e9 / periodNs),
           };
         },

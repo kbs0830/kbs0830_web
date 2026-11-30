@@ -1,6 +1,6 @@
 ---
 name: kbs-testing
-description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、元件／hook 的瀏覽器模式測試（*.browser.test.tsx、vitest-browser-react）、正式站目錄裡 next build 的注意事項、Android 實機測試（Tab S9+ 平板 tablet-check.mjs、Galaxy A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
+description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、元件／hook 的瀏覽器模式測試（*.browser.test.tsx、vitest-browser-react）、正式站目錄裡 next build 的注意事項、Android 實機測試（Tab S9+ 平板 tablet-check.mjs、Galaxy A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU／深色模式 axe；phone-interact.mjs：真觸控按每顆按鈕、量動畫與回應時間）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
 ---
 
 ### E2E 測試（Playwright）
@@ -151,6 +151,9 @@ node scripts/phone-check.mjs --paths /,/tools --shots 5        # 指定頁、每
 node scripts/phone-check.mjs --paths /,/ --shots 0 --css ".nav-fade::before{backdrop-filter:none!important}"   # A/B：拿掉某個效果會不會比較順（也有 --reduced-motion）
 node scripts/test-server.js start                              # 測還沒部署的版本：先起測試站（3200～3299）
 node scripts/phone-check.mjs --base http://localhost:3201      # 自動 adb reverse，手機的 localhost:3201 就是桌機的
+node scripts/phone-check.mjs --dark --axe                      # 深色模式＋在手機上跑 axe（2026-11-30 加）
+node scripts/phone-interact.mjs                                # 按鈕／動畫：真觸控一顆一顆按（見下面「按鈕與動畫」）
+node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模式、只跑名稱含這些字的步驟
 ```
 輸出在 `%TEMP%\kbs0830-phone\<時間>\`：截圖、`device-screen.png`（真螢幕）、`results.json`、`summary.md`（可以直接貼的表格）。數字會飄：同一頁跑 2～3 次（`--paths /,/,/`）看範圍，不要拿單次比較。
 `adb reverse` 11/30 用一個只聽 127.0.0.1 的小 server 驗證過：手機 Chrome 開 `localhost:<port>` 拿到的是桌機那頁，跑完 reverse 有清掉。
@@ -189,3 +192,31 @@ node scripts/phone-check.mjs --base http://localhost:3201      # 自動 adb reve
   - 選舉地圖 0.025：「年份」列資料到之前是空的（6px → 38px），手機底部抽屜也從 50px 長到 92px。`.elx-chips`、收合的 `.elx-panel` 加 `min-height`
   - 桌機上重現：Playwright 411px＋把資料 JSON 延後 1.5 秒（`page.route`），PerformanceObserver 收 layout-shift 的 `sources`（previousRect／currentRect 看誰長高了）
 - 結果檔：`%TEMP%\kbs0830-phone\`（run1＝含截圖、cold1＝第一次造訪、ab-*／ab2-*＝首頁 A/B、sf2＝螢幕 fps）。文章 `content/blog/galaxy-a21s-real-phone-testing.mdx`（2026-11-30 發布）
+
+#### 深色模式與按鈕動畫（2026-11-30，使用者：「連黑暗模式跟各個按鈕動畫都要測試」）
+- **`--dark`**（phone-check、phone-interact 都有）：只在腳本開的分頁裡讓 `localStorage.theme` 讀起來是 dark＋`prefers-color-scheme: dark`，不改手機存的設定。
+  phone-interact 按主題切換鈕時，`setItem("theme")` 也只記在分頁記憶體裡
+- **`--axe`**（phone-check）：每頁最後在手機上跑 axe（WCAG 2.1 AA），掃的時候開減少動態效果（C18 的 opacity 0.01 不開會誤報）。
+  11/30 結果：深色、淺色 6 頁（首頁、記事、文章、雷達、選舉地圖、作品頁）**對比都 0**；文章頁有 `scrollable-region-focusable`×2——手機寬度下程式碼區塊會左右捲但鍵盤對焦不到
+  （桌機放得下所以桌機的 a11y 測試沒抓到）→ `<pre tabIndex={0}>`，`e2e/a11y.spec.ts` 手機段加了這頁（淺色＋深色）
+- **`scripts/phone-interact.mjs`**：用真的觸控（CDP `Input.dispatchTouchEvent`）按 23 步——首頁選單開／關、快速跳轉開／點外面關、主題切換（整頁 View Transition 圓形擴散）來回、
+  About 分頁（技能、足跡）、技能分類展開、作品篩選選／取消、返回頂端、作品卡進詳細頁、記事的主題／系列展開、搜尋、子頁選單、文章目錄、下一篇、選舉地圖切資料集與底部抽屜。
+  每步：狀態有沒有真的變（aria-expanded、`dialog[open]`、`details[open]`、data-theme、網址）、**回應時間**（Event Timing，跟 INP 同一種量法，只回報 ≥16ms）、
+  螢幕影格（SurfaceFlinger：最長間隔、>50ms 停頓次數——Chrome 沒變化就不出影格、首頁 Hero 固定 30fps，掉格數不準）、最長的長動畫影格拆成 script／強制重算樣式／沒算到 script 的時間。不按「這篇有幫到你嗎」（會寫進正式站資料）
+  - 坑：Playwright 的 `.locator("visible=true")` 在這裡不能當過濾用，改 `.filter({ visible: true })`；About 的技能在沒選到的分頁裡（`hidden="until-found"`＝content-visibility: hidden），要先按分頁
+  - 坑：connectOverCDP 的預設 context 沒有 `hasTouch`，`locator.tap()` 會丟錯 → 自己送 touchStart／touchEnd
+- **11/30 結果（正式站，淺色 2 輪＋深色 1 輪）**：23 步功能全部正常（淺色、深色一樣）。深色截圖看過：選單、快速跳轉、主題來回、分頁、篩選、記事、文章、選舉地圖都正常。
+  | 互動 | 回應 ms | 備註 |
+  |---|---|---|
+  | 首頁選單開 | 312～344 | 主執行緒沒有長影格、螢幕最長間隔 33ms——慢在「新內容第一次畫出來」（點陣化），不是 JS |
+  | 快速跳轉開／關 | 400～656／408～512 | **已改一部分**：見下 |
+  | 主題切換 | 112～240 | 開始擴散前停 184～234ms：Hero 的 MutationObserver `getComputedStyle` 讓整頁在切換那一刻重算樣式（154ms）——換主題本來就要整頁重算，只是提早，沒改 |
+  | 記事依主題展開、文章目錄 | 256～280 | 主執行緒 0 長影格，同樣是點陣化 |
+  | 作品卡 → 詳細頁 | 72～80 | 換頁時 React 在 View Transition 裡 commit 新頁 229ms＋91ms（最長影格 487～515ms），換頁成本 |
+  | 選舉地圖切資料集 | 352～376 | 螢幕最長 818～951ms 沒更新：等資料檔，不是卡 |
+  | 其他（分頁、展開、篩選、返回頂端、抽屜、下一篇） | 56～304 | |
+- **快速跳轉（改了）**：原本對話框關著時也畫了全部頁面（57～72 個 `<Link>`），每一頁的 HTML 都帶著、每頁都要水合，打開時整串重畫（script 200ms）。
+  改成只在打開時才畫、`useDeferredValue` 晚一拍掛上：每頁 DOM 少約 230 個元素（文章頁 933 → 701），打開回應 592～656 → 520～552ms、最長影格 254～270 → 198～206ms（交錯各 3 次）。
+  **剩下的是 `showModal()` 本身**：打開時 script 152ms 裡有 138ms 是強制重算樣式／版面，關掉時 193ms 不在任何 script 裡——模態對話框讓對話框以外整頁變 inert，整頁重算樣式，
+  成本跟頁面元素數成正比（首頁 3417 個，其中 SVG 1070 個）。要再快得減 DOM 或讓畫面外的區塊跳過樣式計算（content-visibility），還沒做
+- 結果檔：`%TEMP%\kbs0830-phone\interact-light-2`、`interact-dark-1`（含 `contact-dark.png` 總覽）、`dark-axe-1`、`light-axe-1`、`qj-prod-*`／`qj-fix-*`（快速跳轉 A/B）

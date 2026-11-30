@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useDeferredValue, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import Modal from "@/components/ui/Modal";
@@ -102,6 +102,10 @@ export default function QuickJump() {
   const current = Math.min(active, Math.max(total - 1, 0));
 
   const close = () => setOpen(false);
+  // 清單只在打開時才畫，而且晚一拍（2026-11-30，Galaxy A21s 實測）：原本對話框關著時也畫了全部頁面（57～72 個 <Link>），
+  // 每一頁的 HTML 都帶著、每一頁都要水合；按搜尋鈕時整串重畫，script 189ms、回應 400～600ms，關掉時再重畫一次。
+  // 現在先畫對話框跟輸入框（馬上出現、可以打字），清單用 useDeferredValue 在下一輪（可中斷的背景渲染）才掛上
+  const listOpen = useDeferredValue(open);
 
   const linkAt = (i: number) => listRef.current?.querySelector<HTMLAnchorElement>(`[data-index="${i}"]`);
 
@@ -162,7 +166,9 @@ export default function QuickJump() {
         </div>
 
         <div ref={listRef} className="max-h-[min(60svh,28rem)] overflow-y-auto overscroll-contain py-2">
-          {sections.map(
+          {open &&
+            listOpen &&
+            sections.map(
             (s) =>
               s.items.length > 0 && (
                 <section key={s.label} aria-label={s.label}>
