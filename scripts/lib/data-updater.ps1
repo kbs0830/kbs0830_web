@@ -111,7 +111,9 @@ function Save-UpdaterCommit {
     param([string[]]$Files, [string]$Message)
     $msgFile = Join-Path $env:TEMP "data-updater-msg.txt"
     [System.IO.File]::WriteAllText($msgFile, $Message, [System.Text.UTF8Encoding]::new($false))
-    Invoke-WtGit add -- @Files | Out-Null
+    # 不能寫 `add -- @Files`：PowerShell 在 `--` 之後不展開陣列，git 會收到字面的「@Files」，add 失敗、commit 時才發現工作區是乾淨的（2026-11-30 端到端測試踩到）
+    $a = Invoke-Native -File "git" -Arguments (@("-C", $script:UpWt, "add", "--") + $Files) -WorkDir $script:UpRepo
+    if ($a.Code -ne 0) { Fail "git add" $a.Out }
     $r = Invoke-WtGit commit -q -F $msgFile
     Remove-Item $msgFile -ErrorAction SilentlyContinue
     if ($r.Code -ne 0) { Fail "git commit（pre-commit 沒過？）" $r.Out }
