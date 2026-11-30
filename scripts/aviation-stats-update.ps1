@@ -93,6 +93,16 @@ foreach ($l in ($r.Out -split "`n")) { Log "  $l" }
 if ($r.Code -ne 0) { Fail "build-aviation-stats.py" $r.Out }
 
 $st = Invoke-WtGit status --porcelain
+if ($Force -and -not $st.Out) {
+    # 端到端測試用：資料沒變時 -Force 只會讓 python 重寫一模一樣的檔案（連 updated 日期都可能跟已提交的同一天），沒有差異可以 commit。
+    # 這裡把 updated 改成帶時間的標記，讓測試分支真的有東西可推。只有手動加 -Force 才會發生，排程不會
+    $jp = Join-Path $wt $jsonRel
+    $txt = [System.IO.File]::ReadAllText($jp, [System.Text.Encoding]::UTF8)
+    $txt = [regex]::Replace($txt, '"updated":"[^"]*"', ('"updated":"' + (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss') + '"'), 1)
+    [System.IO.File]::WriteAllText($jp, $txt, [System.Text.UTF8Encoding]::new($false))
+    Log "  -Force：updated 欄位改成帶時間的標記（測試用）"
+    $st = Invoke-WtGit status --porcelain
+}
 if (-not $st.Out) {
     Log "[OK] 沒有新資料，不動"
     $c = Clear-Alert -Key $alertKey -Subject "航空統計自動更新已恢復" -Body "排程跑通了（目前沒有新資料要更新）。"
@@ -102,7 +112,8 @@ if (-not $st.Out) {
 }
 
 # 3. 安全檢查：只准動這一個檔案
-$changed = @($st.Out -split "`n" | ForEach-Object { $_.Substring(3).Trim().Trim('"') } | Where-Object { $_ })
+# porcelain 每行是「狀態 路徑」；Invoke-Native 會把整段輸出 Trim，第一行開頭的空白會不見，所以不能用固定位移切，改成略過狀態欄位
+$changed = @($st.Out -split "`n" | ForEach-Object { ($_ -replace '^\s*\S+\s+', '').Trim().Trim('"') } | Where-Object { $_ })
 if ($changed.Count -ne 1 -or $changed[0] -ne $jsonRel) {
     Invoke-WtGit checkout -- . | Out-Null
     Fail "變動的檔案不是預期的（只該有 $jsonRel）" ($changed -join "`n")
