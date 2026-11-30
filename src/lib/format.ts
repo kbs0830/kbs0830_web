@@ -10,25 +10,24 @@ export const monthDay = (date: string) => `${Number(date.slice(5, 7))}/${Number(
 // 台灣時間一律用這幾個（2026-11-30 再整理：status、頁尾、雷達、後台原本還有 9 個各自 new 的 DateTimeFormat）。
 // 用 hourCycle "h23" 不用 hour12:false——後者在部分瀏覽器午夜會顯示 24:05（4bcca95 雷達直播踩過）。
 const TZ = "Asia/Taipei";
-const twClockFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+// 空白一律換成一般空格（2026-11-30）：Node 26 的 ICU 78 把 zh-TW「11/30 22:38」中間排成窄空格 U+2009，Chrome 158 是一般空格。
+// 伺服器先畫、瀏覽器再畫的元件（後台 /admin/blog 的草稿時間）文字對不上 → React #418 hydration 失敗、整頁丟掉重畫。
+// 每個 ICU 版本、瀏覽器挑的空白不一樣（U+2009、U+202F、U+00A0 都出現過），全部換掉兩邊才會一樣
+const plain = (fmt: Intl.DateTimeFormat) => (t: string | number) => fmt.format(new Date(t)).replace(/\s/gu, " ");
 /** ISO／毫秒 → 台灣時間 "14:05" */
-export const twClock = (t: string | number) => twClockFmt.format(new Date(t));
+export const twClock = plain(new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 
-const twClockSecFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 /** ISO／毫秒 → 台灣時間 "14:05:09" */
-export const twClockSec = (t: string | number) => twClockSecFmt.format(new Date(t));
+export const twClockSec = plain(new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }));
 
-const twDateTimeFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** ISO／毫秒 → 台灣時間 "11/25 14:05" */
-export const twDateTime = (t: string | number) => twDateTimeFmt.format(new Date(t));
+export const twDateTime = plain(new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 
-const twDayFmt = new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, month: "long", day: "numeric", weekday: "long" });
 /** ISO／毫秒 → 台灣日期加星期 "11月30日 星期日"（維運看板用） */
-export const twDay = (t: string | number) => twDayFmt.format(new Date(t));
+export const twDay = plain(new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, month: "long", day: "numeric", weekday: "long" }));
 
-const twStampFmt = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** ISO／毫秒 → 台灣時間 "2026-11-25 14:05"（sv-SE 的格式剛好是 ISO 樣子） */
-export const twStamp = (t: string | number) => twStampFmt.format(new Date(t));
+export const twStamp = plain(new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 
 const regionNames = new Intl.DisplayNames(["zh-TW"], { type: "region" });
 /** 國碼 → 中文國名（"TW" → "台灣"）。不是兩個大寫英文字母、或 Intl 不認得就回原字串——
