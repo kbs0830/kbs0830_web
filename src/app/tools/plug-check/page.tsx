@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { withShare } from "@/lib/site/share-meta";
+import PageShell from "@/components/layout/PageShell";
+import PlugCheck from "@/components/tools/PlugCheck";
+import ToolNote from "@/components/tools/ToolNote";
+import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { OWNER_NAME } from "@/lib/site/site";
+
+// 2026-11-30：出國電器相容檢查，判斷邏輯在 lib/tools/plug-check.ts（有單元測試）
+export const metadata: Metadata = withShare({
+  title: `台灣電器能帶去日本用嗎？電壓、頻率、插頭相容檢查 · Plug Check — ${OWNER_NAME}`,
+  description: "出國前檢查電器能不能用：選要去的地方（日本東西日本頻率不同）、電器標示的電壓跟頻率、插頭型號，馬上告訴你要不要變壓器或轉接頭，吹風機這類電熱器具功率會變多少。",
+  alternates: { canonical: "/tools/plug-check" },
+});
+
+export default function Page() {
+  return (
+    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Plug Check" title={<>出國電器相容檢查</>} intro="吹風機、筆電、電鍋能不能帶去？電壓、頻率、插頭三項分開看，不行的告訴你要準備什麼。">
+      <ToolJsonLd href="/tools/plug-check" />
+      <Suspense fallback={<div className="min-h-[420px]" />}>
+        <PlugCheck />
+      </Suspense>
+      <ToolNote>
+        <p>
+          各地數字是標稱值：台灣 110V／60Hz、日本 100V（東日本 50Hz、西日本 60Hz，大致以新潟縣糸魚川到靜岡縣一帶為界）。判斷用的是經驗法則：電壓差 5% 內正常、10% 內可用但電熱器具的功率跟電壓的平方成正比（110V 電器插日本 100V 剩約 83%）、超過 10% 不要直接插。
+          這不是安規認證，高瓦數電熱器具（電暖器、電湯匙、電棒夾）出國前請看說明書或問廠商。
+        </p>
+        <p>
+          手機、筆電的充電器多半標 100–240V，只要插頭插得進去就能用。想知道東京、福岡之間的更多差異（時差、飛行時間）可以看{" "}
+          <Link href="/tools/flight-time" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+            航班時差換算
+          </Link>
+          。
+        </p>
+      </ToolNote>
+    </PageShell>
+  );
+}
