@@ -8,7 +8,7 @@ import { projects, type Project } from "@/lib/content/projects";
 import { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug } from "@/lib/content/blog";
 import { skills, statusLines, timeline } from "@/lib/content/about";
 import { certifications, education, nowItems, resumeFeaturedSlugs, resumeRole, resumeSkillGroups, usesGroups } from "@/lib/content/page-content";
-import { EMAIL, GITHUB_URL, SITE_URL, OWNER_NAME, PUBLIC_EMAIL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, SITE_URL, OWNER_NAME } from "@/lib/site/site";
 import { AIRLINES, AIRPORTS, airportsByCountry, flightStats, routes } from "@/lib/travel/flights";
 import { GROUP_NAMES, hotelStats, hotelsByPlace, membershipsByKind } from "@/lib/travel/hotels";
 import { groupByMonth, readChangelog } from "@/lib/ops/changelog";
@@ -75,7 +75,7 @@ ${course.map(projectLine).join("\n")}
 
 ## 連絡先 · Contact
 
-- Email：${PUBLIC_EMAIL}
+- Email：${EMAIL}
 - GitHub：${GITHUB_URL}
 ${footer("")}`;
 }

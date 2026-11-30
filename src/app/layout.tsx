@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { fontVariables } from "./fonts";
 import { SERIF_WEBFONT_CSS } from "@/generated/serif-webfont";
-import { GITHUB_URL, INSTAGRAM_URL, PERSON_ID, PUBLIC_EMAIL, SITE_URL } from "@/lib/site/site";
+import { GITHUB_URL, INSTAGRAM_URL, PERSON_ID, EMAIL, SITE_URL } from "@/lib/site/site";
 import { siteConfig as cfg } from "@/config/site.config"; // 名字、簡介、學歷這些「是誰的網站」的資料（TODO E12）
 import JsonLd from "@/components/ui/JsonLd";
 import WebVitals from "@/components/stats/WebVitals";
@@ -43,7 +43,7 @@ const jsonLd = {
       alternateName: cfg.altNames,
       url: SITE_URL,
       image: `${SITE_URL}${encodeURI(cfg.image)}`,
-      email: PUBLIC_EMAIL,
+      email: EMAIL,
       jobTitle: cfg.jobTitle,
       description: cfg.personDescription,
       address: {

@@ -32,9 +32,12 @@ export const siteConfig = {
   /** JSON-LD 的人物簡介（比 tagline 多一句學校） */
   personDescription: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系。",
 
-  /** 真人聯絡信箱（Contact 區塊、GitHub 顯示的那個） */
-  email: "1394kbs@gmail.com",
-  /** 系統用信箱：告警信、/.well-known/security.txt（不用真人信箱） */
+  /**
+   * 網站上公開的聯絡信箱：Contact 區、右上角選單、說明頁、/resume（＋PDF）、JSON-LD、llms.txt、/ask 全部用這個。
+   * 2026-11-30 使用者分幾次說「都用otemon」…「剩下的也全部改 otemon」：真人信箱不再顯示在網站上，這裡跟 securityEmail 一樣是系統信箱
+   */
+  email: "otemon.pcwork@gmail.com",
+  /** 系統用信箱：告警信、/.well-known/security.txt、/security（2026-11-30 起跟 email 同一個） */
   securityEmail: "otemon.pcwork@gmail.com",
   github: "https://github.com/kbs0830",
   /** 這個網站自己的 repo 名稱（github 底下）：/changelog 每一項連到對應的 commit */

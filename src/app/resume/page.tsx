@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { projects } from "@/lib/content/projects";
 import { EMAIL, GITHUB_URL, OWNER_NAME } from "@/lib/site/site";
+// 信箱 EMAIL＝系統信箱 otemon（2026-11-30 起，值在 site.config.ts）。public/resume.pdf 是部署時自動重印的快照，site.config.ts 也在 deploy.ps1 的重印來源清單裡
 import { certifications, education, resumeFeaturedSlugs, resumeRole, resumeSkillGroups } from "@/lib/content/page-content";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";

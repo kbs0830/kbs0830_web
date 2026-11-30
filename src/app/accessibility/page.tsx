@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
-import { PUBLIC_EMAIL, OWNER_NAME } from "@/lib/site/site";
+import { EMAIL, OWNER_NAME } from "@/lib/site/site";
 
 // 無障礙聲明（2026-11-29）。「目前怎麼做」每一項都對過程式：
 //   axe 掃描 e2e/a11y.spec.ts＋a11y-sitemap.spec.ts（WCAG 2.0／2.1 A、AA，淺色＋深色，只擋 serious／critical；E2E 是獨立 workflow，不擋部署）、
@@ -74,8 +74,8 @@ const sections: PolicySection[] = [
     body: (
       <p>
         遇到看不到、按不到、讀不出來的地方，寫信到{" "}
-        <a href={`mailto:${PUBLIC_EMAIL}`} className={textLink}>
-          {PUBLIC_EMAIL}
+        <a href={`mailto:${EMAIL}`} className={textLink}>
+          {EMAIL}
         </a>
         ，告訴我是哪一頁、用什麼裝置跟輔助工具、發生了什麼事。中文、英文、日文都可以。會優先處理。
       </p>

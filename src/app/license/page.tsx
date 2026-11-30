@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
-import { PUBLIC_EMAIL, OWNER_NAME, REPO_URL } from "@/lib/site/site";
+import { EMAIL, OWNER_NAME, REPO_URL } from "@/lib/site/site";
 
 // 授權與版權（2026-11-29）。
 // 「文章與內容」：保留所有權利、歡迎附連結引用片段——使用者 2026-11-29 決定維持（「文章授權維持現狀」），不改 CC。
@@ -134,8 +134,8 @@ const sections: PolicySection[] = [
     body: (
       <p>
         轉載、授權、或發現網站用了你的東西但沒有標示清楚，寫信到{" "}
-        <a href={`mailto:${PUBLIC_EMAIL}`} className={textLink}>
-          {PUBLIC_EMAIL}
+        <a href={`mailto:${EMAIL}`} className={textLink}>
+          {EMAIL}
         </a>
         。
       </p>

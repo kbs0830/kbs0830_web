@@ -3,14 +3,12 @@ import { siteConfig } from "@/config/site.config";
 // 全站共用的網址與聯絡方式。值全部來自 src/config/site.config.ts（TODO E12，2026-11-29 起），
 // 這裡用原本的名字匯出，其他檔案的 import 不用改。原本網址 16 處、email 5 處、GitHub 4 處散在各檔案逐字重複。
 export const SITE_URL = siteConfig.siteUrl;
+// 網站上公開的聯絡信箱（全站只有這一個）。2026-11-30 起是系統信箱 otemon，真人信箱不再顯示在網站上——
+// 使用者那天分幾次改：說明頁 →「頁尾跟 JSON-LD」→「Contact 跟 llms.txt」→「剩下的也全部改 otemon」。
+// 中間一度另外開了 PUBLIC_EMAIL 給已改的地方用，全部改完後併回 EMAIL、改 site.config.ts 的值。
 export const EMAIL = siteConfig.email;
-// 系統用信箱（告警信也寄這裡）：/.well-known/security.txt 的聯絡方式（TODO B8，2026-11-23 使用者指定用這個，不用真人信箱）
+// 系統用信箱（告警信也寄這裡）：/.well-known/security.txt、/security 的聯絡方式（TODO B8，2026-11-23 使用者指定用這個）。目前跟 EMAIL 同一個
 export const SECURITY_EMAIL = siteConfig.securityEmail;
-// 公開顯示用的系統信箱（跟 security.txt 同一個）：說明頁（POLICY_PAGES 那 7 頁）、右上角選單「找我」（CONTACT_LINKS）、
-// layout.tsx 的 Person JSON-LD、首頁 Contact 區（＋它的 Markdown 版）、llms.txt 都用這個。
-// 使用者 2026-11-30：「都用otemon」「頁尾跟 JSON-LD 也改 otemon」「Contact 跟 llms.txt 也改 otemon」。
-// 真人信箱 EMAIL 還留在：/resume（＋它的 Markdown 版）、鍵盤快捷鍵 e、終端機彩蛋、/ask 的知識庫（使用者沒說要改）
-export const PUBLIC_EMAIL = siteConfig.securityEmail;
 export const GITHUB_URL = siteConfig.github;
 // 這個網站自己的 repo（公開）：/changelog 每一項連到對應的 commit
 export const REPO_URL = `${GITHUB_URL}/${siteConfig.repoName}`;

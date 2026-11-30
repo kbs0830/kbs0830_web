@@ -1,7 +1,7 @@
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { statusLines } from "@/lib/content/about";
-import { GITHUB_URL, HIRE_ENABLED, PUBLIC_EMAIL, SITE_URL } from "@/lib/site/site";
+import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 
 // /llms.txt：給 AI（ChatGPT、Claude、Perplexity…）讀的網站摘要（llmstxt.org 慣例），build 時產生。
 // 內容直接從 projects.ts／blog／about.ts 組出來，新增作品或文章會自動跟上。
@@ -56,7 +56,7 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 
 ## 聯絡
 
-- Email：${PUBLIC_EMAIL}
+- Email：${EMAIL}
 - GitHub：${GITHUB_URL}
 `;
   return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8" } });

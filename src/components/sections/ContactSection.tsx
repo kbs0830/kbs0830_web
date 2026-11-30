@@ -7,7 +7,7 @@
 //   - 捲到時從內縮的圓角卡片推成滿版（globals.css .contact-stage，CSS 捲動動畫，區塊填滿螢幕時剛好展開完）。
 //     NavBar／封面的「聯絡我」只負責捲下來，展開是捲動自己播的；用滾輪捲的人也看得到
 //   - 標題保留「連絡先 · Get in Touch」（決定 1），放大；Email 當主角；最底下高雄 → 福岡的航線收尾
-// 信箱是系統信箱 PUBLIC_EMAIL，不是真人信箱 EMAIL（使用者 2026-11-30：「Contact 跟 llms.txt 也改 otemon」）
+// 信箱 EMAIL＝系統信箱 otemon（使用者 2026-11-30：「Contact 跟 llms.txt 也改 otemon」，之後全站都改；值在 site.config.ts）
 import type { ReactNode } from "react";
 import Magnetic from "@/components/ui/Magnetic";
 import Underline, { underlineLinkClass } from "@/components/ui/Underline";
@@ -15,7 +15,7 @@ import { GitHubIcon, InstagramIcon } from "@/components/ui/icons";
 import Eyebrow from "@/components/ui/Eyebrow";
 import CopyEmailButton from "@/components/sections/CopyEmailButton";
 import ContactRoute from "@/components/sections/ContactRoute";
-import { GITHUB_URL, INSTAGRAM_URL, PUBLIC_EMAIL } from "@/lib/site/site";
+import { GITHUB_URL, INSTAGRAM_URL, EMAIL } from "@/lib/site/site";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 
 const linkClass = `${underlineLinkClass} text-(--muted) hover:text-(--text)`;
@@ -54,7 +54,7 @@ export default function ContactSection() {
               展開動畫用 clip-path，不改版面寬度，所以捲動時字級不會跟著變 */}
           <div className="@container">
             <CopyEmailButton
-              email={PUBLIC_EMAIL}
+              email={EMAIL}
               className="group relative inline-flex items-center gap-3 sm:gap-4 pb-2 text-[clamp(1.125rem,calc((100cqi_-_1rem)/14),3rem)] font-light tracking-wide text-(--text) hover:text-(--accent) transition-colors whitespace-nowrap [&>svg]:size-[0.7em]"
             />
           </div>
