@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three/webgpu";
 import { Fn, If, Loop, Return, abs, deltaTime, float, hash, instanceIndex, instancedArray, length, max, mix, mx_noise_vec3, normalize, smoothstep, time, uniform, uv, vec3 } from "three/tsl";
 import { useAccentColor } from "@/lib/client/hooks";
@@ -47,6 +47,10 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
     setColorRef.current(accent);
   }, [accent]);
 
+  // 退回 WebGL 版的通知用 useEffectEvent（React 19.2，2026-11-30）：呼叫的永遠是最新的 onFallback，但它不算下面 effect 的依賴。
+  // 以前 onFallback 在依賴裡，呼叫端（HeroBackground）得包 useCallback；沒包好的話父層一 render，整個 WebGPU 場景就拆掉重建
+  const fallback = useEffectEvent((reason: string) => onFallback(reason));
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const box = container.current;
@@ -65,13 +69,13 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
         await renderer.init();
       } catch (e) {
         // init 還沒好就離開首頁（清理先 dispose 了）也會跑到這裡：那不是 WebGPU 不能用，不要記成退回 WebGL
-        if (!disposed) onFallback(`init: ${e instanceof Error ? e.message : e}`);
+        if (!disposed) fallback(`init: ${e instanceof Error ? e.message : e}`);
         return;
       }
       if (disposed) return;
       if (!(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
         // 退回 WebGL2 後端的 WebGPURenderer 比原本的 WebGL 版慢很多（2026-11-22 量過 60 → 12 fps），不要用
-        onFallback("no-webgpu-backend");
+        fallback("no-webgpu-backend");
         return;
       }
       (window as unknown as { __heroRenderer?: string }).__heroRenderer = "webgpu";
@@ -376,7 +380,7 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
           (window as unknown as { __heroParticles?: number; __heroFps?: number }).__heroParticles = count;
           (window as unknown as { __heroFps?: number }).__heroFps = Math.round(fps);
           if (slowStrikes >= 2 && !noFallback) {
-            onFallback("slow");
+            fallback("slow");
             return;
           }
         }
@@ -432,7 +436,7 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
       cleanups.push(() => clearTimeout(hintTimer));
     })().catch((e: unknown) => {
       // 2026-11-30 型別感知 lint 抓到：原本 init 之後的錯誤沒人接，畫面停在空白；現在改用 WebGL 版
-      if (!disposed) onFallback(`setup: ${e instanceof Error ? e.message : e}`);
+      if (!disposed) fallback(`setup: ${e instanceof Error ? e.message : e}`);
     });
 
     return () => {
@@ -440,7 +444,7 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
       cancelAnimationFrame(raf);
       cleanups.forEach((f) => f());
     };
-  }, [onFallback, noFallback]);
+  }, [noFallback]);
 
   return (
     <div ref={container} className="absolute inset-0" aria-hidden>

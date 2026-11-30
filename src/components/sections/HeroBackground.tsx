@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import SceneErrorBoundary from "@/components/canvas/SceneErrorBoundary";
 import { useMediaQuery, usePrefersReducedMotion } from "@/lib/client/hooks";
 import { isNotMe } from "@/lib/client/not-me";
@@ -87,14 +87,15 @@ function useHeroTier(enabled: boolean, reduced: boolean): [Tier, boolean, (reaso
       cancelled = true;
     };
   }, [enabled, reduced]);
-  const fallback = useCallback((reason: string) => {
+  // 不用 useCallback：HeroSceneGPU 用 useEffectEvent 接，這個函式換不換都不會讓 3D 場景重建（2026-11-30）
+  const fallback = (reason: string) => {
     console.info(`[hero] WebGPU 版改回 WebGL 版：${reason}`);
     reportHero({ fallback: reason.slice(0, 60) });
     try {
       sessionStorage.setItem(TIER_KEY, "gl");
     } catch {}
     setTier("gl");
-  }, []);
+  };
   return [tier, forced, fallback];
 }
 

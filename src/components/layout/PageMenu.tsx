@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import Collapse from "@/components/ui/Collapse";
 import SiteIndex from "@/components/layout/SiteIndex";
@@ -29,7 +29,7 @@ export default function PageMenu({
   const container = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const close = () => setOpen(false);
   useMenuDismiss(open, close, { container, button, panel });
 
   return (

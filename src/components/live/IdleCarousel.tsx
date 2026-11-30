@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { decodeMetar } from "@/lib/tools/metar";
 import { twClockSec } from "@/lib/format";
 
@@ -44,7 +44,6 @@ function slideKeys(d: Idle | null): string[] {
 export default function IdleCarousel({ visible = true, headline, subline }: { visible?: boolean; headline: string; subline: string }) {
   const [data, setData] = useState<Idle | null>(null);
   const [phase, setPhase] = useState<{ cur: number; prev: number | null }>({ cur: 0, prev: null });
-  const keysRef = useRef("");
   const curRef = useRef(0);
   const keyStr = slideKeys(data).join(",");
 
@@ -68,16 +67,16 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
     };
   }, []);
 
-  useEffect(() => {
-    keysRef.current = keyStr;
-  }, [keyStr]);
+  // 計時器每 0.5 秒要讀「現在有哪幾張卡」：用 useEffectEvent（React 19.2，2026-11-30）讀最新的 keyStr，
+  // 取代原本「ref 存一份＋另一個 effect 每次同步」的寫法；換頁的計時器不會因為資料更新而重設
+  const currentKeys = useEffectEvent(() => keyStr.split(",").filter(Boolean));
 
   // 換頁：每 0.5 秒看一次，現在這張停夠它的時間才換
   useEffect(() => {
     let since = Date.now();
     let fade: ReturnType<typeof setTimeout> | null = null;
     const t = setInterval(() => {
-      const keys = keysRef.current.split(",").filter(Boolean);
+      const keys = currentKeys();
       if (keys.length === 0) return;
       const cur = keys[curRef.current % keys.length];
       if (Date.now() - since >= (DWELL[cur] ?? 12_000)) {
