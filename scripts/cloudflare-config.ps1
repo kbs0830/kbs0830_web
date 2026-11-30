@@ -6,7 +6,8 @@
 #   2. HSTS（瀏覽器記住只走 https；max-age 一年、含子網域、不 preload——2026-11-30 使用者確認 kbs0830.com 底下沒有只能走 HTTP 的子網域後，
 #      從半年／不含子網域改成這樣（TODO R8）；不加 preload：進了瀏覽器內建清單要撤掉得等好幾個月）
 #   3. www → 裸網域 301（Single Redirect；dashboard 用範本建的那條也算數，不會重複建）
-#   4. WAF 自訂規則：擋掃描器（/wp-*、*.php、/.env、/.git、xmlrpc）。網站本身沒有這些路徑，
+#   4. WAF 自訂規則：擋掃描器（/wp-*、*.php、/.env、/.git、xmlrpc，2026-11-30 TODO R4 再加實際在 404 紀錄裡常出現的：/.svn、/.claude、/.cursor、credentials.json、
+#      terraform.tfstate、id_rsa、appsettings.json、web.config、heapdump、Joomla 的 /components/com_ 跟 /plugins/）。網站本身沒有這些路徑，
 #      server.log 裡這類請求佔大宗，在 Cloudflare 擋掉就不會打到桌機
 #   5. 快取規則（2026-11-10）：靜態頁的 HTML 由 Cloudflare 直接回，不用每次經 Tunnel 繞回桌機（TTFB ~0.7s → ~0.05s），
 #      桌機掛掉時快取過的頁面也還看得到。快取多久照 Next.js 送的 Cache-Control（靜態頁 s-maxage 一年、/stats no-store），
@@ -86,10 +87,11 @@ $wwwRule = @{
     } }
 }
 # 只用 contains（免費方案的規則語言都能用）。網站沒有任何路徑含這些字串：改路由前想一下會不會被擋
-$scannerExpr = '(http.request.uri.path contains "/wp-") or (http.request.uri.path contains ".php") or (http.request.uri.path contains "/.env") or (http.request.uri.path contains "/.git") or (http.request.uri.path contains "xmlrpc")'
+$scannerPaths = @("/wp-", ".php", "/.env", "/.git", "xmlrpc", "/.svn", "/.claude", "/.cursor", "/credentials.json", "terraform.tfstate", "/id_rsa", "appsettings.json", "web.config", "heapdump", "/components/com_", "/plugins/editors", "/plugins/system")
+$scannerExpr = (($scannerPaths | ForEach-Object { '(http.request.uri.path contains "' + $_ + '")' }) -join " or ")
 $wafRule = @{
     ref = "kbs0830_block_scanners"
-    description = "擋掃描器：/wp-*、*.php、/.env、/.git、xmlrpc（scripts/cloudflare-config.ps1）"
+    description = "擋掃描器：/wp-*、*.php、dotfile、金鑰／設定檔、Joomla 外掛（scripts/cloudflare-config.ps1）"
     expression = $scannerExpr
     action = "block"
 }
@@ -200,7 +202,15 @@ try {
 
     # 4. WAF 擋掃描器
     $r = Set-RuleIfMissing "http_request_firewall_custom" $wafRule { param($x) $x.ref -eq "kbs0830_block_scanners" }
-    if ($r -eq "ok") { $report += "WAF 擋掃描器：ok" } elseif ($Apply) { $report += "WAF 擋掃描器：$r" } else { $drift += "WAF 擋掃描器：$r" }
+    if ($r -eq "ok") {
+        # 規則在、也啟用中：內容（expression）跟預期不一樣的話也要更新（Set-RuleIfMissing 只看規則在不在）
+        $epWaf = Get-Entrypoint "http_request_firewall_custom"
+        $curWaf = @($epWaf.rules) | Where-Object { $_.ref -eq "kbs0830_block_scanners" } | Select-Object -First 1
+        if ($curWaf -and "$($curWaf.expression)" -ne $scannerExpr) {
+            if ($Apply) { Cf PATCH "/rulesets/$($epWaf.id)/rules/$($curWaf.id)" (@{ enabled = $true } + $wafRule) | Out-Null; $report += "WAF 擋掃描器：規則內容已更新（$($scannerPaths.Count) 種路徑）" }
+            else { $drift += "WAF 擋掃描器：規則內容跟預期不同（-Apply 會更新）" }
+        } else { $report += "WAF 擋掃描器：ok" }
+    } elseif ($Apply) { $report += "WAF 擋掃描器：$r" } else { $drift += "WAF 擋掃描器：$r" }
 
     # 5. 靜態頁快取（token 還沒加 Cache Rules 權限就 skipped，不算漂移）
     try {
@@ -225,6 +235,9 @@ if ($Apply) {
         @{ name = "http:// → https"; url = "http://kbs0830.com/"; want = 301 },
         @{ name = "www → 裸網域"; url = "https://www.kbs0830.com/"; want = 301 },
         @{ name = "擋 /wp-admin"; url = "https://kbs0830.com/wp-admin"; want = 403 },
+        @{ name = "擋 /terraform.tfstate"; url = "https://kbs0830.com/terraform.tfstate"; want = 403 },
+        @{ name = "擋 /.claude/settings.local.json"; url = "https://kbs0830.com/.claude/settings.local.json"; want = 403 },
+        @{ name = "/.well-known/security.txt 照常"; url = "https://kbs0830.com/.well-known/security.txt"; want = 200 },
         @{ name = "首頁照常"; url = "https://kbs0830.com/"; want = 200 }
     )
     foreach ($c in $checks) {
