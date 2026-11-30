@@ -130,6 +130,15 @@ const nextConfig: NextConfig = {
     //   sri：Turbopack 只幫一半的 <script> 加 integrity（各頁自己的 chunk 沒有），CSP 拿掉 'unsafe-inline' 照樣 62 個違規、React 接不起來
     //   turbopackModuleFragments：build 直接 panic（切 mermaid 的模組時 ModuleId not found）
     useOffline: true,
+    // 頁面的 props／回傳值照路由檢查（2026-11-30，新技術第三輪）：預設的檢查放過 params 的 key 寫錯（[slug] 頁寫成 { id }），開了 tsc 就擋；
+    // 也抓到 /reports 只呼叫 notFound() 被推成回傳 void。只影響型別檢查，build 出來的東西不變
+    strictRouteTypes: true,
+    // 第三輪量過、沒留（數字在 kbs-site details.md「新技術第三輪」）：
+    //   webVitalsAttribution：App Router 的 useReportWebVitals 直接用不含歸因的 web-vitals，開了 beacon 照樣沒有 attribution（只對 Pages Router 有效）；
+    //     「是哪個元素造成的」改成 WebVitals.tsx 自己從 metric.entries 組選擇器
+    //   cachedNavigations：「回到動態頁」「整頁打開後換走再換回」兩種情境，外殼／內容時間跟 RSC 請求數開關前後一樣（外殼本來就 20～40ms）
+    //   turbopackCrossModuleConstants＋turbopackCjsTreeShaking：全部 chunk 只少 749 bytes（brotli 後 172），卻讓 20 個 chunk 換檔名
+    //   typedEnv：只在 next dev 產生、而且 process.env 本來就有索引簽章，打錯字照樣不報錯
   },
   // 不送 x-powered-by: Next.js（2026-11-25 安全檢查：不必告訴別人用什麼框架、哪一版）
   poweredByHeader: false,
