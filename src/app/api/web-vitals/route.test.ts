@@ -10,16 +10,20 @@ vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typ
 // 隔離方式同 visitor-stats：每個測試用自己的暫存檔（WEB_VITALS_FILE）＋ resetModules
 describe("web-vitals API route", () => {
   let vitalsFile: string;
+  let targetsFile: string;
 
   beforeEach(() => {
     vitalsFile = path.join(os.tmpdir(), `web-vitals-test-${Date.now()}-${Math.random()}.json`);
     process.env.WEB_VITALS_FILE = vitalsFile;
+    targetsFile = `${vitalsFile}.targets.json`;
+    process.env.WEB_VITALS_TARGETS_FILE = targetsFile;
     vi.resetModules();
   });
 
   afterEach(() => {
-    if (fs.existsSync(vitalsFile)) fs.unlinkSync(vitalsFile);
+    for (const f of [vitalsFile, targetsFile]) if (fs.existsSync(f)) fs.unlinkSync(f);
     delete process.env.WEB_VITALS_FILE;
+    delete process.env.WEB_VITALS_TARGETS_FILE;
   });
 
   const post = (body: unknown, ua = "Mozilla/5.0", viaCloudflare = true) =>
@@ -97,5 +101,47 @@ describe("web-vitals API route", () => {
     for (let i = 0; i < 205; i++) await POST(post({ name: "TTFB", value: i, page: "/blog" }));
     const body = await (await GET()).json();
     expect(body["/blog"].TTFB.n).toBe(200);
+  });
+  it("CLS／INP／LCP 帶的元素選擇器另外存（2026-11-30）；其他指標、怪字串不存，樣本本身照收", async () => {
+    const { POST, GET } = await import("./route");
+    const { readTargets } = await import("@/lib/stats/web-vitals");
+    await POST(post({ name: "CLS", value: 0.25, page: "/blog", device: "mobile", target: "html>body>main>div.flex>img" }));
+    await POST(post({ name: "INP", value: 312.6, page: "/", target: "button#theme" }));
+    await POST(post({ name: "TTFB", value: 80, page: "/", target: "html" }));
+    await POST(post({ name: "LCP", value: 2000, page: "/", target: "<script>" + "x".repeat(300) }));
+    await POST(post({ name: "LCP", value: 2100, page: "/", target: "\u0000bad" }));
+    expect(readTargets()).toEqual({
+      CLS: [["/blog", 0.25, "html>body>main>div.flex>img", 1]],
+      INP: [["/", 313, "button#theme", 0]],
+    });
+    const body = await (await GET()).json();
+    expect(body["/"].LCP.n).toBe(2);
+    expect(body["/"].TTFB.n).toBe(1);
+  });
+
+  it("元素樣本每個指標只留最近 300 筆", async () => {
+    const { POST } = await import("./route");
+    const { readTargets } = await import("@/lib/stats/web-vitals");
+    for (let i = 0; i < 305; i++) await POST(post({ name: "INP", value: i, page: "/", target: `div.n${i}` }));
+    const list = readTargets().INP ?? [];
+    expect(list).toHaveLength(300);
+    expect(list[0][2]).toBe("div.n5");
+  });
+
+  it("topTargets：同一個元素合起來，超標次數多的排前面", async () => {
+    const { topTargets } = await import("@/lib/stats/web-vitals");
+    const top = topTargets({
+      CLS: [
+        ["/", 0.02, "a", 0], ["/", 0.03, "a", 0], ["/", 0.04, "a", 0],
+        ["/blog", 0.3, "b", 1], ["/radar", 0.2, "b", 1],
+      ],
+      LCP: [],
+    });
+    expect(top).toEqual([
+      { metric: "CLS", total: 5, rows: [
+        { target: "b", n: 2, poor: 2, p75: 0.2, pages: ["/blog", "/radar"] },
+        { target: "a", n: 3, poor: 0, p75: 0.03, pages: ["/"] },
+      ] },
+    ]);
   });
 });

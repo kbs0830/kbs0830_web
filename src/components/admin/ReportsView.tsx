@@ -269,6 +269,24 @@ export function ReportsBody({
               </ul>
             </div>
           ))}
+          {r.vitalsTargets?.map((m) => (
+            <div key={m.metric}>
+              <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-1">
+                {m.metric} 是哪個元素造成的（全站最近 {m.total} 筆；超過 good 門檻的次數多的排前面）
+              </p>
+              <ul className="border-y border-(--border) divide-y divide-(--border) text-sm">
+                {m.rows.map((x) => (
+                  <li key={x.target} className="py-2">
+                    <p className="font-mono text-xs break-all">{x.target}</p>
+                    <p className="text-xs text-(--muted) font-light mt-0.5">
+                      {x.n} 次 · 超標 {x.poor} · p75 {x.p75}
+                      {m.metric === "CLS" ? "" : " ms"} · {x.pages.join("、")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </Block>
 

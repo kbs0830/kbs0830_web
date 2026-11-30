@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { dataFile, logFile, readJsonFile } from "@/lib/data-file";
-import { p75, readVitals } from "@/lib/stats/web-vitals";
+import { p75, readTargets, readVitals, topTargets } from "@/lib/stats/web-vitals";
 import { twDate } from "../../../scripts/lib/tw-time.js";
 import { readCloudflareDays } from "@/lib/stats/cloudflare-analytics";
 import { readDetail, type DayDetail } from "@/lib/stats/visit-detail";
@@ -155,6 +155,8 @@ export interface Report {
   vitals: { metric: string; p75: number; n: number }[] | null;
   /** 同上，只有手機的樣本（2026-11-27 起才分，樣本還少；TODO R2） */
   vitalsMobile: { metric: string; p75: number; n: number }[] | null;
+  /** CLS／INP／LCP 是哪個元素造成的（WebVitals.tsx 從 metric.entries 組，2026-11-30 起；全站一起、最近的樣本） */
+  vitalsTargets: ReturnType<typeof topTargets> | null;
   disk: { drive: string; freeGb: number; pct: number }[];
   changes: ChangelogEntry[];
   posts: { slug: string; title: string; date: string }[];
@@ -203,6 +205,11 @@ function webVitals(key = "/"): Report["vitals"] {
   const home = readVitals()[key];
   if (!home) return null;
   return ["LCP", "INP", "CLS", "FCP", "TTFB"].filter((k) => home[k]?.length).map((k) => ({ metric: k, p75: p75(home[k]), n: home[k].length }));
+}
+
+function vitalsTargets(): Report["vitalsTargets"] {
+  const top = topTargets(readTargets());
+  return top.length ? top : null;
 }
 
 export function buildReport(range: Range, now = new Date()): Report {
@@ -352,6 +359,7 @@ export function buildReport(range: Range, now = new Date()): Report {
     go,
     vitals: webVitals(),
     vitalsMobile: webVitals("/|m"),
+    vitalsTargets: vitalsTargets(),
     disk: diskFree(),
     changes: readChangelog().filter((c) => inRange(c.date, from, end)),
     posts: getAllPosts()
@@ -431,6 +439,14 @@ export function reportText(r: Report): string {
   if (r.vitals?.length) {
     L.push(`【首頁 Web Vitals p75】（最近的樣本，不分期間）${r.vitals.map((x) => `${x.metric} ${x.p75}（n=${x.n}）`).join("、")}`);
     L.push("  good：LCP ≤2500、INP ≤200、CLS ≤0.1");
+    L.push("");
+  }
+  if (r.vitalsTargets) {
+    L.push("【Web Vitals 是哪個元素造成的】（全站最近的樣本；超過 good 門檻的次數多的排前面）");
+    for (const m of r.vitalsTargets) {
+      L.push(`  ${m.metric}（${m.total} 筆）`);
+      for (const x of m.rows) L.push(`    ${x.target}：${x.n} 次、超標 ${x.poor}、p75 ${x.p75}｜${x.pages.join("、")}`);
+    }
     L.push("");
   }
 

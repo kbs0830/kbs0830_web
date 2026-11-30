@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { writeJsonFile } from "@/lib/data-file";
 import { readLimitedJson } from "@/lib/api/request-guard";
-import { p75, readVitals, vitalsFile } from "@/lib/stats/web-vitals";
+import { KEEP_TARGETS, isAttributed, p75, readTargets, readVitals, targetsFile, vitalsFile } from "@/lib/stats/web-vitals";
 import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
 
 // 真實訪客的 Core Web Vitals（WebVitals.tsx 用 sendBeacon 回報）。用來回答「首頁 LCP 要不要
@@ -15,6 +15,9 @@ const KEEP = 200;
 // /tools/airport-distance/tpe-nrt、/blog/tags/隱私 這種三層的頁面，前端統一記成 /tools/airport-distance/slug；
 // 之前一律 400，42 頁的速度資料全丟、每個訪客 console 還多一行紅字
 const PATH_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+(?:\/slug)?)?)?$/;
+// 「是哪個元素造成的」（2026-11-30）：WebVitals.tsx 組的 CSS 選擇器，例如 main>section.mx-auto>img。
+// 只收可見的 ASCII、最長 200 字（前端已經切過），其他的忽略、樣本本身照收
+const TARGET_PATTERN = /^[\x21-\x7e][\x20-\x7e]{0,199}$/;
 // 手機的樣本存在「頁面|m」這個 key（桌機、舊資料沒有後綴），讀的地方用 mobileKey() 取（TODO R2）
 export const mobileKey = (page: string) => `${page}|m`;
 
@@ -42,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   const body = await readLimitedJson(req, 1000);
   if (body === undefined) return new NextResponse(null, { status: 400 });
-  const { name, value, page, device } = (body ?? {}) as Record<string, unknown>;
+  const { name, value, page, device, target } = (body ?? {}) as Record<string, unknown>;
   if (
     typeof name !== "string" || !METRICS.has(name) ||
     typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 60_000 ||
@@ -57,9 +60,18 @@ export async function POST(req: NextRequest) {
   // await 都在上面；從這裡開始到寫檔是同步的，不會跟其他 request 交錯（見 visitor-stats）
   const vitals = readVitals();
   const values = ((vitals[key] ??= {})[name] ??= []);
-  values.push(name === "CLS" ? Math.round(value * 1000) / 1000 : Math.round(value));
+  const rounded = name === "CLS" ? Math.round(value * 1000) / 1000 : Math.round(value);
+  values.push(rounded);
   if (values.length > KEEP) values.splice(0, values.length - KEEP);
 
   writeJsonFile(vitalsFile(), vitals); // 寫檔失敗就算了，少一筆樣本不影響什麼
+
+  if (isAttributed(name) && typeof target === "string" && TARGET_PATTERN.test(target)) {
+    const targets = readTargets();
+    const list = (targets[name] ??= []);
+    list.push([page, rounded, target, device === "mobile" ? 1 : 0]);
+    if (list.length > KEEP_TARGETS) list.splice(0, list.length - KEEP_TARGETS);
+    writeJsonFile(targetsFile(), targets);
+  }
   return new NextResponse(null, { status: 204 });
 }

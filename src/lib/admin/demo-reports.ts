@@ -69,6 +69,11 @@ export const demoReport: Report = {
   go: [["example-link", 9], ["another-link", 3]],
   vitals: [{ metric: "LCP", p75: 1650, n: 140 }, { metric: "INP", p75: 64, n: 140 }, { metric: "CLS", p75: 0, n: 140 }, { metric: "FCP", p75: 1100, n: 140 }, { metric: "TTFB", p75: 600, n: 140 }],
   vitalsMobile: [{ metric: "LCP", p75: 2300, n: 14 }, { metric: "INP", p75: 72, n: 14 }, { metric: "CLS", p75: 0, n: 14 }],
+  vitalsTargets: [
+    { metric: "CLS", total: 42, rows: [{ target: "html>body>main>section>div.grid>img", n: 6, poor: 2, p75: 0.08, pages: ["/blog"] }] },
+    { metric: "INP", total: 30, rows: [{ target: "button.theme-toggle", n: 9, poor: 0, p75: 48, pages: ["/", "/blog"] }] },
+    { metric: "LCP", total: 140, rows: [{ target: "html>body>main>section>h1", n: 88, poor: 3, p75: 1650, pages: ["/"] }] },
+  ],
   disk: [{ drive: "C:", freeGb: 180, pct: 38 }, { drive: "D:", freeGb: 640, pct: 70 }],
   changes: [
     { sha: "0000001", date: "2026-11-18", scope: "網站", text: "（範例）新增一個小工具" },

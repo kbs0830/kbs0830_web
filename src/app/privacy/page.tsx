@@ -9,7 +9,7 @@ import { EMAIL, OWNER_NAME } from "@/lib/site/site";
 // ⚠️ 每一句都要跟程式實際做的事一致，寫的時候對照過：
 //   訪客統計 lib/stats/visit-detail.ts＋api/visitor-stats（只存彙總、120 天）、未過濾流量 scripts/lib/raw-traffic.js、
 //   404 scripts/lib/not-found.js（35 天）、回應時間 scripts/lib/response-times.js（90 天）、請求 log scripts/server.js（5MB 輪替、含網址參數、不含 IP／UA）、
-//   錯誤 lib/ops/server-errors.ts、Web Vitals api/web-vitals（每組 200 筆）、CSP api/csp-report、Hero 版本 api/hero-stats、
+//   錯誤 lib/ops/server-errors.ts、Web Vitals api/web-vitals（每組 200 筆；元素選擇器每項 300 筆）、CSP api/csp-report、Hero 版本 api/hero-stats、
 //   /ask lib/ai/ask-log.ts（90 天、2000 筆、先遮個資）、回饋 lib/stats/feedback.ts（365 天）、在線人數 lib/stats/presence.ts（只在記憶體）、
 //   /go lib/stats/go-clicks.ts（120 天）、後台登入 lib/admin/login-log.ts、備份 scripts/backup.ps1、CSP 允許的外部網域 next.config.ts。
 //   YouTube 那一節是 OAuth 審核要看的，改之前先確認 Google Cloud 同意畫面的設定。
@@ -92,7 +92,7 @@ const sections: PolicySection[] = [
     body: (
       <BulletList
         items={[
-          "載入速度（Web Vitals）：瀏覽器回報這一頁多快顯示出來、多快回應操作（LCP、INP、CLS、FCP、TTFB 這五項數值）、手機或電腦、頁面路徑。每頁每一項只留最近 200 筆，不存 IP、User-Agent。",
+          "載入速度（Web Vitals）：瀏覽器回報這一頁多快顯示出來、多快回應操作（LCP、INP、CLS、FCP、TTFB 這五項數值）、手機或電腦、頁面路徑。每頁每一項只留最近 200 筆，不存 IP、User-Agent。其中 LCP、INP、CLS 另外記「是頁面上哪個元素」（例如 main>section>img 這種版面位置，不含任何文字內容），每項全站只留最近 300 筆，用來找出拖慢或推動版面的地方。",
           "首頁 3D 背景：每個分頁回報一次實際用了哪一個版本（例如 WebGL），只存每天的次數。",
           "安全政策（CSP）回報：瀏覽器擋下不在允許清單裡的外部資源時，會自動回報「哪一條規則、被擋的網域、頁面路徑」，只存次數；不存 IP、完整網址。",
         ]}
