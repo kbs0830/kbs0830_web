@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { dsDef, refEvents, type RefEvent } from "@/lib/election/model";
 import { loadCountyGeo, loadMeta, loadNominal, loadPartyDs, loadRef, loadTownGeo } from "@/lib/election/loader";
 import { buildMap, isRef, sortedUnits, type Data, type State } from "@/lib/election/view";
-import type { CountyGeo, DsId, Meta, PartyDs, RefData, TownGeo } from "@/lib/election/types";
+import type { CountyGeo, DsId, Meta, NominalNotes, PartyDs, RefData, TownGeo } from "@/lib/election/types";
 import "./election.css";
 import ElectionControls from "./ElectionControls";
 import ElectionMap from "./ElectionMap";
@@ -46,7 +46,7 @@ const loadOnce = async (name: string): Promise<unknown> => {
   return loadMeta();
 };
 
-const INITIAL: State = { ds: "M", cyc: "2026", kase: "", metric: "party", flip: false, county: null, sel: "台北市" };
+const INITIAL: State = { ds: "M", cyc: "", kase: "", metric: "party", flip: false, county: null, sel: "台北市" };
 
 export default function ElectionApp() {
   const [raw, setRaw] = useState<State>(INITIAL);
@@ -74,7 +74,7 @@ export default function ElectionApp() {
   const s: State = { ...raw, cyc, kase, metric };
 
   const data: Data | null = county.data
-    ? { ds, ref, county: county.data as CountyGeo, town: (town.data as TownGeo | null) ?? null, nominal: (nominal.data as Record<string, string> | null) ?? {} }
+    ? { ds, ref, county: county.data as CountyGeo, town: (town.data as TownGeo | null) ?? null, nominal: (nominal.data as NominalNotes | null) ?? {} }
     : null;
   const units = data ? sortedUnits(data, s.county) : [];
   const sel = s.sel && units.some((u) => u.k === s.sel) ? s.sel : null;

@@ -68,7 +68,18 @@ export interface TownGeo {
   town: Record<string, { vb: ViewBox; t: Record<string, { n: string; d: string; a: [number, number]; w: number }> }>;
 }
 
+/** 各資料集的屆數與起訖年（頁面說明文字用，不手寫年份） */
+export interface DatasetInfo {
+  n: number;
+  first: number;
+  last: number;
+}
+
 export interface Meta {
   generated: string;
   files: Record<string, number>;
+  datasets: Record<DsId, DatasetInfo>;
 }
+
+/** 名義換黨說明：{輪次鍵: {縣市: 說明}}，來自 election-analysis 的 config/notes.json */
+export type NominalNotes = Record<string, Record<string, string>>;

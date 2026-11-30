@@ -1,26 +1,51 @@
 "use strict";
-// 把選舉分析專案（election-analysis）匯出的 JSON 複製到 public/election/。
+// 把選舉分析專案（election-analysis）匯出的 JSON 複製到 public/election/，並列出「跟上一版比多了／少了哪些屆次」。
 // 用法：node scripts/sync-election.js [來源資料夾]
-//   來源預設是 %ELECTION_DIST%，沒設就找 ~/Desktop/election-analysis/dist/election（先在那邊跑 python src/export_json.py）。
-// 只複製固定的 10 個檔，並檢查每個都是合法 JSON，壞了就整批不動。
+//   來源預設是 %ELECTION_DIST%，沒設就找 ~/Desktop/election-analysis/dist/election
+//   （先在那邊跑 python src/update.py，它最後會自動驗證；網站端的流程見 election-analysis/docs/ADD_ELECTION.md）
+// 只複製固定的 10 個檔，每個都要是合法 JSON、各資料集至少有一屆，壞了就整批不動。
+// 新增屆次不用改網站程式：輪次、顏色、年份範圍、頁面說明都從這些 JSON 讀（lib/election/）。
 
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 const FILES = ["geo-county", "geo-town", "m", "p", "l", "c", "v", "ref", "nominal", "meta"];
+const LABEL = { m: "縣市長", p: "總統", l: "立委", c: "議員", v: "村里長", ref: "公投" };
 const src = process.argv[2] || process.env.ELECTION_DIST || path.join(os.homedir(), "Desktop", "election-analysis", "dist", "election");
 const dest = path.join(__dirname, "..", "public", "election");
 
+/** 這個資料集裡有哪些屆次／案件（用來比新舊） */
+function keysOf(name, json) {
+  if (name === "ref") return json.cases.map((c) => `${c.date} 案${c.no}`);
+  if (name in LABEL) return json.cycles.map((c) => `${c}（${json.dates[c]}）`);
+  return null;
+}
+
 const loaded = FILES.map((name) => {
   const file = path.join(src, `${name}.json`);
-  if (!fs.existsSync(file)) throw new Error(`找不到 ${file}（先在 election-analysis 跑 python src/export_json.py）`);
+  if (!fs.existsSync(file)) throw new Error(`找不到 ${file}（先在 election-analysis 跑 python src/update.py）`);
   const text = fs.readFileSync(file, "utf8");
-  JSON.parse(text);
-  return { name, text };
+  const json = JSON.parse(text);
+  const keys = keysOf(name, json);
+  if (keys && keys.length === 0) throw new Error(`${name}.json 沒有任何屆次`);
+  return { name, text, keys };
 });
+
+let changed = false;
+for (const { name, keys } of loaded) {
+  if (!keys) continue;
+  const old = path.join(dest, `${name}.json`);
+  const before = fs.existsSync(old) ? keysOf(name, JSON.parse(fs.readFileSync(old, "utf8"))) : [];
+  const added = keys.filter((k) => !before.includes(k));
+  const removed = before.filter((k) => !keys.includes(k));
+  if (added.length) console.log(`＋ ${LABEL[name]}新增：${added.join("、")}`);
+  if (removed.length) console.log(`－ ${LABEL[name]}少了：${removed.join("、")}（確定嗎？）`);
+  changed ||= added.length > 0 || removed.length > 0;
+}
 
 fs.mkdirSync(dest, { recursive: true });
 for (const { name, text } of loaded) fs.writeFileSync(path.join(dest, `${name}.json`), text);
 const kb = Math.round(loaded.reduce((a, f) => a + Buffer.byteLength(f.text), 0) / 1024);
-console.log(`已複製 ${loaded.length} 個檔（${kb} KB）到 ${dest}`);
+console.log(`已複製 ${loaded.length} 個檔（${kb} KB）到 ${dest}${changed ? "" : "（屆次沒有變動）"}`);
+console.log("接著：跑 e2e/election-map.spec.ts、看地圖與列表、commit、push；新增屆次記得在部落格或 kbs-site/parts/02.md 補一句。");

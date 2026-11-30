@@ -16,7 +16,7 @@ import {
   type HistRow,
 } from "@/lib/election/model";
 import { partyColor, partyShort } from "@/lib/election/palette";
-import { prevCycle, recAt, refAt, unitName, type Data, type State } from "@/lib/election/view";
+import { nominalOf, prevCycle, recAt, refAt, unitName, type Data, type State } from "@/lib/election/view";
 import type { Cand, PartyDs, Rec } from "@/lib/election/types";
 
 // 明細：桌機在右側欄，手機是底部抽屜（收合時只露出名稱與一句話，點標題列展開）。
@@ -93,10 +93,10 @@ function PartyBody({ s, data, k, name, onDrill, open, onToggle }: { s: State; da
           {pr && winnerOf(pr)[1] !== winnerOf(r)[1] && (
             <div className="elx-chg">
               與 {prev} 比：{pname(winnerOf(pr)[1])} → {pname(winnerOf(r)[1])}
-              {!s.county && s.ds === "M" && s.cyc === "2026" && data.nominal[k] && (
+              {nominalOf(data, s)[k] && (
                 <>
                   <br />
-                  <span className="elx-pt">{data.nominal[k]}</span>
+                  <span className="elx-pt">{nominalOf(data, s)[k]}</span>
                 </>
               )}
             </div>

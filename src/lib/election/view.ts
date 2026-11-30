@@ -1,6 +1,6 @@
 import { countyLabel, dsDef, indepOf, NO_LABEL, pvOf, refTotal, refView, TURNOUT_RANGE, VILLAGE_HI, VILLAGE_LABEL, villageOf, villageValue, winnerOf } from "./model";
 import { agreeFill, NO_DATA_FILL, partyColor, partyShort, seqFill, shadeFill } from "./palette";
-import type { CountyGeo, DsId, PartyDs, Rec, RefData, RefRec, TownGeo, ViewBox } from "./types";
+import type { CountyGeo, DsId, NominalNotes, PartyDs, Rec, RefData, RefRec, TownGeo, ViewBox } from "./types";
 
 // 把「現在選了什麼」（State）＋已載入的資料（Data）變成地圖上每個單位的顏色、提示文字、圖例。
 // 純函式：資料進、畫面要的東西出，不碰 React 與 DOM。
@@ -24,9 +24,12 @@ export interface Data {
   ref: RefData | null;
   county: CountyGeo;
   town: TownGeo | null;
-  /** 2026 縣市長「名義換黨」的說明（只有縣市層級那張圖用） */
-  nominal: Record<string, string>;
+  /** 縣市長「名義換黨」的說明：{輪次: {縣市: 說明}}（只有縣市層級那張圖用） */
+  nominal: NominalNotes;
 }
+
+/** 這一輪、這個縣市層級的地圖上，哪些縣市只是「登記的政黨欄改變」（資料在 election-analysis 的 config/notes.json，不寫死年份） */
+export const nominalOf = (data: Pick<Data, "nominal">, s: Pick<State, "ds" | "cyc" | "county">): Record<string, string> => (s.ds === "M" && !s.county ? (data.nominal[s.cyc] ?? {}) : {});
 
 export const isRef = (s: Pick<State, "ds">) => s.ds === "R";
 
@@ -101,6 +104,7 @@ export function buildMap(s: State, data: Data): MapView | null {
   let no = 0;
   let nodata = 0;
 
+  const nomMap = nominalOf(data, s);
   const units: UnitView[] = Object.entries(raw).map(([k, g]) => {
     const name = unitName(data, s.county, k);
     let fill = NO_DATA_FILL;
@@ -177,7 +181,7 @@ export function buildMap(s: State, data: Data): MapView | null {
         if (s.flip && prev) {
           const pr = recAt(ds, prev, s.county, k);
           flip = !!pr && winnerOf(pr)[1] !== w[1];
-          nominal = flip && !s.county && s.ds === "M" && s.cyc === "2026" && k in data.nominal;
+          nominal = flip && k in nomMap;
         }
       }
     }
@@ -227,7 +231,8 @@ function describe(s: State, data: Data, counts: Map<number, number>, yes: number
   else legend = { kind: "gradient", title: "投票率", lo: `${tLo}%`, hi: `${tHi}%` };
 
   if (nodata) note = `灰色＝${s.ds === "M" ? "該屆邊界與現行不同（縣市合併前）或沒有資料，不比較" : s.ds === "C" ? "該屆邊界與現行不同（縣市合併前）或沒有資料" : "沒有資料"}。 ${note}`;
-  if (s.ds === "M" && s.cyc === "2026" && s.flip && !s.county) note += " 虛線＝只是登記的政黨欄改變（新竹市、苗栗縣、金門縣），不代表陣營真的翻轉。";
+  const nom = Object.keys(nominalOf(data, s));
+  if (s.flip && nom.length) note += ` 虛線＝只是登記的政黨欄改變（${nom.join("、")}），不代表陣營真的翻轉。`;
   return { legend, note: note.trim() };
 }
 

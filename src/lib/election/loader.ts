@@ -1,4 +1,4 @@
-import type { CountyGeo, DsId, Meta, PartyDs, RefData, TownGeo } from "./types";
+import type { CountyGeo, DsId, Meta, NominalNotes, PartyDs, RefData, TownGeo } from "./types";
 import { dsDef } from "./model";
 
 // 資料檔在 public/election/（Python 專案 election-analysis 產生，整理與驗證過程在那邊）。
@@ -22,7 +22,7 @@ function loadJson<T>(name: string): Promise<T> {
 
 export const loadCountyGeo = () => loadJson<CountyGeo>("geo-county");
 export const loadTownGeo = () => loadJson<TownGeo>("geo-town");
-export const loadNominal = () => loadJson<Record<string, string>>("nominal");
+export const loadNominal = () => loadJson<NominalNotes>("nominal");
 export const loadMeta = () => loadJson<Meta>("meta");
 export const loadRef = () => loadJson<RefData>("ref");
 export const loadPartyDs = (id: Exclude<DsId, "R">) => loadJson<PartyDs>(dsDef(id).file);

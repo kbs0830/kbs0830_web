@@ -95,12 +95,18 @@ describe("真實資料（public/election）", () => {
     expect(m.nat["1997/98"]["台中市"]).toBeUndefined();
     expect(m.nat["2009/10"]["台中市"]).toBeDefined();
   });
-  it("公投 22 案，全國加總同意率與官方一致（2018 案 10 通過、2025 核三不通過）", () => {
+  it("公投：全國加總與官方一致（2018 案 10 通過、2025 核三不通過）；每一案通過的同意都多於不同意", () => {
     const ref = load<RefData>("ref");
-    expect(ref.cases).toHaveLength(22);
+    expect(ref.cases.length).toBeGreaterThanOrEqual(22); // 之後新增的公投案不用改這裡
     const v10 = refView(refTotal(Object.values(ref.nat["2018-11-24#10"])));
     expect(v10.agree).toBe(7658008);
     expect(ref.cases.find((c) => c.k === "2018-11-24#10")?.res).toBe("Y");
     expect(refView(refTotal(Object.values(ref.nat["2025-08-23#21"]))).agree).toBe(4341432);
+    // 每一案（含之後新增的）：通過的案子同意一定多於不同意，同意票占選舉人比例不會是零（門檻因年代不同，不在這裡重算）
+    for (const c of ref.cases) {
+      const v = refView(refTotal(Object.values(ref.nat[c.k])));
+      if (c.res === "Y") expect(v.agree, c.k).toBeGreaterThan(v.disagree);
+      expect(v.electors, c.k).toBeGreaterThan(0);
+    }
   });
 });

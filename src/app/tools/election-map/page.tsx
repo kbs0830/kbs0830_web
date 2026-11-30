@@ -5,13 +5,20 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import ElectionApp from "@/components/election/ElectionApp";
 import { OWNER_NAME } from "@/lib/site/site";
+import meta from "../../../../public/election/meta.json";
 
 // 2026-11-30：互動地圖是站內 React 元件（components/election/），資料在 public/election/*.json、切到哪個資料集才載入。
 // 資料由 Python 專案（election-analysis）產生：src/export_json.py → scripts/sync-election.js 複製過來，整合計畫見該專案 docs/INTEGRATION_PLAN.md。
 
+// 年份範圍與註記從 public/election/meta.json 讀（election-analysis 的 export_json.py 產生），資料更新後頁面文字自己跟著，不手寫年份
+const D = meta.datasets;
+const span = (x: { first: number; last: number }) => (x.first === x.last ? `${x.first}` : `${x.first}–${x.last}`);
+const allFrom = Math.min(...Object.values(D).map((x) => x.first));
+const allTo = Math.max(...Object.values(D).map((x) => x.last));
+
 export const metadata: Metadata = withShare({
   title: `台灣選舉地圖：縣市長、總統、立委、議員、村里長、公投（細到鄉鎮） · Election Map — ${OWNER_NAME}`,
-  description: "1996–2026 台灣縣市長、總統、立委、議員、村里長選舉與全國性公投的互動地圖：政黨版圖、投票率、歷屆連續執政與換黨，可點進每個縣市看鄉鎮市區。資料來自中央選舉委員會開放資料。",
+  description: `${allFrom}–${allTo} 台灣縣市長、總統、立委、議員、村里長選舉與全國性公投的互動地圖：政黨版圖、投票率、歷屆連續執政與換黨，可點進每個縣市看鄉鎮市區。資料來自中央選舉委員會開放資料。`,
   alternates: { canonical: "/tools/election-map" },
 });
 
@@ -32,7 +39,9 @@ export default function Page() {
 
       <h2 className={h2}>可以看什麼 · What</h2>
       <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
-        <li><b className="font-medium">縣市長</b>（1997/98–2026）、<b className="font-medium">總統</b>（1996–2024）、<b className="font-medium">立委</b>（區域 1995–2024，不分區政黨票 2008–2024）、<b className="font-medium">議員</b>（1998–2026）、<b className="font-medium">村里長</b>（2010 五都、2014–2026）、<b className="font-medium">公投</b>（全國性 21 案與 2022 修憲複決）</li>
+        <li>
+          <b className="font-medium">縣市長</b>（{span(D.M)}）、<b className="font-medium">總統</b>（{span(D.P)}）、<b className="font-medium">立委</b>（區域 {span(D.L)}，不分區政黨票 2008 起）、<b className="font-medium">議員</b>（{span(D.C)}）、<b className="font-medium">村里長</b>（{span(D.V)}）、<b className="font-medium">公投</b>（全國性 {D.R.n} 案，{span(D.R)}）
+        </li>
         <li>每一種都能看<b className="font-medium">縣市</b>和<b className="font-medium">鄉鎮市區</b>（368 個）；顏色可切成政黨、投票率（公投另有同意率）</li>
         <li>點開縣市或鄉鎮：前幾名得票、領先票數、<b className="font-medium">歷屆時間軸</b>（連續執政幾屆、換黨幾次）</li>
         <li>手機版：地圖在第一屏，明細放底部抽屜；深色模式、鍵盤操作都可以用</li>
@@ -43,7 +52,9 @@ export default function Page() {
         <li>「換黨」是看當選人登記的政黨欄，不等於陣營真的變了（例：同一人從黨籍改登記無黨籍也算）。</li>
         <li>議員只計區域議員的政黨得票；原住民議員、原住民立委是另一張選票，不放進鄉鎮得票。村里長一個村里一場選舉，所以用占比呈現。</li>
         <li>台中、台南、高雄 2010 年縣市合併：縣市長與議員 2010 前的縣市邊界不同，地圖標灰色不比較；總統、立委、公投把合併前的縣與市加總。</li>
-        <li>2026 的數字來自計票網站（2026-11-29 凌晨快照），不是中選會最終公告；村里長有 11 個村里尚未決定（同票待抽籤或投開票所未送完）。</li>
+        {meta.caveats.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
         <li>鄉鎮界是 2010 年版、經過簡化，之後的行政區微調沒反映；離島位置與大小是示意。</li>
       </ul>
 
