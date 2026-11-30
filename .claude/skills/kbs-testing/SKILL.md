@@ -49,7 +49,7 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 
 ### 單元測試（Vitest）
 
-> **文章 MDX 編譯檢查**（2026-11-30）：`src/lib/content/mdx-compile.test.ts` 用文章頁同一份設定（`lib/content/mdx-options.ts`）把 `content/blog/*.mdx`、`content/drafts/*.mdx`（有才掃，worktree 會看正式站那份）各編譯＋render 一次，解析失敗、`{…}`／行首 import 會被 next-mdx-remote 默默拿掉的，都報「檔名:行:欄」。發布文章跑的 `vitest lib/content` 就會跑到。起因：1cb72e4 單反引號包反引號，部署 build 才失敗。
+> **文章 MDX 編譯檢查**（2026-11-30）：`src/lib/content/mdx-compile.test.ts` 用文章頁同一份設定（`lib/content/mdx-options.ts`）把 `content/blog/*.mdx`、`content/drafts/*.mdx`（有才掃，worktree 會看正式站那份）各編譯＋render 一次，解析失敗、`{…}`／行首 import 會被 next-mdx-remote 默默拿掉的，都報「檔名:行:欄」。發布文章跑的 `vitest lib/content` 就會跑到。起因：1cb72e4 單反引號包反引號，部署 build 才失敗。next-mdx-remote 的錯誤沒有行號（讀 `error.position`，vfile-message 4 只有 `place`／`line`），失敗時改從它底下的 `@mdx-js/mdx` 再編一次拿行號。文章（草稿）：`mdx-compile-check-before-deploy`
 
 `src/**/*.test.ts`，`pnpm test:unit` 執行（`vitest.config.mts`，node 環境、`@/*` alias
 跟 `tsconfig.json` 對齊）。⚠️ Claude 的 Git Bash 有時會讓**所有**測試檔都報
