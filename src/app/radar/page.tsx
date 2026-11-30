@@ -198,7 +198,7 @@ async function RadarContent() {
               ]}
             />
             <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
-              <a href="https://www.youtube.com/live/aK3q3RZ0qW4" target="_blank" rel="noopener noreferrer" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+              <a href="https://www.youtube.com/live/bNTb6up5MgM" target="_blank" rel="noopener noreferrer" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
                 YouTube 24 小時直播 · Live stream ↗
               </a>
               <Link href="/projects/fr24-receiver" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
