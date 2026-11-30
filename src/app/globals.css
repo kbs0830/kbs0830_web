@@ -1055,3 +1055,44 @@ details[open]::details-content {
   .dt-act-note { padding-inline: 0.625rem; }
   @media (width >= 40rem) { .dt-act { height: 2rem; } .dt-act-choice { padding-inline: 0.75rem; } }
 }
+
+/* ── 手機版首頁的淡網點（2026-11-30，TODO L5）─────────────────────────────────────
+   只在 < 768px、不是夜晚時顯示（夜晚有星空）：一格 26px 的小點，上濃下淡，純 CSS 不跑 JS。
+   用文字色混透明，深色主題自動跟著變；不動、不閃，只是讓 Canvas 線條後面多一層紙張的質感。 */
+@media (width < 768px) {
+  .hero-sky::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, color-mix(in srgb, var(--text) 16%, transparent) 0 1px, transparent 1.4px) 0 0 / 26px 26px;
+    mask-image: linear-gradient(to bottom, black, transparent 85%);
+    opacity: 1;
+    transition: opacity 4s var(--ease-ma);
+  }
+  .hero-sky[data-phase="night"]::before {
+    opacity: 0;
+  }
+}
+
+/* ── 作品縮圖網點化（2026-11-30，TODO L2）─────────────────────────────────────────
+   平常蓋一層報紙網點（用背景色的點把圖挖空一點），滑鼠移上去（只有真的有 hover 的裝置）網點 0.7 秒淡掉變回原圖；
+   手機沒有 hover，維持靜態網點。純 CSS，沒有追著滑鼠跑的東西（所以不算「頁首以外的滑鼠特效」）。 */
+@layer components {
+  .halftone {
+    position: relative;
+  }
+  .halftone::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--bg) 0 0.9px, transparent 1.3px) 0 0 / var(--halftone-size, 5px) var(--halftone-size, 5px);
+    opacity: 0.55;
+    transition: opacity 0.7s var(--ease-ma);
+  }
+  @media (hover: hover) {
+    .group:hover .halftone::after {
+      opacity: 0;
+    }
+  }
+}

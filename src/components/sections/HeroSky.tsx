@@ -37,7 +37,7 @@ export default function HeroSky() {
   const phases = ["dawn", "day", "dusk", "night"] as const;
   return (
     <>
-      <div aria-hidden className="hero-sky" data-weather={sky?.weather ?? "clear"}>
+      <div aria-hidden className="hero-sky" data-weather={sky?.weather ?? "clear"} data-phase={sky?.phase}>
         {phases.map((p) => (
           <div key={p} className={`hero-sky-layer hero-sky-${p}`} data-on={sky?.phase === p ? "" : undefined} />
         ))}

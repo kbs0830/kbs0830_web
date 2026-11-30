@@ -58,7 +58,7 @@ function ProjectCard({
           {project.image && (
             <ViewTransition name={`project-image-${project.slug}`} share="morph" default="none">
               {/* 桌機的大圖（使用者：桌機不用改）。手機 display:none，lazy 圖不會下載 */}
-              <div className="relative hidden sm:block overflow-hidden rounded-sm bg-(--surface) -mx-7 -mt-7 mb-5 aspect-video rounded-b-none">
+              <div className="halftone relative hidden sm:block overflow-hidden rounded-sm bg-(--surface) -mx-7 -mt-7 mb-5 aspect-video rounded-b-none">
                 {cover ? (
                   // 手繪封面（lib/content/project-covers.ts）：原本的截圖不好看的作品改用照內容重畫的示意圖，
                   // 只用網站的顏色變數，深色模式自動換色。實際截圖還是在作品頁
@@ -85,7 +85,7 @@ function ProjectCard({
           {/* 手機：左邊一個小圖示，截圖點進作品頁才看（2026-11-25 使用者：「截圖好醜，點進去再顯示截圖」
               「先畫，畫不出來再用 emoji」）：有畫好的 thumb 用圖，沒有才用 emoji */}
           {project.thumb ? (
-            <div aria-hidden className="sm:hidden relative w-16 h-16 shrink-0 overflow-hidden rounded-sm">
+            <div aria-hidden className="halftone [--halftone-size:3px] sm:hidden relative w-16 h-16 shrink-0 overflow-hidden rounded-sm">
               <Image src={project.thumb} alt="" fill className="object-cover" sizes="64px" />
             </div>
           ) : (
