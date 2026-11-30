@@ -201,7 +201,7 @@ export default function RadarLiveScreen() {
 
     const proj = (lat: number, lon: number): [number, number] => {
       const ppd = h / LAT_SPAN;
-      return [w * 0.4 + (lon - LON0) * ppd * Math.cos((LAT0 * Math.PI) / 180), h * 0.5 - (lat - LAT0) * ppd];
+      return [w * 0.38 + (lon - LON0) * ppd * Math.cos((LAT0 * Math.PI) / 180), h * 0.5 - (lat - LAT0) * ppd];
     };
     const buildLand = () => {
       const p = new Path2D();
@@ -657,7 +657,7 @@ export default function RadarLiveScreen() {
 
       {/* 右：統計、焦點航班詳細資料、航班、剛剛經過 */}
       <aside
-        className="absolute right-[2em] top-[2em] bottom-[7.4em] flex w-[24em] flex-col rounded-sm border p-[1.4em]"
+        className="absolute right-[2em] top-[2em] bottom-[7.4em] flex w-[29em] flex-col rounded-sm border p-[1.4em]"
         style={{ background: "rgba(14,26,38,0.72)", borderColor: "rgba(255,255,255,0.08)" }}
       >
         <div className="flex items-end justify-between">
