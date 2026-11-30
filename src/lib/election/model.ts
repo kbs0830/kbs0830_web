@@ -1,3 +1,4 @@
+import config from "./datasets.json";
 import type { Cand, DsId, PartyCount, PartyVote, Rec, RefCase, RefRec } from "./types";
 
 // 資料集與指標的定義、歷屆時間軸的計算。純函式，不碰 DOM，單元測試在 model.test.ts。
@@ -5,61 +6,49 @@ import type { Cand, DsId, PartyCount, PartyVote, Rec, RefCase, RefRec } from "./
 export interface Metric {
   id: string;
   label: string;
+  /** 比例類指標的色階上限（%） */
+  hi?: number;
+  /** 圖例用的完整說明 */
+  long?: string;
 }
+export type DsKind = "candidate" | "party" | "referendum";
 export interface DsDef {
   id: DsId;
   label: string;
   /** 檔名（public/election/<file>.json） */
   file: string;
+  /** candidate＝有候選人姓名；party＝只有政黨；referendum＝同意／不同意 */
+  kind: DsKind;
   /** 用「政黨」當單位（沒有候選人姓名） */
   partyOnly: boolean;
+  /** 投票率色階的範圍（低於下限＝最淡、高於上限＝最深） */
+  turnoutRange: [number, number];
   metrics: Metric[];
 }
 
-// 人口圖層（2026-11-30）：每個資料集都能直接畫「老年人口占比」，人口資料在 pop.json（lib/election/pop.ts）
+// 資料集定義來自 datasets.json（election-analysis 的 config/datasets.json，sync-election.js 複製過來）：
+// 新增一個「同類型」的資料集（candidate／party／referendum）只要改那份設定，這裡不用動。
+// 人口圖層（2026-11-30）：每個資料集都能直接畫「老年人口占比」，人口資料在 pop.json（lib/election/pop.ts）；是網站自己的圖層，不在資料集設定裡
 const POP_LAYER: Metric = { id: "aging", label: "老年人口占比" };
 
-export const DS: DsDef[] = [
-  { id: "M", label: "縣市長", file: "m", partyOnly: false, metrics: [{ id: "party", label: "政黨" }, { id: "turnout", label: "投票率" }, POP_LAYER] },
-  { id: "P", label: "總統", file: "p", partyOnly: false, metrics: [{ id: "party", label: "政黨" }, { id: "turnout", label: "投票率" }, POP_LAYER] },
-  {
-    id: "L",
-    label: "立委",
-    file: "l",
-    partyOnly: true,
-    metrics: [{ id: "party", label: "區域最大政黨" }, { id: "pv", label: "政黨票最大政黨" }, { id: "turnout", label: "投票率" }, { id: "indep", label: "區域無黨籍占比" }, POP_LAYER],
-  },
-  {
-    id: "R",
-    label: "公投",
-    file: "ref",
-    partyOnly: false,
-    metrics: [{ id: "agree", label: "同意率" }, { id: "turnout", label: "投票率" }, { id: "thr", label: "同意/選舉人" }, POP_LAYER],
-  },
-  { id: "C", label: "議員", file: "c", partyOnly: true, metrics: [{ id: "party", label: "最大政黨" }, { id: "indep", label: "無黨籍占比" }, POP_LAYER] },
-  {
-    id: "V",
-    label: "村里長",
-    file: "v",
-    partyOnly: true,
-    metrics: [
-      { id: "party", label: "最多里長政黨" },
-      { id: "affil", label: "政黨籍占比" },
-      { id: "female", label: "女性占比" },
-      { id: "unopp", label: "無競爭占比" },
-      { id: "turnout", label: "投票率" },
-      POP_LAYER,
-    ],
-  },
-];
+export const DS: DsDef[] = config.datasets.map((d) => ({
+  id: d.id,
+  label: d.label,
+  file: d.file,
+  kind: d.kind as DsKind,
+  partyOnly: d.kind === "party",
+  turnoutRange: d.turnoutRange as [number, number],
+  metrics: [...(d.metrics as Metric[]), POP_LAYER],
+}));
 export const dsDef = (id: DsId): DsDef => DS.find((d) => d.id === id) ?? DS[0];
-export const DS_LABEL: Record<DsId, string> = { M: "縣市長", P: "總統", L: "立委", R: "公投", C: "議員", V: "村里長" };
+export const DS_LABEL: Record<DsId, string> = Object.fromEntries(DS.map((d) => [d.id, d.label]));
 
-/** 投票率色階的範圍（低於下限＝最淡、高於上限＝最深） */
-export const TURNOUT_RANGE: Record<DsId, [number, number]> = { M: [45, 90], P: [45, 90], L: [45, 90], C: [45, 90], V: [45, 90], R: [20, 75] };
-/** 村里長的比例類指標：色階上限 */
-export const VILLAGE_HI: Record<string, number> = { affil: 60, female: 60, unopp: 100 };
-export const VILLAGE_LABEL: Record<string, string> = { affil: "政黨籍里長占比", female: "女性里長占比", unopp: "無競爭（只有 1 人參選）村里占比" };
+/** 投票率色階的範圍 */
+export const TURNOUT_RANGE: Record<DsId, [number, number]> = Object.fromEntries(DS.map((d) => [d.id, d.turnoutRange]));
+const allMetrics = DS.flatMap((d) => d.metrics);
+/** 比例類指標（村里長）：色階上限與圖例說明 */
+export const VILLAGE_HI: Record<string, number> = Object.fromEntries(allMetrics.filter((m) => m.hi).map((m) => [m.id, m.hi as number]));
+export const VILLAGE_LABEL: Record<string, string> = Object.fromEntries(allMetrics.filter((m) => m.long).map((m) => [m.id, m.long as string]));
 
 /** 手機上太小、手指點不準的縣市＋離島：地圖上方另外給一排按鈕 */
 export const QUICK_PICKS = ["台北市", "基隆市", "新竹市", "嘉義市", "澎湖縣", "金門縣", "連江縣"];

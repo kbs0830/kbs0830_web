@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { dsDef } from "./model";
+import { DS, dsDef } from "./model";
+import { PARTY_COLOR } from "./palette";
 import { buildMap, nominalOf, prevCycle, recAt, type Data, type State } from "./view";
 import type { CountyGeo, Meta, PartyDs, Rec } from "./types";
 
@@ -46,12 +47,18 @@ describe("新增一屆不用改程式", () => {
 
 // 資料契約：election-analysis 匯出的 JSON 要符合網站讀的格式。sync-election.js 複製進來後跑這個，格式不對在這裡就會擋下來。
 describe("public/election 資料契約", () => {
-  const ids = ["M", "P", "L", "C", "V"] as const;
-  const file = { M: "m", P: "p", L: "l", C: "c", V: "v" } as const;
   const meta = load<Meta>("meta");
+  const partyDs = DS.filter((d) => d.kind !== "referendum");
+  // 舊資料裡偶爾在單一縣市拿第一的標籤（連署＝連署參選人），不是政黨，用備用色就好
+  const ONE_OFF = new Set(["連署", "民主聯盟"]);
 
-  it.each(ids)("%s：輪次依日期排序、每輪有日期與縣市資料、指標都存在", (id) => {
-    const d = load<PartyDs>(file[id]);
+  it("datasets.json 的每個資料集都有資料檔與 meta，反過來也是", () => {
+    expect(Object.keys(meta.datasets).toSorted()).toEqual(DS.map((d) => d.id).toSorted());
+    for (const d of DS) expect(meta.files[`${d.file}.json`]).toBeGreaterThan(0);
+  });
+
+  it.each(partyDs.map((d) => d.id))("%s：輪次依日期排序、每輪有日期與縣市資料、指標都存在", (id) => {
+    const d = load<PartyDs>(dsDef(id).file);
     const dates = d.cycles.map((c) => d.dates[c]);
     expect(dates.every(Boolean)).toBe(true);
     expect(dates).toEqual([...dates].toSorted());
@@ -61,11 +68,25 @@ describe("public/election 資料契約", () => {
     expect(meta.datasets[id].last).toBe(Number(dates.at(-1)?.slice(0, 4)));
   });
 
-  it("每個資料集最新一屆 22 個縣市", () => {
-    for (const id of ids) {
-      const d = load<PartyDs>(file[id]);
-      expect(Object.keys(d.nat[d.cycles.at(-1) as string])).toHaveLength(22);
+  it("每個資料集最新一屆的縣市數跟地圖一致", () => {
+    for (const d of partyDs) {
+      const ds = load<PartyDs>(d.file);
+      expect(Object.keys(ds.nat[ds.cycles.at(-1) as string])).toHaveLength(Object.keys(geo.county).length);
     }
+  });
+
+  it("在任何縣市拿第一的政黨都有顏色（小黨用備用色；新的大黨補在 election-analysis 的 config/datasets.json）", () => {
+    const missing = new Set<string>();
+    for (const d of partyDs) {
+      const ds = load<PartyDs>(d.file);
+      for (const cy of ds.cycles) {
+        for (const r of Object.values(ds.nat[cy])) {
+          const name = ds.parties[r[0][0][1]];
+          if (!PARTY_COLOR[name] && !ONE_OFF.has(name)) missing.add(name);
+        }
+      }
+    }
+    expect([...missing]).toEqual([]);
   });
 
   it("名義換黨註記的縣市存在於縣市長資料", () => {

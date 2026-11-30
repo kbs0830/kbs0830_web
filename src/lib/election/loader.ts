@@ -27,4 +27,4 @@ export const loadNominal = () => loadJson<NominalNotes>("nominal");
 export const loadMeta = () => loadJson<Meta>("meta");
 export const loadPop = () => loadJson<PopData>("pop");
 export const loadRef = () => loadJson<RefData>("ref");
-export const loadPartyDs = (id: Exclude<DsId, "R">) => loadJson<PartyDs>(dsDef(id).file);
+export const loadPartyDs = (id: DsId) => loadJson<PartyDs>(dsDef(id).file);

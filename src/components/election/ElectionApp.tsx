@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { dsDef, refEvents, type RefEvent } from "@/lib/election/model";
 import { loadCountyGeo, loadMeta, loadNominal, loadPartyDs, loadPop, loadRef, loadTownGeo } from "@/lib/election/loader";
 import { buildMap, isRef, sortedUnits, type Data, type State } from "@/lib/election/view";
-import type { CountyGeo, DsId, Meta, NominalNotes, PartyDs, RefData, TownGeo } from "@/lib/election/types";
+import type { CountyGeo, Meta, NominalNotes, PartyDs, RefData, TownGeo } from "@/lib/election/types";
 import type { PopData } from "@/lib/election/pop";
 import "./election.css";
 import ElectionControls from "./ElectionControls";
@@ -40,7 +40,7 @@ function useResource<T>(key: string | null, load: (key: string) => Promise<T>): 
   return res && res.key === key ? { data: res.data, error: res.error } : { data: null, error: false };
 }
 
-const loadDataset = (id: string): Promise<PartyDs | RefData> => (id === "R" ? loadRef() : loadPartyDs(id as Exclude<DsId, "R">));
+const loadDataset = (id: string): Promise<PartyDs | RefData> => (dsDef(id).kind === "referendum" ? loadRef() : loadPartyDs(id));
 const loadOnce = async (name: string): Promise<unknown> => {
   if (name === "county") return loadCountyGeo();
   if (name === "town") return loadTownGeo();

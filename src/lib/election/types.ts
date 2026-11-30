@@ -1,7 +1,8 @@
 // 台灣選舉地圖的資料型別（資料由 Python 專案 election-analysis 產生，public/election/*.json）。
 // 記錄是「陣列」不是物件：全部 4,000 多個單位 × 屆數，物件的 key 會讓檔案大一倍。欄位意義寫在下面。
 
-export type DsId = "M" | "P" | "L" | "C" | "V" | "R";
+/** 資料集代號（定義在 datasets.json）：目前 M 縣市長、P 總統、L 立委、R 公投、C 議員、V 村里長 */
+export type DsId = string;
 
 /** [名稱, 政黨序號, 得票率%]。M／P 的名稱是候選人姓名；L／C／V 的名稱就是政黨名（沒有候選人）。 */
 export type Cand = [name: string, party: number, pct: number];
