@@ -26,7 +26,7 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 
 export default function AiCrawlersPage() {
   return (
-    <PageShell
+    <PageShell narrow
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · Crawlers"

@@ -15,7 +15,7 @@ export const metadata: Metadata = withShare({
 
 export default function Ps1EncodingPage() {
   return (
-    <PageShell
+    <PageShell narrow
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · PS1 Encoding"

@@ -23,6 +23,7 @@ export default function PageShell({
   backLabel = "返回首頁",
   printable = false,
   compact = false,
+  narrow = false,
   eyebrow,
   title,
   intro,
@@ -33,6 +34,8 @@ export default function PageShell({
   printable?: boolean;
   /** 站長後台用：上下留白、標題、說明都縮小（手機上一打開就看到內容） */
   compact?: boolean;
+  /** 內容收到 max-w-3xl（約 770px）靠左：計算機、換算、表格類小工具（2026-11-30 美編）。頁首、頁尾照舊整寬，左緣同一條線 */
+  narrow?: boolean;
   eyebrow?: string;
   title?: ReactNode;
   intro?: ReactNode;
@@ -65,10 +68,13 @@ export default function PageShell({
             </div>
         </PageTopBar>
         <main id="main" tabIndex={-1} className={`outline-hidden ${width} mx-auto`}>
+          {/* narrow：2026-11-30 美編——日幣比價的銀行名在最左、金額在 1,296px，消費稅三個結果各隔 400px，眼睛要橫跨整個畫面才對得上 */}
+          <div className={narrow ? "max-w-3xl print:max-w-none" : undefined}>
           {eyebrow && <Eyebrow className={compact ? "mt-2 mb-2" : "mt-8 mb-4"}>{eyebrow}</Eyebrow>}
           {title && <h1 className={`font-light text-(--text) font-serif ${compact ? "text-2xl sm:text-3xl mb-1" : "text-3xl sm:text-4xl mb-4"}`}>{title}</h1>}
           {intro && <p className={`text-sm font-light text-(--muted) leading-relaxed ${compact ? "mb-5" : "mb-14"}`}>{intro}</p>}
           {children}
+          </div>
         </main>
       </div>
       {/* 頁尾跟內文同寬（不含 print:max-w-none，頁尾本來就 print:hidden） */}

@@ -15,7 +15,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Timestamp" title={<>時間戳記轉換</>} intro="log 裡一串 1700000000 到底是幾點？貼上來換成台北、東京時間。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Timestamp" title={<>時間戳記轉換</>} intro="log 裡一串 1700000000 到底是幾點？貼上來換成台北、東京時間。">
       <ToolJsonLd href="/tools/timestamp" />
       <TimestampConverter />
       <ToolNote>

@@ -18,7 +18,7 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Tunnel Config" title={<>Tunnel 設定檢查</>} intro="貼上 config.yml，檢查 ingress 規則有沒有寫對，列出路由會怎麼比對。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Tunnel Config" title={<>Tunnel 設定檢查</>} intro="貼上 config.yml，檢查 ingress 規則有沒有寫對，列出路由會怎麼比對。">
       <ToolJsonLd href="/tools/tunnel-config" />
       <TunnelCheck />
       <ToolNote href="/tools/tunnel-config">

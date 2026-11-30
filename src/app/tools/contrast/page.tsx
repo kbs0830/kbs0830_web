@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Contrast" title={<>色彩對比度檢查</>} intro="文字跟背景的顏色夠不夠清楚？輸入兩個顏色，看過不過 WCAG，沒過就給建議色。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Contrast" title={<>色彩對比度檢查</>} intro="文字跟背景的顏色夠不夠清楚？輸入兩個顏色，看過不過 WCAG，沒過就給建議色。">
       <ToolJsonLd href="/tools/contrast" />
       <Suspense fallback={<div className="min-h-[480px]" />}>
         <ContrastChecker />

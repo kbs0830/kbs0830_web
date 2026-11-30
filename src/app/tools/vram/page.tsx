@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · VRAM" title={<>我的顯卡跑得動幾 B 模型？</>} intro="選顯存、量化跟 context 長度，估算常見本機模型需要多少顯存。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · VRAM" title={<>我的顯卡跑得動幾 B 模型？</>} intro="選顯存、量化跟 context 長度，估算常見本機模型需要多少顯存。">
       <ToolJsonLd href="/tools/vram" />
       <VramCalc />
       <ToolNote>

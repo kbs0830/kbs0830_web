@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Cron" title={<>Cron 表達式解讀</>} intro="貼上 */5 * * * *，看它到底是每幾分鐘、下一次什麼時候跑。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Cron" title={<>Cron 表達式解讀</>} intro="貼上 */5 * * * *，看它到底是每幾分鐘、下一次什麼時候跑。">
       <ToolJsonLd href="/tools/cron" />
       <Suspense fallback={<div className="min-h-[420px]" />}>
         <CronExplainer />

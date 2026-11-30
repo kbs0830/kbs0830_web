@@ -93,7 +93,7 @@ async function FukuokaWeatherContent() {
 // 頁首（標題、說明）是 build 時就畫好的外殼；內容讀即時資料，訪客打開時才串流補進來（Cache Components，TODO C13）
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <PageShell
+    <PageShell narrow
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · Fukuoka Weather"

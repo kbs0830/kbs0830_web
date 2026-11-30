@@ -17,7 +17,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Plug Check" title={<>出國電器相容檢查</>} intro="吹風機、筆電、電鍋能不能帶去？電壓、頻率、插頭三項分開看，不行的告訴你要準備什麼。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Plug Check" title={<>出國電器相容檢查</>} intro="吹風機、筆電、電鍋能不能帶去？電壓、頻率、插頭三項分開看，不行的告訴你要準備什麼。">
       <ToolJsonLd href="/tools/plug-check" />
       <Suspense fallback={<div className="min-h-[420px]" />}>
         <PlugCheck />

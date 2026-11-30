@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function MetarPage() {
   return (
-    <PageShell
+    <PageShell narrow
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · METAR"

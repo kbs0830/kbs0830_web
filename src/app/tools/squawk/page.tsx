@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Squawk" title={<>轉頻碼（Squawk）解讀</>} intro="飛機雷達上那串 4 位數是什麼？7700 代表緊急狀況，其他呢？">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Squawk" title={<>轉頻碼（Squawk）解讀</>} intro="飛機雷達上那串 4 位數是什麼？7700 代表緊急狀況，其他呢？">
       <ToolJsonLd href="/tools/squawk" />
       <Suspense fallback={<div className="min-h-[420px]" />}>
         <SquawkDecoder />

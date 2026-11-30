@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · JP Holidays" title={<>日本祝日・連假</>} intro="去日本玩要避開連假和店休：選年份，看國定假日跟連假幾天。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · JP Holidays" title={<>日本祝日・連假</>} intro="去日本玩要避開連假和店休：選年份，看國定假日跟連假幾天。">
       <ToolJsonLd href="/tools/jp-holidays" />
       <Suspense fallback={<div className="min-h-[480px]" />}>
         <JpHolidays />

@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Area" title={<>坪・畳・㎡ 換算</>} intro="日本租屋寫「6畳」、台灣寫「坪」，換成同一個單位才好比。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Area" title={<>坪・畳・㎡ 換算</>} intro="日本租屋寫「6畳」、台灣寫「坪」，換成同一個單位才好比。">
       <ToolJsonLd href="/tools/area" />
       <Suspense fallback={<div className="min-h-[360px]" />}>
         <AreaConverter />

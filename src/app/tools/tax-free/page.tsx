@@ -19,7 +19,7 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Tax Free" title={<>日本退稅試算</>} intro="2026 年 11 月起日本免稅改成先付含稅價、出境時再退。輸入買了多少，算算能退多少、什麼時候前要辦。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Tax Free" title={<>日本退稅試算</>} intro="2026 年 11 月起日本免稅改成先付含稅價、出境時再退。輸入買了多少，算算能退多少、什麼時候前要辦。">
       <ToolJsonLd href="/tools/tax-free" />
       <Suspense fallback={<div className="min-h-[420px]" />}>
         <TaxFreeCalc />

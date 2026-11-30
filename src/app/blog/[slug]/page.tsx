@@ -164,7 +164,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         exit={{ "nav-forward": "nav-forward", "nav-back": "nav-back", default: "none" }}
         default="none"
       >
-      <div>
+      {/* 2026-11-30（美編）：整篇收到 max-w-2xl（約 670px）。原本內文一行約 630px，程式碼框、表格卻拉到 1,152px，
+          讀到一半冒出一個兩倍寬的灰框，右半邊大多是空的；現在標題、內文、程式碼、表格對齊同一條右緣，太長的程式碼照舊左右捲 */}
+      <div className="max-w-2xl print:max-w-none">
       <JsonLd
         data={{
           "@context": "https://schema.org",

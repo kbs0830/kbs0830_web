@@ -16,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Encode" title={<>Base64・URL・JWT</>} intro="編碼解碼、看 JWT 裡面寫什麼、過期了沒。貼上的東西只在你的瀏覽器裡處理。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Encode" title={<>Base64・URL・JWT</>} intro="編碼解碼、看 JWT 裡面寫什麼、過期了沒。貼上的東西只在你的瀏覽器裡處理。">
       <ToolJsonLd href="/tools/encode" />
       <Suspense fallback={<div className="min-h-[420px]" />}>
         <EncodeTool />
