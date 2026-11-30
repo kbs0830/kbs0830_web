@@ -23,33 +23,48 @@ export const metadata: Metadata = withShare({
 
 type Seen = { code: string; first: string; n: number };
 
+// 2026-11-30（美編）：原本點亮的 28 張卡全是實心藍飛機，整頁都是強調色；「初見 11/22」也重複了 25 次（雷達那天開始收）。
+// 改成：點亮＝灰色剪影，藍色只給「最近 7 天才第一次收到」的機型（加「新」）；初見日期等於第一天的不寫日期。
+const NEW_DAYS = 7;
+/** 台灣日期 N 天前（YYYY-MM-DD）——放元件外：Cache Components 下 Date.now() 不能在元件本體呼叫 */
+function taipeiDaysAgo(n: number) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(Date.now() - n * 864e5);
+}
+
 function Shell({ children, intro }: { children: React.ReactNode; intro?: string }) {
   return (
-    <PageShell backHref="/radar" backLabel="返回自家雷達" eyebrow="My Radar · Zukan" title={<>機體図鑑</>} intro={intro ?? "自家雷達收到過的機型。收到過的點亮、記下第一次收到的日子；還沒收到的是剪影。"}>
+    <PageShell backHref="/radar" backLabel="返回自家雷達" eyebrow="My Radar · Zukan" title={<>機體図鑑</>} intro={intro ?? "自家雷達收到過的機型。收到過的點亮、還沒收到的是淡淡的剪影；最近 7 天第一次收到的標成藍色。"}>
       {children}
     </PageShell>
   );
 }
 
-function Card({ entry, seen }: { entry: DexEntry; seen?: Seen }) {
+function Card({ entry, seen, isNew, sinceStart }: { entry: DexEntry; seen?: Seen; isNew: boolean; sinceStart: boolean }) {
   const on = Boolean(seen);
   return (
     <li
       className={`relative border rounded-sm p-3 flex flex-col items-center text-center ${on ? "border-(--border) bg-(--bg)" : "border-dashed border-(--border) bg-transparent"}`}
     >
+      {isNew && <span className="absolute top-1.5 left-2 text-xs text-(--accent)">新</span>}
       {on && entry.rare && (
         <span lang="ja" className="absolute top-1.5 right-1.5 font-mono text-[9px] tracking-wide text-(--warn)">
           珍しい
         </span>
       )}
-      <PlaneSilhouette kind={entry.kind} className={`w-14 h-14 ${on ? "text-(--accent)" : "text-(--border)"}`} />
+      <PlaneSilhouette kind={entry.kind} className={`w-11 h-11 ${isNew ? "text-(--accent)" : on ? "text-(--muted)" : "text-(--border)"}`} />
       <p className="mt-2 font-mono text-[11px] tracking-wide text-(--muted)">{entry.code}</p>
       <p className={`text-[13px] leading-snug ${on ? "text-(--text)" : "text-(--muted)"}`}>{on ? entry.name.replace(/^(Airbus|Boeing) /, "") : "？？？"}</p>
       {seen && (
         <p className="mt-1 font-mono text-[10px] text-(--muted) leading-relaxed">
-          初見 {monthDay(seen.first)}
-          <span className="hidden sm:inline"> · </span>
-          <br className="sm:hidden" />×{seen.n}
+          {sinceStart ? (
+            <>×{seen.n}</>
+          ) : (
+            <>
+              初見 {monthDay(seen.first)}
+              <span className="hidden sm:inline"> · </span>
+              <br className="sm:hidden" />×{seen.n}
+            </>
+          )}
         </p>
       )}
     </li>
@@ -63,6 +78,10 @@ async function ZukanContent() {
   const total = DEX_CATALOG.size;
   const lit = [...DEX_CATALOG.keys()].filter((c) => seen.has(c)).length;
   const extra = seenList.filter((s) => !DEX_CATALOG.has(s.code) && !DEX_HIDDEN.has(s.code));
+  const start = seenList.map((s) => s.first).toSorted()[0]; // 雷達開始收的那天
+  const newSince = taipeiDaysAgo(NEW_DAYS - 1);
+  const isNew = (s?: Seen) => Boolean(s && s.first !== start && s.first >= newSince);
+  const newCount = [...DEX_CATALOG.keys()].filter((c) => isNew(seen.get(c))).length;
   const newest = seenList.filter((s) => !DEX_HIDDEN.has(s.code)).toSorted((a, b) => b.first.localeCompare(a.first))[0];
 
   return (
@@ -71,6 +90,7 @@ async function ZukanContent() {
         <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between mb-2">
           <p className="font-mono text-xs text-(--muted) tracking-wide">
             點亮 <span className="text-(--text) text-base">{lit}</span> / {total}
+            {newCount > 0 && <span className="text-(--accent)"> · 這週新增 {newCount}</span>}
             {extra.length > 0 && <span>（另外 {extra.length} 種不在清單裡）</span>}
           </p>
           {newest && (
@@ -89,7 +109,7 @@ async function ZukanContent() {
           <SectionHeading en={g.en}>{g.title}</SectionHeading>
           <ul className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
             {g.entries.map((e) => (
-              <Card key={e.code} entry={e} seen={seen.get(e.code)} />
+              <Card key={e.code} entry={e} seen={seen.get(e.code)} isNew={isNew(seen.get(e.code))} sinceStart={seen.get(e.code)?.first === start} />
             ))}
           </ul>
         </section>
@@ -110,7 +130,7 @@ async function ZukanContent() {
 
       <p className="mt-12 text-xs text-(--muted) font-light leading-relaxed">
         機型是拿飛機的識別碼查公開資料庫（adsbdb.com）得到的，查不到的不算。架次是「每天收到幾架不同的飛機」加總，同一架一天只算一次。
-        軍機不列。資料從 2026-11-21 開始記。即時的數字在{" "}
+        軍機不列。資料從 2026-11-21 開始記；只寫收到次數、沒寫日期的，是雷達一開始收就有的。即時的數字在{" "}
         <Link href="/radar" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
           自家雷達
         </Link>

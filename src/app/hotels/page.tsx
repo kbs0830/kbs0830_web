@@ -48,7 +48,7 @@ export default function HotelsPage() {
         {[
           [nf.format(stats.hotels), "飯店 · Hotels"],
           [nf.format(stats.cities), "城市 · Cities"],
-          [nf.format(stats.countries), "國家／地區 · Countries"],
+          [nf.format(stats.countries), "地區 · Regions"],
           [`${topCount}`, `最常住 · ${topGroup}`],
         ].map(([value, label]) => (
           <div key={label} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">

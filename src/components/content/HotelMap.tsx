@@ -41,9 +41,11 @@ const TAIWAN: Area[] = [
 export const MAP_AREAS = { ASIA, TAIWAN }; // hotels.test.ts 用來確認每個城市都畫得到
 
 // fontSize／rMax 依兩張圖實際顯示的大小調過：台灣圖的 viewBox 比較小、放大比較多，字要小一點兩張看起來才一樣大
-type Bounds = { west: number; east: number; north: number; south: number; scale: number; fontSize: number; rMax: number };
-const ASIA_BOUNDS: Bounds = { west: 98, east: 146, north: 46, south: 11, scale: 12, fontSize: 10, rMax: 9 };
-const TW_BOUNDS: Bounds = { west: 117.9, east: 122.3, north: 25.6, south: 21.6, scale: 70, fontSize: 7, rMax: 6.5 };
+// 2026-11-30（美編）：手機上東亞圖整張縮到約 0.6 倍，字只剩約 6px 看不到 → 手機用 CSS 字級蓋掉 fontSize（SVG 裡 CSS 的 px＝viewBox 單位），
+// 東亞圖約 10px、台灣圖約 11px 實際大小；east 146 → 150 留右邊空間，字放大後「東京 4」才不會被切掉
+type Bounds = { west: number; east: number; north: number; south: number; scale: number; fontSize: number; rMax: number; mobileText: string };
+const ASIA_BOUNDS: Bounds = { west: 98, east: 150, north: 46, south: 11, scale: 12, fontSize: 10, rMax: 9, mobileText: "max-md:text-[17px]" };
+const TW_BOUNDS: Bounds = { west: 117.9, east: 122.3, north: 25.6, south: 21.6, scale: 70, fontSize: 7, rMax: 6.5, mobileText: "max-md:text-[10px]" };
 
 function Panel({ areas, bounds, label }: { areas: Area[]; bounds: Bounds; label: string }) {
   const counts = hotelCountByCity();
@@ -73,7 +75,7 @@ function Panel({ areas, bounds, label }: { areas: Area[]; bounds: Bounds; label:
               x={d.x + d.dx + Math.sign(d.dx) * (r - 2.5)}
               y={d.y + d.dy + (d.dx === 0 ? Math.sign(d.dy) * (r - 2.5) : 0)}
               textAnchor={d.anchor ?? "start"}
-              className="fill-(--muted) font-mono"
+              className={`fill-(--muted) font-mono ${bounds.mobileText}`}
               fontSize={bounds.fontSize}
             >
               {d.label} {d.n}
