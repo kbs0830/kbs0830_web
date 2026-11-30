@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
@@ -360,7 +361,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <PageShell
       eyebrow="Colophon"
-      title={<>本站構造 &nbsp;·&nbsp; Colophon</>}
+      title={<DotList items={["本站構造", "Colophon"]} />}
       intro="這個網站沒有租雲端主機，跑在我家的桌機上。下面是一個請求從你的瀏覽器到桌機、再回去的路；點方塊看說明，數字都是現在的值。"
     >
       {children}

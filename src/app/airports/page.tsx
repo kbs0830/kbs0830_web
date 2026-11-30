@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import DotList from "@/components/ui/DotList";
 import { connection } from "next/server";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
@@ -220,7 +221,7 @@ export default function AirportsPage() {
       backHref="/flights"
       backLabel="返回飛行紀錄"
       eyebrow="Airport Boards"
-      title={<>機場時刻表 &nbsp;·&nbsp; Airport Boards</>}
+      title={<DotList items={["機場時刻表", "Airport Boards"]} />}
       intro="小港和福岡的即時航班看板——我最常在這兩個機場之間跑。每 3 分鐘更新，開著會自己刷新。"
     >
       <AutoRefresh everyMs={3 * 60_000} />

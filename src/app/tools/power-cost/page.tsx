@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
+import Phrase from "@/components/ui/Phrase";
 import PageShell from "@/components/layout/PageShell";
 import PowerCost from "@/components/tools/PowerCost";
 import ToolNote from "@/components/tools/ToolNote";
@@ -15,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function Page() {
   return (
-    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Power" title={<>家裡電腦架站一年多少電費？</>} intro="輸入平均耗電跟電價，算出 24 小時開機一個月、一年要多少電費，跟租 VPS 比划不划算。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Power" title={<Phrase>家裡電腦架站一年多少電費？</Phrase>} intro="輸入平均耗電跟電價，算出 24 小時開機一個月、一年要多少電費，跟租 VPS 比划不划算。">
       <ToolJsonLd href="/tools/power-cost" />
       <PowerCost />
       <ToolNote href="/tools/power-cost">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import type { ReactNode } from "react";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, In, type PolicySection } from "@/components/layout/PolicyPage";
@@ -145,7 +146,7 @@ export default function CookiesPage() {
     <PolicyPage
       href="/cookies"
       eyebrow="Cookies"
-      title={<>Cookie 與本機儲存 &nbsp;·&nbsp; Cookies</>}
+      title={<DotList items={["Cookie 與本機儲存", "Cookies"]} />}
       intro="網站自己不設 cookie。下面列出存在你瀏覽器裡的每一個東西：是什麼、會不會送出去、留多久。"
       updated="2026-11-29"
       sections={sections}

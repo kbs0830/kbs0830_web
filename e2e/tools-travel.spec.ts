@@ -16,12 +16,14 @@ test("退稅試算：含稅 ¥5,000（稅抜 4,546）還沒達到門檻", async 
 
 test("退稅試算：舊制日期會提醒流程不適用", async ({ page }) => {
   await page.goto("/tools/tax-free?yen=11000&date=2026-10-31");
-  await expect(page.getByText(/舊制/)).toBeVisible();
+  // 只找結果那句：頁面下方的規則說明也有「舊制」兩字，用 /舊制/ 會找到兩個（strict mode 失敗，2026-11-30）
+  await expect(page.getByText(/購買日早於 2026-11-01/)).toBeVisible();
 });
 
 test("電器相容：110V 電器到西日本 → 注意、功率約 83%", async ({ page }) => {
   await page.goto("/tools/plug-check?to=jp-west&v=110&hz=both&plug=A");
-  await expect(page.getByText(/約 83%/)).toBeVisible();
+  // 只找結果那句：下方說明也寫了「約 83%」，/約 83%/ 會找到兩個（時好時壞，2026-11-30）
+  await expect(page.getByText(/功率會變成約 83%/)).toBeVisible();
   await expect(page.getByText(/能用，但有要注意/)).toBeVisible();
 });
 

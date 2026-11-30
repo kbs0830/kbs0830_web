@@ -38,19 +38,35 @@ export function plainText(md: string): string {
  * 空白分開的每個詞都要出現（AND）。分數：標題 ×10、tag ×6、摘要 ×4、內文每次出現 ×1（最多 10）。
  * 片段取第一個詞在內文第一次出現的前後 40 字。
  */
+// 小寫版本每篇只算一次（2026-11-30，Galaxy A21s 實測）：原本每打一個字就把全部文章（約 300 KB）重新轉小寫、
+// 內文出現次數用 split 數（每次產生一個大陣列），低階手機打字一直頓。索引物件不變，用 WeakMap 記著
+const lowered = new WeakMap<IndexedPost, { title: string; tags: string; desc: string; text: string }>();
+function lower(p: IndexedPost) {
+  let v = lowered.get(p);
+  if (!v) {
+    v = { title: `${p.title} ${p.titleEn}`.toLowerCase(), tags: p.tags.join(" ").toLowerCase(), desc: p.description.toLowerCase(), text: p.text.toLowerCase() };
+    lowered.set(p, v);
+  }
+  return v;
+}
+
+/** t 在 text 裡出現幾次，數到 max 就停（不產生陣列） */
+function countUpTo(text: string, t: string, max: number): number {
+  let n = 0;
+  for (let at = text.indexOf(t); at >= 0 && n < max; at = text.indexOf(t, at + t.length)) n++;
+  return n;
+}
+
 export function searchPosts(index: IndexedPost[], query: string, limit = 10): SearchHit[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   const hits: SearchHit[] = [];
   for (const p of index) {
-    const title = `${p.title} ${p.titleEn}`.toLowerCase();
-    const tags = p.tags.join(" ").toLowerCase();
-    const desc = p.description.toLowerCase();
-    const text = p.text.toLowerCase();
+    const { title, tags, desc, text } = lower(p);
     let score = 0;
     let all = true;
     for (const t of terms) {
-      const inBody = Math.min(10, text.split(t).length - 1);
+      const inBody = countUpTo(text, t, 10);
       const s = (title.includes(t) ? 10 : 0) + (tags.includes(t) ? 6 : 0) + (desc.includes(t) ? 4 : 0) + inBody;
       if (!s) {
         all = false;

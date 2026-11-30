@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { searchPosts, type IndexedPost, type SearchHit } from "@/lib/content/blog-search";
@@ -29,9 +29,11 @@ export default function BlogSearch() {
     }
   };
 
-  const hits: SearchHit[] = index && query.trim() ? searchPosts(index, query) : [];
+  // 結果跟著「晚一拍的字」算（2026-11-30，A21s 實測打字會頓）：輸入框先更新，比對在可中斷的背景渲染裡做，打快的時候中間的字直接跳過
+  const deferred = useDeferredValue(query);
+  const hits: SearchHit[] = index && deferred.trim() ? searchPosts(index, deferred) : [];
   const searching = query.trim().length > 0;
-  const term = query.trim();
+  const term = deferred.trim();
 
   // 意思相近（TODO H5）：字面找到少於 3 篇時，停下打字 0.5 秒後問本機 AI 的 embedding（/api/search，跟 Ctrl+K 同一支）。
   // 結果連同查的字一起存，字改了舊結果就不顯示；AI 沒開、被限流就安靜地只顯示字面結果

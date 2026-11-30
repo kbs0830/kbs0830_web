@@ -71,8 +71,9 @@ async function Content() {
                 <Link href={`/status#${i.id}` as Route} className="hover:text-(--accent) transition-colors">
                   {i.title}
                 </Link>
+                {/* 文章 →：inline-block py-1 -my-1 讓點擊範圍到 24px（WCAG 2.2 target-size），行高不變 */}
                 {i.post && (
-                  <Link href={`/blog/${i.post}` as Route} className="ml-2 text-[11px] text-(--accent) font-mono hover:opacity-70 transition-opacity">
+                  <Link href={`/blog/${i.post}` as Route} className="inline-block py-1 -my-1 ml-2 text-[11px] text-(--accent) font-mono hover:opacity-70 transition-opacity">
                     文章 →
                   </Link>
                 )}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
@@ -22,7 +23,7 @@ export default function DevelopersPage() {
   return (
     <PageShell
       eyebrow="Developers"
-      title={<>開發者 &nbsp;·&nbsp; API &amp; MCP</>}
+      title={<DotList items={["開發者", "API & MCP"]} />}
       intro="網站內容也能用程式讀：公開的 JSON API，加上給 AI 助理用的 MCP 伺服器。唯讀、免金鑰。"
     >
       <section className="mb-14">
@@ -45,7 +46,7 @@ export default function DevelopersPage() {
             </li>
           ))}
         </ul>
-        <code className={code}>{`curl ${API_BASE}/projects/foodlens-advisor`}</code>
+        <code tabIndex={0} className={code}>{`curl ${API_BASE}/projects/foodlens-advisor`}</code>
         <p className="text-xs text-(--muted) font-light mt-3">
           欄位定義看{" "}
           <a href={`${API_BASE}/openapi.json`} className={link}>
@@ -61,10 +62,10 @@ export default function DevelopersPage() {
           MCP（Model Context Protocol）讓 Claude、ChatGPT 這類 AI 助理可以直接呼叫工具查資料。把這個網址加進去，就可以直接問它「PINGWEI LI 做過哪些
           Python 的作品？」「最新一篇文章在講什麼？」。
         </p>
-        <code className={code}>{`${SITE_URL}/mcp`}</code>
+        <code tabIndex={0} className={code}>{`${SITE_URL}/mcp`}</code>
         <p className="text-xs text-(--muted) font-light mt-3 mb-4">Streamable HTTP，不用登入、不用金鑰。</p>
         <p className="text-[13px] font-light text-(--text) mb-2">Claude Code：</p>
-        <code className={code}>{`claude mcp add --transport http kbs0830 ${SITE_URL}/mcp`}</code>
+        <code tabIndex={0} className={code}>{`claude mcp add --transport http kbs0830 ${SITE_URL}/mcp`}</code>
         <p className="text-[13px] font-light text-(--text) mt-4 mb-6">
           Claude（網頁版／桌面版）：設定 → 連接器 → 新增自訂連接器，貼上上面的網址。
         </p>

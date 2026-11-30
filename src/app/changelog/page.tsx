@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import TagBadge from "@/components/ui/TagBadge";
@@ -24,7 +25,7 @@ export default function ChangelogPage() {
   return (
     <PageShell
       eyebrow="Changelog"
-      title={<>更新紀錄 &nbsp;·&nbsp; Changelog</>}
+      title={<DotList items={["更新紀錄", "Changelog"]} />}
       intro="這個網站長出了哪些功能。從 git 紀錄自動產生，每次部署更新；點右邊的代碼看那次改了什麼。"
     >
       {months.length === 0 ? (

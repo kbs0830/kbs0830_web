@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { after, connection } from "next/server";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
@@ -295,7 +296,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <PageShell
       eyebrow="Analytics"
-      title={<>訪客分析 &nbsp;·&nbsp; Analytics</>}
+      title={<DotList items={["訪客分析", "Analytics"]} />}
       intro="這個網站的真人訪客：每天多少人、看哪些頁、從哪裡來。只有彙總數字，不記 IP、不記完整網址、不用 cookie。"
     >
       {children}

@@ -83,7 +83,9 @@ export default function JpyExchange() {
               rows.map((r) => (
                 <tr key={r.id}>
                   <td className="py-3 text-(--text)">
-                    {r.name}
+                    {/* 「華南銀行（只有即期）」：手機上括號那段自己一行、小字（2026-11-30 A21s 截圖：被斷成「只有即／期）」）；桌機照舊同一行 */}
+                    {r.name.split("（")[0]}
+                    {r.name.includes("（") && <span className="block sm:inline text-[11px] sm:text-[length:inherit] text-(--muted) sm:text-(--text)">（{r.name.split("（")[1]}</span>}
                     {r.stale && <span className="ml-2 text-[11px] text-(--muted) font-mono">（{hm(r.at)} 的資料）</span>}
                   </td>
                   <Cell value={r.cash} best={bestCash} rate={r.cashSell} />

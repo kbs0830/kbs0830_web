@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import { Fragment } from "react";
 import PageShell from "@/components/layout/PageShell";
@@ -15,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function UsesPage() {
   return (
-    <PageShell eyebrow="Uses" title={<>開発環境 &nbsp;·&nbsp; 我用的工具</>} intro="寫程式、旅行時真的每天在用的東西。">
+    <PageShell eyebrow="Uses" title={<DotList items={["開発環境", "我用的工具"]} />} intro="寫程式、旅行時真的每天在用的東西。">
       <div className="space-y-10">
         {usesGroups.map((group) => (
           <div key={group.title}>

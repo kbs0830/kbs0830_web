@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
@@ -148,7 +149,7 @@ export default function LicensePage() {
     <PolicyPage
       href="/license"
       eyebrow="License"
-      title={<>授權與版權 &nbsp;·&nbsp; License</>}
+      title={<DotList items={["授權與版權", "License"]} />}
       intro="文章跟照片能不能用、程式碼可以拿去做什麼，還有這個網站用到的字型、程式庫、公開資料。"
       updated="2026-11-30"
       summary={[

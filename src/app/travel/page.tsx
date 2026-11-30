@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
@@ -26,7 +27,7 @@ export default function TravelPage() {
   return (
     <PageShell
       eyebrow="Travel"
-      title={<>旅行地球 &nbsp;·&nbsp; Travel</>}
+      title={<DotList items={["旅行地球", "Travel"]} />}
       intro="搭過的航線和住過的城市，放在同一顆地球上：線是航線，點越大住過越多間。只記地點，不記日期。"
     >
       <Tiles

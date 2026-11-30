@@ -50,7 +50,7 @@ export default function PageMenu({
         <Collapse open={open} className={`bg-(--bg) rounded-sm ${open ? "border border-(--border) shadow-sm" : ""}`}>
           <div ref={panel} className="px-5 py-4 sm:px-7 sm:py-6 max-h-[70svh] sm:max-h-[calc(100svh-6rem)] overflow-y-auto overscroll-contain">
             <Link href="/" onClick={close} className="inline-block py-2 mb-2 text-[15px] font-light text-(--text) hover:text-(--accent) transition-colors">
-              首頁 <span className="text-[10px] tracking-wider text-(--muted) font-mono">Home</span>
+              首頁 <span className="text-[11px] sm:text-[10px] tracking-wider text-(--muted) font-mono">Home</span>
             </Link>
             <SiteIndex onNavigate={close} />
           </div>

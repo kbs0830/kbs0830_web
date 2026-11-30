@@ -72,7 +72,8 @@ export default function MetarGuide() {
         <p className="mb-4 text-sm text-(--muted) font-light leading-relaxed">
           翻譯機會依能見度與雲幕（最低的 BKN／OVC）算出一個分類，兩個條件取比較差的那個。這是美國 FAA 常用的標準，美、日、台的航空天氣網站大多採用。
         </p>
-        <div className="overflow-x-auto">
+        {/* tabIndex：手機上這張表會左右捲，鍵盤要能對焦才捲得動（axe scrollable-region-focusable） */}
+        <div tabIndex={0} className="overflow-x-auto">
           <table className="w-full min-w-[32rem] text-left text-sm font-light">
             <thead>
               <tr className="border-b border-(--border) text-xs text-(--muted) font-mono">

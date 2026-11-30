@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import { SITE_URL } from "@/lib/site/site";
@@ -18,7 +19,7 @@ const card = "flex flex-col rounded-sm border border-(--border) p-5 sm:p-6";
 
 export default function LoginPage() {
   return (
-    <PageShell eyebrow="站長後台 · Admin" title={<>登入 &nbsp;·&nbsp; Sign in</>} intro="這個網站有一個只有站長能進的後台：部署、告警、流量、待辦都在裡面。">
+    <PageShell eyebrow="站長後台 · Admin" title={<DotList items={["登入", "Sign in"]} />} intro="這個網站有一個只有站長能進的後台：部署、告警、流量、待辦都在裡面。">
       <div className="grid gap-4 sm:grid-cols-2">
         <section className={card}>
           <h2 className="font-serif text-lg text-(--text)">站長登入</h2>

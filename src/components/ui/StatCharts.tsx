@@ -40,7 +40,9 @@ export function BarChart({ bars, caption, label, height }: { bars: { key: string
 export function Share({ label, value, total }: { label: string; value: number; total: number }) {
   const pct = total > 0 ? (value / total) * 100 : 0;
   return (
-    <li className="grid grid-cols-[minmax(0,7rem)_1fr_4.5rem] items-center gap-3 py-2">
+    // 手機（<640px）：標籤吃剩下的寬度、長條固定 4.5rem（2026-11-30 A21s 截圖：7rem 的標籤欄把「A320neo（A20N）」「手機精簡版（Canvas 2D）」
+    // 截成「A320neo（A2…」，括號裡的代碼看不到）。411px 寬時標籤從 112px 變約 195px，高度不變；桌機照舊
+    <li className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] sm:grid-cols-[minmax(0,7rem)_1fr_4.5rem] items-center gap-3 py-2">
       <span className="text-[15px] sm:text-sm font-light text-(--text) truncate">{label}</span>
       <span className="h-1.5 bg-(--surface) rounded-full overflow-hidden">
         <span className="block h-full bg-(--accent) rounded-full" style={{ width: `${pct}%` }} />

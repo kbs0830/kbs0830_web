@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { dataFile } from "@/lib/data-file";
 import { withShare } from "@/lib/site/share-meta";
@@ -94,7 +95,8 @@ async function RadarContent() {
                 {(d.flightsNow as NowFlight[]).map((f) => (
                   <li key={f.flight} className="flex items-baseline gap-3 py-2.5 text-sm font-light">
                     <span className="font-mono text-(--text) w-20 shrink-0">{f.flight}</span>
-                    <span className="text-(--muted) truncate min-w-0 flex-1">
+                    {/* 手機上航空公司＋機型常常放不下：換行，不截斷（2026-11-30）；桌機照舊一行 */}
+                    <span className="text-(--muted) min-w-0 flex-1 leading-snug sm:truncate">
                       {[f.airlineName, f.typeName].filter(Boolean).join(" · ") || "–"}
                     </span>
                     <span className="font-mono text-(--muted) shrink-0">
@@ -221,7 +223,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <PageShell
       // 2026-11-29：原本「返回飛行紀錄」，但多數人是從首頁小卡或右上角選單進來的，改回首頁（跟其他頁一致）
       eyebrow="My Radar"
-      title={<>自家雷達 &nbsp;·&nbsp; My Radar</>}
+      title={<DotList items={["自家雷達", "My Radar"]} />}
       intro="家裡自己架的 ADS-B 接收器：收下飛機在 1090 MHz 廣播的位置和高度，解碼後畫在這裡，也分享給 Flightradar24。"
     >
       {children}

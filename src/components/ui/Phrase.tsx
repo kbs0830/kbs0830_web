@@ -11,7 +11,7 @@
 import "server-only";
 import { Fragment } from "react";
 
-const KEEP = ["無障礙", "機器人", "顯存", "小助理", "小工具", "部落格", "排程器", "雷達站", "接收器", "伺服器"];
+const KEEP = ["無障礙", "機器人", "顯存", "小助理", "小工具", "部落格", "排程器", "雷達站", "接收器", "伺服器", "那霸", "新千歲"];
 
 const segmenter = new Intl.Segmenter("zh-Hant", { granularity: "word" });
 const PUNCT_START = /^[\s\p{P}]/u;

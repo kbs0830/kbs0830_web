@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, Ext, In, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
@@ -110,7 +111,7 @@ export default function AiPage() {
     <PolicyPage
       href="/ai"
       eyebrow="AI"
-      title={<>AI 使用說明 &nbsp;·&nbsp; AI</>}
+      title={<DotList items={["AI 使用說明", "AI"]} />}
       intro="這個網站很多地方用到 AI：給訪客用的、給站長開發用的、給 AI 爬蟲讀的。這頁說明用在哪、用什麼、你的資料會不會被拿去用。"
       updated="2026-11-29"
       summary={[

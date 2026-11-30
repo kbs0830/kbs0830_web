@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -30,9 +31,7 @@ function RouteList({ items }: { items: Route[] }) {
           <span className="text-[11px] text-(--muted) font-mono">
             {r.a}–{r.b} · {nf.format(r.km)} km{r.count > 1 ? ` · ×${r.count}` : ""}
           </span>
-          <span className="basis-full text-[11px] text-(--muted) font-mono">
-            {r.codes.map(formatFlightCode).join(" · ")}
-          </span>
+          <DotList items={r.codes.map(formatFlightCode)} className="basis-full text-[11px] text-(--muted) font-mono [--dot-gap:1.6em]" />
         </li>
       ))}
     </ul>
@@ -47,7 +46,7 @@ export default function FlightsPage() {
   return (
     <PageShell
       eyebrow="Flight Log"
-      title={<>飛行紀錄 &nbsp;·&nbsp; Flight Log</>}
+      title={<DotList items={["飛行紀錄", "Flight Log"]} />}
       intro={
         <>
           航迷小筆記：搭過的航線、機場跟航空公司。只記航班代碼跟起降機場，不記日期。{" "}

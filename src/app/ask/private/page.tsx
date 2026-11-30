@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import PrivateDocChat from "@/components/ask/PrivateDocChat";
@@ -20,7 +21,7 @@ export default function PrivateAskPage() {
       backHref="/ask"
       backLabel="返回問我"
       eyebrow="Private docs"
-      title={<>私有文件問答 &nbsp;·&nbsp; Private docs Q&amp;A</>}
+      title={<DotList items={["私有文件問答", "Private docs Q&A"]} />}
       intro="貼一份文件，AI 只根據它回答，並標出依據的段落；文件裡沒寫就明講沒寫，不會自己編。這是「資料不出公司的 AI 客服」縮小成一頁的樣子。"
     >
       <PrivateDocChat />

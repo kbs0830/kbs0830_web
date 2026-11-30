@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
@@ -246,7 +247,7 @@ export default function PrivacyPage() {
     <PolicyPage
       href="/privacy"
       eyebrow="Privacy"
-      title={<>隱私權聲明 &nbsp;·&nbsp; Privacy</>}
+      title={<DotList items={["隱私權聲明", "Privacy"]} />}
       intro="這是個人網站，不賣東西、不放廣告、不追蹤你。下面每一項都是照網站實際的程式寫的：收了什麼、存多久、誰看得到。"
       updated="2026-11-30"
       summary={[

@@ -21,6 +21,9 @@
 //           會自動 `adb reverse`，手機的 localhost 就是桌機的 localhost，不用讓測試站聽區網、不用開防火牆
 //   --paths：逗號分隔（Git Bash 會把開頭是 / 的參數改成 C:/Program Files/Git/…，用 PowerShell 跑或加 MSYS_NO_PATHCONV=1）
 //   --shots：每頁最多幾張螢幕截圖（預設 3；0＝不截）
+//   --sitemap：從 <base>/sitemap.xml 拿全部頁面（2026-11-30，全站巡一次）；--quick：不量待機、捲動效能，只量載入、錯誤、溢出、截圖、UX 檢查
+//           （全站 170 頁一頁約 10～20 秒）。例：--sitemap --quick --axe --shots 8
+//   每頁都會做 UX 檢查（ux）：畫面上小於 11px 的字、文字被裁掉（overflow 藏起來又沒有 …）。axe 另外含 WCAG 2.2 的點擊目標大小（target-size）
 //   --dark：深色模式（2026-11-30）。只在腳本開的分頁裡讓 localStorage 的 theme 讀起來是 dark、prefers-color-scheme 也是 dark，
 //           不會改到手機上存的主題設定
 //   --axe：每頁最後在手機上跑一次 axe（WCAG 2.1 AA）。掃的時候開「減少動態效果」：捲動淡入的起點是 opacity 0.01，
@@ -40,13 +43,20 @@ const arg = (name, fallback) => {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
 const base = arg("base", "https://kbs0830.com").replace(/\/$/, "");
-const paths = arg("paths", "/,/blog,/blog/task-scheduler-72-hours,/radar,/tools/election-map").split(",");
+let paths = arg("paths", "/,/blog,/blog/task-scheduler-72-hours,/radar,/tools/election-map").split(",");
 const maxShots = Number(arg("shots", "3"));
 const notMe = !process.argv.includes("--as-visitor");
 const cold = process.argv.includes("--cold");
 const reducedMotion = process.argv.includes("--reduced-motion");
 const extraCss = arg("css", "");
 const dark = process.argv.includes("--dark");
+const quick = process.argv.includes("--quick");
+if (process.argv.includes("--sitemap")) {
+  // sitemap 的 <loc> 是正式站網址，測試站（--base localhost）也只取路徑
+  const xml = await fetch(`${base}/sitemap.xml`, { signal: AbortSignal.timeout(20_000) }).then((r) => r.text());
+  paths = [...new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname))];
+  console.log(`sitemap：${paths.length} 頁`);
+}
 const runAxe = process.argv.includes("--axe");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const out = arg("out", path.join(os.tmpdir(), "kbs0830-phone", stamp));
@@ -114,7 +124,7 @@ try {
   if (fixed) console.log(`（手機上有 ${fixed} 個從沒導航過的空分頁，先導到 about:blank）`);
   browser = await chromium.connectOverCDP(`http://localhost:${fwd.port}`, { timeout: 60_000 });
   const context = browser.contexts()[0];
-  caps = { gpuPage: await chromeGpu(context) };
+  caps = { gpuPage: quick ? null : await chromeGpu(context) };
 
   for (const [i, p] of paths.entries()) {
     const row = await checkPage(context, p, i === 0);
@@ -224,10 +234,11 @@ async function checkPage(context, p, first) {
     const res = await page.goto(base + p, { waitUntil: "load", timeout: 60_000 });
     row.status = res?.status();
     row.loadMs = Date.now() - t0;
-    await sleep(3000); // 讓進場動畫、Hero 第一幀、即時資料先跑完
+    await sleep(quick ? 1500 : 3000); // 讓進場動畫、Hero 第一幀、即時資料先跑完
 
     Object.assign(row, await page.evaluate(snapshot));
-    if (first) {
+    row.ux = await page.evaluate(uxChecks);
+    if (first && !quick) {
       probing = true;
       row.caps = await page.evaluate(capabilities);
       await sleep(300);
@@ -235,6 +246,7 @@ async function checkPage(context, p, first) {
       dev.screencap(path.join(out, "device-screen.png")); // 真的螢幕（含狀態列、網址列），證明是在手機上跑的
     }
 
+    if (!quick) {
     // 待機：停在最上面 3 秒
     await page.evaluate(startSampling);
     await sleep(3000);
@@ -267,6 +279,8 @@ async function checkPage(context, p, first) {
       await cdp.detach().catch(() => {});
     }
 
+    }
+
     // 截圖：一個螢幕高度一張、從最上面往下
     row.shots = [];
     for (let y = 0, n = 1; n <= maxShots && y < row.pageHeight; y += row.height, n++) {
@@ -280,7 +294,7 @@ async function checkPage(context, p, first) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: dark ? "dark" : null });
       await sleep(800);
-      const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude("canvas").analyze();
+      const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).exclude("canvas").analyze();
       row.axe = axe.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, targets: v.nodes.slice(0, 4).map((x) => String(x.target.at(-1)).slice(0, 80)), why: v.nodes[0]?.any?.[0]?.message?.slice(0, 160) ?? "" }));
       await page.emulateMedia({ reducedMotion: reducedMotion ? "reduce" : null, colorScheme: dark ? "dark" : null });
     }
@@ -360,6 +374,30 @@ function instrument({ notMe, css, dark }) {
         v.rafCost += performance.now() - s;
       }
     });
+}
+
+/** 手機 UX：太小的字（<11px）、文字被裁掉（overflow 藏起來、沒有 …、也不是可以捲的容器）。只算看得到的元素 */
+function uxChecks() {
+  const who = (el) => `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${el.classList.length ? "." + [...el.classList].slice(0, 3).join(".") : ""}`;
+  const text = (el) => (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30);
+  const small = [];
+  const clipped = [];
+  for (const el of document.querySelectorAll("body *")) {
+    // 收起來的選單（<Collapse> 收合時 inert）、關著的對話框、沒選到的分頁都不算
+    if (el.closest("svg, canvas, script, style, noscript, [aria-hidden=true], .sr-only, dialog:not([open]), [hidden], [inert]")) continue;
+    if (!el.checkVisibility({ contentVisibilityAuto: true })) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.display === "none" || cs.contentVisibility === "hidden") continue;
+    const ownText = [...el.childNodes].some((n) => n.nodeType === 3 && /\p{L}|\d/u.test(n.nodeValue));
+    if (ownText && parseFloat(cs.fontSize) < 11) small.push({ px: parseFloat(cs.fontSize), el: who(el), text: text(el) });
+    const clipsX = /hidden|clip/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== "ellipsis";
+    if (clipsX && ownText && el.clientWidth > 0) clipped.push({ el: who(el), text: text(el), over: el.scrollWidth - el.clientWidth });
+  }
+  const sizes = {};
+  for (const x of small) sizes[x.px] = (sizes[x.px] ?? 0) + 1;
+  return { smallText: small.length, smallSizes: sizes, smallEx: small.slice(0, 6), clipped: clipped.slice(0, 6), clippedN: clipped.length };
 }
 
 function snapshot() {
@@ -491,7 +529,8 @@ function line(r) {
     : "捲動 —";
   const noise = [r.consoleErrors.length && `console 錯誤 ${r.consoleErrors.length}`, r.errors.length && `例外 ${r.errors.length}`, r.failed.length && `失敗請求 ${r.failed.length}`, r.overflowX > 0 && `橫向溢出 ${r.overflowX}px`].filter(Boolean);
   const axe = r.axe ? `｜axe ${r.axe.length ? r.axe.map((v) => `${v.id}×${v.n}`).join("、") : "0"}` : "";
-  return `${r.path.padEnd(34)} ${r.theme === "dark" ? "[深色] " : ""}LCP ${r.lcp}ms CLS ${r.cls} 載入 ${r.loadMs}ms｜待機 ${r.idle?.fps}fps${hero}｜${scroll}｜${noise.length ? noise.join("、") : "乾淨"}${axe}`;
+  const ux = r.ux ? `｜小字 ${r.ux.smallText}${r.ux.clippedN ? `、裁字 ${r.ux.clippedN}` : ""}` : "";
+  return `${r.path.padEnd(34)} ${r.theme === "dark" ? "[深色] " : ""}LCP ${r.lcp}ms CLS ${r.cls} 載入 ${r.loadMs}ms｜${quick ? "" : `待機 ${r.idle?.fps}fps${hero}｜${scroll}｜`}${noise.length ? noise.join("、") : "乾淨"}${axe}${ux}`;
 }
 
 function summary() {
@@ -515,5 +554,5 @@ function summary() {
 | 頁面 | LCP ms（元素） | CLS | 載入 ms | 待機 fps／Hero 次/秒 | 捲動：螢幕 fps（第一遍；第二遍） | 捲動：主執行緒 fps | console 錯誤／例外／失敗請求 |
 |---|---|---|---|---|---|---|---|
 ${rowsMd}
-${rows.some((r) => r.axe?.length) ? `\n## axe（減少動態效果下掃）\n\n${rows.filter((r) => r.axe?.length).map((r) => `- \`${r.path}\`：${r.axe.map((v) => `${v.id}（${v.impact}）×${v.n}：${v.targets.join("、")}${v.why ? `——${v.why}` : ""}`).join("；")}`).join("\n")}\n` : ""}`;
+${rows.some((r) => r.ux?.smallText || r.ux?.clippedN) ? `\n## UX：小於 11px 的字、被裁掉的字\n\n${rows.filter((r) => r.ux?.smallText || r.ux?.clippedN).map((r) => `- \`${r.path}\`：小字 ${r.ux.smallText}（${Object.entries(r.ux.smallSizes).map(([k, v]) => `${k}px×${v}`).join("、")}）例：${r.ux.smallEx.map((x) => `${x.px}px「${x.text}」`).join("、")}${r.ux.clippedN ? `；裁字 ${r.ux.clippedN}：${r.ux.clipped.map((x) => `「${x.text}」+${x.over}px ${x.el}`).join("、")}` : ""}`.replace(/\|/g, "／")).join("\n")}\n` : ""}${rows.some((r) => r.axe?.length) ? `\n## axe（減少動態效果下掃）\n\n${rows.filter((r) => r.axe?.length).map((r) => `- \`${r.path}\`：${r.axe.map((v) => `${v.id}（${v.impact}）×${v.n}：${v.targets.join("、")}${v.why ? `——${v.why}` : ""}`).join("；")}`).join("\n")}\n` : ""}`;
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
@@ -34,7 +35,7 @@ export default function HotelsPage() {
   return (
     <PageShell
       eyebrow="Hotel Log"
-      title={<>住宿紀錄 &nbsp;·&nbsp; Hotel Log</>}
+      title={<DotList items={["住宿紀錄", "Hotel Log"]} />}
       intro={
         <>
           跟飛行紀錄同一本筆記：住過的飯店、城市跟飯店集團。只記名稱跟城市，不記日期。{" "}

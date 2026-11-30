@@ -193,6 +193,24 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
   - 桌機上重現：Playwright 411px＋把資料 JSON 延後 1.5 秒（`page.route`），PerformanceObserver 收 layout-shift 的 `sources`（previousRect／currentRect 看誰長高了）
 - 結果檔：`%TEMP%\kbs0830-phone\`（run1＝含截圖、cold1＝第一次造訪、ab-*／ab2-*＝首頁 A/B、sf2＝螢幕 fps）。文章 `content/blog/galaxy-a21s-real-phone-testing.mdx`（2026-11-30 發布）
 
+#### 全站巡一次＋版面掃描（2026-11-30 第二輪，使用者：「再跑一次全部的東西！不要漏掉，介面有問題不好看直接修！要好的UI跟UX」）
+- **手機（A21s）全站**：`node scripts/phone-check.mjs --sitemap --quick --axe --shots 8`（171 頁、一頁約 20 秒、約 1 小時；深色 `--dark --shots 3`）。
+  `--quick` 不量待機／捲動，只量載入、錯誤、溢出、截圖、UX 檢查（小於 11px 的字、被裁掉的字）；axe 含 WCAG 2.2 `target-size`。
+  看截圖：把每頁的 `<slug>-NN.png` 排成一列、幾頁一張總覽（0.3～0.36 倍）先找大問題，再放大看細節；手機上「標題換行」「字太小」這種問題縮圖看不出來，要靠下面的掃描
+- **桌機 Chromium 手機寬度掃描**：`node scripts/ui-scan.mjs [--base http://localhost:<port>] [--dark]`，171 頁約 3 分鐘，抓：懸空的「·」（換行後掛行尾／在行首）、
+  h1～h4 在詞中間斷行（`Intl.Segmenter` 切詞）、小於 11px 的字、axe（含 target-size）。修完重跑到「沒有問題」。字型跟 Android 不同，換行位置可能差一點，實機截圖再確認
+- **這輪找到、修好的**（測試站 ui-scan 從「4 頁懸空點、27 個標題詞中斷行、5 種小字、6 頁 axe」→ 0）：
+  - 雙語大標題「中文 · English」換行時「·」懸空（/ask/private、/airports、/accessibility）→ 27 個頁面標題改 `<DotList>`；班號清單、雷達卡片、About 現況也用它
+  - 標題詞中間斷行：工具頁 h1（「東京（成／田）」「一／年」）、文章 h2／h3（17 個）、About 歷程（「智慧商／務系」）→ `<Phrase>`；Phrase 的 KEEP 加「新千歲」「那霸」
+  - About 現況「歡迎」半欄放不下（「·」掛行尾）→ 最後一項落單時佔滿兩欄
+  - 統計長條標籤 7rem 被截成「A320neo（A2…」→ 手機上標籤吃剩下寬度；雷達「現在收到的航班」手機上換行不截
+  - 日幣比價「華南銀行（只有即／期）」→ 括號那段手機上自己一行
+  - 手機小於 11px 的小標、「新」、狀態徽章、選單英文 → `text-[11px] sm:text-[10px]`（桌機不變）；分頁計數 9 → 11px
+  - axe：程式碼／表格左右捲的區塊鍵盤對焦不到（/developers、METAR 兩張表、文章表格）→ `tabIndex={0}`；/travel 城市、/2026「文章 →」點擊範圍不到 24px → `py-1 -my-1`＋行距 8px
+  - 記事搜尋：每打一個字都把 300 KB 全文重新轉小寫、用 split 數次數 → 小寫只算一次、indexOf 數到 10 停（桌機 0.51 → 0.10 ms／次）＋結果 `useDeferredValue`；實機有沒有比較順要部署前後量
+- **E2E 在深夜會失敗的**：`/admin/wall`、`/demo/admin/wall` 22:00～06:00 只留一個很暗的時鐘（防烙印）→ 測試找不到數字格、axe 抓到暗時鐘的對比。測試加 `page.clock.setFixedTime(…14:00…)`。
+  `tools-travel.spec` 的 `getByText(/舊制/)`、`/約 83%/` 也會比到下方說明段落（strict mode）→ 改找結果那句。`hero-webgpu` 全套平行跑偶爾失敗（GPU 被搶），單獨跑會過
+
 #### 深色模式與按鈕動畫（2026-11-30，使用者：「連黑暗模式跟各個按鈕動畫都要測試」）
 - **`--dark`**（phone-check、phone-interact 都有）：只在腳本開的分頁裡讓 `localStorage.theme` 讀起來是 dark＋`prefers-color-scheme: dark`，不改手機存的設定。
   phone-interact 按主題切換鈕時，`setItem("theme")` 也只記在分頁記憶體裡

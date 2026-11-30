@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
@@ -18,7 +19,7 @@ export default function AskPage() {
   return (
     <PageShell
       eyebrow="Ask"
-      title={<>問我 &nbsp;·&nbsp; Ask</>}
+      title={<DotList items={["問我", "Ask"]} />}
       intro="想知道他做過什麼、會什麼，直接問。小助理只根據這個網站公開的作品與文章回答，並附上來源。"
     >
       <AskChat />

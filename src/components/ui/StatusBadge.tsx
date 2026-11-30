@@ -10,7 +10,7 @@ const statusColor: Record<Project["status"], string> = {
 // 作品狀態小標籤（作品卡片、作品詳細頁）
 export default function StatusBadge({ status }: { status: Project["status"] }) {
   return (
-    <span className={`text-[10px] px-2 py-0.5 border rounded-sm font-light tracking-wide font-mono ${statusColor[status]}`}>
+    <span className={`text-[11px] sm:text-[10px] px-2 py-0.5 border rounded-sm font-light tracking-wide font-mono ${statusColor[status]}`}>
       {status}
     </span>
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { dataFile } from "@/lib/data-file";
@@ -52,7 +53,7 @@ async function Cards() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <PageShell backHref="/radar" backLabel="返回自家雷達" eyebrow="Cards" title={<>圖卡 &nbsp;·&nbsp; Cards</>} intro="直播和社群用的圖卡，數字是網站目前的統計。按「下載 PNG」存檔；圖上的飛機位置是示意，不是真實航班。">
+    <PageShell backHref="/radar" backLabel="返回自家雷達" eyebrow="Cards" title={<DotList items={["圖卡", "Cards"]} />} intro="直播和社群用的圖卡，數字是網站目前的統計。按「下載 PNG」存檔；圖上的飛機位置是示意，不是真實航班。">
       {children}
     </PageShell>
   );

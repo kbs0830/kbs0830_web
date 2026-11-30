@@ -172,7 +172,7 @@ export default function QuickJump() {
             (s) =>
               s.items.length > 0 && (
                 <section key={s.label} aria-label={s.label}>
-                  <p className="px-4 pt-3 pb-1 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{s.label}</p>
+                  <p className="px-4 pt-3 pb-1 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{s.label}</p>
                   <ul>
                     {s.items.map((item, j) => {
                       const i = s.start + j;

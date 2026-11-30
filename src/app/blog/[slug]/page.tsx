@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { mdxOptions } from "@/lib/content/mdx-options";
 import Link from "next/link";
-import { ViewTransition, type ReactNode } from "react";
+import { Fragment, ViewTransition, type ReactNode } from "react";
 import {
   getAdjacentPosts,
   getAllPosts,
@@ -75,17 +75,22 @@ const textOf = (node: ReactNode): string =>
         ? textOf((node.props as { children?: ReactNode }).children)
         : "";
 
+// 標題裡的純文字段包 <Phrase>（只在詞之間換行）；<code>、<a> 這些元素原樣留著
+const phrased = (node: ReactNode): ReactNode =>
+  typeof node === "string" ? <Phrase>{node}</Phrase> : Array.isArray(node) ? node.map((n, i) => <Fragment key={i}>{phrased(n)}</Fragment>) : node;
+
 const mdxComponents = {
   // id 給目錄跳過來；scroll-mt 留固定導覽列的高度
-  h2: (props: React.ComponentPropsWithoutRef<"h2">) => (
-    <h2
-      id={headingId(textOf(props.children))}
-      className="text-xl font-light text-(--text) mt-10 mb-4 font-serif scroll-mt-24"
-      {...props}
-    />
+  // 小標的文字部分包 <Phrase>（2026-11-30，A21s／411px 全站掃描：17 個小標在詞中間換行，例「設／定」「政／黨」）；行內 code、連結照舊
+  h2: ({ children, ...props }: React.ComponentPropsWithoutRef<"h2">) => (
+    <h2 id={headingId(textOf(children))} className="text-xl font-light text-(--text) mt-10 mb-4 font-serif scroll-mt-24" {...props}>
+      {phrased(children)}
+    </h2>
   ),
-  h3: (props: React.ComponentPropsWithoutRef<"h3">) => (
-    <h3 className="text-base font-normal text-(--text) mt-8 mb-3" {...props} />
+  h3: ({ children, ...props }: React.ComponentPropsWithoutRef<"h3">) => (
+    <h3 className="text-base font-normal text-(--text) mt-8 mb-3" {...props}>
+      {phrased(children)}
+    </h3>
   ),
   p: (props: React.ComponentPropsWithoutRef<"p">) => (
     <p className="text-[15px] sm:text-sm font-light text-(--text) leading-[1.9] sm:leading-relaxed mb-5 sm:mb-4" {...props} />
@@ -131,9 +136,10 @@ const mdxComponents = {
       {...props}
     />
   ),
-  // Markdown 表格（remark-gfm，2026-11-09）：窄螢幕可以左右滑，不會把整頁撐寬
+  // Markdown 表格（remark-gfm，2026-11-09）：窄螢幕可以左右滑，不會把整頁撐寬。
+  // tabIndex：可以左右捲的區塊要能用鍵盤對焦（axe scrollable-region-focusable，2026-11-30 手機寬度全站掃描）
   table: (props: React.ComponentPropsWithoutRef<"table">) => (
-    <div className="overflow-x-auto mb-5 -mx-6 sm:mx-0 px-6 sm:px-0">
+    <div tabIndex={0} className="overflow-x-auto mb-5 -mx-6 sm:mx-0 px-6 sm:px-0">
       <table className="w-full text-[13px] border-collapse" {...props} />
     </div>
   ),

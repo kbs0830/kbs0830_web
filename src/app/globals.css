@@ -899,6 +899,33 @@ details[open]::details-content {
   to { opacity: 0.9; }
 }
 
+/* <DotList>（2026-11-30）：「A · B · C」換行時「·」不掛在行尾、不出現在行首。每一項前面留 --dot-gap 畫「·」，
+   內層往左偏移同樣寬度、外層 overflow-x: clip 把左邊裁掉：每一行第一項的「·」剛好被裁掉。只裁左右，字的上下緣不受影響 */
+@layer components {
+  .dot-list {
+    --dot-gap: 1.4em; /* ＝原本標題「中文 &nbsp;·&nbsp; English」的間距（桌機 1280 截圖逐像素比過） */
+    display: block;
+    overflow-x: clip;
+  }
+  .dot-list > span {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline-start: calc(var(--dot-gap) * -1);
+  }
+  .dot-list > span > span {
+    position: relative;
+    min-width: 0;
+    padding-inline-start: var(--dot-gap);
+  }
+  .dot-list > span > span::before {
+    content: "·";
+    position: absolute;
+    inset-inline-start: 0;
+    width: var(--dot-gap);
+    text-align: center;
+  }
+}
+
 /* 說明泡泡（<Hint>，TODO O2）：原生 popover＋anchor positioning。打開的「?」本身就是錨點（popoverTarget 的隱含錨點），
    泡泡放在上方、放不下就翻到下方；淡入 150ms。不支援 anchor 的瀏覽器用瀏覽器預設的置中彈出 */
 @layer components {

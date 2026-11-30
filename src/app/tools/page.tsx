@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import ToolsExplorer from "@/components/tools/ToolsExplorer";
@@ -15,7 +16,7 @@ export const metadata: Metadata = withShare({
 
 export default function ToolsPage() {
   return (
-    <PageShell eyebrow="Tools" title={<>道具 &nbsp;·&nbsp; 小工具</>} intro="旅行跟寫程式時自己會用的小工具。可以搜尋、依分類篩選，按星號收藏常用的。">
+    <PageShell eyebrow="Tools" title={<DotList items={["道具", "小工具"]} />} intro="旅行跟寫程式時自己會用的小工具。可以搜尋、依分類篩選，按星號收藏常用的。">
       <ToolsExplorer
         kinds={TOOL_KINDS}
         tools={TOOL_PAGES.map(({ href, zh, en, desc, kind, isNew }) => ({ href, zh, en, desc, kind, isNew }))}

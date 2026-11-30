@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { ViewTransition } from "react";
 import { withShare } from "@/lib/site/share-meta";
 import Link from "next/link";
@@ -27,7 +28,7 @@ export default function BlogIndexPage() {
   // 2026-11-26（TODO N6）：導覽列、首頁區塊、這頁統一叫「記事 · Notes」；<title> 留「技術部落格」給搜尋
 
   return (
-    <PageShell eyebrow="Blog" title={<>記事 &nbsp;·&nbsp; Notes</>} intro="踩過的坑都寫下來，下次就不用再踩一次。">
+    <PageShell eyebrow="Blog" title={<DotList items={["記事", "Notes"]} />} intro="踩過的坑都寫下來，下次就不用再踩一次。">
 
       {/* 2026-11-29（美編建議 3）：搜尋框放最上面，標籤收成一列「依主題 · Topics」點開才列。
           原本 38 個標籤攤開，手機上 13 行、第一篇文章要滑到第二屏；來這頁是要看文章，不是看標籤。

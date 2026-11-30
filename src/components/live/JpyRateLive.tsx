@@ -60,7 +60,9 @@ export default function JpyRateLive() {
                   return (
                     <tr key={b.id}>
                       <td className="py-3 text-(--text)">
-                        {b.name}
+                        {/* 括號那段手機上自己一行、小字（同 JpyExchange） */}
+                        {b.name.split("（")[0]}
+                        {b.name.includes("（") && <span className="block sm:inline text-[11px] sm:text-[length:inherit] text-(--muted) sm:text-(--text)">（{b.name.split("（")[1]}</span>}
                         {b.stale && <span className="ml-2 text-[11px] text-(--muted) font-mono">（{hm(b.at)} 的資料）</span>}
                       </td>
                       <td className="py-3 text-right font-mono text-(--text)">{fmt(b.cashSell)}</td>

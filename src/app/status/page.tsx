@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
@@ -263,7 +264,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <PageShell
       eyebrow="Status"
-      title={<>維運狀態 &nbsp;·&nbsp; Status</>}
+      title={<DotList items={["維運狀態", "Status"]} />}
       intro={
         <>
           這個網站跑在我家的桌機上，沒有租雲端主機。它多穩、多常更新、出過哪些事、怎麼修的，都在這裡。整套怎麼搭起來的看{" "}

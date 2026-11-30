@@ -47,7 +47,7 @@ function Card({ entry, seen, isNew, sinceStart }: { entry: DexEntry; seen?: Seen
     >
       {isNew && <span className="absolute top-1.5 left-2 text-xs text-(--accent)">新</span>}
       {on && entry.rare && (
-        <span lang="ja" className="absolute top-1.5 right-1.5 font-mono text-[9px] tracking-wide text-(--warn)">
+        <span lang="ja" className="absolute top-1.5 right-1.5 font-mono text-[10px] sm:text-[9px] tracking-wide text-(--warn)">
           珍しい
         </span>
       )}
@@ -55,7 +55,7 @@ function Card({ entry, seen, isNew, sinceStart }: { entry: DexEntry; seen?: Seen
       <p className="mt-2 font-mono text-[11px] tracking-wide text-(--muted)">{entry.code}</p>
       <p className={`text-[13px] leading-snug ${on ? "text-(--text)" : "text-(--muted)"}`}>{on ? entry.name.replace(/^(Airbus|Boeing) /, "") : "？？？"}</p>
       {seen && (
-        <p className="mt-1 font-mono text-[10px] text-(--muted) leading-relaxed">
+        <p className="mt-1 font-mono text-[11px] sm:text-[10px] text-(--muted) leading-relaxed">
           {sinceStart ? (
             <>×{seen.n}</>
           ) : (

@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import Phrase from "@/components/ui/Phrase";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
@@ -44,7 +45,7 @@ export default async function RoutePage({ params }: Props) {
       backHref="/tools/airport-distance"
       backLabel="返回機場距離計算"
       eyebrow={`Tools · ${r.from.code} → ${r.to.code}`}
-      title={<>{r.from.label}到{r.to.label}飛行距離</>}
+      title={<Phrase>{`${r.from.label}到${r.to.label}飛行距離`}</Phrase>}
     >
       <JsonLd
         data={breadcrumbLd([

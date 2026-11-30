@@ -83,7 +83,8 @@ export default function MetarDecoder() {
             </ul>
 
             <h2 className="mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">逐欄對照 · Token by token</h2>
-            <div className="overflow-x-auto">
+            {/* tabIndex：手機上這張表會左右捲，鍵盤要能對焦才捲得動（axe scrollable-region-focusable） */}
+            <div tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-sm font-light border-collapse">
                 <thead>
                   <tr className="text-left text-[11px] text-(--muted) font-mono tracking-wide">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DotList from "@/components/ui/DotList";
 import PageShell from "@/components/layout/PageShell";
 import LostPlane from "@/components/fun/LostPlane";
 import FlowLines from "@/components/fun/FlowLines";
@@ -8,7 +9,7 @@ export default function NotFound() {
   return (
     <PageShell
       eyebrow="404"
-      title={<>迷子 &nbsp;·&nbsp; Page Not Found</>}
+      title={<DotList items={["迷子", "Page Not Found"]} />}
       intro={
         <>
           {/* 中英各自 balance，不會剩「飛過。」一行 */}

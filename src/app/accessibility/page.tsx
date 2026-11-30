@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
+import DotList from "@/components/ui/DotList";
 import PolicyPage, { Code, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
 import { EMAIL, OWNER_NAME } from "@/lib/site/site";
@@ -98,7 +99,7 @@ export default function AccessibilityPage() {
     <PolicyPage
       href="/accessibility"
       eyebrow="Accessibility"
-      title={<>無障礙聲明 &nbsp;·&nbsp; Accessibility</>}
+      title={<DotList items={["無障礙聲明", "Accessibility"]} />}
       intro="這個網站以 WCAG 2.1 AA 為目標。下面寫實際做了什麼，也寫還沒做好的地方。"
       updated="2026-11-30"
       sections={sections}

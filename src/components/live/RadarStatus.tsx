@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { nf } from "@/lib/format";
@@ -75,7 +76,9 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
           [num(today?.peak), "最多同時 · Peak"],
         ].map(([value, label]) => (
           <div key={label} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
-            <dt className="text-[11px] text-(--muted) font-mono tracking-wide">{label}</dt>
+            <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
+              <DotList items={label.split(" · ")} className="[--dot-gap:1em]" />
+            </dt>
             <dd className="text-xl font-light text-(--text) font-mono mb-1">
               {value}
               <span className="text-xs text-(--muted) ml-1">架</span>
@@ -121,7 +124,7 @@ export function RadarBadge() {
     >
       <Dot on={data.online} />
       <div className="min-w-0">
-        <p className="text-[10px] tracking-[0.2em] text-(--accent) uppercase font-mono">自家雷達 · My Radar</p>
+        <p className="text-[11px] sm:text-[10px] tracking-[0.2em] text-(--accent) uppercase font-mono">自家雷達 · My Radar</p>
         <p className="text-xs font-light text-(--text) group-hover:text-(--accent) transition-colors">
           {data.online ? `收訊中 · 現在 ${nf.format(data.aircraftNow ?? 0)} 架 · 今天 ${nf.format(data.today.unique)} 架` : "暫時離線"}
           <span className="text-(--muted) ml-1">→</span>

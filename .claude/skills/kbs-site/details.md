@@ -100,6 +100,15 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
   絕對定位、不佔位置的可以照舊（`CopyCodeButton`）。同理：資料載入後才有內容的列，先用 `min-height` 把高度留好（選舉地圖的年份列、手機底部抽屜）
 - **對話框裡的長清單只在打開時才畫**（2026-11-30，A21s）：`QuickJump` 原本關著也畫了 57～72 個 `<Link>`，每頁 HTML 都帶著、都要水合，打開時整串重畫。
   現在 `open && useDeferredValue(open)` 才畫（每頁少約 230 個 DOM 元素；開關的回應實測沒變快）。另外 `showModal()`／關閉會讓整頁變 inert、整頁重算樣式（A21s 首頁 140～190ms），成本跟 DOM 大小成正比——別讓每頁多背用不到的節點
+- **手機排版規則（2026-11-30 全站掃描後定的，`node scripts/ui-scan.mjs` 會檢查）**：
+  - 「中文 · English」「A · B · C」這種有「·」的一串，會換行的地方用 `<DotList items={[…]} />`（`components/ui/DotList.tsx`）：換行時「·」不掛行尾、不出現在行首，一行放得下時跟原本一樣。
+    頁面大標題（PageShell 的 `title`）全部改用它了，新頁面照做，不要再寫 `<>中文 &nbsp;·&nbsp; English</>`。間距 `--dot-gap` 預設 1.4em（＝原本標題），等寬字小標用 `[--dot-gap:1.6em]`
+  - 中文標題包 `<Phrase>`（只在詞之間換行）：工具頁 h1 也要（`title={<Phrase>{…}</Phrase>}`），文章 MDX 的 h2／h3 已自動包。詞典切錯的詞加進 `Phrase.tsx` 的 KEEP（例：新千歲、那霸）
+  - 手機上看得到的字至少 11px：`text-[11px] sm:text-[10px]`（桌機維持原本的 10px 小標）；分頁旁的計數也是（`text-[11px] sm:text-[9px]`）
+  - 會左右捲的區塊（`overflow-x-auto` 的表格、程式碼）加 `tabIndex={0}`，鍵盤才捲得動（axe scrollable-region-focusable）
+  - 小連結／小按鈕點擊範圍至少 24px：`inline-block py-1 -my-1`（行高不變）；上下兩行之間要留 ≥ 8px（`gap-y-2`），不然延伸的範圍互相蓋住，axe target-size 一樣算失敗
+  - 統計長條（`StatCharts` 的 `Share`）手機上標籤吃剩下的寬度、長條固定 4.5rem：7rem 的標籤欄會把「A320neo（A20N）」截成「A320neo（A2…」
+  - 載入後才出現、會佔位置的東西（搜尋框、資料列），一開始就要佔好高度（`noscript:hidden`、`min-height`），不然低階手機上整頁會被推（見 kbs-testing「版面位移」）
 - 全站唯一一條 easing 是 `--ease-ma`（`cubic-bezier(0.25, 0.1, 0.25, 1)`），Tailwind 用 `ease-(--ease-ma)`
 - `.enter-*` 的 fill-mode 是 `backwards`，不是 `both`：`both` 會在動畫結束後一直鎖住 opacity，
   之後同一個元素的 transition（例如 Konami 退場）就不會動

@@ -16,9 +16,10 @@ export default function MoreTools() {
   const label = TOOL_KINDS.find((k) => k.kind === here.kind)?.label;
   return (
     <aside className="mt-12 print:hidden" aria-label="其他小工具">
-      <p className="mb-3 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">
+      {/* 手機 11px（2026-11-30 全站掃描：10px 小字，連結也太小）；桌機照舊 10px */}
+      <p className="mb-3 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">
         同類小工具 · {label}
-        <Link href="/tools" className="ml-3 normal-case tracking-normal hover:text-(--accent) transition-colors">
+        <Link href="/tools" className="inline-block py-1 -my-1 ml-3 normal-case tracking-normal hover:text-(--accent) transition-colors">
           全部 {TOOL_PAGES.length} 個 →
         </Link>
       </p>
@@ -28,7 +29,7 @@ export default function MoreTools() {
             <Link href={t.href} className="group block h-full border border-(--border) rounded-sm bg-(--surface) px-4 py-3 hover:border-(--accent) transition-colors">
               <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors">
                 {t.zh}
-                {t.isNew && <span className="ml-2 text-[10px] text-(--accent) font-mono">新</span>}
+                {t.isNew && <span className="ml-2 text-[11px] sm:text-[10px] text-(--accent) font-mono">新</span>}
               </span>
               <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed line-clamp-2">{t.desc}</span>
             </Link>

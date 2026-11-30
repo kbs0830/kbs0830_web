@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Phrase from "@/components/ui/Phrase";
 import BulletList from "@/components/ui/BulletList";
 import { POLICY_PAGES } from "@/lib/site/site-map";
 import { REPO_URL } from "@/lib/site/site";
@@ -112,7 +113,10 @@ export default function PolicyPage({
           // scroll-mt：頁首固定在上方（PageTopBar），點目次跳過來時標題不要被蓋住
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24">
             <SectionHeading as="h2" en={s.en} className="mb-4">
-              <span id={`${s.id}-h`}>{s.zh}</span>
+              {/* <Phrase>：手機上「與外部連／結」這種斷在詞中間的換行（2026-11-30 ui-scan） */}
+              <span id={`${s.id}-h`}>
+                <Phrase>{s.zh}</Phrase>
+              </span>
             </SectionHeading>
             <div className="space-y-4">{s.body}</div>
           </section>
@@ -127,7 +131,7 @@ export default function PolicyPage({
             <li key={p.href}>
               <Link href={p.href} className="group block py-2.5 border-b border-(--border)">
                 <span className="text-sm text-(--text) group-hover:text-(--accent) transition-colors">{p.zh}</span>
-                <span className="ml-2 text-[10px] tracking-wider text-(--muted) font-mono">{p.en}</span>
+                <span className="ml-2 text-[11px] sm:text-[10px] tracking-wider text-(--muted) font-mono">{p.en}</span>
                 <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed">{p.desc}</span>
               </Link>
             </li>

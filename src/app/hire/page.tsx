@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import type { Route } from "next";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
@@ -48,7 +49,7 @@ export default function HirePage() {
   return (
     <PageShell
       eyebrow="Hire"
-      title={<>接案 &nbsp;·&nbsp; Hire</>}
+      title={<DotList items={["接案", "Hire"]} />}
       intro="小型、具體的案子：資料不出你家的 AI 小助理、網站、影像辨識。一個人做，所以案子小一點、說清楚一點。"
     >
       <div className="space-y-10">

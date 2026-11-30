@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import BulletList from "@/components/ui/BulletList";
@@ -27,7 +28,7 @@ export default function NowPage() {
   return (
     <PageShell
       eyebrow="Now"
-      title={<>現在 &nbsp;·&nbsp; What I&apos;m doing</>}
+      title={<DotList items={["現在", "What I'm doing"]} />}
       intro={
         <>
           這頁寫我最近在忙什麼，想到就更新。

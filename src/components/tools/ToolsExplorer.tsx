@@ -26,7 +26,7 @@ function Row({ t, fav, onFav }: { t: ExplorerTool; fav: boolean; onFav: () => vo
         <span className="flex items-baseline gap-3 flex-wrap">
           <span className="text-base font-light text-(--text) group-hover:text-(--accent) transition-colors">{t.zh}</span>
           <span className="text-[11px] text-(--muted) font-mono tracking-wider">{t.en}</span>
-          {t.isNew && <span className="text-[10px] text-(--accent) font-mono border border-(--accent) rounded-sm px-1.5 leading-4">新</span>}
+          {t.isNew && <span className="text-[11px] sm:text-[10px] text-(--accent) font-mono border border-(--accent) rounded-sm px-1.5 leading-4">新</span>}
         </span>
         {/* 說明只留一行（2026-11-30 精簡）：完整說明在工具頁，這裡讓人掃得到是什麼就好；搜尋照樣比對完整說明 */}
         <span className="text-sm font-light text-(--muted) leading-relaxed line-clamp-1">{t.desc}</span>

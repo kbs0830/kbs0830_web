@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
@@ -141,7 +142,7 @@ export default function SecurityPage() {
     <PolicyPage
       href="/security"
       eyebrow="Security"
-      title={<>安全回報 &nbsp;·&nbsp; Security</>}
+      title={<DotList items={["安全回報", "Security"]} />}
       intro="發現這個網站的漏洞或安全問題，請告訴我。下面是回報方式、範圍，跟測試時請遵守的規則。"
       updated="2026-11-30"
       sections={sections}

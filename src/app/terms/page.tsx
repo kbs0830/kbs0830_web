@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DotList from "@/components/ui/DotList";
 import { withShare } from "@/lib/site/share-meta";
 import PolicyPage, { Code, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
 import BulletList from "@/components/ui/BulletList";
@@ -160,7 +161,7 @@ export default function TermsPage() {
     <PolicyPage
       href="/terms"
       eyebrow="Terms"
-      title={<>使用條款 &nbsp;·&nbsp; Terms</>}
+      title={<DotList items={["使用條款", "Terms"]} />}
       intro="不是很長，也盡量不寫法律腔。重點是：內容僅供參考、即時資料以官方為準、請不要攻擊這台家用電腦。"
       updated="2026-11-30"
       summary={[

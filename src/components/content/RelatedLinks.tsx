@@ -11,7 +11,7 @@ function Block({ label, items }: { label: string; items: { href: Route; title: s
   if (items.length === 0) return null;
   return (
     <aside className="mt-12 print:hidden">
-      <p className="mb-3 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{label}</p>
+      <p className="mb-3 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{label}</p>
       <ul className="space-y-2">
         {items.map((it) => (
           <li key={it.href}>

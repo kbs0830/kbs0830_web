@@ -5,7 +5,6 @@
 import ContribHeatmap from "@/components/ui/ContribHeatmap";
 import { getContributions } from "@/lib/live/github-contrib";
 import ScrollEnd from "@/components/ui/ScrollEnd";
-import { Fragment } from "react";
 import Image from "next/image";
 import Reveal from "@/components/ui/Reveal";
 import RevealHeading from "@/components/ui/RevealHeading";
@@ -15,6 +14,7 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import Link from "next/link";
 import Tabs from "@/components/ui/Tabs";
 import Phrase from "@/components/ui/Phrase";
+import DotList from "@/components/ui/DotList";
 import { flightStats } from "@/lib/travel/flights";
 import { hotelStats } from "@/lib/travel/hotels";
 import { planningCountries, skills, statusLines, timeline, visitedCountries } from "@/lib/content/about";
@@ -124,8 +124,9 @@ function TimelineItem({ item, index }: { item: (typeof timeline)[0]; index: numb
           className="absolute left-[-4px] top-[5px] w-2 h-2 rounded-full border border-(--accent) bg-(--bg) scale-0 transition-[scale] duration-300 group-data-shown/tl:scale-100"
           style={{ transitionDelay: `${index * 0.08 + 0.15}s` }}
         />
+        {/* <Phrase>：手機上「智慧商／務系」「活動報名／系統」這種斷在詞中間的換行（2026-11-30 A21s 截圖） */}
         <p className="text-sm 3xl:text-[15px] font-light text-(--text) leading-snug transition-colors group-hover/item:text-(--accent) group-focus/item:text-(--accent)">
-          {item.zh}
+          <Phrase>{item.zh}</Phrase>
         </p>
         <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-0.5">{item.en}</p>
         <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-(--ease-ma) group-hover/item:grid-rows-[1fr] group-hover/item:opacity-100 group-focus/item:grid-rows-[1fr] group-focus/item:opacity-100">
@@ -394,28 +395,22 @@ export default function AboutSection() {
                   值很長的（就讀）佔滿兩欄。桌機照舊「▸ 標籤　值」一行一項 */}
               <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:block sm:space-y-3 text-sm 3xl:text-[15px] font-light">
                 {/* 每行「標籤＋全形空格＋值」：標籤固定一欄，值換行時對齊值的開頭（手機上就讀那行會換行） */}
-                {statusLines.map((line) => {
+                {statusLines.map((line, i) => {
                   const [key, value] = line.split("　");
+                  // 佔滿兩欄：值很長的（就讀），或最後一項剛好落單在左欄（歡迎：原本半欄放不下「合作 · 技術交流 · 閒聊」，「·」掛在行尾、閒聊掉到下一行；
+                  // 反正那一列右邊是空的，佔滿不會變高。2026-11-30 A21s 截圖）
+                  const wide = (l: string) => (l.split("　")[1]?.length ?? 0) > 16;
+                  const cellsBefore = statusLines.slice(0, i).reduce((n, l) => n + (wide(l) ? 2 : 1), 0);
+                  const lastAlone = i === statusLines.length - 1 && cellsBefore % 2 === 0;
                   return (
-                    <li key={line} className={`flex items-start gap-3 ${value && value.length > 16 ? "col-span-2" : ""}`}>
+                    <li key={line} className={`flex items-start gap-3 ${wide(line) || lastAlone ? "col-span-2" : ""}`}>
                       <span className="hidden sm:inline text-(--accent) mt-0.5" aria-hidden>▸</span>
                       {value ? (
                         <span className="flex flex-col gap-0.5 sm:flex-row sm:gap-3 text-(--text) sm:text-(--muted)">
                           <span className="shrink-0 text-[11px] tracking-wide text-(--muted) sm:text-sm 3xl:text-[15px] sm:tracking-normal">{key}</span>
                           {/* 只在「 · 」之間換行，每一段不拆開（2026-11-26 使用者：手機上「三年級（燕巢）」被拆成兩行、括號掉到下一行開頭）。
-                              「·」留在上一行行尾 */}
-                          <span>
-                            {/* 空格放在 nowrap 外面，才是可以換行的地方 */}
-                            {value.split(" · ").map((seg, i, all) => (
-                              <Fragment key={seg}>
-                                <span className="whitespace-nowrap">
-                                  {seg}
-                                  {i < all.length - 1 && " ·"}
-                                </span>
-                                {i < all.length - 1 && " "}
-                              </Fragment>
-                            ))}
-                          </span>
+                              2026-11-30 改用 <DotList>：換行時「·」不再掛在上一行行尾（A21s 截圖「智慧商務系 ·」） */}
+                          <DotList items={value.split(" · ").map((seg) => <span key={seg} className="whitespace-nowrap">{seg}</span>)} className="[--dot-gap:1.6em]" />
                         </span>
                       ) : (
                         <span className="text-(--muted)">{line}</span>

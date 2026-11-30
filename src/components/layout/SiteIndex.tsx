@@ -7,7 +7,7 @@ import { CONTACT_LINKS, SITE_GROUPS, TOOL_KINDS, TOOL_PAGES } from "@/lib/site/s
 // 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表，而且我的功能很多都很難找」——
 // 桌機也有這個選單（面板靠右下拉、三欄），小工具不再只有一個入口：依 TOOL_KINDS 分組全部列出。
 // 手機上小工具 17 個太長，收成一行 <details>（重點顯示、其他收起來）；桌機直接攤開。兩份各用 sm:hidden／hidden sm:block
-const label = "mb-0.5 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono";
+const label = "mb-0.5 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono"; // 手機 11px、桌機 10px（2026-11-30）
 const link = "inline-block py-2 sm:py-1.5 text-[15px] sm:text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
 
 function ToolGroups({ onNavigate }: { onNavigate?: () => void }) {
