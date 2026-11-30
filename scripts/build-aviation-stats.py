@@ -10,6 +10,9 @@
 CAA 只提供最新的月資料，所以每次執行都把新的月份「併進」現有 JSON，歷史會越累積越長。
 JNTO 的 xlsx 本身就含 2003 年起全部月份，每次整份重算。
 
+每天由排程工作 kbs0830_AviationStats 呼叫（scripts/aviation-stats-update.ps1：跑這支 → 有變動就測試、commit、推到 main，CI 部署）。
+資料沒變時不動檔案（輸出「沒有新資料」）。下載用系統的 curl（Python 3.14 驗不過民航局的憑證）。
+
 用法（在專案根目錄；需要 openpyxl、defusedxml，桌機的 python3 user site 都有）：
   python3 scripts/build-aviation-stats.py
   python3 scripts/build-aviation-stats.py --jnto-xlsx 檔案路徑 --caa-ods 檔案路徑   # 用已下載的檔案，不連網
@@ -20,8 +23,8 @@ import datetime
 import json
 import re
 import sys
+import subprocess
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -46,9 +49,13 @@ NS_O = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
 
 
 def fetch(url: str, timeout: int = 60) -> bytes:
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    """用系統的 curl 下載。不用 urllib：民航局（www.caa.gov.tw）的憑證缺 Subject Key Identifier，Python 3.14 的 ssl 驗證不過
+    （2026-11-30 排程化時發現：之前都是 curl 先下載、再用 --caa-ods／--jnto-xlsx 離線跑，直接連網其實從來沒跑通過）。
+    不為這個把憑證驗證關掉；curl 用 Windows 內建的憑證庫，驗得過。"""
+    r = subprocess.run(["curl", "-s", "-L", "--fail", "--max-time", str(timeout), "-A", UA["User-Agent"], url], capture_output=True, check=False)
+    if r.returncode != 0:
+        raise RuntimeError(f"curl 失敗（{r.returncode}）：{url}")
+    return r.stdout
 
 
 # ───────────────────────── 民航局 ─────────────────────────
@@ -214,6 +221,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--jnto-xlsx")
     ap.add_argument("--caa-ods")
+    ap.add_argument("--force", action="store_true", help="資料沒變也照樣寫檔（排程的端到端測試用）")
     args = ap.parse_args()
 
     tmp = Path(tempfile.mkdtemp(prefix="aviation-stats-"))
@@ -253,6 +261,11 @@ def main() -> None:
         "airports": dict(sorted(airports.items())),
         "japan": {k: dict(sorted(v.items())) for k, v in jnto.items()},
     }
+    # 資料沒變就不動檔案：排程每天跑一次，只有 JNTO（每月中旬）或民航局（每月 25 日前後）真的更新了才會有 commit
+    strip = lambda d: {k: v for k, v in d.items() if k != "updated"}  # noqa: E731
+    if old and not args.force and strip(old) == strip(data):
+        print(f"沒有新資料（民航局 {data['caa']['period']}、JNTO 到 {data['jnto']['through']}），檔案不動")
+        return
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     print(f"寫入 {OUT.relative_to(ROOT)}（{OUT.stat().st_size / 1024:.0f} KB）")

@@ -31,6 +31,8 @@
 # 部署用的乾淨副本：deploy.ps1 在這裡 checkout origin/main、build、正式站從這裡執行（TODO C13，2026-11-28）
 /.live/
 /.pr-check/
+# 航空統計自動更新用的 worktree（scripts/aviation-stats-update.ps1，每次執行時對齊 origin/main）
+/.data-updater/
 /.preview/
 /data-preview/
 /logs-preview/
