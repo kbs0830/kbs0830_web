@@ -18,7 +18,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Squawk" title={<>轉頻碼（Squawk）解讀</>} intro="飛機雷達上那串 4 位數是什麼？7700 代表緊急狀況，其他呢？">
       <ToolJsonLd href="/tools/squawk" />
-      <Suspense fallback={<div className="min-h-[420px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[420px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[742px] sm:min-h-[653px]" />}>
         <SquawkDecoder />
       </Suspense>
       <ToolNote>

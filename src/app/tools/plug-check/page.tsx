@@ -19,7 +19,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Plug Check" title={<>出國電器相容檢查</>} intro="吹風機、筆電、電鍋能不能帶去？電壓、頻率、插頭三項分開看，不行的告訴你要準備什麼。">
       <ToolJsonLd href="/tools/plug-check" />
-      <Suspense fallback={<div className="min-h-[420px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[420px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[900px] sm:min-h-[886px]" />}>
         <PlugCheck />
       </Suspense>
       <ToolNote>

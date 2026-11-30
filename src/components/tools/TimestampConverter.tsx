@@ -35,7 +35,8 @@ export default function TimestampConverter() {
     : [];
 
   return (
-    <div className="space-y-6 min-h-[320px]">
+    // min-h：伺服器不知道「現在」，結果表要等水合後才出現（+110px）；先留好高度，下面的說明才不會被推（2026-11-30 A21s CLS 0.022）
+    <div className="space-y-6 min-h-[430px]">
       <div className="flex flex-col gap-2">
         <label htmlFor="ts-input" className="text-[11px] text-(--muted) font-mono tracking-wide">
           貼上時間戳記或日期

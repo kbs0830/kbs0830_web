@@ -18,7 +18,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Area" title={<>坪・畳・㎡ 換算</>} intro="日本租屋寫「6畳」、台灣寫「坪」，換成同一個單位才好比。">
       <ToolJsonLd href="/tools/area" />
-      <Suspense fallback={<div className="min-h-[360px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[360px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[571px] sm:min-h-[360px]" />}>
         <AreaConverter />
       </Suspense>
       <ToolNote>

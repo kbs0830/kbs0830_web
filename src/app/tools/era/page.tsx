@@ -18,7 +18,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Era" title={<>日本元號・民國・西元換算</>} intro="日本文件寫「令和 8 年」「平成 31 年」、台灣寫民國，一次換成西元。">
       <ToolJsonLd href="/tools/era" />
-      <Suspense fallback={<div className="min-h-[320px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[320px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[726px] sm:min-h-[496px]" />}>
         <EraConverter />
       </Suspense>
       <ToolNote>

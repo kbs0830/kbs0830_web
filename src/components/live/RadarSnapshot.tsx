@@ -25,7 +25,8 @@ export default function RadarSnapshot() {
   if (d === "error" || (d && (!d.configured || !d.hours))) return null;
 
   return (
-    <div className="mb-10 border border-(--border) rounded-sm bg-(--bg) p-5 sm:p-7 min-h-[20rem]" aria-busy={!d}>
+    // min-h＝載入後的實際高度（手機 441px、桌機 407px，2026-11-30 量）：原本 20rem（320px）太矮，資料到了把下面的說明往下推（A21s CLS 0.026）
+    <div className="mb-10 border border-(--border) rounded-sm bg-(--bg) p-5 sm:p-7 min-h-[441px] sm:min-h-[407px]" aria-busy={!d}>
       <div className="flex items-baseline justify-between gap-4 mb-5">
         <p className="flex items-center gap-2 text-xs font-mono text-(--muted)">
           <span aria-hidden className={`inline-block w-1.5 h-1.5 rounded-full ${d?.online ? "bg-(--accent)" : "bg-(--border)"}`} />

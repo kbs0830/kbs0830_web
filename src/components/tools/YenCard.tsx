@@ -17,9 +17,9 @@ const host = SITE_URL.replace(/^https?:\/\//, "");
 
 export default function YenCard() {
   const data = useJson<JpyRate>("/api/jpy-rate");
-  if (data === null) return <p className="min-h-[420px] text-sm text-(--muted) font-light animate-pulse motion-reduce:animate-none">讀取今天的匯率…</p>;
+  if (data === null) return <p className="min-h-[811px] sm:min-h-[567px] text-sm text-(--muted) font-light animate-pulse motion-reduce:animate-none">讀取今天的匯率…</p>;
   const bank = data === "error" ? null : bestCashSell(data.banks);
-  if (!bank) return <p className="min-h-[420px] text-sm text-(--warn) font-light">目前讀不到銀行牌價，稍後再試。</p>;
+  if (!bank) return <p className="min-h-[811px] sm:min-h-[567px] text-sm text-(--warn) font-light">目前讀不到銀行牌價，稍後再試。</p>;
   const at = data !== "error" ? (data.banks.find((b) => b.name === bank.name)?.at ?? 0) : 0;
   const rate = bank.rate;
 

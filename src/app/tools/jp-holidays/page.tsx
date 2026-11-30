@@ -18,7 +18,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · JP Holidays" title={<>日本祝日・連假</>} intro="去日本玩要避開連假和店休：選年份，看國定假日跟連假幾天。">
       <ToolJsonLd href="/tools/jp-holidays" />
-      <Suspense fallback={<div className="min-h-[480px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[900px]" />}>
         <JpHolidays />
       </Suspense>
       <ToolNote>

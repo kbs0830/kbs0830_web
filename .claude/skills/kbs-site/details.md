@@ -109,6 +109,9 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
   - 小連結／小按鈕點擊範圍至少 24px：`inline-block py-1 -my-1`（行高不變）；上下兩行之間要留 ≥ 8px（`gap-y-2`），不然延伸的範圍互相蓋住，axe target-size 一樣算失敗
   - 統計長條（`StatCharts` 的 `Share`）手機上標籤吃剩下的寬度、長條固定 4.5rem：7rem 的標籤欄會把「A320neo（A20N）」截成「A320neo（A2…」
   - 載入後才出現、會佔位置的東西（搜尋框、資料列），一開始就要佔好高度（`noscript:hidden`、`min-height`），不然低階手機上整頁會被推（見 kbs-testing「版面位移」）
+  - 工具頁用 `useSearchParams` 的元件包在 `<Suspense fallback={<div className="min-h-[…]" />}>`（Cache Components 下只能在瀏覽器渲染）：**fallback 高度要接近工具載入後的實際高度**，
+    手機、桌機分開寫（`min-h-[726px] sm:min-h-[496px]`，上限 900px——超過的話下面本來就在第一屏外）。量法：關 JS／開 JS 比 ToolNote 的位置。
+    2026-11-30 原本 320～480px 一律太矮，A21s 上 11 頁 CLS 0.011～0.081（桌機 CPU 快、水合在第一次繪製前做完，看不到）→ 改完 0；YenCard 載入中、RadarSnapshot、TimestampConverter 同理
 - 全站唯一一條 easing 是 `--ease-ma`（`cubic-bezier(0.25, 0.1, 0.25, 1)`），Tailwind 用 `ease-(--ease-ma)`
 - `.enter-*` 的 fill-mode 是 `backwards`，不是 `both`：`both` 會在動畫結束後一直鎖住 opacity，
   之後同一個元素的 transition（例如 Konami 退場）就不會動

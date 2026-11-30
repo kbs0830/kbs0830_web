@@ -25,7 +25,8 @@ export default function JpyToolPage() {
       intro="輸入要換的台幣，比較台灣銀行、玉山、兆豐、永豐、華南今天的日幣牌價，最划算的排在最上面。網址會記住金額，可以直接分享。"
     >
       <ToolJsonLd href="/tools/jpy" />
-      <Suspense fallback={<div className="min-h-[480px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[701px] sm:min-h-[742px]" />}>
         <JpyExchange />
       </Suspense>
       <ToolNote>

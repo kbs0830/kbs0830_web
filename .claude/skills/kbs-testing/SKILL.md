@@ -208,6 +208,9 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
   - 手機小於 11px 的小標、「新」、狀態徽章、選單英文 → `text-[11px] sm:text-[10px]`（桌機不變）；分頁計數 9 → 11px
   - axe：程式碼／表格左右捲的區塊鍵盤對焦不到（/developers、METAR 兩張表、文章表格）→ `tabIndex={0}`；/travel 城市、/2026「文章 →」點擊範圍不到 24px → `py-1 -my-1`＋行距 8px
   - 記事搜尋：每打一個字都把 300 KB 全文重新轉小寫、用 split 數次數 → 小寫只算一次、indexOf 數到 10 停（桌機 0.51 → 0.10 ms／次）＋結果 `useDeferredValue`；實機有沒有比較順要部署前後量
+- **工具頁的版面位移（A21s 全站掃描才看到）**：8 個工具頁＋雷達作品頁 CLS 0.016～0.081，都是 `ToolNote`（工具下面的說明）被推——工具用 `useSearchParams` 包在 Suspense 裡，
+  伺服器只送 320～480px 的空白佔位，水合後換成真的工具（era 實際 726px）。桌機 CPU 快、水合在第一次繪製前做完，量不到；桌機 Playwright 用 CDP `Emulation.setCPUThrottlingRate: 6` 就重現得出來
+  （數字跟 A21s 一樣）。修法：fallback 高度改成量到的實際高度（手機／桌機各一個），6 倍降速下 11 頁全部 0（jpy 0.002）
 - **E2E 在深夜會失敗的**：`/admin/wall`、`/demo/admin/wall` 22:00～06:00 只留一個很暗的時鐘（防烙印）→ 測試找不到數字格、axe 抓到暗時鐘的對比。測試加 `page.clock.setFixedTime(…14:00…)`。
   `tools-travel.spec` 的 `getByText(/舊制/)`、`/約 83%/` 也會比到下方說明段落（strict mode）→ 改找結果那句。`hero-webgpu` 全套平行跑偶爾失敗（GPU 被搶），單獨跑會過
 

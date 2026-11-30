@@ -18,7 +18,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Contrast" title={<>色彩對比度檢查</>} intro="文字跟背景的顏色夠不夠清楚？輸入兩個顏色，看過不過 WCAG，沒過就給建議色。">
       <ToolJsonLd href="/tools/contrast" />
-      <Suspense fallback={<div className="min-h-[480px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[836px] sm:min-h-[611px]" />}>
         <ContrastChecker />
       </Suspense>
       <ToolNote>

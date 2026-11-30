@@ -21,7 +21,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Tax Free" title={<>日本退稅試算</>} intro="2026 年 11 月起日本免稅改成先付含稅價、出境時再退。輸入買了多少，算算能退多少、什麼時候前要辦。">
       <ToolJsonLd href="/tools/tax-free" />
-      <Suspense fallback={<div className="min-h-[420px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[420px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[832px] sm:min-h-[584px]" />}>
         <TaxFreeCalc />
       </Suspense>
       <ToolNote>

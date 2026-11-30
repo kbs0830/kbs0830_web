@@ -18,7 +18,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Cron" title={<>Cron 表達式解讀</>} intro="貼上 */5 * * * *，看它到底是每幾分鐘、下一次什麼時候跑。">
       <ToolJsonLd href="/tools/cron" />
-      <Suspense fallback={<div className="min-h-[420px]" />}>
+      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[420px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
+      <Suspense fallback={<div className="min-h-[592px] sm:min-h-[558px]" />}>
         <CronExplainer />
       </Suspense>
       <ToolNote>
