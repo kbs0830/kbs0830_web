@@ -23,7 +23,8 @@ const QUICK: { label: string; v: string; u: AreaUnit }[] = [
 ];
 const fmt = (n: number) => (n >= 100 ? nf.format(Math.round(n)) : n.toFixed(2).replace(/\.?0+$/, ""));
 const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
-// min-w-0 max-w-full（2026-11-30）：「1 畳等於」的選項字很長，select 的原始寬度在 320px 會把整頁撐寬；欄位最多跟容器一樣寬
+// min-w-0 max-w-full（2026-11-30）：「1 畳等於」的選項字很長，select 的原始寬度在 320px 會把整頁撐寬；欄位最多跟容器一樣寬。
+// select 加 break-keep＋選項裡數字跟 ㎡ 用 U+2060 黏住：base-select（globals.css）會讓選到的字換行，要斷在「（」前面，不要變成「1.62」／「㎡）」
 const lbl = "flex flex-col gap-2 min-w-0 max-w-full text-[11px] text-(--muted) font-mono tracking-wide";
 
 export default function AreaConverter() {
@@ -86,7 +87,7 @@ export default function AreaConverter() {
               setUnit(e.target.value as AreaUnit);
               sync({ u: e.target.value as AreaUnit });
             }}
-            className={`${field} text-base`}
+            className={`${field} text-base break-keep`}
           >
             {UNITS.map((u) => (
               <option key={u.id} value={u.id}>
@@ -103,11 +104,12 @@ export default function AreaConverter() {
               setTatami(e.target.value as TatamiId);
               sync({ t: e.target.value as TatamiId });
             }}
-            className={`${field} text-base`}
+            className={`${field} text-base break-keep`}
           >
             {TATAMI.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.label}
+                {/* 數字跟 ㎡ 中間插 U+2060（看不見的不斷行字元）：break-keep 擋不住瀏覽器在「1.62」跟「㎡」之間斷行 */}
+                {t.label.replace(/(\d)㎡/g, "$1⁠㎡")}
               </option>
             ))}
           </select>
