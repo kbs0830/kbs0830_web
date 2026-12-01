@@ -196,7 +196,7 @@ const sections: PolicySection[] = [
     body: (
       <p>
         <Code>/admin</Code> 只有站長進得去：從外面連進來要先通過 Cloudflare 的登入頁（Google 帳號或 email 驗證碼），輸入的帳號由 Cloudflare 處理。
-        後台的登入紀錄只記站長自己的登入：登入方式、國家、裝置大類（例如「桌機 · Windows · Chrome」），不存 IP、完整 User-Agent。
+        後台的登入紀錄只記站長自己的登入：登入方式、國家、裝置大類（例如「桌機 · Windows · Chrome」），不存 IP、完整 User-Agent。
         一般訪客不會被記到這裡；想看後台長什麼樣，可以用 <In href="/demo/admin">範例資料參觀</In>。
       </p>
     ),

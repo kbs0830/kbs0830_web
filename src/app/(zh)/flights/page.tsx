@@ -70,7 +70,9 @@ export default function FlightsPage() {
           [`${nf.format(stats.km)} km`, `約繞地球 ${stats.earthLaps.toFixed(1)} 圈`],
         ].map(([value, label]) => (
           <div key={label} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
-            <dt className="text-[11px] text-(--muted) font-mono tracking-wide">{label}</dt>
+            <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
+              <DotList items={label.split(" · ")} />
+            </dt>
             <dd className="text-xl font-light text-(--text) font-mono mb-1">{value}</dd>
           </div>
         ))}

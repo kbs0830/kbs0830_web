@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { nf } from "@/lib/format";
 import Hint from "@/components/ui/Hint";
+import DotList from "@/components/ui/DotList";
 
 
 /** height：給定高度（例 "h-40"）時圖表不再跟著寬度等比放大，寬版面裡才不會變成一大片（雷達站作品頁的小圖，TODO M14） */
@@ -87,12 +88,21 @@ export function Tiles({ items, idPrefix = "tile" }: { items: [string, string, Re
         <div key={label} className={`bg-(--bg) px-4 py-4 flex flex-col-reverse ${i === items.length - 1 ? last : ""}`}>
           {/* balance：兩行的標籤平均分（「訪日台灣旅／客」→「2026 年 1–10 月／訪日台灣旅客」）；pretty 遇到後面的「?」會判斷錯 */}
           <dt className="text-[11px] text-(--muted) font-mono tracking-wide text-balance">
-            {label}
-            {hint ? (
-              <Hint id={`${idPrefix}-${i}`} label={label}>
-                {hint}
-              </Hint>
-            ) : null}
+            {/* 「A · B」放不下時「·」不掛在行尾／行首（320px，2026-12-01 Chrome 檢查）：用 DotList；「?」跟在最後一段後面 */}
+            <DotList
+              items={label.split(" · ").map((part, j, all) =>
+                j === all.length - 1 && hint ? (
+                  <>
+                    {part}
+                    <Hint id={`${idPrefix}-${i}`} label={label}>
+                      {hint}
+                    </Hint>
+                  </>
+                ) : (
+                  part
+                ),
+              )}
+            />
           </dt>
           {/* break-keep：「1,106 架次」窄的時候只在空白折，不會變成「1,106 架／次」 */}
           <dd className="text-xl font-light text-(--text) font-mono mb-1 break-keep">{value}</dd>

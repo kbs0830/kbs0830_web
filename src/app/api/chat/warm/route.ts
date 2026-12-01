@@ -15,5 +15,6 @@ export async function POST(req: Request) {
   lastWarm = now;
   const [chat, retrieval] = await Promise.all([warmChatModel(), warmRetrieval()]);
   if (!chat) lastWarm = 0; // 失敗了，下一個訪客再試
-  return NextResponse.json({ ok: chat, retrieval }, { status: chat ? 200 : 503, headers: { "cache-control": "no-store" } });
+  // AI 沒開（Ollama 沒在跑）也回 200＋ok:false：暖機是背景動作，回 503 會讓每個訪客的 console 多一行紅字（2026-12-01 Chrome 檢查）
+  return NextResponse.json({ ok: chat, retrieval }, { headers: { "cache-control": "no-store" } });
 }

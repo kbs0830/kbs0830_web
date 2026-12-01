@@ -32,4 +32,14 @@ describe("/api/chat/warm", () => {
     await POST(post("Mozilla/5.0 Chrome/140"));
     expect(warmChatModel).toHaveBeenCalledTimes(1);
   });
+
+  it("AI 沒開（暖機失敗）：回 200＋ok:false，下一個訪客可以再試", async () => {
+    const { POST } = await import("./route");
+    warmChatModel.mockResolvedValueOnce(false);
+    const res = await POST(post("Mozilla/5.0 Chrome/140"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false });
+    await POST(post("Mozilla/5.0 Chrome/140"));
+    expect(warmChatModel).toHaveBeenCalledTimes(2);
+  });
 });

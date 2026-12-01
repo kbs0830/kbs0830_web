@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
+import Phrase from "@/components/ui/Phrase";
 import PageShell from "@/components/layout/PageShell";
 import Ps1EncodingCheck from "@/components/tools/Ps1EncodingCheck";
 import ToolNote from "@/components/tools/ToolNote";
@@ -19,7 +20,7 @@ export default function Ps1EncodingPage() {
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · PS1 Encoding"
-      title={<>PowerShell 中文亂碼檢查</>}
+      title={<Phrase>PowerShell 中文亂碼檢查</Phrase>}
       intro="有中文的 .ps1 用 Windows PowerShell 5.1 跑，出現亂碼或莫名其妙的「字串沒有結束字元」？拖進來看是不是少了 BOM。"
     >
       <ToolJsonLd href="/tools/ps1-encoding" />

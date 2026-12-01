@@ -4,6 +4,7 @@ import { projects } from "@/lib/content/projects";
 import { EMAIL, GITHUB_URL } from "@/lib/site/site";
 // 信箱 EMAIL＝系統信箱 otemon（2026-11-30 起，值在 site.config.ts）。public/resume.pdf 是部署時自動重印的快照，site.config.ts 也在 deploy.ps1 的重印來源清單裡
 import { certifications, education, resumeFeaturedSlugs, resumeRole, resumeRoleEn, resumeSkillGroups } from "@/lib/content/page-content";
+import DotList from "@/components/ui/DotList";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
 import type { Locale } from "@/lib/i18n/config";
@@ -32,7 +33,7 @@ export default function ResumeView({ locale = "zh-Hant" }: { locale?: Locale }) 
           PINGWEI LI
         </h1>
         <p className="text-sm text-(--accent) font-light mb-3">
-          {en ? resumeRoleEn : resumeRole}
+          <DotList items={(en ? resumeRoleEn : resumeRole).split(" · ")} />
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--muted) font-mono">
           <span>{EMAIL}</span>

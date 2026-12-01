@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
+import Phrase from "@/components/ui/Phrase";
 import PageShell from "@/components/layout/PageShell";
 import TailwindVarCheck from "@/components/tools/TailwindVarCheck";
 import ToolNote from "@/components/tools/ToolNote";
@@ -20,7 +21,7 @@ export default function TailwindVarsPage() {
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · Tailwind v4"
-      title={<>Tailwind v4 變數寫法檢查</>}
+      title={<Phrase>Tailwind v4 變數寫法檢查</Phrase>}
       intro="升級到 Tailwind v4 之後，某些按鈕的背景、文字顏色突然不見了？多半是 v3 的「方括號＋CSS 變數」寫法。貼進來，找出要改的地方。"
     >
       <ToolJsonLd href="/tools/tailwind-v4-vars" />

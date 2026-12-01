@@ -21,11 +21,19 @@ export default function AskChat() {
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
+  const [aiDown, setAiDown] = useState(false);
   const ctrlRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void fetch("/api/chat/warm", { method: "POST" }).catch(() => {});
+    // 暖機失敗（Ollama 沒開）回 200＋ok:false：先在頁面上講「暫時不能用」，不要等訪客打完字才發現
+    void (async () => {
+      try {
+        const res = await fetch("/api/chat/warm", { method: "POST" });
+        const j = (await res.json()) as { ok?: boolean };
+        if (j.ok === false) setAiDown(true);
+      } catch {}
+    })();
     return () => ctrlRef.current?.abort();
   }, []);
 
@@ -40,6 +48,7 @@ export default function AskChat() {
     setMsgs([...history, { role: "assistant", content: "" }]);
     setInput("");
     setError("");
+    setAiDown(false);
     setBusy(true);
     setSlow(false);
     const ctrl = new AbortController();
@@ -166,6 +175,12 @@ export default function AskChat() {
           ))}
           <div ref={endRef} />
         </div>
+      )}
+
+      {aiDown && !error && (
+        <p role="status" className="mb-6 text-sm text-(--muted) font-light">
+          小助理暫時不能用，晚點再來試試看。
+        </p>
       )}
 
       {error && (

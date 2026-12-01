@@ -90,7 +90,7 @@ export default function Page() {
       </p>
 
       <h2 className={h2}>逐年數字 · By year</h2>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="逐年數字表格，可左右捲動">
         <table className="w-full text-sm font-light">
           <thead>
             <tr className="border-b border-(--border)">
@@ -122,7 +122,7 @@ export default function Page() {
       <h2 className={h2}>
         {ymLabel(period)}各機場 · Airports
       </h2>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="各機場旅客數表格，可左右捲動">
         <table className="w-full text-sm font-light">
           <thead>
             <tr className="border-b border-(--border)">

@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import DotList from "@/components/ui/DotList";
+import Phrase from "@/components/ui/Phrase";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import { readSiteFacts, type SiteFacts } from "@/lib/ops/colophon";
@@ -298,7 +299,9 @@ async function ColophonContent({ locale }: { locale: Locale }) {
             id={n.id}
             className="scroll-mt-24 border border-(--border) rounded-sm p-4 sm:p-5 transition-colors target:border-(--accent) target:bg-(--accent-lt)"
           >
-            <h2 className="text-[15px] sm:text-base font-normal text-(--text) font-serif mb-3">{n.heading}</h2>
+            <h2 className="text-[15px] sm:text-base font-normal text-(--text) font-serif mb-3">
+              <DotList items={n.heading.split(" · ").map((h) => (en ? h : <Phrase key={h}>{h}</Phrase>))} />
+            </h2>
             <div className="space-y-2 mb-3">
               {n.body.map((p) => (
                 <p key={p} className="text-[14px] sm:text-[13px] font-light text-(--text) leading-relaxed">
