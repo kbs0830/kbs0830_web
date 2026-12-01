@@ -146,8 +146,10 @@ const mdxComponents = {
   th: (props: React.ComponentPropsWithoutRef<"th">) => (
     <th className="text-left font-normal text-(--muted) border-b border-(--border) py-2 pr-4 whitespace-nowrap" {...props} />
   ),
+  // 第一欄 break-keep（2026-12-01 A21s 全站掃描）：漢字之間都能斷行，表格自動排版會把第一欄（「軟體」「長提示」這類標籤）
+  // 壓到一個字寬、一字一行。keep-all 讓漢字之間不能自己斷，只在空白、標點換行；只放第一欄，後面的長句照常折行
   td: (props: React.ComponentPropsWithoutRef<"td">) => (
-    <td className="font-light text-(--text) border-b border-(--border) py-2 pr-4 align-top" {...props} />
+    <td className="font-light text-(--text) border-b border-(--border) py-2 pr-4 align-top first:break-keep" {...props} />
   ),
 };
 
@@ -307,7 +309,8 @@ function PostLink({ post, label, direction, className = "" }: { post: BlogPost; 
   return (
     <Link href={`/blog/${post.slug}`} transitionTypes={[direction]} className={`group block ${className}`}>
       <span className="block text-xs text-(--muted) font-mono tracking-wide mb-1">{label}</span>
-      <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">
+      {/* block text-balance：標題折兩行時平均分，不會剩「20／處」一個字掛在第二行（2026-12-01 手機寬度掃描） */}
+      <span className="block text-balance text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">
         <Phrase>{post.title}</Phrase>
       </span>
     </Link>

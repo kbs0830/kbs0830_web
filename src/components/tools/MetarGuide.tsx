@@ -72,30 +72,29 @@ export default function MetarGuide() {
         <p className="mb-4 text-sm text-(--muted) font-light leading-relaxed">
           翻譯機會依能見度與雲幕（最低的 BKN／OVC）算出一個分類，兩個條件取比較差的那個。這是美國 FAA 常用的標準，美、日、台的航空天氣網站大多採用。
         </p>
-        {/* tabIndex：手機上這張表會左右捲，鍵盤要能對焦才捲得動（axe scrollable-region-focusable） */}
-        <div tabIndex={0} className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-left text-sm font-light">
-            <thead>
-              <tr className="border-b border-(--border) text-xs text-(--muted) font-mono">
-                <th className="py-2 pr-4 font-normal">分類</th>
-                <th className="py-2 pr-4 font-normal">條件</th>
-                <th className="py-2 font-normal">大概是什麼感覺</th>
+        {/* 手機上每一列改成上下排（2026-12-01 A21s 全站掃描）：原本 min-w-[32rem] 讓手機左右捲，第三欄「大概是什麼感覺」整欄在畫面外，
+            「低儀器飛／行」也被擠到斷字。跟上面「每個欄位怎麼讀」一樣：分類一行、條件一行、感覺一行；桌機照舊是表格 */}
+        <table className="w-full text-left text-sm font-light max-sm:block">
+          <thead className="max-sm:hidden">
+            <tr className="border-b border-(--border) text-xs text-(--muted) font-mono">
+              <th className="py-2 pr-4 font-normal">分類</th>
+              <th className="py-2 pr-4 font-normal">條件</th>
+              <th className="py-2 font-normal">大概是什麼感覺</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-(--border) max-sm:block max-sm:border-y max-sm:border-(--border)">
+            {CATEGORIES.map(([code, zh, cond, feel]) => (
+              <tr key={code} className="max-sm:block max-sm:py-3">
+                <td className="py-2.5 pr-4 align-top whitespace-nowrap max-sm:block max-sm:p-0">
+                  <span className="font-mono text-(--text)">{code}</span>
+                  <span className="ml-2 text-xs text-(--muted)">{zh}</span>
+                </td>
+                <td className="py-2.5 pr-4 align-top max-sm:block max-sm:p-0 max-sm:mt-1">{cond}</td>
+                <td className="py-2.5 align-top text-(--muted) max-sm:block max-sm:p-0 max-sm:mt-0.5">{feel}</td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-(--border)">
-              {CATEGORIES.map(([code, zh, cond, feel]) => (
-                <tr key={code}>
-                  <td className="py-2.5 pr-4 align-top">
-                    <span className="font-mono text-(--text)">{code}</span>
-                    <span className="ml-2 text-xs text-(--muted)">{zh}</span>
-                  </td>
-                  <td className="py-2.5 pr-4 align-top">{cond}</td>
-                  <td className="py-2.5 align-top text-(--muted)">{feel}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       <section>

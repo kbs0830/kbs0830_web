@@ -48,7 +48,9 @@ export default function Ps1EncodingCheck() {
   };
 
   return (
-    <div className="min-h-[360px]">
+    // 2026-12-01：拿掉外層的 min-h 保底（A21s 全站掃描）：結果是按了才出現，保底只會在輸入框下面留一大段空白，說明被擠到第一屏外。
+    // 結果出現時下面往下推是使用者自己按的，不算版面位移（CLS 只算 500ms 內沒有操作的位移）
+    <div>
       <label
         onDragOver={(e) => {
           e.preventDefault();

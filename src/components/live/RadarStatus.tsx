@@ -80,7 +80,8 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
             <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
               <DotList items={label.split(" · ")} className="[--dot-gap:1em]" />
             </dt>
-            <dd className="text-xl font-light text-(--text) font-mono mb-1">
+            {/* nowrap：數字跟「架」不要拆成兩行（2026-12-01 手機寬度掃描） */}
+            <dd className="text-xl font-light text-(--text) font-mono mb-1 whitespace-nowrap">
               {value}
               <span className="text-xs text-(--muted) ml-1">架</span>
             </dd>

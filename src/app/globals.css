@@ -215,7 +215,8 @@ body::after {
    2026-11-24 首頁標語加 text-balance 沒作用就是被這條 p { pretty } 蓋掉 */
 @layer base {
   h1, h2, h3 { text-wrap: balance; }
-  p, li, figcaption { text-wrap: pretty; }
+  /* td、th、dd、dt（2026-12-01 A21s 全站掃描）：表格格子、說明清單手機上常折成「深淺色切／換」「起／點」，pretty 會把前一個字一起帶下去 */
+  p, li, figcaption, td, th, dd, dt { text-wrap: pretty; }
   /* 中英混排自動留 1/8 字寬的間隙（TODO M9）。實測（Chromium 156）：只補在「中文緊貼英數」的地方，
      已經手打半形空格的不會變兩倍。標點擠壓 text-spacing-trim 瀏覽器預設就是 normal，不用另外設 */
   html { text-autospace: normal; }

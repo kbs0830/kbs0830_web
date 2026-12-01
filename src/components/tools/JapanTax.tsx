@@ -36,8 +36,11 @@ export default function JapanTax() {
     `px-3 py-1.5 text-xs font-mono border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
 
   return (
-    <div className="min-h-[360px]">
-      <div className="flex flex-wrap items-end gap-6">
+    // 2026-12-01（A21s 全站掃描）：原本外層固定 min-h-[360px]，實際內容桌機 176px、A21s 251px，結果下面空一大段。
+    // 高度會變是因為兩組按鈕在手機上「排得下就同一行」，排不排得下看手機字型（A21s 一行、390px 的 iPhone 兩行）——
+    // 手機改成固定各佔一行，高度就固定了，頁面的 Suspense fallback 照實際高度寫（japan-tax/page.tsx）
+    <div>
+      <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6">
         <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
           標價（日圓）
           <input
@@ -71,9 +74,10 @@ export default function JapanTax() {
         </fieldset>
       </div>
 
-      <div className="mt-10" aria-live="polite">
+      {/* min-h：清空標價時結果換成一行「輸入標價」，下面的說明不要跟著往上跳 */}
+      <div className="mt-8 sm:mt-10 min-h-16" aria-live="polite">
         {result ? (
-          <dl className="grid grid-cols-3 gap-6">
+          <dl className="grid grid-cols-3 gap-4 sm:gap-6">
             {(
               [
                 ["含稅（要付的錢）", result.incl],

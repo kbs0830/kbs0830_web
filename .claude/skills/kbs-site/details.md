@@ -113,6 +113,16 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
   - 工具頁用 `useSearchParams` 的元件包在 `<Suspense fallback={<div className="min-h-[…]" />}>`（Cache Components 下只能在瀏覽器渲染）：**fallback 高度要接近工具載入後的實際高度**，
     手機、桌機分開寫（`min-h-[726px] sm:min-h-[496px]`，上限 900px——超過的話下面本來就在第一屏外）。量法：關 JS／開 JS 比 ToolNote 的位置。
     2026-11-30 原本 320～480px 一律太矮，A21s 上 11 頁 CLS 0.011～0.081（桌機 CPU 快、水合在第一次繪製前做完，看不到）→ 改完 0；YenCard 載入中、RadarSnapshot、TimestampConverter 同理
+    **2026-12-01**：元件本身不要再用 `min-h` 當保底（原本 japan-tax 360、encode 420、爬蟲檢查 420＋分頁 420、ps1 360）：保底比內容高就是結果下面一大段空白，
+    A21s 上說明被擠到第一屏外。高度只寫在 fallback（照實測，例 `min-h-[316px] sm:min-h-[175px]`），按了才出現的結果往下推不算 CLS。
+    內容高度會跟著手機字型變的（兩組按鈕「排得下就同一行」），手機上先改成固定的排法（japan-tax 各佔一行）再量
+  - **一字一行／孤字（2026-12-01 A21s 全站掃描，`ui-scan.mjs` 的 `orphans` 檢查）**：漢字之間都能斷，表格自動排版會把短欄壓到一個字寬（文章表格第一欄「軟／體」、
+    福岡天氣「多／雲」）。修法：文章 MDX 的 td 第一欄 `first:break-keep`；短字（天氣、狀態、「放範例」按鈕）`whitespace-nowrap`／`shrink-0`；
+    全名用 `<Phrase>`＋`text-balance`（「臺灣桃園／國際機場」）。`td, th, dd, dt` 已經跟 `p, li` 一樣全站 `text-wrap: pretty`（globals.css @layer base）。
+    Tiles 的標籤 `text-balance`、數字 `break-keep`（「1,106 架次」只在空白折）
+  - **Tiles 格數不是欄數的倍數**：最後一格撐滿那一列（`StatCharts.tsx` 的 `tileLayout`），桌機欄數跟著格數（3 格就 3 欄）。原本空格露出格線底色，像一塊灰色方塊（/2026「訪客」）
+  - **固定在底部的抽屜**（選舉地圖手機版）：留白要加在整頁最底下（`body:has(.elx-panel)`），不是元件底下——後面還有相關工具、頁尾；右下角「回頂端」移到抽屜上方
+  - **手機上的表格放不下就改上下排**，不要 `min-w` 讓整張表左右捲（METAR 飛航天氣分類：`max-sm:block`＋`thead` 隱藏）；數字欄之間至少 `pl-3`（VRAM「1.510.7」黏在一起）
 - 全站唯一一條 easing 是 `--ease-ma`（`cubic-bezier(0.25, 0.1, 0.25, 1)`），Tailwind 用 `ease-(--ease-ma)`
 - `.enter-*` 的 fill-mode 是 `backwards`，不是 `both`：`both` 會在動畫結束後一直鎖住 opacity，
   之後同一個元素的 transition（例如 Konami 退場）就不會動

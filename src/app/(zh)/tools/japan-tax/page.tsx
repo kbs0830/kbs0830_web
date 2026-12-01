@@ -25,7 +25,8 @@ export default function JapanTaxPage() {
       intro="日本標價常常寫「税抜」（未稅），結帳才加 10%。輸入標價，算出實際要付多少，順便換成台幣。"
     >
       <ToolJsonLd href="/tools/japan-tax" />
-      <Suspense fallback={<div className="min-h-[360px]" />}>
+      {/* fallback＝工具載入後的實際高度（2026-12-01 實測：手機 316px、桌機 175px；元件不再有 min-h 保底） */}
+      <Suspense fallback={<div className="min-h-[316px] sm:min-h-[175px]" />}>
         <JapanTax />
       </Suspense>
       <ToolNote>

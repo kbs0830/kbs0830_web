@@ -3,6 +3,7 @@ import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import Phrase from "@/components/ui/Phrase";
 import { JapanMonthlyChart, RecoveryIndexChart } from "@/components/tools/AviationCharts";
 import { Tiles } from "@/components/ui/StatCharts";
 import { withShare } from "@/lib/site/share-meta";
@@ -134,7 +135,10 @@ export default function Page() {
           <tbody className="divide-y divide-(--border) font-mono">
             {topAirports.map((a) => (
               <tr key={a.name}>
-                <td className="py-2 pr-3 text-(--text) font-sans">{a.name}</td>
+                {/* 機場全名在手機上會折成「臺灣桃園國際機／場」：Phrase 只在詞之間換行、balance 讓兩行一樣長 →「臺灣桃園／國際機場」 */}
+                <td className="py-2 pr-3 text-(--text) font-sans text-balance">
+                  <Phrase>{a.name}</Phrase>
+                </td>
                 <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.intl + a.cross)}</td>
                 <td className="py-2 pr-3 text-right text-(--muted)">{nf.format(a.domestic)}</td>
                 <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.total)}</td>

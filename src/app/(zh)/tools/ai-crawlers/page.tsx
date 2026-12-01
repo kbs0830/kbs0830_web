@@ -36,14 +36,14 @@ export default function AiCrawlersPage() {
       <ToolJsonLd href="/tools/ai-crawlers" />
       <Tabs
         label="爬蟲檢查"
-        panelClassName="[&:not([hidden])]:min-h-[420px]"
         items={[
           {
             key: "robots",
             label: "網站擋了哪些爬蟲",
             labelEn: "robots.txt",
             panel: (
-              <Suspense fallback={<div className="min-h-[420px]" />}>
+              /* fallback＝載入後還沒查詢時的高度（2026-12-01 實測）：390px 以下輸入框跟按鈕折成兩行 158px，寬一點 107px */
+              <Suspense fallback={<div className="min-h-[158px] min-[390px]:min-h-[107px]" />}>
                 <AiCrawlers />
               </Suspense>
             ),

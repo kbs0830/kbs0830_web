@@ -64,13 +64,29 @@ export function ShareList({ entries, total }: { entries: [string, number][]; tot
   );
 }
 
+// 格子數不是欄數的倍數時，最後一格撐滿那一列（2026-12-01 A21s 全站掃描）：格線是 dl 的底色從 gap 透出來，
+// 空出來的格子會整塊露出底色——/2026「訪客」3 格，手機 2 欄、桌機 4 欄都多出一塊灰色方塊。
+// 桌機欄數跟著格子數走：1～4 格就 1～4 欄，再多用 4 欄（剛好 3 的倍數就 3 欄，例如 6 格排成 3×2）
+const SM_COLS = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-4"] as const;
+const SM_SPAN = ["", "sm:col-span-1", "sm:col-span-2", "sm:col-span-3", "sm:col-span-4"] as const;
+
+function tileLayout(n: number) {
+  const cols = n <= 4 ? n : n % 4 === 0 ? 4 : n % 3 === 0 ? 3 : 4;
+  const rest = n % cols;
+  // 手機固定 2 欄：奇數格最後一格佔整列；桌機最後一列剩幾格，最後一格就補滿剩下的欄
+  const last = `${n % 2 ? "col-span-2" : ""} ${SM_SPAN[rest ? cols - rest + 1 : 1]}`;
+  return { grid: SM_COLS[cols], last };
+}
+
 /** items：[數字, 標籤, 說明?]——有說明的話標籤旁邊多一個「?」（Hint，TODO O2）；idPrefix 讓同一頁兩組 Tiles 的泡泡 id 不撞 */
 export function Tiles({ items, idPrefix = "tile" }: { items: [string, string, ReactNode?][]; idPrefix?: string }) {
+  const { grid, last } = tileLayout(items.length);
   return (
-    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-12">
+    <dl className={`grid grid-cols-2 ${grid} gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-12`}>
       {items.map(([value, label, hint], i) => (
-        <div key={label} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
-          <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
+        <div key={label} className={`bg-(--bg) px-4 py-4 flex flex-col-reverse ${i === items.length - 1 ? last : ""}`}>
+          {/* balance：兩行的標籤平均分（「訪日台灣旅／客」→「2026 年 1–10 月／訪日台灣旅客」）；pretty 遇到後面的「?」會判斷錯 */}
+          <dt className="text-[11px] text-(--muted) font-mono tracking-wide text-balance">
             {label}
             {hint ? (
               <Hint id={`${idPrefix}-${i}`} label={label}>
@@ -78,7 +94,8 @@ export function Tiles({ items, idPrefix = "tile" }: { items: [string, string, Re
               </Hint>
             ) : null}
           </dt>
-          <dd className="text-xl font-light text-(--text) font-mono mb-1">{value}</dd>
+          {/* break-keep：「1,106 架次」窄的時候只在空白折，不會變成「1,106 架／次」 */}
+          <dd className="text-xl font-light text-(--text) font-mono mb-1 break-keep">{value}</dd>
         </div>
       ))}
     </dl>

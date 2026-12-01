@@ -66,7 +66,8 @@ async function FukuokaWeatherContent() {
                 {days.value.map((d) => (
                   <tr key={d.date}>
                     <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">{dayLabel(d.date)}</td>
-                    <td className="py-3 pr-3 text-(--text)">{d.label}</td>
+                    {/* nowrap：天氣最多兩個字（晴、多雲、雷雨），手機上表格自動排版會把這欄壓成一個字寬（2026-12-01 掃描：「多／雲」） */}
+                    <td className="py-3 pr-3 text-(--text) whitespace-nowrap">{d.label}</td>
                     <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">
                       {d.max}° / {d.min}°
                     </td>

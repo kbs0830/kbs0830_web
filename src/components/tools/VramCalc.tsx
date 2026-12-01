@@ -43,9 +43,9 @@ export default function VramCalc() {
         <thead>
           <tr className="text-left text-[11px] text-(--muted) font-mono tracking-wide border-b border-(--border)">
             <th className="py-2 font-normal">模型</th>
-            <th className="py-2 font-normal text-right">權重 GB</th>
-            <th className="py-2 font-normal text-right">KV cache</th>
-            <th className="py-2 font-normal text-right">合計</th>
+            <th className="py-2 pl-3 font-normal text-right">權重 GB</th>
+            <th className="py-2 pl-3 font-normal text-right">KV cache</th>
+            <th className="py-2 pl-3 font-normal text-right">合計</th>
             <th className="py-2 font-normal pl-4">結果</th>
           </tr>
         </thead>
@@ -56,9 +56,9 @@ export default function VramCalc() {
             return (
               <tr key={m.id}>
                 <td className="py-2.5">{m.name}</td>
-                <td className="py-2.5 text-right font-mono text-xs">{e.weights.toFixed(1)}</td>
-                <td className="py-2.5 text-right font-mono text-xs">{e.kvCache.toFixed(1)}</td>
-                <td className="py-2.5 text-right font-mono text-xs">{e.total.toFixed(1)}</td>
+                <td className="py-2.5 pl-3 text-right font-mono text-xs">{e.weights.toFixed(1)}</td>
+                <td className="py-2.5 pl-3 text-right font-mono text-xs">{e.kvCache.toFixed(1)}</td>
+                <td className="py-2.5 pl-3 text-right font-mono text-xs">{e.total.toFixed(1)}</td>
                 <td className={`py-2.5 pl-4 text-[13px] ${v.warn ? "text-(--warn)" : "text-(--text)"}`}>{v.text}</td>
               </tr>
             );

@@ -215,9 +215,10 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
   `--quick` 不量待機／捲動，只量載入、錯誤、溢出、截圖、UX 檢查（小於 11px 的字、被裁掉的字）；axe 含 WCAG 2.2 `target-size`。
   看截圖：把每頁的 `<slug>-NN.png` 排成一列、幾頁一張總覽（0.3～0.36 倍）先找大問題，再放大看細節；手機上「標題換行」「字太小」這種問題縮圖看不出來，要靠下面的掃描
 - **桌機 Chromium 手機寬度掃描**：`node scripts/ui-scan.mjs [--base http://localhost:<port>] [--dark]`，171 頁約 3 分鐘，抓：懸空的「·」（換行後掛行尾／在行首）、
-  h1～h4 在詞中間斷行（`Intl.Segmenter` 切詞）、小於 11px 的字、axe（含 target-size）。修完重跑到「沒有問題」。字型跟 Android 不同，換行位置可能差一點，實機截圖再確認。
+  h1～h4 在詞中間斷行（`Intl.Segmenter` 切詞）、小於 11px 的字、表格／清單／按鈕的一字一行與孤字（`orphans`，2026-12-01）、axe（含 target-size）。修完重跑到「沒有問題」。字型跟 Android 不同，換行位置可能差一點，實機截圖再確認。
   只掃幾頁用 `--paths /a,/b`；**從 Git Bash 跑要先 `export MSYS_NO_PATHCONV=1`**，不然第一個 `/blog/…` 會被轉成 `C:/Program Files/Git/blog/…`（2026-12-01 踩到）。
   `<pre>` 裡的「·」不算懸空（換行是作者寫的；文章示範錯誤寫法的程式碼區塊之前會被誤報）
+  看截圖抓不到、這支抓得到的例子（2026-12-01）：文章表格第一欄「長／提／示」、工具頁「臺灣桃園國際機／場」、「放範／例」按鈕；360px 跟 411px 各跑一次（`--width 360`），折行位置不一樣
 - **這輪找到、修好的**（測試站 ui-scan 從「4 頁懸空點、27 個標題詞中斷行、5 種小字、6 頁 axe」→ 0）：
   - 雙語大標題「中文 · English」換行時「·」懸空（/ask/private、/airports、/accessibility）→ 27 個頁面標題改 `<DotList>`；班號清單、雷達卡片、About 現況也用它
   - 標題詞中間斷行：工具頁 h1（「東京（成／田）」「一／年」）、文章 h2／h3（17 個）、About 歷程（「智慧商／務系」）→ `<Phrase>`；Phrase 的 KEEP 加「新千歲」「那霸」

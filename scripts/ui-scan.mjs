@@ -5,9 +5,12 @@
 //   - 懸空的「·」：換行後「·」掛在行尾或出現在行首（修法：<DotList>）
 //   - 標題詞中間斷行：h1～h4 的中文在一個詞中間換行（Intl.Segmenter 切詞判斷；修法：<Phrase>）
 //   - 小字：看得到的字小於 11px（手機）
+//   - 一字一行／孤字（2026-12-01 A21s 全站掃描加的）：表格格子、清單、按鈕裡的中文被表格自動排版擠成一個字寬（「軟／體」「多／雲」），
+//     或三行以內的短文字最後一行只剩一個字（「臺灣桃園國際機／場」）。修法看情況：第一欄 break-keep、短字 whitespace-nowrap、
+//     全名用 <Phrase>＋text-balance；td／dd 已經全站 text-wrap: pretty。只算同一個文字節點裡的折行（兩個區塊各一行不算）
 //   - axe：WCAG 2.1 AA＋2.2 的點擊目標大小（target-size），開「減少動態效果」掃（捲動淡入的起點是 opacity 0.01，不開會誤報對比）
 //
-// 用法：node scripts/ui-scan.mjs [--base http://localhost:3201] [--width 411] [--dark] [--only dots,breaks,small,axe] [--paths /,/blog]
+// 用法：node scripts/ui-scan.mjs [--base http://localhost:3201] [--width 411] [--dark] [--only dots,breaks,small,orphans,axe] [--paths /,/blog]
 //   --base 預設正式站；測還沒部署的版本先 `node scripts/test-server.js start`。sitemap 一律從正式站讀（測試站的網址也照那份）
 // 輸出：終端機列出問題（同一種問題合併、列出現在哪些頁）；有問題時 exit code 1。
 
@@ -22,7 +25,7 @@ const arg = (name, fallback) => {
 const base = arg("base", "https://kbs0830.com").replace(/\/$/, "");
 const width = Number(arg("width", "411"));
 const dark = process.argv.includes("--dark");
-const only = arg("only", "dots,breaks,small,axe").split(",");
+const only = arg("only", "dots,breaks,small,orphans,axe").split(",");
 let paths = arg("paths", "")
   .split(",")
   .filter(Boolean);
@@ -79,7 +82,7 @@ for (const g of [...groups.values()].sort((a, b) => a.kind.localeCompare(b.kind)
 }
 if (groups.size) process.exitCode = 1;
 
-/** 在頁面裡跑：懸空的「·」、標題詞中間斷行、小字 */
+/** 在頁面裡跑：懸空的「·」、標題詞中間斷行、小字、一字一行／孤字 */
 function scan(only) {
   const out = [];
   const skip = (el) => !el || el.closest("[inert], dialog:not([open]), [hidden], .sr-only, svg, canvas, script, style, noscript, [aria-hidden=true]") || !el.checkVisibility({ contentVisibilityAuto: true });
@@ -145,6 +148,42 @@ function scan(only) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && /\p{L}|\d/u.test(n.nodeValue))) continue;
       const fs = parseFloat(getComputedStyle(el).fontSize);
       if (fs < 11) out.push({ kind: "小於 11px 的字", sig: `${fs}px ${tag(el)}「${(el.textContent || "").trim().slice(0, 16)}」` });
+    }
+  }
+  if (only.includes("orphans")) {
+    const han = /\p{Script=Han}/u;
+    const SEL = "td, th, dt, dd, li, button, label, figcaption";
+    for (const el of document.querySelectorAll(SEL)) {
+      if (skip(el) || el.closest("pre, code")) continue;
+      // line-clamp 的元素：被截掉的行還是有位置，會誤報（例：/tools 一行說明）
+      if (getComputedStyle(el).webkitLineClamp !== "none") continue;
+      const chars = [];
+      let ni = 0;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode(), ni++) {
+        // <code> 裡的字照算（「找／到 `tsc6`」的「到」後面還有字，不是孤字）
+        if (n.parentElement.closest(SEL) !== el || n.parentElement.closest("svg")) continue;
+        for (let k = 0; k < n.nodeValue.length; k++) {
+          if (!n.nodeValue[k].trim()) continue;
+          const rc = charRect(n, k);
+          if (rc?.width) chars.push({ ch: n.nodeValue[k], top: rc.top, ni });
+        }
+      }
+      // 分行；cont＝這一行第一個字跟上一行最後一個字在同一個文字節點（真的是自動折行）
+      const lines = [];
+      for (const c of chars) {
+        const L = lines.at(-1);
+        if (L && Math.abs(L.top - c.top) < 4) {
+          L.s += c.ch;
+          L.end = c.ni;
+        } else lines.push({ top: c.top, s: c.ch, cont: !!L && L.end === c.ni, end: c.ni });
+      }
+      if (lines.length < 2) continue;
+      const lone = (L) => L.cont && [...L.s].length === 1 && han.test(L.s);
+      const text = lines.map((L) => L.s).join("／").slice(0, 40);
+      if (lines.filter(lone).length >= 2) out.push({ kind: "一字一行（欄位太窄）", sig: `${tag(el)}「${text}」` });
+      // 孤字只看短的格子、標籤、按鈕；li 多半是內文段落（全站已經 text-wrap: pretty，剩下的是瀏覽器排不掉的）
+      else if (el.tagName !== "LI" && lines.length <= 3 && lone(lines.at(-1))) out.push({ kind: "最後一行只剩一個字", sig: `${tag(el)}「${text}」` });
     }
   }
   return out;

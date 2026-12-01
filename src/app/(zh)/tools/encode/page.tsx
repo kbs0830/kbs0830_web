@@ -18,7 +18,8 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Encode" title={<>Base64・URL・JWT</>} intro="編碼解碼、看 JWT 裡面寫什麼、過期了沒。貼上的東西只在你的瀏覽器裡處理。">
       <ToolJsonLd href="/tools/encode" />
-      <Suspense fallback={<div className="min-h-[420px]" />}>
+      {/* fallback＝載入後還沒輸入時的高度（2026-12-01 實測）：400px 以下「URL-safe」那行會折成兩行 289px，以上 253px */}
+      <Suspense fallback={<div className="min-h-[289px] min-[400px]:min-h-[253px]" />}>
         <EncodeTool />
       </Suspense>
       <ToolNote>

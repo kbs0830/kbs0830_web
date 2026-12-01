@@ -31,7 +31,7 @@ export default function MoreTools() {
                 {t.zh}
                 {t.isNew && <span className="ml-2 text-[11px] sm:text-[10px] text-(--accent) font-mono">新</span>}
               </span>
-              <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed line-clamp-2">{t.desc}</span>
+              <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed line-clamp-2 text-pretty">{t.desc}</span>
             </Link>
           </li>
         ))}

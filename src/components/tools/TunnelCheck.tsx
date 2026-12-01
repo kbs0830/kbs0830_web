@@ -20,11 +20,11 @@ export default function TunnelCheck() {
   return (
     <div className="space-y-8 min-h-[420px]">
       <div className="space-y-2">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-baseline justify-between gap-3">
           <label htmlFor="tun-in" className="text-[11px] text-(--muted) font-mono tracking-wide">
             貼上 config.yml（先把 token、憑證檔內容拿掉，這裡只需要 ingress 那段）
           </label>
-          <button type="button" className="text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" onClick={() => setText(SAMPLE_CONFIG)}>
+          <button type="button" className="shrink-0 text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" onClick={() => setText(SAMPLE_CONFIG)}>
             放範例
           </button>
         </div>

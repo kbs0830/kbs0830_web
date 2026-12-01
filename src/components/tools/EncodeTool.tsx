@@ -72,7 +72,9 @@ export default function EncodeTool() {
   const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 
   return (
-    <div className="space-y-8 min-h-[420px]">
+    // 2026-12-01：拿掉外層的 min-h 保底（A21s 全站掃描）：結果是按了才出現，保底只會在輸入框下面留一大段空白，說明被擠到第一屏外。
+    // 結果出現時下面往下推是使用者自己按的，不算版面位移（CLS 只算 500ms 內沒有操作的位移）
+    <div className="space-y-8">
       <div className="flex" role="group" aria-label="功能">
         {TABS.map((t, i) => (
           <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => pickTab(t.id)} className={`${btn(tab === t.id)} ${i === 0 ? "rounded-l-sm" : i === TABS.length - 1 ? "rounded-r-sm -ml-px" : "-ml-px"}`}>
@@ -101,12 +103,12 @@ export default function EncodeTool() {
       )}
 
       <div className="space-y-2">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-baseline justify-between gap-3">
           <label htmlFor="enc-in" className={lbl}>
             {tab === "jwt" ? "貼上 JWT（可以帶 Bearer 前綴）" : dir === "enc" ? "要編碼的文字" : "要解碼的字串"}
           </label>
           {tab === "jwt" && (
-            <button type="button" className="text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" onClick={() => setText(SAMPLE_JWT)}>
+            <button type="button" className="shrink-0 text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" onClick={() => setText(SAMPLE_JWT)}>
               放範例
             </button>
           )}

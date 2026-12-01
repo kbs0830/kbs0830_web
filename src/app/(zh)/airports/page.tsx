@@ -79,7 +79,9 @@ function BoardTable({ flights, dir, empty }: { flights: Flight[]; dir: "dep" | "
                 {f.place}
                 {!f.intl && <span className="hidden sm:inline ml-1.5 text-[11px] text-(--muted)">國內</span>}
               </td>
-              <td className={`py-2.5 pr-3 sm:whitespace-nowrap ${tone(f)}`}>
+              {/* 對照過的中文狀態（2～5 個字）break-keep：360px 寬時「已起／飛」「登機／中」被拆成兩行；
+                  沒對照到、原樣顯示的日文（有假名）照舊可以斷，不然整張表又會左右捲 */}
+              <td className={`py-2.5 pr-3 sm:whitespace-nowrap ${/[\u3040-\u30ff]/.test(f.status) ? "" : "break-keep"} ${tone(f)}`}>
                 {f.status}
                 {f.note && <span className="block text-[11px] text-(--muted)">{f.note}</span>}
               </td>
