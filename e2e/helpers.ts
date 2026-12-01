@@ -7,3 +7,12 @@ export async function gotoReady(page: Page, path = "/") {
   await page.goto(path);
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "");
 }
+
+// 把瀏覽器的時鐘固定在台灣時間某一刻（只固定 Date，setInterval 照走），要在 goto 之前呼叫。
+// 維運看板（WallBoard）22:00～06:00 台灣時間只留一個很暗的時鐘（防烙印）：不固定的話，晚上跑測試會找不到數字格、
+// axe 也會抓到那個刻意調暗的時鐘（2026-11-30 晚上全套 E2E 固定 3 個紅）。只影響瀏覽器，伺服器照真的時間 SSR：
+// /admin/wall 兩邊日夜不同時會有一個 React #418（hydration 不符）的 pageerror，React 改在瀏覽器端重畫，畫面以瀏覽器的時間為準
+// （2026-12-01 把測試 server 的時鐘撥到 23:00 實測過：白天、深夜兩種測試都會過）。
+export async function fixTaiwanTime(page: Page, hhmm: `${number}:${number}`) {
+  await page.clock.setFixedTime(new Date(`2026-11-30T${hhmm}:00+08:00`));
+}

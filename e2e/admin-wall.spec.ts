@@ -1,13 +1,28 @@
 import { expect, test } from "@playwright/test";
+import { fixTaiwanTime } from "./helpers";
+
+// 看板頁沒有首頁的 KeyboardShortcuts（不會設 data-hydrated），不能用 gotoReady：改等時鐘從「--:--」變成數字（掛載完才畫）。
 
 // 家裡的維運看板（TODO T1，2026-11-30）：本機請求等於站長，打開要看到時鐘、數字格、告警區、全螢幕鈕；不進搜尋（noindex）。
 test("/admin/wall 有時鐘、維運數字格、告警區、全螢幕鈕，而且 noindex", async ({ page }) => {
-  // 看板 22:00～06:00（台灣）只留一個很暗的時鐘（防烙印），深夜跑測試會找不到數字格、axe 也會抓到那個刻意調暗的時鐘：時鐘固定在白天（2026-11-30）
-  await page.clock.setFixedTime(new Date("2026-11-30T14:00:00+08:00"));
+  await fixTaiwanTime(page, "14:00"); // 白天（22:00～06:00 只留時鐘，見 helpers.ts）
   await page.goto("/admin/wall");
-  await expect(page.getByText(/^\d{2}:\d{2}$/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("14:00", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("今天訪客")).toBeVisible();
   await expect(page.getByText("最近的告警 · ALERTS")).toBeVisible();
   await expect(page.getByRole("button", { name: "全螢幕" })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+// 深夜（台灣 22:00～06:00）防烙印：整面只剩一個時鐘，數字格、總狀態、日期、告警區都不畫（出事的範例頁也一樣）
+test("看板深夜只留時鐘：沒有數字格、總狀態、告警區", async ({ page }) => {
+  await fixTaiwanTime(page, "23:00");
+  for (const path of ["/admin/wall", "/demo/admin/wall/warn"]) {
+    await page.goto(path);
+    await expect(page.getByText("23:00", { exact: true }), path).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("dl"), path).toHaveCount(0);
+    await expect(page.getByText(/今天訪客|上次部署|自家雷達/), path).toHaveCount(0);
+    await expect(page.getByText(/一切正常|件需要注意|資料沒有更新/), path).toHaveCount(0);
+    await expect(page.getByText("最近的告警 · ALERTS"), path).toHaveCount(0);
+  }
 });
