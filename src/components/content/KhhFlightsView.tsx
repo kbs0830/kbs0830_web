@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -427,7 +428,7 @@ export default function KhhFlightsView({ locale = "zh-Hant" }: { locale?: Locale
           <Link href={localeHref(locale, "/tools/taiwan-fukuoka")} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
             {en ? "Taiwan ⇄ Fukuoka direct flights (in Chinese) →" : "台灣 ⇄ 福岡直飛 →"}
           </Link>
-          <Link href={localeHref(locale, "/tools/airport-distance/khh-fuk")} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+          <Link href={localeHref(locale, "/tools/airport-distance/khh-fuk" as Route)} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
             {en ? "How far and how long from Kaohsiung to Fukuoka (in Chinese) →" : "高雄飛福岡多遠、飛多久 →"}
           </Link>
         </div>

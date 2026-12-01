@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import { dataFile } from "@/lib/data-file";
@@ -255,7 +256,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
               <a href={RADAR_LIVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
                 {en ? "YouTube 24-hour live stream ↗" : "YouTube 24 小時直播 · Live stream ↗"}
               </a>
-              <Link href={localeHref(locale, "/projects/fr24-receiver")} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+              <Link href={localeHref(locale, "/projects/fr24-receiver" as Route)} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
                 {en ? "How I built it and debugged it →" : "怎麼架的、怎麼除錯的 · How I built it →"}
               </Link>
               <Link href={localeHref(locale, "/flights")} className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
