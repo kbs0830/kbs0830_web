@@ -71,7 +71,8 @@ describe("frontdoor-code", () => {
     expect(compareWithDisk(again.manifest).changed).toEqual(["scripts/lib/a.js"]);
   });
 
-  it("跟某個 commit 比（watchdog：上線那一槽 build 的 commit）", () => {
+  // 要開十幾個 git 行程：全套測試一起跑、機器又忙時 5 秒不夠（實測一次 10 秒逾時）
+  it("跟某個 commit 比（watchdog：上線那一槽 build 的 commit）", { timeout: 30_000 }, () => {
     const { root, cache } = project();
     const g = (...a: string[]) => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", ...a], { encoding: "utf8" }).trim();
     g("init", "-q");
