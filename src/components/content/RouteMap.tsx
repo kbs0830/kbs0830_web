@@ -34,7 +34,6 @@ const LABELS: Record<string, { text: string; dx: number; dy: number; anchor?: "s
   OKA: { text: "沖繩", dx: 8, dy: 4 },
   ISG: { text: "石垣", dx: 0, dy: 15, anchor: "middle" },
   CTS: { text: "札幌", dx: -7, dy: 6, anchor: "end" },
-  AKJ: { text: "旭川", dx: 8, dy: 0 },
   AXT: { text: "秋田", dx: -7, dy: 4, anchor: "end" },
   HKG: { text: "香港", dx: 0, dy: 15, anchor: "middle" },
   HAN: { text: "河內", dx: 0, dy: 15, anchor: "middle" },

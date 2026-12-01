@@ -8,7 +8,7 @@
 
 export const FLIGHTS: [code: string, from: string, to: string][] = [
   ["6J44", "ISG", "OKA"],
-  ["B78689", "KHH", "MZG"], ["B78691", "MZG", "KHH"], ["B78698", "MZG", "KHH"], ["B78712", "MZG", "KHH"],
+  ["B78689", "KHH", "MZG"], ["B78691", "KHH", "MZG"], ["B78698", "MZG", "KHH"], ["B78712", "MZG", "KHH"],
   ["B78986", "KNH", "TNN"],
   ["BR107", "NRT", "KHH"], ["BR107", "NRT", "KHH"],
   ["BR112", "TPE", "OKA"],
@@ -25,7 +25,7 @@ export const FLIGHTS: [code: string, from: string, to: string][] = [
   ["JL107", "HND", "ITM"], ["JL130", "ITM", "HND"], ["JL2174", "AXT", "ITM"],
   ["KE792", "FUK", "ICN"],
   ["MM32", "KHH", "KIX"], ["MM32", "KHH", "KIX"], ["MM859", "HND", "TPE"],
-  ["NH289", "FUK", "CTS"], ["NH407", "HND", "AKJ"], ["NH462", "OKA", "HND"],
+  ["NH289", "FUK", "CTS"], ["NH407", "HND", "AXT"], ["NH462", "OKA", "HND"],
   ["OZ102", "ICN", "NRT"],
   ["TR899", "NRT", "TPE"],
   ["UA2498", "SFO", "IAH"], ["UA837", "NRT", "KHH"], ["UA871", "SFO", "TPE"], ["UA872", "TPE", "SFO"],
@@ -55,7 +55,6 @@ export const AIRPORTS: Record<string, Airport> = {
   OKA: { name: "沖繩那霸", country: "日本", lat: 26.196, lon: 127.646 },
   ISG: { name: "石垣", country: "日本", lat: 24.396, lon: 124.245 },
   CTS: { name: "札幌新千歲", country: "日本", lat: 42.775, lon: 141.692 },
-  AKJ: { name: "旭川", country: "日本", lat: 43.671, lon: 142.448 },
   AXT: { name: "秋田", country: "日本", lat: 39.616, lon: 140.219 },
   ICN: { name: "首爾仁川", country: "韓國", lat: 37.46, lon: 126.441 },
   HKG: { name: "香港", country: "香港", lat: 22.308, lon: 113.918 },
