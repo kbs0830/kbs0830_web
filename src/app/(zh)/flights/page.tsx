@@ -10,11 +10,13 @@ import { AIRLINES, AIRPORTS, MOON_DISTANCE_KM, airportsByCountry, flightStats, r
 import { AIRCRAFT_CHECKED, formatFlightCode } from "@/lib/travel/aircraft";
 import { nf } from "@/lib/format";
 import { OWNER_NAME } from "@/lib/site/site";
+import JsonLd from "@/components/ui/JsonLd";
+import { breadcrumbLd } from "@/lib/site/json-ld";
 
 export const metadata: Metadata = withShare({
   // 搜尋結果用的標題跟說明（TODO R3，2026-11-28）：具體的機場、航線比抽象描述容易被點；「不記日期」的說明留在頁面內
-  title: `搭過的航線與機場：高雄、福岡、台北、東京… · Flight Log — ${OWNER_NAME}`,
-  description: "航迷小筆記：搭過的航線（距離、次數）、機場與航空公司，附航線地圖和機型紀錄。",
+  title: `搭過的航線與機場紀錄：高雄、福岡、台北、東京 — ${OWNER_NAME}`,
+  description: "個人航線紀錄：搭過的航線（高雄、福岡、台北、東京等）距離與次數、去過的機場與航空公司，附航線地圖和機型紀錄。",
   alternates: { canonical: "/flights", types: { "text/markdown": "/flights.md" } },
 }, { ownImage: true });
 
@@ -59,6 +61,7 @@ export default function FlightsPage() {
         </>
       }
     >
+      <JsonLd data={breadcrumbLd([{ name: "首頁", path: "" }, { name: "飛行紀錄", path: "/flights" }])} />
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-3">
         {[
           [nf.format(stats.flights), "航班 · Flights"],

@@ -10,6 +10,8 @@ seriesOrder: 3
 commits: ["8eb23d8", "08a1067"]
 ---
 
+**摘要：** Windows 重開機後，Cloudflare Tunnel 的 cloudflared 服務顯示 Running、localhost 也正常，網站卻對外斷了 4 天。原因是服務的啟動指令沒帶 `tunnel --config ... run`，開機後什麼事都沒做；修法是補上啟動參數，並讓 watchdog 多從外網檢查一次。
+
 這個網站跑在我家的桌機上：Windows 工作排程器開機時啟動 Node.js，Cloudflare Tunnel 把外面的流量轉進來，另外有一支 watchdog 每 5 分鐘檢查一次網站，掛了就自動重啟。
 
 聽起來很完整。直到 11/02 在查另一個問題時翻 `server.log`，才發現網站已經對外斷線快 4 天了。

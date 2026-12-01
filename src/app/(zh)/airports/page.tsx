@@ -14,6 +14,8 @@ import { summarizeDelays } from "@/lib/travel/airport-delays";
 import { readDelays } from "@/lib/travel/airport-delay-recorder";
 import { nf } from "@/lib/format";
 import { OWNER_NAME } from "@/lib/site/site";
+import JsonLd from "@/components/ui/JsonLd";
+import { breadcrumbLd, webApplicationLd } from "@/lib/site/json-ld";
 
 // 機場即時時刻表（TODO D6，2026-11-22）：小港（KHH）跟福岡（FUK），最上面是高雄 ⇄ 福岡的直飛班機。
 // 資料由伺服器 3 分鐘抓一次（lib/travel/airport-board.ts）。Cache Components：標題、說明、資料來源是 build 時畫好的外殼，
@@ -22,8 +24,8 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 export const metadata: Metadata = withShare(
   {
-    title: `小港機場航班動態：高雄、福岡機場即時航班（出發・抵達・延誤） · Airport Boards — ${OWNER_NAME}`,
-    description: "小港機場、福岡機場航班動態即時查詢：出發、抵達、延誤、取消，還有今天高雄 ⇄ 福岡的直飛班機。每 3 分鐘更新。",
+    title: `小港機場航班動態：高雄・福岡機場即時航班查詢 — ${OWNER_NAME}`,
+    description: "小港機場（高雄）與福岡機場即時航班動態：出發、抵達、延誤、取消一次看，附今天高雄 ⇄ 福岡直飛班機的起降時間。每 3 分鐘更新，資料來自機場公開航班表。",
     alternates: { canonical: "/airports" },
   },
   { ownImage: true },
@@ -228,6 +230,8 @@ export default function AirportsPage() {
       intro="小港和福岡的即時航班看板——我最常在這兩個機場之間跑。每 3 分鐘更新，開著會自己刷新。"
     >
       <AutoRefresh everyMs={3 * 60_000} />
+      <JsonLd data={webApplicationLd({ name: "小港・福岡機場即時航班動態", description: "小港機場與福岡機場的即時航班看板：出發、抵達、延誤、取消，每 3 分鐘更新。", path: "/airports" })} />
+      <JsonLd data={breadcrumbLd([{ name: "首頁", path: "" }, { name: "飛行紀錄", path: "/flights" }, { name: "機場時刻表", path: "/airports" }])} />
 
       <Suspense fallback={<LoadingBlock label="讀取航班中…" minHeight={900} />}>
         <LiveBoards />

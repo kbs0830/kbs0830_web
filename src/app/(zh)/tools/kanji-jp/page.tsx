@@ -11,9 +11,8 @@ import { OWNER_NAME } from "@/lib/site/site";
 // 日文漢字（2026-11-30 合併，使用者選了「日文漢字合成一個」）：原本「繁體→日文漢字」（TODO J7）跟「N5 漢字卡片」（J8）是兩頁，
 // 都是學日文漢字用。合成一頁兩個分頁；/tools/kanji-n5 轉到這裡的 #n5（next.config.ts）。計算全部在瀏覽器，邏輯在 lib/tools/
 export const metadata: Metadata = withShare({
-  title: `日文漢字：繁體轉日文寫法對照（學→学、發→発）＋ N5 漢字每日卡片 · Kanji — ${OWNER_NAME}`,
-  description:
-    "兩個學日文漢字的小工具：輸入繁體中文，標出日文寫法不一樣的字（學→学、發→発、鐵→鉄，收錄 200 多組）；日檢 N5 常見漢字每日一字，翻卡看音讀、訓讀跟中文意思，加 10 題小測驗。",
+  title: `日文漢字對照：繁體轉日文寫法、N5 漢字卡片 — ${OWNER_NAME}`,
+  description: "輸入繁體中文，標出日文寫法不同的字（學→学、發→発、鐵→鉄，收錄 200 多組）；另有日檢 N5 常見漢字每日卡片，看音讀、訓讀與中文意思，附 10 題小測驗。",
   alternates: { canonical: "/tools/kanji-jp" },
 });
 

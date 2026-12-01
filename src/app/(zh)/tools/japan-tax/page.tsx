@@ -10,8 +10,8 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 // 日本消費稅換算（TODO J6，2026-11-24）
 export const metadata: Metadata = withShare({
-  title: `日本消費稅計算機：税抜・税込換算、8% 和 10%、換台幣 · Japan Tax — ${OWNER_NAME}`,
-  description: "日本消費稅計算機：標價寫「税抜」到底要付多少？輸入價格，馬上算出含稅、未稅、消費稅（10% 或外帶食品 8%），順便用今天的匯率換成台幣。",
+  title: `日本消費稅計算機：税込／税抜一鍵換算、換台幣 — ${OWNER_NAME}`,
+  description: "日本消費稅計算機：輸入標價，立刻算出税込（含稅）、税抜（未稅）和消費稅額，支援一般 10% 與外帶食品 8%（軽減税率），並用今天匯率換成台幣。",
   alternates: { canonical: "/tools/japan-tax" },
 });
 

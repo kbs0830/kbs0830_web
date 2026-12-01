@@ -10,8 +10,8 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 // 日幣換匯比價（TODO J1，2026-11-24）。頁面本身靜態，牌價由 client 讀 /api/jpy-rate（10 分鐘快取）
 export const metadata: Metadata = withShare({
-  title: `日幣換匯哪家銀行比較好？5 家銀行今天比價 · JPY — ${OWNER_NAME}`,
-  description: "日幣換匯哪家划算？輸入要換的台幣，馬上算出台灣銀行、玉山、兆豐、永豐、華南換現鈔或換到外幣帳戶各能拿到多少日圓、差多少，還有現在的匯率在近 90 天裡算便宜還是貴。",
+  title: `日幣匯率比較：台銀、玉山等 5 家銀行今日牌價 — ${OWNER_NAME}`,
+  description: "日幣換匯哪家划算？輸入台幣金額，比較台灣銀行、玉山、兆豐、永豐、華南今日日幣牌價（現鈔／帳戶），算出各家能換到多少日圓，並看近 90 天匯率高低。",
   alternates: { canonical: "/tools/jpy" },
 });
 
