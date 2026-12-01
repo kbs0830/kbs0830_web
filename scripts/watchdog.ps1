@@ -225,6 +225,39 @@ if (Test-Path $piFile) {
     }
 }
 
+# --- 前門跑的程式是不是上線的版本（2026-12-01，scripts\lib\frontdoor-code.ps1）---
+# 部署只換 Next 槽，前門（scripts\server.js＋它 require 的 scripts\lib）是長駐行程，改了要重啟才載入。deploy.ps1 會偵測並重啟，
+# 這裡是保險：前門開機時記下的程式（data\frontdoor-code.json）跟上線那一槽 build 的 commit（槽資料夾的 kbs-commit.txt）比，前門的檔案有不一樣就是落後
+# （12-01 安全修正 6cc1e59 推上去 33 分鐘沒生效就是這樣）。比的是上線的 commit、不是磁碟：build 失敗時磁碟比線上新，前門跟著舊版是對的。
+# 部署中（data\deploying.lock）不看：前門在部署最後才重啟。連續兩輪（5 分鐘）都落後才寄信，6 小時一封；恢復寄一封。
+# 不知道的情況（加這功能以前開的前門沒有紀錄、槽是以前 build 的沒有 commit、git 讀不到）不判斷
+$fdPending = Join-Path $repo "data\alerts\frontdoor-stale.pending"
+$fdLib = Join-Path $PSScriptRoot "lib\frontdoor-code.ps1"
+if ((Test-Path $fdLib) -and -not (Test-Path (Join-Path $repo "data\deploying.lock"))) {
+    . $fdLib
+    $fd = Get-FrontDoorCode -CtlPath (Join-Path $PSScriptRoot "frontdoor-ctl.js")
+    if ($fd.Info -and $fd.Info.behindDeployed -eq $true) {
+        if ((Test-Path $fdPending) -and (Get-Item $fdPending).LastWriteTime -gt (Get-Date).AddMinutes(-15)) {
+            Set-Content -Path $fdPending -Value (Get-Date -Format o)   # 一直落後就一直是「連續」，冷卻交給 Send-Alert
+            $fix = if ($fd.ExitCode -eq 4) {
+                "重啟前門就會載入（停幾秒）：PowerShell 跑 Stop-ScheduledTask kbs0830_NextJS; Start-ScheduledTask kbs0830_NextJS，或等下一次部署自動重啟。"
+            } else {
+                "磁碟上的程式也是舊的，重啟也沒用：多半是正式站資料夾沒跟上 origin/main（deploy.log 找「沒辦法 fast-forward」），先讓它跟上，下一次部署就會重啟前門。"
+            }
+            $result = Send-Alert -Key "frontdoor-stale" -CooldownMinutes 360 -Subject "🟠 前門跑的程式比上線的版本舊" `
+                -Body "$($fd.Info.summary)`n`n$fix`n`n為什麼會這樣：部署只換 Next 槽，前門是長駐行程，程式改了要重啟才載入。deploy.ps1 會偵測並重啟，收到這封表示那一步沒做到（重啟失敗、手動換過槽，或前門是部署以外的時間被換掉程式）。"
+            if ($result -notlike "cooldown*") { Log "[WARN] 前門程式落後（連續兩輪）：$($fd.Info.summary)"; Notify $result }
+        } else {
+            New-Item -ItemType Directory -Path (Split-Path $fdPending) -Force | Out-Null
+            Set-Content -Path $fdPending -Value (Get-Date -Format o)
+            Log "[WARN] 前門程式落後，下一輪還是這樣就寄信：$($fd.Info.summary)"
+        }
+    } elseif ($fd.Info -and $fd.Info.behindDeployed -eq $false) {
+        if (Test-Path $fdPending) { Remove-Item $fdPending -Force; Log "前門程式已跟上線版本一致：$($fd.Info.summary)" }
+        Notify (Clear-Alert -Key "frontdoor-stale" -Subject "✅ 前門已載入上線版本的程式" -Body $fd.Info.summary)
+    }
+}
+
 # --- GitHub Actions self-hosted runner 存活檢查 ---
 if (-not (Get-Process -Name $runnerProcessName -ErrorAction SilentlyContinue)) {
     Log "[WARN] GitHub Actions runner（$runnerProcessName.exe）沒有偵測到在跑"

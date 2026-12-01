@@ -37,6 +37,8 @@ $targetSlot = ".live/$targetName"
 # 這個部署腳本 PowerShell 一開始就整份讀進來，所以 push 這個改動的那次部署跑的還是舊版腳本（重啟一次），下一次起才是零停機
 $frontDoorCtl = Join-Path $PSScriptRoot "frontdoor-ctl.js"
 $script:liveSwitched = $false
+# 這次部署有沒有用「停排程 → 再啟動」重啟過前門（前門不能用時的退路、pnpm install 前的停站）：重啟過就已經載入磁碟上的程式了
+$script:frontDoorRestarted = $false
 
 # 回傳 frontdoor-ctl.js 的結束代碼（0 成功、1 前門說失敗、2 連不上／逾時、3 沒有前門），輸出寫進 deploy.log
 function Invoke-FrontDoor([string[]]$CtlArgs) {
@@ -80,6 +82,7 @@ function Switch-Slot($slot) {
     Stop-Site
     Set-Content -Path $pointerFile -Value $slot -NoNewline
     Start-ScheduledTask -TaskName "kbs0830_NextJS"
+    $script:frontDoorRestarted = $true
 }
 
 # IndexNow：網站內容跟上次部署比有變，就把 sitemap 裡的網址通知 Bing（ChatGPT 搜尋、Copilot
@@ -335,6 +338,10 @@ try {
     }
     Remove-Item Env:NEXT_DIST_DIR, Env:DATA_DIR, Env:LOGS_DIR, Env:BLOG_DRAFTS_DIR
     if ($buildExit -ne 0) { throw "Build failed (exit $buildExit)，線上沒動、還是 $activeSlot" }
+    # 這一槽是哪個 commit build 的（2026-12-01）：frontdoor-ctl.js code 拿它跟前門跑的程式比（watchdog 的「前門落後」告警），deploy.log 也看得到兩邊各是哪一版
+    try {
+        [IO.File]::WriteAllText((Join-Path $targetPath "kbs-commit.txt"), (git -C $live rev-parse HEAD).Trim())
+    } catch { Log "[WARN] 槽的 build commit 沒寫進去：$($_.Exception.Message)" }
 
     Log "switching $activeSlot → $targetSlot"
     Switch-Slot $targetSlot
@@ -362,6 +369,23 @@ try {
     # 舊版等手上的請求跑完（最多 60 秒）再關；commit 失敗也沒關係，前門 15 分鐘後自己 commit
     if ($script:liveSwitched) {
         if ((Invoke-FrontDoor @("commit")) -ne 0) { Log "[WARN] 前門 commit 失敗，舊版 15 分鐘後會自動關" }
+    }
+
+    # 前門自己的程式有變就重啟前門（2026-12-01）：切槽只換 Next，前門（server.js＋它 require 的 scripts\lib）是長駐行程，
+    # 程式改了不重啟就一直跑舊的——12-01 的安全修正 6cc1e59 就是這樣，推上去 33 分鐘都沒生效，手動重啟才載入。
+    # 比的是前門開機時記下的檔案雜湊（data\frontdoor-code.json）跟磁碟上（上面 git merge 之後）同一批檔案，沒變就照舊零停機。
+    # 重啟後版本不對或健檢沒過 → 丟例外（寄部署失敗信）；這時 Next 槽已經是新版而且驗證過，問題在前門程式本身。
+    # 部署失敗（build 沒過、健檢沒過退回）不會走到這裡：前門跟著舊的 Next 槽一起留在舊版，下一次成功的部署再重啟
+    $fdLib = Join-Path $PSScriptRoot "lib\frontdoor-code.ps1"
+    if (Test-Path $fdLib) {
+        . $fdLib
+        $null = Sync-FrontDoorCode -CtlPath $frontDoorCtl -AlreadyRestarted:$script:frontDoorRestarted `
+            -Log { param($m) Log $m } `
+            -Restart { Stop-Site; Start-ScheduledTask -TaskName "kbs0830_NextJS"; $null = Wait-SiteReady 60 } `
+            -Verify { Test-Deploy } `
+            -IsRunning { (Get-ScheduledTask -TaskName "kbs0830_NextJS").State -eq "Running" }
+    } else {
+        Log "[WARN] 找不到 $fdLib，這次沒檢查前門程式有沒有變"
     }
     Log "===== Deploy succeeded — https://kbs0830.com updated ====="
     # 邊緣快取預熱（2026-11-29）：上面清掉了 Cloudflare 的頁面快取，一天部署幾十次，訪客幾乎每次都 MISS、回桌機拿（TTFB 0.9 秒 vs HIT 0.46 秒）。

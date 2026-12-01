@@ -27,6 +27,7 @@ const { startRadarPoller } = require("./lib/radar");
 const { startRadarHealthPoller } = require("./lib/radar-health");
 const { createProxy } = require("./lib/front-door");
 const { createSlotManager, resolveSlot, warmUp } = require("./lib/slots");
+const { recordCode } = require("./lib/frontdoor-code");
 
 // projectDir＝正式站資料夾：data/、logs/、node_modules/、.env.local 都在這裡（Task Scheduler 直接跑這支 server.js）。
 const projectDir = path.join(__dirname, "..");
@@ -206,8 +207,26 @@ function withAccessLog(inner) {
   };
 }
 
+// 前門自己的程式版本（2026-12-01，lib/frontdoor-code.js）：部署只換 Next 槽，這個 process 載入的程式（這支＋require 進來的 scripts/lib）
+// 改了不會跟著換。開好之後把 require.cache 裡的檔案跟雜湊寫進 data/frontdoor-code.json，deploy.ps1（frontdoor-ctl.js code）比對磁碟、
+// 有變就重啟前門；watchdog 比對上線那一槽的 commit，落後就寄信。10 分鐘補記一次後來才 require 的檔
+const codeFile = path.join(dataDir, "frontdoor-code.json");
+let codeManifest = null;
+function recordOwnCode(mode) {
+  try {
+    const r = recordCode({ root: projectDir, file: codeFile, mode, port, previous: codeManifest });
+    if (!codeManifest) log(`front door code ${r.commit ? r.commit.slice(0, 7) : "(沒有 git commit)"} hash ${r.codeHash}（${r.count} 個檔，${codeFile}）`);
+    else if (r.added.length) log(`front door code：後來載入 ${r.added.join(", ")}，hash → ${r.codeHash}`);
+    codeManifest = r.manifest;
+  } catch (e) {
+    log(`[WARN] 前門版本紀錄寫不進去：${e && e.message}`);
+  }
+}
+
 function afterListen(mode) {
   log(`server ready on http://localhost:${port} (pid ${process.pid}, ${mode})`);
+  recordOwnCode(mode);
+  setInterval(() => recordOwnCode(mode), 10 * 60_000).unref();
 
   // 自家雷達：.env.local 的 RADAR_HOST（上面已經從正式站資料夾的 .env.local 載入）。
   // 沒設就不跑；RADAR_FILE 可以從外面指定（本機測試不要寫到正式的 data/radar.json）。前門模式下換槽也不會中斷輪詢
