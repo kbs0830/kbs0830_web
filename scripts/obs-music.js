@@ -196,7 +196,7 @@ function nextTrack(slot) {
 }
 
 async function playTrack(obs, track, slot) {
-  log(`播 [${slot.key}] ${track.title} — ${track.artist}`);
+  log(`播 [${slot.key}] ${track.title}${track.artist ? ` — ${track.artist}` : ""}`);
   if (!DRY) {
     await obs.request("SetInputSettings", { inputName: SOURCE, inputSettings: { local_file: track.file.replaceAll("\\", "/"), looping: false, close_when_inactive: false, restart_on_activate: true }, overlay: true });
     await obs.request("TriggerMediaInputAction", { inputName: SOURCE, mediaAction: "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART" });
