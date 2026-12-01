@@ -17,7 +17,8 @@ export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; o
 // 有英文版的中文網址。作品頁全部都有（lib/content/en/projects.ts 的型別保證每個作品都翻了），所以用規則判斷、不列清單；
 // 新增英文頁時加一條，並記得在 app/en/ 底下建頁面、sitemap 會自動跟上（lib/i18n/seo.ts）。
 // 作品頁：hidden 的作品中英文都是 404（sitemap 只列看得到的），所以這裡用規則就好
-const HAS_ENGLISH: RegExp[] = [/^\/$/, /^\/resume$/, /^\/projects\/[^/]+$/];
+// 2026-12-01 第三階段：/now、/uses、/developers、/colophon
+const HAS_ENGLISH: RegExp[] = [/^\/$/, /^\/resume$/, /^\/projects\/[^/]+$/, /^\/(now|uses|developers|colophon)$/];
 
 // 有英文版的文章（2026-12-01，待辦 A5）：只挑幾篇翻，所以是清單不是規則。內容在 content/blog-en/<slug>.mdx（slug 跟中文那篇一樣）。
 // 這支 client 也會 import、不能讀資料夾，所以手動列；lib/content/blog-en.test.ts 會擋「清單跟資料夾不一致」。

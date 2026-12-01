@@ -10,6 +10,7 @@ import HeroSection from "@/components/sections/HeroSection";
 import AboutSection from "@/components/sections/AboutSection";
 import PortfolioSection from "@/components/sections/PortfolioSection";
 import ContactSection from "@/components/sections/ContactSection";
+import LatestPosts from "@/components/sections/LatestPosts";
 import { PERSON_ID, SITE_URL } from "@/lib/site/site";
 import JsonLd from "@/components/ui/JsonLd";
 import SiteFooter from "@/components/layout/SiteFooter";
@@ -18,7 +19,7 @@ import { homeMetadata } from "@/lib/site/home-meta";
 
 // 英文首頁 /en（2026-12-01 雙語版，待辦 A4）：跟中文首頁同一組區塊，傳 locale="en"。
 // 跟中文版不一樣的地方：
-//   - 沒有「最新文章」：文章還沒有英文版（之後挑 5～10 篇翻，使用者 2026-12-01 選的）
+//   - 「最新文章」列的是有英文版的那幾篇（content/blog-en，2026-12-01 第三階段加上）
 //   - 沒有終端機模式、Konami 彩蛋：輸出都是中文，第二階段再翻
 // hreflang：/ ⇄ /en，x-default 指英文（lib/i18n/seo.ts）
 const home = homeMetadata("en");
@@ -34,6 +35,7 @@ export default function EnglishHome() {
         <HeroSection locale="en" />
         <AboutSection locale="en" />
         <PortfolioSection locale="en" />
+        <LatestPosts locale="en" />
         <ContactSection locale="en" />
       </main>
       <SiteFooter

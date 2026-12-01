@@ -28,7 +28,8 @@ export function GET() {
 Student developer from Kaohsiung, Taiwan (National Kaohsiung University of Science and Technology, Intelligent Commerce), working where AI meets the web:
 in-browser YOLOv8 / ONNX inference, the Gemini API, FastAPI / Flask back ends and Next.js / React front ends. Also written Li Ping-Wei or Ping-Wei Li; GitHub: kbs0830.
 This site is self-built and self-hosted. The English version starts at ${SITE_URL}/en (résumé: ${SITE_URL}/en/resume); most other pages (tools, most blog posts) are in Traditional Chinese.
-Every English page also has a Markdown version: add \`.md\` (the home page is ${SITE_URL}/en/index.md) or send \`Accept: text/markdown\`.
+Other English pages: ${SITE_URL}/en/blog (selected posts), ${SITE_URL}/en/now, ${SITE_URL}/en/uses, ${SITE_URL}/en/developers (public API and MCP server), ${SITE_URL}/en/colophon (how the site is self-hosted).
+Most English pages also have a Markdown version: add \`.md\` (the home page is ${SITE_URL}/en/index.md) or send \`Accept: text/markdown\`.
 
 ${projects.map((p) => `- [${p.title}](${enUrl(`/projects/${p.slug}`)}): ${p.description}${p.highlight ? ` (${p.highlight})` : ""}`).join("\n")}
 ${postsEn.length ? `\n### Blog posts in English\n\n${postsEn.map((p) => `- [${p.title}](${SITE_URL}/en/blog/${p.slug}): ${p.description}`).join("\n")}\n` : ""}

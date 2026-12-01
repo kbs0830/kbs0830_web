@@ -13,6 +13,11 @@ describe("網址轉換", () => {
     expect(englishPath("/blog")).toBe("/en/blog");
     expect(englishPath("/blog/chinese-tag-404")).toBeNull();
     expect(hasEnglish("/radar")).toBe(false);
+    // 第三階段（2026-12-01）：/now、/uses、/developers、/colophon
+    expect(englishPath("/now")).toBe("/en/now");
+    expect(englishPath("/colophon")).toBe("/en/colophon");
+    expect(hasEnglish("/status")).toBe(false);
+    expect(hasEnglish("/uses/extra")).toBe(false);
     expect(englishPath("/resume")).toBe("/en/resume");
     expect(englishPath("/projects/kbs0830-web")).toBe("/en/projects/kbs0830-web");
     expect(hasEnglish("/projects")).toBe(false);

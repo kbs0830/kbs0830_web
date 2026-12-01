@@ -8,7 +8,8 @@ import { projects, type Project } from "@/lib/content/projects";
 import { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug } from "@/lib/content/blog";
 import { getAllPostsEn, getPostEnBySlug, topicLabelEn } from "@/lib/content/blog-en";
 import { skills, statusLines, statusLinesEn, timeline } from "@/lib/content/about";
-import { certifications, education, nowItems, resumeFeaturedSlugs, resumeRole, resumeRoleEn, resumeSkillGroups, usesGroups } from "@/lib/content/page-content";
+import { certifications, education, nowItems, nowItemsEn, resumeFeaturedSlugs, resumeRole, resumeRoleEn, resumeSkillGroups, usesGroups } from "@/lib/content/page-content";
+import { apiEndpointDescEn, mcpToolDescEn } from "@/lib/content/en/developers";
 import { projectDetailEn } from "@/lib/content/en/projects";
 import { tagLabel } from "@/lib/content/tag-en";
 import { EMAIL, GITHUB_URL, SITE_URL, OWNER_NAME } from "@/lib/site/site";
@@ -343,7 +344,11 @@ ${projects.filter((p) => !p.isPersonal).map(line).join("\n")}
 ## Other pages
 
 - [Résumé](${enMd("resume")})
-${getAllPostsEn().length ? `- [Notes (blog posts available in English)](${enMd("blog")})\n` : ""}- [Chinese version of this site](${mdUrl("")})
+${getAllPostsEn().length ? `- [Notes (blog posts available in English)](${enMd("blog")})\n` : ""}- [Now](${enMd("now")}): what I am working on and learning
+- [Uses](${enMd("uses")}): hardware, software and tools
+- [Developers](${enMd("developers")}): public JSON API and MCP server
+- [How this site runs](${SITE_URL}/en/colophon): the self-hosting setup, with live numbers (HTML only)
+- [Chinese version of this site](${mdUrl("")})
 
 ## Contact
 
@@ -434,6 +439,52 @@ ${post.content.trim()}
 ${enFooter(`blog/${slug}`)}`;
 }
 
+// 英文版 /en/now、/en/uses、/en/developers（2026-12-01 雙語版第三階段）：跟中文版同一份資料的英文欄位
+function nowEn() {
+  const posts = getAllPostsEn().slice(0, 3);
+  const writing = posts.length ? `\n## Writing\n\n${posts.map((p) => `- [${p.title}](${enMd(`blog/${p.slug}`)}) (${p.date})`).join("\n")}\n` : "";
+  return `# Now
+
+What I am busy with lately, updated whenever I think of it (the idea comes from nownownow.com).
+
+${list(nowItemsEn)}
+${writing}
+Changes to the site itself are in the [changelog](${mdUrl("changelog")}) (in Chinese).
+${enFooter("now")}`;
+}
+
+function usesEn() {
+  return `# Uses
+
+The things I actually use every day, for coding and for travel.
+
+${usesGroups.map((g) => `## ${g.titleEn}\n\n${g.items.map((i) => `- **${i.nameEn ?? i.name}**: ${i.detailEn}`).join("\n")}`).join("\n\n")}
+${enFooter("uses")}`;
+}
+
+function developersEn() {
+  return `# Developers: API & MCP
+
+The site's projects, posts and current status can also be read by programs. Everything is read-only, needs no key, and contains only what is already public on the site. Most text fields are in Traditional Chinese; projects also carry an English title and description.
+
+## Public JSON API
+
+Base URL: ${API_BASE} (CORS open to any origin, cached for one hour)
+
+${API_ENDPOINTS.map(([p]) => `- \`${p}\`: ${apiEndpointDescEn[p]}`).join("\n")}
+
+## MCP server
+
+URL: ${SITE_URL}/mcp (Streamable HTTP, no login)
+
+Claude Code: \`claude mcp add --transport http kbs0830 ${SITE_URL}/mcp\`
+
+Tools:
+
+${TOOLS.map((t) => `- \`${t.name}\`: ${mcpToolDescEn[t.name]}`).join("\n")}
+${enFooter("developers")}`;
+}
+
 /** 所有有 Markdown 版的頁面路徑（不含開頭的 /；首頁是空字串） */
 export function markdownPaths(): string[] {
   return [
@@ -452,6 +503,9 @@ export function markdownPaths(): string[] {
     ...projects.map((p) => `projects/${p.slug}`),
     "en",
     "en/resume",
+    "en/now",
+    "en/uses",
+    "en/developers",
     ...projects.map((p) => `en/projects/${p.slug}`),
     ...(getAllPostsEn().length ? ["en/blog"] : []),
     ...getAllPostsEn().map((p) => `en/blog/${p.slug}`),
@@ -487,6 +541,12 @@ export function renderMarkdown(path: string): string | null {
       return resumeEn();
     case "en/blog":
       return blogIndexEn();
+    case "en/now":
+      return nowEn();
+    case "en/uses":
+      return usesEn();
+    case "en/developers":
+      return developersEn();
   }
   if (path.startsWith("en/blog/")) return blogPostEn(path.slice("en/blog/".length));
   if (path.startsWith("en/projects/")) {

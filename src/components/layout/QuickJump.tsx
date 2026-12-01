@@ -9,7 +9,7 @@ import { OPEN_QUICK_JUMP, PAGE_ITEMS, matchItems, type JumpItem } from "@/lib/si
 import { useLocale } from "@/lib/client/use-locale";
 import { localeHref } from "@/lib/i18n/config";
 
-type Index = { projects: JumpItem[]; posts: JumpItem[] };
+type Index = { projects: JumpItem[]; posts: JumpItem[]; postsEn?: JumpItem[] };
 
 // 全站快速跳轉（2026-11-23）：Ctrl+K／⌘K，或 NavBar／PageShell 的搜尋按鈕（送 OPEN_QUICK_JUMP 事件）。
 // 掛在 layout，每一頁都能用。頁面清單編在 client 裡（lib/site/site-map.ts）；作品、文章第一次打開才下載 /jump-index.json。
@@ -58,14 +58,18 @@ export default function QuickJump() {
     };
   }, []);
 
-  // 英文頁（2026-12-01 雙語版）：介面字換英文、頁名英文在前（有英文版的頁面連英文版）；作品、文章的清單照舊（/jump-index.json）
+  // 英文頁（2026-12-01 雙語版）：介面字換英文、頁名英文在前（有英文版的頁面連英文版）；作品連英文作品頁、標題用英文；
+  // 文章先列有英文版的（postsEn），中文文章另外一組、標明 in Chinese
   const en = useLocale() === "en";
   const pageItems = en ? PAGE_ITEMS.map((p) => ({ ...p, title: p.sub || p.title, sub: p.title, href: localeHref("en", p.href as Route) })) : PAGE_ITEMS;
   const searching = query.trim().length > 0;
   const pages = matchItems(pageItems, query);
-  const projects = searching && index ? matchItems(index.projects, query) : [];
+  // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
+  const projectItems = index ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
+  const projects = searching ? matchItems(projectItems, query) : [];
+  const postsEn = en && searching && index ? matchItems(index.postsEn ?? [], query) : [];
   const posts = searching && index ? matchItems(index.posts, query) : [];
-  const literal = pages.length + projects.length + posts.length;
+  const literal = pages.length + projects.length + postsEn.length + posts.length;
   const term = query.trim();
 
   // 語意搜尋（TODO H5）：字面比對找不到幾個結果時，停下打字 0.5 秒後問本機 AI 的 embedding（/api/search）。
@@ -79,7 +83,7 @@ export default function QuickJump() {
       fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
         .then((data: { results?: { title: string; href: string }[] }) =>
-          setSemantic({ q: term, items: (data.results ?? []).map((r) => ({ ...r, sub: "語意相關" })) }),
+          setSemantic({ q: term, items: (data.results ?? []).map((r) => ({ ...r, sub: "" })) }),
         )
         .catch(() => {}); // AI 沒開或被限流：安靜地只顯示字面結果
     }, 500);
@@ -88,15 +92,16 @@ export default function QuickJump() {
       ctrl.abort();
     };
   }, [wantSemantic, term]);
-  const shown = new Set([...pages, ...projects, ...posts].map((i) => i.href));
+  const shown = new Set([...pages, ...projects, ...postsEn, ...posts].map((i) => i.href));
   const related = wantSemantic && semantic?.q === term ? semantic.items.filter((i) => !shown.has(i.href)) : [];
 
   const groups = [
     { label: en ? "Pages" : "頁面 · Pages", items: pages },
     // 沒輸入時只列頁面，清單不會一打開就很長
     { label: en ? "Work" : "作品 · Work", items: projects },
+    { label: "Posts", items: postsEn },
     { label: en ? "Posts (in Chinese)" : "文章 · Blog", items: posts },
-    { label: en ? "Related (AI)" : "相關 · Related（AI）", items: related },
+    { label: en ? "Related (AI, in Chinese)" : "相關 · Related（AI）", items: related.map((r) => ({ ...r, sub: en ? "related" : "語意相關" })) },
   ];
   const sections: { label: string; items: JumpItem[]; start: number }[] = [];
   let total = 0;

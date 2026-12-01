@@ -49,6 +49,20 @@ export function durationText(seconds: number, fmt: Intl.DurationFormat | null = 
   return text || "0 分鐘";
 }
 
+/**
+ * 英文版（/en/colophon，2026-12-01）：秒數 → "3 days 5 hours"／"2 hours 15 minutes"／"8 minutes"，不到 1 分鐘是 "under a minute"。
+ * 手寫、不用 Intl.DurationFormat：英文的輸出各版本 ICU 標點不一樣（"3 days, 5 hr"），而且不到 1 分鐘時上面那支會退到中文的「0 分鐘」
+ */
+export function durationTextEn(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const unit = (n: number, word: string) => (n ? `${n} ${word}${n === 1 ? "" : "s"}` : "");
+  const days = unit(Math.floor(s / 86400), "day");
+  const hours = unit(Math.floor((s % 86400) / 3600), "hour");
+  const minutes = unit(Math.floor((s % 3600) / 60), "minute");
+  const parts = days ? [days, hours] : hours ? [hours, minutes] : [minutes];
+  return parts.filter(Boolean).join(" ") || "under a minute";
+}
+
 const regionNames = new Intl.DisplayNames(["zh-TW"], { type: "region" });
 /** 國碼 → 中文國名（"TW" → "台灣"）。不是兩個大寫英文字母、或 Intl 不認得就回原字串——
  *  Intl.DisplayNames.of() 遇到格式不對的代碼會丟 RangeError，整頁就掛了（2026-11-25 安全檢查） */

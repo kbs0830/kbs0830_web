@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { getAllPosts } from "@/lib/content/blog";
+import { getAllPostsEn } from "@/lib/content/blog-en";
+import type { Locale } from "@/lib/i18n/config";
 import Reveal from "@/components/ui/Reveal";
 import Eyebrow from "@/components/ui/Eyebrow";
 import { HOME_WIDTH } from "@/components/layout/home-width";
@@ -25,8 +27,11 @@ const CAROUSEL_MARKERS = `@media (width < 640px) {
   .post-carousel [data-marker]::scroll-marker:focus-visible { outline: 1px solid var(--accent); outline-offset: -4px; }
 }`;
 
-export default function LatestPosts() {
-  const posts = getAllPosts().slice(0, 3);
+// locale="en"（2026-12-01 雙語版第三階段）：英文首頁列有英文版的文章（content/blog-en），連到 /en/blog
+export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
+  const all = en ? getAllPostsEn() : getAllPosts();
+  const posts = all.slice(0, 3);
   if (posts.length === 0) return null;
 
   return (
@@ -39,14 +44,14 @@ export default function LatestPosts() {
           <div>
             <Eyebrow className="mb-3">Blog</Eyebrow>
             <h2 id="latest-posts" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
-              最新記事 · Latest Notes
+              {en ? "Latest notes" : "最新記事 · Latest Notes"}
             </h2>
           </div>
           <Link
-            href="/blog"
+            href={en ? "/en/blog" : "/blog"}
             className="ml-auto shrink-0 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
           >
-            全部 {getAllPosts().length} 篇 →
+            {en ? `All ${all.length} in English →` : `全部 ${all.length} 篇 →`}
           </Link>
         </Reveal>
 
@@ -56,16 +61,16 @@ export default function LatestPosts() {
         <div className="post-carousel grid md:grid-cols-3 gap-5">
           {posts.map((post, i) => (
             <Reveal key={post.slug} delay={i * 0.08} distance={20} className="flex">
-              <div className="flex-1 flex" data-marker={`第 ${i + 1} 篇：${post.title}`}>
+              <div className="flex-1 flex" data-marker={en ? `Post ${i + 1}: ${post.title}` : `第 ${i + 1} 篇：${post.title}`}>
                 <Link
-                  href={`/blog/${post.slug}`}
+                  href={en ? `/en/blog/${post.slug}` : `/blog/${post.slug}`}
                   className="group flex-1 flex flex-col border border-(--border) rounded-sm p-5 bg-(--bg) hover:border-(--accent) transition-colors"
                 >
                   <span className="text-xs text-(--muted) font-mono tracking-wide mb-2">{post.date}</span>
                   {/* 跟文章頁的 <h1> 同名，點進去標題會 morph 過去（TODO O3） */}
                   <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
                     <span className="text-[15px] 3xl:text-[17px] font-light text-(--text) leading-relaxed group-hover:text-(--accent) transition-colors mb-2">
-                      <Phrase>{post.title}</Phrase>
+                      {en ? post.title : <Phrase>{post.title}</Phrase>}
                     </span>
                   </ViewTransition>
                   <span className="text-xs 3xl:text-[13px] text-(--muted) font-light leading-relaxed line-clamp-3">{post.description}</span>

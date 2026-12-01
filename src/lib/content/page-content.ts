@@ -13,53 +13,68 @@ export const nowItems = [
   "研究本地端 ML 推理（edge AI）與 Electron 打包部署",
   "日本語 N5 学習中",
 ];
+// 英文版 /en/now（2026-12-01 雙語版第三階段）：跟上面同一份、同樣順序（page-content.test.ts 擋條數不一樣）
+export const nowItemsEn = [
+  "Third-year student in Intelligent Commerce at National Kaohsiung University of Science and Technology (Yanchao campus)",
+  "Polishing this personal site and building up side projects",
+  "Since November, using the university's iAI service (an OpenAI-compatible API) on school projects",
+  "Learning WebGPU / TSL (the home page hero is drawn with a compute shader) and React Three Fiber",
+  "Exploring on-device ML inference (edge AI) and packaging apps with Electron",
+  "Studying Japanese (JLPT N5)",
+];
 
-export const usesGroups = [
+// titleEn／nameEn／detailEn：英文版 /en/uses 用（2026-12-01 雙語版第三階段）；name 本來就是英文的不用 nameEn
+export const usesGroups: { title: string; titleEn: string; items: { name: string; nameEn?: string; detail: string; detailEn: string }[] }[] = [
   {
     title: "硬體 · Hardware",
+    titleEn: "Hardware",
     items: [
-      { name: "Desktop", detail: "i7-12700 + RTX 3070 8GB + 32GB RAM（部署主機：跑這個網站、GitHub Actions runner、Ollama 本機 AI，也跑 YOLOv8 推論）" },
-      { name: "Laptop", detail: "ASUS Zenbook A14（Snapdragon X2 Elite，ARM64）：外出用的開發機，改完 push 回桌機部署" },
-      { name: "Raspberry Pi 3 + DVB-T 電視棒", detail: "自架 ADS-B 接收器（FR24 Pi24），收附近飛機的 1090 MHz 訊號，即時數字在 /radar，也做成 YouTube 24 小時直播" },
+      { name: "Desktop", detail: "i7-12700 + RTX 3070 8GB + 32GB RAM（部署主機：跑這個網站、GitHub Actions runner、Ollama 本機 AI，也跑 YOLOv8 推論）", detailEn: "i7-12700 + RTX 3070 8GB + 32GB RAM. The deploy host: it runs this site, the GitHub Actions runner and Ollama for local AI, and YOLOv8 inference too" },
+      { name: "Laptop", detail: "ASUS Zenbook A14（Snapdragon X2 Elite，ARM64）：外出用的開發機，改完 push 回桌機部署", detailEn: "ASUS Zenbook A14 (Snapdragon X2 Elite, ARM64). My dev machine on the go: I push from it and the desktop deploys" },
+      { name: "Raspberry Pi 3 + DVB-T 電視棒", detail: "自架 ADS-B 接收器（FR24 Pi24），收附近飛機的 1090 MHz 訊號，即時數字在 /radar，也做成 YouTube 24 小時直播", nameEn: "Raspberry Pi 3 + DVB-T TV dongle", detailEn: "A self-built ADS-B receiver (FR24 Pi24) picking up 1090 MHz signals from nearby aircraft. Live numbers are on /radar, and it is also a 24-hour YouTube live stream" },
     ],
   },
   {
     title: "編輯器 · Editor",
+    titleEn: "Editor",
     items: [
-      { name: "VSCode", detail: "主要編輯器" },
-      { name: "Claude Code", detail: "AI 輔助開發：這個網站的程式、測試、維運腳本大多是跟它一起寫的（2026-11 統計：508 個 commit 裡 435 個）；同時開好幾個 session 時各自用 git worktree" },
+      { name: "VSCode", detail: "主要編輯器", detailEn: "Main editor" },
+      { name: "Claude Code", detail: "AI 輔助開發：這個網站的程式、測試、維運腳本大多是跟它一起寫的（2026-11 統計：508 個 commit 裡 435 個）；同時開好幾個 session 時各自用 git worktree", detailEn: "AI-assisted development: most of this site's code, tests and ops scripts were written together with it (as of 2026-11, 435 of 508 commits). When several sessions run at once, each gets its own git worktree" },
     ],
   },
   {
     title: "開發工具 · Dev Tools",
+    titleEn: "Dev tools",
     items: [
-      { name: "Git / GitHub", detail: "版本控制；兩台電腦靠 git 同步，push 到 main 就部署" },
-      { name: "pnpm", detail: "套件管理（pnpm 12）；正式站的安裝交給部署腳本，不手動裝" },
-      { name: "Node.js 26", detail: "網站執行環境（LTS）；站長後台的資料庫直接用內建的 node:sqlite，不另外裝套件" },
-      { name: "Windows 11", detail: "兩台都是（桌機 x64、筆電 ARM64）；部署、排程、監控腳本用 PowerShell 寫" },
-      { name: "Cloudflare Tunnel", detail: "本機部署對外服務：家裡不開 port，由桌機往外連到 Cloudflare" },
-      { name: "GitHub Actions (self-hosted)", detail: "CI/CD，push 到 main 自動部署（雙槽 build，健康檢查失敗自動退回）" },
-      { name: "Playwright", detail: "E2E 測試（無障礙、隱私、CSP…），WebGPU 那支用桌機的真顯卡跑" },
-      { name: "Vitest", detail: "單元測試（資料解析、API route、AQI 公式這類純函式）" },
-      { name: "Renovate", detail: "每週一自動開依賴更新 PR，self-hosted runner 跑、不自動合併" },
+      { name: "Git / GitHub", detail: "版本控制；兩台電腦靠 git 同步，push 到 main 就部署", detailEn: "Version control. The two machines sync through git, and a push to main deploys" },
+      { name: "pnpm", detail: "套件管理（pnpm 12）；正式站的安裝交給部署腳本，不手動裝", detailEn: "Package manager (pnpm 12). On the production machine, installs are left to the deploy script and never run by hand" },
+      { name: "Node.js 26", detail: "網站執行環境（LTS）；站長後台的資料庫直接用內建的 node:sqlite，不另外裝套件", detailEn: "Runtime for the site (LTS). The admin back end's database uses the built-in node:sqlite, with no extra package" },
+      { name: "Windows 11", detail: "兩台都是（桌機 x64、筆電 ARM64）；部署、排程、監控腳本用 PowerShell 寫", detailEn: "On both machines (x64 desktop, ARM64 laptop). Deploy, scheduling and monitoring scripts are written in PowerShell" },
+      { name: "Cloudflare Tunnel", detail: "本機部署對外服務：家裡不開 port，由桌機往外連到 Cloudflare", detailEn: "Exposes the local server to the internet: no open ports at home, the desktop connects outward to Cloudflare" },
+      { name: "GitHub Actions (self-hosted)", detail: "CI/CD，push 到 main 自動部署（雙槽 build，健康檢查失敗自動退回）", detailEn: "CI/CD. A push to main deploys automatically (two build slots, automatic rollback when the health check fails)" },
+      { name: "Playwright", detail: "E2E 測試（無障礙、隱私、CSP…），WebGPU 那支用桌機的真顯卡跑", detailEn: "E2E tests (accessibility, privacy, CSP and more). The WebGPU test runs on the desktop's real GPU" },
+      { name: "Vitest", detail: "單元測試（資料解析、API route、AQI 公式這類純函式）", detailEn: "Unit tests (data parsing, API routes, pure functions such as the AQI formula)" },
+      { name: "Renovate", detail: "每週一自動開依賴更新 PR，self-hosted runner 跑、不自動合併", detailEn: "Opens dependency update PRs every Monday on the self-hosted runner, with no auto-merge" },
     ],
   },
   {
     title: "技術棧 · Stack",
+    titleEn: "Stack",
     items: [
-      { name: "Next.js 16 + TypeScript 7", detail: "本網站（型別檢查用 TS 7 原生版；lint 工具用的那份還是 TS 6）" },
-      { name: "FastAPI / Flask", detail: "後端 API" },
-      { name: "YOLOv8 / ONNX Runtime / Gemini API", detail: "AI 推論" },
-      { name: "Tailwind CSS v4 + 原生 CSS 動畫 / View Transitions", detail: "樣式與動畫" },
-      { name: "Three.js / React Three Fiber", detail: "首頁 3D 背景（細線、粒子、流星）" },
-      { name: "WebGPU / TSL", detail: "首頁的 GPU 粒子實驗版（compute shader），加 ?hero=webgpu 看得到" },
-      { name: "Ollama（gemma3:4b、embeddinggemma）", detail: "在桌機的 RTX 3070 上跑：/ask 小助理用 gemma3:4b 回答，Ctrl+K 語意搜尋與 404 頁的建議連結用 embeddinggemma 算向量" },
+      { name: "Next.js 16 + TypeScript 7", detail: "本網站（型別檢查用 TS 7 原生版；lint 工具用的那份還是 TS 6）", detailEn: "This site (type checking runs on the native TS 7; the lint tooling still uses its own copy of TS 6)" },
+      { name: "FastAPI / Flask", detail: "後端 API", detailEn: "Back-end APIs" },
+      { name: "YOLOv8 / ONNX Runtime / Gemini API", detail: "AI 推論", detailEn: "AI inference" },
+      { name: "Tailwind CSS v4 + 原生 CSS 動畫 / View Transitions", detail: "樣式與動畫", nameEn: "Tailwind CSS v4 + native CSS animation / View Transitions", detailEn: "Styling and animation" },
+      { name: "Three.js / React Three Fiber", detail: "首頁 3D 背景（細線、粒子、流星）", detailEn: "The 3D background on the home page (thin lines, particles, shooting stars)" },
+      { name: "WebGPU / TSL", detail: "首頁的 GPU 粒子實驗版（compute shader），加 ?hero=webgpu 看得到", detailEn: "The experimental GPU particle version of the home page (compute shader), visible with ?hero=webgpu" },
+      { name: "Ollama（gemma3:4b、embeddinggemma）", detail: "在桌機的 RTX 3070 上跑：/ask 小助理用 gemma3:4b 回答，Ctrl+K 語意搜尋與 404 頁的建議連結用 embeddinggemma 算向量", nameEn: "Ollama (gemma3:4b, embeddinggemma)", detailEn: "Runs on the desktop's RTX 3070: the /ask assistant answers with gemma3:4b, and embeddinggemma computes the vectors for Ctrl+K semantic search and the suggested links on the 404 page" },
     ],
   },
   {
     title: "直播 · Streaming",
+    titleEn: "Streaming",
     items: [
-      { name: "OBS Studio", detail: "雷達直播：用瀏覽器來源抓直播網頁推到 YouTube；音量條透過 OBS 內建的 WebSocket 讀混音器" },
+      { name: "OBS Studio", detail: "雷達直播：用瀏覽器來源抓直播網頁推到 YouTube；音量條透過 OBS 內建的 WebSocket 讀混音器", detailEn: "The radar live stream: a browser source captures the stream page and pushes it to YouTube. The volume meter reads the mixer through OBS's built-in WebSocket" },
     ],
   },
 ];

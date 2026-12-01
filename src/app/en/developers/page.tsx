@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import DevelopersView from "@/components/content/DevelopersView";
+import { withShare } from "@/lib/site/share-meta";
+import { OWNER_NAME } from "@/lib/site/site";
+
+// 英文版 /en/developers（2026-12-01 雙語版第三階段）：畫面跟中文版共用 components/content/DevelopersView.tsx，傳 locale="en"。
+// hreflang（⇄ /developers）由 withShare 依 canonical 自動產生。
+export const metadata: Metadata = withShare({
+  title: `Developers · API & MCP — ${OWNER_NAME}`,
+  description: "This site's public read-only JSON API (OpenAPI 3.1) and MCP server: projects, posts, current status and flight log, ready for AI assistants to query.",
+  alternates: { canonical: "/en/developers", types: { "text/markdown": "/en/developers.md" } },
+}, { ownImage: true });
+
+export default function EnglishDevelopersPage() {
+  return <DevelopersView locale="en" />;
+}

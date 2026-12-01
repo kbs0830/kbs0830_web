@@ -7,7 +7,9 @@ import { gotoReady } from "./helpers";
 //   - 只有中文的頁面不能有 hreflang
 //   - 語言切換在選單跟頁尾（使用者：「只放在選單和頁尾」），頁首不放
 //   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
-const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"]];
+const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"],
+  // 第三階段（2026-12-01）
+  ["/now", "/en/now"], ["/uses", "/en/uses"], ["/developers", "/en/developers"], ["/colophon", "/en/colophon"]];
 // 部落格列表有英文版了（待辦 A5）；沒翻的文章還是只有中文
 const ZH_ONLY = ["/blog/chinese-tag-404", "/tools", "/radar"];
 
@@ -90,7 +92,7 @@ test("只有中文的頁面：頁尾的 English 連到英文首頁", async ({ pa
   await expect(link).toHaveAttribute("title", /only in Chinese/);
 });
 
-for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school", "/en/blog", "/en/blog/tailwind-v4-bracket-var", "/en/blog/tunnel-down-four-days", "/en/blog/typescript-7-alongside-typescript-eslint"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
+for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school", "/en/blog", "/en/blog/tailwind-v4-bracket-var", "/en/blog/tunnel-down-four-days", "/en/blog/typescript-7-alongside-typescript-eslint", "/en/now", "/en/uses", "/en/developers", "/en/colophon"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
   if (path === "/en") await gotoReady(page, path);
   else await page.goto(path);
   const leftovers = await page.evaluate(() => {
@@ -128,7 +130,8 @@ test("/llms.txt 有英文摘要跟英文首頁連結", async ({ request }) => {
 });
 
 test("英文頁的 Markdown 版：.md 網址跟 Accept: text/markdown 都拿得到、canonical 指英文頁", async ({ request }) => {
-  for (const [url, title] of [["/en/index.md", "# PINGWEI LI"], ["/en/resume.md", "Résumé"], ["/en/projects/kbs0830-web.md", "## Key decisions"], ["/en/blog.md", "# Notes"], ["/en/blog/tailwind-v4-bracket-var.md", "## What I learned"]] as const) {
+  for (const [url, title] of [["/en/index.md", "# PINGWEI LI"], ["/en/resume.md", "Résumé"], ["/en/projects/kbs0830-web.md", "## Key decisions"], ["/en/blog.md", "# Notes"], ["/en/blog/tailwind-v4-bracket-var.md", "## What I learned"],
+    ["/en/now.md", "# Now"], ["/en/uses.md", "## Hardware"], ["/en/developers.md", "## MCP server"]] as const) {
     const res = await request.get(url);
     expect(res.status(), url).toBe(200);
     expect(res.headers()["content-type"]).toContain("text/markdown");
@@ -164,6 +167,57 @@ test("英文文章列表：列出英文文章、連到完整的中文列表、�
   await posts.first().click();
   await expect(page).toHaveURL(/\/en\/blog\/[a-z0-9-]+$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+// ── 第三階段（2026-12-01）：英文首頁的最新文章、Ctrl+K 的英文文章、/en/now／uses／developers／colophon ──────────
+test("英文首頁：最新文章列的是英文文章，連到 /en/blog", async ({ page }) => {
+  await gotoReady(page, "/en");
+  const section = page.locator("section[aria-labelledby='latest-posts']");
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText("Latest notes");
+  const cards = section.locator("a[href^='/en/blog/']");
+  await expect(cards).toHaveCount(3);
+  await expect(section.getByRole("link", { name: /All \d+ in English/ })).toHaveAttribute("href", "/en/blog");
+});
+
+test("英文頁的 Ctrl+K：搜得到英文文章跟英文名的作品，都連英文頁；中文文章另外一組", async ({ page }) => {
+  await gotoReady(page, "/en");
+  await page.keyboard.press("Control+k");
+  const dialog = page.locator("dialog.quick-jump");
+  const input = page.getByRole("textbox", { name: "Search pages, projects and posts" });
+  await expect(input).toBeFocused();
+
+  await input.fill("tailwind");
+  const post = dialog.getByRole("region", { name: "Posts", exact: true }).getByRole("link");
+  await expect(post.first()).toHaveAttribute("href", "/en/blog/tailwind-v4-bracket-var");
+  // 同一篇的中文版在「Posts (in Chinese)」那組
+  await expect(dialog.getByRole("region", { name: "Posts (in Chinese)" }).getByRole("link").first()).toHaveAttribute("href", "/blog/tailwind-v4-bracket-var");
+
+  await input.fill("receiver"); // 「Home ADS-B Receiver」
+  const work = dialog.getByRole("region", { name: "Work" }).getByRole("link").first();
+  await expect(work).toHaveAttribute("href", "/en/projects/fr24-receiver");
+  await expect(work).not.toHaveText(/\p{Script=Han}/u);
+  // 中文名也還搜得到（放在比對用的 keywords 裡，不顯示）
+  await input.fill("雷達站");
+  await expect(work).toHaveAttribute("href", "/en/projects/fr24-receiver");
+
+  // 新的英文頁在「Pages」裡連英文版
+  await input.fill("colophon");
+  await expect(dialog.getByRole("region", { name: "Pages" }).getByRole("link").first()).toHaveAttribute("href", "/en/colophon");
+});
+
+test("/en/colophon：即時數字是英文、說明卡連到英文文章；/en/developers 列出全部端點跟工具", async ({ page }) => {
+  await page.goto("/en/colophon");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How this site runs");
+  await expect(page.locator("#server")).toContainText(/Up for (\d+ (day|hour|minute)s?|under a minute)/);
+  await expect(page.locator("#tunnel").getByRole("link", { name: /4-day outage/ })).toHaveAttribute("href", "/en/blog/tunnel-down-four-days");
+  // 圖上的方塊點了跳到說明卡（CSS :target）
+  await page.getByRole("link", { name: /^watchdog:/ }).click();
+  await expect(page).toHaveURL(/\/en\/colophon#watchdog$/);
+
+  await page.goto("/en/developers");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("API & MCP");
+  await expect(page.getByText("get_flight_stats")).toBeVisible();
+  await expect(page.getByText("OpenAPI 3.1 specification")).toBeVisible();
 });
 
 test("/en/feed.xml：英文 RSS，文章連結都是 /en/blog/…、沒有漢字", async ({ request }) => {
