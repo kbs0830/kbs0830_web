@@ -809,9 +809,9 @@ export default function RadarLiveScreen() {
           焦點航班 · FOCUS{focus ? `　${(focusIdx % named.length) + 1}/${named.length}` : ""}
         </p>
         {focus ? (
-          <div key={focus.id} className="enter-fade mt-[0.5em] rounded-sm px-[0.9em] py-[0.7em]" style={{ background: "rgba(45,90,142,0.18)", border: "1px solid rgba(111,160,216,0.35)", ["--enter-duration" as string]: "1.2s" }}>
+          <div key={focus.id} className="enter-fade -mx-[0.9em] mt-[0.5em] rounded-sm px-[0.9em] py-[0.7em]" style={{ background: "rgba(45,90,142,0.18)", border: "1px solid rgba(111,160,216,0.35)", ["--enter-duration" as string]: "1.2s" }}>
             <p className="flex items-baseline justify-between gap-[0.6em]">
-              <span className="font-mono font-semibold" style={{ fontSize: "1.55em" }}>
+              <span className="font-mono font-semibold tabular-nums" style={{ fontSize: "1.55em" }}>
                 {mainNo(focus.info)}
                 {mainNo(focus.info) !== focus.info.f && (
                   <span className="ml-[0.5em] font-normal" style={{ color: C.muted, fontSize: "0.55em" }}>{focus.info.f}</span>
@@ -827,7 +827,7 @@ export default function RadarLiveScreen() {
             <p className="truncate font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>
               {[focus.info.rg, focus.info.cc, focus.info.ow && focus.info.ow !== focus.info.an ? focus.info.ow : null].filter(Boolean).join(" · ") || "註冊資料查詢中"}
             </p>
-            <dl className="mt-[0.6em] grid grid-cols-2 gap-x-[1em] gap-y-[0.45em]" style={{ fontSize: "1.05em" }}>
+            <dl className="mt-[0.6em] grid grid-cols-2 gap-x-[1em] gap-y-[0.45em] [&>div:nth-child(even)]:text-right" style={{ fontSize: "1.05em" }}>
               <Stat label="高度 Alt" value={focus.alt == null ? "–" : `${(Math.round(focus.alt / 100) * 100).toLocaleString("en-US")} ft`} />
               <Stat label={`地速 GS${focus.sp == null ? "" : ` · ${Math.round(focus.sp * 1.852)} km/h`}`} value={focus.sp == null ? "–" : `${focus.sp} kt`} />
               <Stat label="航向 Trk" value={focus.tr == null ? "–" : `${Math.round(focus.tr)}° ${compass(focus.tr)}`} />
@@ -976,7 +976,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt style={{ color: C.muted, fontSize: "0.8em" }}>{label}</dt>
-      <dd className="font-mono">{value}</dd>
+      <dd className="font-mono tabular-nums">{value}</dd>
     </div>
   );
 }
