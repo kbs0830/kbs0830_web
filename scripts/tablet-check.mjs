@@ -49,13 +49,11 @@ console.log(`裝置：${dev.model}（${dev.id}）`);
 const prev = {
   auto: shell("settings get system accelerometer_rotation"),
   rot: shell("settings get system user_rotation"),
-  stay: shell("settings get global stay_on_while_plugged_in"),
 };
 const restore = () => {
   for (const cmd of [
     `settings put system user_rotation ${prev.rot === "null" ? 0 : prev.rot}`,
     `settings put system accelerometer_rotation ${prev.auto === "null" ? 1 : prev.auto}`,
-    `settings put global stay_on_while_plugged_in ${prev.stay === "null" ? 0 : prev.stay}`,
   ]) {
     try {
       shell(cmd);
@@ -66,9 +64,9 @@ const restore = () => {
   } catch {}
 };
 
-// 充電中保持螢幕常亮（測試期間不要自己休眠）；平板要先由你解鎖——鎖定密碼我不會也不能輸入
-shell("settings put global stay_on_while_plugged_in 7");
-shell("input keyevent KEYCODE_WAKEUP");
+// 測試期間保持螢幕常亮，結束（含出錯、Ctrl+C、被強制結束後 3 小時）自動關螢幕、stay_on 設回 0——AMOLED 一直亮會烙印（2026-12-01）。
+// 之前是自己設 stay_on=7、finally 才改回：被 taskkill 的話就一直亮著。平板要先由你解鎖——鎖定密碼我不會也不能輸入
+dev.keepAwake();
 if (!shell("dumpsys power").includes("mWakefulness=Awake")) {
   console.error("平板螢幕是關的：先解鎖、保持亮著，再跑一次。");
   restore();

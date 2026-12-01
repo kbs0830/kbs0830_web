@@ -113,7 +113,7 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - **前置（一次）**：平板開發人員選項 → 無線偵錯 → 配對碼配對（`adb pair`）；**三星的「自動封鎖程式」要先關**（開著會擋開發人員模式／無線偵錯）；`adb` 在 `%LOCALAPPDATA%\Android\Sdk\platform-toolsdb.exe`（不在 PATH）。每次跑：平板要**亮著、已解鎖**、跟桌機同一個 Wi-Fi（鎖定密碼我不會也不能輸入；螢幕是關的腳本會直接停）。重開機或換網路後連線埠號會變，但 mDNS（`adb mdns services`）找得到、已配對的話 adb 會自動連。
 - **為什麼用 `adb forward` ＋ `chromium.connectOverCDP`，不用 Playwright 的 `_android.launchBrowser`**：後者要平板 Chrome 開 `chrome://flags/#enable-command-line-on-non-rooted-devices`，沒開就**無聲卡住**（2026-11-30 實測）；前者走 `localabstract:chrome_devtools_remote`（chrome://inspect 同一條路），不改平板任何設定。
 - **不要用 `fullPage` 截圖**：Android Chrome 會把 `position:fixed` 的 Hero 背景每一格都重畫，首頁變成 10 個 Hero 疊在一起（不是網站的問題）；腳本改成一個螢幕高度一張、往下捲。
-- 腳本會暫時把平板設成「充電中不休眠」、關自動旋轉（用 `user_rotation` 指定直／橫向），**結束後還原**（`finally`；被強制中斷就不會還原，手動：`adb shell settings put system accelerometer_rotation 1`、`settings put global stay_on_while_plugged_in 0`）。LCP 偶爾量到 0（頁面載入太快沒觸發觀察器），看趨勢不看單次。
+- 腳本會暫時關自動旋轉（用 `user_rotation` 指定直／橫向），**結束後還原**（`finally`；被強制中斷就不會還原，手動：`adb shell settings put system accelerometer_rotation 1`）。螢幕常亮交給 `dev.keepAwake()`（見下方手機段「測試完一定關螢幕」）。LCP 偶爾量到 0（頁面載入太快沒觸發觀察器），看趨勢不看單次。
 - 2026-11-30 第一次實測（正式站，首頁／文章／工具／雷達／履歷／記事列表，直向＋橫向）：全部沒有橫向溢出、沒有嚴重無障礙問題、LCP 340～840ms（平板晶片很快，代表「好手機」）、CLS ≤ 0.001。
 - 跟 A21s 同時連著時要分得出是哪台：腳本預設挑型號 `SM-X` 開頭的，或 `--serial` 指定（共用 `scripts/lib/android.mjs`，見下一節）。
 
@@ -139,7 +139,8 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 **腳本做什麼**（細節在檔案開頭）：每頁量 LCP（＋哪個元素）／CLS（＋位移的元素）、載入時間、橫向溢出；停在最上面 3 秒的 fps、Hero 背景每秒實際畫幾次（數 `.hero-scene` 畫布的 `clearRect`）、rAF 每秒花幾 ms；
 觸控捲動（CDP `Input.synthesizeScrollGesture`，走 Chrome 真的觸控手勢路徑）的**兩種 fps**：螢幕實際送出的影格（SurfaceFlinger）跟主執行緒的 rAF；long-animation-frame（拆成 script／樣式版面／繪製）；console 錯誤／警告、頁面例外、失敗請求；截圖（一個螢幕高一張）。
 裝置能力量一次：`navigator.gpu`＋`requestAdapter()`、WebGL2 renderer、**chrome://gpu 的 Feature Status**（內容在好幾層 shadow DOM 裡，innerText 拿不到，腳本有走訪 shadowRoot）；第一頁另外 `adb exec-out screencap` 拍真的螢幕。
-- **不改手機任何設定**（跟平板腳本不同，不碰旋轉、常亮）；螢幕關著或停在鎖定畫面就直接停（鎖定密碼我不會也不能輸入）
+- **測試完一定關螢幕**（2026-12-01，使用者：「測試手機要關螢幕，不然烙印」）：`phone-check`、`phone-interact`、`tablet-check` 都呼叫 `dev.keepAwake()`（`scripts/lib/android.mjs`）——測試期間 `stay_on_while_plugged_in=7`＋叫醒；結束（跑完、丟例外、`process.exit`、Ctrl+C）**stay_on 一律設回 0**（就算原本開著「開發人員選項 → 保持喚醒」）＋`KEYCODE_SLEEP` 關螢幕。被 taskkill／TaskStop 強制結束時 Node 的 exit handler 不會跑，所以手機上另外有一個 `nohup` 計時，3 小時後自己關、正常結束時砍掉。單元測試 `scripts/lib/android.test.ts`（子 process＋假 shell）。新的實機腳本也要用它，不要自己設 stay_on。**還沒在實機上跑過**（寫的時候手機沒連上），下次接上時確認：跑完螢幕會黑、`settings get global stay_on_while_plugged_in` 是 0、`ps -A | grep sleep` 沒有殘留的計時
+- 除了常亮，不改手機其他設定（不碰旋轉）；螢幕關著或停在鎖定畫面就直接停（鎖定密碼我不會也不能輸入）
 - 預設在手機 Chrome 打開「不計入統計」（localStorage `kbs-not-me`，跟 /stats 最下面的開關同一個），測試流量不混進真人訪客；`--as-visitor` 不打開
 - **有別的程式正連著這支手機的 DevTools 就停下**（`adb forward --list` 找 chrome_devtools_remote 的 port，再看 netstat 有沒有人 ESTABLISHED）。2026-11-30 實際撞到：另一個 session 正用 tcp:9333 掃 sitemap，同時 connectOverCDP 卡到逾時；就算接得上，兩邊互搶低階手機的 CPU、前景分頁互換（背景分頁 rAF 停），數字也不能用
 - Android 11 的 `dumpsys power` 是 `getWakefulnessLocked()=Awake`，Android 16 是 `mWakefulness=Awake`，兩種都要認（只認後者 A21s 永遠被當成螢幕關著）

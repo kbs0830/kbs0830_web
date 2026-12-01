@@ -80,7 +80,7 @@ if (busy.length) {
   process.exit(3);
 }
 
-shell("input keyevent KEYCODE_WAKEUP"); // 只是叫醒螢幕；鎖著的話還是要你解鎖
+dev.keepAwake(); // 叫醒螢幕、測試期間不休眠；結束（含出錯、Ctrl+C）自動關螢幕。鎖著的話還是要你解鎖
 const awake = dev.awake();
 if (!awake.ok) {
   console.error(`手機${awake.why}：先解鎖、保持亮著，再跑一次。`);

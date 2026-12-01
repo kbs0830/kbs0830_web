@@ -62,6 +62,39 @@ export function pickDevice({ serial, model } = {}) {
   );
 }
 
+/**
+ * 測試期間讓螢幕一直亮著，結束就關掉（2026-12-01 使用者：「測試手機要關螢幕，不然烙印」）。
+ * - 期間：stay_on_while_plugged_in=7（插著電不自己休眠）＋叫醒螢幕
+ * - 結束（跑完、丟例外、process.exit、Ctrl+C）：stay_on 一律設回 0——就算原本開著「開發人員選項 → 保持喚醒」，
+ *   測試機閒置時也不該一直亮——再送 KEYCODE_SLEEP 把螢幕關掉
+ * - 被強制結束（taskkill /F、Claude 的 TaskStop）時 Node 的 exit handler 不會跑：之前平板腳本就可能這樣把 stay_on=7 留在平板上。
+ *   所以另外在手機上放一個 maxMinutes 後自己關螢幕的計時（nohup，桌機那邊的程式死掉也照樣跑），正常結束時把它砍掉
+ * 回傳 release()：要提早關可以自己呼叫，重複呼叫沒關係
+ */
+export function keepAwake(shell, { maxMinutes = 180 } = {}) {
+  const off = "settings put global stay_on_while_plugged_in 0; input keyevent KEYCODE_SLEEP";
+  let timer = "";
+  // </dev/null >/dev/null：背景程式不能佔著 adb shell 的輸入輸出，不然 adb 會等它結束（三小時）才回來
+  quiet(() => (timer = shell(`nohup sh -c 'sleep ${maxMinutes * 60}; ${off}' </dev/null >/dev/null 2>&1 & echo $!`).trim()));
+  shell("settings put global stay_on_while_plugged_in 7");
+  shell("input keyevent KEYCODE_WAKEUP");
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    quiet(() => shell(off));
+    if (/^\d+$/.test(timer)) quiet(() => shell(`kill ${timer}`));
+  };
+  process.once("exit", release); // exit handler 只能做同步的事：shell() 是 execFileSync，可以
+  for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"]) {
+    process.once(sig, () => {
+      release();
+      process.exit(130);
+    });
+  }
+  return release;
+}
+
 /** 包成帶 -s 的 adb／shell，外加幾個共用動作 */
 export function device(d) {
   const adb = (...args) => run(["-s", d.id, ...args]);
@@ -71,6 +104,8 @@ export function device(d) {
     adb,
     shell,
     prop: (name) => shell(`getprop ${name}`),
+    /** 測試期間保持亮著、結束（含出錯、Ctrl+C）關螢幕，見上面的 keepAwake */
+    keepAwake: (opts) => keepAwake(shell, opts),
     /** 螢幕亮著、沒停在鎖定畫面。鎖定密碼我不會也不能輸入——鎖著就請使用者解鎖 */
     awake() {
       // Android 16（平板）是 mWakefulness=Awake、Android 11（A21s）是 getWakefulnessLocked()=Awake——只認前者的話 A21s 永遠被當成螢幕關著
