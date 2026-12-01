@@ -1,18 +1,28 @@
 {
+  "a21s-buttons-dark-mode": [
+    "galaxy-a21s-real-phone-testing",
+    "mobile-sweep-dangling-dots-suspense-cls",
+    "mobile-blank-space-orphan-scan"
+  ],
   "ai-alt-text-hallucination": [
     "radar-ai-daily-report-numbers-by-code",
-    "school-ai-api-terms",
-    "codebase-health-check-node26-tailwind4"
+    "private-doc-qa-small-corpus-threshold",
+    "school-ai-api-terms"
   ],
   "ask-log-without-collecting-personal-data": [
+    "private-doc-qa-small-corpus-threshold",
     "radar-ai-daily-report-numbers-by-code",
-    "school-ai-api-terms",
-    "ci-polluted-stats"
+    "school-ai-api-terms"
   ],
   "axe-opacity-contrast": [
     "lighthouse-wcag-contrast",
     "overflow-check-after-every-deploy",
-    "css-warning-flooded-ci-runner"
+    "mobile-blank-space-orphan-scan"
+  ],
+  "bilingual-two-root-layouts": [
+    "chinese-tag-404",
+    "nextjs-cache-components-traps",
+    "nextjs-params-promise-trap"
   ],
   "blog-env-500": [
     "chinese-tag-404",
@@ -20,9 +30,9 @@
     "mdx-compile-check-before-deploy"
   ],
   "chinese-tag-404": [
+    "bilingual-two-root-layouts",
     "blog-env-500",
-    "mdx-compile-check-before-deploy",
-    "nextjs-params-promise-trap"
+    "mdx-compile-check-before-deploy"
   ],
   "ci-polluted-stats": [
     "visitor-stats-bot-pollution",
@@ -30,9 +40,9 @@
     "codebase-health-check-node26-tailwind4"
   ],
   "cjk-title-line-break": [
+    "mobile-sweep-dangling-dots-suspense-cls",
     "overflow-320-every-page",
-    "chinese-tag-404",
-    "details-progressive-disclosure"
+    "mobile-blank-space-orphan-scan"
   ],
   "codebase-health-check-node26-tailwind4": [
     "worktree-deploy-aftermath",
@@ -50,9 +60,9 @@
     "visitor-stats-bot-pollution"
   ],
   "css-scroll-driven-navbar-back-to-top": [
+    "a21s-buttons-dark-mode",
     "overflow-320-every-page",
-    "overflow-check-after-every-deploy",
-    "css-warning-flooded-ci-runner"
+    "overflow-check-after-every-deploy"
   ],
   "css-warning-flooded-ci-runner": [
     "overflow-check-after-every-deploy",
@@ -65,39 +75,45 @@
     "mdx-compile-check-before-deploy"
   ],
   "details-progressive-disclosure": [
+    "mobile-sweep-dangling-dots-suspense-cls",
     "overflow-320-every-page",
-    "codebase-health-check-node26-tailwind4",
-    "css-warning-flooded-ci-runner"
+    "mobile-blank-space-orphan-scan"
   ],
   "diy-adsb-receiver-raspberry-pi-rtl-sdr": [],
-  "election-map-modular-2028": [
+  "election-map-config-driven": [
+    "election-map-modular-2028",
     "election-map-open-data-pitfalls",
-    "election-map-population-structure",
     "election-map-static-to-react"
+  ],
+  "election-map-modular-2028": [
+    "election-map-config-driven",
+    "election-map-open-data-pitfalls",
+    "election-map-population-structure"
   ],
   "election-map-open-data-pitfalls": [
     "election-map-modular-2028",
     "election-map-population-structure",
-    "election-map-static-to-react"
+    "election-map-config-driven"
   ],
   "election-map-population-structure": [
     "election-map-open-data-pitfalls",
     "election-map-modular-2028",
-    "kaohsiung-traffic-accidents-bad-coordinates"
+    "election-map-config-driven"
   ],
   "election-map-static-to-react": [
+    "election-map-config-driven",
     "election-map-open-data-pitfalls",
-    "election-map-modular-2028",
-    "election-map-population-structure"
+    "election-map-modular-2028"
   ],
   "food-detection-in-browser-onnx-runtime": [
+    "private-doc-qa-small-corpus-threshold",
     "galaxy-a21s-real-phone-testing",
     "school-ai-api-terms"
   ],
   "galaxy-a21s-real-phone-testing": [
-    "overflow-check-after-every-deploy",
-    "ci-polluted-stats",
-    "next-16-4-experiments-measured"
+    "a21s-buttons-dark-mode",
+    "mobile-sweep-dangling-dots-suspense-cls",
+    "mobile-blank-space-orphan-scan"
   ],
   "generated-seo-pages-honest-numbers": [
     "tools-search-and-timezone-no-library",
@@ -131,28 +147,38 @@
   ],
   "lighthouse-wcag-contrast": [
     "axe-opacity-contrast",
-    "codebase-health-check-node26-tailwind4",
-    "css-warning-flooded-ci-runner"
+    "mobile-sweep-dangling-dots-suspense-cls",
+    "mobile-blank-space-orphan-scan"
   ],
   "local-ai-ask-small-model-knowledge-base": [
-    "school-ai-api-terms",
-    "radar-ai-daily-report-numbers-by-code",
-    "chinese-tag-404"
-  ],
-  "local-ai-embedding-search-404-mcp": [
-    "chinese-tag-404",
+    "private-doc-qa-small-corpus-threshold",
     "school-ai-api-terms",
     "radar-ai-daily-report-numbers-by-code"
   ],
+  "local-ai-embedding-search-404-mcp": [
+    "private-doc-qa-small-corpus-threshold",
+    "chinese-tag-404",
+    "school-ai-api-terms"
+  ],
   "local-ai-ollama-gemma-chat-api": [
     "school-ai-api-terms",
-    "radar-ai-daily-report-numbers-by-code",
-    "nextjs-on-request-error-and-warmup"
+    "private-doc-qa-small-corpus-threshold",
+    "radar-ai-daily-report-numbers-by-code"
   ],
   "mdx-compile-check-before-deploy": [
     "chinese-tag-404",
     "turbopack-cache-poisoned-deploy",
     "vscode-locks-next"
+  ],
+  "mobile-blank-space-orphan-scan": [
+    "mobile-sweep-dangling-dots-suspense-cls",
+    "a21s-buttons-dark-mode",
+    "galaxy-a21s-real-phone-testing"
+  ],
+  "mobile-sweep-dangling-dots-suspense-cls": [
+    "mobile-blank-space-orphan-scan",
+    "a21s-buttons-dark-mode",
+    "galaxy-a21s-real-phone-testing"
   ],
   "multiple-ai-sessions-one-folder": [
     "codebase-health-check-node26-tailwind4",
@@ -185,19 +211,29 @@
     "worktree-deploy-aftermath"
   ],
   "overflow-320-every-page": [
+    "mobile-sweep-dangling-dots-suspense-cls",
     "overflow-check-after-every-deploy",
-    "details-progressive-disclosure",
-    "css-scroll-driven-navbar-back-to-top"
+    "details-progressive-disclosure"
   ],
   "overflow-check-after-every-deploy": [
     "css-warning-flooded-ci-runner",
     "ci-polluted-stats",
     "overflow-320-every-page"
   ],
+  "private-doc-qa-small-corpus-threshold": [
+    "local-ai-ask-small-model-knowledge-base",
+    "local-ai-embedding-search-404-mcp",
+    "ask-log-without-collecting-personal-data"
+  ],
   "radar-ai-daily-report-numbers-by-code": [
     "local-ai-ask-small-model-knowledge-base",
-    "generated-seo-pages-honest-numbers",
-    "ask-log-without-collecting-personal-data"
+    "private-doc-qa-small-corpus-threshold",
+    "generated-seo-pages-honest-numbers"
+  ],
+  "radar-live-phone-viewers": [
+    "mobile-sweep-dangling-dots-suspense-cls",
+    "mobile-blank-space-orphan-scan",
+    "details-progressive-disclosure"
   ],
   "radar-live-stream-delayed-positions": [
     "tools-search-and-timezone-no-library",
@@ -210,14 +246,14 @@
     "tunnel-down-four-days"
   ],
   "rtx-3070-local-llm-benchmark": [
+    "private-doc-qa-small-corpus-threshold",
     "radar-ai-daily-report-numbers-by-code",
-    "school-ai-api-terms",
-    "next-16-4-experiments-measured"
+    "school-ai-api-terms"
   ],
   "school-ai-api-terms": [
     "local-ai-ollama-gemma-chat-api",
     "local-ai-ask-small-model-knowledge-base",
-    "ask-log-without-collecting-personal-data"
+    "private-doc-qa-small-corpus-threshold"
   ],
   "service-worker-offline-blog-network-first": [
     "nextjs-on-request-error-and-warmup",

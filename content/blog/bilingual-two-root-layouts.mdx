@@ -1,0 +1,88 @@
+---
+title: "幫個人網站加英文版：中文網址一個都不動，Next.js 16 用兩個 root layout"
+seoTitle: "Next.js 16 App Router 雙語網站：預設語言不加前綴、英文放 /en、兩個 root layout、hreflang 自動產生（不用 i18n 套件）"
+titleEn: "Adding English to a personal site without changing a single Chinese URL: two root layouts in Next.js 16"
+date: "2026-12-01"
+description: "想讓英文使用者（跟問 AI 的人）也找得到這個網站，但中文是預設、現有網址不能變。官方範例每種語言都有前綴，不合用；最後把中文頁面搬進路由群組 (zh)、英文放 app/en，各自一個 root layout，<html lang> 由伺服器輸出。這篇記錄為什麼不用 [lang]＋proxy、不看瀏覽器語言轉址，以及搬家時踩到的四個坑。"
+tags: ["Next.js", "Data"]
+commits: ["8b689ce", "f0a67ea", "c89e49e"]
+---
+
+這個網站一直是中文。最近想讓英文使用者也找得到——開發者基本都看英文，而且越來越多人是直接問 AI。條件只有兩個：**中文還是預設**，**現有的中文網址一個都不能變**。
+
+## 官方範例為什麼不能直接用
+
+Next.js 16 文件裡的 i18n 指南是這樣做的：所有頁面放進 `app/[lang]/`，用 proxy 看 `Accept-Language` 轉址，搭配 16.3 新增的 `next/root-params`，任何 Server Component 都能直接拿到語言。
+
+問題是範例**每種語言都有前綴**（`/en-US/…`、`/nl/…`）。要讓中文維持沒有前綴，就得在 proxy 裡把 `/about` 暗中改寫成 `/zh-Hant/about`。我評估了一下代價：
+
+- **typedRoutes 會變弱**：路由型別變成 `` `/${string}/resume` ``，現有像 `/projects/xxx` 這種兩段的網址全部要補 `as Route`
+- **每個請求都要多跑一次 proxy**：現在只有站長後台會經過
+- 改寫＋Partial Prefetching＋Speculation Rules 一起用，我找不到有人驗證過
+
+## 改用兩個 root layout
+
+最後的做法：
+
+```text
+src/app/
+  (zh)/layout.tsx      ← <html lang="zh-Hant">，現有頁面全部搬進來
+  (zh)/page.tsx、resume/、blog/、tools/…   ← 括號不會出現在網址，所以網址都沒變
+  en/layout.tsx        ← <html lang="en">
+  en/page.tsx、en/resume/、en/projects/[slug]/
+  api/、sitemap.ts、llms.txt/…             ← route handler 不需要 layout，留在原地
+  global-not-found.tsx ← 對不到任何路由的網址
+```
+
+兩個 root layout 共用一個 `SiteDocument` 元件（主題 script、字型、Speculation Rules、全站小元件），只差 `lang`。
+
+代價是**跨 root layout 是整頁載入**：切換語言、或從英文頁點進只有中文的頁面，會重新載入整頁。但頁面本來就有 Speculation Rules，Chrome 滑過連結就先在背景載好，實際用起來幾乎感覺不到。同一種語言裡照常是客戶端導覽，作品卡片點進作品頁的 View Transition 也還在。
+
+為什麼一定要 `<html lang>` 正確？Google 說它不看 lang 屬性，但 Bing 會參考，而 ChatGPT 搜尋、Copilot、DuckDuckGo 都有用到 Bing 的索引。只靠 JS 在載入後改，爬蟲看到的原始 HTML 還是中文。
+
+## 不看瀏覽器語言自動轉址
+
+很多網站會依 `Accept-Language` 把人導到對應語言。我刻意不做：Googlebot 從美國的 IP 爬、**不帶 `Accept-Language`**，自動轉址會讓它永遠看不到中文頁；Cloudflare 快取也得另外依語言分開存。
+
+改成靠 hreflang 讓搜尋引擎自己把英文搜尋者帶到英文頁，語言切換只放在右上角選單跟頁尾——頁首完全沒動。
+
+## hreflang 從 canonical 自動長出來
+
+每一頁本來就要寫 canonical，分享卡片也都經過同一個 `withShare()`。所以讓它順便判斷：canonical 是 `/en` 開頭就是英文頁，那一頁如果有對應的另一種語言，就自動補上：
+
+```html
+<link rel="alternate" hreflang="zh-Hant" href="https://kbs0830.com/resume">
+<link rel="alternate" hreflang="en" href="https://kbs0830.com/en/resume">
+<link rel="alternate" hreflang="x-default" href="https://kbs0830.com/en/resume">
+```
+
+哪些頁面有英文版只寫在一個地方（一組網址規則）。sitemap、選單、Ctrl+K、頁尾的切換連結、`/llms.txt` 的英文清單全部從那裡讀，新增一頁英文版只要加一條規則。`x-default` 指英文：給語言都對不上的人（例如日、韓）看英文比繁中好懂，不影響 `/` 預設顯示中文。
+
+hreflang 一定要**兩邊互指**，只寫一邊會被整組忽略，這個交給 E2E 擋。
+
+## 沒裝 i18n 套件
+
+next-intl 這類套件主要解決的是很多種語言、複數規則、ICU 訊息格式、middleware 轉址。這裡只有兩種語言、幾乎沒有複數，而且刻意不轉址。
+
+介面字串照官方指南的字典寫法，但用 TypeScript 不用 JSON：**英文字典的型別取自中文字典**，少翻一條就編譯不過。頁面內容則沿用網站原本的習慣——同一個物件放中英兩欄（作品本來就有 `title`／`titleZh`）。作品頁的長內容另外放一個檔，單元測試比對中英的段落數、條目數，中文加了一段、英文沒跟上就擋下來。
+
+## 搬家時踩到的四個坑
+
+搬資料夾那一步我單獨推上線，驗收條件是 **build 輸出的每條路由類型（○／◐／ƒ／●）跟搬家前逐行一樣**。路由類型確實一樣，但還是踩到四個坑：
+
+1. **首頁的分享圖不見了**。根目錄的 `app/opengraph-image.tsx` 圖片本身還在，但不會再自動掛到 `(zh)` 底下的首頁。測試站抓到 `og:image` 消失，改成在 metadata 明確寫。
+2. **路由群組裡的分享圖網址多了雜湊**：`/airports/opengraph-image` 變成 `/airports/opengraph-image-26r5ai`。`<meta>` 會自動跟著換，但程式或測試裡寫死完整網址就會 404。
+3. **`next typegen` 之後 tsc 還說 `/en` 不是合法路由**。產生的型別檔明明有 `/en`，原因是 `tsconfig.tsbuildinfo` 的增量快取沒察覺，刪掉重跑就好。
+4. **部署腳本照 `src/app` 的第一層資料夾清 Cloudflare 快取**，而且本來就會跳過 `(` 開頭的資料夾——頁面搬進 `(zh)` 之後，所有頁面的快取都不會被清。改成往群組裡再列一層，搬家前後清的路徑數一樣是 49 個。
+
+## 英文頁不能漏中文
+
+最後加了一個 E2E：打開英文頁，掃過所有**看得到**的文字節點，有漢字就失敗（標了 `lang="ja"` 的日文點綴、標了 `lang="zh-Hant"` 的「中文」切換連結除外）。
+
+第一次跑抓到三十幾個——大部分在作品卡片的手繪示意圖裡：那些 SVG 上的字是中文。英文版先改用截圖。另外還有兩段英文說明裡夾了中文的競賽組別、課名，跟作品 tag「資料視覺化」。
+
+另一個是 320px 寬的檢查：Contact 底下那條「高雄 ─ ✈ ─ 福岡」換成英文城市名後多出 6px。英文版改用機場代號 KHH、FUK，剛好也接住全站的飛機主題。
+
+## 現在的狀態
+
+英文版有首頁、履歷跟 16 個作品頁，每一頁都有 Markdown 版（`/en/index.md`、`/en/resume.md`）。部落格之後會挑幾篇國際上也有人搜的翻成完整英文版。
