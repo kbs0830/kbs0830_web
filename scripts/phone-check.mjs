@@ -36,7 +36,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { pickDevice, unstickEmptyTabs } from "./lib/android.mjs";
+import { deploying, pickDevice, unstickEmptyTabs, waitForDeploy } from "./lib/android.mjs";
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -127,7 +127,13 @@ try {
   caps = { gpuPage: quick ? null : await chromeGpu(context) };
 
   for (const [i, p] of paths.entries()) {
-    const row = await checkPage(context, p, i === 0);
+    // 打正式站時：正在部署就先等；量到一半開始部署（結束時鎖還在）就等部署做完、重量這一頁——不然拍到的是重啟那幾秒的錯誤頁
+    if (!local) await waitForDeploy();
+    let row = await checkPage(context, p, i === 0);
+    if (!local && deploying()) {
+      await waitForDeploy();
+      row = { ...(await checkPage(context, p, i === 0)), retried: "量到一半開始部署，部署完重量" };
+    }
     if (i === 0) caps.page = row.caps;
     delete row.caps;
     rows.push(row);
@@ -510,7 +516,8 @@ function stopSampling() {
 async function newTab(context) {
   const page = await context.newPage();
   // 不送 Web Vitals 回報（2026-12-01）：這支打正式站時，回報會被記成「真實訪客」——/stats 跟元素歸因裡 A21s 的快速跳轉 600ms、捲到底才算的 LCP 6.2 秒都是測試按出來的
-  await page.route("**/api/web-vitals", (r) => r.abort());
+  // 回 204 而不是 abort()：abort 的請求會被算成「失敗請求」，每頁多 5 筆（LCP、CLS、INP…各一筆；2026-12-01 全站掃描每頁都是 5）
+  await page.route("**/api/web-vitals", (r) => r.fulfill({ status: 204, body: "" }));
   await page.bringToFront();
   await page.waitForLoadState("load").catch(() => {});
   await sleep(800);

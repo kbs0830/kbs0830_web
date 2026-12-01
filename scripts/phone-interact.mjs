@@ -23,7 +23,7 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
-import { pickDevice, unstickEmptyTabs } from "./lib/android.mjs";
+import { pickDevice, unstickEmptyTabs, waitForDeploy } from "./lib/android.mjs";
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -238,7 +238,8 @@ try {
     if (!steps.length) continue;
     const page = await context.newPage();
     // 不送 Web Vitals 回報（2026-12-01）：這支打正式站時，回報會被記成「真實訪客」——/stats 跟元素歸因裡 A21s 的快速跳轉 600ms、捲到底才算的 LCP 6.2 秒都是測試按出來的
-    await page.route("**/api/web-vitals", (r) => r.abort());
+    // 回 204 而不是 abort()：abort 的請求會被算成「失敗請求」，每頁多 5 筆（LCP、CLS、INP…各一筆；2026-12-01 全站掃描每頁都是 5）
+    await page.route("**/api/web-vitals", (r) => r.fulfill({ status: 204, body: "" }));
     await page.bringToFront();
     await page.waitForLoadState("load").catch(() => {});
     await sleep(800);
@@ -263,6 +264,7 @@ try {
       },
     };
     try {
+      if (!local) await waitForDeploy(); // 正式站正在部署就先等：重啟那幾秒打到的是錯誤頁（見 lib/android.mjs）
       await page.goto(base + g.path, { waitUntil: "load", timeout: 60_000 });
       await sleep(3000);
       for (const s of steps) {
