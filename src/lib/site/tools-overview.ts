@@ -39,6 +39,8 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     note: "排行程、打包行李、租屋看房、讀日文",
     tools: [
       { href: "/tools/fukuoka-weather", line: "福岡天氣預報＋穿搭建議，跟高雄差幾度" },
+      { href: "/tools/osaka-weather", line: "大阪現在幾度、體感幾度，這幾天穿什麼" },
+      { href: "/tools/tokyo-weather", line: "東京現在幾度、體感幾度，這幾天穿什麼" },
       { href: "/tools/jp-holidays", line: "日本國定假日、黃金週連假，排行程避人潮" },
       { href: "/tools/plug-check", line: "台灣電器帶去日本能用嗎：電壓、插頭、頻率" },
       { href: "/tools/area", line: "日本租屋 6 畳是幾坪：坪・畳・㎡ 換算" },
