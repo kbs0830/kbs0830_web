@@ -77,10 +77,11 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 | 需求 | 用什麼 | 位置 |
 |---|---|---|
 | 捲動到才淡入 | `<Reveal from delay distance duration>` | `components/ui/Reveal.tsx` + `globals.css [data-reveal]` |
-| 標題逐字淡入 | `<RevealHeading>` | 同上 `[data-reveal-chars]` |
+| 標題逐字淡入 | `<RevealHeading>` | 同上 `[data-reveal-chars]`；每個字的序號 `--i` 來自 `.stagger`（下一列） |
+| 錯開序號 `--i` | 父元素加 `class="stagger"`，子元素自動有 `--i`（0 起） | `globals.css .stagger`：`sibling-index()`，不支援走 `:nth-child` 清單（到 40）。不要再寫 inline `style={{"--i": i}}` |
 | 頁面一載入就播的進場（Hero、NavBar） | `className="enter-up"` / `"enter-fade"` + CSS 變數 `--enter-delay` 等 | `globals.css`（純 CSS，不必等 hydration） |
 | 展開/收合 | `<Collapse open>`（grid-rows 0fr↔1fr，收合時 `inert`） | `components/ui/Collapse.tsx` |
-| 彈窗 | `<Modal open onClose label>`（原生 `<dialog>` + `@starting-style`） | `components/ui/Modal.tsx` + `globals.css dialog.modal` |
+| 彈窗 | `<Modal open onClose label>`（原生 `<dialog>` + `@starting-style`）；要給按鈕 `command="show-modal" commandfor={id}` 打開時加 `id`＋`onOpen`（水合前被原生打開，`onOpen` 把狀態跟上） | `components/ui/Modal.tsx` + `globals.css dialog.modal` |
 | 捲動進度條 | CSS `animation-timeline: scroll()` | `globals.css .scroll-progress` |
 | 讀 matchMedia / scrollY | `useMediaQuery` / `useScrolledPast`（`useSyncExternalStore`） | `lib/client/hooks.ts` |
 | 讀目前主題強調色（給 canvas／three.js 用） | `useAccentColor`（MutationObserver 看 `data-theme`） | `lib/client/hooks.ts` |
@@ -397,3 +398,13 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 7. **名稱統一**：部落格在導覽列、首頁、/blog 都叫「記事 · Notes」（`<title>` 留「技術部落格」給搜尋）；Hero 副標不放工具名（Claude Code 寫在 About 現況卡）
 8. **隱私**：可見文字只寫 PINGWEI LI；地點只到城市（頁尾落款「自架於高雄」）；行程不寫日期；雷達不寫位置
 9. 使用者拒絕過的（不要再提）：Hero 副標改灰（「那是很重要的東西，不然首頁單調」）、首頁登入按鈕降級（「我需要啊」）、首頁天氣對齊內文（「首頁就是要滿版」）、meta description 重寫
+
+## 新技術第五輪 B 組（2026-12-01，文章 `html-command-sibling-index-scoped-vt`）
+- **B1 Invoker Commands**：`QuickJumpButton` 是 `<button command="show-modal" commandfor="quick-jump">`（`QUICK_JUMP_ID`），JS 還沒載完也打得開。
+  `<Modal>` 的兩個 effect 順序不能換：先「水合時已開著 → onOpen」再「open 同步」，不然水合後第一個 effect 會把它關掉。
+  不支援（Safari 26.2／Firefox 144／Chrome 135 以前）時 `onClick` 送 `quickjump:open`；支援時 onClick 不做事（免得開兩次）。
+  型別在 `src/types/invoker-commands.d.ts`（屬性用小寫 `commandfor`）。鍵盤說明、終端機沒有按鈕，這次沒改
+- **B2 `sibling-index()`**：`.stagger`（RevealHeading、/flights 航線圖）。About 時間軸的兩處 `transitionDelay`（`AboutSection.tsx`）還是 inline，之後再做。
+  終端機輸入框 `caret-shape: block`（只有 Chrome 144）
+- **B3 局部 View Transition**：`ProjectFilter` 的 `select` 在 `.filter-scope` 上呼叫 `element.startViewTransition`（Chrome 147），
+  轉場期間 `data-filtering` 才給卡片 `view-transition-name: match-element`；reduced-motion、不支援的瀏覽器直接切換。測試 `e2e/portfolio-filter-transition.spec.ts`
