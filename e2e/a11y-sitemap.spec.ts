@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // 無障礙掃描補洞（TODO C15，2026-11-27）：a11y.spec.ts 的頁面清單是手寫的 17 頁，sitemap 有九十幾頁，
 // 表單最多、最容易出問題的 13 個工具頁一頁都沒掃。這支從 sitemap 產生清單，掃「手寫清單沒掃到的頁」：
 //   - 每個種類（/tools/*、/blog/*、/projects/*、/tools/airport-distance/*、/tools/fukuoka-weather/*）各抽最多 2 頁；
-//     航線頁 30 個、月份頁 12 個是同一個模板，全掃只是浪費時間
+//     航線頁 70 個、月份頁 12 個是同一個模板，全掃只是浪費時間
 //   - 其餘單獨的頁面（/ask、/tools、/now、/uses…）全掃
 // 規則跟 a11y.spec.ts 一樣：WCAG 2.x A／AA，只擋 serious／critical；開「減少動態效果」。
 // 每頁只載入一次，在同一頁切 data-theme 淺色、深色各掃一遍（CI 跑 next dev，每頁導覽都要即時編譯，次數減半省很多時間）。

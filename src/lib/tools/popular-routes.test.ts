@@ -20,10 +20,10 @@ describe("flight-calc", () => {
 });
 
 describe("熱門航線（V3）", () => {
-  it("30 條、網址不重複、都解析得回來", () => {
+  it("去程＋回程 70 條、網址不重複、都解析得回來", () => {
     const slugs = allRouteSlugs();
-    expect(slugs).toHaveLength(ORIGINS.length * DESTINATIONS.length);
-    expect(new Set(slugs).size).toBe(30);
+    expect(slugs).toHaveLength(ORIGINS.length * DESTINATIONS.length * 2);
+    expect(new Set(slugs).size).toBe(70);
     for (const s of slugs) expect(routeInfo(s)?.slug).toBe(s);
   });
 
@@ -40,12 +40,35 @@ describe("熱門航線（V3）", () => {
   it("第一句就是答案：有距離、英里、飛行時間；標題帶搜尋字", () => {
     const r = routeInfo("tpe-fuk")!;
     expect(r.answer).toMatch(/^台北（桃園，TPE）到福岡（FUK）的直線距離約 1,\d{3} 公里（\d{3} 英里），飛行約 \d 小時 \d+ 分。$/);
-    expect(r.title).toContain("台北（桃園）到福岡飛行距離與時間");
+    expect(r.title).toContain("台北（桃園）飛福岡多久");
+    expect(r.description).toContain("TPE");
+    expect(r.zone).toContain("快 1 小時");
     expect(r.description.startsWith(r.answer)).toBe(true);
     expect(routeSlug("KHH", "CTS")).toBe("khh-cts");
   });
 
+  it("回程頁：福岡到台北解析得到、距離跟去程一樣；台灣到台灣、日本到日本不存在", () => {
+    const go = routeInfo("tpe-fuk")!;
+    const back = routeInfo("fuk-tpe")!;
+    expect(back.inbound).toBe(true);
+    expect(back.km).toBeCloseTo(go.km, 6);
+    expect(back.title).toContain("福岡飛台北（桃園）多久");
+    for (const bad of ["tpe-khh", "fuk-nrt"]) expect(routeInfo(bad)).toBeNull();
+  });
+
+  it("直飛班號只放有出處的：每個班號的航空公司查得到、方向兩邊都是台灣／日本機場", async () => {
+    const { ROUTE_FLIGHTS, airlineOf } = await import("@/lib/tools/route-flights");
+    for (const [key, list] of Object.entries(ROUTE_FLIGHTS)) {
+      expect(routeInfo(key.toLowerCase()), key).not.toBeNull();
+      expect(new Set(list.map((f) => f.code)).size, key).toBe(list.length);
+      for (const f of list) expect(airlineOf(f.code), f.code).not.toBeNull();
+    }
+    expect(routeInfo("khh-fuk")!.flights.map((f) => f.code)).toEqual(["BR120", "CI138", "IT270"]);
+    expect(routeInfo("tnn-nrt")!.flights).toHaveLength(0);
+    expect(routeInfo("tnn-nrt")!.description).toContain("本站沒有這條航線的直飛班次資料");
+  });
+
   it("不存在的航線、格式怪的網址回 null", () => {
-    for (const bad of ["fuk-tpe", "tpe-xxx", "tpe", "tpe-fuk-extra", "", "../x"]) expect(routeInfo(bad)).toBeNull();
+    for (const bad of ["tpe-xxx", "TPE-FUK", "tpe", "tpe-fuk-extra", "", "../x"]) expect(routeInfo(bad)).toBeNull();
   });
 });
