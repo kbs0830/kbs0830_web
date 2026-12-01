@@ -54,6 +54,15 @@ function ProjectCard({
   // cover 的 SVG 是 repo 裡寫死的字串（不含任何使用者資料），所以下面用 dangerouslySetInnerHTML 是安全的
   // 手繪示意圖裡的字是中文（SVG 文字），英文版先用作品頁那張截圖（2026-12-01；示意圖要另外做英文版）
   const cover = en ? undefined : projectCover(project.slug);
+  const screenshot = project.image && (
+    <Image
+      src={project.image}
+      alt={en ? `${project.title} screenshot` : (project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`))}
+      fill
+      className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
+      sizes="(width <= 768px) 100vw, 50vw"
+    />
+  );
   return (
     <Reveal distance={28} delay={index * 0.1} margin={60} className="flex min-w-0">
       <div className="group relative flex-1 min-w-0 border border-(--border) bg-(--bg) rounded-sm p-4 sm:p-7 hover:border-(--accent) hover:-translate-y-1 transition-all duration-300 flex flex-col">
@@ -69,7 +78,10 @@ function ProjectCard({
             <ViewTransition name={`project-image-${project.slug}`} share="morph" default="none">
               {/* 桌機的大圖（使用者：桌機不用改）。手機 display:none，lazy 圖不會下載 */}
               <div className="relative hidden sm:block overflow-hidden rounded-sm bg-(--surface) -mx-7 -mt-7 mb-5 aspect-video rounded-b-none">
-                {cover ? (
+                {project.slug === "fr24-receiver" ? (
+                  // 雷達站：放作品頁同一份即時快照（RadarSnapshot 的卡片版，TODO R6／2026-12-02 改版），截圖只在抓不到資料時才出現
+                  <RadarCardChart fallback={screenshot} />
+                ) : cover ? (
                   // 手繪封面（lib/content/project-covers.ts）：原本的截圖不好看的作品改用照內容重畫的示意圖，
                   // 只用網站的顏色變數，深色模式自動換色。實際截圖還是在作品頁
                   <div
@@ -79,16 +91,8 @@ function ProjectCard({
                     dangerouslySetInnerHTML={{ __html: cover.svg() }}
                   />
                 ) : (
-                  <Image
-                    src={project.image}
-                    alt={en ? `${project.title} screenshot` : (project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`))}
-                    fill
-                    className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
-                    sizes="(width <= 768px) 100vw, 50vw"
-                  />
+                  screenshot
                 )}
-                {/* 雷達站：截圖上面淡入即時小圖（TODO R6），抓到之前／抓不到就是截圖 */}
-                {project.slug === "fr24-receiver" && <RadarCardChart />}
               </div>
             </ViewTransition>
           )}

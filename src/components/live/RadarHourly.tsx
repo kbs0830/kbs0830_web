@@ -1,23 +1,38 @@
 import { BarChart } from "@/components/ui/StatCharts";
 
-/** 雷達「一天的節奏」：每小時最多同時收到幾架（近 7 天平均）。/radar 跟首頁的雷達快照共用（2026-11-30 從兩邊各寫一份合併） */
-export default function RadarHourly({ hours, height }: { hours: (number | null)[]; height?: string }) {
+/**
+ * 雷達「一天的節奏」：每小時最多同時收到幾架（近 7 天平均）。/radar、雷達站作品頁、首頁作品卡共用（2026-11-30 合併；12-02 首頁卡也改用）。
+ * en：英文首頁的作品卡；sparse：框比較窄時，下面的時刻只標 0／12／23
+ */
+export default function RadarHourly({
+  hours,
+  height,
+  en = false,
+  sparse = false,
+}: {
+  hours: (number | null)[];
+  height?: string;
+  en?: boolean;
+  sparse?: boolean;
+}) {
+  const hourLabel = (h: number) => (en ? `${h}:00` : `${h} 時`);
   return (
     <BarChart
-      label="每小時最多同時收到幾架飛機（近 7 天平均）"
+      label={en ? "Peak aircraft tracked at once, by hour (7-day average)" : "每小時最多同時收到幾架飛機（近 7 天平均）"}
       height={height}
       bars={hours.map((v, h) => ({
         key: String(h),
         value: v ?? 0,
-        title: v == null ? `${h} 時：還沒有資料` : `${h} 時：平均最多同時 ${v} 架`,
+        title:
+          v == null
+            ? en ? `${hourLabel(h)}: no data yet` : `${hourLabel(h)}：還沒有資料`
+            : en ? `${hourLabel(h)}: up to ${v} at once on average` : `${hourLabel(h)}：平均最多同時 ${v} 架`,
       }))}
       caption={
         <>
-          <span>0 時</span>
-          <span>6 時</span>
-          <span>12 時</span>
-          <span>18 時</span>
-          <span>23 時</span>
+          {(sparse ? [0, 12, 23] : [0, 6, 12, 18, 23]).map((h) => (
+            <span key={h}>{hourLabel(h)}</span>
+          ))}
         </>
       }
     />
