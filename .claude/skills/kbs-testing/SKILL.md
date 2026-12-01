@@ -74,7 +74,9 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
   XX（無法辨識國家）不計入 summarize 這些分支，不會動到正式的 `data/visitor-stats.json`
 - `src/app/api/spotify/now-playing/route.ts`——`vi.stubGlobal("fetch", ...)` mock 掉
   對 Spotify API 的呼叫，蓋掉環境變數缺漏／token 失效／換 token 時連不上（2026-12-01）／正在播放／fallback 到最近播放／
-  網路錯誤這幾個分支；route 開頭有 `await connection()`，所以也 `vi.mock("next/server")`
+  網路錯誤這幾個分支；route 開頭有 `await connection()`，所以也 `vi.mock("next/server")`。快取／限流的測試用
+  `vi.useFakeTimers({ toFake: ["Date"] })`＋`vi.setSystemTime` 推時間（只假 Date，`AbortSignal.timeout` 照常），每個測試 `vi.resetModules()` 清掉 module 層的快取；
+  共用的 token 快取、429 暫停在 `src/lib/live/spotify.test.ts`
 
 ### 元件／hook 測試：Vitest 瀏覽器模式（2026-11-30，新技術第三輪 C1）
 

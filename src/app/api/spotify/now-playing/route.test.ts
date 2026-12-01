@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // route 開頭 await connection()（不讓 build 時凍結），單元測試裡換成什麼都不做
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), connection: async () => {} }));
+vi.mock("server-only", () => ({}));
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -119,5 +120,78 @@ describe("GET /api/spotify/now-playing", () => {
     const body = await (await GET()).json();
 
     expect(body).toEqual({ isPlaying: false });
+  });
+
+  // 2026-12-01 被 Spotify 限流（429 約 4.6 小時）之後加的伺服器端快取
+  describe("伺服器端快取", () => {
+    const track = {
+      name: "曲名",
+      artists: [{ name: "歌手" }],
+      album: { images: [{ url: "art.jpg" }] },
+      external_urls: { spotify: "https://open.spotify.com/track/zzz" },
+    };
+    const tokenRes = () => new Response(JSON.stringify({ access_token: "token", expires_in: 3600 }), { status: 200 });
+    const playingRes = () => new Response(JSON.stringify({ is_playing: true, item: track }), { status: 200 });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-01T06:00:00Z"));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      setSpotifyEnv();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it("一分鐘內很多請求只問 Spotify 一次（token＋正在播放各一次）", async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce(tokenRes()).mockResolvedValue(playingRes());
+      vi.stubGlobal("fetch", fetchMock);
+      const { GET } = await import("./route");
+      for (let i = 0; i < 5; i++) expect((await (await GET()).json()).title).toBe("曲名");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      vi.setSystemTime(new Date("2026-12-01T06:01:01Z"));
+      await GET();
+      expect(fetchMock).toHaveBeenCalledTimes(3); // 過了一分鐘才再問一次，token 沿用
+    });
+
+    it("沒在播放時，最近播放 5 分鐘才問一次", async () => {
+      const recentRes = () => new Response(JSON.stringify({ items: [{ track }] }), { status: 200 });
+      const fetchMock = vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(url.includes("accounts") ? tokenRes() : url.includes("recently") ? recentRes() : new Response(null, { status: 204 })),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const { GET } = await import("./route");
+      const recentCalls = () => fetchMock.mock.calls.filter((c) => String(c[0]).includes("recently")).length;
+      expect((await (await GET()).json()).isPlaying).toBe(false);
+      vi.setSystemTime(new Date("2026-12-01T06:03:00Z"));
+      expect((await (await GET()).json()).title).toBe("曲名");
+      expect(recentCalls()).toBe(1);
+      vi.setSystemTime(new Date("2026-12-01T06:05:01Z"));
+      await GET();
+      expect(recentCalls()).toBe(2);
+    });
+
+    it("被限流時照樣給上一次的歌，但 isPlaying 改成 false；暫停期間不再打 Spotify", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(tokenRes())
+        .mockResolvedValueOnce(playingRes())
+        .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "3600" } }));
+      vi.stubGlobal("fetch", fetchMock);
+      const { GET } = await import("./route");
+      const first = await GET();
+      expect((await first.json()).isPlaying).toBe(true);
+      expect(first.headers.get("x-spotify-paused-until")).toBeNull();
+      vi.setSystemTime(new Date("2026-12-01T06:01:01Z"));
+      const res = await GET();
+      expect(await res.json()).toMatchObject({ isPlaying: false, title: "曲名" });
+      expect(res.headers.get("x-spotify-paused-until")).toBe("2026-12-01T07:01:01.000Z");
+      for (const t of ["06:02:30", "06:10:00", "06:59:00"]) {
+        vi.setSystemTime(new Date(`2026-12-01T${t}Z`));
+        expect(await (await GET()).json()).toMatchObject({ isPlaying: false, title: "曲名" });
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
   });
 });
