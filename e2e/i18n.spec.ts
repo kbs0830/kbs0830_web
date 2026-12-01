@@ -110,6 +110,18 @@ for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/proj
   expect(leftovers).toEqual([]);
 });
 
+// 程式碼區塊的「複製」按鈕一開始是 hidden（hydration 後才出現）、桌機上 hover 才看得到，上面的掃描抓不到它（2026-12-01 英文文章頁漏翻）。
+// 不用 gotoReady：它等的 data-hydrated 是首頁加的，文章頁沒有；下面的 not.toHaveAttribute("hidden") 本身就會等到 hydration 完
+test("文章程式碼區塊的複製按鈕：英文頁是英文、中文頁是中文（含 aria-label）", async ({ page }) => {
+  for (const [path, label, text] of [["/en/blog/tailwind-v4-bracket-var", "Copy code", "Copy"], ["/blog/tailwind-v4-bracket-var", "複製程式碼", "複製"]]) {
+    await page.goto(path);
+    const btn = page.locator("main pre").first().locator("xpath=..").getByRole("button", { name: label, exact: true });
+    await expect(btn).toBeAttached();
+    await expect(btn).not.toHaveAttribute("hidden");
+    await expect(btn).toHaveText(text);
+  }
+});
+
 test("sitemap 有英文首頁、履歷、作品頁，都帶 hreflang", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   expect(xml).toContain("<loc>https://kbs0830.com/en</loc>");

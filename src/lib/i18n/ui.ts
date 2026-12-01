@@ -34,6 +34,11 @@ const zh = {
   statusOk: "正常運作",
   statusDown: (min: number) => `今天有約 ${min} 分鐘中斷`,
   statusTitle: "維運狀態 · Status",
+  // 文章程式碼區塊右上角（CopyCodeButton）
+  copyCode: "複製",
+  copyCodeLabel: "複製程式碼",
+  copyCodeDone: "已複製",
+  copyCodeFailed: "複製失敗",
 };
 
 type Dict = { [K in keyof typeof zh]: (typeof zh)[K] };
@@ -66,6 +71,10 @@ const en: Dict = {
   statusOk: "All systems normal",
   statusDown: (min: number) => `About ${min} min of downtime today`,
   statusTitle: "Status",
+  copyCode: "Copy",
+  copyCodeLabel: "Copy code",
+  copyCodeDone: "Copied",
+  copyCodeFailed: "Copy failed",
 };
 
 export const UI: Record<Locale, Dict> = { "zh-Hant": zh, en };
