@@ -94,6 +94,8 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "travel", isNew: true, href: "/airports/khh", zh: "小港機場航班動態", en: "KHH Flights", desc: "高雄小港機場接下來一小時的出發、抵達航班，延誤、取消，今天起降時間與每小時班次、常飛航點、捷運交通（高雄國際機場 KHH 航班查詢）" },
   { kind: "travel", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
   { kind: "travel", href: "/tools/fukuoka-weather", zh: "福岡穿搭", en: "Weather", desc: "福岡跟高雄現在差幾度、這幾天要帶什麼衣服" },
+  { kind: "travel", isNew: true, href: "/tools/osaka-weather", zh: "大阪天氣穿搭", en: "Osaka Weather", desc: "大阪現在幾度、體感幾度、跟高雄差多少，接下來幾天最高最低溫，現在去大阪要穿什麼" },
+  { kind: "travel", isNew: true, href: "/tools/tokyo-weather", zh: "東京天氣穿搭", en: "Tokyo Weather", desc: "東京現在幾度、體感幾度、跟高雄差多少，接下來幾天最高最低溫，現在去東京要穿什麼" },
   { kind: "travel", href: "/tools/airport-distance", zh: "機場距離・抵達時間", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久；起飛當地時間加飛行時間，算降落地幾點到、隔不隔天（時差）" },
   { kind: "travel", href: "/tools/flight-poster", zh: "飛行紀錄海報", en: "Poster", desc: "貼上搭過的航線，畫成一張航線地圖海報，下載 PNG／SVG（資料不上傳）" },
   { kind: "japan", href: "/tools/japan-tax", zh: "日本消費稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣" },

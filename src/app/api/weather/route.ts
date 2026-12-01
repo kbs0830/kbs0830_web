@@ -7,5 +7,6 @@ export async function GET() {
   // 先 connection()：不然 build 時 Next 會試著預先產生，真的去打 Open-Meteo、又在預先產生結束時被中斷
   await connection();
   const w = await getWeather();
-  return NextResponse.json(w ? { cities: w.value, at: w.at } : { cities: [] }, { headers: { "cache-control": "no-store" } });
+  // 大阪、東京（2026-12-02）是給天氣穿搭頁用的，頁尾只要高雄、福岡
+  return NextResponse.json(w ? { cities: w.value.filter((c) => c.id === "kh" || c.id === "fk"), at: w.at } : { cities: [] }, { headers: { "cache-control": "no-store" } });
 }

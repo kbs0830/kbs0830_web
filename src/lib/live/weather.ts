@@ -1,17 +1,20 @@
 import { cached, fetchJson } from "@/lib/live/live-cache";
+import { JP_WEATHER_CITIES, type JpCityId } from "@/lib/travel/weather-cities";
 
 // 頁尾高雄／福岡天氣（TODO D3，2026-11-22）。Open-Meteo：免費、不用金鑰，一次請求抓兩個城市，30 分鐘抓一次。
 // 顯示漢字（晴／多雲／雨…），跟網站的日式漢字點綴同一個語言，Windows 上也不會有 emoji 顯示不出來的問題。
 
+// 頁尾只用高雄、福岡；大阪、東京（2026-12-02）併進同一次請求（Open-Meteo 一次可以抓多個座標），所以 30 分鐘還是只有 1 次外部呼叫
 const WEATHER_CITIES = [
   { id: "kh", name: "高雄", lat: 22.63, lon: 120.3 },
-  { id: "fk", name: "福岡", lat: 33.59, lon: 130.4 },
+  ...JP_WEATHER_CITIES.map((c) => ({ id: c.id, name: c.zh, lat: c.lat, lon: c.lon })),
 ] as const;
 
 export interface CityWeather {
   id: string;
   name: string;
   temp: number; // °C，四捨五入到整數
+  feels: number; // 體感溫度 °C（Open-Meteo apparent_temperature），四捨五入
   label: string; // 晴、多雲、陰、霧、雨、雪、雷雨
   code: number; // WMO weather code
 }
@@ -28,14 +31,15 @@ function weatherLabel(code: number): string {
   return "–";
 }
 
-type OpenMeteoCurrent = { current?: { temperature_2m?: number; weather_code?: number } };
+type OpenMeteoCurrent = { current?: { temperature_2m?: number; apparent_temperature?: number; weather_code?: number } };
 
 function parseWeather(raw: OpenMeteoCurrent | OpenMeteoCurrent[]): CityWeather[] {
   const list = Array.isArray(raw) ? raw : [raw];
   return WEATHER_CITIES.flatMap((c, i) => {
     const cur = list[i]?.current;
     if (typeof cur?.temperature_2m !== "number" || typeof cur.weather_code !== "number") return [];
-    return [{ id: c.id, name: c.name, temp: Math.round(cur.temperature_2m), label: weatherLabel(cur.weather_code), code: cur.weather_code }];
+    const feels = typeof cur.apparent_temperature === "number" ? cur.apparent_temperature : cur.temperature_2m;
+    return [{ id: c.id, name: c.name, temp: Math.round(cur.temperature_2m), feels: Math.round(feels), label: weatherLabel(cur.weather_code), code: cur.weather_code }];
   });
 }
 
@@ -44,7 +48,7 @@ export function getWeather() {
     const lat = WEATHER_CITIES.map((c) => c.lat).join(",");
     const lon = WEATHER_CITIES.map((c) => c.lon).join(",");
     const raw = await fetchJson<OpenMeteoCurrent[]>(
-      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code&timezone=auto`,
     );
     const cities = parseWeather(raw);
     if (cities.length !== WEATHER_CITIES.length) throw new Error("Open-Meteo 回傳的城市數不對");
@@ -73,19 +77,31 @@ function parseDaily(raw: OpenMeteoDaily): DayForecast[] {
   });
 }
 
-/** 福岡今天起 4 天的最高／最低溫，3 小時抓一次 */
-export function getFukuokaForecast() {
-  const fk = WEATHER_CITIES.find((c) => c.id === "fk")!;
-  return cached("weather:fuk-daily", 3 * 3600_000, async () => {
-    const days = parseDaily(
-      await fetchJson<OpenMeteoDaily>(
-        `https://api.open-meteo.com/v1/forecast?latitude=${fk.lat}&longitude=${fk.lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTokyo&forecast_days=4`,
-      ),
+/** 福岡、大阪、東京今天起 4 天的最高／最低溫：一次請求抓三個城市，3 小時抓一次（一天 8 次，不管有幾頁在用） */
+function getJapanDaily() {
+  return cached("weather:jp-daily", 3 * 3600_000, async () => {
+    const raw = await fetchJson<OpenMeteoDaily[] | OpenMeteoDaily>(
+      `https://api.open-meteo.com/v1/forecast?latitude=${JP_WEATHER_CITIES.map((c) => c.lat).join(",")}&longitude=${JP_WEATHER_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTokyo&forecast_days=4`,
     );
-    if (!days.length) throw new Error("Open-Meteo 沒有福岡的每日預報");
-    return days;
+    const list = Array.isArray(raw) ? raw : [raw];
+    const out = {} as Record<JpCityId, DayForecast[]>;
+    JP_WEATHER_CITIES.forEach((c, i) => {
+      out[c.id] = list[i] ? parseDaily(list[i]) : [];
+    });
+    // 任何一個城市沒資料就當整批失敗：cached 會繼續給上一次成功的（不把空陣列存起來）
+    if (JP_WEATHER_CITIES.some((c) => !out[c.id].length)) throw new Error("Open-Meteo 的每日預報缺城市");
+    return out;
   });
 }
+
+/** 某個日本城市今天起 4 天的最高／最低溫；抓不到而且沒有舊資料回 null */
+export async function getJapanForecast(id: JpCityId) {
+  const all = await getJapanDaily();
+  return all ? { ...all, value: all.value[id] } : null;
+}
+
+/** 福岡今天起 4 天的最高／最低溫（原本的名字，福岡頁用） */
+export const getFukuokaForecast = () => getJapanForecast("fk");
 
 /** 依氣溫給穿著建議（以台灣人的體感寫的，偏怕冷） */
 export function clothingAdvice(temp: number): string {

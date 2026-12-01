@@ -29,6 +29,8 @@ const BFCACHE_PAGES = [
   "/en/colophon",
   "/tools/taiwan-fukuoka",
   "/tools/fukuoka-weather",
+  "/tools/osaka-weather",
+  "/tools/tokyo-weather",
 ];
 
 /** 刻意維持 no-store 的即時頁（前綴）：後台 */
