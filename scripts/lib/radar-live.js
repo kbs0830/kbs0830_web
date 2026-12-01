@@ -57,7 +57,67 @@ function recordTrack(prev, sample, now) {
     recent[String(a.hex).toLowerCase()] = { f, t: now, al, sp: num(a.speed), tr: num(a.track), vr: num(a.vert_rate) };
   }
   const recentKept = Object.fromEntries(Object.entries(recent).sort((x, y) => y[1].t - x[1].t).slice(0, 60));
-  return { samples: keep.slice(-MAX_SAMPLES), recent: recentKept };
+  return { samples: keep.slice(-MAX_SAMPLES), recent: recentKept, best: recordBest(prev && prev.best, keep, now) };
+}
+
+// 「今天之最」（2026-12-01，直播閒置輪播的一張卡）：今天（台灣日期）飛最高、地速最快的商用航班。只記班號、數值、時間、hex（hex 留在檔案裡給 API 查機型，不對外）。
+// ADS-B 偶爾會有一筆跳針的高度／速度：要連續兩筆取樣都差不多（高度差 ≤ 1,500 ft、速度差 ≤ 25 kt）才算數，也擋掉不合理的值
+const BEST_MAX = { al: 51_000, sp: 750 };
+const BEST_STEADY = { al: 1500, sp: 25 };
+/** @param {any} prevBest @param {{ t: number, ac: { h: string, f: string, al: number | null, sp: number | null }[] }[]} samples 已經含這一筆 @param {number} now */
+function recordBest(prevBest, samples, now) {
+  const date = twDate(now);
+  const best = prevBest && prevBest.date === date ? { ...prevBest } : { date };
+  const cur = samples.at(-1);
+  const before = samples.at(-2);
+  if (!cur || !before) return best;
+  const last = new Map(before.ac.map((a) => [a.h, a]));
+  for (const a of cur.ac) {
+    if (!CALLSIGN.test(a.f)) continue;
+    const p = last.get(a.h);
+    if (!p) continue;
+    for (const key of /** @type {const} */ (["al", "sp"])) {
+      const v = a[key];
+      const pv = p[key];
+      if (v == null || pv == null || v <= 0 || v > BEST_MAX[key] || Math.abs(v - pv) > BEST_STEADY[key]) continue;
+      const slot = key === "al" ? "hi" : "fast";
+      if (!best[slot] || v > best[slot].v) best[slot] = { f: a.f, v, t: now, h: a.h };
+    }
+  }
+  return best;
+}
+
+const toRad = (d) => (d * Math.PI) / 180;
+/** 兩點的大圓距離（km） */
+function gcKm(la1, lo1, la2, lo2) {
+  const a = Math.sin(toRad(la2 - la1) / 2) ** 2 + Math.cos(toRad(la1)) * Math.cos(toRad(la2)) * Math.sin(toRad(lo2 - lo1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/**
+ * 直播閒置輪播「今天之最」卡片的資料：飛最高、地速最快（recordBest）、航線最遠（今天經過的班次裡，起降機場直線距離最長的）。
+ * 只有班號、航空公司、機型、數值、起降機場——跟「剛剛經過」列表同一批公開資料，沒有位置。今天什麼都沒有就回 null
+ * @param track readTrack(radar-track.json) @param types 機型快取 @param names 對照表 @param routes 航線快取 @param {number} now
+ */
+function todayBest(track, types, names, routes, now) {
+  const date = twDate(now);
+  const who = (f, h) => {
+    const airline = (f.match(/^([A-Z]{3})\d/) || [])[1] || null;
+    const ty = h && types && types[h] && types[h].t ? types[h].t : null;
+    return { f, an: airline ? names.airlines[airline] || null : null, tn: ty ? names.types[ty] || ty : null };
+  };
+  const b = track && track.best && track.best.date === date ? track.best : null;
+  const hi = b && b.hi ? { ...who(b.hi.f, b.hi.h), v: b.hi.v } : null;
+  const fast = b && b.fast ? { ...who(b.fast.f, b.fast.h), v: b.fast.v } : null;
+  let far = null;
+  for (const [hex, e] of Object.entries((track && track.recent) || {})) {
+    if (twDate(e.t) !== date || !CALLSIGN.test(e.f)) continue;
+    const rt = routeOf(routes, e.f);
+    if (!rt || rt.o.la == null || rt.d.la == null) continue;
+    const km = Math.round(gcKm(rt.o.la, rt.o.lo, rt.d.la, rt.d.lo));
+    if (!far || km > far.km) far = { ...who(e.f, hex), o: rt.o.i || rt.o.c || rt.o.n, on: rt.o.n, d: rt.d.i || rt.d.c || rt.d.n, dn: rt.d.n, km };
+  }
+  return hi || fast || far ? { hi, fast, far } : null;
 }
 
 // id：HMAC＋每次啟動隨機產生的金鑰（hex 只有 24 位元，單純雜湊可以暴力還原）；金鑰只在記憶體，重啟後 id 換一批（畫面上的尾跡斷一次，無妨）
@@ -170,4 +230,4 @@ function writeTrack(file, value) {
   fs.renameSync(tmp, file);
 }
 
-module.exports = { DELAY_MS, WINDOW_MS, recordTrack, buildFrame, routeOf, readTrack, writeTrack, idOf };
+module.exports = { DELAY_MS, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };

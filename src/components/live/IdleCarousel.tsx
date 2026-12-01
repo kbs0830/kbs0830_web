@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { decodeMetar } from "@/lib/tools/metar";
 import { durationText, twClockSec } from "@/lib/format";
 
-// 直播畫面「沒有飛機時」中下方輪播的四張卡片（2026-11-29，使用者：「小港起飛，小港降落，現在天氣，近三天的雷達資料，這四個圖卡輪轉」；
+// 直播畫面「沒有飛機時」中下方輪播的卡片（2026-11-29，使用者：「小港起飛，小港降落，現在天氣，近三天的雷達資料，這四個圖卡輪轉」；
 // 「天氣跟小港機場時刻表，跟福岡不要有關係」；位置：右欄左邊那塊空地的正中間）。資料來自 /api/radar/idle，每分鐘更新一次；
 // 有飛機時 RadarLiveScreen 會把這張卡淡出（元件一直掛著，不重新載入資料）。
 // 換卡：上一張淡出（往上飄一點、變模糊）、下一張同時淡入（從下面升起、由模糊變清楚），兩張疊在同一個固定高度的框裡，
@@ -21,13 +21,15 @@ type Idle = {
   metar: { raw: string; at: number } | null;
   today: { unique: number; peak: number; hours: (number | null)[] | null; last: { f: string; an: string | null; t: number } | null } | null;
   last3: { unique: number; peak: number; days: { date: string; unique: number; peak: number }[]; airlines: { name: string; n: number }[]; types: { name: string; n: number }[] } | null;
+  best: { hi: Who & { v: number } | null; fast: Who & { v: number } | null; far: (Who & { o: string; on: string; d: string; dn: string; km: number }) | null; rare: string[] } | null;
 };
+type Who = { f: string; an: string | null; tn: string | null };
 
 const C = { muted: "#8aa0b5", line: "rgba(255,255,255,0.06)" };
 /** 時刻表狀態的顏色：登機中＝亮藍（畫面上唯一的強調）、延誤／取消＝琥珀；已飛走的跟整列一起退成灰；其他照預設白色 */
 const STATUS_COLOR: Partial<Record<Row["kind"], string>> = { active: "#8fb8e6", delayed: "#d9a766", cancelled: "#d9a766" };
 // 每張停留多久（毫秒）：看內容多少——時刻表 6 列要掃一遍、METAR 有原文＋8 項翻譯要讀，統計卡最少。淡入淡出另外算
-const DWELL: Record<string, number> = { dep: 14_000, arr: 14_000, today: 12_000, wx: 18_000, l3: 12_000 };
+const DWELL: Record<string, number> = { dep: 14_000, arr: 14_000, today: 12_000, best: 13_000, wx: 18_000, l3: 12_000 };
 const SLIDE_MS = 1000; // 換卡動畫的長度（舊卡移出、新卡淡入同一段時間）
 const FADE_MS = SLIDE_MS + 200; // 動畫結束後才把舊卡拿掉
 
@@ -38,6 +40,7 @@ function slideKeys(d: Idle | null): string[] {
   if (d.dep?.length) k.push("dep");
   if (d.arr?.length) k.push("arr");
   if (d.today) k.push("today");
+  if (d.best) k.push("best");
   if (d.metar || d.weather || d.aqi) k.push("wx");
   if (d.last3) k.push("l3");
   return k;
@@ -104,6 +107,7 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
     if (key === "dep") return { key, label: "小港機場 · 起飛 DEPARTURES", body: <Board rows={d.dep ?? []} /> };
     if (key === "arr") return { key, label: "小港機場 · 降落 ARRIVALS", body: <Board rows={d.arr ?? []} /> };
     if (key === "today") return { key, label: "今天到現在 · TODAY SO FAR", sub: `${d.nowHm} 更新`, body: <Today d={d} /> };
+    if (key === "best") return { key, label: "今天之最 · TODAY'S RECORDS", sub: "自己架的接收器", body: <Best b={d.best!} /> };
     if (key === "wx") {
       // 「現在天氣」這頁只放完整的 METAR 電報原文，下面接白話翻譯（使用者：「那一頁只顯示完整 METAR，下面給翻譯」）
       return d.metar
@@ -300,6 +304,33 @@ function Today({ d }: { d: Idle }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * 「今天之最」（2026-12-01，使用者：「都做」）：夜間宵禁時直播大多停在閒置畫面，給一張「今天收到了什麼」的卡。
+ * 四格：飛最高、地速最快、航線最遠、少見機型（機體図鑑標 rare 的）。還沒有的格子寫「還沒有」，不留白。
+ * 只有班號、航空公司、機型、數值、起降機場，沒有位置（資料：/api/radar/idle 的 best）
+ */
+function Best({ b }: { b: NonNullable<Idle["best"]> }) {
+  const who = (x: Who) => [x.f, x.an, x.tn].filter(Boolean).join(" · ");
+  return (
+    <div className="grid gap-x-[2em] gap-y-[1.1em]" style={{ gridTemplateColumns: "1fr 1fr" }}>
+      <Rec label="飛最高 · Highest" value={b.hi ? `${(Math.round(b.hi.v / 100) * 100).toLocaleString("en-US")} ft` : null} sub={b.hi ? who(b.hi) : null} />
+      <Rec label="地速最快 · Fastest" value={b.fast ? `${b.fast.v} kt` : null} sub={b.fast ? `${Math.round(b.fast.v * 1.852).toLocaleString("en-US")} km/h · ${who(b.fast)}` : null} />
+      <Rec label="航線最遠 · Longest route" value={b.far ? `${b.far.o} → ${b.far.d}` : null} sub={b.far ? `${b.far.km.toLocaleString("en-US")} km · ${b.far.f}　${b.far.on} → ${b.far.dn}` : null} />
+      <Rec label="少見機型 · Rare type" value={b.rare[0] ?? null} sub={b.rare.length > 1 ? `還有 ${b.rare.slice(1).join("、")}` : b.rare.length ? "機體図鑑標「珍しい」的機型" : null} small />
+    </div>
+  );
+}
+
+function Rec({ label, value, sub, small }: { label: string; value: string | null; sub: string | null; small?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <div className="font-mono tracking-[0.12em]" style={{ color: C.muted, fontSize: "0.78em", paddingBottom: "0.3em", borderBottom: `1px solid ${C.line}` }}>{label}</div>
+      <div className="mt-[0.3em] truncate font-serif" style={{ fontSize: value ? (small ? "1.6em" : "2em") : "1.2em", lineHeight: 1.25, color: value ? undefined : C.muted }}>{value ?? "今天還沒有"}</div>
+      <div className="truncate" style={{ color: C.muted, fontSize: "0.85em" }}>{sub ?? "\u00a0"}</div>
     </div>
   );
 }

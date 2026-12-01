@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DELAY_MS, buildFrame, recordTrack, routeOf } from "./radar-live.js";
+import { DELAY_MS, buildFrame, recordTrack, routeOf, todayBest } from "./radar-live.js";
 
 const T0 = Date.parse("2026-11-27T04:00:00Z");
 const plane = (o = {}) => ({ hex: "AB12CD", flight: "EVA145  ", lat: 22.5742513, lon: 120.438995, seen_pos: 1, alt: 1275, speed: 151, track: 273, ...o });
@@ -138,5 +138,41 @@ describe("routeOf／buildFrame 帶航線（焦點航班卡片）", () => {
     const later = buildFrame(t, null, names, T0 + 30_000 + 3600_000, routes);
     expect((later.recent as { f: string; rt?: { d: { i: string } } }[]).find((r) => r.f === "EVA145")?.rt?.d.i).toBe("NRT");
     expect(buildFrame(t, null, names, T0 + 30_000 + DELAY_MS).samples.length).toBeGreaterThan(0); // routes 省略也能用
+  });
+});
+
+describe("今天之最（recordBest／todayBest）", () => {
+  const names2 = { airlines: { EVA: "長榮航空", CAL: "中華航空" }, types: { B77W: "777-300ER" } };
+  it("連續兩筆差不多才算數：跳針的一筆、非商用班號、不合理的值不記", () => {
+    let t = recordTrack(null, ok([plane({ alt: 38000, speed: 520 }), plane({ hex: "pv1", flight: "N123AB", alt: 45000, speed: 600 })]), T0);
+    expect(t.best).toEqual({ date: "2026-11-27" }); // 第一筆沒有前一筆可比
+    t = recordTrack(t, ok([plane({ alt: 38100, speed: 525 }), plane({ hex: "pv1", flight: "N123AB", alt: 45000, speed: 600 })]), T0 + 2000);
+    expect(t.best.hi).toMatchObject({ f: "EVA145", v: 38100, h: "ab12cd" });
+    expect(t.best.fast).toMatchObject({ f: "EVA145", v: 525 });
+    t = recordTrack(t, ok([plane({ alt: 49000, speed: 740 })]), T0 + 4000); // 跳針：跟上一筆差太多
+    expect(t.best.hi.v).toBe(38100);
+    expect(t.best.fast.v).toBe(525);
+  });
+  it("換日重新算", () => {
+    let t = recordTrack(null, ok([plane({ alt: 38000 })]), T0);
+    t = recordTrack(t, ok([plane({ alt: 38000 })]), T0 + 2000);
+    expect(t.best.hi.v).toBe(38000);
+    t = recordTrack(t, ok([plane({ alt: 20000 })]), T0 + 86400_000);
+    expect(t.best).toEqual({ date: "2026-11-28" });
+  });
+  it("todayBest：機型、航線最遠；輸出沒有 hex", () => {
+    let t = recordTrack(null, ok([plane({ alt: 38000, speed: 520 })]), T0);
+    t = recordTrack(t, ok([plane({ alt: 38000, speed: 520 })]), T0 + 2000);
+    t.recent = { ab12cd: { f: "EVA145", t: T0 }, cc0001: { f: "CAL6", t: T0 } };
+    const routes = {
+      EVA145: { o: { i: "KHH", la: 22.577, lo: 120.35 }, d: { i: "TPE", la: 25.08, lo: 121.23 } },
+      CAL6: { o: { i: "TPE", la: 25.08, lo: 121.23 }, d: { i: "LAX", la: 33.94, lo: -118.41 } },
+    };
+    const b = todayBest(t, { ab12cd: { t: "B77W" } }, names2, routes, T0 + 5000);
+    expect(b?.hi).toEqual({ f: "EVA145", an: "長榮航空", tn: "777-300ER", v: 38000 });
+    expect(b?.far).toMatchObject({ f: "CAL6", an: "中華航空", o: "TPE", d: "LAX" });
+    expect(b?.far?.km).toBeGreaterThan(10_000);
+    expect(JSON.stringify(b)).not.toMatch(/ab12cd|cc0001/i);
+    expect(todayBest(t, null, names2, routes, T0 + 86400_000)).toBeNull(); // 隔天：昨天的不算
   });
 });

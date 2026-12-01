@@ -6,7 +6,8 @@ import { getAirQuality } from "@/lib/live/air-quality";
 import { getMetarRaw } from "@/lib/live/metar";
 import path from "node:path";
 import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, readState } from "../../../../../scripts/lib/radar.js";
-import { readTrack } from "../../../../../scripts/lib/radar-live.js";
+import { readTrack, todayBest } from "../../../../../scripts/lib/radar-live.js";
+import { rareFromState } from "@/lib/live/rare-today";
 import { twDate } from "../../../../../scripts/lib/tw-time.js";
 import { twClock } from "@/lib/format";
 
@@ -61,7 +62,9 @@ export async function GET() {
   // 「今天」那張卡：今天幾架、每小時最多同時幾架、上一架是誰（只有商用班號；track 的 recent 記錄時就擋過非商用班號）
   const todayDay = state?.days?.[twDate(now)];
   // readTrack 讀不到（檔案剛好在改名、或還沒有雷達資料）回 null：之前直接 .recent 會整支 API 500（2026-11-29 errors.log）
-  const recent = (readTrack(path.join(path.dirname(radarFile()), "radar-track.json"))?.recent ?? {}) as Record<string, { f: string; t: number }>;
+  const dir = path.dirname(radarFile());
+  const track = readTrack(path.join(dir, "radar-track.json"));
+  const recent = (track?.recent ?? {}) as Record<string, { f: string; t: number }>;
   const lastE = Object.values(recent).sort((a, b) => b.t - a.t)[0];
   const today = todayDay
     ? {
@@ -71,6 +74,12 @@ export async function GET() {
         last: lastE ? { f: lastE.f, an: (AIRLINE_NAMES as Record<string, string>)[airlineOf(lastE.f) ?? ""] ?? null, t: lastE.t } : null,
       }
     : null;
+
+  // 「今天之最」那張卡（2026-12-01）：飛最高、地速最快、航線最遠（scripts/lib/radar-live.js 的 todayBest）＋今天收到的少見機型（機體図鑑標 rare 的）。
+  // 只有班號、航空公司、機型、數值、起降機場，沒有位置
+  const tb = todayBest(track, readState(path.join(dir, "aircraft-types.json")), { airlines: AIRLINE_NAMES, types: TYPE_NAMES }, readState(path.join(dir, "flight-routes.json")), now);
+  const rare = rareFromState(state, now).map((e) => e.name);
+  const best = tb || rare.length ? { ...(tb ?? { hi: null, fast: null, far: null }), rare } : null;
 
   const kh = weather?.value.find((c) => c.id === "kh");
   return NextResponse.json(
@@ -83,6 +92,7 @@ export async function GET() {
       metar: metar ? { raw: metar.raw, at: metar.at } : null,
       last3,
       today,
+      best,
     },
     { headers: { "cache-control": "no-store" } },
   );

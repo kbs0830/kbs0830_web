@@ -76,7 +76,8 @@ function progressOf(rt: Route | undefined, lat: number, lon: number, sp: number 
 }
 const compass = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 /** 地圖上的字：先用底色描一圈邊再填字，壓在海岸線、跑道、別的字上面也讀得出來（2026-11-30 美編：航班標籤原本跟機場名、跑道編號疊成一團） */
-function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, k: number) {
+// sink：把這段字的範圍記下來（航班資料框要避開它，見 placeLabel）；wgt＝被蓋住有多嚴重（高雄機場的字 3、縣市名 0.5）
+function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, k: number, sink?: Box[], wgt = 1) {
   ctx.save();
   ctx.strokeStyle = "rgba(11,22,32,0.88)";
   ctx.lineWidth = 4 * k;
@@ -84,6 +85,45 @@ function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   ctx.strokeText(text, x, y);
   ctx.restore();
   ctx.fillText(text, x, y);
+  if (sink) {
+    const m = ctx.measureText(text);
+    sink.push({ x0: x - m.actualBoundingBoxLeft - 2 * k, y0: y - m.actualBoundingBoxAscent - 2 * k, x1: x + m.actualBoundingBoxRight + 2 * k, y1: y + m.actualBoundingBoxDescent + 2 * k, w: wgt });
+  }
+}
+
+/** 畫面上的一塊範圍（CSS px）；w＝被蓋住的嚴重程度 */
+type Box = { x0: number; y0: number; x1: number; y1: number; w: number };
+const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+/**
+ * 航班資料框的位置（2026-12-01 美編，使用者：「都做」）：原本固定在飛機右上，降落小港的飛機一定會壓在跑道、「RWY 09/27」、機場名上。
+ * 改成從 8 個位置挑「蓋到最少」的：飛機的右上、右下、左上、左下，再加上同四個方向往外推一格（推遠的畫一條細線連回飛機）。
+ * 要避開的：底圖上的字與跑道（staticBoxes）、標題／右欄／左下狀態／網址這些蓋在地圖上的 HTML（domBoxes）、畫面外、別架飛機與已經放好的資料框。
+ * 回傳每個候選位置相對於飛機的 (dx, dy) 與分數；分數＝被蓋住的面積 × 嚴重程度＋位置本身的偏好（右上最優先、推遠的最後）
+ */
+function scoreSpots(px: number, py: number, bw: number, bh: number, k: number, obstacles: Box[], w: number, h: number) {
+  const g = 15 * k; // 資料框跟飛機的距離
+  const far = 46 * k; // 推遠一格
+  const spots: [number, number, number][] = [
+    [g, -26 * k, 0], // 右上（原本的位置）
+    [-g - bw, -26 * k, 0.02], // 左上
+    [g, 10 * k, 0.03], // 右下
+    [-g - bw, 10 * k, 0.05], // 左下
+    [g, -26 * k - far, 0.18],
+    [-g - bw, -26 * k - far, 0.2],
+    [g, 10 * k + far, 0.21],
+    [-g - bw, 10 * k + far, 0.23],
+  ];
+  const area = bw * bh;
+  return spots.map(([dx, dy, pref]) => {
+    const b: Box = { x0: px + dx, y0: py + dy, x1: px + dx + bw, y1: py + dy + bh, w: 1 };
+    let s = pref * area;
+    for (const o of obstacles) s += overlap(b, o) * o.w;
+    // 超出畫面的部分：看不到，跟蓋住一樣糟
+    const inside = Math.max(0, Math.min(b.x1, w) - Math.max(b.x0, 0)) * Math.max(0, Math.min(b.y1, h) - Math.max(b.y0, 0));
+    s += (area - inside) * 4;
+    return { dx, dy, s };
+  });
 }
 const BUFFER_MS = 4_000; // 播放時間再往前一點；取樣最多比播放時間早 30 秒（接收器暫時沒回應時），這段用速度外推
 const POLL_MS = 2_000;
@@ -204,6 +244,20 @@ export default function RadarLiveScreen() {
     let land: Path2D | null = null;
     let lastPublish = 0;
     const ringAlpha = new Map<string, number>(); // 每架飛機的焦點圈透明度（0～1）
+    // 資料框避讓（見 scoreSpots）：底圖上的字／跑道範圍在 rebuild 時記下；蓋在地圖上的 HTML 每秒量一次
+    let staticBoxes: Box[] = [];
+    let domBoxes: Box[] = [];
+    // 每架的資料框現在的位置（相對飛機，會慢慢滑向目標，不瞬間跳）、目標是第幾個候選、上次換位置的時間
+    const spot = new Map<string, { x: number; y: number; i: number; at: number }>();
+    const measureDom = () => {
+      const root = canvas.parentElement;
+      if (!root) return;
+      const cr = canvas.getBoundingClientRect();
+      domBoxes = [...root.querySelectorAll<HTMLElement>("[data-avoid]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x0: r.left - cr.left - 6, y0: r.top - cr.top - 6, x1: r.right - cr.left + 6, y1: r.bottom - cr.top + 6, w: 4 };
+      });
+    };
     // canvas 的 font 不認 CSS 變數，要先讀出實際字型名稱
     const mono = getComputedStyle(canvas).getPropertyValue("--font-mono").trim() || "monospace";
 
@@ -232,6 +286,7 @@ export default function RadarLiveScreen() {
       canvas.height = Math.round(h * dpr);
       buildLand();
       rebuild();
+      measureDom();
     });
     ro.observe(canvas);
 
@@ -290,7 +345,7 @@ export default function RadarLiveScreen() {
       ctx.font = `${18 * k}px ${mono}`;
       for (const c of counties.labels) {
         const [x, y] = proj(c.la, c.lo);
-        haloText(ctx, c.n, x - 27 * k, y, k);
+        haloText(ctx, c.n, x - 27 * k, y, k, staticBoxes, 0.5);
       }
 
       // 飛航設施：機場。主要機場畫「深色外框＋亮色跑道＋中心線」、跑道編號、向兩端延伸的進場中心線（每 5 海里一個刻度）。
@@ -338,6 +393,7 @@ export default function RadarLiveScreen() {
           }
           // 跑道本體：深色外框、亮色跑道、中心虛線
           const wOuter = (khh ? 11 : main ? 8 : 6) * k;
+          if (main) staticBoxes.push({ x0: Math.min(x1, x2) - wOuter, y0: Math.min(y1, y2) - wOuter, x1: Math.max(x1, x2) + wOuter, y1: Math.max(y1, y2) + wOuter, w: khh ? 3 : 1 });
           ctx.strokeStyle = C.bg;
           ctx.lineWidth = wOuter;
           ctx.beginPath();
@@ -368,25 +424,25 @@ export default function RadarLiveScreen() {
             ctx.font = `600 ${(khh ? 15 : 12) * k}px ${mono}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            haloText(ctx, bare(n1), x1 - ux * 22 * k, y1 - uy * 22 * k, k);
-            haloText(ctx, bare(n2), x2 + ux * 22 * k, y2 + uy * 22 * k, k);
+            haloText(ctx, bare(n1), x1 - ux * 22 * k, y1 - uy * 22 * k, k, staticBoxes, khh ? 3 : 1);
+            haloText(ctx, bare(n2), x2 + ux * 22 * k, y2 + uy * 22 * k, k, staticBoxes, khh ? 3 : 1);
             ctx.textAlign = "start";
           }
           if (khh && ft) {
             ctx.fillStyle = C.muted;
             ctx.font = `${13 * k}px ${mono}`;
-            haloText(ctx, `RWY ${n1}/${n2} · ${Math.round(ft * 0.3048).toLocaleString("en-US")} m`, (x1 + x2) / 2 - 62 * k, (y1 + y2) / 2 + 52 * k, k);
+            haloText(ctx, `RWY ${n1}/${n2} · ${Math.round(ft * 0.3048).toLocaleString("en-US")} m`, (x1 + x2) / 2 - 62 * k, (y1 + y2) / 2 + 52 * k, k, staticBoxes, 3);
           }
         });
         const [ax, ay] = proj(ap.la, ap.lo);
         // 高雄機場的名字：比其他機場亮，但比航班標籤暗一階（2026-11-30 美編：原本跟航班一樣是 600 粗、純白，搶走飛機的焦點）
         ctx.fillStyle = khh ? "rgba(232,240,248,0.72)" : "rgba(138,160,181,0.85)";
         ctx.font = `${khh ? "500 " : ""}${(khh ? 17 : 14) * k}px ${mono}`;
-        haloText(ctx, khh ? "高雄國際機場 RCKH / KHH" : ap.id + (ap.iata ? ` · ${ap.iata}` : ""), ax - (khh ? 100 : -12) * k, ay + (khh ? 34 : 16) * k, k);
+        haloText(ctx, khh ? "高雄國際機場 RCKH / KHH" : ap.id + (ap.iata ? ` · ${ap.iata}` : ""), ax - (khh ? 100 : -12) * k, ay + (khh ? 34 : 16) * k, k, staticBoxes, khh ? 3 : 1);
         if (khh && ap.ft != null) {
           ctx.fillStyle = C.muted;
           ctx.font = `${13 * k}px ${mono}`;
-          haloText(ctx, `標高 ${ap.ft} ft`, ax - 100 * k, ay + 72 * k, k);
+          haloText(ctx, `標高 ${ap.ft} ft`, ax - 100 * k, ay + 72 * k, k, staticBoxes, 3);
         }
       }
       ctx.lineCap = "round";
@@ -408,7 +464,7 @@ export default function RadarLiveScreen() {
         }
         ctx.stroke();
         ctx.setLineDash([]);
-        if (n.t === "V") haloText(ctx, n.id, nx + 9 * k, ny - 7 * k, k); // NDB 太密，只畫圖示
+        if (n.t === "V") haloText(ctx, n.id, nx + 9 * k, ny - 7 * k, k, staticBoxes); // NDB 太密，只畫圖示
       }
 
       // 城市名
@@ -420,7 +476,7 @@ export default function RadarLiveScreen() {
         ctx.beginPath();
         ctx.arc(x, y, 2.2 * k, 0, Math.PI * 2);
         ctx.fill();
-        haloText(ctx, c.n, x + 10 * k, y, k);
+        haloText(ctx, c.n, x + 10 * k, y, k, staticBoxes);
       }
 
     };
@@ -432,6 +488,7 @@ export default function RadarLiveScreen() {
       const bctx = bg.getContext("2d");
       if (bctx) {
         bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        staticBoxes = [];
         paintStatic(bctx, k);
       }
       bgBlur = document.createElement("canvas");
@@ -492,6 +549,9 @@ export default function RadarLiveScreen() {
       const now = Date.now() + offsetRef.current;
       const P = now - (f?.delayMs ?? 60_000) - BUFFER_MS;
       const list: Shown[] = [];
+      const planes: Box[] = []; // 每架飛機圖示的範圍（別架的資料框要避開）
+      const labels: { id: string; px: number; py: number; no: string; line2: string }[] = [];
+      const seen = new Set<string>();
       if (f && f.samples.length) {
         const ids = new Set<string>();
         for (const s of f.samples) for (const r of s.p) ids.add(r[0]);
@@ -562,35 +622,78 @@ export default function RadarLiveScreen() {
             ctx.stroke();
           }
 
+          planes.push({ x0: px - 13 * k, y0: py - 13 * k, x1: px + 13 * k, y1: py + 13 * k, w: 4 });
           if (info?.f) {
             // 資料框（2026-11-30 美編）：班號＋高度底下墊一塊半透明的深色底，像管制雷達的 data block。
-            // 飛機最常出現的地方就是機場附近，原本標籤直接壓在跑道、機場名、跑道編號上，三種白字疊成一團
             // 高度跟右欄焦點卡同一個寫法（12,000 ft，有千分位）
             const alt = a.row[3] == null ? "" : onGround ? "地面" : `${(Math.round(a.row[3] / 100) * 100).toLocaleString("en-US")} ft`;
-            const line2 = [alt, info.tn].filter(Boolean).join(" · ");
-            // 字級 2026-11-30 放大（手機看 YouTube：480p 再縮到手機橫放約 0.36 倍，原本 19／16 px 只剩 7／6 px）
-            const f1 = `600 ${23 * k}px ${mono}`;
-            const f2 = `500 ${19 * k}px ${mono}`;
-            ctx.font = f1;
-            const w1 = ctx.measureText(mainNo(info)).width;
-            ctx.font = f2;
-            const w2 = line2 ? ctx.measureText(line2).width : 0;
-            const bx = px + 15 * k;
-            ctx.fillStyle = "rgba(11,22,32,0.84)";
+            labels.push({ id, px, py, no: mainNo(info), line2: [alt, info.tn].filter(Boolean).join(" · ") });
+          }
+        }
+
+        // 資料框放在哪（見 scoreSpots）：等所有飛機都畫好才放，才知道別架飛機在哪；焦點航班先挑位置
+        // 字級 2026-11-30 放大（手機看 YouTube：480p 再縮到手機橫放約 0.36 倍，原本 19／16 px 只剩 7／6 px）
+        const f1 = `600 ${23 * k}px ${mono}`;
+        const f2 = `500 ${19 * k}px ${mono}`;
+        const placed: Box[] = [];
+        labels.sort((x, y) => Number(y.id === focusRef.current) - Number(x.id === focusRef.current));
+        for (const L of labels) {
+          ctx.font = f1;
+          const w1 = ctx.measureText(L.no).width;
+          ctx.font = f2;
+          const w2 = L.line2 ? ctx.measureText(L.line2).width : 0;
+          const bw = Math.max(w1, w2) + 13 * k;
+          const bh = (L.line2 ? 52 : 31) * k;
+          const own = (b: Box) => b.x0 === L.px - 13 * k && b.y0 === L.py - 13 * k;
+          const obstacles = [...staticBoxes, ...domBoxes, ...planes.filter((b) => !own(b)), ...placed];
+          const sc = scoreSpots(L.px, L.py, bw, bh, k, obstacles, w, h);
+          let best = 0;
+          for (let i = 1; i < sc.length; i++) if (sc[i].s < sc[best].s) best = i;
+          // 不要一直換來換去：現在的位置沒有明顯比較差（多蓋到不到資料框 15% 的面積）、或 2 秒內剛換過，就留在原地
+          let st = spot.get(L.id);
+          if (!st) {
+            st = { x: sc[best].dx, y: sc[best].dy, i: best, at: tick };
+            spot.set(L.id, st);
+          } else if (best !== st.i && sc[st.i].s - sc[best].s > bw * bh * 0.15 && tick - st.at > 2000) {
+            st.i = best;
+            st.at = tick;
+          }
+          // 往目標位置慢慢滑過去（約半秒），不瞬間跳
+          st.x += (sc[st.i].dx - st.x) * 0.12;
+          st.y += (sc[st.i].dy - st.y) * 0.12;
+          seen.add(L.id);
+          const bx = L.px + st.x;
+          const by = L.py + st.y;
+          placed.push({ x0: bx - 4 * k, y0: by - 4 * k, x1: bx + bw + 4 * k, y1: by + bh + 4 * k, w: 4 });
+          // 推遠的位置：從飛機拉一條細線到資料框最近的邊
+          const nx = Math.max(bx, Math.min(L.px, bx + bw));
+          const ny = Math.max(by, Math.min(L.py, by + bh));
+          const dist = Math.hypot(nx - L.px, ny - L.py);
+          if (dist > 24 * k) {
+            const ux = (nx - L.px) / dist;
+            const uy = (ny - L.py) / dist;
+            ctx.strokeStyle = "rgba(138,160,181,0.7)";
+            ctx.lineWidth = 1.4 * k;
             ctx.beginPath();
-            ctx.roundRect(bx, py - 26 * k, Math.max(w1, w2) + 13 * k, (line2 ? 52 : 31) * k, 3 * k);
-            ctx.fill();
-            ctx.fillStyle = C.text;
-            ctx.font = f1;
-            ctx.fillText(mainNo(info), px + 21 * k, py - 11 * k);
-            if (line2) {
-              ctx.fillStyle = C.muted;
-              ctx.font = f2;
-              ctx.fillText(line2, px + 21 * k, py + 13 * k);
-            }
+            ctx.moveTo(L.px + ux * 14 * k, L.py + uy * 14 * k);
+            ctx.lineTo(nx, ny);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(11,22,32,0.84)";
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 3 * k);
+          ctx.fill();
+          ctx.fillStyle = C.text;
+          ctx.font = f1;
+          ctx.fillText(L.no, bx + 6 * k, by + 15 * k);
+          if (L.line2) {
+            ctx.fillStyle = C.muted;
+            ctx.font = f2;
+            ctx.fillText(L.line2, bx + 6 * k, by + 39 * k);
           }
         }
       }
+      for (const id of spot.keys()) if (!seen.has(id)) spot.delete(id); // 飛走的不留
 
       // 資訊欄的內容一秒更新一次就好（不要每個畫格都叫 React 重畫）
       if (tick - lastPublish > 1000) {
@@ -598,6 +701,7 @@ export default function RadarLiveScreen() {
         list.sort((x, y) => (y.alt ?? -1) - (x.alt ?? -1));
         setShown(list);
         setClock(twClockSec(P));
+        measureDom();
       }
     };
     raf = requestAnimationFrame(draw);
@@ -645,8 +749,8 @@ export default function RadarLiveScreen() {
         }}
       />
 
-      {/* 左上：標題 */}
-      <div className="absolute left-[2.4em] top-[2em]">
+      {/* 左上：標題。data-avoid＝地圖上的航班資料框要避開這塊（見 scoreSpots） */}
+      <div data-avoid className="absolute left-[2.4em] top-[2em]">
         <h1 className="font-serif font-light tracking-[0.08em]" style={{ fontSize: "2.6em", lineHeight: 1.15 }}>
           高雄上空 · 即時飛機雷達
         </h1>
@@ -666,6 +770,7 @@ export default function RadarLiveScreen() {
 
       {/* 右：統計、焦點航班詳細資料、航班、剛剛經過 */}
       <aside
+        data-avoid
         className="absolute right-[2em] top-[2em] bottom-[7.4em] flex w-[29em] flex-col rounded-sm border p-[1.4em]"
         style={{ background: "rgba(14,26,38,0.72)", borderColor: "rgba(255,255,255,0.08)" }}
       >
@@ -740,7 +845,11 @@ export default function RadarLiveScreen() {
               <li key={`${p.f}-${p.t}`} className="enter-fade flex items-baseline justify-between gap-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
                 <span className="min-w-0 truncate">
                   <span className="font-mono font-semibold" style={{ fontSize: "1.1em" }}>{mainNo(p)}</span>
-                  <span className="ml-[0.6em]" style={{ color: C.muted, fontSize: "0.9em" }}>{p.an ?? p.al ?? ""}{p.rt ? ` · ${p.rt.o.i ?? p.rt.o.n}→${p.rt.d.i ?? p.rt.d.n}` : ""}{p.tn ? ` · ${p.tn}` : ""}</span>
+                  {/* 2026-12-01 美編：原本「航空公司 · 航線 · 機型」一列塞不下，常變成「星宇航空 · CRK→TPE · A32…」。
+                      只留航線（查不到航線才退回航空公司名），航空公司與機型給上面的焦點卡 */}
+                  <span className="ml-[0.6em]" style={{ color: C.muted, fontSize: "0.9em" }}>
+                    {p.rt ? <span className="font-mono">{p.rt.o.i ?? p.rt.o.c ?? p.rt.o.n} → {p.rt.d.i ?? p.rt.d.c ?? p.rt.d.n}</span> : (p.an ?? p.al ?? "")}
+                  </span>
                 </span>
                 <span className="shrink-0 font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>{ago(passedAgoMs(frame, p))}</span>
               </li>
@@ -750,7 +859,7 @@ export default function RadarLiveScreen() {
       </aside>
 
       {/* 左下：延遲說明＋資料時間 */}
-      <div className="absolute bottom-[2em] left-[2.4em] font-mono" style={{ color: C.muted, fontSize: "0.95em" }}>
+      <div data-avoid className="absolute bottom-[2em] left-[2.4em] font-mono" style={{ color: C.muted, fontSize: "0.95em" }}>
         <p>
           <span className="mr-[0.6em] inline-block size-[0.55em] rounded-full align-middle" style={{ background: offline ? "#8a6d3b" : "#6fa0d8" }} />
           {(frame?.delayMs ?? 0) === 0 ? "即時 · Live" : `畫面延遲約 ${Math.round((frame?.delayMs ?? 0) / 60_000)} 分鐘 · Delayed`}
@@ -775,7 +884,7 @@ export default function RadarLiveScreen() {
       />
 
       {/* 右下：導流 */}
-      <div className="absolute bottom-[2em] right-[2em] text-right">
+      <div data-avoid className="absolute bottom-[2em] right-[2em] text-right">
         <p className="font-serif font-light tracking-[0.08em]" style={{ fontSize: "1.9em" }}>www.kbs0830.com/radar</p>
         <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.95em" }}>
           完整統計與怎麼架的，在說明欄連結 · Details in the description

@@ -276,7 +276,8 @@ export default function AtcMeter() {
   }[shownStatus];
 
   return (
-    <div className="absolute left-[2.4em] flex flex-col items-start" style={{ top: "13.5em", bottom: "9em" }} aria-label="塔台無線電音量">
+    // data-avoid：直播地圖上的航班資料框要避開這塊（RadarLiveScreen 的 scoreSpots）
+    <div data-avoid className="absolute left-[2.4em] flex flex-col items-start" style={{ top: "13.5em", bottom: "9em" }} aria-label="塔台無線電音量">
       <p className="font-mono tracking-[0.18em]" style={{ color: "#8aa0b5", fontSize: "0.8em" }}>
         {radio ? "塔台 · ATC" : "音樂 · MUSIC"}
       </p>
