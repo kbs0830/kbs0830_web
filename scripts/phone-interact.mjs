@@ -237,6 +237,8 @@ try {
     const steps = g.steps.filter((s) => !only.length || only.some((o) => s.name.includes(o)));
     if (!steps.length) continue;
     const page = await context.newPage();
+    // 不送 Web Vitals 回報（2026-12-01）：這支打正式站時，回報會被記成「真實訪客」——/stats 跟元素歸因裡 A21s 的快速跳轉 600ms、捲到底才算的 LCP 6.2 秒都是測試按出來的
+    await page.route("**/api/web-vitals", (r) => r.abort());
     await page.bringToFront();
     await page.waitForLoadState("load").catch(() => {});
     await sleep(800);

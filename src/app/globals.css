@@ -1082,6 +1082,18 @@ details[open]::details-content {
   .hm-l4 { fill: var(--accent); }
 }
 
+/* 首頁畫面外的大區塊（About 1700 個元素、作品 800 個）先跳過樣式／排版／繪製（2026-12-01，新技術第四輪 A1）。
+   Ctrl+K 的 showModal() 會讓對話框以外整頁變 inert、整頁重算樣式：正式站注入實測（390px、CPU ×6、交錯 7 輪），
+   強制重算 146 → 82ms、INP 296 → 192ms，跟「整個拿掉 About＋作品」的上限（73ms）差不多。Ctrl+F、錨點、螢幕閱讀器照常。
+   contain-intrinsic-size 的 auto＝畫過一次就記住真實高度；--cv-h 是還沒畫過時的估計（各區塊自己設，量過 390／768／1280px）。
+   聯絡區塊不加：它自己有 view-timeline 展開動畫；最新文章只有 435px、還有 ::scroll-marker，省不了多少 */
+@layer components {
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--cv-h, 1500px);
+  }
+}
+
 /* 後台待辦表（DecisionTable）每一列重複的 class 抽成類別（TODO S6，2026-11-29）：94 列 × 每列約 1KB 的 Tailwind 字串，
    HTML 跟 RSC 資料各一份就是兩倍。放在 @layer components：選中的顏色（bg-(--ok) 等）、備註按鈕的強調色仍用 utility 蓋過去。 */
 @layer components {

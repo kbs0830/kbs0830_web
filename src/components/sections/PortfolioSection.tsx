@@ -213,7 +213,7 @@ const groups: FilterGroup[] = [
 
 export default function PortfolioSection() {
   return (
-    <section id="portfolio" className="pt-20 pb-12 sm:pb-20 md:py-32">
+    <section id="portfolio" className="cv-auto [--cv-h:1320px] md:[--cv-h:3100px] pt-20 pb-12 sm:pb-20 md:py-32">
       {/* 手機底部留白縮小：下面「最新文章」自己有一條分隔線＋上方留白，兩個加起來之前快 130px */}
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
 

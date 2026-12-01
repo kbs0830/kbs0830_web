@@ -127,6 +127,12 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               alt={project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`)}
               width={1600}
               height={900}
+              // 2026-12-01（新技術第四輪 A2）：封面是作品頁的 LCP（真實訪客 29 筆都是它）。原本沒寫 sizes → srcset 只有 1920w，
+              // 手機也抓最大張；又是預設的 lazy，要等版面排好才開始抓。正式站攔截 HTML 交錯實測（390px DPR2、RTT 150ms、1.6Mbps、CPU ×4）：
+              // LCP 2196 → 1288、2236 → 1348ms，圖 19 → 8、25 → 8 KB。不用 preload：文件建議 LCP 圖用 fetchPriority／eager
+              sizes="(width < 1152px) calc(100vw - 3rem), 1104px"
+              loading="eager"
+              fetchPriority="high"
               className="w-full h-auto in-data-[theme=dark]:brightness-90"
             />
           </div>
