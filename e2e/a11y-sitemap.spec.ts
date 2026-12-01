@@ -52,16 +52,22 @@ for (let shard = 0; shard < SHARDS; shard++) {
       for (const theme of ["light", "dark"] as const) {
         await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        const result = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-          .exclude("canvas")
-          .exclude('img[src*="ghchart.rshah.org"]')
-          .analyze();
-        problems.push(
-          ...result.violations
+        // 切主題後顏色要幾百毫秒才換完（transition），剛好量到中間色就會誤報深色 color-contrast（2026-12-02：worker 從 3 提高到 5、機器快了之後
+        // /en/blog 深色 .blog-row-title × 290 出現；跟 demo-admin 同一個原因）。掃到嚴重問題就等 300 毫秒重掃、最多 10 次：真的對比不足會一直在、照樣擋下來，標準不放寬
+        let found: string[] = [];
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const result = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+            .exclude("canvas")
+            .exclude('img[src*="ghchart.rshah.org"]')
+            .analyze();
+          found = result.violations
             .filter((v) => v.impact === "serious" || v.impact === "critical")
-            .map((v) => `${path}（${theme}）${v.id}（${v.impact}）× ${v.nodes.length}：${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`),
-        );
+            .map((v) => `${path}（${theme}）${v.id}（${v.impact}）× ${v.nodes.length}：${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+          if (found.length === 0) break;
+          await page.waitForTimeout(300);
+        }
+        problems.push(...found);
       }
     }
     expect(problems, `這份掃了 ${mine.length} 頁（全部 ${paths.length} 頁）× 淺色／深色`).toEqual([]);
