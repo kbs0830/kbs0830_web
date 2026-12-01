@@ -112,18 +112,28 @@ test("首頁 WebGPU 版：真的跑在 GPU 上，四個玩法都有動到粒子"
   // Playwright 卻是一個一個送：全套並行、CPU 很忙時「按下」跟「第一次移動」之間可能超過 220ms → 被判成聚集、0 個星點（2026-12-01 兩次，單獨跑都會過）。
   // 所以沒畫出來就放開、等粒子散開再拖一次（最多 3 次，真的壞了三次都會是 0）。
   // 每移一段等一幀：星點是畫面迴圈每一幀照游標位置加的，連續移完可能只經過一兩幀
+  //
+  // 2026-12-01 下午起單獨跑也三次都是 0：測試站的 trace（retain-on-failure）讓每個 Playwright 動作前後都拍一次 DOM 快照，首頁變大之後
+  // 「按下」到「第一次移動」一定超過 220ms。改成用 CDP 直接送滑鼠事件（不是 Playwright 的動作，不拍快照）：按下跟第一次移動連著送，中間只差一次來回。
+  // 同一天還修了產品本身的一個問題：拖曳會選到頁面上的字，下一次從反白的字上按下去會變成「拖曳文字」、收不到 pointermove（HeroSceneGPU 的 lockSelection）
+  const cdp = await context.newCDPSession(page);
+  const mouse = (type: "mouseMoved" | "mousePressed" | "mouseReleased", x: number, y: number, pressed: boolean) =>
+    cdp.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", buttons: pressed ? 1 : 0, clickCount: type === "mouseMoved" ? 0 : 1 });
   let stars = 0;
   for (let attempt = 0; attempt < 3 && stars <= 1; attempt++) {
     if (attempt) await page.waitForTimeout(3000);
-    await page.mouse.move(pt.x, pt.y);
-    await page.mouse.down();
-    for (let i = 1; i <= 12; i++) {
-      await page.mouse.move(pt.x + (pt.x < 720 ? i : -i) * 25, pt.y - i * 12, { steps: 3 });
+    const at = (i: number) => [pt.x + (pt.x < 720 ? i : -i) * 25, pt.y - i * 12] as const;
+    await mouse("mouseMoved", pt.x, pt.y, false);
+    await mouse("mousePressed", pt.x, pt.y, true);
+    await mouse("mouseMoved", ...at(1), true); // 馬上動超過 6px：從「按下」變成「畫星點」
+    for (let i = 2; i <= 12; i++) {
+      await mouse("mouseMoved", ...at(i), true);
       await page.evaluate(() => new Promise(requestAnimationFrame));
     }
     stars = await page.evaluate(() => window.__heroProbe!.stars());
-    await page.mouse.up();
+    await mouse("mouseReleased", ...at(12), false);
   }
+  await cdp.detach();
   expect(stars, "拖曳應該畫出星點（試了 3 次）").toBeGreaterThan(1);
   await page.waitForTimeout(500);
 

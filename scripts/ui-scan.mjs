@@ -4,13 +4,15 @@
 // 檢查：
 //   - 懸空的「·」：換行後「·」掛在行尾或出現在行首（修法：<DotList>）
 //   - 標題詞中間斷行：h1～h4 的中文在一個詞中間換行（Intl.Segmenter 切詞判斷；修法：<Phrase>）
-//   - 小字：看得到的字小於 11px（手機）
+//   - 小字：看得到的字小於 11px（手機）／10px（寬度 640px 以上——桌機的小標設計上就是 10px）
 //   - 一字一行／孤字（2026-12-01 A21s 全站掃描加的）：表格格子、清單、按鈕裡的中文被表格自動排版擠成一個字寬（「軟／體」「多／雲」），
 //     或三行以內的短文字最後一行只剩一個字（「臺灣桃園國際機／場」）。修法看情況：第一欄 break-keep、短字 whitespace-nowrap、
 //     全名用 <Phrase>＋text-balance；td／dd 已經全站 text-wrap: pretty。只算同一個文字節點裡的折行（兩個區塊各一行不算）
 //   - axe：WCAG 2.1 AA＋2.2 的點擊目標大小（target-size），開「減少動態效果」掃（捲動淡入的起點是 opacity 0.01，不開會誤報對比）
 //
 // 用法：node scripts/ui-scan.mjs [--base http://localhost:3201] [--width 411] [--dark] [--only dots,breaks,small,orphans,axe] [--paths /,/blog]
+//   --width：預設 411（手機）。平板 824；桌機 1366、1920（2026-12-01：768 以上當成桌機——沒有觸控、DPR 1、視窗高 768，
+//            標題換行跟「·」的位置每個寬度都不一樣，改版面時手機、桌機各掃一次）
 //   --base 預設正式站；測還沒部署的版本先 `node scripts/test-server.js start`。sitemap 一律從正式站讀（測試站的網址也照那份）
 // 輸出：終端機列出問題（同一種問題合併、列出現在哪些頁）；有問題時 exit code 1。
 
@@ -26,6 +28,8 @@ const base = arg("base", "https://kbs0830.com").replace(/\/$/, "");
 const width = Number(arg("width", "411"));
 const dark = process.argv.includes("--dark");
 const only = arg("only", "dots,breaks,small,orphans,axe").split(",");
+const mobile = width < 768; // 跟 HeroBackground 判斷手機／桌機同一條線
+const minPx = width < 640 ? 11 : 10; // Tailwind 的 sm:（640px）以上用桌機的字級：text-[11px] sm:text-[10px]
 let paths = arg("paths", "")
   .split(",")
   .filter(Boolean);
@@ -36,10 +40,10 @@ if (!paths.length) {
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
-  viewport: { width, height: Math.round(width * 1.95) },
-  deviceScaleFactor: 1.75,
-  isMobile: true,
-  hasTouch: true,
+  viewport: { width, height: mobile ? Math.round(width * 1.95) : 768 },
+  deviceScaleFactor: mobile ? 1.75 : 1,
+  isMobile: mobile,
+  hasTouch: mobile,
   reducedMotion: "reduce",
   colorScheme: dark ? "dark" : "light",
 });
@@ -54,7 +58,7 @@ async function worker() {
     try {
       await page.goto(base + p, { waitUntil: "load", timeout: 30_000 });
       await sleep(600);
-      const r = await page.evaluate(scan, only);
+      const r = await page.evaluate(scan, { only, minPx });
       for (const x of r) found.push({ ...x, page: p });
       if (only.includes("axe")) {
         const a = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).exclude("canvas").analyze();
@@ -83,7 +87,7 @@ for (const g of [...groups.values()].sort((a, b) => a.kind.localeCompare(b.kind)
 if (groups.size) process.exitCode = 1;
 
 /** 在頁面裡跑：懸空的「·」、標題詞中間斷行、小字、一字一行／孤字 */
-function scan(only) {
+function scan({ only, minPx }) {
   const out = [];
   const skip = (el) => !el || el.closest("[inert], dialog:not([open]), [hidden], .sr-only, svg, canvas, script, style, noscript, [aria-hidden=true]") || !el.checkVisibility({ contentVisibilityAuto: true });
   const charRect = (n, k) => {
@@ -147,7 +151,7 @@ function scan(only) {
       if (skip(el)) continue;
       if (![...el.childNodes].some((n) => n.nodeType === 3 && /\p{L}|\d/u.test(n.nodeValue))) continue;
       const fs = parseFloat(getComputedStyle(el).fontSize);
-      if (fs < 11) out.push({ kind: "小於 11px 的字", sig: `${fs}px ${tag(el)}「${(el.textContent || "").trim().slice(0, 16)}」` });
+      if (fs < minPx) out.push({ kind: `小於 ${minPx}px 的字`, sig: `${fs}px ${tag(el)}「${(el.textContent || "").trim().slice(0, 16)}」` });
     }
   }
   if (only.includes("orphans")) {

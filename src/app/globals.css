@@ -10,15 +10,82 @@
 /* 選舉地圖的資料檔（JSON，3 MB）不是 class 來源 */
 @source not "../../public/election/**";
 
-/* Noto Serif JP 切片還沒載到時的後備（2026-11-29）：數值照抄原本 next/font 自動產生的那條，讓 Times New Roman 的英數字寬高接近 Noto Serif JP，
-   字型換上時標題不會跳動（CLS）。這條很小、跟著主 CSS 一起載；切片本身的 CSS 在 public/fonts/serif/，由 layout.tsx 非同步插入 */
-@font-face {
+/* Noto Serif JP 切片還沒載到時的後備：讓本機字型的英數字寬高接近 Noto Serif JP，字型換上時標題不會重新斷行、把內文推開（CLS）。
+   這幾條很小、跟著主 CSS 一起載；切片本身的 CSS 在 public/fonts/serif/，由 SiteDocument 非同步插入。
+
+   2026-12-01 改成照字的種類分段校準（桌機實機檢查抓到：/blog/kaohsiung-traffic-accidents-bad-coordinates 的標題字型換上時從 3 行變 2 行，CLS 0.12）。
+   原本只有一條（2026-11-29，Times New Roman 整體放大 121.11%，next/font 自動算的）——那個數字是照小寫字母配的，
+   大寫寬 15%、數字寬 12%、空格寬 17%、破折號寬 37%，標題裡有「RTX 3070 8GB」這種字就差很多；漢字跟全形標點兩邊本來就一樣寬（都是 1em）。
+   現在：字母用 Georgia（各個字母的比例比 Times New Roman 接近 Noto Serif JP，小寫離散 2.7% vs 5.4%），
+   數字跟標點用 Times New Roman（等寬數字，10 個數字比例完全一樣；Georgia 的數字是舊體、每個寬度不同）。
+   全站 672 段襯線文字實測：後備跟網頁字型的寬度差超過 1% 的 205 段 → 20 段，最大 11.9% → 3.3%（剩下的是相鄰全形標點的擠壓，換本機字型修不了）。
+   size-adjust＝這一類字「在 Noto Serif JP 的總寬 ÷ 在本機字型的總寬」（照全站標題的出現次數加權，字重 300）；
+   ascent／descent-override＝115.10%／28.61% ÷ size-adjust，讓每一段的基線跟行高都跟 Noto Serif JP 一樣（原本 95.04% × 121.11%）。
+   有 U+20（空格）的那一條會被當成這一行的「主要字型」，中英文之間自動加的間距（text-autospace）照它的大小算，所以空格那條要接近 100%。
+   同名的 @font-face 範圍重疊時後面的優先；Android 沒有這兩個字型，整組不生效，直接用系統的襯線字（照字型清單推的，沒在手機上量過）。
+   重新校準的方法寫在 kbs-testing 技能檔「桌機實機檢查」。 */
+@font-face { /* 小寫跟其他拉丁字母 */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Georgia");
+  unicode-range: U+61-7A, U+C0-24F;
+  size-adjust: 110.63%;
+  ascent-override: 104.04%;
+  descent-override: 25.86%;
+  line-gap-override: 0%;
+}
+@font-face { /* 大寫 */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Georgia");
+  unicode-range: U+41-5A;
+  size-adjust: 103.24%;
+  ascent-override: 111.49%;
+  descent-override: 27.71%;
+  line-gap-override: 0%;
+}
+@font-face { /* 數字，跟比例差不多的 # $ % ( ) _ ~ – */
   font-family: "Noto Serif JP Web Fallback";
   src: local("Times New Roman");
-  ascent-override: 95.04%;
-  descent-override: 23.62%;
+  unicode-range: U+23-25, U+28-29, U+30-39, U+5F, U+7E, U+A9, U+AB, U+BB, U+2013;
+  size-adjust: 108.22%;
+  ascent-override: 106.36%;
+  descent-override: 26.44%;
   line-gap-override: 0%;
-  size-adjust: 121.11%;
+}
+@font-face { /* 空格，跟 & ' + - < = > @ [ ] · */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+20, U+26-27, U+2B, U+2D, U+3C-3E, U+40, U+5B, U+5D, U+B7, U+2033;
+  size-adjust: 103.25%;
+  ascent-override: 111.48%;
+  descent-override: 27.71%;
+  line-gap-override: 0%;
+}
+@font-face { /* , . ` | */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+2C, U+2E, U+60, U+7C;
+  size-adjust: 130%;
+  ascent-override: 88.54%;
+  descent-override: 22.01%;
+  line-gap-override: 0%;
+}
+@font-face { /* / : ; \ ^ */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+2F, U+3A-3B, U+5C, U+5E, U+2032;
+  size-adjust: 122%;
+  ascent-override: 94.34%;
+  descent-override: 23.45%;
+  line-gap-override: 0%;
+}
+@font-face { /* ! " * ? { } — ‘ ’ “ ” • */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+21-22, U+2A, U+3F, U+7B, U+7D, U+2014, U+2018-2019, U+201C-201D, U+2022;
+  size-adjust: 88.1%;
+  ascent-override: 130.65%;
+  descent-override: 32.47%;
+  line-gap-override: 0%;
 }
 
 :root {

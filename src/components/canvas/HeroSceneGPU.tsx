@@ -251,12 +251,22 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
           fadeAt = 0;
         }
       };
+      // 按住／拖曳的時候不要選到頁面上的字（2026-12-01）：拖曳畫星點會順便把經過的字反白，下一次剛好從那段反白的字上按下去，
+      // 瀏覽器就當成「拖曳選取的文字」——送出 pointercancel，之後的 pointermove 都收不到，星點畫不出來。
+      // E2E 的拖曳重試三次都是 0 就是這樣：第一次沒畫成，卻已經選到字，後面兩次怎麼拖都沒用。
+      // pointerdown 比 mousedown 的預設動作（開始選字／拖曳）早，這時清掉選取、關掉選字就來得及；放開或被取消時還原
+      const lockSelection = (on: boolean) => {
+        document.documentElement.style.userSelect = on ? "none" : "";
+      };
       const onDown = (e: PointerEvent) => {
         if (e.pointerType !== "mouse" || e.button !== 0 || !inHero(e) || ignored(e)) return;
         down = { x: e.clientX, y: e.clientY, t: performance.now(), mode: "pending" };
         interacted = true;
+        window.getSelection()?.removeAllRanges();
+        lockSelection(true);
       };
       const onUp = () => {
+        lockSelection(false);
         if (!down) return;
         if (down.mode === "gather") burstNext = true;
         if (down.mode === "draw") fadeAt = performance.now() + 4000;
@@ -284,12 +294,15 @@ export default function HeroSceneGPU({ onFallback, noFallback = false }: { onFal
       window.addEventListener("pointermove", onMove, { passive: true });
       window.addEventListener("pointerdown", onDown, { passive: true });
       window.addEventListener("pointerup", onUp, { passive: true });
+      window.addEventListener("pointercancel", onUp, { passive: true });
       window.addEventListener("dblclick", onDbl);
       window.addEventListener("kbs:hero-shape", onShapeCmd);
       cleanups.push(() => {
+        lockSelection(false);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerdown", onDown);
         window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
         window.removeEventListener("dblclick", onDbl);
         window.removeEventListener("kbs:hero-shape", onShapeCmd);
       });

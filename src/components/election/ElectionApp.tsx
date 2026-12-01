@@ -98,7 +98,9 @@ export default function ElectionApp() {
   const failed = county.error || dataset.error || (raw.county !== null && town.error) || (s.metric === "aging" && pop.error);
 
   return (
-    <div className="elx">
+    // data-loading：地圖資料還沒到（剛進頁面、剛切資料集）。election.css 用它先把整個工具的高度留好，
+    // 資料到了才不會把下面的說明往下推（2026-12-01 桌機實機檢查：1920×1080 的 CLS 0.059）
+    <div className="elx" data-loading={view || failed ? undefined : ""}>
       <ElectionControls
         s={{ ...s, flip }}
         events={events}
@@ -174,7 +176,8 @@ export default function ElectionApp() {
         />
       )}
 
-      {meta && (
+      {/* view 好了才放：這行在最下面，比地圖先出現的話，關係圖、明細表一出來就把它從畫面裡推出去（1920×1080 量到 CLS 0.011） */}
+      {meta && (view || failed) && (
         <p className="elx-note elx-meta">
           資料整理於 {meta.generated}（Python 專案，資料檔 {Math.round(Object.values(meta.files).reduce((a, b) => a + b, 0) / 1024)} KB，各資料集切到才載入）。
         </p>

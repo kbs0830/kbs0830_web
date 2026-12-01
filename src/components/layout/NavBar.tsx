@@ -26,7 +26,8 @@ const links = [
 const hitArea = "w-10 h-11 -mx-1 -my-1.5";
 const iconButton = `${hitArea} flex items-center justify-center text-(--muted) hover:text-(--accent) transition-colors`;
 
-const lineClass = "block w-5 h-px bg-(--muted) transition duration-200";
+// group-hover：滑鼠移上去跟旁邊的搜尋鈕、主題鈕一樣變強調色（2026-12-01 桌機實機檢查：三顆圖示鈕只有這顆移上去沒反應）
+const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transition duration-200";
 
 export default function NavBar() {
   const solid = useScrolledPast(60);

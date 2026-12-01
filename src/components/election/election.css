@@ -6,6 +6,10 @@
 [data-theme="dark"] { --election-yes: #4fb39e; --election-no: #d99560; --election-gold: #e0b43a; --election-gold-text: #e0b43a; }
 
 .elx { margin-top: 1.5rem; font-size: 0.9375rem; }
+/* 資料載入中先留好載入後的高度（2026-12-01 量的：桌機 1366×768 是 3081px、1920×1080 是 3266px，取小的；手機在下面）。
+   地圖、關係圖、明細表是資料到了才出現的，原本整個工具從 651px 長到 3000 多：1080 高的螢幕上，下面的「可以看什麼」
+   本來看得到，會被推出畫面。只在載入中給（ElectionApp 的 data-loading），載入後高度交給內容，別的資料集比較矮也不會留空白 */
+.elx[data-loading] { min-height: 3080px; }
 .elx button, .elx select { font: inherit; color: inherit; }
 .elx-pt { color: var(--muted); font-size: 0.78rem; }
 .elx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -16,6 +20,12 @@
 .elx-seg::-webkit-scrollbar, .elx-chips::-webkit-scrollbar, .elx-quick::-webkit-scrollbar { display: none; }
 .elx-seg button { border: 0; background: transparent; padding: 0.4rem 1rem; font-size: 0.875rem; cursor: pointer; min-height: 2.25rem; white-space: nowrap; }
 .elx-seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+/* 滑鼠移上去的回饋（2026-12-01 桌機實機檢查抓到：這兩排切換鈕移上去完全沒反應，只有游標變手指）。
+   只給有滑鼠的裝置：手機點完之後不會留著 hover 的底色 */
+@media (hover: hover) {
+  .elx-seg button:not([aria-pressed="true"]):not(:disabled):hover,
+  .elx-chips button:not([aria-pressed="true"]):hover { background: var(--surface); }
+}
 /* min-height＝一顆年份按鈕＋上下 padding（2026-11-30，A21s 實機 CLS 0.025）：資料到之前這排是空的、只有 6px，
    資料一到撐成 38～40px，把下面的地圖整塊往下推。先把高度留好，載入前後一樣高 */
 .elx-chips { display: flex; flex: 1 1 auto; min-width: 0; gap: 0.375rem; overflow-x: auto; padding: 2px 0 4px; min-height: calc(2.125rem + 6px); scrollbar-width: none; scroll-snap-type: x proximity; }
@@ -114,6 +124,7 @@
 @media (width < 820px) {
   /* 手機：第一屏要看得到地圖；控制列壓扁、明細改成底部抽屜 */
   .elx { margin-top: 0.75rem; }
+  .elx[data-loading] { min-height: 2780px; } /* 手機 411px 載入後的高度 */
   /* 抽屜固定在畫面底部，所以要留白的是「整頁」最底下，不是 .elx 底下（2026-12-01 A21s 全站掃描：
      原本留在 .elx，後面還有相關工具、頁尾，捲到底頁尾的連結整排被抽屜蓋住）。
      右下角「回頂端」原本疊在抽屜的「看鄉鎮 →」上：抽到抽屜上方，抽屜展開時先藏起來 */

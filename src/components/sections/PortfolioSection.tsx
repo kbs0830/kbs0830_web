@@ -147,7 +147,7 @@ function ProjectCard({
                 href={project.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:block pointer-events-auto relative z-20 text-(--border) hover:text-(--accent) transition-colors ml-3 mt-1 shrink-0"
+                className="hidden sm:block pointer-events-auto relative z-20 text-(--border) hover:text-(--accent) transition-colors ml-2 p-1 -mr-1 -mb-1 shrink-0"
                 aria-label="GitHub"
               >
                 <GitHubIcon />

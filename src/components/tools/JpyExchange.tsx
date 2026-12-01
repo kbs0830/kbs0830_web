@@ -52,7 +52,10 @@ export default function JpyExchange() {
   const pct = data ? cheaperThanPct(data.trend) : null;
 
   return (
-    <div className="min-h-[480px]" aria-busy={data === null}>
+    // 牌價還沒到的時候佔的高度跟頁面的 Suspense 佔位（tools/jpy/page.tsx）一樣、也跟載入後差不多（2026-12-01 量：桌機 743px、手機 684px）。
+    // 原本固定 min-h-[480px]：水合後先縮成 480、牌價到了再長回 743，下面的說明在 1080 高的螢幕上跳上來又被推下去（CLS 0.023）。
+    // 只在載入中給：牌價到了之後高度交給內容，不留空白
+    <div className={data === null ? "min-h-[701px] sm:min-h-[742px]" : undefined} aria-busy={data === null}>
       <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
         要換的台幣 · TWD
         <input

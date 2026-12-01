@@ -66,7 +66,10 @@ export default function AccidentExplorer() {
         資料載入失敗，請重新整理再試一次。
       </p>
     );
-  if (!d) return <LoadingBlock label="載入事故資料…" minHeight={520} />;
+  // 佔位高度＝資料載入後整個工具的實際高度（2026-12-01 量的：手機 411px 是 3484px、桌機 2707px）。原本固定 520px：
+  // 1080 高的螢幕上，下面的「這些數字怎麼來的」本來看得到，資料一到被推到 3000px 以下（桌機實機檢查，1920×1080 的 CLS 0.103）；
+  // 手機跟 768 高的視窗那一段本來就在畫面外，所以之前量不到
+  if (!d) return <LoadingBlock label="載入事故資料…" className="min-h-[3484px] sm:min-h-[2707px]" />;
 
   const ny = d.years.length;
   const idx = periodIdx(ny, year);

@@ -48,7 +48,7 @@ function Card({ entry, seen, isNew, sinceStart }: { entry: DexEntry; seen?: Seen
     >
       {isNew && <span className="absolute top-1.5 left-2 text-xs text-(--accent)">新</span>}
       {on && entry.rare && (
-        <span lang="ja" className="absolute top-1.5 right-1.5 font-mono text-[11px] sm:text-[9px] tracking-wide text-(--warn)">
+        <span lang="ja" className="absolute top-1.5 right-1.5 font-mono text-[11px] sm:text-[10px] tracking-wide text-(--warn)">
           珍しい
         </span>
       )}

@@ -14,7 +14,8 @@ import { ui } from "@/lib/i18n/ui";
 // 面板疊在內容上面（absolute），不把內容往下推。
 // 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表」：桌機也顯示，面板改成從按鈕靠右往下展開、三欄（SiteIndex）。
 // 首頁 NavBar 的桌機版也用這個（手機版首頁還是 NavBar 自己的抽屜，裡面多了三個錨點）。
-const lineClass = "block w-5 h-px bg-(--muted) transition duration-200";
+// group-hover：滑鼠移上去跟旁邊的搜尋鈕、主題鈕一樣變強調色（2026-12-01 桌機實機檢查：三顆圖示鈕只有這顆移上去沒反應）
+const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transition duration-200";
 
 export default function PageMenu({
   className = "",
