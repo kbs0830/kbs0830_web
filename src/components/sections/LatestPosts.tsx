@@ -25,6 +25,16 @@ const CAROUSEL_MARKERS = `@media (width < 640px) {
   }
   .post-carousel [data-marker]::scroll-marker:target-current { background: radial-gradient(circle, var(--accent) 3px, transparent 3.5px); }
   .post-carousel [data-marker]::scroll-marker:focus-visible { outline: 1px solid var(--accent); outline-offset: -4px; }
+}
+/* 手感（2026-12-02）：快速甩動不會跳過一張；點圓點／鍵盤切換用平滑捲動，減少動態時直接跳過去（全部支援度都不影響：不認得的瀏覽器就忽略）。 */
+@media (width < 640px) {
+  .post-carousel > * { scroll-snap-stop: always; }
+}
+@media (width < 640px) and (prefers-reduced-motion: no-preference) {
+  .post-carousel { scroll-behavior: smooth; }
+}
+@media (width < 640px) and (prefers-reduced-motion: reduce) {
+  .post-carousel [data-marker]::scroll-marker { transition: none; }
 }`;
 
 // locale="en"（2026-12-01 雙語版第三階段）：英文首頁列有英文版的文章（content/blog-en），連到 /en/blog
