@@ -73,6 +73,19 @@ describe("front-door：標頭", () => {
     expect(seen["cf-ipcountry"]).toBe("JP");
   });
 
+  it("Connection: cf-connecting-ip, cookie → 兩個標頭都原樣轉過去（Connection 列的 token 一律不拿來刪標頭）", async () => {
+    let seen: http.IncomingHttpHeaders = {};
+    const t = await upstream((req, res) => {
+      seen = req.headers;
+      res.end("ok");
+    });
+    const port = await frontDoor(() => t);
+    await request(port, "/", { headers: { connection: "cf-connecting-ip, cookie", "cf-connecting-ip": "198.51.100.4", cookie: "sid=abc" } });
+    expect(seen["cf-connecting-ip"]).toBe("198.51.100.4");
+    expect(seen.cookie).toBe("sid=abc");
+    expect(String(seen.connection ?? "")).not.toContain("cf-connecting-ip"); // connection 本身是 hop-by-hop，不往下傳
+  });
+
   it("x-forwarded-for 沒有才補 socket 位址（跟 Next 自己的 ??= 一樣）", () => {
     const sock = { remoteAddress: "192.168.1.7" };
     expect(forwardHeaders({ headers: {}, socket: sock } as never)["x-forwarded-for"]).toBe("192.168.1.7");
