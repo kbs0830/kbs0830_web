@@ -6,7 +6,7 @@ import { getAirQuality } from "@/lib/live/air-quality";
 import { getMetarRaw } from "@/lib/live/metar";
 import path from "node:path";
 import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, readState } from "../../../../../scripts/lib/radar.js";
-import { readTrack, todayBest } from "../../../../../scripts/lib/radar-live.js";
+import { passedEntries, readTrack, todayBest, todayFlightCount } from "../../../../../scripts/lib/radar-live.js";
 import { rareFromState } from "@/lib/live/rare-today";
 import { twDate } from "../../../../../scripts/lib/tw-time.js";
 import { twClock } from "@/lib/format";
@@ -25,7 +25,7 @@ const radarFile = () => dataFile("RADAR_FILE", "radar.json");
 const rows = (all: Flight[] | undefined, dir: Flight["dir"], nowHm: string, seen: Map<string, Seen & { hm: string }>, limit = 6) =>
   all
     ? upcoming(all.filter((f) => f.dir === dir && !staleRow(f, nowHm)), nowHm, limit).map((f) => {
-        const base = { t: f.sched, changed: f.changed, code: f.code, place: f.place, status: f.status, kind: f.kind, gate: f.gate };
+        const base = { t: f.sched, changed: f.changed, code: f.code, place: f.place.replaceAll("/", "・"), status: f.status, kind: f.kind, gate: f.gate };
         if (f.kind === "done" || f.kind === "cancelled" || !radarDone({ t: f.changed ?? f.sched, code: f.code }, dir, seen)) return base;
         return { ...base, status: dir === "dep" ? "已起飛" : "已抵達", kind: "done" as const, radar: true };
       })
@@ -73,7 +73,7 @@ export async function GET() {
   const dir = path.dirname(radarFile());
   const track = readTrack(path.join(dir, "radar-track.json"));
   const recent = (track?.recent ?? {}) as Record<string, Seen>;
-  const lastE = Object.values(recent).sort((a, b) => b.t - a.t)[0];
+  const lastE = passedEntries(track, now)[0]?.[1] as Seen | undefined; // 跟右欄「剛剛經過」同一份清單（有班號、已經不在地圖上）
   // 雷達班號 → 時刻表：今天看到的（同班號留最新一筆）；德安這種 adsbdb 查不到的航空公司名也從時刻表補
   const board = boardIndex(boards?.khh?.value);
   const seen = new Map<string, Seen & { hm: string }>();
@@ -84,7 +84,7 @@ export async function GET() {
   const airlineName = (f: string) => (AIRLINE_NAMES as Record<string, string>)[airlineOf(f) ?? ""] ?? board.get(iataFlight(f) ?? "")?.airline ?? null;
   const today = todayDay
     ? {
-        unique: todayDay.unique ?? 0,
+        unique: todayFlightCount(track, now), // 有正常班號的航班數（原本 todayDay.unique 連沒呼號的訊號都算，跟「上一架」「剛剛經過」對不上）
         peak: todayDay.peak ?? 0,
         hours: Array.isArray(todayDay.hourPeak) ? (todayDay.hourPeak as (number | null)[]) : null,
         // 班號用旅客看的兩碼（B78921），跟右欄「剛剛經過」一樣；對不到的才用呼號

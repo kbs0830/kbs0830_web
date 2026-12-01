@@ -59,6 +59,16 @@ describe("applySample", () => {
   });
 });
 
+describe("summarize 離線緩衝", () => {
+  it("單次輪詢失敗 30 秒內仍算在線，超過才離線（直播畫面不閃「接收器離線」）", () => {
+    let s = applySample(null, ok([]), T0);
+    s = applySample(s, { reachable: false, rxConnected: false, shutdown: false, aircraft: [] }, T0 + 2_000);
+    expect(summarize(s, T0 + 2_000).online).toBe(true);
+    s = applySample(s, { reachable: false, rxConnected: false, shutdown: false, aircraft: [] }, T0 + 40_000);
+    expect(summarize(s, T0 + 40_000).online).toBe(false);
+  });
+});
+
 describe("summarize", () => {
   it("公開資料只有數字跟航空公司：沒有識別碼、座標、IP、金鑰", () => {
     const s = applySample(null, ok([{ hex: "8990f2", flight: "CAL31", seen: 0 }, { hex: "x9", flight: "ZZZ9", seen: 0 }]), T0);

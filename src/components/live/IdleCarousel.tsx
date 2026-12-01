@@ -108,10 +108,10 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
     const key = keys[n % keys.length];
     // 有「雷達先看到」的列時，右上角放小點的說明（跟列裡的小點同一個樣子）
     const radarSub = (rows: Row[] | null) => (rows?.some((r) => r.radar) ? <><RadarDot />自家雷達先看到</> : undefined);
-    if (key === "dep") return { key, label: "小港機場 · 起飛 DEPARTURES", sub: radarSub(d.dep), body: <Board rows={d.dep ?? []} /> };
-    if (key === "arr") return { key, label: "小港機場 · 降落 ARRIVALS", sub: radarSub(d.arr), body: <Board rows={d.arr ?? []} /> };
+    if (key === "dep") return { key, label: "小港機場 · 起飛 DEPARTURES", sub: radarSub(d.dep), body: <Board rows={d.dep ?? []} from={false} /> };
+    if (key === "arr") return { key, label: "小港機場 · 降落 ARRIVALS", sub: radarSub(d.arr), body: <Board rows={d.arr ?? []} from /> };
     if (key === "today") return { key, label: "今天到現在 · TODAY SO FAR", sub: `${d.nowHm} 更新`, body: <Today d={d} /> };
-    if (key === "best") return { key, label: "今天之最 · TODAY'S RECORDS", sub: "自己架的接收器", body: <Best b={d.best!} /> };
+    if (key === "best") return { key, label: "今天之最 · TODAY'S RECORDS", sub: undefined, body: <Best b={d.best!} /> };
     if (key === "wx") {
       // 「現在天氣」這頁只放完整的 METAR 電報原文，下面接白話翻譯（使用者：「那一頁只顯示完整 METAR，下面給翻譯」）
       return d.metar
@@ -199,7 +199,7 @@ function RadarDot({ hang = false }: { hang?: boolean }) {
   return <span className={`${hang ? "-ml-[0.85em]" : ""} mr-[0.4em] inline-block size-[0.45em] rounded-full align-middle`} style={{ background: "#6fa0d8" }} aria-hidden />;
 }
 
-function Board({ rows }: { rows: Row[] }) {
+function Board({ rows, from }: { rows: Row[]; from: boolean }) {
   const cols = "4.4em 5.4em 1fr 4em 3em";
   return (
     <>
@@ -208,7 +208,7 @@ function Board({ rows }: { rows: Row[] }) {
         {/* 字級要放在每個欄位上、不能放在 grid 上：欄寬是 em，grid 字級變小欄寬就跟著變窄，表頭會跟資料對不上 */}
         <span style={{ fontSize: "0.72em" }}>時間</span>
         <span style={{ fontSize: "0.72em" }}>航班</span>
-        <span style={{ fontSize: "0.72em" }}>目的地</span>
+        <span style={{ fontSize: "0.72em" }}>{from ? "出發地" : "目的地"}</span>
         <span style={{ fontSize: "0.72em" }}>狀態</span>
         <span className="text-right" style={{ fontSize: "0.72em" }}>登機門</span>
       </div>
@@ -279,7 +279,7 @@ function Today({ d }: { d: Idle }) {
       <div>
         <div className="flex items-baseline gap-[0.5em]">
           <span className="font-serif" style={{ fontSize: "2.6em", lineHeight: 1.1 }}>{t.unique.toLocaleString("en-US")}</span>
-          <span style={{ color: C.muted }}>架次</span>
+          <span style={{ color: C.muted }}>班</span>
           <span className="ml-auto font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>同時最多 {t.peak} 架</span>
         </div>
         <div className="mt-[0.6em] pt-[0.5em]" style={{ borderTop: `1px solid ${C.line}` }}>
@@ -304,7 +304,7 @@ function Today({ d }: { d: Idle }) {
       </div>
       <div className="grid gap-[1em] content-start" style={{ fontSize: "0.92em" }}>
         <div>
-          <div className="font-mono tracking-[0.12em]" style={{ color: C.muted, fontSize: "0.78em", paddingBottom: "0.3em", borderBottom: `1px solid ${C.line}` }}>上一架經過</div>
+          <div className="font-mono tracking-[0.12em]" style={{ color: C.muted, fontSize: "0.78em", paddingBottom: "0.3em", borderBottom: `1px solid ${C.line}` }}>上一班經過</div>
           <div className="flex items-baseline justify-between gap-[0.8em]" style={{ padding: "0.25em 0" }}>
             <span className="truncate"><span className="font-mono font-semibold">{t.last?.f ?? "–"}</span>{t.last?.an ? <span style={{ color: C.muted }}>　{t.last.an}</span> : null}</span>
             <span className="font-mono shrink-0" style={{ color: C.muted }}>{agoText}</span>
@@ -330,11 +330,13 @@ function Today({ d }: { d: Idle }) {
  * 只有班號、航空公司、機型、數值、起降機場，沒有位置（資料：/api/radar/idle 的 best）
  */
 function Best({ b }: { b: NonNullable<Idle["best"]> }) {
+  // 飛最高／地速最快要連續兩筆有座標的取樣才算數（擋跳針）；今天的航班只收到部分訊號（沒座標）時，這兩格會是空的，寫清楚原因，不要讓人以為壞了
+  const partial = b.far || b.rare.length ? "今天的航班只收到部分訊號，沒有高度與速度" : null;
   const who = (x: Who) => [x.f, x.an, x.tn].filter(Boolean).join(" · ");
   return (
     <div className="grid gap-x-[2em] gap-y-[1.1em]" style={{ gridTemplateColumns: "1fr 1fr" }}>
-      <Rec label="飛最高 · Highest" value={b.hi ? `${(Math.round(b.hi.v / 100) * 100).toLocaleString("en-US")} ft` : null} sub={b.hi ? who(b.hi) : null} />
-      <Rec label="地速最快 · Fastest" value={b.fast ? `${b.fast.v} kt` : null} sub={b.fast ? `${Math.round(b.fast.v * 1.852).toLocaleString("en-US")} km/h · ${who(b.fast)}` : null} />
+      <Rec label="飛最高 · Highest" value={b.hi ? `${(Math.round(b.hi.v / 100) * 100).toLocaleString("en-US")} ft` : null} sub={b.hi ? who(b.hi) : partial} />
+      <Rec label="地速最快 · Fastest" value={b.fast ? `${b.fast.v} kt` : null} sub={b.fast ? `${Math.round(b.fast.v * 1.852).toLocaleString("en-US")} km/h · ${who(b.fast)}` : partial} />
       <Rec label="航線最遠 · Longest route" value={b.far ? `${b.far.o} → ${b.far.d}` : null} sub={b.far ? `${b.far.km.toLocaleString("en-US")} km · ${b.far.f}　${b.far.on} → ${b.far.dn}` : null} />
       <Rec label="少見機型 · Rare type" value={b.rare[0] ?? null} sub={b.rare.length > 1 ? `還有 ${b.rare.slice(1).join("、")}` : b.rare.length ? "機體図鑑標「珍しい」的機型" : null} small />
     </div>

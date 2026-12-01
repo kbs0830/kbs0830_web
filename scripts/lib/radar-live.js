@@ -47,6 +47,9 @@ function recordTrack(prev, sample, now) {
   keep.push({ t: now, ok, ac });
   // 「剛剛經過」：每架（有正常呼號、高度夠）最後一次被看到的時間與狀態，留 24 小時、最多 60 筆（超過 20 分鐘的取樣已經丟了，這份另外留）
   const recent = Object.fromEntries(Object.entries((prev && prev.recent) || {}).filter(([, e]) => now - e.t <= RECENT_KEEP_MS));
+  // 今天（台灣日期）出現過的商用航班（有正常班號）：recent 只留 60 筆，一天的架次要另外記，才不會漏算。換日就清掉。只存 hex（留在檔案裡，不對外）
+  const date = twDate(now);
+  const flights = prev && prev.flights && prev.flights.date === date ? { date, h: { ...prev.flights.h } } : { date, h: {} };
   // 沒解出座標的（只收到部分訊號）也算（使用者問「00:55、00:57 的飛機怎麼沒紀錄」）：有正常班號就列進去，只是畫不到地圖上。
   // 高度不限（使用者 2026-11-29 要求低空、地面、高度不明的也顯示）
   for (const a of ok ? sample.aircraft || [] : []) {
@@ -55,9 +58,10 @@ function recordTrack(prev, sample, now) {
     if (!CALLSIGN.test(f)) continue;
     const al = a.alt === "ground" ? 0 : num(a.alt);
     recent[String(a.hex).toLowerCase()] = { f, t: now, al, sp: num(a.speed), tr: num(a.track), vr: num(a.vert_rate) };
+    flights.h[String(a.hex).toLowerCase()] = 1;
   }
   const recentKept = Object.fromEntries(Object.entries(recent).sort((x, y) => y[1].t - x[1].t).slice(0, 60));
-  return { samples: keep.slice(-MAX_SAMPLES), recent: recentKept, best: recordBest(prev && prev.best, keep, now) };
+  return { samples: keep.slice(-MAX_SAMPLES), recent: recentKept, flights, best: recordBest(prev && prev.best, keep, now) };
 }
 
 // 「今天之最」（2026-12-01，直播閒置輪播的一張卡）：今天（台灣日期）飛最高、地速最快的商用航班。只記班號、數值、時間、hex（hex 留在檔案裡給 API 查機型，不對外）。
@@ -185,6 +189,30 @@ const idOf = (hex, date) => crypto.createHmac("sha256", SECRET).update(`${hex}|$
 const coarse = (v) => Math.round(v * 1000) / 1000; // 對外座標 3 位小數（約 100 公尺）
 
 /**
+ * 「剛剛經過」的完整清單（沒切 20 筆）：有正常班號、最後被看到的時間在畫面時間之前、同班號只留最新一筆，新的在前。
+ * 已經不在地圖上才算：最後看到超過 RECENT_GONE_MS，或者「只收到部分訊號、一直沒有座標」的（不在最新一筆取樣的地圖上，不然它既不在地圖、也不在列表，觀眾看不到）。
+ * 畫面的列表、「上一班」、閒置輪播的「上一架經過」都用這一份，三個數字才不會互相矛盾
+ * @returns {[string, any][]} [hex, 紀錄]
+ */
+function passedEntries(track, cutoff) {
+  const samples = track && Array.isArray(track.samples) ? track.samples : [];
+  const last = samples.filter((s) => s.t <= cutoff).at(-1);
+  const onMap = new Set(last && cutoff - last.t < POS_FRESH_S * 1000 ? last.ac.map((a) => a.h) : []);
+  const seenF = new Set();
+  return Object.entries((track && track.recent) || {})
+    .filter(([hex, e]) => e.t <= cutoff && CALLSIGN.test(e.f) && (e.t <= cutoff - RECENT_GONE_MS || !onMap.has(hex)))
+    .sort((x, y) => y[1].t - x[1].t)
+    .filter(([, e]) => (seenF.has(e.f) ? false : (seenF.add(e.f), true)));
+}
+
+/** 今天（台灣日期）出現過幾班有正常班號的商用航班。剛部署當天 flights 只從部署後開始記，所以跟 recent 裡今天的班次取較大的 */
+function todayFlightCount(track, now) {
+  const date = twDate(now);
+  const inRecent = Object.values((track && track.recent) || {}).filter((e) => CALLSIGN.test(e.f) && twDate(e.t) === date).length;
+  return Math.max(inRecent, track && track.flights && track.flights.date === date ? Object.keys(track.flights.h).length : 0);
+}
+
+/**
  * 給 /radar/live 畫面的資料：只含 now - DELAY_MS 以前的取樣。
  * @param track  readState(radar-track.json)
  * @param types  機型快取（hex → { t }），可 null
@@ -221,19 +249,19 @@ function buildFrame(track, types, names, now, routes = null) {
     }),
   }));
   // 剛剛經過（最多 20 班，畫面放得下幾列就顯示幾列；2026-11-30 美編：原本 12 班，1080p 沒飛機時右欄下面空出約 4 列）：最後被看到的時間在畫面時間之前 RECENT_GONE_MS 以上；同班號只留最新一筆
-  const seenF = new Set();
-  const recent = Object.entries((track && track.recent) || {})
-    .filter(([, e]) => e.t <= cutoff - RECENT_GONE_MS)
-    .filter(([, e]) => CALLSIGN.test(e.f)) // 輸出端再擋一次（記錄時就只收商用班號，這裡是第二道）
-    .sort((x, y) => y[1].t - x[1].t)
-    .filter(([, e]) => (seenF.has(e.f) ? false : (seenF.add(e.f), true)))
+  const recent = passedEntries(track, cutoff)
     .slice(0, 20)
     .map(([hex, e]) => {
       const airline = (e.f.match(/^([A-Z]{3})\d/) || [])[1] || null;
       const ty = types && types[hex] && types[hex].t ? types[hex].t : null;
       return { f: e.f, al: airline, an: airline ? names.airlines[airline] || null : null, ty, tn: ty ? names.types[ty] || ty : null, t: e.t, alt: e.al, sp: e.sp, tr: e.tr, ...detailOf((types && types[hex]) || {}), ...(routeOf(routes, e.f) ? { rt: routeOf(routes, e.f) } : {}) };
     });
-  return { now, delayMs: DELAY_MS, samples: out, info, recent };
+  // 「上一班」「今天幾班」：跟上面「剛剛經過」同一個標準（有正常班號的商用航班，含只收到部分訊號、畫不到地圖的），畫面上三個數字才不會互相矛盾。
+  // 原本用 radar.js 的 lastAircraftAt／today.unique：那是「任何有收到訊號的飛機」（沒呼號的、軍機、只有 Mode-S 的也算），
+  // 所以會出現「上一架 00:42」但列表最新一筆是 64 分鐘前、「今天 3」但列表沒有今天的班次
+  const lastFlightAt = passedEntries(track, cutoff)[0]?.[1].t ?? null;
+  const todayFlights = todayFlightCount(track, now);
+  return { now, delayMs: DELAY_MS, samples: out, info, recent, lastFlightAt, todayFlights };
 }
 
 function readTrack(file) {
@@ -256,4 +284,4 @@ function writeTrack(file, value) {
   fs.renameSync(tmp, file);
 }
 
-module.exports = { ROUTE_NEAR_KM, DELAY_MS, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };
+module.exports = { passedEntries, todayFlightCount, ROUTE_NEAR_KM, DELAY_MS, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };

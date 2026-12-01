@@ -7,7 +7,7 @@ import counties from "@/lib/live/radar-map/counties.json";
 import AtcMeter from "./AtcMeter";
 import IdleCarousel from "./IdleCarousel";
 import RadarPipButton from "./RadarPipButton";
-import { twClock, twClockSec } from "@/lib/format";
+import { twClock, twClockSec, twDateTime, twStamp } from "@/lib/format";
 
 // /radar/live：給 OBS「瀏覽器來源」直播用的全螢幕雷達動畫（2026-11-27，使用者要直播到 YouTube，說明欄導流到網站）。
 // 資料：/api/radar/live 每 15 秒一次，只有「1 分鐘前」的位置取樣；這裡用取樣之間的內插＋速度／航向外推，
@@ -32,6 +32,9 @@ type Frame = {
   today?: { unique: number; peak: number; airlines: { code: string; name: string; n: number }[] };
   week?: { unique: number; uptime: number | null };
   lastAircraftAt?: number | null;
+  /** 最近一班有正常班號的商用航班最後被看到的時間／今天幾班：跟「剛剛經過」同一個標準（lastAircraftAt、today.unique 是任何訊號都算，會互相矛盾） */
+  lastFlightAt?: number | null;
+  todayFlights?: number;
   build?: string | null;
 };
 /** 航線進度：已飛／剩下的直線距離（km，大圓估算）、走了幾成、預計抵達時間（ms 時間戳，慢到不像在飛就沒有） */
@@ -164,6 +167,7 @@ export default function RadarLiveScreen() {
     let alive = true;
     let ctrl: AbortController | null = null;
     let lastOk = Date.now();
+    let fails = 0; // 連續失敗幾次：2 秒一次，連 5 次（10 秒）才顯示離線，一次逾時不閃「離線」（2026-12-02）
     // 自救：連續 40 秒都抓不到資料（伺服器重啟、頁面卡住、舊版程式檔不見），整頁重新載入；兩次重載至少隔 60 秒，免得伺服器沒回來時一直重載。
     // 24 小時掛在 OBS 上沒人看著，不能卡在「離線」或舊畫面出不來（2026-11-29，使用者：「03:44:08 就沒有切換回去」）
     const watchdog = setInterval(() => {
@@ -195,10 +199,11 @@ export default function RadarLiveScreen() {
         offsetRef.current = f.now - Date.now();
         frameRef.current = f;
         setFrame(f);
+        fails = 0;
         setFailed(false);
         lastOk = Date.now();
       } catch {
-        if (alive && !ctrl?.signal.aborted) setFailed(true);
+        if (alive && !ctrl?.signal.aborted && ++fails >= 5) setFailed(true);
       }
     };
     void load();
@@ -788,7 +793,7 @@ export default function RadarLiveScreen() {
           </div>
           <div className="flex gap-[1.2em] pb-[0.2em] text-right">
             <div>
-              <p className="font-serif font-light leading-none" style={{ fontSize: "1.7em" }}>{frame?.today?.unique ?? "–"}</p>
+              <p className="font-serif font-light leading-none" style={{ fontSize: "1.7em" }}>{frame?.todayFlights ?? "–"}</p>
               <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.85em" }}>今天 Today</p>
             </div>
             <div>
@@ -842,7 +847,7 @@ export default function RadarLiveScreen() {
             <li style={{ color: C.muted, fontSize: "0.95em" }}>還沒有紀錄 · None yet</li>
           ) : (
             passed.slice(0, passedFit).map((p) => (
-              <li key={`${p.f}-${p.t}`} className="enter-fade flex items-baseline justify-between gap-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
+              <li key={p.f} className="enter-fade flex items-baseline justify-between gap-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
                 <span className="min-w-0 truncate">
                   <span className="font-mono font-semibold" style={{ fontSize: "1.1em" }}>{mainNo(p)}</span>
                   {/* 2026-12-01 美編：原本「航空公司 · 航線 · 機型」一列塞不下，常變成「星宇航空 · CRK→TPE · A32…」。
@@ -877,7 +882,7 @@ export default function RadarLiveScreen() {
         subline={
           offline
             ? "會自動重新連線 · Reconnecting automatically"
-            : [frame?.lastAircraftAt ? `上一架 ${twClock(frame.lastAircraftAt)}（台灣時間）` : null, quietReason(frame?.now)].filter(Boolean).join(" · ")
+            : [lastFlightText(frame?.lastFlightAt, frame?.now), quietReason(frame?.now)].filter(Boolean).join(" · ")
         }
       />
 
@@ -890,6 +895,14 @@ export default function RadarLiveScreen() {
       </div>
     </div>
   );
+}
+
+/** 「上一班 00:42」：跟右欄「剛剛經過」第一筆同一個時間（有正常班號的商用航班）；不是今天的加「昨天」或月/日，不然半夜看會以為是剛剛 */
+function lastFlightText(at: number | null | undefined, now: number | undefined): string | null {
+  if (!at || now == null) return null;
+  const day = (t: number) => twStamp(t).slice(0, 10);
+  if (day(at) === day(now)) return `上一班 ${twClock(at)}`;
+  return day(at) === day(now - 86_400_000) ? `上一班 昨天 ${twClock(at)}` : `上一班 ${twDateTime(at)}`;
 }
 
 /**

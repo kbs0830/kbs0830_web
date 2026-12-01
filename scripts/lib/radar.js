@@ -22,6 +22,7 @@ const { recordTrack, readTrack, writeTrack } = require("./radar-live");
 
 const POLL_MS = 2_000; // 2026-11-29 使用者：「每 30 秒…改成每五秒」→「我要讓刷新變快」，再縮到 2 秒（原本 30 秒；直播軌跡也是同一次讀取）
 const KEEP_DAYS = 120;
+const ONLINE_GRACE_MS = 30_000; // 輪詢失敗後多久內還算在線（輪詢 2 秒一次）
 const RECENT_SECONDS = 60; // aircraft.json 會留 5 分鐘沒訊號的飛機；60 秒內有收到才算「現在」
 
 // ICAO 三碼 → 中文（只放確定的；不在表上的直接顯示三碼）
@@ -184,7 +185,9 @@ function summarize(state, now) {
   if (!state || !state.status) return { configured: false };
   const s = state.status;
   const fresh = now - s.checkedAt < 3 * 60_000;
-  const online = fresh && s.reachable && s.rxConnected && !s.shutdown;
+  // 單次輪詢失敗（Pi 的 WiFi 抖一下、fr24feed 夜間訊息少每 15 分鐘左右會重連一次）不算離線：
+  // 最後一次正常的讀取在 ONLINE_GRACE_MS 內都當作還在線上（2026-12-02 直播畫面閃了一下「接收器暫時離線」）
+  const online = fresh && ((s.reachable && s.rxConnected && !s.shutdown) || (s.lastOkAt != null && now - s.lastOkAt < ONLINE_GRACE_MS));
   const date = twDate(now);
   const today = state.days[date] || { polls: 0, online: 0, peak: 0, unique: 0, airlines: {} };
   const last7 = Object.entries(state.days)
