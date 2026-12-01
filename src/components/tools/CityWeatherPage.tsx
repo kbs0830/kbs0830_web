@@ -121,21 +121,19 @@ function Shell({ id, children }: { id: JpCityId; children: React.ReactNode }) {
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow={text.eyebrow} title={<>{text.title}</>} intro={text.intro}>
       <ToolJsonLd href={`/tools/${city.slug}`} />
       {children}
-      {/* 每個月的穿搭（TODO V2，2026-11-27）：只有福岡有近 10 年月平均資料；大阪、東京沒有就不放 */}
-      {id === "fk" && (
-        <nav aria-label="福岡每月穿搭" className="mt-14">
-          <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">福岡每月穿搭 · 幾月去穿什麼</h2>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1">
-            {MONTHS.map((m) => (
-              <li key={m}>
-                <Link href={`/tools/fukuoka-weather/${m}` as Route} className="inline-block py-1.5 text-sm font-light text-(--muted) hover:text-(--accent) transition-colors">
-                  {m} 月
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      {/* 每個月的穿搭（福岡 TODO V2，2026-11-27；大阪、東京 2026-12-02）：三個城市都有近 10 年月平均 */}
+      <nav aria-label={`${city.zh}每月穿搭`} className="mt-14">
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{city.zh}每月穿搭 · 幾月去穿什麼</h2>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          {MONTHS.map((m) => (
+            <li key={m}>
+              <Link href={`/tools/${city.slug}/${m}` as Route} className="inline-block py-1.5 text-sm font-light text-(--muted) hover:text-(--accent) transition-colors">
+                {m} 月
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <nav aria-label="其他城市天氣穿搭" className="mt-14">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">其他城市 · 現在穿什麼</h2>
         <ul className="flex flex-wrap gap-x-4 gap-y-1">

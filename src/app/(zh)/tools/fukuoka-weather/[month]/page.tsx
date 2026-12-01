@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import { SameMonthNav } from "@/components/tools/CityMonthPage";
 import { withShare } from "@/lib/site/share-meta";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { MONTHS, monthInfo, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
@@ -95,6 +96,8 @@ export default async function FukuokaMonthPage({ params }: Props) {
         </Link>
         、<Link href={"/tools/airport-distance/tpe-fuk" as Route} className={link}>飛行距離與時間</Link>。
       </p>
+
+      <SameMonthNav id="fk" month={i.month} />
 
       <nav aria-label="其他月份">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">其他月份</h2>

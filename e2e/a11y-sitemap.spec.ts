@@ -17,7 +17,7 @@ function familyOf(path: string): string | null {
   const parts = path.split("/").filter(Boolean);
   if (parts.length < 2) return null;
   const parent = `/${parts.slice(0, -1).join("/")}`;
-  return ["/blog", "/projects", "/tools", "/tools/airport-distance", "/tools/fukuoka-weather"].includes(parent) ? parent : null;
+  return ["/blog", "/projects", "/tools", "/tools/airport-distance", "/tools/fukuoka-weather", "/tools/osaka-weather", "/tools/tokyo-weather"].includes(parent) ? parent : null;
 }
 
 test("a11y（sitemap 其餘頁面，淺色＋深色）", async ({ page, request }) => {

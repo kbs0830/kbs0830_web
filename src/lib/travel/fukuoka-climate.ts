@@ -1,4 +1,5 @@
 import data from "@/lib/travel/climate-data.json";
+import { jpCity, type JpCityId } from "@/lib/travel/weather-cities";
 
 // 福岡每月穿搭（TODO V2，2026-11-27）：/tools/fukuoka-weather/3 這類 12 頁。
 // 數字全部來自 climate-data.json（scripts/gen-climate.mjs 從 Open-Meteo 歷史天氣 API 抓 2015～2024 十年算出來的，不手寫）。
@@ -12,6 +13,8 @@ export const YEAR_RANGE = data.years as [number, number];
 
 const fukuoka = data.fukuoka as Month[];
 const kaohsiung = data.kaohsiung as Month[];
+// 大阪、東京（2026-12-02，流量待辦）：同一份資料、同一套穿著規則，頁面在 /tools/osaka-weather/<月>、/tools/tokyo-weather/<月>
+const cityData = { fk: fukuoka, osaka: data.osaka as Month[], tokyo: data.tokyo as Month[] } satisfies Record<JpCityId, Month[]>;
 
 export const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -77,13 +80,48 @@ type MonthInfo = {
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 /** 雨的提醒：雨天多、或剛好是九州的梅雨（6 月～7 月中）、颱風季（8、9 月）的一般氣候 */
-function rainNoteFor(month: number, rainyDays: number): string | null {
+function rainNoteFor(month: number, rainyDays: number, region = "九州"): string | null {
   const notes: string[] = [];
-  if (month === 6 || month === 7) notes.push("九州 6 月到 7 月中是梅雨季，常常整天陰雨");
+  if (month === 6 || month === 7) notes.push(`${region} 6 月到 7 月中是梅雨季，常常整天陰雨`);
   if (month === 8 || month === 9) notes.push("8、9 月是颱風季，出發前看一下預報");
   if (rainyDays >= 15) notes.push(`平均一個月有 ${rainyDays} 天下雨（日降水量 1 mm 以上），帶摺疊傘或輕便雨衣`);
   else if (rainyDays >= 11) notes.push(`平均一個月約 ${rainyDays} 天下雨，包包放一把摺疊傘比較安心`);
   return notes.length ? `${notes.join("；")}。` : null;
+}
+
+export interface CityMonthInfo {
+  month: number;
+  city: Month;
+  kaohsiung: Month;
+  outfit: Outfit;
+  rainNote: string | null;
+  title: string;
+  description: string;
+  answer: string;
+}
+
+/** 大阪、東京（也可以是福岡）的每月頁資料；標題照大家會搜的寫法：「大阪 3 月天氣與穿搭」 */
+export function cityMonthInfo(id: JpCityId, month: number): CityMonthInfo | null {
+  if (!MONTHS.includes(month)) return null;
+  const zh = jpCity(id).zh;
+  const c = cityData[id][month - 1];
+  const k = kaohsiung[month - 1];
+  const outfit = outfitFor(c.high, c.low);
+  const highGap = r1(k.high - c.high);
+  const lowGap = r1(k.low - c.low);
+  const vs = highGap >= 2 ? `比高雄冷約 ${Math.round(highGap)} 度（白天）到 ${Math.round(Math.max(lowGap, 0))} 度（早晚）。` : "氣溫跟高雄差不多，不用特別換季。";
+  const answer = `${zh} ${month} 月平均最低 ${c.low}°C、最高 ${c.high}°C，穿「${outfit.tier}」：${outfit.summary}${vs}`;
+  const region = id === "osaka" ? "關西" : id === "tokyo" ? "關東" : "九州";
+  return {
+    month,
+    city: c,
+    kaohsiung: k,
+    outfit,
+    rainNote: rainNoteFor(month, c.rainyDays, region),
+    title: `${zh} ${month} 月天氣與穿搭：平均 ${c.low}～${c.high}°C，穿什麼？`,
+    description: `${answer}近 10 年平均，不是預報。`,
+    answer,
+  };
 }
 
 export function monthInfo(month: number): MonthInfo | null {

@@ -10,6 +10,9 @@ const YEARS = [2015, 2024];
 const PLACES = {
   fukuoka: { lat: 33.59, lon: 130.4, name: "福岡" },
   kaohsiung: { lat: 22.63, lon: 120.3, name: "高雄" },
+  // 大阪、東京（2026-12-02，流量待辦）：座標跟 lib/travel/weather-cities.ts 同一組
+  osaka: { lat: 34.69, lon: 135.5, name: "大阪" },
+  tokyo: { lat: 35.69, lon: 139.69, name: "東京" },
 };
 
 async function fetchDaily({ lat, lon }) {
@@ -45,4 +48,4 @@ for (const [key, place] of Object.entries(PLACES)) out[key] = monthly(await fetc
 const file = path.join(import.meta.dirname, "..", "src", "lib", "travel", "climate-data.json");
 fs.writeFileSync(file, `${JSON.stringify(out, null, 1)}\n`);
 console.log("寫入", file);
-for (let m = 0; m < 12; m++) console.log(`${m + 1} 月 福岡 ${out.fukuoka[m].low}～${out.fukuoka[m].high}°C 雨 ${out.fukuoka[m].rainyDays} 天｜高雄 ${out.kaohsiung[m].low}～${out.kaohsiung[m].high}°C`);
+for (let m = 0; m < 12; m++) console.log(`${m + 1} 月`, Object.keys(PLACES).map((k) => `${PLACES[k].name} ${out[k][m].low}～${out[k][m].high}°C 雨 ${out[k][m].rainyDays} 天`).join("｜"));

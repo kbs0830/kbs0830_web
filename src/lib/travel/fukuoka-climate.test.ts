@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MONTHS, monthInfo, outfitFor, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
+import { cityMonthInfo, MONTHS, monthInfo, outfitFor, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
 import data from "@/lib/travel/climate-data.json";
 
 describe("climate-data.json（gen-climate.mjs 產生的）", () => {
@@ -58,5 +58,41 @@ describe("每月頁（V2）", () => {
     expect(monthInfo(6)!.rainNote).toContain("梅雨");
     expect(monthInfo(9)!.rainNote).toContain("颱風");
     expect(monthInfo(4)!.rainNote ?? "").not.toMatch(/梅雨|颱風/);
+  });
+});
+
+describe("大阪、東京每月頁（2026-12-02）", () => {
+  it("資料：各 12 個月、數字合理，夏天比冬天熱", () => {
+    for (const place of [data.osaka, data.tokyo]) {
+      expect(place).toHaveLength(12);
+      for (const m of place) {
+        expect(m.high).toBeGreaterThan(m.low);
+        expect(m.rainyDays).toBeGreaterThanOrEqual(0);
+        expect(m.rainyDays).toBeLessThanOrEqual(31);
+      }
+      expect(place[0].high).toBeLessThan(place[7].high);
+    }
+  });
+
+  it("標題帶搜尋字、第一句是答案、description 以答案開頭；福岡的頁不受影響", () => {
+    for (const [id, zh] of [["osaka", "大阪"], ["tokyo", "東京"]] as const) {
+      for (const m of MONTHS) {
+        const i = cityMonthInfo(id, m)!;
+        expect(i.title).toContain(`${zh} ${m} 月天氣與穿搭`);
+        expect(i.answer.startsWith(`${zh} ${m} 月平均最低`)).toBe(true);
+        expect(i.description.startsWith(i.answer)).toBe(true);
+      }
+    }
+    expect(cityMonthInfo("osaka", 0)).toBeNull();
+    expect(cityMonthInfo("tokyo", 13)).toBeNull();
+    expect(cityMonthInfo("tokyo", 1)!.outfit.tier).toBe("冬季重裝");
+    expect(cityMonthInfo("osaka", 8)!.outfit.tier).toBe("夏裝・防曬");
+    expect(cityMonthInfo("fk", 3)!.answer).toBe(monthInfo(3)!.answer);
+  });
+
+  it("梅雨寫關西、關東，不寫九州", () => {
+    expect(cityMonthInfo("osaka", 6)!.rainNote).toContain("關西 6 月到 7 月中是梅雨季");
+    expect(cityMonthInfo("tokyo", 6)!.rainNote).toContain("關東");
+    expect(cityMonthInfo("tokyo", 6)!.rainNote).not.toContain("九州");
   });
 });
