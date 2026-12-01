@@ -83,7 +83,9 @@ export function keepAwake(shell, { maxMinutes = 180 } = {}) {
     if (released) return;
     released = true;
     quiet(() => shell(off));
-    if (/^\d+$/.test(timer)) quiet(() => shell(`kill ${timer}`));
+    // 先記下 sh 底下的 sleep 再砍 sh：只砍 sh 的話 sleep 會變孤兒留著（不會再做事，但 A21s 實測 ps 看得到）。
+    // 反過來先砍 sleep 不行——sh 會接著跑後面的關螢幕指令
+    if (/^\d+$/.test(timer)) quiet(() => shell(`c=$(pgrep -P ${timer}); kill ${timer}; [ -n "$c" ] && kill $c; true`));
   };
   process.once("exit", release); // exit handler 只能做同步的事：shell() 是 execFileSync，可以
   for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"]) {

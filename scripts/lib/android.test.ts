@@ -46,6 +46,6 @@ describe("keepAwake：測試機的螢幕", () => {
   it.each(["normal", "throw", "exit", "async", "early"])("%s：結束時 stay_on 設回 0、關螢幕、砍掉計時，而且只做一次", (mode) => {
     const lines = run(mode);
     const after = lines.slice(lines.indexOf("-- running") + 1);
-    expect(after).toEqual(["settings put global stay_on_while_plugged_in 0; input keyevent KEYCODE_SLEEP", "kill 4242"]);
+    expect(after).toEqual(["settings put global stay_on_while_plugged_in 0; input keyevent KEYCODE_SLEEP", 'c=$(pgrep -P 4242); kill 4242; [ -n "$c" ] && kill $c; true']);
   });
 });
