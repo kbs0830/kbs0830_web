@@ -282,6 +282,44 @@ if ((Test-Path $fdLib) -and -not (Test-Path (Join-Path $repo "data\deploying.loc
     }
 }
 
+# --- origin/main 有會部署的 commit 卻一直沒上線（2026-12-02，scripts\lib\undeployed.js）---
+# 12-02 00:34 的 a07ebc2：runner 的 Worker 在 CPU 滿載時沒接到工作被 Listener 砍掉，deploy.ps1 根本沒跑，
+# 所以 deploy.log 沒紀錄、deploy.ps1 的失敗信也不會寄。只能從結果看：上線那一槽的 commit 落後 origin/main，落後的內容又是會觸發部署的。
+# 同一個 origin/main 頭連續 20 分鐘都這樣才寄（正常部署 1～3 分鐘，排隊／build 佇列最多再等一陣）；部署中（data\deploying.lock）不算。
+# 6 小時一封；上線追上了寄一封恢復。查不到（沒有槽紀錄、git／網路失敗）就不判斷，不寄。
+$undeployedFile = Join-Path $repo "data\alerts\undeployed.pending"   # 內容：<origin/main 頭> <第一次看到的時間 ISO>
+if ((Get-Process -Name $runnerProcessName -ErrorAction SilentlyContinue) -and -not (Test-Path (Join-Path $repo "data\deploying.lock"))) {
+    try {
+        $liveCommit = if ($fd -and $fd.Info -and $fd.Info.slot) { "$($fd.Info.slot.commit)" } else { "" }
+        if ($liveCommit) {
+            $json = & node (Join-Path $PSScriptRoot "lib\undeployed.js") $repo $liveCommit 2>$null
+            if ($LASTEXITCODE -eq 0 -and $json) {
+                $ud = ($json | Out-String) | ConvertFrom-Json
+                if (@($ud.pending).Count -gt 0) {
+                    $since = $null
+                    if (Test-Path $undeployedFile) {
+                        $parts = (Get-Content $undeployedFile -Raw).Trim() -split " ", 2
+                        if ($parts[0] -eq $ud.head -and $parts.Count -eq 2) { try { $since = [datetime]::Parse($parts[1]) } catch { } }
+                    }
+                    if (-not $since) {
+                        New-Item -ItemType Directory -Path (Split-Path $undeployedFile) -Force | Out-Null
+                        Set-Content -Path $undeployedFile -Value "$($ud.head) $((Get-Date).ToString('o'))"
+                        Log "[WARN] origin/main 有 $(@($ud.pending).Count) 個會部署的 commit 還沒上線（線上是 $($liveCommit.Substring(0,7))），20 分鐘後還是這樣就寄信"
+                    } elseif (((Get-Date) - $since).TotalMinutes -ge 20) {
+                        $list = (@($ud.pending) | Select-Object -First 10 | ForEach-Object { "  $($_.sha.Substring(0,7)) $($_.subject)" }) -join "`n"
+                        $result = Send-Alert -Key "undeployed" -CooldownMinutes 360 -Subject "🟠 push 上去的 commit 超過 20 分鐘沒上線" `
+                            -Body "線上跑的是 $($liveCommit.Substring(0,7))，origin/main 在 $($ud.head.Substring(0,7))，中間有 $(@($ud.pending).Count) 個會觸發部署的 commit 還沒上線：`n`n$list`n`n先看 GitHub → Actions → Deploy to Desktop 最近一次 run 的結果，再看 logs\deploy.log 有沒有那次的紀錄。`n`nlog 完全沒有那次的紀錄，多半是 runner 的 Worker 沒接到工作（桌機 CPU 被測試站吃滿時 12-02 發生過，看 C:\actions-runner\_diag\Runner_*.log 的「kill running worker」）：GitHub 上對那次 run 按 Re-run，或 Actions → Deploy to Desktop → Run workflow 手動觸發一次。`n如果 deploy.log 有失敗紀錄，那邊已經寄過部署失敗信，修好再 push 就會重部署。"
+                        if ($result -notlike "cooldown*") { Log "[WARN] origin/main 的 commit 超過 20 分鐘沒上線：$($ud.head.Substring(0,7)) vs 線上 $($liveCommit.Substring(0,7))"; Notify $result }
+                    }
+                } else {
+                    if (Test-Path $undeployedFile) { Remove-Item $undeployedFile -Force; Log "線上已追上 origin/main（$($liveCommit.Substring(0,7))）" }
+                    Notify (Clear-Alert -Key "undeployed" -Subject "✅ push 上去的 commit 已經上線")
+                }
+            }
+        }
+    } catch { Log "[WARN] 檢查 origin/main 有沒有沒上線的 commit 時出錯：$($_.Exception.Message)" }
+}
+
 # --- GitHub Actions self-hosted runner 存活檢查 ---
 if (-not (Get-Process -Name $runnerProcessName -ErrorAction SilentlyContinue)) {
     Log "[WARN] GitHub Actions runner（$runnerProcessName.exe）沒有偵測到在跑"
