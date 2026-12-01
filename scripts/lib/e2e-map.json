@@ -36,13 +36,15 @@
 
     { "match": ["src/app/globals.css", "src/app/layout.tsx", "src/app/(zh)/layout.tsx", "src/app/en/layout.tsx", "next.config.ts", "src/proxy.ts", "src/middleware.ts"], "groups": ["shared", "api"] },
     { "match": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "postcss.config.mjs"], "groups": ["shared"] },
+    { "match": ["src/app/en/tools/**"], "specs": ["i18n-tools-b", "i18n", "privacy"] },
     { "match": ["src/lib/i18n/**", "src/app/en/**"], "specs": ["i18n", "privacy", "blog-article", "alignment"] },
 
     { "match": ["src/app/(zh)/tools/airport-distance/**", "src/components/tools/AirportDistance.tsx", "src/lib/tools/airport-distance*/**"], "specs": ["popular-routes", "tools", "a11y-sitemap"] },
     { "match": ["src/app/(zh)/tools/air-travel-stats/**", "src/components/tools/AviationCharts.tsx"], "specs": ["air-travel-stats"] },
     { "match": ["src/app/(zh)/tools/election-map/**", "src/components/election/**", "src/lib/election/**"], "specs": ["election-map"] },
     { "match": ["src/app/(zh)/tools/flight-poster/**", "src/components/tools/FlightPoster.tsx"], "specs": ["flight-poster"] },
-    { "match": ["src/app/(zh)/tools/fukuoka-weather/**", "src/app/(zh)/tools/taiwan-fukuoka/**"], "specs": ["fukuoka-months", "a11y-sitemap"] },
+    { "match": ["src/app/(zh)/tools/fukuoka-weather/**", "src/app/(zh)/tools/taiwan-fukuoka/**"], "specs": ["fukuoka-months", "city-months", "weather-cities", "a11y-sitemap"] },
+    { "match": ["src/app/(zh)/tools/osaka-weather/**", "src/app/(zh)/tools/tokyo-weather/**", "src/lib/travel/**"], "specs": ["city-months", "weather-cities"] },
     { "match": ["src/app/(zh)/tools/kanji-*/**", "src/components/tools/KanjiN5.tsx", "src/components/tools/KanjiJp.tsx"], "specs": ["kanji-n5"] },
     { "match": ["src/app/(zh)/tools/kaohsiung-accidents/**", "src/components/tools/Accident*.tsx", "src/lib/accidents/**"], "specs": ["kaohsiung-accidents"] },
     { "match": ["src/app/(zh)/tools/cron/**", "src/app/(zh)/tools/encode/**", "src/app/(zh)/tools/tunnel-config/**", "src/components/tools/CronExplainer.tsx", "src/components/tools/EncodeTool.tsx", "src/components/tools/TunnelCheck.tsx"], "specs": ["tools-dev"] },
