@@ -848,16 +848,22 @@ export default function RadarLiveScreen() {
             <li style={{ color: C.muted, fontSize: "0.95em" }}>還沒有紀錄 · None yet</li>
           ) : (
             passed.slice(0, passedFit).map((p) => (
-              <li key={p.f} className="enter-fade flex items-baseline justify-between gap-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
-                <span className="min-w-0 truncate">
-                  <span className="font-mono font-semibold" style={{ fontSize: "1.1em" }}>{mainNo(p)}</span>
-                  {/* 2026-12-01 美編：原本「航空公司 · 航線 · 機型」一列塞不下，常變成「星宇航空 · CRK→TPE · A32…」。
-                      只留航線（查不到航線才退回航空公司名），航空公司與機型給上面的焦點卡 */}
-                  <span className="ml-[0.6em]" style={{ color: C.muted, fontSize: "0.9em" }}>
-                    {p.rt ? <span className="font-mono">{p.rt.o.i ?? p.rt.o.c ?? p.rt.o.n} → {p.rt.d.i ?? p.rt.d.c ?? p.rt.d.n}</span> : (p.an ?? p.al ?? "")}
-                  </span>
+              <li key={p.f} className="enter-fade grid grid-cols-[4.8em_minmax(0,1fr)_auto] items-baseline gap-x-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
+                {/* 2026-12-02 三欄對齊：班號（固定 4.8em，放得下 6 字元）｜航線（出發地、箭頭、目的地各固定寬）｜時間靠右。
+                    原本航線直接黏在班號後面，班號長度不同（455、OZ708、7C2126）整排起點不齊 */}
+                <span className="truncate font-mono font-semibold" style={{ fontSize: "1.1em" }}>{mainNo(p)}</span>
+                <span className="min-w-0 truncate" style={{ color: C.muted, fontSize: "0.9em" }}>
+                  {p.rt ? (
+                    <span className="inline-grid grid-cols-[2.5em_1.4em_2.5em] items-baseline gap-x-[0.5em] font-mono">
+                      <span>{p.rt.o.i ?? p.rt.o.c ?? p.rt.o.n}</span>
+                      <span className="text-center" aria-hidden>→</span>
+                      <span>{p.rt.d.i ?? p.rt.d.c ?? p.rt.d.n}</span>
+                    </span>
+                  ) : (
+                    (p.an ?? p.al ?? "")
+                  )}
                 </span>
-                <span className="shrink-0 font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>{ago(passedAgoMs(frame, p))}</span>
+                <span className="font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>{ago(passedAgoMs(frame, p))}</span>
               </li>
             ))
           )}
