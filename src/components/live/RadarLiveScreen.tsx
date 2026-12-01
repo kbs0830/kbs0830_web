@@ -64,7 +64,10 @@ function progressOf(rt: Route | undefined, lat: number, lon: number, sp: number 
   const total = kmBetween(o.la, o.lo, d.la, d.lo);
   const frac = Math.min(1, Math.max(0, done / Math.max(1, done + left)));
   const kmh = sp == null ? 0 : sp * 1.852;
-  return { done, left, total, frac, eta: kmh > 120 ? now + (left / kmh) * 3600_000 : null };
+  // 預計抵達＝剩餘距離 ÷ 現在地速：剛起飛／爬升時地速只有巡航的一半，會算出隔天才到，所以低速不給時間
+  // （地速 250 kt 以上才算；離目的地 100 km 內已在進場，慢是正常的，120 kt 以上就給）
+  const cruising = sp != null && (sp >= 250 || (left <= 100 && sp >= 120));
+  return { done, left, total, frac, eta: cruising ? now + (left / kmh) * 3600_000 : null };
 }
 const compass = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 /** 地圖上的字：先用底色描一圈邊再填字，壓在海岸線、跑道、別的字上面也讀得出來（2026-11-30 美編：航班標籤原本跟機場名、跑道編號疊成一團） */
