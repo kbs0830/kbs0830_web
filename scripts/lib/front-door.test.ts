@@ -1,0 +1,239 @@
+import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it } from "vitest";
+import { createProxy, forwardHeaders, staticFilePath, stripHopByHop } from "./front-door.js";
+import { resolveSlot } from "./slots.js";
+
+type Target = { port: number; agent: http.Agent; inflight: number };
+const closers: (() => void)[] = [];
+afterEach(() => {
+  while (closers.length) closers.pop()!();
+});
+
+function listen(server: http.Server | net.Server): Promise<number> {
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port));
+    closers.push(() => {
+      if ("closeAllConnections" in server) server.closeAllConnections();
+      server.close();
+    });
+  });
+}
+
+async function upstream(handler: http.RequestListener): Promise<Target> {
+  const s = http.createServer(handler);
+  const port = await listen(s);
+  const agent = new http.Agent({ keepAlive: true });
+  closers.push(() => agent.destroy());
+  return { port, agent, inflight: 0 };
+}
+
+async function frontDoor(getTarget: () => Target | null, staticFallbackDirs: () => string[] = () => []) {
+  const proxy = createProxy({ getTarget, staticFallbackDirs });
+  const s = http.createServer(proxy.handle);
+  s.on("upgrade", proxy.upgrade);
+  return listen(s);
+}
+
+function request(port: number, p: string, opts: http.RequestOptions & { body?: string } = {}) {
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string; chunkTimes: number[] }>((resolve, reject) => {
+    const req = http.request({ host: "127.0.0.1", port, path: p, agent: false, ...opts }, (res) => {
+      const chunks: Buffer[] = [];
+      const chunkTimes: number[] = [];
+      res.on("data", (c: Buffer) => {
+        chunks.push(c);
+        chunkTimes.push(Date.now());
+      });
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks).toString(), chunkTimes }));
+    });
+    req.on("error", reject);
+    req.end(opts.body);
+  });
+}
+
+describe("front-door：標頭", () => {
+  it("拿掉 hop-by-hop（含 connection 列出的），其他照帶", () => {
+    const h = stripHopByHop({ connection: "keep-alive, x-secret-hop", "keep-alive": "timeout=5", "x-secret-hop": "1", "cf-connecting-ip": "1.2.3.4", "transfer-encoding": "chunked" });
+    expect(h).toEqual({ "cf-connecting-ip": "1.2.3.4" });
+  });
+
+  it("x-forwarded-for 沒有才補 socket 位址（跟 Next 自己的 ??= 一樣）", () => {
+    const sock = { remoteAddress: "192.168.1.7" };
+    expect(forwardHeaders({ headers: {}, socket: sock } as never)["x-forwarded-for"]).toBe("192.168.1.7");
+    expect(forwardHeaders({ headers: { "x-forwarded-for": "203.0.113.9" }, socket: sock } as never)["x-forwarded-for"]).toBe("203.0.113.9");
+  });
+
+  it("訪客統計／後台門禁靠的標頭原樣到 worker，回應的 set-cookie 多筆也照回", async () => {
+    let seen: http.IncomingHttpHeaders = {};
+    const t = await upstream((req, res) => {
+      seen = req.headers;
+      res.setHeader("set-cookie", ["a=1", "b=2"]);
+      res.end("ok");
+    });
+    const port = await frontDoor(() => t);
+    const r = await request(port, "/x?y=1", {
+      headers: { "cf-connecting-ip": "203.0.113.9", "cf-ipcountry": "JP", "x-forwarded-for": "203.0.113.9", "x-forwarded-proto": "https", "user-agent": "UA", cookie: "s=1", host: "kbs0830.com" },
+    });
+    expect(r.status).toBe(200);
+    expect(r.headers["set-cookie"]).toEqual(["a=1", "b=2"]);
+    expect(seen["cf-connecting-ip"]).toBe("203.0.113.9");
+    expect(seen["cf-ipcountry"]).toBe("JP");
+    expect(seen["x-forwarded-for"]).toBe("203.0.113.9");
+    expect(seen["x-forwarded-proto"]).toBe("https");
+    expect(seen.host).toBe("kbs0830.com");
+    expect(seen.cookie).toBe("s=1");
+  });
+
+  it("POST body 原樣轉過去", async () => {
+    const t = await upstream((req, res) => {
+      const c: Buffer[] = [];
+      req.on("data", (x: Buffer) => c.push(x));
+      req.on("end", () => res.end(`${req.method}:${Buffer.concat(c).toString()}`));
+    });
+    const port = await frontDoor(() => t);
+    const r = await request(port, "/api/x", { method: "POST", body: '{"a":1}', headers: { "content-type": "application/json" } });
+    expect(r.body).toBe('POST:{"a":1}');
+  });
+});
+
+describe("front-door：串流與切換", () => {
+  it("串流回應一段一段出來，不會等整頁做完", async () => {
+    const t = await upstream((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.write("<shell>");
+      setTimeout(() => res.end("<suspense-done>"), 400);
+    });
+    const port = await frontDoor(() => t);
+    const r = await request(port, "/radar");
+    expect(r.body).toBe("<shell><suspense-done>");
+    expect(r.chunkTimes.length).toBeGreaterThanOrEqual(2);
+    expect(r.chunkTimes.at(-1)! - r.chunkTimes[0]).toBeGreaterThanOrEqual(300);
+  });
+
+  it("切到新的 target：串流到一半的請求留在舊的做完，新請求進新的；做完 inflight 歸零", async () => {
+    const oldT = await upstream((_req, res) => {
+      res.write("old-1;");
+      setTimeout(() => res.end("old-2"), 300);
+    });
+    const newT = await upstream((_req, res) => res.end("new"));
+    let cur = oldT;
+    const port = await frontDoor(() => cur);
+    const streaming = request(port, "/radar");
+    await new Promise((r) => setTimeout(r, 100));
+    expect(oldT.inflight).toBe(1);
+    cur = newT;
+    const fresh = await request(port, "/");
+    expect(fresh.body).toBe("new");
+    expect((await streaming).body).toBe("old-1;old-2");
+    expect(oldT.inflight).toBe(0);
+    expect(newT.inflight).toBe(0);
+  });
+
+  it("舊的 worker 已經關了（ECONNREFUSED）：GET 改送現在的 target；沒有 target 回 503", async () => {
+    const dead = net.createServer();
+    const deadPort = await listen(dead);
+    dead.close();
+    const deadT = { port: deadPort, agent: new http.Agent(), inflight: 0 };
+    const liveT = await upstream((_req, res) => res.end("live"));
+    let calls = 0;
+    // 第一次拿到死掉的，重送時拿到活的（模擬「剛好切槽」）
+    const port = await frontDoor(() => (calls++ === 0 ? deadT : liveT));
+    expect((await request(port, "/")).body).toBe("live");
+    const port2 = await frontDoor(() => null);
+    const r = await request(port2, "/");
+    expect(r.status).toBe(503);
+    expect(r.headers["retry-after"]).toBe("5");
+  });
+
+  it("訪客中途離開：worker 那邊的請求也跟著斷", async () => {
+    let upstreamClosed = false;
+    const t = await upstream((req, res) => {
+      res.write("x");
+      req.socket.on("close", () => (upstreamClosed = true));
+    });
+    const port = await frontDoor(() => t);
+    await new Promise<void>((resolve) => {
+      const req = http.get({ host: "127.0.0.1", port, path: "/", agent: false }, (res) => {
+        res.once("data", () => {
+          req.destroy();
+          resolve();
+        });
+      });
+    });
+    for (let i = 0; i < 20 && !upstreamClosed; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(upstreamClosed).toBe(true);
+    expect(t.inflight).toBe(0);
+  });
+});
+
+describe("front-door：WebSocket（upgrade）", () => {
+  it("upgrade 請求連同 head 原封不動接過去、雙向通", async () => {
+    const s = http.createServer();
+    let xff = "";
+    s.on("upgrade", (req, socket) => {
+      xff = String(req.headers["x-forwarded-for"]);
+      socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
+      socket.on("data", (d: Buffer) => socket.write(`echo:${d.toString()}`));
+    });
+    const up = await listen(s);
+    const port = await frontDoor(() => ({ port: up, agent: new http.Agent(), inflight: 0 }));
+    const got = await new Promise<string>((resolve, reject) => {
+      const req = http.request({ host: "127.0.0.1", port, path: "/ws", headers: { connection: "Upgrade", upgrade: "websocket" } });
+      req.on("upgrade", (_res, socket) => {
+        socket.on("data", (d: Buffer) => {
+          resolve(d.toString());
+          socket.destroy();
+        });
+        socket.write("hi");
+      });
+      req.on("error", reject);
+      req.end();
+    });
+    expect(got).toBe("echo:hi");
+    expect(xff).toBe("127.0.0.1");
+  });
+});
+
+describe("front-door：版本交接的舊 chunk", () => {
+  it("新版 404 的 /_next/static/ 從上一版的槽讀檔；其他路徑的 404 照回", async () => {
+    const dist = fs.mkdtempSync(path.join(os.tmpdir(), "fd-"));
+    closers.push(() => fs.rmSync(dist, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(dist, "static", "chunks"), { recursive: true });
+    fs.writeFileSync(path.join(dist, "static", "chunks", "old.js"), "console.log(1)");
+    const t = await upstream((_req, res) => {
+      res.statusCode = 404;
+      res.end("nf");
+    });
+    const port = await frontDoor(() => t, () => [dist]);
+    const hit = await request(port, "/_next/static/chunks/old.js");
+    expect(hit.status).toBe(200);
+    expect(hit.body).toBe("console.log(1)");
+    expect(hit.headers["content-type"]).toContain("javascript");
+    expect(hit.headers["cache-control"]).toContain("immutable");
+    expect((await request(port, "/_next/static/chunks/missing.js")).status).toBe(404);
+    expect((await request(port, "/nope")).status).toBe(404);
+    expect(t.inflight).toBe(0);
+  });
+
+  it("不能跳出 static 資料夾", () => {
+    const d = path.join(os.tmpdir(), "slot");
+    expect(staticFilePath(d, "/_next/static/chunks/a.js")).toBe(path.join(d, "static", "chunks", "a.js"));
+    expect(staticFilePath(d, "/_next/static/../../secret")).toBeNull();
+    expect(staticFilePath(d, "/_next/static/%2e%2e/%2e%2e/secret")).toBeNull();
+    expect(staticFilePath(d, "/_next/static/..%5c..%5csecret")).toBeNull();
+    expect(staticFilePath(d, "/other")).toBeNull();
+  });
+});
+
+describe("slots：槽的寫法", () => {
+  it("跟 data/next-dist-dir.txt 同一套", () => {
+    const p = path.join(os.tmpdir(), "proj");
+    expect(resolveSlot(p, ".live/.next-a")).toEqual({ spec: ".live/.next-a", appDir: path.join(p, ".live"), distDir: ".next-a", distAbs: path.join(p, ".live", ".next-a") });
+    expect(resolveSlot(p, ".next-test-3201")).toMatchObject({ appDir: p, distDir: ".next-test-3201" });
+    expect(resolveSlot(p, "")).toMatchObject({ appDir: p, distDir: ".next" });
+  });
+});

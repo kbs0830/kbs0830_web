@@ -2,9 +2,16 @@
 // 用這個取代 `next start` 直接當 Task Scheduler 的 Action，
 // 這樣才有實際的 server 端 log 可以查（之前完全沒有 —— server 掛了/回應異常都只能用 curl 反推）。
 //
-// 注意：這個檔案本身就是 Task Scheduler 直接追蹤的那個 node.exe process，
-// 不要把它包成再啟動另一個子行程的 wrapper，否則 stop/restart 會殺不乾淨
-// （這正是 2026-07 全白頁面事件的根因，細節見 CLAUDE.md）。
+// 2026-12-01（TODO U1）起這支是「前門」：對外的 port（3000）一直是這個 process 在聽，Next 跑在子行程 scripts/next-worker.js
+// （一個槽一個，只聽 127.0.0.1 的隨機 port），請求由 lib/front-door.js 原樣轉過去。部署時新版先在旁邊開好、健檢過了才切，
+// 舊版等手上的請求跑完再關——網站不用停（以前每次部署停 3.5～4.7 秒、一天 30～47 次）。切換由 deploy.ps1 透過 scripts/frontdoor-ctl.js 叫。
+// 請求 log、訪客統計、404 統計、回應時間、維修模式、雷達輪詢都留在前門：只有一個 process 寫這些檔，換槽也不會中斷。
+//
+// 注意：這個檔案本身就是 Task Scheduler 直接追蹤的那個 node.exe process。2026-07 全白頁面事件的根因是
+// 「wrapper 開子行程、stop 殺不乾淨、子行程佔著 port」——現在的子行程不碰對外的 port，而且 IPC 一斷（前門被砍）就自己結束，
+// Stop-ScheduledTask 照樣一次停乾淨（見 next-worker.js）。
+// 前門自己有問題時的退路：data/frontdoor.disabled 存在（或環境變數 KBS_FRONT_DOOR=0）就退回舊的單一 process 模式（Next 跑在這個 process 裡），
+// 重啟排程工作就生效；deploy.ps1 找不到前門會自動改用以前的「停排程 → 換槽 → 再啟動」。
 
 // 正式站一律 production：next.config.ts 的 CSP 依 NODE_ENV 決定要不要給 dev 用的 eval／websocket，
 // 用 next() 程式化啟動時 Next 不會自己設（`next start` CLI 才會）。要在 require("next") 之前
@@ -13,12 +20,13 @@ process.env.NODE_ENV = "production";
 const path = require("node:path");
 const fs = require("node:fs");
 const http = require("node:http");
-const next = require("next");
 const { recordRawHit } = require("./lib/raw-traffic");
 const { recordNotFound } = require("./lib/not-found");
 const { createRecorder } = require("./lib/response-times");
 const { startRadarPoller } = require("./lib/radar");
 const { startRadarHealthPoller } = require("./lib/radar-health");
+const { createProxy } = require("./lib/front-door");
+const { createSlotManager, resolveSlot, warmUp } = require("./lib/slots");
 
 // projectDir＝正式站資料夾：data/、logs/、node_modules/、.env.local 都在這裡（Task Scheduler 直接跑這支 server.js）。
 const projectDir = path.join(__dirname, "..");
@@ -33,23 +41,22 @@ const dataDir = process.env.DATA_DIR || path.join(projectDir, "data");
 // 手動測試（3200）直接設 NEXT_DIST_DIR，同樣可以寫 ".live/.next-test"；沒有指標檔就是預設的 .next。
 // 指標檔一律看正式站資料夾那份（測試的 DATA_DIR 裡沒有；測試本來就自己設 NEXT_DIST_DIR）
 const distDirFile = path.join(projectDir, "data", "next-dist-dir.txt");
-const slotSpec = process.env.NEXT_DIST_DIR || (fs.existsSync(distDirFile) ? fs.readFileSync(distDirFile, "utf8").trim() : "");
-const slotMatch = slotSpec.match(/^(.+)[\\/]([^\\/]+)$/);
-const appDir = slotMatch ? path.join(projectDir, slotMatch[1]) : projectDir;
-if (slotSpec) process.env.NEXT_DIST_DIR = slotMatch ? slotMatch[2] : slotSpec;
+const slotSpec = process.env.NEXT_DIST_DIR || (fs.existsSync(distDirFile) ? fs.readFileSync(distDirFile, "utf8").trim() : "") || ".next";
+const { appDir } = resolveSlot(projectDir, slotSpec);
 
 // Task Scheduler 的工作沒有設「開始位置」，process.cwd() 會是 C:\Windows\System32。
 // src/lib/content/blog.ts 用 process.cwd() 找 content/blog：已 prerender 的文章沒差，但不存在的
 // slug（掃描器亂打的 /blog/.env、/blog/wp-login.php）要即時渲染，readdirSync 找不到資料夾
 // → 500 而不是 404（2026-11-05 才發現，Search Console 的 5xx 也有一部分是這個）。
-// 切到 appDir：文章、架構圖 SVG、git log（/changelog）都讀乾淨副本裡的
+// 切到 appDir：文章、架構圖 SVG、git log（/changelog）都讀乾淨副本裡的（前門模式由 lib/slots.js 把每個 worker 的 cwd 設成它那槽的 appDir）
 process.chdir(appDir);
 const logDir = process.env.LOGS_DIR || path.join(projectDir, "logs");
 
-// .env.local 在正式站資料夾（不進 git，.live 裡只有部署時複製的一份）：先載入這裡的，改了金鑰重啟就生效、不用等部署。
-// 已經有的環境變數不蓋（Next 自己載入時也不蓋）：手動測試用 RADAR_HOST= 關掉雷達要照樣有效
 const envFile = path.join(projectDir, ".env.local");
-if (appDir !== projectDir && fs.existsSync(envFile)) {
+// .env.local 在正式站資料夾（不進 git，.live 裡只有部署時複製的一份）：先載入這裡的，改了金鑰重啟就生效、不用等部署。
+// 已經有的環境變數不蓋（Next 自己載入時也不蓋）：手動測試用 RADAR_HOST= 關掉雷達要照樣有效。
+// 前門模式這個 process 沒有 Next，雷達輪詢要的 RADAR_HOST 只能靠這裡載入（worker 會繼承這些環境變數）
+if (fs.existsSync(envFile)) {
   for (const [k, v] of Object.entries(require("./lib/env-file").readEnvFile(envFile))) {
     if (!(k in process.env)) process.env[k] = v;
   }
@@ -142,47 +149,12 @@ p{color:#6b6b6b;line-height:1.8;margin:0 0 6px;font-size:15px}.en{font-size:13px
   return true;
 }
 
-// 預熱（2026-11-26）：重啟／部署後第一個請求要載入該頁的程式碼，實測首頁 5 秒、後台 /admin/mail 7 秒，暖機後只要 40～120ms。
-// 開機後自己依序打一輪（一次一個，不跟真人搶 CPU）。UA 用 kbs0830- 開頭、也沒有 cf-ipcountry：
-// 不會算進未過濾流量（raw-traffic.js）；後台登入紀錄也認這個 UA 略過（lib/admin/login-log.ts）
-const WARM_PATHS = [
-  "/", "/blog", "/radar", "/status", "/stats", "/resume",
-  "/admin", "/admin/ops", "/admin/traffic", "/admin/todo", "/admin/mail", "/admin/reports", "/admin/done",
-];
-// 2026-11-27（TODO U2）：Cache Components 的 "use cache" 快取在記憶體、每次部署（重啟）就清空，所以上面幾頁打完之後，
-// 再讀自己的 sitemap.xml 把其餘的公開頁面也打一輪（約 55 頁），第一個訪客不用等伺服器重算。限速：同時 4 個。
-function getPath(port, p) {
-  return new Promise((resolve) => {
-    const req = http.get({ host: "127.0.0.1", port, path: p, headers: { "user-agent": "kbs0830-warmup" }, timeout: 20000 }, (res) => {
-      const chunks = [];
-      res.on("data", (c) => chunks.length < 64 && chunks.push(c)); // 只有 sitemap 要內容；其他頁讀掉丟掉就好
-      res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-      res.on("error", () => resolve(""));
-    });
-    req.on("timeout", () => req.destroy());
-    req.on("error", () => resolve(""));
-  });
-}
-
-async function mapPool(items, limit, fn) {
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) await fn(items[next++]);
-    }),
-  );
-}
-
-function warmUp(port, log) {
+// 預熱（2026-11-26／U2）：邏輯搬到 lib/slots.js（前門模式在切槽「之前」就先對新版打一輪，訪客不會碰到冷的新版）
+function startWarmUp(p) {
   if (process.env.KBS_NO_WARMUP) return;
-  (async () => {
-    const t0 = Date.now();
-    for (const p of WARM_PATHS) await getPath(port, p);
-    const sitemap = await getPath(port, "/sitemap.xml");
-    const rest = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+(\/[^<]*)<\/loc>/g)].map((m) => m[1]).filter((p) => !WARM_PATHS.includes(p));
-    await mapPool(rest, 4, (p) => getPath(port, p));
-    log(`warmup done ${WARM_PATHS.length + rest.length} paths ${Date.now() - t0}ms`);
-  })().catch(() => {});
+  warmUp(p)
+    .then((r) => log(`warmup done ${r.paths} paths ${r.ms}ms`))
+    .catch(() => {});
 }
 
 const port = Number(process.env.PORT) || 3000;
@@ -197,7 +169,8 @@ if (ttlMin > 0) {
 }
 // 正式站（3000）用「高於正常」的 CPU 優先順序（2026-11-29）：那天 18:14～18:32 好幾個 session 同時 build、跑 E2E，
 // 正式站跟它們搶 CPU，首頁 10 秒沒回應、watchdog 重啟也救不回來，掛了約 18 分鐘。訪客的請求應該排在開發工作前面。
-// 只調到 ABOVE_NORMAL（不用管理員權限；HIGH 會連系統服務都搶）。測試 server 由 scripts/test-server.js 調成低於正常
+// 只調到 ABOVE_NORMAL（不用管理員權限；HIGH 會連系統服務都搶）。測試 server 由 scripts/test-server.js 調成低於正常。
+// Windows 的子行程不會繼承 ABOVE_NORMAL（低於正常會繼承），所以 worker 要自己調：帶 KBS_WORKER_PRIORITY 過去
 if (port === 3000) {
   try {
     require("node:os").setPriority(require("node:os").constants.priority.PRIORITY_ABOVE_NORMAL);
@@ -205,82 +178,133 @@ if (port === 3000) {
     log(`[WARN] 調不了 CPU 優先順序：${e && e.message}`);
   }
 }
-const app = next({ dev: false, dir: appDir });
-const handle = app.getRequestHandler();
 // 回應時間趨勢（lib/response-times.js，TODO W4）：記憶體累積、每 5 分鐘寫進 data/response-times.json
 process.env.RESPONSE_TIMES_FILE = process.env.RESPONSE_TIMES_FILE || path.join(dataDir, "response-times.json");
 const responseTimes = createRecorder(process.env.RESPONSE_TIMES_FILE);
 setInterval(() => responseTimes.flush(), 5 * 60_000).unref();
 process.on("exit", () => responseTimes.flush());
 
-app
-  .prepare()
-  .then(() => {
-    const server = http.createServer(async (req, res) => {
-      const start = Date.now();
-      res.on("finish", () => {
-        // 本機自己人的工具（開機預熱、部署後的 320px 檢查）成功的請求不寫（2026-11-30）：
-        // 320px 檢查用真的瀏覽器開 sitemap 每一頁，一輪幾千行，一天部署幾十次，server.log（5MB）半天就輪替掉。4xx／5xx 照寫。
-        // UA 誰都能偽造，所以還要「本機直連、沒經過 Cloudflare」：cloudflared 也是從 127.0.0.1 連進來，但一定帶 cf-connecting-ip；
-        // 區網別台不是 loopback。外面的人把 UA 改成 kbs0830- 也藏不掉自己的請求（edge-warm.js 經過 Cloudflare，照寫）
-        const from = req.socket.remoteAddress || "";
-        const local = (from === "127.0.0.1" || from === "::1" || from === "::ffff:127.0.0.1") && !req.headers["cf-connecting-ip"];
-        const ownTool = local && res.statusCode < 400 && String(req.headers["user-agent"] || "").includes("kbs0830-");
-        if (!ownTool) log(`${req.method} ${req.url} ${res.statusCode} ${Date.now() - start}ms`);
-        recordRawHit(process.env.RAW_TRAFFIC_FILE, req);
-        recordNotFound(notFoundFile, req, res.statusCode);
-        responseTimes.record(req, Date.now() - start);
-      });
-      if (serveMaintenance(req, res)) return;
-      try {
-        await handle(req, res);
-      } catch (err) {
-        log(`ERROR ${req.method} ${req.url} ${err && err.stack ? err.stack : err}`);
-        res.statusCode = 500;
-        res.end("Internal Server Error");
-      }
+/** 每個對外請求都經過這層：log、未過濾流量、404 統計、回應時間、維修模式。inner 是「真的處理請求」的那段（轉給 worker，或單一 process 模式的 Next） */
+function withAccessLog(inner) {
+  return (req, res) => {
+    const start = Date.now();
+    res.on("finish", () => {
+      // 本機自己人的工具（開機預熱、部署後的 320px 檢查）成功的請求不寫（2026-11-30）：
+      // 320px 檢查用真的瀏覽器開 sitemap 每一頁，一輪幾千行，一天部署幾十次，server.log（5MB）半天就輪替掉。4xx／5xx 照寫。
+      // UA 誰都能偽造，所以還要「本機直連、沒經過 Cloudflare」：cloudflared 也是從 127.0.0.1 連進來，但一定帶 cf-connecting-ip；
+      // 區網別台不是 loopback。外面的人把 UA 改成 kbs0830- 也藏不掉自己的請求（edge-warm.js 經過 Cloudflare，照寫）
+      const from = req.socket.remoteAddress || "";
+      const local = (from === "127.0.0.1" || from === "::1" || from === "::ffff:127.0.0.1") && !req.headers["cf-connecting-ip"];
+      const ownTool = local && res.statusCode < 400 && String(req.headers["user-agent"] || "").includes("kbs0830-");
+      if (!ownTool) log(`${req.method} ${req.url} ${res.statusCode} ${Date.now() - start}ms`);
+      recordRawHit(process.env.RAW_TRAFFIC_FILE, req);
+      recordNotFound(notFoundFile, req, res.statusCode);
+      responseTimes.record(req, Date.now() - start);
     });
+    if (serveMaintenance(req, res)) return;
+    inner(req, res);
+  };
+}
 
-    server.listen(port, () => {
-      log(`server ready on http://localhost:${port} (pid ${process.pid})`);
-      warmUp(port, log);
-    });
+function afterListen(mode) {
+  log(`server ready on http://localhost:${port} (pid ${process.pid}, ${mode})`);
 
-    // 自家雷達：.env.local 的 RADAR_HOST（Next 在 prepare 時才把 .env.local 載進 process.env，所以放這裡）。
-    // 沒設就不跑；RADAR_FILE 可以從外面指定（本機測試不要寫到正式的 data/radar.json）
-    if (process.env.RADAR_HOST) {
-      startRadarPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_FILE, log });
-      log(`radar poller started (${process.env.RADAR_FILE})`);
-      // 樹莓派本身的健康（溫度、供電、記憶卡），每 15 分鐘 SSH 讀一次，只給後台看（lib/radar-health.js）
-      // 順便把樹莓派的系統 log 存一份到 logs/pi/（PI_LOG_DIR 可以改；本機測試不要寫到正式的資料夾）
-      const piLogDir = process.env.PI_LOG_DIR || path.join(logDir, "pi");
-      const piCursor = process.env.PI_LOG_CURSOR || path.join(dataDir, "pi-journal-cursor.txt");
-      if (startRadarHealthPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_HEALTH_FILE, radarFile: process.env.RADAR_FILE, journalDir: piLogDir, cursorFile: piCursor, log }))
-        log(`radar health poller started (${process.env.RADAR_HEALTH_FILE}; log → ${piLogDir})`);
-    }
+  // 自家雷達：.env.local 的 RADAR_HOST（上面已經從正式站資料夾的 .env.local 載入）。
+  // 沒設就不跑；RADAR_FILE 可以從外面指定（本機測試不要寫到正式的 data/radar.json）。前門模式下換槽也不會中斷輪詢
+  if (process.env.RADAR_HOST) {
+    startRadarPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_FILE, log });
+    log(`radar poller started (${process.env.RADAR_FILE})`);
+    // 樹莓派本身的健康（溫度、供電、記憶卡），每 15 分鐘 SSH 讀一次，只給後台看（lib/radar-health.js）
+    // 順便把樹莓派的系統 log 存一份到 logs/pi/（PI_LOG_DIR 可以改；本機測試不要寫到正式的資料夾）
+    const piLogDir = process.env.PI_LOG_DIR || path.join(logDir, "pi");
+    const piCursor = process.env.PI_LOG_CURSOR || path.join(dataDir, "pi-journal-cursor.txt");
+    if (startRadarHealthPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_HEALTH_FILE, radarFile: process.env.RADAR_FILE, journalDir: piLogDir, cursorFile: piCursor, log }))
+      log(`radar health poller started (${process.env.RADAR_HEALTH_FILE}; log → ${piLogDir})`);
+  }
 
-    // 2026-08 發現整站每隔約 3 天會完全沒回應一次（watchdog 自動重啟恢復，見
-    // watchdog.log），process 沒有崩潰也沒有任何例外 log，事發前後都很安靜——
-    // 懷疑是 Next.js 16.x 已知的幾個 fetch()/stream 相關 memory leak
-    // （這個專案唯一的 server-side fetch() 在 /api/spotify/now-playing）。
-    // 這段只是低成本的診斷用途：定期把記憶體/uptime 寫進同一份 server.log，
-    // 下次再發生時才有實際數據可以比對，而不是像現在這樣事發前一片空白。
-    // 不持有任何會累積的狀態，只是讀取 process 內建計數器後寫 log，不會自己
-    // 變成新的洩漏來源。
-    setInterval(() => {
-      const m = process.memoryUsage();
-      const mb = (n) => (n / 1048576).toFixed(1);
-      log(
-        `MEM rss=${mb(m.rss)}MB heapUsed=${mb(m.heapUsed)}MB ` +
-          `external=${mb(m.external)}MB arrayBuffers=${mb(m.arrayBuffers)}MB ` +
-          `uptime=${(process.uptime() / 3600).toFixed(1)}h`
+  // 2026-08 發現整站每隔約 3 天會完全沒回應一次（watchdog 自動重啟恢復，見
+  // watchdog.log），process 沒有崩潰也沒有任何例外 log，事發前後都很安靜——
+  // 懷疑是 Next.js 16.x 已知的幾個 fetch()/stream 相關 memory leak
+  // （這個專案唯一的 server-side fetch() 在 /api/spotify/now-playing）。
+  // 這段只是低成本的診斷用途：定期把記憶體/uptime 寫進同一份 server.log，
+  // 下次再發生時才有實際數據可以比對，而不是像現在這樣事發前一片空白。
+  // 前門模式下這行是前門自己的；Next 的記憶體由 worker 每 30 分鐘自己寫一行（[next <槽> pid …] MEM …）
+  setInterval(() => {
+    const m = process.memoryUsage();
+    const mb = (n) => (n / 1048576).toFixed(1);
+    log(
+      `MEM rss=${mb(m.rss)}MB heapUsed=${mb(m.heapUsed)}MB ` +
+        `external=${mb(m.external)}MB arrayBuffers=${mb(m.arrayBuffers)}MB ` +
+        `uptime=${(process.uptime() / 3600).toFixed(1)}h`
+    );
+  }, 30 * 60 * 1000).unref();
+}
+
+const frontDoorOff = process.env.KBS_FRONT_DOOR === "0" || fs.existsSync(path.join(dataDir, "frontdoor.disabled"));
+
+if (frontDoorOff) {
+  // ── 單一 process 模式（2026-12-01 以前的做法，留著當退路）：Next 跑在這個 process 裡，換槽要重啟
+  const { distDir } = resolveSlot(projectDir, slotSpec);
+  process.env.NEXT_DIST_DIR = distDir;
+  const next = require("next");
+  const app = next({ dev: false, dir: appDir });
+  const handle = app.getRequestHandler();
+  app
+    .prepare()
+    .then(() => {
+      const server = http.createServer(
+        withAccessLog(async (req, res) => {
+          try {
+            await handle(req, res);
+          } catch (err) {
+            log(`ERROR ${req.method} ${req.url} ${err && err.stack ? err.stack : err}`);
+            res.statusCode = 500;
+            res.end("Internal Server Error");
+          }
+        }),
       );
-    }, 30 * 60 * 1000).unref();
-  })
-  .catch((err) => {
-    log(`FATAL startup error: ${err && err.stack ? err.stack : err}`);
-    process.exit(1);
+      server.listen(port, () => {
+        afterListen(`single process, ${slotSpec}`);
+        startWarmUp(port);
+      });
+    })
+    .catch((err) => {
+      log(`FATAL startup error: ${err && err.stack ? err.stack : err}`);
+      process.exit(1);
+    });
+} else {
+  // ── 前門模式：先把指標檔指的那一槽開好，才開始聽對外的 port（跟以前一樣：port 有在聽＝網站能用，watchdog／Wait-SiteReady 照舊）
+  const slots = createSlotManager({
+    projectDir,
+    stateFile: path.join(dataDir, "frontdoor.json"),
+    publicPort: port,
+    log,
+    workerEnv: port === 3000 ? { KBS_WORKER_PRIORITY: "above_normal" } : {},
+    warm: !process.env.KBS_NO_WARMUP,
   });
+  process.on("exit", () => slots.removeState());
+  slots
+    .start(slotSpec)
+    .then(async (w) => {
+      const proxy = createProxy({ getTarget: slots.target, staticFallbackDirs: slots.staticFallbackDirs, log });
+      const server = http.createServer(withAccessLog(proxy.handle));
+      server.on("upgrade", proxy.upgrade);
+      // cloudflared 跟前門之間的 keep-alive 連線留久一點（預設 5 秒）：少一點重新握手
+      server.keepAliveTimeout = 65_000;
+      server.headersTimeout = 70_000;
+      await new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(port, resolve);
+      });
+      const controlPort = await slots.listenControl();
+      afterListen(`front door → ${slotSpec} on 127.0.0.1:${w.port}, control 127.0.0.1:${controlPort}`);
+      startWarmUp(w.port);
+    })
+    .catch((err) => {
+      log(`FATAL startup error: ${err && err.stack ? err.stack : err}`);
+      process.exit(1);
+    });
+}
 
 process.on("uncaughtException", (err) => log(`UNCAUGHT EXCEPTION: ${err && err.stack ? err.stack : err}`));
 process.on("unhandledRejection", (err) => log(`UNHANDLED REJECTION: ${err}`));

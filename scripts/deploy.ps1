@@ -30,12 +30,53 @@ $activeSlot = if (Test-Path $pointerFile) { (Get-Content $pointerFile -Raw).Trim
 $targetName = if ($activeSlot -eq ".live/.next-a") { ".next-b" } else { ".next-a" }
 $targetSlot = ".live/$targetName"
 
+# 零停機切槽（2026-12-01，TODO U1）：scripts\server.js 是「前門」，Next 跑在它底下的子行程（一個槽一個）。
+# 換槽不用停排程：frontdoor-ctl.js activate 叫前門在旁邊開新版、健檢（首頁＋chunk）過了、預熱完才把新請求切過去，舊版留著；
+# 部署健檢過了 commit（舊版等手上的請求跑完再關），沒過 rollback（瞬間切回還開著的舊版）。
+# 前門不在（還是舊版 server.js、data\frontdoor.disabled、前門剛好掛了）→ 退回以前的「停排程 → 換槽 → 再啟動」（停 3.5～4.7 秒）。
+# 這個部署腳本 PowerShell 一開始就整份讀進來，所以 push 這個改動的那次部署跑的還是舊版腳本（重啟一次），下一次起才是零停機
+$frontDoorCtl = Join-Path $PSScriptRoot "frontdoor-ctl.js"
+$script:liveSwitched = $false
+
+# 回傳 frontdoor-ctl.js 的結束代碼（0 成功、1 前門說失敗、2 連不上／逾時、3 沒有前門），輸出寫進 deploy.log
+function Invoke-FrontDoor([string[]]$CtlArgs) {
+    if (-not (Test-Path $frontDoorCtl)) { return 3 }
+    $out = & node $frontDoorCtl @CtlArgs 2>&1
+    $code = $LASTEXITCODE
+    $out | ForEach-Object { Log "  frontdoor $($CtlArgs[0])：$_" }
+    return $code
+}
+
 function Stop-Site {
+    # 前門的 worker 在前門被停掉時自己結束（IPC 斷線）；pnpm install 要等它們真的不在了，不然 .node 檔還被鎖著
+    $workerPids = @()
+    try {
+        $state = Get-Content (Join-Path $repo "data\frontdoor.json") -Raw -ErrorAction Stop | ConvertFrom-Json
+        $workerPids = @($state.active, $state.previous) + @($state.retiring) | Where-Object { $_ -and $_.pid } | ForEach-Object { [int]$_.pid }
+    } catch { }
     Stop-ScheduledTask -TaskName "kbs0830_NextJS" -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
+    for ($i = 0; $i -lt 30 -and $workerPids.Count -gt 0; $i++) {
+        $workerPids = @($workerPids | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+        if ($workerPids.Count -gt 0) { Start-Sleep -Milliseconds 500 }
+    }
+    if ($workerPids.Count -gt 0) { Log "[WARN] 停排程 15 秒後還有 Next worker 沒結束（pid $($workerPids -join ', ')）" }
 }
 
 function Switch-Slot($slot) {
+    $code = Invoke-FrontDoor @("activate", $slot)
+    if ($code -eq 0) {
+        Set-Content -Path $pointerFile -Value $slot -NoNewline
+        $script:liveSwitched = $true
+        Log "前門已切到 $slot（沒有停站；舊版還開著，等健檢結果決定 commit 或 rollback）"
+        return
+    }
+    if ($code -eq 1) {
+        # 新版自己的健檢沒過：根本沒切過去，線上一直是舊版
+        throw "前門 activate $slot 失敗（新版沒通過切換前的健檢，線上沒動、還是原本那槽）"
+    }
+    Log "前門不能用（frontdoor-ctl exit $code），改用重啟換槽（會停幾秒）"
+    $script:liveSwitched = $false
     Stop-Site
     Set-Content -Path $pointerFile -Value $slot -NoNewline
     Start-ScheduledTask -TaskName "kbs0830_NextJS"
@@ -226,8 +267,7 @@ try {
             throw "套件有更新，但正式站資料夾的 pnpm-lock.yaml 跟 origin/main 不一樣（上面的 fast-forward 沒成功），不能安裝。先讓正式站資料夾跟上 origin/main 再部署"
         }
         Log "node_modules out of date with pnpm-lock.yaml — stopping Next.js before pnpm install"
-        Stop-ScheduledTask -TaskName "kbs0830_NextJS" -ErrorAction SilentlyContinue
-        Start-Sleep -Seconds 2
+        Stop-Site
 
         # 跟 package.json scripts 同一個思路：直接用 node 執行 pnpm 的 JS 入口，
         # 不依賴 runner 執行環境的 PATH 有沒有 pnpm。
@@ -296,7 +336,7 @@ try {
     Remove-Item Env:NEXT_DIST_DIR, Env:DATA_DIR, Env:LOGS_DIR, Env:BLOG_DRAFTS_DIR
     if ($buildExit -ne 0) { throw "Build failed (exit $buildExit)，線上沒動、還是 $activeSlot" }
 
-    Log "switching $activeSlot → $targetSlot, restarting Next.js (Task Scheduler: kbs0830_NextJS)"
+    Log "switching $activeSlot → $targetSlot"
     Switch-Slot $targetSlot
     # Cloudflare 快取的是舊版 HTML，裡面引用的是舊版的 JS chunk。所以要清，而且不能等健檢、IndexNow 跑完（2026-11-10 加 Cloudflare 快取時）。
     # 2026-11-29（TODO U1）：改成「新版 server 回得出首頁了才清」，不是切完槽就清。重啟那約 4 秒，Cloudflare 還留著舊 HTML 可以回，
@@ -307,12 +347,22 @@ try {
     Log "verifying deployment"
     if (-not (Test-Deploy) -or $TestRollback) {
         Log "[ROLLBACK] 健檢沒過，指回 $activeSlot"
-        Switch-Slot $activeSlot
+        # 前門切過去的：舊版還開著，瞬間切回（不用重新開機）；不行再走 Switch-Slot（前門 activate 舊槽，或重啟）
+        if ($script:liveSwitched -and (Invoke-FrontDoor @("rollback")) -eq 0) {
+            Set-Content -Path $pointerFile -Value $activeSlot -NoNewline
+            Log "前門已切回 $activeSlot（沒有停站）"
+        } else {
+            Switch-Slot $activeSlot
+        }
         Clear-CloudflareCache
         $rolledBack = Test-Deploy
         throw "Deployment verification failed，$(if ($rolledBack) { "已自動退回 $activeSlot，網站正常" } else { '退回上一版後健檢還是沒過，需要人工介入' })"
     }
 
+    # 舊版等手上的請求跑完（最多 60 秒）再關；commit 失敗也沒關係，前門 15 分鐘後自己 commit
+    if ($script:liveSwitched) {
+        if ((Invoke-FrontDoor @("commit")) -ne 0) { Log "[WARN] 前門 commit 失敗，舊版 15 分鐘後會自動關" }
+    }
     Log "===== Deploy succeeded — https://kbs0830.com updated ====="
     # 邊緣快取預熱（2026-11-29）：上面清掉了 Cloudflare 的頁面快取，一天部署幾十次，訪客幾乎每次都 MISS、回桌機拿（TTFB 0.9 秒 vs HIT 0.46 秒）。
     # 背景跑 scripts\edge-warm.js 照 sitemap 每頁打一次，結果寫 logs\edge-warm.log。
