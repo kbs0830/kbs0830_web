@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import Tabs from "@/components/ui/Tabs";
 import Phrase from "@/components/ui/Phrase";
+import TimelineCard from "@/components/ui/TimelineCard";
 import DotList from "@/components/ui/DotList";
 import { flightStats } from "@/lib/travel/flights";
 import { hotelStats } from "@/lib/travel/hotels";
@@ -166,12 +167,12 @@ function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: 
   return (
     <Reveal from="left" duration={0.5} delay={index * 0.08} margin={60} className="group/tl flex items-start gap-6">
       <p className="text-xs text-(--accent) tracking-[0.15em] w-[60px] shrink-0 pt-0.5 text-right font-mono">{item.year}</p>
-      <div tabIndex={0} className="relative flex-1 pl-8 pr-8 sm:pr-0 cursor-pointer group/item">
+      <TimelineCard className="relative flex-1 pl-8 pr-8 sm:pr-0 cursor-pointer group/item text-left">
         {/* 手機看不出可以點開（TODO P8，2026-11-28）：右邊一個淡淡的「＋」，點開（focus）時轉 45° 變成「×」，跟技能分類 ▸ 轉向同一套語言。
             桌機是滑鼠移上去就展開，不需要提示 */}
         <span
           aria-hidden
-          className="sm:hidden absolute right-0 top-0 grid place-items-center size-6 -mt-1 text-base font-light leading-none text-(--muted) transition-[rotate,color] duration-300 ease-(--ease-ma) group-focus/item:rotate-45 group-focus/item:text-(--accent)"
+          className="sm:hidden absolute right-0 top-0 grid place-items-center size-6 -mt-1 text-base font-light leading-none text-(--muted) transition-[rotate,color] duration-300 ease-(--ease-ma) group-data-open/item:rotate-45 group-data-open/item:text-(--accent)"
         >
           +
         </span>
@@ -181,12 +182,12 @@ function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: 
           style={{ transitionDelay: `${index * 0.08 + 0.15}s` }}
         />
         {/* <Phrase>：手機上「智慧商／務系」「活動報名／系統」這種斷在詞中間的換行（2026-11-30 A21s 截圖） */}
-        <p className="text-sm 3xl:text-[15px] font-light text-(--text) leading-snug transition-colors group-hover/item:text-(--accent) group-focus/item:text-(--accent)">
+        <p className="text-sm 3xl:text-[15px] font-light text-(--text) leading-snug transition-colors group-hover/item:text-(--accent) group-data-open/item:text-(--accent)">
           <TimelineTitle text={en ? item.en : item.zh} zh={!en} />
         </p>
         {/* 英文標題手機收進展開區（2026-12-02 改版，TODO P1 同一個原則「手機一行中文就好」）：六項各省一到兩行，點開還看得到 */}
         {!en && <p className="hidden sm:block text-xs 3xl:text-[13px] font-light text-(--muted) mt-0.5">{item.en}</p>}
-        <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-(--ease-ma) group-hover/item:grid-rows-[1fr] group-hover/item:opacity-100 group-focus/item:grid-rows-[1fr] group-focus/item:opacity-100">
+        <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-(--ease-ma) group-hover/item:grid-rows-[1fr] group-hover/item:opacity-100 group-data-open/item:grid-rows-[1fr] group-data-open/item:opacity-100">
           <div className="overflow-hidden">
             {!en && <p className="sm:hidden text-xs font-light text-(--muted) mt-0.5"><TimelineTitle text={item.en} zh={false} /></p>}
             <div className="pt-2 mt-2 border-t border-(--border) space-y-0.5">
@@ -201,7 +202,7 @@ function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: 
             </div>
           </div>
         </div>
-      </div>
+      </TimelineCard>
     </Reveal>
   );
 }

@@ -25,6 +25,44 @@ test("About 分頁：預設顯示歷程，點擊／方向鍵可以切換，收�
   await expect(skillsPanel).toBeHidden();
 });
 
+// 歷程項目點開後要收得回來（2026-12-02 使用者回報手機版收不回：原本靠 CSS :focus，再點一次焦點還在）
+async function detailHeight(card: import("@playwright/test").Locator) {
+  return card.locator(".overflow-hidden").first().evaluate((el) => el.getBoundingClientRect().height);
+}
+
+for (const [name, viewport, touch] of [
+  ["手機 390px 觸控", { width: 390, height: 844 }, true],
+  ["中寬 800px 滑鼠＋鍵盤", { width: 800, height: 900 }, false],
+] as const) {
+  test(`About 歷程（${name}）：點開、再點收起，aria-expanded 跟著變`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
+    const page = await context.newPage();
+    await gotoReady(page, "/");
+    const card = page.locator("#about [role=button][aria-expanded]").first();
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(() => detailHeight(card)).toBe(0);
+
+    const toggle = () => (touch ? card.tap() : card.click());
+    await toggle();
+    await expect(card).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(() => detailHeight(card)).toBeGreaterThan(10);
+
+    await toggle();
+    await expect(card).toHaveAttribute("aria-expanded", "false");
+    if (!touch) await page.mouse.move(0, 0); // 滑鼠移開，不然 hover 會讓它繼續展開
+    await expect.poll(() => detailHeight(card)).toBe(0);
+
+    // 鍵盤：Enter 開、Space 關
+    await card.focus();
+    await page.keyboard.press("Enter");
+    await expect(card).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Space");
+    await expect(card).toHaveAttribute("aria-expanded", "false");
+    await context.close();
+  });
+}
+
 // Hero 名字的滑鼠解碼效果（HeroNameScramble）：Playwright 的 Desktop Chrome 有滑鼠、寬螢幕，會啟用
 test("Hero 名字：滑鼠移上去先變亂碼，最後解回 PINGWEI LI", async ({ page }) => {
   await gotoReady(page, "/");
