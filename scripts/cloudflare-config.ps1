@@ -133,7 +133,10 @@ if ($Purge -or $PurgeAll) {
         if (-not $PurgeAll) {
             try {
                 $appDir = Join-Path $PSScriptRoot "..\src\app"
-                $dirs = @(Get-ChildItem $appDir -Directory -ErrorAction Stop | Where-Object { $_.Name -notmatch '^[_(\[@]' -and $_.Name -ne "api" } | ForEach-Object { $_.Name })
+                # 2026-12-01 雙語版：中文頁面搬進 src/app/(zh)/（路由群組，括號不在網址裡），英文在 src/app/en/。
+                # 路由群組本身不是網址，要往裡面再列一層；en 是一般資料夾，照第一層算（/en 底下全清）
+                $groupDirs = @(Get-ChildItem $appDir -Directory -ErrorAction Stop | Where-Object { $_.Name -match '^\(.+\)$' } | ForEach-Object { Get-ChildItem $_.FullName -Directory -ErrorAction Stop })
+                $dirs = @(@(Get-ChildItem $appDir -Directory -ErrorAction Stop) + $groupDirs | Where-Object { $_.Name -notmatch '^[_(\[@]' -and $_.Name -ne "api" } | ForEach-Object { $_.Name })
                 $roots = @("sitemap", "robots", "feed.xml", "llms", "manifest", "site.webmanifest", "sw.js", "offline.html", "icon", "apple-icon", "jump-index", "favicon")
                 $prefixes = @($dirs + $roots | Select-Object -Unique | ForEach-Object { "kbs0830.com/$_" })
                 if ($dirs.Count -lt 5) { throw "src/app 的資料夾只讀到 $($dirs.Count) 個，不像是對的" }

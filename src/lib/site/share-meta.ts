@@ -13,7 +13,7 @@ type PageMeta = Metadata & { title: string; description: string };
  * （作品頁）傳 `{ ownImage: true }`：不寫 images，讓檔案慣例自動掛上那張。
  * 網址取自 alternates.canonical，所以每頁原本就必須寫的 canonical（CLAUDE.md SEO）順便決定 og:url。
  */
-const DEFAULT_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: `${OWNER_NAME} — Portfolio` };
+export const DEFAULT_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: `${OWNER_NAME} — Portfolio` };
 
 export function withShare(meta: PageMeta, { ownImage = false }: { ownImage?: boolean } = {}): Metadata {
   const canonical = meta.alternates?.canonical;

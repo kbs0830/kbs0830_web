@@ -7,7 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { CARDS, CardSvg, type CardStats } from "@/components/live/RadarCards";
 import CardDownload from "@/components/live/CardDownload";
-import { detail, readState } from "../../../../scripts/lib/radar.js";
+import { detail, readState } from "../../../../../scripts/lib/radar.js";
 import { OWNER_NAME } from "@/lib/site/site";
 
 // 直播／社群用的圖卡（縮圖、方形貼文、限動、統計卡、頭像、直播等待畫面），數字用 /radar 頁公開的統計即時畫出來，每張可下載 PNG。

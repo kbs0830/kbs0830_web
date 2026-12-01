@@ -10,8 +10,8 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 import PlaneSilhouette from "@/components/live/PlaneSilhouette";
 import { DEX_CATALOG, DEX_GROUPS, DEX_HIDDEN, type DexEntry } from "@/lib/live/aircraft-dex";
 import { monthDay } from "@/lib/format";
-import { dex, readState } from "../../../../scripts/lib/radar.js";
-import { twDate } from "../../../../scripts/lib/tw-time.js";
+import { dex, readState } from "../../../../../scripts/lib/radar.js";
+import { twDate } from "../../../../../scripts/lib/tw-time.js";
 import { OWNER_NAME } from "@/lib/site/site";
 
 // 機體図鑑（2026-11-25，使用者：「更有創意一點」「有感一點的改動」）：自家雷達收到過的機型點亮，沒收到的是灰色剪影。

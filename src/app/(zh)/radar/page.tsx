@@ -9,7 +9,7 @@ import BulletList from "@/components/ui/BulletList";
 import RadarLive from "@/components/live/RadarLive";
 import RadarHourly from "@/components/live/RadarHourly";
 import { BarChart, ShareList, Tiles } from "@/components/ui/StatCharts";
-import { detail, dex, readState } from "../../../scripts/lib/radar.js";
+import { detail, dex, readState } from "../../../../scripts/lib/radar.js";
 import { DEX_HIDDEN } from "@/lib/live/aircraft-dex";
 import { ensureRadarReport, readRadarReport } from "@/lib/live/radar-report";
 import { nf, monthDay as md } from "@/lib/format";

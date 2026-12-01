@@ -62,7 +62,7 @@
 
 | 要找… | 在哪 |
 |---|---|
-| 頁面、API | `src/app/`（`api/` 內部用、`api/v1/` 公開、`admin/` 站長後台） |
+| 頁面、API | 中文頁面 `src/app/(zh)/`（路由群組，網址沒有 `(zh)`；`admin/` 站長後台）、英文頁面 `src/app/en/`；API 在 `src/app/api/`（內部用）、`api/v1/`（公開） |
 | 首頁區塊／頁框導覽／基本元件 | `components/sections/`／`components/layout/`／`components/ui/` |
 | 即時資料小工具 | `components/live/`；資料來源 `lib/live/` |
 | 3D 背景 | `components/canvas/`（首頁天空同步：`lib/client/sky.ts`） |

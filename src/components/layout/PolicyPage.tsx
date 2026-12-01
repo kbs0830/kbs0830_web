@@ -70,7 +70,8 @@ export default function PolicyPage({
   sections: PolicySection[];
 }) {
   const others = POLICY_PAGES.filter((p) => p.href !== href);
-  const history = `${REPO_URL}/commits/main/src/app${href}/page.tsx`;
+  // 2026-12-01 雙語版：中文頁面在 src/app/(zh)/（路由群組，網址不變）
+  const history = `${REPO_URL}/commits/main/src/app/(zh)${href}/page.tsx`;
   return (
     <PageShell eyebrow={eyebrow} title={title}>
       {/* 2026-11-30（美編）：內文原本拉滿約 1,150px，一行 80 個中文字；收到 max-w-2xl（約 670px，一行 40 多字），跟作品頁的文字同寬。

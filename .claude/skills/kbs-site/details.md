@@ -6,7 +6,7 @@ CLAUDE.md 裡留了每一段的一行規則；要改相關程式時再讀這裡�
 ### 深色模式（Dark Mode）
 
 **主題切換架構：**
-1. `src/app/layout.tsx` 的 `<head>` 有一段 inline `<script>`，在 hydration **之前**同步執行：
+1. `src/app/(zh)/layout.tsx` 的 `<head>` 有一段 inline `<script>`，在 hydration **之前**同步執行：
    讀 `localStorage.theme` → 沒有就讀 `matchMedia('(prefers-color-scheme: dark)')` →
    都讀不到（被封鎖 / 不支援）就 fallback 回 `light`。直接把結果寫到 `<html data-theme>`，
    避免「先閃一次淺色、JS 才切成深色」的 FOUC。

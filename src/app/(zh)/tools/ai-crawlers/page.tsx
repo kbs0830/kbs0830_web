@@ -8,7 +8,7 @@ import UserAgentCheck from "@/components/tools/UserAgentCheck";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import Tabs from "@/components/ui/Tabs";
-import { AI_BOTS, SEARCH_BOTS } from "../../../../scripts/lib/bot-patterns.js";
+import { AI_BOTS, SEARCH_BOTS } from "../../../../../scripts/lib/bot-patterns.js";
 import { OWNER_NAME } from "@/lib/site/site";
 
 // 爬蟲檢查（2026-11-30 合併，使用者：「BLOG 跟小工具現在增長有點胖」選了「爬蟲檢查合成一個」）：

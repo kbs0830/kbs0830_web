@@ -1,4 +1,4 @@
-// /now、/uses、/resume 的內容資料。頁面（src/app/*/page.tsx）跟 Markdown 版（lib/content/markdown.ts）共用，
+// /now、/uses、/resume 的內容資料。頁面（src/app/(zh)/*/page.tsx）跟 Markdown 版（lib/content/markdown.ts）共用，
 // 只維護這一份。全部是真實資料，改之前先確認屬實（見 CLAUDE.md）。
 // ⚠️ 改 resume 那幾段會觸發部署時重印 public/resume.pdf（deploy.ps1 的來源清單有這個檔案）
 

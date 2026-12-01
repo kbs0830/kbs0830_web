@@ -135,6 +135,9 @@ const nextConfig: NextConfig = {
     // 頁面的 props／回傳值照路由檢查（2026-11-30，新技術第三輪）：預設的檢查放過 params 的 key 寫錯（[slug] 頁寫成 { id }），開了 tsc 就擋；
     // 也抓到 /reports 只呼叫 notFound() 被推成回傳 void。只影響型別檢查，build 出來的東西不變
     strictRouteTypes: true,
+    // 對不到任何路由的網址用 app/global-not-found.tsx（2026-12-01 雙語版，待辦 A4）：中文 (zh)、英文 en 是兩個 root layout，
+    // 沒有共同的 layout 可以包 404，官方文件（file-conventions/not-found.md）說這種情況要開這個
+    globalNotFound: true,
     // 第三輪量過、沒留（數字在 kbs-site details.md「新技術第三輪」）：
     //   webVitalsAttribution：App Router 的 useReportWebVitals 直接用不含歸因的 web-vitals，開了 beacon 照樣沒有 attribution（只對 Pages Router 有效）；
     //     「是哪個元素造成的」改成 WebVitals.tsx 自己從 metric.entries 組選擇器

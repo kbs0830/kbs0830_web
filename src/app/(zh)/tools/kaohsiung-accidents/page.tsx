@@ -8,7 +8,7 @@ import { withShare } from "@/lib/site/share-meta";
 import { OWNER_NAME } from "@/lib/site/site";
 import { nf } from "@/lib/format";
 import { argMax, changePct, hourSeries, mergeBy, periodTotals, range, rank, sumAt, type AccidentData } from "@/lib/accidents/model";
-import raw from "../../../../public/accidents/kaohsiung.json";
+import raw from "../../../../../public/accidents/kaohsiung.json";
 
 // 2026-11-30：高雄交通事故地圖。警政署 A1／A2 逐案資料（107～114 年）彙整成高雄市的熱點、時段、肇因（scripts/build-kaohsiung-accidents.py）。
 // 頁面外殼、逐年統計、星期×時段、說明都是伺服器畫好的（資料在 build 時讀進來，不送到瀏覽器）；

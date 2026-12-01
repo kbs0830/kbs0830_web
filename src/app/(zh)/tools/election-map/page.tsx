@@ -5,7 +5,7 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import ElectionApp from "@/components/election/ElectionApp";
 import { OWNER_NAME } from "@/lib/site/site";
-import meta from "../../../../public/election/meta.json";
+import meta from "../../../../../public/election/meta.json";
 
 // 2026-11-30：互動地圖是站內 React 元件（components/election/），資料在 public/election/*.json、切到哪個資料集才載入。
 // 資料由 Python 專案（election-analysis）產生：src/export_json.py → scripts/sync-election.js 複製過來，整合計畫見該專案 docs/INTEGRATION_PLAN.md。
