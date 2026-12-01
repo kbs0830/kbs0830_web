@@ -1354,3 +1354,30 @@ details[open]::details-content {
   }
   .blog-topics [aria-current="page"] { scroll-initial-target: nearest; }
 }
+
+/* ── 紙紋在連絡先淡出（TODO R5，2026-12-02 改版）──────────────────────────────────────
+   紙紋（body::after）是固定在視窗最上層的暖褐色纖維。連絡先的淺色底是偏冷的藍灰（#e8edf2），暖色顆粒乘上去近看像一層灰，
+   跟「換一張紙」的意思對不起來；深色模式本來就不畫紙紋，連絡先是乾淨的墨色。
+   不能拉高連絡先的 z-index 蓋過去（NavBar 是 z-50，會一起被蓋），所以讓紙紋跟著連絡先的 view timeline 淡出：
+   連絡先進來後半段淡掉、整區填滿螢幕時是 0，捲出去（頁尾）再慢慢回來。opacity 走合成器，不重排。
+   timeline-scope 讓 body 的偽元素讀得到 .contact-stage 的 --contact；view-timeline 在這裡再宣告一次，
+   「減少動態效果」的人沒有展開動畫，但紙紋一樣要淡出（不是動態，只是換底色）。
+   沒有 #contact 的頁面時間軸不成立，動畫不套用 → 照舊 0.2；不支援 animation-timeline（Firefox）照舊。 */
+@supports (animation-timeline: view()) {
+  html {
+    timeline-scope: --contact;
+  }
+  .contact-stage {
+    view-timeline: --contact block;
+  }
+  body::after {
+    animation: paper-off-contact linear both;
+    animation-timeline: --contact;
+  }
+}
+@keyframes paper-off-contact {
+  entry 50% { opacity: 0.2; }
+  entry 100% { opacity: 0; }
+  exit 0% { opacity: 0; }
+  exit 100% { opacity: 0.2; }
+}
