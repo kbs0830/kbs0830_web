@@ -24,8 +24,10 @@ import { breadcrumbLd, webApplicationLd } from "@/lib/site/json-ld";
 
 export const metadata: Metadata = withShare(
   {
-    title: `小港機場航班動態：高雄・福岡機場即時航班查詢 — ${OWNER_NAME}`,
-    description: "小港機場（高雄）與福岡機場即時航班動態：出發、抵達、延誤、取消一次看，附今天高雄 ⇄ 福岡直飛班機的起降時間。每 3 分鐘更新，資料來自機場公開航班表。",
+    // 2026-12-02 分工（總機確認）：「小港機場航班動態／起降時間／航班查詢」這組字交給專講小港的 /airports/khh（首屏＝接下來一小時），
+    // 這頁是小港＋福岡兩座機場的完整看板與高雄 ⇄ 福岡直飛，標題鎖「機場時刻表」「福岡」「直飛」，兩頁不搶同一組字；canonical 各自指自己
+    title: `高雄・福岡機場時刻表：今天出發抵達看板與高雄 ⇄ 福岡直飛班機 — ${OWNER_NAME}`,
+    description: "小港（高雄）與福岡機場今天完整的出發、抵達看板（含登機門、延誤、取消），今天高雄 ⇄ 福岡直飛班機的起降時間，小港近 30 天延誤統計。每 3 分鐘更新，資料來自機場公開航班表。",
     alternates: { canonical: "/airports" },
   },
   { ownImage: true },
@@ -144,6 +146,13 @@ async function LiveBoards() {
       {khh && (
         <section className="mb-14">
           <SectionHeading en="Kaohsiung KHH">小港機場</SectionHeading>
+          <p className="text-sm font-light text-(--text) mb-3">
+            只想看接下來一小時、今天的起降節奏和交通：
+            <Link href="/airports/khh" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+              小港機場航班動態
+            </Link>
+            。
+          </p>
           <p className="text-xs text-(--muted) font-mono mb-4">
             現在 {nowKhh}（台灣時間）· 接下來的班機 · 資料 {hm("Asia/Taipei", khh.at)}
             {khh.stale && "（暫時讀不到最新的）"}
@@ -230,7 +239,7 @@ export default function AirportsPage() {
       intro="小港和福岡的即時航班看板——我最常在這兩個機場之間跑。每 3 分鐘更新，開著會自己刷新。"
     >
       <AutoRefresh everyMs={3 * 60_000} />
-      <JsonLd data={webApplicationLd({ name: "小港・福岡機場即時航班動態", description: "小港機場與福岡機場的即時航班看板：出發、抵達、延誤、取消，每 3 分鐘更新。", path: "/airports" })} />
+      <JsonLd data={webApplicationLd({ name: "高雄・福岡機場時刻表", description: "小港機場與福岡機場今天的出發、抵達看板：登機門、延誤、取消，高雄 ⇄ 福岡直飛班機，每 3 分鐘更新。", path: "/airports" })} />
       <JsonLd data={breadcrumbLd([{ name: "首頁", path: "" }, { name: "飛行紀錄", path: "/flights" }, { name: "機場時刻表", path: "/airports" }])} />
 
       <Suspense fallback={<LoadingBlock label="讀取航班中…" minHeight={900} />}>
@@ -245,6 +254,9 @@ export default function AirportsPage() {
           <li>每個分頁最多 30 班；表定時間被劃掉、旁邊的是預計／實際時間</li>
         </ul>
         <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
+          <Link href="/airports/khh" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+            小港機場航班動態 · KHH Flights →
+          </Link>
           <Link href="/flights" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
             我自己搭過的航班 · Flight Log →
           </Link>

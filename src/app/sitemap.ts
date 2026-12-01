@@ -49,6 +49,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/radar", "daily", 0.5),
     page("/radar/zukan", "daily", 0.5),
     page("/airports", "hourly", 0.4),
+    // 高雄小港機場航班動態（流量待辦，2026-12-01）：也在 TOOL_PAGES 裡（/tools 總覽列得到），下面的工具清單只收 /tools/ 開頭的，這裡不會重複
+    page("/airports/khh", "hourly", 0.7),
     page("/changelog", "weekly", 0.4),
     page("/2026", "weekly", 0.4),
     page("/status", "daily", 0.4),
@@ -58,7 +60,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/developers", "monthly", 0.4),
     page("/tools", "monthly", 0.6),
     // 工具清單跟 /tools、Ctrl+K 共用 site-map.ts 的 TOOL_PAGES（2026-11-25 之前這裡另外手寫一份）
-    ...TOOL_PAGES.map((t) => page(t.href, "weekly", 0.6)),
+    ...TOOL_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => page(t.href, "weekly", 0.6)),
     // 熱門航線距離頁 30 頁（TODO V3，/tools/airport-distance/tpe-fuk）
     ...allRouteSlugs().map((s) => page(`/tools/airport-distance/${s}`, "monthly", 0.5)),
     // 福岡每月穿搭 12 頁（TODO V2，/tools/fukuoka-weather/3）

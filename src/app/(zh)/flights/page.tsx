@@ -57,6 +57,9 @@ export default function FlightsPage() {
           </Link>{" "}
           <Link href="/airports" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
             小港・福岡機場時刻表 →
+          </Link>{" "}
+          <Link href="/airports/khh" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+            小港機場航班動態 →
           </Link>
         </>
       }

@@ -90,6 +90,8 @@ export const TOOL_KINDS: { kind: ToolKind; label: string; labelEn: string }[] = 
 // isNew：「新」標記（/tools 總覽、選單）。上線一個月後拿掉；desc 也拿來搜尋，把大家可能打的字寫進去（例如「畳」「坪」「令和」）
 export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴" },
+  // 小港機場航班動態（2026-12-01）不在 /tools/ 底下（是 /airports 的子頁），一樣列進小工具讓 /tools、選單、Ctrl+K 找得到；sitemap 另外寫
+  { kind: "travel", isNew: true, href: "/airports/khh", zh: "小港機場航班動態", en: "KHH Flights", desc: "高雄小港機場接下來一小時的出發、抵達航班，延誤、取消，今天起降時間與每小時班次、常飛航點、捷運交通（高雄國際機場 KHH 航班查詢）" },
   { kind: "travel", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
   { kind: "travel", href: "/tools/fukuoka-weather", zh: "福岡穿搭", en: "Weather", desc: "福岡跟高雄現在差幾度、這幾天要帶什麼衣服" },
   { kind: "travel", href: "/tools/airport-distance", zh: "機場距離・抵達時間", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久；起飛當地時間加飛行時間，算降落地幾點到、隔不隔天（時差）" },
