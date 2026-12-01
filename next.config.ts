@@ -45,7 +45,9 @@ function gitFeatLog() {
 }
 
 // dev（next dev、CI 的 E2E）多給兩個：React Fast Refresh 要 eval、熱更新要 websocket。正式站沒有
-function contentSecurityPolicy(dev: boolean, extraConnect = "") {
+// selfFraming：只有 /radar/live 開（2026-12-01，新技術第四輪 B2「彈出小視窗」）——Document Picture-in-Picture 的小視窗裡放
+// <iframe src="/radar/live">，要「同網域可以嵌入」；小視窗的空白文件沿用開啟它那頁的 CSP，所以 frame-src 也要有 'self'
+function contentSecurityPolicy(dev: boolean, extraConnect = "", selfFraming = false) {
   return [
     "default-src 'self'",
     // static.cloudflareinsights.com：Cloudflare Web Analytics 的 beacon，Cloudflare 在 edge 只對真的瀏覽器插入，
@@ -59,11 +61,11 @@ function contentSecurityPolicy(dev: boolean, extraConnect = "") {
     `connect-src 'self' https://cloudflareinsights.com${dev ? " ws: wss:" : ""}${extraConnect}`,
     "worker-src 'self' blob:",
     // 文章留言（lib/site/giscus.ts 有設定才開）：giscus 的 iframe
-    ...(GISCUS ? ["frame-src https://giscus.app"] : []),
+    ...(GISCUS || selfFraming ? [`frame-src${selfFraming ? " 'self'" : ""}${GISCUS ? " https://giscus.app" : ""}`] : []),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${selfFraming ? "'self'" : "'none'"}`,
     "report-uri /api/csp-report",
   ].join("; ");
 }
@@ -170,7 +172,9 @@ const nextConfig: NextConfig = {
         // connect-src 多放行 ws://localhost:*：音量條連 OBS 內建的 WebSocket 伺服器（localhost:4455）讀混音器音量，只有這一頁
         headers: [
           { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
-          { key: "Content-Security-Policy", value: contentSecurityPolicy(process.env.NODE_ENV !== "production", " ws://localhost:* ws://127.0.0.1:*") },
+          { key: "Content-Security-Policy", value: contentSecurityPolicy(process.env.NODE_ENV !== "production", " ws://localhost:* ws://127.0.0.1:*", true) },
+          // 「彈出小視窗」（RadarPipButton）把這頁放進 iframe：只准同網域，別的網站照樣不能嵌入
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
       },
       // Service Worker 檔（public/sw.js，TODO B10）：瀏覽器本來就會自己檢查更新，但中間的 Cloudflare 預設會把 .js 快取起來，

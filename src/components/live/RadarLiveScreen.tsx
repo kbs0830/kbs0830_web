@@ -6,6 +6,7 @@ import aviation from "@/lib/live/radar-map/aviation.json";
 import counties from "@/lib/live/radar-map/counties.json";
 import AtcMeter from "./AtcMeter";
 import IdleCarousel from "./IdleCarousel";
+import RadarPipButton from "./RadarPipButton";
 import { twClock, twClockSec } from "@/lib/format";
 
 // /radar/live：給 OBS「瀏覽器來源」直播用的全螢幕雷達動畫（2026-11-27，使用者要直播到 YouTube，說明欄導流到網站）。
@@ -625,8 +626,9 @@ export default function RadarLiveScreen() {
   }, [focusId]);
 
   return (
-    <div className="fixed inset-0 z-[200] overflow-hidden" style={{ background: C.bg, color: C.text, fontSize: "calc(100svh / 54)", fontFamily: "var(--font-geist-sans), sans-serif" }}>
+    <div className="group/live fixed inset-0 z-[200] overflow-hidden" style={{ background: C.bg, color: C.text, fontSize: "calc(100svh / 54)", fontFamily: "var(--font-geist-sans), sans-serif" }}>
       <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden />
+      <RadarPipButton bg={C.bg} />
 
       {/* 空域安靜／離線時地圖會模糊並壓暗：在 canvas 裡用預先模糊好的底圖淡入（見 rebuild／idleMix），標題與右欄在它上面、不受影響 */}
 

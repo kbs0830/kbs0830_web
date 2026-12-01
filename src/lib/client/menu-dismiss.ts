@@ -4,6 +4,15 @@ import { useEffect, useEffectEvent, type RefObject } from "react";
 
 // 手機選單打開時的共同行為（首頁 NavBar 抽屜、子頁面 PageMenu）：
 // 焦點移到選單第一個連結；Esc 收起（焦點回選單按鈕）、點選單外面收起、捲動超過 40px 收起
+// 2026-12-01（新技術第四輪 B1）：支援 CloseWatcher 的瀏覽器（Chrome 126+）改用它收「關閉要求」——
+// 桌機的 Esc、Android 的返回鍵／返回手勢都算。以前選單開著按返回，是直接回上一頁（選單不是 <dialog>，瀏覽器不知道它算「可關閉的東西」）。
+// 不支援的瀏覽器照舊聽 keydown 的 Escape。選單用別的方式收起（點外面、捲動、點連結）時 destroy()，不會留著吃掉下一次返回
+type CloseWatcherLike = { onclose: (() => void) | null; destroy(): void };
+const closeWatcher = (): CloseWatcherLike | null => {
+  const Ctor = (globalThis as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
+  return Ctor ? new Ctor() : null;
+};
+
 export function useMenuDismiss(
   open: boolean,
   onClose: () => void,
@@ -17,10 +26,14 @@ export function useMenuDismiss(
     if (!open) return;
     panel.current?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
     const startY = window.scrollY;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+    const dismiss = () => {
       close();
       button.current?.focus();
+    };
+    const watcher = closeWatcher();
+    if (watcher) watcher.onclose = dismiss;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !watcher) dismiss();
     };
     const onPointer = (e: PointerEvent) => {
       if (!container.current?.contains(e.target as Node)) close();
@@ -32,6 +45,7 @@ export function useMenuDismiss(
     document.addEventListener("pointerdown", onPointer);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      watcher?.destroy();
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("scroll", onScroll);

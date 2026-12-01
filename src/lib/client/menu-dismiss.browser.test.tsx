@@ -79,6 +79,57 @@ describe("useMenuDismiss", () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  // CloseWatcher（2026-12-01，新技術第四輪 B1）：Android 的返回鍵／手勢、桌機的 Esc 都是「關閉要求」。
+  // 測試裡按不到真的返回鍵：抓到選單建立的那個 watcher，呼叫 requestClose()（跟返回鍵走同一條路）
+  describe("CloseWatcher", () => {
+    type Watcher = { requestClose(): void; destroy(): void; onclose: (() => void) | null };
+    const Original = (globalThis as unknown as { CloseWatcher: new () => Watcher }).CloseWatcher;
+    let made: Watcher[] = [];
+    afterEach(() => {
+      (globalThis as { CloseWatcher?: unknown }).CloseWatcher = Original;
+      made = [];
+    });
+    const spy = () => {
+      (globalThis as { CloseWatcher?: unknown }).CloseWatcher = class extends Original {
+        constructor() {
+          super();
+          made.push(this);
+        }
+      };
+    };
+
+    it("返回鍵（requestClose）收起選單、焦點回選單按鈕", async () => {
+      spy();
+      const onClose = vi.fn();
+      await render(<Harness open onClose={onClose} />);
+      await vi.waitFor(() => expect(active()).toBe("第一個"));
+      expect(made).toHaveLength(1);
+      made[0].requestClose();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(active()).toBe("選單");
+    });
+
+    it("選單用別的方式收起後 watcher 會拿掉：下一次 Esc／返回不會再被選單吃掉", async () => {
+      spy();
+      const onClose = vi.fn();
+      const screen = await render(<Harness open onClose={onClose} />);
+      await screen.rerender(<Harness open={false} onClose={onClose} />);
+      await userEvent.keyboard("{Escape}");
+      made[0].requestClose();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("不支援 CloseWatcher 的瀏覽器照舊聽 Esc", async () => {
+      delete (globalThis as { CloseWatcher?: unknown }).CloseWatcher;
+      const onClose = vi.fn();
+      await render(<Harness open onClose={onClose} />);
+      await vi.waitFor(() => expect(active()).toBe("第一個"));
+      await userEvent.keyboard("{Escape}");
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(active()).toBe("選單");
+    });
+  });
+
   it("沒打開時什麼都不做", async () => {
     const onClose = vi.fn();
     const screen = await render(<Harness open={false} onClose={onClose} />);
