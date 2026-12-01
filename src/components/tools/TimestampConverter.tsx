@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import type { Locale } from "@/lib/i18n/config";
 import { ZONES, formatIn, parseTimestamp, relative } from "@/lib/tools/timestamp";
 
 // Unix 時間戳記 ↔ 日期。全部在瀏覽器算，不上傳
@@ -9,7 +10,8 @@ const noop = () => () => {};
 let loadedAt = 0;
 const nowMs = () => (loadedAt ||= Math.floor(Date.now() / 1000) * 1000);
 
-export default function TimestampConverter() {
+export default function TimestampConverter({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   // server 端不知道「現在」：先給空字串，hydration 後才填
   const now = useSyncExternalStore(noop, nowMs, () => 0);
   const [text, setText] = useState<string | null>(null); // null＝使用者還沒打過字，顯示「現在」
@@ -27,10 +29,10 @@ export default function TimestampConverter() {
 
   const rows: [string, string][] = d
     ? [
-        ...ZONES.map((z): [string, string] => [z.label, formatIn(d, z.tz)]),
+        ...ZONES.map((z): [string, string] => [en ? z.labelEn : z.label, formatIn(d, z.tz)]),
         ["ISO 8601", d.toISOString()],
-        ["Unix 秒", String(Math.floor(d.getTime() / 1000))],
-        ["Unix 毫秒", String(d.getTime())],
+        [en ? "Unix seconds" : "Unix 秒", String(Math.floor(d.getTime() / 1000))],
+        [en ? "Unix ms" : "Unix 毫秒", String(d.getTime())],
       ]
     : [];
 
@@ -39,7 +41,7 @@ export default function TimestampConverter() {
     <div className="space-y-6 min-h-[430px]">
       <div className="flex flex-col gap-2">
         <label htmlFor="ts-input" className="text-[11px] text-(--muted) font-mono tracking-wide">
-          貼上時間戳記或日期
+          {en ? "Paste a timestamp or date" : "貼上時間戳記或日期"}
         </label>
         <div className="flex flex-wrap gap-2">
           <input
@@ -47,14 +49,14 @@ export default function TimestampConverter() {
             value={input}
             onChange={(e) => setText(e.target.value.slice(0, 64))}
             spellCheck={false}
-            placeholder="1700000000　或　2026-11-29 08:00"
+            placeholder={en ? "1700000000  or  2026-11-29 08:00" : "1700000000　或　2026-11-29 08:00"}
             className="flex-1 min-w-60 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
           <button type="button" onClick={() => setText(String(Math.floor(Date.now() / 1000)))} className="px-3 py-2 text-xs font-mono border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
-            現在
+            {en ? "Now" : "現在"}
           </button>
         </div>
-        <p className="text-[11px] text-(--muted) font-light">10 位數當秒、13 位數當毫秒；日期沒寫時區就當台北時間。</p>
+        <p className="text-[11px] text-(--muted) font-light">{en ? "10 digits are read as seconds, 13 digits as milliseconds; a date without a time zone is read as Taipei time." : "10 位數當秒、13 位數當毫秒；日期沒寫時區就當台北時間。"}</p>
       </div>
 
       {d ? (
@@ -65,17 +67,17 @@ export default function TimestampConverter() {
                 <dt className="text-[11px] text-(--muted) font-mono tracking-wide w-24 shrink-0">{l}</dt>
                 <dd className="flex-1 flex items-baseline justify-between gap-4 text-sm text-(--text) font-mono">
                   <span className="break-all">{v}</span>
-                  <button type="button" onClick={() => void copy(v)} className="shrink-0 text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" aria-label={`複製${l}`}>
-                    {copied === v ? "已複製" : "複製"}
+                  <button type="button" onClick={() => void copy(v)} className="shrink-0 text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" aria-label={en ? `Copy ${l}` : `複製${l}`}>
+                    {copied === v ? (en ? "Copied" : "已複製") : en ? "Copy" : "複製"}
                   </button>
                 </dd>
               </div>
             ))}
           </dl>
-          {now > 0 && <p className="text-sm font-light text-(--text)">{relative(d, now)}。</p>}
+          {now > 0 && <p className="text-sm font-light text-(--text)">{relative(d, now, en ? "en" : "zh")}{en ? "." : "。"}</p>}
         </>
       ) : (
-        <p className="text-sm font-light text-(--muted)">看不懂這個輸入。試試 10 位數的秒、13 位數的毫秒、或 2026-11-29 08:00。</p>
+        <p className="text-sm font-light text-(--muted)">{en ? "Can't read that input. Try 10-digit seconds, 13-digit milliseconds, or 2026-11-29 08:00." : "看不懂這個輸入。試試 10 位數的秒、13 位數的毫秒、或 2026-11-29 08:00。"}</p>
       )}
     </div>
   );

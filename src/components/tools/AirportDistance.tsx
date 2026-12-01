@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import type { Locale } from "@/lib/i18n/config";
 import { useJson } from "@/lib/client/hooks";
 import { flightHours, greatCircleKm, hm } from "@/lib/tools/flight-calc"; // 距離、時間的算法跟熱門航線頁共用（TODO V3）
 
@@ -13,7 +14,8 @@ type Airport = { iata: string; name: string; city: string; country: string; lat:
 
 const clean = (v: string) => v.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
 
-export default function AirportDistance({ zh }: { zh: Record<string, string> }) {
+export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record<string, string>; locale?: Locale }) {
+  const en = locale === "en";
   const params = useSearchParams();
   const [from, setFrom] = useState(() => clean(params.get("from") ?? "") || "KHH");
   const [to, setTo] = useState(() => clean(params.get("to") ?? "") || "FUK");
@@ -35,7 +37,7 @@ export default function AirportDistance({ zh }: { zh: Record<string, string> }) 
     }
   };
 
-  if (db === "error") return <p className="text-sm text-(--muted) font-light">機場資料下載失敗，重新整理再試一次。</p>;
+  if (db === "error") return <p className="text-sm text-(--muted) font-light">{en ? "Couldn't load the airport data. Refresh and try again." : "機場資料下載失敗，重新整理再試一次。"}</p>;
 
   const a = db?.get(from);
   const b = db?.get(to);
@@ -45,38 +47,39 @@ export default function AirportDistance({ zh }: { zh: Record<string, string> }) 
   return (
     <div className="min-h-[360px]" aria-busy={db === null}>
       <div className="flex flex-wrap items-end gap-4">
-        <CodeInput label="出發 · From" value={from} onChange={(v) => update(v, to)} />
+        <CodeInput label={en ? "From" : "出發 · From"} value={from} onChange={(v) => update(v, to)} />
         <button
           type="button"
           onClick={() => update(to, from)}
           className="mb-2 text-(--muted) hover:text-(--accent) transition-colors font-mono"
-          aria-label="交換出發跟抵達"
+          aria-label={en ? "Swap origin and destination" : "交換出發跟抵達"}
         >
           ⇄
         </button>
-        <CodeInput label="抵達 · To" value={to} onChange={(v) => update(from, v)} />
+        <CodeInput label={en ? "To" : "抵達 · To"} value={to} onChange={(v) => update(from, v)} />
       </div>
 
       <div className="mt-10" aria-live="polite">
         {db === null ? (
-          <p className="text-sm text-(--muted) font-light">下載機場資料中…</p>
+          <p className="text-sm text-(--muted) font-light">{en ? "Loading airport data…" : "下載機場資料中…"}</p>
         ) : !a || !b ? (
           <p className="text-sm text-(--muted) font-light">
-            {from.length === 3 && !a ? `找不到 ${from}` : to.length === 3 && !b ? `找不到 ${to}` : "輸入兩個三碼機場代碼（例：TPE、NRT）"}
-            ——只收有定期航班的大、中型機場。
+            {en
+              ? `${from.length === 3 && !a ? `Can't find ${from}` : to.length === 3 && !b ? `Can't find ${to}` : "Enter two 3-letter airport codes (for example TPE, NRT)"}. Only large and medium airports with scheduled flights are included.`
+              : `${from.length === 3 && !a ? `找不到 ${from}` : to.length === 3 && !b ? `找不到 ${to}` : "輸入兩個三碼機場代碼（例：TPE、NRT）"}——只收有定期航班的大、中型機場。`}
           </p>
         ) : (
           <>
             <p className="text-lg font-light text-(--text) leading-relaxed">
-              {label(a)}（{a.iata}）→ {label(b)}（{b.iata}）
+              {label(a)}{en ? ` (${a.iata}) → ` : `（${a.iata}）→ `}{label(b)}{en ? ` (${b.iata})` : `（${b.iata}）`}
             </p>
             <dl className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-6">
-              <Stat term="大圓距離" value={`${Math.round(km!).toLocaleString("en-US")} km`} sub={`${Math.round(km! / 1.609).toLocaleString("en-US")} mi`} />
-              <Stat term="大概飛多久" value={hm(flightHours(km!))} sub="粗估，實際看風向跟航路" />
-              <Stat term="地球一圈的" value={`${((km! / 40075) * 100).toFixed(1)}%`} sub="赤道一圈 40,075 km" />
+              <Stat term={en ? "Great-circle distance" : "大圓距離"} value={`${Math.round(km!).toLocaleString("en-US")} km`} sub={`${Math.round(km! / 1.609).toLocaleString("en-US")} mi`} />
+              <Stat term={en ? "Approx. flight time" : "大概飛多久"} value={hm(flightHours(km!), en ? "en" : "zh")} sub={en ? "Rough estimate; wind and routing vary" : "粗估，實際看風向跟航路"} />
+              <Stat term={en ? "Share of the way around Earth" : "地球一圈的"} value={`${((km! / 40075) * 100).toFixed(1)}%`} sub={en ? "Equator is 40,075 km" : "赤道一圈 40,075 km"} />
             </dl>
             <p className="mt-8 text-xs text-(--muted) font-light leading-relaxed">
-              {a.name}（{a.country}）· {b.name}（{b.country}）
+              {en ? `${a.name} (${a.country}) · ${b.name} (${b.country})` : `${a.name}（${a.country}）· ${b.name}（${b.country}）`}
             </p>
           </>
         )}

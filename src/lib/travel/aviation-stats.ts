@@ -78,3 +78,27 @@ export function indexSeries(from = 2016, to?: number, base = 2019): IndexPoint[]
 
 /** 民國年月 "2026-10" → "2026 年 10 月" */
 export const ymLabel = (ym: string) => `${ym.slice(0, 4)} 年 ${Number(ym.slice(5))} 月`;
+const MONTH_NAMES_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** 英文版："2026-10" → "October 2026" */
+export const ymLabelEn = (ym: string) => `${MONTH_NAMES_EN[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}`;
+
+/** 民航局各機場的英文名（資料裡是中文全名；英文版用這張表，沒列到的機場退回原名） */
+export const AIRPORT_NAME_EN: Record<string, string> = {
+  臺灣桃園國際機場: "Taiwan Taoyuan International Airport",
+  高雄國際機場: "Kaohsiung International Airport",
+  臺北松山國際機場: "Taipei Songshan Airport",
+  花蓮機場: "Hualien Airport",
+  臺東機場: "Taitung Airport",
+  澎湖機場: "Penghu Airport",
+  臺中國際機場: "Taichung International Airport",
+  臺南機場: "Tainan Airport",
+  嘉義機場: "Chiayi Airport",
+  七美機場: "Qimei Airport",
+  望安機場: "Wang-an Airport",
+  蘭嶼機場: "Lanyu Airport",
+  綠島機場: "Green Island Airport",
+  金門機場: "Kinmen Airport",
+  馬祖北竿機場: "Matsu Beigan Airport",
+  馬祖南竿機場: "Matsu Nangan Airport",
+  恆春機場: "Hengchun Airport",
+};

@@ -147,10 +147,12 @@ function LineChart({
   );
 }
 
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const wan = (v: number) => `${Math.round(v / 10000)}`;
 
 /** 圖 1：每個月有多少台灣旅客到日本（2019、2024、2025、2026 疊在一起） */
-export function JapanMonthlyChart() {
+export function JapanMonthlyChart({ locale = "zh-Hant" }: { locale?: "zh-Hant" | "en" }) {
+  const en = locale === "en";
   const years: { year: number; tone: Tone; dash?: boolean }[] = [
     { year: 2019, tone: "muted", dash: true },
     { year: 2024, tone: "muted" },
@@ -165,7 +167,7 @@ export function JapanMonthlyChart() {
       tone,
       dash,
       values,
-      titles: values.map((v, i) => `${year} 年 ${i + 1} 月：${v === null ? "—" : nf.format(v)} 人`),
+      titles: values.map((v, i) => (en ? `${MONTHS_EN[i]} ${year}: ${v === null ? "—" : nf.format(v)} visitors` : `${year} 年 ${i + 1} 月：${v === null ? "—" : nf.format(v)} 人`)),
     };
   });
   return (
@@ -175,33 +177,34 @@ export function JapanMonthlyChart() {
       yMax={80_0000}
       yTicks={[0, 20_0000, 40_0000, 60_0000, 80_0000]}
       yLabel={wan}
-      label="每月訪日台灣旅客人數，2019、2024、2025、2026 年比較"
-      caption="縱軸：萬人；橫軸：月份。虛線是疫情前的 2019 年。資料：日本政府観光局（JNTO）。"
+      label={en ? "Monthly Taiwanese visitors to Japan, 2019 vs 2024, 2025 and 2026" : "每月訪日台灣旅客人數，2019、2024、2025、2026 年比較"}
+      caption={en ? "Vertical axis: ten thousands of people; horizontal axis: month. The dashed line is 2019, before the pandemic. Source: Japan National Tourism Organization (JNTO)." : "縱軸：萬人；橫軸：月份。虛線是疫情前的 2019 年。資料：日本政府観光局（JNTO）。"}
     />
   );
 }
 
 /** 圖 2：以 2019 年為 100，訪日台灣旅客 vs 台灣機場國際＋兩岸旅客，各自回來了多少 */
-export function RecoveryIndexChart() {
+export function RecoveryIndexChart({ locale = "zh-Hant" }: { locale?: "zh-Hant" | "en" }) {
+  const en = locale === "en";
   const pts = indexSeries(2016);
   const years = pts.map((p) => p.year);
   const fmt = (v: number | null) => (v === null ? "—" : v.toFixed(0));
   const series: Series[] = [
     {
       key: "japan",
-      label: "訪日台灣",
+      label: en ? "Taiwanese to Japan" : "訪日台灣",
       tone: "accent",
       values: pts.map((p) => p.japan),
-      titles: pts.map((p) => `${p.year} 年 訪日台灣旅客：2019 年的 ${fmt(p.japan)}%`),
-      endLabel: `訪日 ${fmt(pts.at(-1)?.japan ?? null)}`,
+      titles: pts.map((p) => (en ? `${p.year} Taiwanese visitors to Japan: ${fmt(p.japan)}% of 2019` : `${p.year} 年 訪日台灣旅客：2019 年的 ${fmt(p.japan)}%`)),
+      endLabel: `${en ? "Japan" : "訪日"} ${fmt(pts.at(-1)?.japan ?? null)}`,
     },
     {
       key: "taiwan",
-      label: "台灣機場",
+      label: en ? "Taiwan airports" : "台灣機場",
       tone: "text",
       values: pts.map((p) => p.taiwan),
-      titles: pts.map((p) => `${p.year} 年 台灣機場國際＋兩岸旅客：2019 年的 ${fmt(p.taiwan)}%`),
-      endLabel: `機場 ${fmt(pts.at(-1)?.taiwan ?? null)}`,
+      titles: pts.map((p) => (en ? `${p.year} Taiwan airports, international + cross-strait: ${fmt(p.taiwan)}% of 2019` : `${p.year} 年 台灣機場國際＋兩岸旅客：2019 年的 ${fmt(p.taiwan)}%`)),
+      endLabel: `${en ? "Airports" : "機場"} ${fmt(pts.at(-1)?.taiwan ?? null)}`,
     },
   ];
   return (
@@ -212,11 +215,17 @@ export function RecoveryIndexChart() {
       yTicks={[0, 50, 100, 150]}
       yLabel={(v) => String(v)}
       refLine={100}
-      label="2019 年為 100 的指數：訪日台灣旅客與台灣機場國際加兩岸旅客，2016 到 2025 年"
+      label={en ? "Index with 2019 = 100: Taiwanese visitors to Japan vs international and cross-strait passengers at Taiwan's airports, 2016 to 2025" : "2019 年為 100 的指數：訪日台灣旅客與台灣機場國際加兩岸旅客，2016 到 2025 年"}
       caption={
-        <>
-          2019 年 = 100（虛線）。<span style={{ color: "var(--accent)" }}>藍線</span>：台灣國籍旅客到日本（JNTO）；黑線：台灣各機場的國際＋兩岸航線旅客（民航局，進出境與過境都算）。
-        </>
+        en ? (
+          <>
+            2019 = 100 (dashed line). <span style={{ color: "var(--accent)" }}>Blue line</span>: Taiwanese nationals visiting Japan (JNTO); black line: international and cross-strait passengers at Taiwan&apos;s airports (CAA; arrivals, departures and transit all count).
+          </>
+        ) : (
+          <>
+            2019 年 = 100（虛線）。<span style={{ color: "var(--accent)" }}>藍線</span>：台灣國籍旅客到日本（JNTO）；黑線：台灣各機場的國際＋兩岸航線旅客（民航局，進出境與過境都算）。
+          </>
+        )
       }
     />
   );

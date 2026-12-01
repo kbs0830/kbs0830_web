@@ -8,9 +8,9 @@ import { TATAMI, TSUBO, convertArea, rentPerArea } from "@/lib/tools/area";
 
 describe("era", () => {
   it("2026 = 令和8 = 民國115 = 丙午（馬）", () => {
-    expect(erasOfYear(2026)).toEqual([{ name: "令和", year: 8 }]);
+    expect(erasOfYear(2026)).toEqual([{ name: "令和", nameEn: "Reiwa", year: 8 }]);
     expect(minguoOfYear(2026)).toBe(115);
-    expect(zodiacOfYear(2026)).toEqual({ ganzhi: "丙午", animal: "馬" });
+    expect(zodiacOfYear(2026)).toEqual({ ganzhi: "丙午", animal: "馬", ganzhiEn: "Bing-Wu", animalEn: "Horse" });
   });
   it("換年的那一年有兩種寫法", () => {
     expect(erasOfYear(2019).map((e) => `${e.name}${e.year}`)).toEqual(["令和1", "平成31"]);

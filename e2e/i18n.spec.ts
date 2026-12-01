@@ -7,13 +7,18 @@ import { gotoReady } from "./helpers";
 //   - 只有中文的頁面不能有 hreflang
 //   - 語言切換在選單跟頁尾（使用者：「只放在選單和頁尾」），頁首不放
 //   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
+// 小工具 A 組（工具頁英文版，2026-12-02）。election-map 不在這裡：還沒翻
+const TOOLS_A = ["ai-crawlers", "air-travel-stats", "airport-distance", "area", "contrast", "cron", "csp", "encode", "era", "flight-poster", "ps1-encoding", "tailwind-v4-vars", "timestamp", "tunnel-config", "vram"];
 const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"],
   // 第三階段（2026-12-01）
   ["/now", "/en/now"], ["/uses", "/en/uses"], ["/developers", "/en/developers"], ["/colophon", "/en/colophon"],
   // 其他公開頁（2026-12-02）
   ["/2026", "/en/2026"], ["/privacy", "/en/privacy"], ["/cookies", "/en/cookies"], ["/terms", "/en/terms"], ["/accessibility", "/en/accessibility"], ["/license", "/en/license"], ["/ai", "/en/ai"], ["/security", "/en/security"],
   ["/ask", "/en/ask"], ["/changelog", "/en/changelog"], ["/flights", "/en/flights"], ["/hotels", "/en/hotels"], ["/travel", "/en/travel"],
-  ["/airports", "/en/airports"], ["/airports/khh", "/en/airports/khh"], ["/radar", "/en/radar"], ["/radar/zukan", "/en/radar/zukan"], ["/stats", "/en/stats"], ["/status", "/en/status"]];
+  ["/airports", "/en/airports"], ["/airports/khh", "/en/airports/khh"], ["/radar", "/en/radar"], ["/radar/zukan", "/en/radar/zukan"], ["/stats", "/en/stats"], ["/status", "/en/status"],
+  // 小工具 A 組（2026-12-02）
+  ...TOOLS_A.map((t): [string, string] => [`/tools/${t}`, `/en/tools/${t}`]),
+  ["/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/tpe-fuk"], ["/tools/airport-distance/nrt-khh", "/en/tools/airport-distance/nrt-khh"]];
 // 部落格列表有英文版了（待辦 A5）；沒翻的文章還是只有中文
 const ZH_ONLY = ["/blog/chinese-tag-404", "/tools", "/radar/cards", "/ask/private"];
 
@@ -99,7 +104,8 @@ test("只有中文的頁面：頁尾的 English 連到英文首頁", async ({ pa
 for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school", "/en/blog", "/en/blog/tailwind-v4-bracket-var", "/en/blog/tunnel-down-four-days", "/en/blog/typescript-7-alongside-typescript-eslint", "/en/now", "/en/uses", "/en/developers", "/en/colophon",
   // 其他公開頁（2026-12-02）。/en/changelog 的項目內容是 git 訊息（標 lang="zh-Hant"），框架文字照樣不能有漢字
   "/en/2026", "/en/privacy", "/en/cookies", "/en/terms", "/en/accessibility", "/en/license", "/en/ai", "/en/security", "/en/ask", "/en/changelog", "/en/flights", "/en/hotels", "/en/travel",
-  "/en/airports", "/en/airports/khh", "/en/radar", "/en/radar/zukan", "/en/stats", "/en/status", "/en/blog/tags/privacy"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
+  "/en/airports", "/en/airports/khh", "/en/radar", "/en/radar/zukan", "/en/stats", "/en/status", "/en/blog/tags/privacy",
+  ...TOOLS_A.map((t) => `/en/tools/${t}`), "/en/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/nrt-khh"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
   if (path === "/en") await gotoReady(page, path);
   else await page.goto(path);
   const leftovers = await page.evaluate(() => {

@@ -2,20 +2,20 @@
 // 用 IANA 時區（Intl），夏令時間自動算對。
 
 export const CITIES = [
-  { tz: "Asia/Taipei", label: "台北／高雄（台灣）" },
-  { tz: "Asia/Tokyo", label: "東京／大阪／福岡（日本）" },
-  { tz: "Asia/Seoul", label: "首爾（韓國）" },
-  { tz: "Asia/Hong_Kong", label: "香港" },
-  { tz: "Asia/Singapore", label: "新加坡" },
-  { tz: "Asia/Bangkok", label: "曼谷（泰國）" },
-  { tz: "Asia/Ho_Chi_Minh", label: "胡志明市（越南）" },
-  { tz: "Asia/Manila", label: "馬尼拉（菲律賓）" },
-  { tz: "Australia/Sydney", label: "雪梨（澳洲）" },
-  { tz: "Europe/London", label: "倫敦" },
-  { tz: "Europe/Paris", label: "巴黎／法蘭克福／羅馬" },
-  { tz: "America/Los_Angeles", label: "洛杉磯／舊金山" },
-  { tz: "America/New_York", label: "紐約" },
-  { tz: "Pacific/Honolulu", label: "夏威夷" },
+  { tz: "Asia/Taipei", label: "台北／高雄（台灣）", labelEn: "Taipei / Kaohsiung (Taiwan)" },
+  { tz: "Asia/Tokyo", label: "東京／大阪／福岡（日本）", labelEn: "Tokyo / Osaka / Fukuoka (Japan)" },
+  { tz: "Asia/Seoul", label: "首爾（韓國）", labelEn: "Seoul (Korea)" },
+  { tz: "Asia/Hong_Kong", label: "香港", labelEn: "Hong Kong" },
+  { tz: "Asia/Singapore", label: "新加坡", labelEn: "Singapore" },
+  { tz: "Asia/Bangkok", label: "曼谷（泰國）", labelEn: "Bangkok (Thailand)" },
+  { tz: "Asia/Ho_Chi_Minh", label: "胡志明市（越南）", labelEn: "Ho Chi Minh City (Vietnam)" },
+  { tz: "Asia/Manila", label: "馬尼拉（菲律賓）", labelEn: "Manila (Philippines)" },
+  { tz: "Australia/Sydney", label: "雪梨（澳洲）", labelEn: "Sydney (Australia)" },
+  { tz: "Europe/London", label: "倫敦", labelEn: "London" },
+  { tz: "Europe/Paris", label: "巴黎／法蘭克福／羅馬", labelEn: "Paris / Frankfurt / Rome" },
+  { tz: "America/Los_Angeles", label: "洛杉磯／舊金山", labelEn: "Los Angeles / San Francisco" },
+  { tz: "America/New_York", label: "紐約", labelEn: "New York" },
+  { tz: "Pacific/Honolulu", label: "夏威夷", labelEn: "Hawaii" },
 ] as const;
 
 /** 某個瞬間（ms）在某時區比 UTC 快幾分鐘 */
@@ -69,4 +69,5 @@ export function duration(depLocal: string, depTz: string, arrLocal: string, arrT
   return a === null || b === null ? null : Math.round((b - a) / 60000);
 }
 
-export const fmtMinutes = (m: number) => `${Math.floor(m / 60)} 小時 ${String(m % 60).padStart(2, "0")} 分`;
+export const fmtMinutes = (m: number, lang: "zh" | "en" = "zh") =>
+  lang === "en" ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${Math.floor(m / 60)} 小時 ${String(m % 60).padStart(2, "0")} 分`;

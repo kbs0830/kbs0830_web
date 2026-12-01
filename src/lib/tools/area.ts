@@ -7,11 +7,11 @@ export const TSUBO = 400 / 121;
 const SQFT = 10.763910417;
 
 export const TATAMI = [
-  { id: "ad", label: "不動產廣告標準（1.62㎡）", sqm: 1.62 },
-  { id: "kyoma", label: "京間（關西、約 1.82㎡）", sqm: 0.955 * 1.91 },
-  { id: "chukyo", label: "中京間（名古屋周邊、約 1.66㎡）", sqm: 0.91 * 1.82 },
-  { id: "edoma", label: "江戸間（關東、約 1.55㎡）", sqm: 0.88 * 1.76 },
-  { id: "danchi", label: "団地間（公團、約 1.45㎡）", sqm: 0.85 * 1.7 },
+  { id: "ad", label: "不動產廣告標準（1.62㎡）", labelEn: "Real-estate ad standard (1.62 m²)", sqm: 1.62 },
+  { id: "kyoma", label: "京間（關西、約 1.82㎡）", labelEn: "Kyoma (Kansai, about 1.82 m²)", sqm: 0.955 * 1.91 },
+  { id: "chukyo", label: "中京間（名古屋周邊、約 1.66㎡）", labelEn: "Chukyoma (Nagoya area, about 1.66 m²)", sqm: 0.91 * 1.82 },
+  { id: "edoma", label: "江戸間（關東、約 1.55㎡）", labelEn: "Edoma (Kanto, about 1.55 m²)", sqm: 0.88 * 1.76 },
+  { id: "danchi", label: "団地間（公團、約 1.45㎡）", labelEn: "Danchima (public housing, about 1.45 m²)", sqm: 0.85 * 1.7 },
 ] as const;
 export type TatamiId = (typeof TATAMI)[number]["id"];
 

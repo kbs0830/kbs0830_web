@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import type { Locale } from "@/lib/i18n/config";
 import { useJson } from "@/lib/client/hooks";
 import { nf } from "@/lib/format";
 import { arcPoints, fitBounds, parseRoutes, unwrapAirports, type PosterAirport } from "@/lib/tools/flight-poster";
@@ -22,7 +23,8 @@ const ACCENT = "#2d5a8e";
 const BG = "#fafaf8";
 const FONT = "Helvetica, Arial, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
 
-export default function FlightPoster() {
+export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   const raw = useJson<{ airports: Row[] }>("/data/airports.json");
   const [text, setText] = useState(EXAMPLE);
   const [title, setTitle] = useState("MY FLIGHTS");
@@ -114,7 +116,7 @@ export default function FlightPoster() {
       <div className="space-y-5">
         <div>
           <label htmlFor="poster-routes" className="block text-[11px] text-(--muted) font-mono tracking-wide mb-1">
-            航線（一行一條，機場三碼）
+            {en ? "Routes (one per line, 3-letter airport codes)" : "航線（一行一條，機場三碼）"}
           </label>
           <textarea
             id="poster-routes"
@@ -126,57 +128,57 @@ export default function FlightPoster() {
             placeholder={"TPE-NRT\nNRT-LAX"}
           />
           <p className="text-[11px] text-(--muted) font-light mt-1 leading-relaxed">
-            一行寫三個以上＝連續飛（TPE-NRT-LAX 是兩段）。空白、逗號、-、→ 都可以當分隔。來回算同一條、飛越多次線越粗。
+            {en ? "Three or more codes on a line is a multi-leg trip (TPE-NRT-LAX is two legs). Spaces, commas, - and → all work as separators. Round trips count as one route, and the more often you fly it the thicker the line." : "一行寫三個以上＝連續飛（TPE-NRT-LAX 是兩段）。空白、逗號、-、→ 都可以當分隔。來回算同一條、飛越多次線越粗。"}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="poster-title" className="block text-[11px] text-(--muted) font-mono tracking-wide">
-              標題
+              {en ? "Title" : "標題"}
             </label>
             <input id="poster-title" value={title} maxLength={28} onChange={(e) => setTitle(e.target.value)} className={field} />
           </div>
           <div>
             <label htmlFor="poster-sub" className="block text-[11px] text-(--muted) font-mono tracking-wide">
-              副標
+              {en ? "Subtitle" : "副標"}
             </label>
             <input id="poster-sub" value={sub} maxLength={28} onChange={(e) => setSub(e.target.value)} className={field} />
           </div>
         </div>
         {parsed && parsed.unknown.length > 0 && (
           <p role="status" className="text-xs text-(--warn) font-light leading-relaxed">
-            找不到這些代碼：{parsed.unknown.join("、")}（拼錯，或沒有定期航班）。其餘照畫。
+            {en ? `Codes not found: ${parsed.unknown.join(", ")} (misspelled, or no scheduled flights). The rest are drawn as usual.` : `找不到這些代碼：${parsed.unknown.join("、")}（拼錯，或沒有定期航班）。其餘照畫。`}
           </p>
         )}
         <div className="flex flex-wrap gap-3">
           <button type="button" className={btn} onClick={() => void downloadPng()} disabled={!poster}>
-            下載 PNG
+            {en ? "Download PNG" : "下載 PNG"}
           </button>
           <button type="button" className={btn} onClick={downloadSvg} disabled={!poster}>
-            下載 SVG
+            {en ? "Download SVG" : "下載 SVG"}
           </button>
         </div>
         {pngFailed && (
           <p role="status" className="text-xs text-(--warn) font-light leading-relaxed">
-            這個瀏覽器轉不出 PNG，改用「下載 SVG」（向量檔，放大也清楚）。
+            {en ? "This browser can't produce a PNG; use \"Download SVG\" instead (a vector file that stays sharp at any size)." : "這個瀏覽器轉不出 PNG，改用「下載 SVG」（向量檔，放大也清楚）。"}
           </p>
         )}
-        <p className="text-[11px] text-(--muted) font-light leading-relaxed">全部在你的瀏覽器裡算跟畫，航線不會上傳到任何地方。</p>
+        <p className="text-[11px] text-(--muted) font-light leading-relaxed">{en ? "Everything is calculated and drawn in your browser; your routes are never uploaded anywhere." : "全部在你的瀏覽器裡算跟畫，航線不會上傳到任何地方。"}</p>
       </div>
 
       <div className="min-w-0" aria-busy={raw === null}>
         {raw === "error" ? (
-          <p className="text-sm text-(--muted) font-light">機場資料下載失敗，重新整理再試一次。</p>
+          <p className="text-sm text-(--muted) font-light">{en ? "Couldn't load the airport data. Refresh and try again." : "機場資料下載失敗，重新整理再試一次。"}</p>
         ) : !poster || !parsed ? (
           <div className="border border-(--border) rounded-sm p-10 text-sm text-(--muted) font-light text-center">
-            {raw === null ? "載入機場資料中…" : "貼上至少一條航線，這裡會出現海報。"}
+            {raw === null ? (en ? "Loading airport data…" : "載入機場資料中…") : en ? "Paste at least one route and the poster appears here." : "貼上至少一條航線，這裡會出現海報。"}
           </div>
         ) : (
           <svg
             ref={svgRef}
             viewBox={`0 0 ${W} ${height}`}
             role="img"
-            aria-label={`${title} ${sub}：${parsed.airports.length} 個機場、${parsed.routes.length} 條航線、${nf.format(Math.round(parsed.totalKm))} 公里`}
+            aria-label={en ? `${title} ${sub}: ${parsed.airports.length} airports, ${parsed.routes.length} routes, ${nf.format(Math.round(parsed.totalKm))} km` : `${title} ${sub}：${parsed.airports.length} 個機場、${parsed.routes.length} 條航線、${nf.format(Math.round(parsed.totalKm))} 公里`}
             className="w-full h-auto border border-(--border) rounded-sm"
           >
             <rect width={W} height={height} fill={BG} />
@@ -204,7 +206,7 @@ export default function FlightPoster() {
               {`${parsed.flights} FLIGHTS  ·  ${parsed.airports.length} AIRPORTS  ·  ${nf.format(Math.round(parsed.totalKm))} KM`}
             </text>
             <text x={W - MAP_X} y={HEAD + poster.mapH + 52} fontSize={14} letterSpacing={2} fill={MUTED} fontFamily={FONT} textAnchor="end">
-              kbs0830.com/tools/flight-poster
+              {en ? "kbs0830.com/en/tools/flight-poster" : "kbs0830.com/tools/flight-poster"}
             </text>
           </svg>
         )}

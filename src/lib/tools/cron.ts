@@ -3,6 +3,9 @@
 // 日跟週都有限制時，照 Vixie cron 的慣例是「其中一個符合就執行」（OR），不是兩個都要符合。
 // 時區只放沒有夏令時間的（UTC、台北、東京），這樣「牆上時間」跟 UTC 的換算是固定偏移，不用處理夏令切換。
 
+// 英文版（2026-12-02）：parseCron／describeCron 多一個 lang 參數（預設中文），錯誤訊息跟白話說明換成英文；其餘邏輯共用
+export type CronLang = "zh" | "en";
+
 export interface CronSpec {
   minutes: number[];
   hours: number[];
@@ -27,27 +30,27 @@ const MACROS: Record<string, string> = {
 };
 
 export const ZONE_OFFSETS = [
-  { id: "Asia/Taipei", label: "台北（UTC+8）", minutes: 480 },
-  { id: "Asia/Tokyo", label: "東京／福岡（UTC+9）", minutes: 540 },
-  { id: "UTC", label: "UTC", minutes: 0 },
+  { id: "Asia/Taipei", label: "台北（UTC+8）", labelEn: "Taipei (UTC+8)", minutes: 480 },
+  { id: "Asia/Tokyo", label: "東京／福岡（UTC+9）", labelEn: "Tokyo / Fukuoka (UTC+9)", minutes: 540 },
+  { id: "UTC", label: "UTC", labelEn: "UTC", minutes: 0 },
 ] as const;
 
-function parseField(src: string, min: number, max: number, names?: string[], nameBase = 0): number[] {
+function parseField(src: string, min: number, max: number, names?: string[], nameBase = 0, en = false): number[] {
   const out = new Set<number>();
   for (const part of src.split(",")) {
-    if (part === "") throw new Error("逗號後面是空的");
+    if (part === "") throw new Error(en ? "Nothing after the comma" : "逗號後面是空的");
     const [rangeStr, stepStr, extra] = part.split("/");
-    if (extra !== undefined) throw new Error(`「${part}」有兩個斜線`);
+    if (extra !== undefined) throw new Error(en ? `"${part}" has two slashes` : `「${part}」有兩個斜線`);
     let step = 1;
     if (stepStr !== undefined) {
-      if (!/^\d+$/.test(stepStr) || Number(stepStr) < 1) throw new Error(`步進「${stepStr}」要是 1 以上的整數`);
+      if (!/^\d+$/.test(stepStr) || Number(stepStr) < 1) throw new Error(en ? `Step "${stepStr}" must be an integer of 1 or more` : `步進「${stepStr}」要是 1 以上的整數`);
       step = Number(stepStr);
     }
     const num = (s: string): number => {
       if (/^\d+$/.test(s)) return Number(s);
       const i = names?.indexOf(s.toUpperCase()) ?? -1;
       if (i >= 0) return i + nameBase;
-      throw new Error(`看不懂「${s}」`);
+      throw new Error(en ? `Can't read "${s}"` : `看不懂「${s}」`);
     };
     let lo: number;
     let hi: number;
@@ -56,42 +59,43 @@ function parseField(src: string, min: number, max: number, names?: string[], nam
       hi = max;
     } else if (rangeStr.includes("-")) {
       const [a, b, more] = rangeStr.split("-");
-      if (more !== undefined || a === "" || b === "") throw new Error(`範圍「${rangeStr}」寫法不對`);
+      if (more !== undefined || a === "" || b === "") throw new Error(en ? `Range "${rangeStr}" is malformed` : `範圍「${rangeStr}」寫法不對`);
       lo = num(a);
       hi = num(b);
-      if (lo > hi) throw new Error(`範圍「${rangeStr}」前面比後面大`);
+      if (lo > hi) throw new Error(en ? `Range "${rangeStr}" starts higher than it ends` : `範圍「${rangeStr}」前面比後面大`);
     } else {
       lo = num(rangeStr);
       hi = stepStr !== undefined ? max : lo; // 5/10 = 從 5 開始每 10
     }
     // 週日可以寫 7（只有星期欄 max 是 7 的時候會走到這）
-    if (lo < min || hi > max) throw new Error(`「${part}」超出範圍 ${min}–${max}`);
+    if (lo < min || hi > max) throw new Error(en ? `"${part}" is outside ${min}–${max}` : `「${part}」超出範圍 ${min}–${max}`);
     for (let v = lo; v <= hi; v += step) out.add(v);
   }
   return [...out].toSorted((a, b) => a - b);
 }
 
-export function parseCron(input: string): CronSpec {
+export function parseCron(input: string, lang: CronLang = "zh"): CronSpec {
+  const en = lang === "en";
   const text = input.trim().replace(/\s+/g, " ");
-  if (!text) throw new Error("請輸入 cron 表達式");
+  if (!text) throw new Error(en ? "Enter a cron expression" : "請輸入 cron 表達式");
   const expr = MACROS[text.toLowerCase()] ?? text;
-  if (text.startsWith("@") && !MACROS[text.toLowerCase()]) throw new Error(`不支援「${text}」（支援 @yearly、@monthly、@weekly、@daily、@hourly）`);
+  if (text.startsWith("@") && !MACROS[text.toLowerCase()]) throw new Error(en ? `"${text}" isn't supported (supported: @yearly, @monthly, @weekly, @daily, @hourly)` : `不支援「${text}」（支援 @yearly、@monthly、@weekly、@daily、@hourly）`);
   const f = expr.split(" ");
-  if (f.length !== 5) throw new Error(`要 5 個欄位（分 時 日 月 週），你寫了 ${f.length} 個`);
+  if (f.length !== 5) throw new Error(en ? `Expected 5 fields (minute hour day month weekday), got ${f.length}` : `要 5 個欄位（分 時 日 月 週），你寫了 ${f.length} 個`);
   const wrap = (label: string, fn: () => number[]) => {
     try {
       return fn();
     } catch (e) {
-      throw new Error(`${label}：${(e as Error).message}`);
+      throw new Error(`${label}${en ? ": " : "："}${(e as Error).message}`);
     }
   };
-  const dowRaw = wrap("星期", () => parseField(f[4], 0, 7, DAYS, 0));
+  const dowRaw = wrap(en ? "Weekday" : "星期", () => parseField(f[4], 0, 7, DAYS, 0, en));
   const dow = [...new Set(dowRaw.map((d) => d % 7))].toSorted((a, b) => a - b); // 7 → 0
   return {
-    minutes: wrap("分鐘", () => parseField(f[0], 0, 59)),
-    hours: wrap("小時", () => parseField(f[1], 0, 23)),
-    dom: wrap("日", () => parseField(f[2], 1, 31)),
-    months: wrap("月", () => parseField(f[3], 1, 12, MONTHS, 1)),
+    minutes: wrap(en ? "Minute" : "分鐘", () => parseField(f[0], 0, 59, undefined, 0, en)),
+    hours: wrap(en ? "Hour" : "小時", () => parseField(f[1], 0, 23, undefined, 0, en)),
+    dom: wrap(en ? "Day" : "日", () => parseField(f[2], 1, 31, undefined, 0, en)),
+    months: wrap(en ? "Month" : "月", () => parseField(f[3], 1, 12, MONTHS, 1, en)),
     dow,
     raw: { minutes: f[0], hours: f[1], dom: f[2], months: f[3], dow: f[4] },
     domStar: f[2] === "*" || f[2] === "?",
@@ -134,20 +138,66 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
 /** [1,2,3,5] → "1–3、5" */
-function compress(nums: number[], fmt: (n: number) => string, rangeMin = 3): string {
+function compress(nums: number[], fmt: (n: number) => string, rangeMin = 3, to = "至", sep = "、"): string {
   const parts: string[] = [];
   for (let i = 0; i < nums.length; ) {
     let j = i;
     while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
-    if (j - i + 1 >= rangeMin) parts.push(`${fmt(nums[i])}至${fmt(nums[j])}`);
+    if (j - i + 1 >= rangeMin) parts.push(`${fmt(nums[i])}${to}${fmt(nums[j])}`);
     else for (let k = i; k <= j; k++) parts.push(fmt(nums[k]));
     i = j + 1;
   }
-  return parts.join("、");
+  return parts.join(sep);
+}
+
+const MONTH_NAMES_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAY_NAMES_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** 白話說明（英文版） */
+function describeCronEn(s: CronSpec): string {
+  const { minutes: mi, hours: hr, raw } = s;
+  const minStar = mi.length === 60;
+  const hourStar = hr.length === 24;
+  const stepOf = (r: string) => /^\*\/(\d+)$/.exec(r)?.[1];
+  const list = (nums: number[], fmt: (n: number) => string, min = 3) => compress(nums, fmt, min, " through ", ", ");
+
+  let time: string;
+  let perHour = false;
+  if (minStar && hourStar) {
+    time = "every minute";
+    perHour = true;
+  } else if (hourStar && stepOf(raw.minutes)) {
+    time = `every ${stepOf(raw.minutes)} minutes`;
+    perHour = true;
+  } else if (hourStar) {
+    time = mi.length === 1 ? `at minute ${mi[0]} of every hour` : `at minutes ${mi.join(", ")} of every hour`;
+    perHour = true;
+  } else if (stepOf(raw.hours) && mi.length === 1) {
+    time = `every ${stepOf(raw.hours)} hours (at minute ${mi[0]})`;
+    perHour = true;
+  } else if (hr.length * mi.length <= 6) {
+    time = `at ${hr.flatMap((h) => mi.map((m) => `${pad(h)}:${pad(m)}`)).join(", ")}`;
+  } else {
+    time = `${hr.length * mi.length} times a day (between ${pad(hr[0])}:${pad(mi[0])} and ${pad(hr.at(-1)!)}:${pad(mi.at(-1)!)})`;
+    perHour = true;
+  }
+
+  const monText = s.months.length === 12 ? "" : `in ${list(s.months, (n) => MONTH_NAMES_EN[n - 1])}`;
+  const domText = s.domStar ? "" : `on day ${list(s.dom, (n) => `${n}`, 4)} of the month`;
+  const dowText = s.dowStar ? "" : `on ${list(s.dow, (n) => DAY_NAMES_EN[n])}`;
+  let day: string;
+  if (domText && dowText) day = `${domText}, or ${dowText}${monText ? `, ${monText}` : ""}`;
+  else if (domText) day = monText ? `${domText}, ${monText}` : domText;
+  else if (dowText) day = monText ? `${dowText}, ${monText}` : dowText;
+  else day = monText ? `every day, ${monText}` : perHour ? "" : "every day";
+
+  const text = [time, day].filter(Boolean).join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** 白話說明 */
-export function describeCron(s: CronSpec): string {
+export function describeCron(s: CronSpec, lang: CronLang = "zh"): string {
+  if (lang === "en") return describeCronEn(s);
   const { minutes: mi, hours: hr, raw } = s;
   const minStar = mi.length === 60;
   const hourStar = hr.length === 24;
@@ -189,11 +239,11 @@ export function describeCron(s: CronSpec): string {
 }
 
 export const CRON_PRESETS = [
-  { label: "每 5 分鐘", expr: "*/5 * * * *" },
-  { label: "每小時整點", expr: "0 * * * *" },
-  { label: "每天凌晨 2:30", expr: "30 2 * * *" },
-  { label: "平日早上 9 點", expr: "0 9 * * 1-5" },
-  { label: "每週日午夜", expr: "0 0 * * 0" },
-  { label: "每月 1 號", expr: "0 0 1 * *" },
-  { label: "每年 1/1", expr: "@yearly" },
+  { label: "每 5 分鐘", labelEn: "Every 5 minutes", expr: "*/5 * * * *" },
+  { label: "每小時整點", labelEn: "Hourly, on the hour", expr: "0 * * * *" },
+  { label: "每天凌晨 2:30", labelEn: "Daily at 2:30 AM", expr: "30 2 * * *" },
+  { label: "平日早上 9 點", labelEn: "Weekdays at 9 AM", expr: "0 9 * * 1-5" },
+  { label: "每週日午夜", labelEn: "Sunday midnight", expr: "0 0 * * 0" },
+  { label: "每月 1 號", labelEn: "1st of every month", expr: "0 0 1 * *" },
+  { label: "每年 1/1", labelEn: "Every Jan 1", expr: "@yearly" },
 ];

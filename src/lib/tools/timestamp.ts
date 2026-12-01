@@ -2,9 +2,9 @@
 // 輸入：絕對值小於 1e11 當秒（10 位數）、其餘當毫秒（13 位數）；日期字串沒寫時區就當台北時間（+08:00）。
 
 export const ZONES = [
-  { tz: "UTC", label: "UTC" },
-  { tz: "Asia/Taipei", label: "台北" },
-  { tz: "Asia/Tokyo", label: "東京／福岡" },
+  { tz: "UTC", label: "UTC", labelEn: "UTC" },
+  { tz: "Asia/Taipei", label: "台北", labelEn: "Taipei" },
+  { tz: "Asia/Tokyo", label: "東京／福岡", labelEn: "Tokyo / Fukuoka" },
 ] as const;
 
 const NO_ZONE = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?)?$/;
@@ -36,10 +36,15 @@ export function formatIn(d: Date, tz: string): string {
 }
 
 /** 「3 小時前」「2 天後」 */
-export function relative(d: Date, now: number): string {
+export function relative(d: Date, now: number, lang: "zh" | "en" = "zh"): string {
   const diff = Math.round((d.getTime() - now) / 1000);
   const abs = Math.abs(diff);
-  if (abs < 5) return "現在";
+  if (abs < 5) return lang === "en" ? "Right now" : "現在";
+  if (lang === "en") {
+    const [n, unit] = abs < 60 ? [abs, "second"] : abs < 3600 ? [Math.floor(abs / 60), "minute"] : abs < 86400 ? [Math.floor(abs / 3600), "hour"] : abs < 86400 * 365 ? [Math.floor(abs / 86400), "day"] : [Math.floor(abs / (86400 * 365)), "year"];
+    const u = `${n} ${unit}${n === 1 ? "" : "s"}`;
+    return diff < 0 ? `${u} ago` : `in ${u}`;
+  }
   const [n, unit] = abs < 60 ? [abs, "秒"] : abs < 3600 ? [Math.floor(abs / 60), "分鐘"] : abs < 86400 ? [Math.floor(abs / 3600), "小時"] : abs < 86400 * 365 ? [Math.floor(abs / 86400), "天"] : [Math.floor(abs / (86400 * 365)), "年"];
   return `${n} ${unit}${diff < 0 ? "前" : "後"}`;
 }

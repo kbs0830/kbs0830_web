@@ -22,7 +22,20 @@ const AIRLINES: Record<string, string> = {
   UA: "聯合航空",
 };
 
-export const airlineOf = (code: string): string | null => AIRLINES[code.slice(0, 2)] ?? null;
+const AIRLINES_EN: Record<string, string> = {
+  AK: "AirAsia",
+  BR: "EVA Air",
+  CI: "China Airlines",
+  FD: "Thai AirAsia",
+  GK: "Jetstar Japan",
+  IT: "Tigerair Taiwan",
+  MM: "Peach Aviation",
+  SL: "Thai Lion Air",
+  TR: "Scoot",
+  UA: "United Airlines",
+};
+
+export const airlineOf = (code: string, lang: "zh" | "en" = "zh"): string | null => (lang === "en" ? AIRLINES_EN : AIRLINES)[code.slice(0, 2)] ?? null;
 
 const b = (...codes: string[]): RouteFlight[] => codes.map((code) => ({ code, src: "board" }));
 const l = (...codes: string[]): RouteFlight[] => codes.map((code) => ({ code, src: "log" }));
@@ -52,3 +65,4 @@ export const ROUTE_FLIGHTS: Record<string, RouteFlight[]> = {
 
 /** 「小港看板」那 7 天的區間，寫在頁面上 */
 export const BOARD_PERIOD = "2026 年 11 月 25 日至 12 月 1 日";
+export const BOARD_PERIOD_EN = "November 25 to December 1, 2026";

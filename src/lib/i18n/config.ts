@@ -31,6 +31,10 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/(2026|hire|ask|changelog|flights|hotels|travel)$/,
   /^\/airports(\/khh)?$/,
   /^\/(radar(\/zukan)?|stats|status)$/,
+  // 2026-12-02 小工具英文版（工具頁 A 組；各組自己加一行，不要合併成一行免得衝突）。airport-distance 含 /[route] 子頁（70 頁）
+  /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|cron|csp)$/,
+  /^\/tools\/airport-distance\/[^/]+$/,
+  /^\/tools\/(encode|era|flight-poster|ps1-encoding|tailwind-v4-vars|timestamp|tunnel-config|vram)$/,
 ];
 
 // 有英文版的文章（2026-12-01，待辦 A5）：只挑幾篇翻，所以是清單不是規則。內容在 content/blog-en/<slug>.mdx（slug 跟中文那篇一樣）。

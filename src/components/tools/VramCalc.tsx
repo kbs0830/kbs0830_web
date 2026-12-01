@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Locale } from "@/lib/i18n/config";
 import { MODEL_PRESETS, QUANTS, estimateVram, fitVerdict } from "@/lib/tools/vram";
 
 // 顯存估算（TODO J10）。全部在瀏覽器算，不送資料
@@ -12,8 +13,15 @@ const VERDICT = {
   offload: { text: "塞不下，要分一部分到記憶體（會慢很多）", warn: true },
   no: { text: "跑不動", warn: true },
 } as const;
+const VERDICT_EN = {
+  fits: { text: "Fits", warn: false },
+  tight: { text: "Just fits (a longer context won't)", warn: false },
+  offload: { text: "Doesn't fit; part must spill into system RAM (much slower)", warn: true },
+  no: { text: "Won't run", warn: true },
+} as const;
 
-export default function VramCalc() {
+export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   const [vram, setVram] = useState(8);
   const [quant, setQuant] = useState<string>("q4_k_m");
   const [ctx, setCtx] = useState(8192);
@@ -35,24 +43,24 @@ export default function VramCalc() {
 
   return (
     <div className="space-y-6">
-      {group("顯卡顯存", VRAMS, vram, setVram, (v) => `${v} GB`)}
-      {group("量化", QUANTS.map((q) => q.id), quant, setQuant, (id) => QUANTS.find((q) => q.id === id)!.name)}
-      {group("Context 長度", CONTEXTS, ctx, setCtx, (v) => `${v / 1024}K`)}
+      {group(en ? "GPU VRAM" : "顯卡顯存", VRAMS, vram, setVram, (v) => `${v} GB`)}
+      {group(en ? "Quantization" : "量化", QUANTS.map((q) => q.id), quant, setQuant, (id) => QUANTS.find((q) => q.id === id)!.name)}
+      {group(en ? "Context length" : "Context 長度", CONTEXTS, ctx, setCtx, (v) => `${v / 1024}K`)}
 
       <table className="w-full text-sm font-light mt-8">
         <thead>
           <tr className="text-left text-[11px] text-(--muted) font-mono tracking-wide border-b border-(--border)">
-            <th className="py-2 font-normal">模型</th>
-            <th className="py-2 pl-3 font-normal text-right">權重 GB</th>
+            <th className="py-2 font-normal">{en ? "Model" : "模型"}</th>
+            <th className="py-2 pl-3 font-normal text-right">{en ? "Weights GB" : "權重 GB"}</th>
             <th className="py-2 pl-3 font-normal text-right">KV cache</th>
-            <th className="py-2 pl-3 font-normal text-right">合計</th>
-            <th className="py-2 font-normal pl-4">結果</th>
+            <th className="py-2 pl-3 font-normal text-right">{en ? "Total" : "合計"}</th>
+            <th className="py-2 font-normal pl-4">{en ? "Verdict" : "結果"}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-(--border)">
           {MODEL_PRESETS.map((m) => {
             const e = estimateVram(m, bits, ctx);
-            const v = VERDICT[fitVerdict(e.total, vram)];
+            const v = (en ? VERDICT_EN : VERDICT)[fitVerdict(e.total, vram)];
             return (
               <tr key={m.id}>
                 <td className="py-2.5">{m.name}</td>

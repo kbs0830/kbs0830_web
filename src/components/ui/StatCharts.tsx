@@ -80,7 +80,9 @@ function tileLayout(n: number) {
 }
 
 /** items：[數字, 標籤, 說明?]——有說明的話標籤旁邊多一個「?」（Hint，TODO O2）；idPrefix 讓同一頁兩組 Tiles 的泡泡 id 不撞 */
-export function Tiles({ items, idPrefix = "tile", lang }: { items: [string, string, ReactNode?][]; idPrefix?: string; lang?: "en" }) {
+// lang（工具 B 組）跟 locale（工具 A 組）是同一件事：英文頁給 "en"，兩種寫法都收
+export function Tiles({ items, idPrefix = "tile", lang: langProp, locale }: { items: [string, string, ReactNode?][]; idPrefix?: string; lang?: "en"; locale?: "zh-Hant" | "en" }) {
+  const lang = langProp ?? (locale === "en" ? "en" : undefined);
   const { grid, last } = tileLayout(items.length);
   return (
     <dl className={`grid grid-cols-2 ${grid} gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-12`}>
