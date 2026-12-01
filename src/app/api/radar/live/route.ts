@@ -1,6 +1,6 @@
 import path from "node:path";
 import { NextResponse, connection } from "next/server";
-import { dataFile } from "@/lib/data-file";
+import { dataFile, readJsonFile } from "@/lib/data-file";
 import { AIRLINE_NAMES, TYPE_NAMES, detail, readState } from "../../../../../scripts/lib/radar.js";
 import { buildFrame, readTrack } from "../../../../../scripts/lib/radar-live.js";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -13,6 +13,14 @@ import { boardIndex, boardRoute, iataFlight } from "@/lib/live/board-match";
 //   - 地圖固定在高雄周邊、不標接收器（畫面端的規則，見 RadarLiveScreen.tsx）
 // 規則全文在 scripts/lib/radar-live.js 開頭。
 const radarFile = () => dataFile("RADAR_FILE", "radar.json");
+
+// 正在播的背景音樂：scripts/obs-music.js 每 20 秒寫一次 data/now-music.json；超過 3 分鐘沒更新（腳本停了、OBS 沒開）就當作沒在播
+const MUSIC_STALE_MS = 3 * 60_000;
+function readNowMusic(now: number) {
+  const m = readJsonFile<{ title?: string | null; artist?: string | null; updatedAt?: number }>(dataFile("NOW_MUSIC_FILE", "now-music.json"));
+  if (!m?.title || typeof m.updatedAt !== "number" || now - m.updatedAt > MUSIC_STALE_MS) return null;
+  return { title: String(m.title).slice(0, 80), artist: String(m.artist ?? "").slice(0, 80) };
+}
 
 export async function GET() {
   await connection(); // 同步讀檔：不加這行 build 時會把當下的內容凍結
@@ -39,5 +47,5 @@ export async function GET() {
       ? { online: Boolean(d.online), today: d.today, week: d.week, lastAircraftAt: d.lastAircraftAt ?? null }
       : { online: false };
   // build：這次部署的 commit。OBS 的瀏覽器來源不會自己刷新，畫面看到 build 變了就自己重新載入（RadarLiveScreen）
-  return NextResponse.json({ ...frame, ...stats, build: process.env.BUILD_COMMIT_SHA ?? null }, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json({ ...frame, ...stats, music: readNowMusic(now), build: process.env.BUILD_COMMIT_SHA ?? null }, { headers: { "cache-control": "no-store" } });
 }

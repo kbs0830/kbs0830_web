@@ -36,6 +36,7 @@ type Frame = {
   lastFlightAt?: number | null;
   todayFlights?: number;
   build?: string | null;
+  music?: { title: string; artist: string } | null; // 正在播的背景音樂（OBS 才有；沒在播是 null）
 };
 /** 航線進度：已飛／剩下的直線距離（km，大圓估算）、走了幾成、預計抵達時間（ms 時間戳，慢到不像在飛就沒有） */
 type Prog = { done: number; left: number; total: number; frac: number; eta: number | null };
@@ -870,6 +871,12 @@ export default function RadarLiveScreen() {
           {(frame?.delayMs ?? 0) === 0 ? "即時 · Live" : `畫面延遲約 ${Math.round((frame?.delayMs ?? 0) / 60_000)} 分鐘 · Delayed`}
         </p>
         <p className="mt-[0.3em]">資料時間 {clock || "--:--:--"}（台灣 UTC+8）</p>
+        {frame?.music && (
+          <p className="mt-[0.3em] max-w-[34em] truncate" style={{ fontSize: "0.85em" }}>
+            ♪ {frame.music.title}
+            {frame.music.artist ? ` · ${frame.music.artist}` : ""}
+          </p>
+        )}
         <p className="mt-[0.3em]" style={{ fontSize: "0.85em", opacity: idle ? 0 : 1, transition: "opacity 1s ease, filter 1s ease" }}>
           ━ 跑道 Runway　⬡ 導航台 VOR/TACAN　◌ NDB　┄ 縣市界
         </p>
