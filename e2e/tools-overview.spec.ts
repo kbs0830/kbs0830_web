@@ -32,8 +32,10 @@ test("鍵盤：Tab 到搜尋框打字即時篩選、Esc 清掉、Enter 開第一
   await expect(box).toHaveValue("");
   await expect(page.getByRole("region", { name: /飛機・航班/ })).toBeVisible();
   await page.keyboard.type("metar");
+  // 等篩選結果出來再按 Enter（2026-12-02 整套 E2E、CPU 100% 時，字還沒進 state 就按 Enter，停在 /tools）
+  await expect(page.getByRole("status")).toHaveText("找到 1 個");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/tools\/metar$/);
+  await expect(page).toHaveURL(/\/tools\/metar$/, { timeout: 15_000 });
 });
 
 test("分類跳轉：點了捲到那一組", async ({ page }) => {
