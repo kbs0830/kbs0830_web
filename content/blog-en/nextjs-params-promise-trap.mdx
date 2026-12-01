@@ -88,7 +88,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
 **"Make one real request" later became an automated test.** The original post ended with a promise to remember to `curl` new routes. Remembering is not enough:
 
-1. After a separate incident where Chinese-character URLs returned 404 ([write-up, in Chinese](/blog/chinese-tag-404)), `e2e/sitemap.spec.ts` requests every URL in the sitemap and expects 200 for all of them (129 URLs at the moment)
+1. After a separate incident where Chinese-character URLs returned 404 ([write-up](/en/blog/chinese-tag-404)), `e2e/sitemap.spec.ts` requests every URL in the sitemap and expects 200 for all of them (129 URLs at the moment)
 2. After enabling [Cache Components](/en/blog/nextjs-cache-components-traps), dynamic routes export `ensureStatic = "navigation"`, so a slug that is not in the list returns a real 404. Without it, the server streams the page shell first, the status is already 200, and only afterwards does it discover there is nothing to show
 
 The bug in this post is "a valid URL returns 404". Point 2 guards against the opposite, "a missing URL returns 200". You need tests that hit real URLs in both directions to catch both.
