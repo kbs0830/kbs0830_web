@@ -2,7 +2,7 @@
 // 只維護這一份。全部是真實資料，改之前先確認屬實（見 CLAUDE.md）。
 // ⚠️ 改 resume 那幾段會觸發部署時重印 public/resume.pdf（deploy.ps1 的來源清單有這個檔案）
 
-// /now 的「在學／在忙」那幾行（手動）；「最近在做」由 /now 頁從更新紀錄自動挑（TODO，2026-11-28）。
+// /now 的「在學／在忙」那幾行（手動）；「最近在做」「自家雷達」由 /now 頁自動彙整（NowLive，2026-12-01）；超過 30 天沒改會顯示「可能過時了」。
 // 改完記得更新 nowUpdated，頁面會顯示「這幾行最後更新」。
 export const nowUpdated = "2026-11-28";
 export const nowItems = [
