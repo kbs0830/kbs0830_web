@@ -234,7 +234,8 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
 - **部署後在 A21s 上的最後驗證（2026-12-01，e8f77ea＋2efc900 上線後）**：深色全站 171 頁出錯、溢出、console 錯誤、失敗請求、CLS>0.01、axe 全部 0（LCP 中位數 0.79 s、最慢 1.43 s）；
   修過的 11 個工具頁＋雷達作品頁第一次造訪 CLS 都 0（jpy 0.002）；按鈕 23 步淺色、深色都正常；效能 5 頁回訪／第一次造訪 LCP 0.84～1.42 s、CLS 0、捲動 55～59fps。
   最後剩的兩個：/radar/zukan「珍しい」10px → 11px；選舉地圖「裁字」是 1×1 的螢幕閱讀器 caption（誤報，phone-check 改成不算 ≤1px 的元素）
-- **E2E 在深夜會失敗的**：`/admin/wall`、`/demo/admin/wall` 22:00～06:00 只留一個很暗的時鐘（防烙印）→ 測試找不到數字格、axe 抓到暗時鐘的對比。測試加 `page.clock.setFixedTime(…14:00…)`。
+- **E2E 在深夜會失敗的**：`/admin/wall`、`/demo/admin/wall` 22:00～06:00 只留一個很暗的時鐘（防烙印）→ 測試找不到數字格。測試用 `e2e/helpers.ts` 的 `fixTaiwanTime(page, "14:00")`；深夜版面另有 `admin-wall.spec`「看板深夜只留時鐘…時鐘對比夠」（23:00＋axe）。
+  暗時鐘原本 opacity-40＝1.74:1（axe 擋），2026-12-01 改 opacity-70＝3.29:1（大字 AA 3:1，65％ 只有 2.96）。
   `tools-travel.spec` 的 `getByText(/舊制/)`、`/約 83%/` 也會比到下方說明段落（strict mode）→ 改找結果那句。`hero-webgpu` 全套平行跑偶爾失敗（GPU 被搶），單獨跑會過
 
 #### 深色模式與按鈕動畫（2026-11-30，使用者：「連黑暗模式跟各個按鈕動畫都要測試」）

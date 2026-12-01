@@ -9,7 +9,7 @@ import type { ViewTile } from "@/components/admin/AdminView";
 // 資料由伺服器那頁（app/admin/wall/page.tsx，沿用後台總覽的 overviewModel）給，這裡只負責「畫、定時更新、保護螢幕」：
 //   - 每 60 秒 router.refresh() 重抓伺服器資料；分頁在背景（螢幕關了）不輪詢，切回來馬上抓一次
 //   - 平常全是墨色、只有出事（tone=warn）才用 --warn 色（設計原則：警示色只留給「出事了」）
-//   - AMOLED 防烙印：全黑底；整塊內容每 2 分鐘偏移幾 px；深夜（22:00～06:00 台灣）只留一個很暗的時鐘
+//   - AMOLED 防烙印：全黑底；整塊內容每 2 分鐘偏移幾 px；深夜（22:00～06:00 台灣）只留一個暗的時鐘（對比壓在大字 AA 的 3:1 剛好過）
 //   - Screen Wake Lock 讓螢幕不自己關（Chrome 支援；切走再回來要重新要一次）；右上角「全螢幕」鈕按一下就收起來
 // 時間一律用 lib/format 的台灣時間。
 
@@ -127,7 +127,9 @@ export default function WallBoard({
       <div className="h-full p-[4.5vmin] flex flex-col gap-[3.5vmin] transition-transform duration-1000 ease-(--ease-ma)" style={{ transform: `translate(${shift[0]}px, ${shift[1]}px)` }}>
         <header className={night ? "flex-1 grid place-items-center" : "flex items-start justify-between gap-[3vmin] portrait:flex-col"}>
           <div>
-            <p className={`font-mono font-light tabular-nums leading-none tracking-tight ${night ? "text-(--muted) opacity-40 text-[24vmin]" : "text-[clamp(4rem,17vmin,11rem)]"}`}>
+            {/* 深夜的時鐘（2026-12-01）：原本 opacity-40，在黑底上對比只有 1.74:1，axe 會擋、早上醒來眼睛還沒適應也看不清。
+                改 opacity-70＝#615f5a 3.29:1：大字（24vmin 遠超 24px）的 AA 門檻是 3:1，這是過門檻又最暗的一格（65％ 只有 2.96）。 */}
+            <p className={`font-mono font-light tabular-nums leading-none tracking-tight ${night ? "text-(--muted) opacity-70 text-[24vmin]" : "text-[clamp(4rem,17vmin,11rem)]"}`}>
               {mounted ? twClock(now) : "--:--"}
             </p>
             {!night && <p className="mt-[1.4vmin] text-[clamp(1rem,2.8vmin,1.75rem)] font-light text-(--muted)">{mounted ? twDay(now) : ""}</p>}
