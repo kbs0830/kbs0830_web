@@ -1,6 +1,8 @@
 "use client";
 
 import { useScrolledPast } from "@/lib/client/hooks";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
 // 右下角「↑ 回頂端」：捲超過一個螢幕才出現。首頁跟所有 PageShell 子頁面都有；減少動態開著時不用平滑捲動。
 // 2026-11-24 加過一顆手機的「↓ 到頁尾」（去頁尾的頁面索引），同一天頁面索引收進右上角選單後就拿掉了
@@ -19,6 +21,7 @@ const shown = (on: boolean) => (on ? "opacity-100 translate-y-0" : "invisible op
 
 export default function BackToTop() {
   const visible = useScrolledPast(oneScreen);
+  const t = ui(useLocale());
 
   return (
     <>
@@ -27,7 +30,7 @@ export default function BackToTop() {
         id="back-to-top"
         onClick={() => window.scrollTo({ top: 0, behavior: behavior() })}
         className={`${btn} bottom-8 back-to-top-fade ${shown(visible)}`}
-        aria-label="返回頂端"
+        aria-label={t.backToTop}
       >
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
           <path d="M18 15l-6-6-6 6" />

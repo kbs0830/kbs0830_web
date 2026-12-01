@@ -9,6 +9,8 @@ import ThemeToggle from "@/components/layout/ThemeToggle";
 import BackToTop from "@/components/layout/BackToTop";
 import PageMenu from "@/components/layout/PageMenu";
 import PageTopBar from "@/components/layout/PageTopBar";
+import { ui } from "@/lib/i18n/ui";
+import type { Locale } from "@/lib/i18n/config";
 
 // 首頁以外的獨立頁面（/now、/uses、/blog、/resume、作品詳細頁、404）共用的外框：
 // 置中的窄欄 + 左上角「← 返回」小連結。原本 7 個頁面逐字複製同一段。
@@ -18,9 +20,11 @@ import PageTopBar from "@/components/layout/PageTopBar";
 // 2026-11-24：右上角再加主題切換（TODO F1）。
 // 2026-11-26：頁首固定在上方（TODO F2，PageTopBar），後台（compact）不固定。
 // 外框用 flex-1（body 是 flex-col）把頁尾推到底，短頁面（404）頁尾也在畫面裡，不用 min-h-svh 把它擠出去。
+// 2026-12-01 雙語版：locale="en" 的頁面（/en/...）返回連結回英文首頁、頁尾換英文字
 export default function PageShell({
-  backHref = "/",
-  backLabel = "返回首頁",
+  locale = "zh-Hant",
+  backHref = locale === "en" ? "/en" : "/",
+  backLabel = ui(locale).backHome,
   printable = false,
   compact = false,
   narrow = false,
@@ -29,6 +33,7 @@ export default function PageShell({
   intro,
   children,
 }: {
+  locale?: Locale;
   backHref?: Route;
   backLabel?: string;
   printable?: boolean;
@@ -78,7 +83,7 @@ export default function PageShell({
         </main>
       </div>
       {/* 頁尾跟內文同寬（不含 print:max-w-none，頁尾本來就 print:hidden） */}
-      <SiteFooter width={pageWidth} />
+      <SiteFooter width={pageWidth} locale={locale} />
       {/* 2026-11-24：子頁面在手機上也有右下角 ↑（桌機維持原樣，不加） */}
       <div className="print:hidden sm:hidden">
         <BackToTop />

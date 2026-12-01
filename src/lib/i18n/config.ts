@@ -1,0 +1,49 @@
+import type { Route } from "next";
+
+// 雙語版的語言設定（2026-12-01，待辦 A4）。中文是預設、網址沒有前綴；英文在 /en 底下、只有翻好的頁面才有。
+// 網址結構：中文頁面在 app/(zh)/（路由群組，網址不變）、英文在 app/en/，各自一個 root layout（<html lang> 由伺服器輸出）。
+// 沒用 i18n 套件：只有兩種語言、幾乎沒有複數，而且刻意不依瀏覽器語言轉址（Googlebot 不帶 Accept-Language，轉址會讓中文頁從索引消失）。
+// 這支 client 也會 import（選單、頁尾的語言切換），不要在這裡 import projects.ts 這類大檔。
+
+export const LOCALES = ["zh-Hant", "en"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "zh-Hant";
+
+export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; ogLocale: string; label: string }> = {
+  "zh-Hant": { htmlLang: "zh-Hant", hreflang: "zh-Hant", ogLocale: "zh_TW", label: "中文" },
+  en: { htmlLang: "en", hreflang: "en", ogLocale: "en_US", label: "English" },
+};
+
+// 有英文版的中文網址。作品頁全部都有（lib/content/en/projects.ts 的型別保證每個作品都翻了），所以用規則判斷、不列清單；
+// 新增英文頁時加一條，並記得在 app/en/ 底下建頁面、sitemap 會自動跟上（lib/i18n/seo.ts）。
+const HAS_ENGLISH: RegExp[] = [/^\/$/];
+
+/** 這個中文網址有沒有英文版 */
+export function hasEnglish(zhPath: string): boolean {
+  return HAS_ENGLISH.some((re) => re.test(zhPath));
+}
+
+/** 中文網址 → 英文網址（沒有英文版回 null） */
+export function englishPath(zhPath: string): Route | null {
+  if (!hasEnglish(zhPath)) return null;
+  return (zhPath === "/" ? "/en" : `/en${zhPath}`) as Route;
+}
+
+/** 英文網址 → 中文網址（英文頁一定有對應的中文頁） */
+export function chinesePath(enPath: string): Route {
+  const rest = enPath.replace(/^\/en(?=\/|$)/, "");
+  return (rest || "/") as Route;
+}
+
+/** 從網址判斷語言 */
+export function localeOf(path: string): Locale {
+  return /^\/en(\/|$)/.test(path) ? "en" : "zh-Hant";
+}
+
+/** 站內連結：英文頁裡、目標有英文版就連英文版，沒有就連中文頁（呼叫端可以用 hasEnglish 決定要不要標「中文」） */
+export function localeHref(locale: Locale, zhPath: Route): Route {
+  if (locale !== "en") return zhPath;
+  const [path, hash = ""] = zhPath.split("#");
+  const en = englishPath(path || "/");
+  return en ? (`${en}${hash ? `#${hash}` : ""}` as Route) : zhPath;
+}

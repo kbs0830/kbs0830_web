@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
 function formatTime(tz: string) {
   return new Intl.DateTimeFormat("zh-TW", {
@@ -46,14 +48,17 @@ export default function LocalClock() {
     };
   }, []);
 
-  const w = (id: string) => (weather[id] ? ` ${weather[id].label} ${weather[id].temp}°` : "");
+  // 英文頁（2026-12-01 雙語版）只放溫度：天氣描述是中文（API 回的）
+  const locale = useLocale();
+  const t = ui(locale);
+  const w = (id: string) => (weather[id] ? (locale === "en" ? ` ${weather[id].temp}°C` : ` ${weather[id].label} ${weather[id].temp}°`) : "");
 
   return (
     // 兩個城市各自一列（頁尾外框在手機直排、桌機橫排），不再用「・」接在同一行——窄螢幕會懸在行尾
     <>
-      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">高雄 {times ? `${times.kh}${w("kh")}` : ""}</p>
+      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">{t.kaohsiung} {times ? `${times.kh}${w("kh")}` : ""}</p>
       <p aria-hidden className="hidden sm:block text-xs text-(--muted) font-light tracking-[0.15em] font-mono">・</p>
-      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">福岡 {times ? `${times.fk}${w("fk")}` : ""}</p>
+      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">{t.fukuoka} {times ? `${times.fk}${w("fk")}` : ""}</p>
     </>
   );
 }

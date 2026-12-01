@@ -11,7 +11,8 @@ import type { ReactNode } from "react";
 // React 的型別還不認得 interestfor 這個屬性，用展開傳進去
 const interest = (id: string) => ({ interestfor: id }) as Record<string, string>;
 
-export default function Hint({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+// lang="en"：英文頁（2026-12-01 雙語版）的按鈕念「About: …」
+export default function Hint({ id, label, children, lang }: { id: string; label: string; children: ReactNode; lang?: "en" }) {
   const popId = `hint-${id}`;
   return (
     <>
@@ -19,7 +20,7 @@ export default function Hint({ id, label, children }: { id: string; label: strin
         type="button"
         popoverTarget={popId}
         {...interest(popId)}
-        aria-label={`說明：${label}`}
+        aria-label={lang === "en" ? `About: ${label}` : `說明：${label}`}
         className="hint-trigger relative inline-grid place-items-center size-3.5 ml-1 align-[-1px] rounded-full border border-(--border) text-[9px] leading-none text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors cursor-help before:absolute before:-inset-1.5 before:content-['']"
       >
         ?

@@ -4,16 +4,20 @@
 // 2026-11-21 起整段連到 /changelog（TODO B1）
 import Link from "next/link";
 import { twStamp } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
 
 const time = process.env.BUILD_COMMIT_TIME || "";
 const sha = (process.env.BUILD_COMMIT_SHA || "").slice(0, 7);
 
 
-export default function BuildInfo({ className = "" }: { className?: string }) {
+// 英文頁（2026-12-01 雙語版）：「Updated」＋同樣的台灣時間（標 TWT，免得以為是當地時間）；/changelog 只有中文
+export default function BuildInfo({ className = "", locale = "zh-Hant" }: { className?: string; locale?: Locale }) {
   if (!time) return null;
+  const en = locale === "en";
   return (
-    <Link href="/changelog" className={className} title="更新紀錄 · Changelog">
-      最後更新 <time dateTime={time}>{twStamp(time)}</time>
+    <Link href="/changelog" className={className} title={en ? "Changelog (in Chinese)" : "更新紀錄 · Changelog"}>
+      {en ? "Updated" : "最後更新"} <time dateTime={time}>{twStamp(time)}</time>
+      {en && " TWT"}
       {/* commit 代號只在 640px 以上顯示：手機頁尾右邊要讓位給 ↑ 按鈕，360px 會被擠成兩行（2026-11-26） */}
       {sha && <span className="hidden sm:inline ml-2">· {sha}</span>}
     </Link>

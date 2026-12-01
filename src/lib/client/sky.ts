@@ -97,6 +97,9 @@ export function moonPhase(now: number): MoonPhase {
 
 export const PHASE_NAMES: Record<Phase, string> = { dawn: "清晨", day: "白天", dusk: "黃昏", night: "夜晚" };
 export const WEATHER_NAMES: Record<SkyWeather, string> = { clear: "晴", cloud: "多雲", rain: "雨", storm: "雷雨", fog: "霧" };
+// 英文首頁（/en，2026-12-01 雙語版）的同一行
+export const PHASE_NAMES_EN: Record<Phase, string> = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
+export const WEATHER_NAMES_EN: Record<SkyWeather, string> = { clear: "Clear", cloud: "Cloudy", rain: "Rain", storm: "Storm", fog: "Fog" };
 
 // ── 狀態 ────────────────────────────────────────────────
 let sky: Sky = { phase: "day", weather: "clear", sakura: false, temp: null, live: false, moon: "" };

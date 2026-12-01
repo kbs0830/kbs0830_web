@@ -5,6 +5,7 @@ import DotList from "@/components/ui/DotList";
 import Link from "next/link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { nf } from "@/lib/format";
+import { useLocale } from "@/lib/client/use-locale";
 
 // 自家 FR24 雷達的即時狀態（資料見 scripts/lib/radar.js、/api/radar）。
 //   - RadarStatus：/flights 頁首的完整區塊（id="radar"，作品頁「看即時狀態」連過來）
@@ -116,6 +117,7 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
 /** 首頁 About 的小卡：還沒拿到資料或沒設定就不顯示（在首屏以下，出現時不影響 CLS） */
 export function RadarBadge() {
   const data = useRadarSummary();
+  const en = useLocale() === "en"; // 英文首頁（2026-12-01）；/radar 本身只有中文
   if (!data?.configured || !data.today) return null;
   return (
     <Link
@@ -124,9 +126,11 @@ export function RadarBadge() {
     >
       <Dot on={data.online} />
       <div className="min-w-0">
-        <p className="text-[11px] sm:text-[10px] tracking-[0.2em] text-(--accent) uppercase font-mono">自家雷達 · My Radar</p>
+        <p className="text-[11px] sm:text-[10px] tracking-[0.2em] text-(--accent) uppercase font-mono">{en ? "My ADS-B radar" : "自家雷達 · My Radar"}</p>
         <p className="text-xs font-light text-(--text) group-hover:text-(--accent) transition-colors">
-          {data.online ? `收訊中 · 現在 ${nf.format(data.aircraftNow ?? 0)} 架 · 今天 ${nf.format(data.today.unique)} 架` : "暫時離線"}
+          {en
+            ? data.online ? `Receiving · ${nf.format(data.aircraftNow ?? 0)} aircraft now · ${nf.format(data.today.unique)} today` : "Offline for now"
+            : data.online ? `收訊中 · 現在 ${nf.format(data.aircraftNow ?? 0)} 架 · 今天 ${nf.format(data.today.unique)} 架` : "暫時離線"}
           <span className="text-(--muted) ml-1">→</span>
         </p>
       </div>

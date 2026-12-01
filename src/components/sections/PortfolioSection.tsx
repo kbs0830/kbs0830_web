@@ -16,6 +16,12 @@ import ProjectFilter, { type FilterGroup } from "@/components/sections/ProjectFi
 import { HOME_WIDTH } from "@/components/layout/home-width";
 import { imageAlt } from "@/lib/content/image-alt";
 import { projectCover } from "@/lib/content/project-covers";
+import type { Route } from "next";
+import { localeHref, type Locale } from "@/lib/i18n/config";
+import { tagLabel } from "@/lib/content/tag-en";
+
+// 英文首頁（/en，2026-12-01 雙語版）也用這個區塊：卡片換成英文標題、英文說明、英文成果；有英文作品頁的連英文版（localeHref）。
+// 卡片的 ViewTransition 名稱兩種語言一樣（中英文是不同的 root layout，不會同時出現）。
 
 // 篩選列：2 個以上作品用到的 tag 直接列出（多的排前面），只出現一次的收進「更多」。
 // 2026-11-09 作品加到 13 個、tag 變 42 個，全部攤開桌機要排 5 行。
@@ -32,10 +38,13 @@ const moreTags = sortedTags
 function ProjectCard({
   project,
   index,
+  locale,
 }: {
   project: (typeof projects)[0];
   index: number;
+  locale: Locale;
 }) {
+  const en = locale === "en";
   // 淡入（Reveal 的 translate）跟 hover 上浮（卡片本身的 translate）分在兩層，互不覆蓋
   // min-w-0（Reveal、卡片兩層都要）：讓卡片能縮到螢幕寬，裡面不換行的「英文 · 日文」才會截斷，
   // 不然整頁被撐得比手機螢幕寬（2026-11-24 在 360px 實測 401px，頂端導覽列跟著變寬、選單按鈕被擠出畫面）
@@ -43,14 +52,15 @@ function ProjectCard({
   // 640px 以下改成「左邊小縮圖＋右邊標題、兩行說明、前 3 個 tag」，英文說明、成果、「查看詳情」只在 sm 以上顯示。
   // 整張卡片本來就是連結，點了進詳細頁看完整內容
   // cover 的 SVG 是 repo 裡寫死的字串（不含任何使用者資料），所以下面用 dangerouslySetInnerHTML 是安全的
-  const cover = projectCover(project.slug);
+  // 手繪示意圖裡的字是中文（SVG 文字），英文版先用作品頁那張截圖（2026-12-01；示意圖要另外做英文版）
+  const cover = en ? undefined : projectCover(project.slug);
   return (
     <Reveal distance={28} delay={index * 0.1} margin={60} className="flex min-w-0">
       <div className="group relative flex-1 min-w-0 border border-(--border) bg-(--bg) rounded-sm p-4 sm:p-7 hover:border-(--accent) hover:-translate-y-1 transition-all duration-300 flex flex-col">
         <Link
-          href={`/projects/${project.slug}`}
+          href={localeHref(locale, `/projects/${project.slug}` as Route)}
           className="absolute inset-0 z-0 rounded-sm"
-          aria-label={`查看「${project.titleZh}」詳情`}
+          aria-label={en ? `View details: ${project.title}` : `查看「${project.titleZh}」詳情`}
         />
         <div className="absolute top-0 left-0 h-[2px] w-0 bg-(--accent) group-hover:w-full transition-all duration-500 rounded-t-sm" />
 
@@ -64,14 +74,14 @@ function ProjectCard({
                   // 只用網站的顏色變數，深色模式自動換色。實際截圖還是在作品頁
                   <div
                     role="img"
-                    aria-label={cover.alt}
+                    aria-label={en ? `${project.title} — illustration` : cover.alt}
                     className="absolute inset-0 [&>svg]:size-full"
                     dangerouslySetInnerHTML={{ __html: cover.svg() }}
                   />
                 ) : (
                   <Image
                     src={project.image}
-                    alt={project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`)}
+                    alt={en ? `${project.title} screenshot` : (project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`))}
                     fill
                     className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
                     sizes="(width <= 768px) 100vw, 50vw"
@@ -102,30 +112,34 @@ function ProjectCard({
             <div className="flex-1 min-w-0">
               {/* 桌機：原本的「日文小字＋狀態 → 中文標題 → 英文」（使用者：桌機不用改） */}
               <div className="hidden sm:flex items-center gap-2 mb-1 flex-wrap">
-                <p className="text-xs tracking-[0.25em] text-(--muted) font-mono">{project.titleJa}</p>
-                <StatusBadge status={project.status} />
+                <p lang="ja" className="text-xs tracking-[0.25em] text-(--muted) font-mono">{project.titleJa}</p>
+                <StatusBadge status={project.status} locale={locale} />
               </div>
               {/* 跟 /projects/[slug] 的 <h1> 同名，點進詳細頁時標題會 morph 過去 */}
               {/* items-baseline：狀態標籤對齊標題第一行的文字（2026-11-25 使用者：「藍底的完成飄掉了，沒有對齊」，原本 items-start＋mt-0.5 偏下） */}
               <div className="flex items-baseline gap-2">
                 <ViewTransition name={`project-title-${project.slug}`} share="morph" default="none">
                   <h3 className="text-base 3xl:text-lg font-light text-(--text) leading-snug group-hover:text-(--accent) transition-colors">
-                    {project.titleZh}
+                    {en ? project.title : project.titleZh}
                   </h3>
                 </ViewTransition>
                 {/* 手機：狀態跟中文標題同一行；課程專題那一區的標題已經寫了，不再重複「課程專題」（會把標題擠成兩行） */}
                 {project.status !== "課程專題" && (
                   <span className="sm:hidden shrink-0">
-                    <StatusBadge status={project.status} />
+                    <StatusBadge status={project.status} locale={locale} />
                   </span>
                 )}
               </div>
-              <p className="hidden sm:block text-xs text-(--muted) font-light mt-0.5">{project.title}</p>
+              {!en && <p className="hidden sm:block text-xs text-(--muted) font-light mt-0.5">{project.title}</p>}
               {/* 手機（使用者：「中文大字、英文備註、最後才是日文」）：英文 · 日文併一行、不換行，放不下就截斷（日文先截） */}
               <p className="sm:hidden mt-1 flex items-baseline gap-x-2 text-xs text-(--muted) font-light whitespace-nowrap overflow-hidden">
-                <span className="truncate min-w-0">{project.title}</span>
-                <span aria-hidden className="shrink-0">·</span>
-                <span className="tracking-[0.15em] font-mono truncate min-w-0 shrink-[2]">{project.titleJa}</span>
+                {!en && (
+                  <>
+                    <span className="truncate min-w-0">{project.title}</span>
+                    <span aria-hidden className="shrink-0">·</span>
+                  </>
+                )}
+                <span lang="ja" className="tracking-[0.15em] font-mono truncate min-w-0 shrink-[2]">{project.titleJa}</span>
               </p>
             </div>
             {project.github && (
@@ -143,23 +157,23 @@ function ProjectCard({
 
           {/* 中文說明（主） */}
           <p className="text-sm sm:text-[13px] 3xl:text-sm font-light text-(--text) leading-relaxed mb-2 line-clamp-2 sm:line-clamp-none">
-            {project.descriptionZh}
+            {en ? project.description : project.descriptionZh}
           </p>
           {/* 2026-11-30（美編，使用者選「兩個都做」）：桌機首頁作品集 4,904px（5.4 個畫面），每張卡中英說明、中英成果各寫一次。
               首頁只留中文說明＋中文成果，英文說明跟英文成果在作品頁；標題的「中文 · English」照舊 */}
-          <ProjectHighlight project={project} zhOnly className="hidden sm:block text-[11px] mt-2 mb-4" />
+          <ProjectHighlight project={project} zhOnly locale={locale} className="hidden sm:block text-[11px] mt-2 mb-4" />
 
           {/* Tags */}
           <div className="flex flex-wrap gap-1.5 mt-auto sm:mb-3">
             {project.tags.map((tag, i) => (
               <TagBadge key={tag} className={i >= 3 ? "hidden sm:inline" : ""}>
-                {tag}
+                {tagLabel(tag, en)}
               </TagBadge>
             ))}
           </div>
 
           <p className="hidden sm:block text-[11px] text-(--muted) group-hover:text-(--accent) transition-colors font-mono">
-            查看詳情 · View Details →
+            {en ? "View details →" : "查看詳情 · View Details →"}
           </p>
           </div>
         </div>
@@ -168,14 +182,20 @@ function ProjectCard({
   );
 }
 
-function SectionLabel({ label, labelZh }: { label: string; labelZh: string }) {
+function SectionLabel({ label, labelZh, en }: { label: string; labelZh: string; en: boolean }) {
   return (
     <Reveal from="left" duration={0.5} margin={60} className="flex items-center gap-4 mb-6">
       <div className="w-5 h-[1px] bg-(--accent)" />
       {/* 手機只放中文（英文太長會把「· 課程專題」擠到第二行）；桌機維持原本「英文 · 中文」 */}
       <p className="text-xs tracking-[0.18em] sm:tracking-[0.3em] text-(--accent) uppercase font-mono">
-        <span className="hidden sm:inline">{label} &nbsp;·&nbsp; </span>
-        <span className="whitespace-nowrap">{labelZh}</span>
+        {en ? (
+          <span className="whitespace-nowrap">{label}</span>
+        ) : (
+          <>
+            <span className="hidden sm:inline">{label} &nbsp;·&nbsp; </span>
+            <span className="whitespace-nowrap">{labelZh}</span>
+          </>
+        )}
       </p>
     </Reveal>
   );
@@ -185,33 +205,34 @@ function SectionLabel({ label, labelZh }: { label: string; labelZh: string }) {
 // 只影響 640px 以下：精選排到最前、其他收進「顯示全部」；桌機的順序跟顯示都不變
 const MOBILE_FEATURED = ["fr24-receiver", "kbs0830-web"];
 
-const toItems = (list: typeof projects) =>
-  list.map((p, i) => ({ slug: p.slug, tags: p.tags, mobileFeatured: MOBILE_FEATURED.includes(p.slug), card: <ProjectCard project={p} index={i} /> }));
+const toItems = (list: typeof projects, locale: Locale) =>
+  list.map((p, i) => ({ slug: p.slug, tags: p.tags, mobileFeatured: MOBILE_FEATURED.includes(p.slug), card: <ProjectCard project={p} index={i} locale={locale} /> }));
 
 // grid-cols-1 要明確寫：沒寫的話手機那一欄是 auto，會被卡片裡不換行的「英文 · 日文」撐寬，
 // 整頁變得比螢幕寬（2026-11-24 在 360px 實測 401px，固定在頂端的導覽列跟著變寬、選單按鈕被擠出畫面）
-const groups: FilterGroup[] = [
+const groupsFor = (locale: Locale): FilterGroup[] => [
   {
     key: "personal",
     className: "mb-10 md:mb-16",
     gridClassName: "grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-5",
-    label: <SectionLabel label="Personal Projects" labelZh="個人專案" />,
-    items: toItems(personalProjects),
+    label: <SectionLabel label="Personal Projects" labelZh="個人專案" en={locale === "en"} />,
+    items: toItems(personalProjects, locale),
     mobileLimit: MOBILE_FEATURED.length,
   },
   {
     key: "course",
     className: "",
     gridClassName: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5",
-    label: <SectionLabel label="Course Projects" labelZh="課程專題" />,
-    items: toItems(courseProjects),
+    label: <SectionLabel label="Course Projects" labelZh="課程專題" en={locale === "en"} />,
+    items: toItems(courseProjects, locale),
     mobileLimit: 2,
     // 桌機也先露一排（lg 三欄 3 張、兩欄以下 2 張），其他按「顯示全部」（2026-11-30 美編）
     desktopLimit: { md: 2, lg: 3 },
   },
 ];
 
-export default function PortfolioSection() {
+export default function PortfolioSection({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   return (
     <section id="portfolio" className="cv-auto [--cv-h:1320px] md:[--cv-h:3100px] pt-20 pb-12 sm:pb-20 md:py-32">
       {/* 手機底部留白縮小：下面「最新文章」自己有一條分隔線＋上方留白，兩個加起來之前快 130px */}
@@ -221,21 +242,21 @@ export default function PortfolioSection() {
         <Reveal className="mb-10 md:mb-16">
           <Eyebrow className="mb-4">02 — Work</Eyebrow>
           <RevealHeading
-            text="製作物 · Portfolio"
+            text={en ? "Work" : "製作物 · Portfolio"}
             className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-3 font-serif"
           />
           <p className="text-sm 3xl:text-[15px] font-light text-(--muted)">
-            自己做的作品，和課堂上的專題。
+            {en ? "Things I built on my own, and projects from class." : "自己做的作品，和課堂上的專題。"}
             {/* 英文只在桌機同一行；手機一行中文就好（2026-11-24「一行中文一行日文有點浪費」） */}
-            <span className="hidden sm:inline"> Things I built on my own, and projects from class.</span>
+            {!en && <span className="hidden sm:inline"> Things I built on my own, and projects from class.</span>}
           </p>
         </Reveal>
 
-        <ProjectFilter tags={mainTags} moreTags={moreTags} groups={groups} />
+        <ProjectFilter tags={mainTags} moreTags={moreTags} groups={groupsFor(locale)} />
 
         <Reveal delay={0.3} distance={0}>
           <p className="text-xs text-(--muted) font-light mt-10 text-center">
-            課堂練習放在私人 repo，沒有公開 · Coursework lives in a private repo.
+            {en ? "Coursework lives in a private repo." : "課堂練習放在私人 repo，沒有公開 · Coursework lives in a private repo."}
           </p>
         </Reveal>
       </div>

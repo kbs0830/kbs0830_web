@@ -346,7 +346,7 @@ const allProjects: Project[] = [
     titleJa: "自動追従ロボット",
     titleZh: "自動跟隨機器人",
     description:
-      "Jetson Nano + YOLOv8 real-time person tracking driving a repurposed FRC chassis via Arduino and an H-bridge motor driver. Won Excellence Award at the 2024 National Special Projects Competition (動力機械群).",
+      "Jetson Nano + YOLOv8 real-time person tracking driving a repurposed FRC chassis via Arduino and an H-bridge motor driver. Won an Excellence Award (Power Mechanical category) at the 2024 national vocational project competition.",
     descriptionZh:
       "Jetson Nano 執行 YOLOv8 即時人員辨識，透過 Arduino ＋ H 橋馬達驅動器控制沿用自 FRC 的底盤追蹤目標。參加 2024 年全國專題競賽，獲動力機械群全國佳作。",
     tags: ["Python", "Jetson Nano", "YOLOv8", "OpenCV", "Arduino"],
@@ -898,7 +898,7 @@ const allProjects: Project[] = [
     titleJa: "家計簿アプリ",
     titleZh: "個人記帳分析系統",
     description:
-      "Desktop expense tracker built with PyQt5, storing records in CSV files. Budget monitoring with 3-level alerts, live pie chart by category. Group project for 程式設計(三).",
+      "Desktop expense tracker built with PyQt5, storing records in CSV files. Budget monitoring with 3-level alerts, live pie chart by category. Group project for the Programming III course.",
     descriptionZh:
       "PyQt5 桌機記帳應用，資料存在 CSV 檔。支援預算監控（三段警示）、類別圓餅圖即時更新。程式設計（三）小組期末專題。",
     tags: ["Python", "PyQt5", "CSV", "Matplotlib", "資料視覺化"],

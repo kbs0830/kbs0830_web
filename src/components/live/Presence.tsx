@@ -3,6 +3,8 @@
 import Hint from "@/components/ui/Hint";
 import { whenActivated } from "@/lib/client/prerender";
 import { useEffect, useSyncExternalStore } from "react";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
 // 「いま N 人」（TODO B4，2026-11-23）：現在正在看網站的人數。
 //   - <Presence />（掛在 layout，每一頁都有）：分頁在前景時每 30 秒回報一次 /api/presence；
@@ -80,13 +82,15 @@ export function PresenceCount() {
     () => count,
     () => null,
   );
+  const locale = useLocale();
+  const t = ui(locale);
   return (
     <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">
       <span aria-hidden className="inline-block size-1.5 rounded-full bg-(--accent) mr-2 align-middle -translate-y-px" />
-      いま {n ?? "–"} 人
+      {t.online(n === null ? "–" : String(n))}
       {/* 原本是 title（手機看不到），改 Hint：滑過去／長按／點一下都看得到（TODO Q7） */}
-      <Hint id="presence" label="いま N 人">
-        現在正在看這個網站的人數（含你），每 30 秒更新。
+      <Hint id="presence" label={t.online("N")} lang={locale === "en" ? "en" : undefined}>
+        {t.onlineHint}
       </Hint>
     </p>
   );

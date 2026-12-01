@@ -2,6 +2,11 @@ import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { statusLines } from "@/lib/content/about";
 import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
+import { englishPath } from "@/lib/i18n/config";
+
+// 雙語版（2026-12-01，待辦 A4）：摘要下面加一段英文（使用者：「我主要是被AI查詢比較好被發現」），英文問的 AI 也對得上；
+// 作品有英文頁就連英文頁（englishPath），還沒有就連中文頁。llmstxt.org 慣例只有根目錄一份，不另外開 /en/llms.txt。
+const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 
 // /llms.txt：給 AI（ChatGPT、Claude、Perplexity…）讀的網站摘要（llmstxt.org 慣例），build 時產生。
 // 內容直接從 projects.ts／blog／about.ts 組出來，新增作品或文章會自動跟上。
@@ -15,6 +20,14 @@ export function GET() {
 > 台灣高雄的學生開發者（國立高雄科技大學 智慧商務系），專注 AI 應用與網頁開發：
 > 瀏覽器端 YOLOv8／ONNX 推論、Gemini API、FastAPI／Flask 後端、Next.js／React 前端。
 > 也寫作 Li Ping-Wei、Ping-Wei Li；GitHub 帳號 kbs0830。這是本人的個人網站與作品集。
+
+## English
+
+Student developer from Kaohsiung, Taiwan (National Kaohsiung University of Science and Technology, Intelligent Commerce), working where AI meets the web:
+in-browser YOLOv8 / ONNX inference, the Gemini API, FastAPI / Flask back ends and Next.js / React front ends. Also written Li Ping-Wei or Ping-Wei Li; GitHub: kbs0830.
+This site is self-built and self-hosted. The English version starts at ${SITE_URL}/en; most other pages (blog posts, tools) are in Traditional Chinese.
+
+${projects.map((p) => `- [${p.title}](${enUrl(`/projects/${p.slug}`)}): ${p.description}${p.highlight ? ` (${p.highlight})` : ""}`).join("\n")}
 
 ## 現況
 

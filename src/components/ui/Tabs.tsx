@@ -115,12 +115,13 @@ export default function Tabs({ items, label, panelClassName = "" }: { items: Tab
                   {t.label}
                   {t.count !== undefined && <span className="text-[11px] sm:text-[9px] font-mono">{t.count}</span>}
                 </span>
-                <span className="sm:hidden sr-only">{t.labelEn}</span>
+                {/* 英文頁（2026-12-01）label 跟 labelEn 一樣，只顯示一行 */}
+                {t.label !== t.labelEn && <span className="sm:hidden sr-only">{t.labelEn}</span>}
                 <span className="hidden sm:flex items-start gap-1 text-xs tracking-[0.2em] uppercase font-mono">
                   {t.labelEn}
                   {t.count !== undefined && <span className="text-[11px] sm:text-[9px] tracking-normal">{t.count}</span>}
                 </span>
-                <span className="hidden sm:block text-[11px] font-light mt-0.5">{t.label}</span>
+                {t.label !== t.labelEn && <span className="hidden sm:block text-[11px] font-light mt-0.5">{t.label}</span>}
               </span>
             </button>
           );

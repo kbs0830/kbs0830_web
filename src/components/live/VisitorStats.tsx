@@ -3,6 +3,8 @@
 import Hint from "@/components/ui/Hint";
 import { useEffect, useState } from "react";
 import type { CloudflareSummary } from "@/lib/stats/cloudflare-analytics";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
 function countryCodeToFlag(code: string) {
   if (!/^[A-Z]{2}$/.test(code)) return "🏳️";
@@ -21,6 +23,8 @@ const n = (v: number) => v.toLocaleString("en-US");
 
 export default function VisitorStats() {
   const [stats, setStats] = useState<VisitorStatsData | null>(null);
+  const locale = useLocale();
+  const en = locale === "en";
 
   useEffect(() => {
     // 只讀。回報造訪是 layout 的 VisitBeacon（每一頁都算，2026-11-09 起），這裡再 POST 首頁會算兩次
@@ -43,7 +47,7 @@ export default function VisitorStats() {
     <>
       {stats.total > 0 && (
         <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">
-          共 {stats.total} 次造訪 · 來自 {stats.countryCount} 國
+          {ui(locale).visits(stats.total, stats.countryCount)}
           {/* 國碼只在桌機顯示：手機一行放不下，會自己掉成一行（2026-11-24 使用者：「頁底好雜亂」） */}
           <span className="hidden sm:inline"> {stats.top.map(([code]) => countryCodeToFlag(code)).join(" ")}</span>
         </p>
@@ -56,10 +60,12 @@ export default function VisitorStats() {
         // 手機留精簡版：2026-11-09 手機整行隱藏過，使用者以為資料不見了
         <p className="sm:hidden text-xs text-(--muted) font-light tracking-wide font-mono whitespace-nowrap">
           {/* 完整數字在「?」說明跟 /stats */}
-          Cloudflare · 近 30 天 {n(cf.last30.uniques)} 訪客
+          {en ? `Cloudflare · ${n(cf.last30.uniques)} visitors in 30 days` : `Cloudflare · 近 30 天 ${n(cf.last30.uniques)} 訪客`}
           {/* 完整數字原本放 title（手機看不到），改 Hint：滑過去／長按／點一下（TODO Q7） */}
-          <Hint id="cloudflare" label="Cloudflare 訪客數">
-            {cf.since} 起累計：訪客 {n(cf.total.uniques)} · 頁面瀏覽 {n(cf.total.pageViews)} · 請求 {n(cf.total.requests)}。訪客＝每天不重複 IP 加總（含機器人），每小時更新。
+          <Hint id="cloudflare" label={en ? "Cloudflare visitors" : "Cloudflare 訪客數"} lang={en ? "en" : undefined}>
+            {en
+              ? `Since ${cf.since}: ${n(cf.total.uniques)} visitors · ${n(cf.total.pageViews)} page views · ${n(cf.total.requests)} requests. Visitors = unique IPs per day, summed (bots included); updated hourly.`
+              : `${cf.since} 起累計：訪客 ${n(cf.total.uniques)} · 頁面瀏覽 ${n(cf.total.pageViews)} · 請求 ${n(cf.total.requests)}。訪客＝每天不重複 IP 加總（含機器人），每小時更新。`}
           </Hint>
         </p>
       )}

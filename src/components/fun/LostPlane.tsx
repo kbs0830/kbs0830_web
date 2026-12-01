@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "@/lib/client/use-locale";
 
 // 404 頁的小遊戲「迷子の飛行機」（2026-11-25，使用者：「更有創意一點」）：
 // 一架迷路的紙飛機，滑鼠／手指指向哪裡它就慢慢轉過去，←→ 也能轉；飛進高雄（KHH）或福岡（FUK）的圈圈就降落。
 // Canvas 2D、零依賴；畫面外或分頁在背景就停；減少動態效果時飛機不自己動，要按鍵／指向才飛。
 const AIRPORTS = [
-  { code: "KHH", name: "高雄", x: 0.13, y: 0.76 },
-  { code: "FUK", name: "福岡", x: 0.87, y: 0.22 },
+  { code: "KHH", name: "高雄", nameEn: "Kaohsiung", x: 0.13, y: 0.76 },
+  { code: "FUK", name: "福岡", nameEn: "Fukuoka", x: 0.87, y: 0.22 },
 ] as const;
 type Landed = { code: string; name: string; sec: number } | null;
 
@@ -15,6 +16,8 @@ export default function LostPlane() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [landed, setLanded] = useState<Landed>(null);
   const [round, setRound] = useState(0);
+  // 英文頁的 404（app/en/not-found.tsx，2026-12-01 雙語版）
+  const en = useLocale() === "en";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -70,7 +73,7 @@ export default function LostPlane() {
         ctx.fillStyle = muted;
         ctx.font = "11px ui-monospace, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(`${ap.code} ${ap.name}`, x, y + r + 14);
+        ctx.fillText(`${ap.code} ${en ? ap.nameEn : ap.name}`, x, y + r + 14);
       }
       // 航跡
       ctx.fillStyle = accent;
@@ -121,7 +124,7 @@ export default function LostPlane() {
         for (const ap of AIRPORTS) {
           if (Math.hypot(plane.x - ap.x * w, plane.y - ap.y * h) < Math.min(w, h) * 0.075) {
             done = true;
-            setLanded({ code: ap.code, name: ap.name, sec: Math.round((performance.now() - start) / 100) / 10 });
+            setLanded({ code: ap.code, name: en ? ap.nameEn : ap.name, sec: Math.round((performance.now() - start) / 100) / 10 });
           }
         }
       }
@@ -166,33 +169,35 @@ export default function LostPlane() {
       canvas.removeEventListener("keydown", key);
       canvas.removeEventListener("keyup", key);
     };
-  }, [round]);
+  }, [round, en]);
 
   return (
     <div className="relative mb-10">
       <canvas
         ref={canvasRef}
         tabIndex={0}
-        aria-label="小遊戲：用滑鼠、手指或左右方向鍵，把迷路的紙飛機帶回高雄或福岡"
+        aria-label={en ? "Mini game: steer the lost paper plane back to Kaohsiung or Fukuoka with your mouse, finger or the arrow keys" : "小遊戲：用滑鼠、手指或左右方向鍵，把迷路的紙飛機帶回高雄或福岡"}
         className="w-full aspect-[2/1] border border-(--border) rounded-sm bg-(--surface) touch-none cursor-crosshair focus:outline-hidden focus-visible:border-(--accent)"
       />
       {landed ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-(--bg)/80 rounded-sm">
           <p lang="ja" className="font-serif text-2xl text-(--text)">おかえり</p>
           <p className="text-sm font-light text-(--muted)">
-            平安降落 {landed.code} {landed.name} · {landed.sec} 秒
+            {en ? `Landed safely at ${landed.code} ${landed.name} · ${landed.sec}s` : `平安降落 ${landed.code} ${landed.name} · ${landed.sec} 秒`}
           </p>
           <button
             type="button"
             onClick={() => { setLanded(null); setRound((r) => r + 1); }}
             className="mt-2 font-mono text-[11px] tracking-wide text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)"
           >
-            再飛一次
+            {en ? "Fly again" : "再飛一次"}
           </button>
         </div>
       ) : (
         <p className="mt-2 text-[12px] font-light text-(--muted)">
-          飛機迷路了。滑鼠／手指指向哪裡它就往哪飛（鍵盤：先點一下，再按 ← →），帶它回高雄或福岡。
+          {en
+            ? "The plane is lost. It flies wherever your mouse or finger points (keyboard: click once, then ← →) — bring it home to Kaohsiung or Fukuoka."
+            : "飛機迷路了。滑鼠／手指指向哪裡它就往哪飛（鍵盤：先點一下，再按 ← →），帶它回高雄或福岡。"}
         </p>
       )}
     </div>

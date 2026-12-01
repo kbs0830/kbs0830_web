@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useMediaQuery } from "@/lib/client/hooks";
+import { useLocale } from "@/lib/client/use-locale";
+import { tagLabel } from "@/lib/content/tag-en";
 
 // 網址只在載入時讀一次（篩選改變不回寫網址），所以不用真的訂閱
 const noopSubscribe = () => () => {};
@@ -36,6 +38,7 @@ export default function ProjectFilter({
   //   - 首頁 About 的技能 chip 是 <a href="#portfolio" data-filter-tag>（server 產生），點了在這裡接住，不重新載入
   // choice：使用者在這一頁自己選的（undefined＝還沒選，用網址上的）
   const [choice, setChoice] = useState<string | null | undefined>(undefined);
+  const en = useLocale() === "en"; // 英文首頁（2026-12-01 雙語版）
   const urlTag = useSyncExternalStore(
     noopSubscribe,
     () => new URLSearchParams(window.location.search).get("tag"),
@@ -92,17 +95,17 @@ export default function ProjectFilter({
     <>
       {/* 手機：一列橫向滑動（左右邊緣淡出提示還有更多）；sm 以上照舊換行排滿 */}
       <div className="filter-scroll flex gap-2 overflow-x-auto snap-x scroll-px-6 -mx-6 px-6 pb-1 sm:flex-wrap sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 mb-10 md:mb-14">
-        {chip("全部 · All", null)}
-        {tags.map((tag) => chip(tag, tag))}
+        {chip(en ? "All" : "全部 · All", null)}
+        {tags.map((tag) => chip(tagLabel(tag, en), tag))}
         {/* 收合後，選中的那個還是留著，才看得出現在在篩什麼 */}
-        {moreTags.filter((tag) => showMore || tag === activeTag).map((tag) => chip(tag, tag))}
+        {moreTags.filter((tag) => showMore || tag === activeTag).map((tag) => chip(tagLabel(tag, en), tag))}
         {moreTags.length > 0 && (
           <button
             onClick={() => setShowMore((v) => !v)}
             aria-expanded={showMore}
             className="shrink-0 snap-start px-3 py-1.5 sm:py-1 text-[11px] font-light tracking-wide font-mono text-(--muted) hover:text-(--accent) transition-colors"
           >
-            {showMore ? "收合 · Less" : `+${moreTags.length} 更多 · More`}
+            {showMore ? (en ? "Less" : "收合 · Less") : en ? `+${moreTags.length} more` : `+${moreTags.length} 更多 · More`}
           </button>
         )}
       </div>
@@ -146,7 +149,7 @@ export default function ProjectFilter({
                 }}
                 className="hidden sm:block mt-5 w-full py-3 border border-dashed border-(--border) rounded-sm text-sm font-light text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"
               >
-                顯示全部 {g.items.length} 個 · Show all ▾
+                {en ? `Show all ${g.items.length} ▾` : `顯示全部 ${g.items.length} 個 · Show all ▾`}
               </button>
             )}
             {hiddenCount > 0 && (
@@ -158,7 +161,7 @@ export default function ProjectFilter({
                 }}
                 className="sm:hidden mt-3 w-full py-3 border border-dashed border-(--border) rounded-sm text-sm font-light text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"
               >
-                顯示全部 {g.items.length} 個 · 還有 {hiddenCount} 個 ▾
+                {en ? `Show all ${g.items.length} · ${hiddenCount} more ▾` : `顯示全部 ${g.items.length} 個 · 還有 ${hiddenCount} 個 ▾`}
               </button>
             )}
           </div>
@@ -166,7 +169,7 @@ export default function ProjectFilter({
       })}
 
       {visible.length === 0 && (
-        <p className="text-sm font-light text-(--muted) text-center py-12">沒有符合「{activeTag}」的作品。</p>
+        <p className="text-sm font-light text-(--muted) text-center py-12">{en ? `No projects tagged “${tagLabel(activeTag ?? "", true)}”.` : `沒有符合「${activeTag}」的作品。`}</p>
       )}
     </>
   );

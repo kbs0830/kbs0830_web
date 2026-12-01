@@ -1,6 +1,7 @@
 "use client";
 
-import { PHASE_NAMES, SYNODIC_DAYS, WEATHER_NAMES, moonNow, useSky } from "@/lib/client/sky";
+import { PHASE_NAMES, PHASE_NAMES_EN, SYNODIC_DAYS, WEATHER_NAMES, WEATHER_NAMES_EN, moonNow, useSky } from "@/lib/client/sky";
+import { useLocale } from "@/lib/client/use-locale";
 
 /**
  * 桌機夜晚的月亮（2026-11-26，使用者：「我電腦版月亮不見了」——原本只有手機的 HeroSceneLite 畫月亮）。
@@ -35,6 +36,7 @@ function MoonSvg() {
 export default function HeroSky() {
   const sky = useSky();
   const phases = ["dawn", "day", "dusk", "night"] as const;
+  const en = useLocale() === "en";
   return (
     <>
       <div aria-hidden className="hero-sky" data-weather={sky?.weather ?? "clear"} data-phase={sky?.phase}>
@@ -52,13 +54,14 @@ export default function HeroSky() {
       {sky && (
         <p
           className="enter-fade absolute z-10 left-6 top-20 sm:top-auto sm:bottom-10 sm:left-8 font-mono text-[11px] tracking-[0.2em] text-(--muted) select-none"
-          title="首頁的背景跟高雄現在的天空同步：時段照日出日落、天氣每 30 分鐘更新"
+          title={en ? "The background follows Kaohsiung's sky right now: time of day from sunrise/sunset, weather updated every 30 minutes" : "首頁的背景跟高雄現在的天空同步：時段照日出日落、天氣每 30 分鐘更新"}
         >
           <span aria-hidden className="inline-block w-1.5 h-1.5 rounded-full bg-(--accent) mr-2 align-middle opacity-70" />
-          高雄{sky.live && sky.temp !== null ? ` ${sky.temp}°` : ""}
-          {sky.live ? ` · ${WEATHER_NAMES[sky.weather]}` : ""} · {PHASE_NAMES[sky.phase]}
-          {sky.phase === "night" && sky.moon ? ` · ${sky.moon}` : ""}
-          {sky.sakura ? " · 桜" : ""}
+          {en ? "Kaohsiung" : "高雄"}{sky.live && sky.temp !== null ? ` ${sky.temp}°` : ""}
+          {sky.live ? ` · ${(en ? WEATHER_NAMES_EN : WEATHER_NAMES)[sky.weather]}` : ""} · {(en ? PHASE_NAMES_EN : PHASE_NAMES)[sky.phase]}
+          {/* 月相名稱是中文（sky.ts），英文版不放 */}
+          {!en && sky.phase === "night" && sky.moon ? ` · ${sky.moon}` : ""}
+          {sky.sakura ? (en ? " · Sakura" : " · 桜") : ""}
         </p>
       )}
     </>

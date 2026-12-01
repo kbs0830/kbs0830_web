@@ -17,6 +17,7 @@ import CopyEmailButton from "@/components/sections/CopyEmailButton";
 import ContactRoute from "@/components/sections/ContactRoute";
 import { GITHUB_URL, INSTAGRAM_URL, EMAIL } from "@/lib/site/site";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import type { Locale } from "@/lib/i18n/config";
 
 const linkClass = `${underlineLinkClass} text-(--muted) hover:text-(--text)`;
 
@@ -30,23 +31,39 @@ const links: { href: string; label: string; icon: ReactNode; download?: boolean 
   { href: INSTAGRAM_URL, label: "Instagram", icon: <InstagramIcon /> },
 ];
 
-export default function ContactSection() {
+// 英文首頁（/en，2026-12-01 雙語版）：標題、說明只放英文；信箱照舊只有 otemon（EMAIL）
+export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   return (
     <section id="contact" className="contact-stage relative min-h-svh flex bg-(--bg) text-(--text)">
       <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-28 pb-24 flex flex-col`}>
         <div className="flex-1 flex flex-col justify-center">
           <Eyebrow className="mb-6 sm:mb-8">03 — Contact</Eyebrow>
           <h2 className="contact-title font-serif font-light leading-[1.1] text-[clamp(2.75rem,11vw,6rem)] tracking-[0.01em] mb-8 sm:mb-10">
-            <span className="block sm:inline">連絡先</span>
-            <span aria-hidden className="hidden sm:inline text-(--muted)"> · </span>
-            <span className="block sm:inline">Get in Touch</span>
+            {en ? (
+              <span className="block sm:inline">Get in Touch</span>
+            ) : (
+              <>
+                <span className="block sm:inline">連絡先</span>
+                <span aria-hidden className="hidden sm:inline text-(--muted)"> · </span>
+                <span className="block sm:inline">Get in Touch</span>
+              </>
+            )}
           </h2>
-          <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed break-keep mb-2">
-            想合作、聊技術，或只是聊聊 AI、網頁跟飛機——都歡迎寫信來。
-          </p>
-          <p className="text-(--muted) font-light text-sm 3xl:text-[15px] max-w-xl leading-relaxed mb-12 sm:mb-16">
-            Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
-          </p>
+          {en ? (
+            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-12 sm:mb-16">
+              Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
+            </p>
+          ) : (
+            <>
+              <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed break-keep mb-2">
+                想合作、聊技術，或只是聊聊 AI、網頁跟飛機——都歡迎寫信來。
+              </p>
+              <p className="text-(--muted) font-light text-sm 3xl:text-[15px] max-w-xl leading-relaxed mb-12 sm:mb-16">
+                Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
+              </p>
+            </>
+          )}
 
           {/* Email 是主角：大字，點一下複製；其他連結小字放下面。
               字級跟著這一欄的寬度（cqi）走，整行（圖示＋信箱）剛好塞得下：2026-11-30 換成較長的系統信箱（23 字）後，

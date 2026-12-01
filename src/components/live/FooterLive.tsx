@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useJson } from "@/lib/client/hooks";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
 type Data = { status: { downMinutes: number } | null };
 
@@ -9,15 +11,16 @@ type Data = { status: { downMinutes: number } | null };
 // 抓不到或沒資料就什麼都不顯示，頁尾不會跳版（兩個都在 flex-wrap 的最後面）。
 export default function FooterLive({ className = "" }: { className?: string }) {
   const data = useJson<Data>("/api/footer-live");
+  const t = ui(useLocale());
   if (!data || data === "error") return null;
   const { status } = data;
   const ok = status?.downMinutes === 0;
   return (
     <>
       {status && (
-        <Link href="/status" className={`${className} inline-flex items-center gap-1.5 py-1 -my-1 transition-colors hover:text-(--accent) enter-fade`} title="維運狀態 · Status">
+        <Link href="/status" className={`${className} inline-flex items-center gap-1.5 py-1 -my-1 transition-colors hover:text-(--accent) enter-fade`} title={t.statusTitle}>
           <span aria-hidden className={`size-1.5 rounded-full ${ok ? "bg-(--ok)" : "bg-(--warn)"}`} />
-          <span className={ok ? "" : "text-(--warn)"}>{ok ? "正常運作" : `今天有約 ${status.downMinutes} 分鐘中斷`}</span>
+          <span className={ok ? "" : "text-(--warn)"}>{ok ? t.statusOk : t.statusDown(status.downMinutes)}</span>
         </Link>
       )}
       {/* 「今日は珍しい機体」那行：2026-11-28 手機拿掉、2026-11-29 桌機也拿掉（使用者）。稀有機在 /radar/zukan 看 */}

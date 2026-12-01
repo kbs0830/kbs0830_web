@@ -8,10 +8,13 @@ import HeroSky from "@/components/sections/HeroSky";
 import Typewriter from "@/components/sections/Typewriter";
 import HeroNameScramble from "@/components/sections/HeroNameScramble";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import type { Locale } from "@/lib/i18n/config";
 
 const enter = (delay: number) => ({ "--enter-delay": `${delay}s` }) as CSSProperties;
 
 const SUBTITLE_TEXT = "学生開発者  ·  AI × Web";
+// 英文首頁（/en，2026-12-01 雙語版）
+const SUBTITLE_TEXT_EN = "Student Developer  ·  AI × Web";
 
 // 2026-11-24 手機版封面（使用者：「封面專門為手機版改良，畢竟第一印象」）——640px 以下才套用，桌機不動：
 //   - 名字一行、字級跟著螢幕寬度（14vw，最大 4rem）：剛好撐滿版面寬度又不換行
@@ -23,7 +26,10 @@ const SUBTITLE_TEXT = "学生開発者  ·  AI × Web";
 //   ⚠️ 使用者：「桌機版不用改，只要手機版特調」——這裡的改動全部只在 640px 以下，sm: 以上維持原樣
 //   - 文字區塊在導覽列跟按鈕之間垂直置中；按鈕移到螢幕下方（拇指好按），兩顆並排的實心按鈕
 //   - 手機不放「SCROLL」提示：底部的按鈕就是下一步
-export default function HeroSection() {
+// 英文版：h1（PINGWEI LI，LCP 元素）完全一樣；標語只留英文一行，按鈕、地點換英文。直書片假名是裝飾，照舊
+export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
+  const subtitle = en ? SUBTITLE_TEXT_EN : SUBTITLE_TEXT;
   return (
     <section id="top" className="relative min-h-svh flex flex-col justify-center overflow-hidden">
       <HeroSky />
@@ -44,7 +50,7 @@ export default function HeroSection() {
           リー ビンウェイ
         </span>
         <p className="enter-up text-xs 3xl:text-sm tracking-[0.2em] sm:tracking-[0.35em] sm:pl-[0.35em] text-(--muted) mb-6 3xl:mb-8 uppercase font-mono max-sm:[word-spacing:-0.55em]" style={enter(0.1)}>
-          高雄・福岡 &nbsp;/&nbsp; Kaohsiung · Fukuoka
+          {en ? "Kaohsiung · Fukuoka" : <>高雄・福岡 &nbsp;/&nbsp; Kaohsiung · Fukuoka</>}
         </p>
 
         {/* LCP（TODO Q3，2026-11-29）：名字不延遲進場——原本 0.25s 延遲＋0.8s 淡入，瀏覽器要等它「看得見」才算 LCP，手機實測白白多約 1 秒；而且 LCP 要等淡入跑完才記，所以淡入也縮成 0.3 秒（其他行維持 0.8 秒） */}
@@ -63,9 +69,9 @@ export default function HeroSection() {
           style={enter(0.35)}
         >
           {/* 螢幕閱讀器讀完整文字、不逐字念。<p> 不能放 aria-label（axe：aria-prohibited-attr），改用隱藏文字 */}
-          <span className="sr-only">{SUBTITLE_TEXT}</span>
+          <span className="sr-only">{subtitle}</span>
           <span aria-hidden>
-            <Typewriter text={SUBTITLE_TEXT} startDelay={950} />
+            <Typewriter text={subtitle} startDelay={950} />
           </span>
         </p>
 
@@ -73,23 +79,31 @@ export default function HeroSection() {
         <span aria-hidden className="enter-up sm:hidden block w-8 h-px bg-(--accent) mb-6" style={enter(0.4)} />
 
         {/* 手機 pr-6：右側有直書片假名，標語剛好一行會貼上去；break-keep 讓中文只在標點換行（balance 會斷在「從／畫面」中間） */}
-        <p className="enter-up text-lg sm:text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg 3xl:max-w-2xl sm:mx-auto leading-relaxed text-balance break-keep mb-2 sm:mb-3 pr-6 sm:pr-0" style={enter(0.45)}>
-          做小而完整的系統，從畫面一路到伺服器。
-        </p>
+        {en ? (
+          <p className="enter-up text-lg sm:text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg 3xl:max-w-2xl sm:mx-auto leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.45)}>
+            Small, complete systems — from the screen down to the server.
+          </p>
+        ) : (
+          <>
+            <p className="enter-up text-lg sm:text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg 3xl:max-w-2xl sm:mx-auto leading-relaxed text-balance break-keep mb-2 sm:mb-3 pr-6 sm:pr-0" style={enter(0.45)}>
+              做小而完整的系統，從畫面一路到伺服器。
+            </p>
 
-        <p className="enter-up text-sm sm:text-base 3xl:text-lg font-light text-(--muted) max-w-lg 3xl:max-w-2xl sm:mx-auto leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.5)}>
-          Small, complete systems — from the screen down to the server.
-        </p>
+            <p className="enter-up text-sm sm:text-base 3xl:text-lg font-light text-(--muted) max-w-lg 3xl:max-w-2xl sm:mx-auto leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.5)}>
+              Small, complete systems — from the screen down to the server.
+            </p>
+          </>
+        )}
         </div>
 
         {/* 手機：螢幕下方兩顆並排的按鈕（拇指範圍、高 48px） */}
         <div className="enter-up sm:hidden mt-10" style={enter(0.6)}>
           <div className="grid grid-cols-2 gap-3">
           <a href="#portfolio" className="flex items-center justify-center h-12 rounded-sm bg-(--accent) text-(--bg) text-[15px] font-light tracking-wide">
-            查看作品
+            {en ? "View work" : "查看作品"}
           </a>
           <a href="#contact" className="flex items-center justify-center h-12 rounded-sm border border-(--border) bg-(--bg) text-(--text) text-[15px] font-light tracking-wide">
-            聯絡我
+            {en ? "Contact" : "聯絡我"}
           </a>
           </div>
         </div>
@@ -97,13 +111,13 @@ export default function HeroSection() {
         <div className="enter-up hidden sm:flex flex-row gap-10 items-center justify-center" style={enter(0.6)}>
           <Magnetic>
             <a href="#portfolio" className={`${underlineLinkClass} 3xl:text-base text-(--text)`}>
-              查看作品 · View Work
+              {en ? "View Work" : "查看作品 · View Work"}
               <Underline />
             </a>
           </Magnetic>
           <Magnetic>
             <a href="#contact" className={`${underlineLinkClass} 3xl:text-base text-(--muted) hover:text-(--text)`}>
-              聯絡我 · Contact
+              {en ? "Contact" : "聯絡我 · Contact"}
               <Underline />
             </a>
           </Magnetic>

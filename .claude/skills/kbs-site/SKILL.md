@@ -24,4 +24,5 @@ description: kbs0830_web 各頁面與區塊的設計紀錄全文：NavBar／Foot
 | Site Sections | 5.10 說明頁：`/privacy`、`/cookies`、`/terms`、`/accessibility`、`/license`、`/ai`、`/security`（2026-11-29；改了收集資料的功能要回來改） | `parts/16.md` | 3.3 KB |
 | Site Sections | 7. `/resume`（獨立頁面） | `parts/13.md` | 1.1 KB |
 | Site Sections | 8. 站長後台 `/admin`（門禁、資料庫、命令列、後台相關維運功能、多個 session 一起改的注意事項；2026-11-27） | `parts/15.md` | 7.2 KB |
+| Site Sections | 9. 中英雙語版（2026-12-01，待辦 A4）：(zh)／en 兩個 root layout、hreflang、介面字串字典、語言切換、新增英文頁的步驟 | `parts/17.md` | 5.5 KB |
 |  | Project Structure | `parts/14.md` | 6.1 KB |

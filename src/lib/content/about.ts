@@ -1,4 +1,5 @@
 // About section 的資料（技能、時間軸、足跡）。畫面在 components/sections/AboutSection.tsx。
+// 英文首頁（/en，2026-12-01 雙語版）用 *En 欄位：技能 nameEn（名稱有中日文的才有）、城市 citiesEn、statusLinesEn。
 // 全部是真實資料，新增/修改前請確認內容屬實（見 CLAUDE.md）。
 
 export const skills = [
@@ -11,7 +12,7 @@ export const skills = [
       { name: "ONNX Runtime Web", level: 3 },
       { name: "TensorFlow.js", level: 3 },
       { name: "Gemini API", level: 4 },
-      { name: "高科 iAI API（校內，學校專案用）", level: 2 },
+      { name: "高科 iAI API（校內，學校專案用）", nameEn: "NKUST iAI API (campus, for school projects)", level: 2 },
       { name: "Ultralytics", level: 4 },
       { name: "Pydantic v2", level: 3 },
       { name: "Jetson Nano", level: 3 },
@@ -25,11 +26,11 @@ export const skills = [
     items: [
       { name: "FastAPI", level: 4 },
       { name: "Flask", level: 4 },
-      { name: "Blueprint 路由", level: 4 },
-      { name: "REST API 設計", level: 4 },
+      { name: "Blueprint 路由", nameEn: "Flask Blueprints", level: 4 },
+      { name: "REST API 設計", nameEn: "REST API design", level: 4 },
       { name: "Google Sheets API", level: 3 },
-      { name: "環境変数管理", level: 3 },
-      { name: "Render 部署", level: 3 },
+      { name: "環境変数管理", nameEn: "Environment variables", level: 3 },
+      { name: "Render 部署", nameEn: "Deploying on Render", level: 3 },
     ],
   },
   {
@@ -57,7 +58,7 @@ export const skills = [
       { name: "Arduino", level: 3 },
       { name: "Gunicorn", level: 3 },
       { name: "LINE Pay API", level: 2 },
-      { name: "丙級電腦硬體裝修", level: 3 },
+      { name: "丙級電腦硬體裝修", nameEn: "Computer Hardware Repair (Level C)", level: 3 },
     ],
   },
   {
@@ -65,11 +66,11 @@ export const skills = [
     categoryEn: "Currently Learning",
     items: [
       { name: "WebGL Shader", level: 1 },
-      { name: "React Three Fiber 進階", level: 2 },
-      { name: "Electron 打包部署", level: 1 },
-      { name: "エッジ AI 推論", level: 2 },
-      { name: "システム設計", level: 2 },
-      { name: "日本語 N5", level: 1 },
+      { name: "React Three Fiber 進階", nameEn: "Advanced React Three Fiber", level: 2 },
+      { name: "Electron 打包部署", nameEn: "Packaging with Electron", level: 1 },
+      { name: "エッジ AI 推論", nameEn: "Edge AI inference", level: 2 },
+      { name: "システム設計", nameEn: "System design", level: 2 },
+      { name: "日本語 N5", nameEn: "Japanese (JLPT N5)", level: 1 },
     ],
   },
 ];
@@ -79,6 +80,7 @@ interface VisitedCountry {
   country: string;
   countryEn: string;
   cities: string[];
+  citiesEn: string[];
 }
 
 // 航班明細 2026-11-05 搬到 lib/travel/flights.ts（/flights 頁），這裡只留國家跟城市。
@@ -89,12 +91,13 @@ export const visitedCountries: VisitedCountry[] = [
     country: "日本",
     countryEn: "Japan",
     cities: ["福岡", "大阪", "東京", "京都", "札幌", "名古屋", "秋田", "旭川", "沖繩", "石垣"],
+    citiesEn: ["Fukuoka", "Osaka", "Tokyo", "Kyoto", "Sapporo", "Nagoya", "Akita", "Asahikawa", "Okinawa", "Ishigaki"],
   },
-  { flag: "🇰🇷", country: "韓國", countryEn: "South Korea", cities: [] },
-  { flag: "🇻🇳", country: "越南", countryEn: "Vietnam", cities: ["河內"] },
-  { flag: "🇹🇭", country: "泰國", countryEn: "Thailand", cities: ["曼谷"] },
-  { flag: "🇭🇰", country: "香港", countryEn: "Hong Kong", cities: [] },
-  { flag: "🇺🇸", country: "美國", countryEn: "USA", cities: ["德州"] },
+  { flag: "🇰🇷", country: "韓國", countryEn: "South Korea", cities: [], citiesEn: [] },
+  { flag: "🇻🇳", country: "越南", countryEn: "Vietnam", cities: ["河內"], citiesEn: ["Hanoi"] },
+  { flag: "🇹🇭", country: "泰國", countryEn: "Thailand", cities: ["曼谷"], citiesEn: ["Bangkok"] },
+  { flag: "🇭🇰", country: "香港", countryEn: "Hong Kong", cities: [], citiesEn: [] },
+  { flag: "🇺🇸", country: "美國", countryEn: "USA", cities: ["德州"], citiesEn: ["Texas"] },
 ];
 
 export const planningCountries = [
@@ -104,9 +107,9 @@ export const planningCountries = [
 
 export const timeline = [
   {
-    year: "2021", zh: "進入市立中正高工 資訊科",                      en: "Enrolled at Zhongzheng Hi-Tech — Information",
+    year: "2021", zh: "進入市立中正高工 資訊科",                      en: "Enrolled at Chung-Cheng Industrial High School — IT program",
     detailZh: "從 HTML/CSS、C、Python 基礎課程開始，第一次接觸程式設計。",
-    detailEn: "Started with HTML/CSS, C, and Python fundamentals.",
+    detailEn: "Started with HTML/CSS, C and Python fundamentals — my first taste of programming.",
   },
   {
     year: "2022", zh: "加入 FRC 機器人隊",      en: "Joined FRC robotics team",
@@ -146,4 +149,15 @@ export const statusLines = [
   "日語　N5 学習中",
   "興趣　交通運輸 · 鐵道",
   "歡迎　合作 · 技術交流 · 閒聊",
+];
+
+// 英文首頁的同一張卡（2026-12-01 雙語版）：格式一樣「標籤＋全形空格＋值」，值用「 · 」分段（AboutSection 照這個切）
+export const statusLinesEn = [
+  "Study　NKUST Intelligent Commerce · 3rd year · age 20",
+  "Based　Kaohsiung 🇹🇼 ⇄ Fukuoka 🇯🇵",
+  "Focus　AI × Web",
+  "Tools　Claude Code",
+  "Japanese　JLPT N5, learning",
+  "Into　Transport · Railways",
+  "Open to　Collaboration · Tech talk · A chat",
 ];

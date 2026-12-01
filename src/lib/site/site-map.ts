@@ -22,9 +22,11 @@ const HOME_SECTIONS: SitePage[] = [
 
 // 分組（2026-11-29 健檢後重排，使用者同意）：履歷原本放在「文章」底下、小工具放在「本站」（跟維運狀態、更新紀錄這些網站本身的說明擠在一起）。
 // 改成「我」＝關於我的東西＋我寫的東西，「本站」只放網站本身的說明。桌機選單是三欄，維持三組
-export const SITE_GROUPS: { label: string; pages: SitePage[] }[] = [
+// labelEn：英文頁選單用的組名（2026-12-01 雙語版）
+export const SITE_GROUPS: { label: string; labelEn: string; pages: SitePage[] }[] = [
   {
     label: "我 · Me",
+    labelEn: "Me",
     pages: [
       { href: "/blog", zh: "記事", en: "Notes", desc: "技術部落格：真的踩過的坑跟修法" },
       { href: "/resume", zh: "履歷", en: "Resume", desc: "教育、技能、作品、證照" },
@@ -36,6 +38,7 @@ export const SITE_GROUPS: { label: string; pages: SitePage[] }[] = [
   },
   {
     label: "旅 · Travel",
+    labelEn: "Travel",
     pages: [
       { href: "/travel", zh: "旅行地球", en: "Travel", desc: "搭過的航線跟住過的城市畫在地球上" },
       { href: "/flights", zh: "飛行紀錄", en: "Flights", desc: "航班、機場、航空公司" },
@@ -47,6 +50,7 @@ export const SITE_GROUPS: { label: string; pages: SitePage[] }[] = [
   },
   {
     label: "本站 · Site",
+    labelEn: "This site",
     pages: [
       { href: "/colophon", zh: "本站構造", en: "Colophon", desc: "網站架構、部署方式" },
       { href: "/status", zh: "維運狀態", en: "Status", desc: "可用率、部署紀錄、事故報告" },
@@ -75,11 +79,11 @@ export const POLICY_PAGES: (SitePage & { short: string })[] = [
 // 完整清單在 /tools 總覽跟 Ctrl+K 快速跳轉
 // kind：右上角選單裡小工具的分組（2026-11-29，使用者：「我的功能很多都很難找」）。新增工具記得挑一組
 export type ToolKind = "travel" | "japan" | "dev" | "data";
-export const TOOL_KINDS: { kind: ToolKind; label: string }[] = [
-  { kind: "travel", label: "旅行" },
-  { kind: "japan", label: "日本" },
-  { kind: "dev", label: "寫程式" },
-  { kind: "data", label: "資料・計算" },
+export const TOOL_KINDS: { kind: ToolKind; label: string; labelEn: string }[] = [
+  { kind: "travel", label: "旅行", labelEn: "Travel" },
+  { kind: "japan", label: "日本", labelEn: "Japan" },
+  { kind: "dev", label: "寫程式", labelEn: "Dev" },
+  { kind: "data", label: "資料・計算", labelEn: "Data" },
 ];
 
 // 2026-11-30 合併三組（使用者：「小工具現在增長有點胖」）：UA 判斷併進爬蟲檢查、N5 卡片併進日文漢字、航班時差併進機場距離（舊網址轉址見 next.config.ts）。

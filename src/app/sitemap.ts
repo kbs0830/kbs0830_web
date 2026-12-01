@@ -5,20 +5,35 @@ import { HIRE_ENABLED, SITE_URL } from "@/lib/site/site";
 import { POLICY_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
 import { allRouteSlugs } from "@/lib/tools/popular-routes";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
+import { englishPath } from "@/lib/i18n/config";
+import { sitemapLanguages } from "@/lib/i18n/seo";
 
 type Entry = MetadataRoute.Sitemap[number];
-const page = (path: string, changeFrequency: Entry["changeFrequency"], priority: number, lastModified?: Date): Entry => ({
-  url: `${SITE_URL}${path}`,
-  changeFrequency,
-  priority,
-  ...(lastModified && { lastModified }),
-});
+// 雙語版（2026-12-01，待辦 A4）：有英文版的頁面帶 hreflang（Next 輸出 xhtml:link），英文版另外一筆（englishVersions）
+const page = (path: string, changeFrequency: Entry["changeFrequency"], priority: number, lastModified?: Date): Entry => {
+  const languages = sitemapLanguages(path || "/");
+  return {
+    url: `${SITE_URL}${path}`,
+    changeFrequency,
+    priority,
+    ...(lastModified && { lastModified }),
+    ...(languages && { alternates: { languages } }),
+  };
+};
+
+/** 有英文版的中文頁面 → 英文那一筆（優先度、更新頻率跟中文一樣） */
+const englishVersions = (entries: Entry[]): Entry[] =>
+  entries.flatMap((e) => {
+    const zh = e.url.slice(SITE_URL.length) || "/";
+    const en = englishPath(zh);
+    return en ? [{ ...e, url: `${SITE_URL}${en}` }] : [];
+  });
 
 // lastModified 只給有真實日期的頁面（blog 文章的 frontmatter date）。
 // 原本每頁都填 new Date()，等於每次 build 都告訴 Google「全站剛改過」；
 // Google 發現 lastmod 不可信之後會整份忽略，不如不填。
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
+  const zh: Entry[] = [
     page("", "monthly", 1),
     page("/now", "weekly", 0.6),
     page("/uses", "monthly", 0.5),
@@ -52,4 +67,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getAllPosts().map((post) => page(`/blog/${post.slug}`, "monthly", 0.6, new Date(post.date))),
     // tag 頁 noindex（2026-11-12，見 app/blog/tags/[tag]/page.tsx），不列
   ];
+  return [...zh, ...englishVersions(zh)];
 }

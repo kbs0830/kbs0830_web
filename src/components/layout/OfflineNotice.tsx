@@ -1,6 +1,8 @@
 "use client";
 
 import { useOffline } from "next/offline";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
 // 離線提示（2026-11-30，Next 16.4 實驗功能 experimental.useOffline）：
 // 站內換頁、預先載入連不上網路時，Next 不再丟錯，改成停在載入中、每 0.5～3 秒用 HEAD 探一次，連上了自動把剛才那一步做完。
@@ -11,11 +13,12 @@ import { useOffline } from "next/offline";
 // 每頁都掛著 role="status" 的話，頁面自己的狀態訊息用 getByRole("status") 找會變成兩個（E2E 實際擋下 4 個測試）
 export default function OfflineNotice() {
   const offline = useOffline();
+  const t = ui(useLocale());
   return (
     <div aria-live="polite" className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-6 pointer-events-none">
       {offline && (
         <p className="enter-up rounded-full border border-(--warn) bg-(--warn-lt) px-4 py-2 text-xs text-(--warn) shadow-sm">
-          離線中 · 連上網路後會自動繼續
+          {t.offline}
         </p>
       )}
     </div>

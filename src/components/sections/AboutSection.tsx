@@ -17,9 +17,13 @@ import Phrase from "@/components/ui/Phrase";
 import DotList from "@/components/ui/DotList";
 import { flightStats } from "@/lib/travel/flights";
 import { hotelStats } from "@/lib/travel/hotels";
-import { planningCountries, skills, statusLines, timeline, visitedCountries } from "@/lib/content/about";
+import { planningCountries, skills, statusLines, statusLinesEn, timeline, visitedCountries } from "@/lib/content/about";
 import { projectCountForTag, tagForSkill } from "@/lib/content/projects";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import type { Locale } from "@/lib/i18n/config";
+
+// 英文首頁（/en，2026-12-01 雙語版）也用這個區塊：en=true 時只放英文（中文版是「中文大字＋英文小字」），
+// 資料的英文欄位在 lib/content/about.ts（nameEn、citiesEn、statusLinesEn、時間軸的 en／detailEn）。
 
 // 技能 chip、到訪城市共用的小膠囊樣式
 const pill = "px-3 py-1 text-xs font-light text-(--muted) border border-(--border) rounded-sm bg-(--surface) tracking-wide";
@@ -38,29 +42,32 @@ function ProficiencyDots({ level }: { level: number }) {
 
 const MOBILE_SKILLS = 5;
 
-function SkillChip({ item, className = "inline-flex" }: { item: (typeof skills)[0]["items"][0]; className?: string }) {
+type SkillItem = (typeof skills)[0]["items"][0] & { nameEn?: string };
+
+function SkillChip({ item, className = "inline-flex", en }: { item: SkillItem; className?: string; en: boolean }) {
   const tag = tagForSkill(item.name);
+  const name = en ? (item.nameEn ?? item.name) : item.name;
   // 有作品用到的技能：點了跳到作品集並篩出那些作品（ProjectFilter 監聽 data-filter-tag，不重新載入頁面）
   return tag ? (
     <a
       href="#portfolio"
       data-filter-tag={tag}
-      title={`看用到 ${tag} 的作品（${projectCountForTag(tag)} 個）`}
+      title={en ? `Projects using ${tag} (${projectCountForTag(tag)})` : `看用到 ${tag} 的作品（${projectCountForTag(tag)} 個）`}
       className={`${className} items-center ${pill} hover:border-(--accent) hover:text-(--accent) transition-colors underline decoration-dotted decoration-(--border) underline-offset-4`}
     >
-      {item.name}
+      {name}
       <ProficiencyDots level={item.level} />
     </a>
   ) : (
     <span className={`${className} items-center ${pill} ${pillHover}`}>
-      {item.name}
+      {name}
       <ProficiencyDots level={item.level} />
     </span>
   );
 }
 
 // 原生 <details>：開合、鍵盤操作、aria-expanded 都由瀏覽器處理；動畫見 globals.css details.disclosure
-function SkillGroup({ group, defaultOpen }: { group: (typeof skills)[0]; defaultOpen: boolean }) {
+function SkillGroup({ group, defaultOpen, en }: { group: (typeof skills)[0]; defaultOpen: boolean; en: boolean }) {
   const sorted = group.items.toSorted((a, b) => b.level - a.level);
   const [top, rest] = sorted.length > MOBILE_SKILLS + 1 ? [sorted.slice(0, MOBILE_SKILLS), sorted.slice(MOBILE_SKILLS)] : [sorted, []];
   return (
@@ -70,33 +77,33 @@ function SkillGroup({ group, defaultOpen }: { group: (typeof skills)[0]; default
           <span className="inline-block text-(--accent) text-xs transition-[rotate] duration-200 group-open:rotate-90">▸</span>
           <span>
             <span className={`block ${label} text-(--accent)`}>{group.categoryEn}</span>
-            <span className="block text-xs text-(--muted) font-light mt-0.5">{group.category}</span>
+            {!en && <span className="block text-xs text-(--muted) font-light mt-0.5">{group.category}</span>}
           </span>
         </span>
         <span className="text-xs font-light text-(--muted) hidden sm:block group-open:invisible">
-          {group.items.length} 項技能，點擊展開
+          {en ? `${group.items.length} skills — click to expand` : `${group.items.length} 項技能，點擊展開`}
         </span>
       </summary>
       {/* 熟練度高的排前面（同分照原本順序）。手機（TODO P7，2026-11-28）：一類 7 個以上時只先露前 5 個，
           其他收在「還有 N 個」裡（巢狀 <details>，零 JS）；桌機全部攤開，跟以前一樣 */}
       <div className="flex flex-wrap gap-2 pt-4 sm:pl-[204px]">
         {top.map((item) => (
-          <SkillChip key={item.name} item={item} />
+          <SkillChip key={item.name} item={item} en={en} />
         ))}
         {rest.map((item) => (
-          <SkillChip key={item.name} item={item} className="hidden sm:inline-flex" />
+          <SkillChip key={item.name} item={item} className="hidden sm:inline-flex" en={en} />
         ))}
       </div>
       {rest.length > 0 && (
         <details className="sm:hidden group/more">
           <summary className="inline-flex items-center gap-1.5 mt-3 py-1.5 text-xs font-light text-(--muted) cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <span className="group-open/more:hidden">還有 {rest.length} 個</span>
-            <span className="hidden group-open/more:inline">收起</span>
+            <span className="group-open/more:hidden">{en ? `${rest.length} more` : `還有 ${rest.length} 個`}</span>
+            <span className="hidden group-open/more:inline">{en ? "Show less" : "收起"}</span>
             <span aria-hidden className="text-(--accent) text-[10px] transition-[rotate] duration-200 group-open/more:rotate-180">▾</span>
           </summary>
           <div className="flex flex-wrap gap-2 pt-2">
             {rest.map((item) => (
-              <SkillChip key={item.name} item={item} />
+              <SkillChip key={item.name} item={item} en={en} />
             ))}
           </div>
         </details>
@@ -106,7 +113,7 @@ function SkillGroup({ group, defaultOpen }: { group: (typeof skills)[0]; default
 }
 
 // 滑鼠移上去、或鍵盤/觸控 focus 時展開補充說明——純 CSS（group-hover / group-focus），不需要 state
-function TimelineItem({ item, index }: { item: (typeof timeline)[0]; index: number }) {
+function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: number; en: boolean }) {
   return (
     <Reveal from="left" duration={0.5} delay={index * 0.08} margin={60} className="group/tl flex items-start gap-6">
       <p className="text-xs text-(--accent) tracking-[0.15em] w-[60px] shrink-0 pt-0.5 text-right font-mono">{item.year}</p>
@@ -126,14 +133,20 @@ function TimelineItem({ item, index }: { item: (typeof timeline)[0]; index: numb
         />
         {/* <Phrase>：手機上「智慧商／務系」「活動報名／系統」這種斷在詞中間的換行（2026-11-30 A21s 截圖） */}
         <p className="text-sm 3xl:text-[15px] font-light text-(--text) leading-snug transition-colors group-hover/item:text-(--accent) group-focus/item:text-(--accent)">
-          <Phrase>{item.zh}</Phrase>
+          {en ? item.en : <Phrase>{item.zh}</Phrase>}
         </p>
-        <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-0.5">{item.en}</p>
+        {!en && <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-0.5">{item.en}</p>}
         <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-(--ease-ma) group-hover/item:grid-rows-[1fr] group-hover/item:opacity-100 group-focus/item:grid-rows-[1fr] group-focus/item:opacity-100">
           <div className="overflow-hidden">
             <div className="pt-2 mt-2 border-t border-(--border) space-y-0.5">
-              <p className="text-xs 3xl:text-[13px] font-light text-(--muted)">{item.detailZh}</p>
-              <p className="text-[11px] 3xl:text-xs font-light text-(--muted)">{item.detailEn}</p>
+              {en ? (
+                <p className="text-xs 3xl:text-[13px] font-light text-(--muted)">{item.detailEn}</p>
+              ) : (
+                <>
+                  <p className="text-xs 3xl:text-[13px] font-light text-(--muted)">{item.detailZh}</p>
+                  <p className="text-[11px] 3xl:text-xs font-light text-(--muted)">{item.detailEn}</p>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -144,7 +157,7 @@ function TimelineItem({ item, index }: { item: (typeof timeline)[0]; index: numb
 
 const skillCount = skills.reduce((n, g) => n + g.items.length, 0);
 
-function TimelinePanel() {
+function TimelinePanel({ en }: { en: boolean }) {
   return (
     <>
       <div className="relative lg:hidden">
@@ -152,11 +165,11 @@ function TimelinePanel() {
         <div className="space-y-6">
           {timeline.map((item, i) => (
             // 同一年可以有兩件事（2024：全國佳作、高工畢業），key 不能只用年份
-            <TimelineItem key={`${item.year}-${item.zh}`} item={item} index={i} />
+            <TimelineItem key={`${item.year}-${item.zh}`} item={item} index={i} en={en} />
           ))}
         </div>
       </div>
-      <TimelineRow />
+      <TimelineRow en={en} />
     </>
   );
 }
@@ -165,7 +178,7 @@ function TimelinePanel() {
 // 直式只用到左邊約 700px，右半邊跟下面空一大片；2021→2026 本來就是一條往前走的線，橫著排剛好用滿寬度。
 // 一排 6 個節點，年份用明朝體大字當錨點，補充說明直接攤開（橫排有空間，不需要滑過去才展開）。
 // 分頁面板有最小高度（以最高的「足跡」為準，切換時下面不跳），時間軸在裡面上下置中，空白變成上下等距的「間」。1024 以下維持直式
-function TimelineRow() {
+function TimelineRow({ en }: { en: boolean }) {
   return (
     <div className="hidden lg:flex lg:min-h-[28rem] items-center">
       <ol className="grid w-full relative" style={{ gridTemplateColumns: `repeat(${timeline.length}, minmax(0, 1fr))` }}>
@@ -182,12 +195,13 @@ function TimelineRow() {
                 />
               </div>
               <p className="mt-2 text-sm 3xl:text-[15px] font-light text-(--text) leading-snug">
-                <Phrase>{item.zh}</Phrase>
+                {en ? item.en : <Phrase>{item.zh}</Phrase>}
               </p>
-              <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-1 leading-snug">{item.en}</p>
+              {/* 英文版這格留空（subgrid 的列數要一樣） */}
+              <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-1 leading-snug">{en ? null : item.en}</p>
               <div className="mt-4 pt-4 border-t border-(--border) space-y-1 self-start">
-                <p className="text-xs 3xl:text-[13px] font-light text-(--muted) leading-relaxed">{item.detailZh}</p>
-                <p className="text-[11px] 3xl:text-xs font-light text-(--muted) leading-relaxed">{item.detailEn}</p>
+                {!en && <p className="text-xs 3xl:text-[13px] font-light text-(--muted) leading-relaxed">{item.detailZh}</p>}
+                <p className={`${en ? "text-xs 3xl:text-[13px]" : "text-[11px] 3xl:text-xs"} font-light text-(--muted) leading-relaxed`}>{item.detailEn}</p>
               </div>
             </Reveal>
           </li>
@@ -197,36 +211,36 @@ function TimelineRow() {
   );
 }
 
-function SkillsPanel() {
+function SkillsPanel({ en }: { en: boolean }) {
   return (
     <>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-(--muted) font-light mb-6 font-mono">
         <span className="inline-flex items-center">
           <ProficiencyDots level={5} />
-          <span className="ml-1.5">熟練 Proficient</span>
+          <span className="ml-1.5">{en ? "Proficient" : "熟練 Proficient"}</span>
         </span>
         <span className="inline-flex items-center">
           <ProficiencyDots level={2} />
-          <span className="ml-1.5">学習中 Learning</span>
+          <span className="ml-1.5">{en ? "Learning" : "学習中 Learning"}</span>
         </span>
       </p>
       <div className="space-y-3 divide-y divide-(--border)">
         {skills.map((group, i) => (
-          <SkillGroup key={group.category} group={group} defaultOpen={i === 0} />
+          <SkillGroup key={group.category} group={group} defaultOpen={i === 0} en={en} />
         ))}
       </div>
     </>
   );
 }
 
-async function ActivityPanel() {
+async function ActivityPanel({ en }: { en: boolean }) {
   // 自己畫的熱力圖（TODO D1）；抓不到 GitHub 資料時退回舊的 ghchart 圖片（P4：手機先捲到最近）
   const days = await getContributions("kbs0830").catch(() => null);
   return (
     <>
       {days ? (
         <div className="p-4 border border-(--border) rounded-sm bg-(--bg)">
-          <ContribHeatmap user="kbs0830" days={days} />
+          <ContribHeatmap user="kbs0830" days={days} en={en} />
         </div>
       ) : (
         <>
@@ -235,7 +249,7 @@ async function ActivityPanel() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="https://ghchart.rshah.org/2d5a8e/kbs0830"
-          alt="kbs0830 的 GitHub 貢獻熱力圖"
+          alt={en ? "GitHub contribution heatmap for kbs0830" : "kbs0830 的 GitHub 貢獻熱力圖"}
           width={663}
           height={104}
           className="min-w-[640px] w-full h-auto"
@@ -244,16 +258,18 @@ async function ActivityPanel() {
       </ScrollEnd>
         </>
       )}
-      <p className="text-[11px] text-(--muted) font-light mt-2 font-mono">github.com/kbs0830 · 公開貢獻紀錄</p>
+      <p className="text-[11px] text-(--muted) font-light mt-2 font-mono">github.com/kbs0830 · {en ? "public contributions" : "公開貢獻紀錄"}</p>
     </>
   );
 }
 
-function FootprintPanel() {
+function FootprintPanel({ en }: { en: boolean }) {
   return (
     <>
       <p className="text-xs text-(--muted) font-light mb-8 font-mono">
-        已到訪 {visitedCountries.length} 個國家 · 規劃中 {planningCountries.length} 個國家
+        {en
+          ? `Visited ${visitedCountries.length} countries · ${planningCountries.length} planned`
+          : `已到訪 ${visitedCountries.length} 個國家 · 規劃中 ${planningCountries.length} 個國家`}
       </p>
       {/* 手機改成清單式（TODO P6，2026-11-27）：一國一行，城市用「·」接成一行字；沒有城市的國家只放國名，不放佔一整行卻沒資訊的「已到訪」方框。
           811px → 約 350px。桌機維持下面的方框樣式（寬螢幕放得下、比較好看） */}
@@ -261,17 +277,17 @@ function FootprintPanel() {
         {visitedCountries.map((c) => (
           <li key={c.country}>
             <span aria-hidden className="mr-1.5">{c.flag}</span>
-            <span className="text-(--text)">{c.country}</span>
-            {c.cities.length > 0 && <span className="text-(--muted) break-keep">　{c.cities.join(" · ")}</span>}
+            <span className="text-(--text)">{en ? c.countryEn : c.country}</span>
+            {c.cities.length > 0 && <span className="text-(--muted) break-keep">{en ? " — " : "　"}{(en ? c.citiesEn : c.cities).join(" · ")}</span>}
           </li>
         ))}
         <li className="pt-2.5 border-t border-(--border) text-(--muted)">
-          規劃中　
+          {en ? "Planned: " : "規劃中　"}
           {planningCountries.map((c, i) => (
             <span key={c.country}>
               {i > 0 && " · "}
               <span aria-hidden>{c.flag} </span>
-              {c.country}
+              {en ? c.countryEn : c.country}
             </span>
           ))}
         </li>
@@ -284,17 +300,17 @@ function FootprintPanel() {
                 <p className={`${label} text-(--accent)`}>
                   {c.flag} {c.countryEn}
                 </p>
-                <p className="text-xs text-(--muted) font-light mt-0.5">{c.country}</p>
+                {!en && <p className="text-xs text-(--muted) font-light mt-0.5">{c.country}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {c.cities.length > 0 ? (
-                  c.cities.map((city) => (
+                  (en ? c.citiesEn : c.cities).map((city) => (
                     <span key={city} className={`${pill} ${pillHover}`}>
                       {city}
                     </span>
                   ))
                 ) : (
-                  <span className={pill}>已到訪</span>
+                  <span className={pill}>{en ? "Visited" : "已到訪"}</span>
                 )}
               </div>
             </div>
@@ -304,7 +320,7 @@ function FootprintPanel() {
         <div className="grid sm:grid-cols-[180px_1fr] gap-3 sm:gap-6 items-start pt-4 border-t border-(--border)">
           <div>
             <p className={`${label} text-(--muted)`}>Planning</p>
-            <p className="text-xs text-(--muted) font-light mt-0.5">規劃中</p>
+            {!en && <p className="text-xs text-(--muted) font-light mt-0.5">規劃中</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             {planningCountries.map((c) => (
@@ -312,7 +328,7 @@ function FootprintPanel() {
                 key={c.country}
                 className="px-3 py-1 text-xs font-light text-(--muted) border border-dashed border-(--border) rounded-sm tracking-wide cursor-default"
               >
-                {c.flag} {c.country}
+                {c.flag} {en ? c.countryEn : c.country}
               </span>
             ))}
           </div>
@@ -324,32 +340,40 @@ function FootprintPanel() {
           href="/flights"
           className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
         >
-          飛行紀錄 · Flight Log（{flightStats().flights} 航班 · {flightStats().airports} 機場）→
+          {en
+            ? `Flight log (${flightStats().flights} flights · ${flightStats().airports} airports) →`
+            : `飛行紀錄 · Flight Log（${flightStats().flights} 航班 · ${flightStats().airports} 機場）→`}
         </Link>
         <Link
           href="/hotels"
           className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
         >
-          住宿紀錄 · Hotel Log（{hotelStats().hotels} 間 · {hotelStats().cities} 城市）→
+          {en
+            ? `Hotel log (${hotelStats().hotels} hotels · ${hotelStats().cities} cities) →`
+            : `住宿紀錄 · Hotel Log（${hotelStats().hotels} 間 · ${hotelStats().cities} 城市）→`}
         </Link>
         <Link
           href="/radar"
           className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
         >
-          自家雷達 · My Radar（即時）→
+          {en ? "My ADS-B radar (live) →" : "自家雷達 · My Radar（即時）→"}
         </Link>
       </div>
     </>
   );
 }
 
-export default function AboutSection() {
+export default function AboutSection({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
+  const lines = en ? statusLinesEn : statusLines;
+  // 佔滿兩欄的門檻：中文字寬，16 字就滿；英文同樣寬度大約 28 個字元
+  const wideAt = en ? 28 : 16;
   return (
     <section id="about" className="cv-auto [--cv-h:1700px] py-20 md:py-32 bg-(--surface)">
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         <Reveal>
           <Eyebrow className="mb-4">01 — About</Eyebrow>
-          <RevealHeading text="自己紹介 · 關於我" className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-10 md:mb-16 font-serif" />
+          <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-10 md:mb-16 font-serif" />
         </Reveal>
 
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 mb-14 md:mb-20">
@@ -368,40 +392,60 @@ export default function AboutSection() {
                 {/* 中文句子在 JSX 裡不要換行：換行會變成一個半形空格（「福岡； 一半」）。外層 break-keep：只在標點、空格換行，不會斷成「靈／感」「程式／碼」 */}
                 {/* min-w-0＋<wbr>：跟照片並排後一行變窄，break-keep 下「一半的靈感來自…航程」整串沒有斷點，360px 會把頁面撐到 404px（E2E 抓到）。
                     在詞組之間給斷點，不會斷在詞的中間 */}
-                <p className="min-w-0 text-(--text)">
-                  我在<span className="text-(--accent)">高雄</span>念書，常往返<span className="text-(--accent)">福岡</span>；一半的靈感<wbr />來自這兩座城市<wbr />之間的那段航程。
-                </p>
+                {en ? (
+                  // 英文版（2026-12-01）：同樣三個具體事實，意譯；不用 break-keep 那套斷點
+                  <p className="min-w-0 text-(--text) break-normal">
+                    I study in <span className="text-(--accent)">Kaohsiung</span> and often fly to <span className="text-(--accent)">Fukuoka</span> — half my ideas come from the flight between the two cities.
+                  </p>
+                ) : (
+                  <p className="min-w-0 text-(--text)">
+                    我在<span className="text-(--accent)">高雄</span>念書，常往返<span className="text-(--accent)">福岡</span>；一半的靈感<wbr />來自這兩座城市<wbr />之間的那段航程。
+                  </p>
+                )}
               </div>
-              <p className="text-(--muted)">
-                我做的東西落在 AI 跟網頁之間：模型負責判斷，介面負責好用，程式碼負責讓下一個人看得懂。
-              </p>
-              <p className="text-(--muted)">
-                這個網站就是例子——自己寫、架在家裡的桌機上，出問題會自己寄信通知我。
-              </p>
-              {/* 英文段落手機不顯示（TODO P1）：跟作品區「手機一行中文就好」同一個原則；桌機照舊 */}
-              <div className="hidden sm:block pt-2 border-t border-(--border)">
+              {en ? (
+                <>
+                  <p className="text-(--muted) break-normal">
+                    What I build sits between AI and the web: the model makes the call, the interface makes it easy to use, and the code makes sense to whoever reads it next.
+                  </p>
+                  <p className="text-(--muted) break-normal">
+                    This site is one example — I wrote it, it runs on a desktop at home, and it emails me when something breaks.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-(--muted)">
+                    我做的東西落在 AI 跟網頁之間：模型負責判斷，介面負責好用，程式碼負責讓下一個人看得懂。
+                  </p>
+                  <p className="text-(--muted)">
+                    這個網站就是例子——自己寫、架在家裡的桌機上，出問題會自己寄信通知我。
+                  </p>
+                </>
+              )}
+              {/* 英文段落手機不顯示（TODO P1）：跟作品區「手機一行中文就好」同一個原則；桌機照舊。英文版上面已經是英文，不再重複 */}
+              {!en && <div className="hidden sm:block pt-2 border-t border-(--border)">
                 <p className="text-(--muted) text-sm 3xl:text-[15px]">
                   Student developer between Kaohsiung and Fukuoka. I work where AI meets the web —
                   and I host what I build: this site runs on a desktop at home.
                 </p>
-              </div>
+              </div>}
             </div>
           </Reveal>
 
           <Reveal delay={0.15}>
             <div className="p-6 border border-(--border) rounded-sm bg-(--bg) space-y-4 font-mono">
-              <p className="text-xs tracking-[0.25em] text-(--accent) uppercase">現況 · Status</p>
+              <p className="text-xs tracking-[0.25em] text-(--accent) uppercase">{en ? "Status" : "現況 · Status"}</p>
               {/* 手機（TODO P2，2026-11-28）：7 行清單約 330px → 兩欄小格子（標籤小字在上、值在下），資訊全部保留、高度約減半。
                   值很長的（就讀）佔滿兩欄。桌機照舊「▸ 標籤　值」一行一項 */}
               <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:block sm:space-y-3 text-sm 3xl:text-[15px] font-light">
                 {/* 每行「標籤＋全形空格＋值」：標籤固定一欄，值換行時對齊值的開頭（手機上就讀那行會換行） */}
-                {statusLines.map((line, i) => {
+                {lines.map((line, i) => {
                   const [key, value] = line.split("　");
                   // 佔滿兩欄：值很長的（就讀），或最後一項剛好落單在左欄（歡迎：原本半欄放不下「合作 · 技術交流 · 閒聊」，「·」掛在行尾、閒聊掉到下一行；
                   // 反正那一列右邊是空的，佔滿不會變高。2026-11-30 A21s 截圖）
-                  const wide = (l: string) => (l.split("　")[1]?.length ?? 0) > 16;
-                  const cellsBefore = statusLines.slice(0, i).reduce((n, l) => n + (wide(l) ? 2 : 1), 0);
-                  const lastAlone = i === statusLines.length - 1 && cellsBefore % 2 === 0;
+                  const wide = (l: string) => (l.split("　")[1]?.length ?? 0) > wideAt;
+                  const cellsBefore = lines.slice(0, i).reduce((n, l) => n + (wide(l) ? 2 : 1), 0);
+                  const lastAlone = i === lines.length - 1 && cellsBefore % 2 === 0;
                   return (
                     <li key={line} className={`flex items-start gap-3 ${wide(line) || lastAlone ? "col-span-2" : ""}`}>
                       <span className="hidden sm:inline text-(--accent) mt-0.5" aria-hidden>▸</span>
@@ -430,15 +474,16 @@ export default function AboutSection() {
 
         <Reveal delay={0.2}>
           <Tabs
-            label="關於我的分類"
+            label={en ? "About sections" : "關於我的分類"}
             // 各分頁高度差很多（390px 實測：歷程 481、技能 427、足跡 410、開発活動 209），給同一個最小高度（以最高的為準），切換時下面的作品區不會整塊上下跳（TODO P5）。
             // 只加在顯示中的那頁：hidden="until-found" 的面板還佔版面（content-visibility），加了會多出好幾頁空白
             panelClassName="[&:not([hidden])]:min-h-[30.5rem] sm:[&:not([hidden])]:min-h-[29rem]"
             items={[
-              { key: "timeline", label: "歷程", labelEn: "Timeline", count: timeline.length, panel: <TimelinePanel /> },
-              { key: "skills", label: "技能", labelEn: "Skills", count: skillCount, panel: <SkillsPanel /> },
-              { key: "activity", label: "開発活動", labelEn: "Activity", panel: <ActivityPanel /> },
-              { key: "footprint", label: "足跡", labelEn: "Footprint", count: visitedCountries.length, panel: <FootprintPanel /> },
+              // 英文版 label＝labelEn：Tabs 看到兩個一樣就只顯示一行
+              { key: "timeline", label: en ? "Timeline" : "歷程", labelEn: "Timeline", count: timeline.length, panel: <TimelinePanel en={en} /> },
+              { key: "skills", label: en ? "Skills" : "技能", labelEn: "Skills", count: skillCount, panel: <SkillsPanel en={en} /> },
+              { key: "activity", label: en ? "Activity" : "開発活動", labelEn: "Activity", panel: <ActivityPanel en={en} /> },
+              { key: "footprint", label: en ? "Footprint" : "足跡", labelEn: "Footprint", count: visitedCountries.length, panel: <FootprintPanel en={en} /> },
             ]}
           />
         </Reveal>

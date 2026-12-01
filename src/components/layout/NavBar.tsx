@@ -10,12 +10,16 @@ import QuickJumpButton from "@/components/layout/QuickJumpButton";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import { useMediaQuery, useScrolledPast } from "@/lib/client/hooks";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import LanguageLink from "@/components/layout/LanguageLink";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
+// 文字照語言換（2026-12-01 雙語版，英文首頁 /en 也用這個 NavBar）：中文是日文點綴（自己紹介…），英文 About／Work／Contact
 const links = [
-  { href: "#about",     label: "自己紹介", id: "about" },
-  { href: "#portfolio", label: "製作物",   id: "portfolio" },
-  { href: "#contact",   label: "連絡先",   id: "contact" },
-];
+  { href: "#about",     key: "navAbout",   id: "about" },
+  { href: "#portfolio", key: "navWork",    id: "portfolio" },
+  { href: "#contact",   key: "navContact", id: "contact" },
+] as const;
 
 // 圖示按鈕：版面上佔 32×32（負 margin 抵銷），實際可點範圍 40×44，手機比較好按準。
 // 手機版兩顆按鈕間距 8px，寬 40 剛好互相貼齊不重疊
@@ -30,6 +34,9 @@ export default function NavBar() {
   const [activeSection, setActiveSection] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerOpen = menuOpen && !isDesktop;
+  const locale = useLocale();
+  const t = ui(locale);
+  const en = locale === "en";
 
   useEffect(() => {
     const observers = links.flatMap(({ id }) => {
@@ -71,7 +78,7 @@ export default function NavBar() {
 
         {/* Desktop */}
         <ul className="hidden sm:flex gap-8 items-center">
-          {links.map(({ href, label, id }) => (
+          {links.map(({ href, key, id }) => (
             <li key={href}>
               <a
                 href={href}
@@ -80,23 +87,25 @@ export default function NavBar() {
                   activeSection === id ? "text-(--accent)" : "text-(--muted) hover:text-(--accent)"
                 }`}
               >
-                {label}
+                {t[key]}
               </a>
             </li>
           ))}
-          <li>
-            {/* F12（2026-11-26 使用者選「先做」）：從首頁直接到部落格 */}
-            <Link href="/blog" className="text-sm font-light tracking-wide text-(--muted) hover:text-(--accent) transition-colors">
-              記事
-            </Link>
-          </li>
+          {/* F12（2026-11-26 使用者選「先做」）：從首頁直接到部落格。英文首頁先不放（文章還沒有英文版） */}
+          {!en && (
+            <li>
+              <Link href="/blog" className="text-sm font-light tracking-wide text-(--muted) hover:text-(--accent) transition-colors">
+                {t.navBlog}
+              </Link>
+            </li>
+          )}
           <li className="flex items-center gap-2">
             <QuickJumpButton icon className={iconButton} />
             <ThemeToggle className={iconButton} />
             {/* 站長後台入口（2026-11-26 G5，使用者：「首頁上加一格登入後台的按鈕」）→ /login 再分訪客參觀／站長登入。
                 2026-11-29 健檢時一度移到頁尾，使用者：「我的登陸按鈕消失了!!!!」→ 放回頁首，不要再移走（頁尾的「後台」小字留著） */}
             <Link href="/login" className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
-              登入
+              {t.login}
             </Link>
             {/* 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表」：全站目錄＋小工具（跟子頁面同一個 PageMenu） */}
             <PageMenu className="ml-2" buttonClassName={hitArea} panelClassName="mt-5" />
@@ -108,13 +117,13 @@ export default function NavBar() {
           <QuickJumpButton icon className={iconButton} />
           <ThemeToggle className={iconButton} />
           <Link href="/login" className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
-            登入
+            {t.login}
           </Link>
           <button
             ref={buttonRef}
             onClick={() => setMenuOpen((v) => !v)}
             className={`group ${hitArea} flex flex-col items-center justify-center gap-[5px]`}
-            aria-label="選單"
+            aria-label={t.menu}
             aria-expanded={drawerOpen}
           >
             <span className={`${lineClass} group-aria-expanded:translate-y-[6px] group-aria-expanded:rotate-45`} />
@@ -127,8 +136,9 @@ export default function NavBar() {
       {/* Mobile drawer（視窗拉寬到桌機版時自動收起） */}
       <Collapse open={drawerOpen} className={`sm:hidden bg-(--bg) ${drawerOpen ? "border-t border-(--border)" : ""}`}>
         <div ref={drawerRef} className="px-6 py-4">
-          <ul className="flex gap-x-6">
-            {links.map(({ href, label, id }) => (
+          {/* flex-wrap：多了語言切換（2026-12-01），360px 的手機放不下一行時換到下一行（靠右） */}
+          <ul className="flex flex-wrap gap-x-6">
+            {links.map(({ href, key, id }) => (
               <li key={href}>
                 <a
                   href={href}
@@ -138,19 +148,25 @@ export default function NavBar() {
                     activeSection === id ? "text-(--accent)" : "text-(--muted)"
                   }`}
                 >
-                  {label}
+                  {t[key]}
                 </a>
               </li>
             ))}
-            <li>
-              <Link href="/blog" onClick={() => setMenuOpen(false)} className="block py-2 text-[15px] font-light tracking-wide text-(--muted)">
-                記事
-              </Link>
+            {!en && (
+              <li>
+                <Link href="/blog" onClick={() => setMenuOpen(false)} className="block py-2 text-[15px] font-light tracking-wide text-(--muted)">
+                  {t.navBlog}
+                </Link>
+              </li>
+            )}
+            {/* 語言切換（使用者：只放選單和頁尾，頁首不動） */}
+            <li className="ml-auto">
+              <LanguageLink onNavigate={closeMenu} className="block py-2 text-[15px] font-light tracking-wide text-(--muted)" />
             </li>
           </ul>
           {/* 全站頁面（2026-11-24：手機上頁尾不再列頁面，全部收在這裡） */}
           <div className="mt-3 pt-4 border-t border-(--border) max-h-[60svh] overflow-y-auto overscroll-contain">
-            <SiteIndex onNavigate={closeMenu} />
+            <SiteIndex onNavigate={closeMenu} locale={locale} />
           </div>
         </div>
       </Collapse>

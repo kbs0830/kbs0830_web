@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { isTyping } from "@/lib/client/is-typing";
 import { EMAIL, GITHUB_URL } from "@/lib/site/site";
 import Modal from "@/components/ui/Modal";
+import { useLocale } from "@/lib/client/use-locale";
 
 const sectionKeys: Record<string, string> = {
   "1": "about",
@@ -20,8 +21,18 @@ const shortcuts = [
   { key: "?", desc: "顯示 / 隱藏這個提示" },
 ];
 
+// 英文首頁（/en，2026-12-01 雙語版）：終端機模式還沒有英文版、英文首頁沒放，所以少一條
+const shortcutsEn = [
+  { key: "Ctrl K", desc: "Quick jump: search pages, projects and posts (works on every page)" },
+  { key: "1 / 2 / 3", desc: "Jump to About / Work / Contact" },
+  { key: "G", desc: "Open GitHub" },
+  { key: "E", desc: "Send me an email" },
+  { key: "?", desc: "Show / hide this help" },
+];
+
 export default function KeyboardShortcuts() {
   const [showHelp, setShowHelp] = useState(false);
+  const en = useLocale() === "en";
 
   // Esc 關閉由 <dialog> 原生處理
   useEffect(() => {
@@ -43,13 +54,13 @@ export default function KeyboardShortcuts() {
   }, []);
 
   return (
-    <Modal open={showHelp} onClose={() => setShowHelp(false)} label="鍵盤快捷鍵" className="w-[calc(100%-3rem)] max-w-sm">
+    <Modal open={showHelp} onClose={() => setShowHelp(false)} label={en ? "Keyboard shortcuts" : "鍵盤快捷鍵"} className="w-[calc(100%-3rem)] max-w-sm">
       <div className="p-6 border border-(--border) rounded-sm bg-(--surface)">
         <p className="text-xs tracking-[0.25em] text-(--accent) uppercase mb-5 font-mono">
           Keyboard Shortcuts
         </p>
         <div className="space-y-3">
-          {shortcuts.map((s) => (
+          {(en ? shortcutsEn : shortcuts).map((s) => (
             <div key={s.key} className="flex items-center gap-4">
               <kbd className="shrink-0 min-w-[2.5rem] text-center px-2 py-1 text-[11px] text-(--accent) border border-(--accent-lt) bg-(--accent-lt) rounded-sm font-mono">
                 {s.key}

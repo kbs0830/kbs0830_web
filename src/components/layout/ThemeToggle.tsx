@@ -1,6 +1,8 @@
 "use client";
 
 import { MoonIcon, SunIcon } from "@/components/ui/icons";
+import { useLocale } from "@/lib/client/use-locale";
+import { ui } from "@/lib/i18n/ui";
 
 // 主題偵測只在 layout.tsx 的 inline script 一份；這裡切換時直接讀寫 <html data-theme>，
 // icon 由 CSS 依 data-theme 決定顯示哪個（globals.css .theme-icon-*），React 不存 dark state。
@@ -36,8 +38,9 @@ function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
 }
 
 export default function ThemeToggle({ className = "" }: { className?: string }) {
+  const t = ui(useLocale());
   return (
-    <button type="button" onClick={toggleTheme} className={className} aria-label="切換亮色／暗色模式">
+    <button type="button" onClick={toggleTheme} className={className} aria-label={t.theme}>
       <MoonIcon className="theme-icon-moon" />
       <SunIcon className="theme-icon-sun" />
     </button>

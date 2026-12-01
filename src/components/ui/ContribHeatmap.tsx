@@ -22,7 +22,10 @@ function weeksOf(days: ContribDay[]) {
 // ① 每格 <rect> 的 fill 是一長串 color-mix(...)，改成等級用 class（色在 globals.css 的 .hm-l0～l4）、格子大小用 CSS（[&_rect]:w-[10px]…），每格只剩 x、y 跟 <title>
 // ② 手機不再另外畫一張 20 週的圖：同一張放寬一點、可以左右滑；外層 dir="rtl" 讓捲動位置一開始就在最右邊＝最近的幾週
 //    （試過用 <use> 在手機重複桌機那份：<use> 的複本吃不到 Tailwind 的 class，格子畫不出來，放棄）
-function Chart({ weeks, label }: { weeks: (ContribDay | null)[][]; label: string }) {
+// en：英文首頁（2026-12-01 雙語版）的月份、每格提示、說明換英文
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function Chart({ weeks, label, en }: { weeks: (ContribDay | null)[][]; label: string; en: boolean }) {
   const top = 14; // 上面放月份
   const w = weeks.length * (CELL + GAP) - GAP;
   const h = top + 7 * (CELL + GAP) - GAP;
@@ -41,13 +44,13 @@ function Chart({ weeks, label }: { weeks: (ContribDay | null)[][]; label: string
         <g key={x}>
           {labelAt[x] && (
             <text x={x * (CELL + GAP)} y={9} fontSize={9} className="fill-(--muted) font-mono">
-              {Number(months[x])}月
+              {en ? MONTHS_EN[Number(months[x]) - 1] : `${Number(months[x])}月`}
             </text>
           )}
           {wk.map((d, y) =>
             d ? (
               <rect key={y} className={`hm-l${d.level}`} x={x * (CELL + GAP)} y={top + y * (CELL + GAP)}>
-                <title>{d.count > 0 ? `${d.date}：${d.count} 次貢獻` : `${d.date}：沒有貢獻`}</title>
+                <title>{en ? `${d.date}: ${d.count > 0 ? `${d.count} contribution${d.count > 1 ? "s" : ""}` : "no contributions"}` : d.count > 0 ? `${d.date}：${d.count} 次貢獻` : `${d.date}：沒有貢獻`}</title>
               </rect>
             ) : null,
           )}
@@ -57,17 +60,17 @@ function Chart({ weeks, label }: { weeks: (ContribDay | null)[][]; label: string
   );
 }
 
-export default function ContribHeatmap({ user, days }: { user: string; days: ContribDay[] }) {
+export default function ContribHeatmap({ user, days, en = false }: { user: string; days: ContribDay[]; en?: boolean }) {
   const weeks = weeksOf(days);
   const total = days.reduce((n, d) => n + d.count, 0);
-  const label = `${user} 在 GitHub 過去一年的貢獻熱力圖，共 ${total} 次`;
+  const label = en ? `GitHub contributions by ${user} over the past year: ${total} in total` : `${user} 在 GitHub 過去一年的貢獻熱力圖，共 ${total} 次`;
   return (
     <div>
       <div dir="rtl" className="overflow-x-auto sm:overflow-visible [scrollbar-width:none]">
-        <Chart weeks={weeks} label={label} />
+        <Chart weeks={weeks} label={label} en={en} />
       </div>
       <p className="text-[11px] text-(--muted) font-light mt-3 font-mono">
-        過去一年 {total} 次貢獻<span className="sm:hidden"> · 往右滑看更早</span>
+        {en ? `${total} contributions in the past year` : `過去一年 ${total} 次貢獻`}<span className="sm:hidden">{en ? " · swipe right for earlier" : " · 往右滑看更早"}</span>
       </p>
     </div>
   );

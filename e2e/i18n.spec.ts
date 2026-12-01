@@ -1,0 +1,120 @@
+import { expect, test, type Page } from "@playwright/test";
+import { gotoReady } from "./helpers";
+
+// 雙語版（2026-12-01，待辦 A4）：中文 / 預設、英文 /en。這支擋住：
+//   - <html lang> 由伺服器輸出（看原始 HTML，不是 JS 改過的）
+//   - hreflang 一定要兩邊互指（只有一邊寫 Google 會整組忽略）、canonical 指自己、x-default 指英文
+//   - 只有中文的頁面不能有 hreflang
+//   - 語言切換在選單跟頁尾（使用者：「只放在選單和頁尾」），頁首不放
+//   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
+const PAIRS: [zh: string, en: string][] = [["/", "/en"]];
+const ZH_ONLY = ["/blog", "/tools", "/radar"];
+
+const head = async (page: Page, path: string) => {
+  const res = await page.request.get(path);
+  expect(res.status(), path).toBe(200);
+  return res.text();
+};
+const attr = (html: string, re: RegExp) => html.match(re)?.[1];
+const hreflang = (html: string, lang: string) => attr(html, new RegExp(`<link rel="alternate" hrefLang="${lang}" href="([^"]+)"`, "i"));
+
+for (const [zh, en] of PAIRS) {
+  test(`${zh} ⇄ ${en}：html lang、canonical、hreflang 兩邊互指、og:locale`, async ({ page }) => {
+    const zhHtml = await head(page, zh);
+    const enHtml = await head(page, en);
+    expect(attr(zhHtml, /<html[^>]*\blang="([^"]+)"/)).toBe("zh-Hant");
+    expect(attr(enHtml, /<html[^>]*\blang="([^"]+)"/)).toBe("en");
+
+    // 首頁的 canonical 是 https://kbs0830.com（Next 不帶結尾斜線）
+    const abs = (p: string) => `https://kbs0830.com${p === "/" ? "" : p}`;
+    expect(attr(zhHtml, /<link rel="canonical" href="([^"]+)"/)).toBe(abs(zh));
+    expect(attr(enHtml, /<link rel="canonical" href="([^"]+)"/)).toBe(abs(en));
+    for (const html of [zhHtml, enHtml]) {
+      expect(hreflang(html, "zh-Hant")).toBe(abs(zh));
+      expect(hreflang(html, "en")).toBe(abs(en));
+      expect(hreflang(html, "x-default")).toBe(abs(en));
+    }
+    expect(attr(zhHtml, /<meta property="og:locale" content="([^"]+)"/)).toBe("zh_TW");
+    expect(attr(enHtml, /<meta property="og:locale" content="([^"]+)"/)).toBe("en_US");
+    expect(attr(zhHtml, /<meta property="og:locale:alternate" content="([^"]+)"/)).toBe("en_US");
+    expect(attr(enHtml, /<meta property="og:locale:alternate" content="([^"]+)"/)).toBe("zh_TW");
+  });
+}
+
+for (const path of ZH_ONLY) {
+  test(`${path}：只有中文，不能有 hreflang`, async ({ page }) => {
+    const html = await head(page, path);
+    // 頁尾、選單的語言切換連結（<a hreflang>）不算，看的是 <link rel="alternate" hreflang>
+    expect(html).not.toMatch(/<link rel="alternate" hrefLang=/i);
+    expect(attr(html, /<html[^>]*\blang="([^"]+)"/)).toBe("zh-Hant");
+  });
+}
+
+test("英文首頁：JSON-LD 是英文、同一個 Person @id，本名只在 alternateName", async ({ page }) => {
+  const html = await head(page, "/en");
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const graph = blocks.flatMap((b) => b["@graph"] ?? [b]);
+  const person = graph.find((n) => n["@type"] === "Person");
+  expect(person["@id"]).toBe("https://kbs0830.com/#person");
+  expect(person.description).toMatch(/^Student developer/);
+  expect(person.alternateName).toContain("李秉威");
+  expect(graph.find((n) => n["@type"] === "ProfilePage")?.url).toBe("https://kbs0830.com/en");
+});
+
+test("語言切換在頁尾跟選單、頁首沒有；點了切到另一種語言", async ({ page }) => {
+  await gotoReady(page, "/");
+  const footerLink = page.locator("footer").getByRole("link", { name: "English", exact: true });
+  await expect(footerLink).toHaveAttribute("href", "/en");
+  await expect(footerLink).toHaveAttribute("hreflang", "en");
+  // 頁首看不到：頁首裡的語言連結只能在收起的選單面板裡（Collapse 收起時是 inert＋透明；Playwright 的可見判斷不看 overflow 裁切）
+  const exposed = await page.locator("header a[hreflang]").evaluateAll((els) => els.filter((e) => !e.closest("[inert]")).length);
+  expect(exposed).toBe(0);
+
+  // 桌機右上角選單
+  await page.getByRole("button", { name: "選單" }).first().click();
+  await expect(page.getByRole("link", { name: "English", exact: true }).first()).toBeVisible();
+
+  await footerLink.click();
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const back = page.locator("footer").getByRole("link", { name: "中文", exact: true });
+  await expect(back).toHaveAttribute("href", "/");
+  await expect(back).toHaveAttribute("lang", "zh-Hant");
+});
+
+test("只有中文的頁面：頁尾的 English 連到英文首頁", async ({ page }) => {
+  await page.goto("/blog");
+  const link = page.locator("footer").getByRole("link", { name: "English", exact: true });
+  await expect(link).toHaveAttribute("href", "/en");
+  await expect(link).toHaveAttribute("title", /only in Chinese/);
+});
+
+test("英文首頁看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）", async ({ page }) => {
+  await gotoReady(page, "/en");
+  const leftovers = await page.evaluate(() => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!el || el.closest("script, style, [lang='ja'], [lang='zh-Hant'], [hidden], dialog:not([open])")) continue;
+      // 看不見的（display:none 的手機／桌機版本、收起的選單）不算；sr-only 的要算（螢幕閱讀器會念）
+      if (!el.checkVisibility() && !el.closest(".sr-only")) continue;
+      if (/\p{Script=Han}/u.test(n.nodeValue ?? "")) out.push((n.nodeValue ?? "").trim().slice(0, 40));
+    }
+    return out;
+  });
+  expect(leftovers).toEqual([]);
+});
+
+test("sitemap 有英文首頁，兩筆都帶 hreflang", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  expect(xml).toContain("<loc>https://kbs0830.com/en</loc>");
+  expect(xml).toMatch(/hreflang="en"\s+href="https:\/\/kbs0830.com\/en"/);
+  expect(xml).toMatch(/hreflang="x-default"\s+href="https:\/\/kbs0830.com\/en"/);
+});
+
+test("/llms.txt 有英文摘要跟英文首頁連結", async ({ request }) => {
+  const text = await (await request.get("/llms.txt")).text();
+  expect(text).toContain("## English");
+  expect(text).toContain("https://kbs0830.com/en");
+});

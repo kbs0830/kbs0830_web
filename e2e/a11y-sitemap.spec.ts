@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 // 規則跟 a11y.spec.ts 一樣：WCAG 2.x A／AA，只擋 serious／critical；開「減少動態效果」。
 // 每頁只載入一次，在同一頁切 data-theme 淺色、深色各掃一遍（CI 跑 next dev，每頁導覽都要即時編譯，次數減半省很多時間）。
 // 新增頁面進 sitemap 就自動被掃，不用記得改測試。
-const COVERED = new Set(["/", "/blog", "/blog/task-scheduler-72-hours", "/projects/foodlens-advisor", "/projects/yen-rate-analyzer", "/projects/aqi-classification", "/resume", "/stats", "/flights", "/hotels", "/radar", "/airports", "/changelog", "/status", "/colophon", "/developers", "/travel"]);
+const COVERED = new Set(["/", "/en", "/blog", "/blog/task-scheduler-72-hours", "/projects/foodlens-advisor", "/projects/yen-rate-analyzer", "/projects/aqi-classification", "/resume", "/stats", "/flights", "/hotels", "/radar", "/airports", "/changelog", "/status", "/colophon", "/developers", "/travel"]);
 const FAMILY_SAMPLE = 2;
 
 /** 同一個模板的頁面歸成一族：/tools/airport-distance/tpe-fuk → /tools/airport-distance/*；/blog/xxx → /blog/* */

@@ -161,6 +161,7 @@
 - E2E 每個測試用 `gotoReady(page, path)`，不要直接 `page.goto`
 - 改 Cloudflare 設定後要 `curl -sI` 實際看到結果才算數
 - 新增獨立頁面：包 `<PageShell>`、`metadata` 加 `alternates.canonical`、加進 `sitemap.ts`
+- **雙語（2026-12-01）**：中文頁放 `src/app/(zh)/`、英文頁放 `src/app/en/`（只有翻好的才有）。頁框文字改 `lib/i18n/ui.ts` 兩種語言都要寫；區塊元件收 `locale` prop、client 元件用 `useLocale()`；英文頁看得到的地方不能有漢字（`e2e/i18n.spec.ts`）。做法在 kbs-site `parts/17.md`
 
 ---
 

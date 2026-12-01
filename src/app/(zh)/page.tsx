@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import NavBar from "@/components/layout/NavBar";
 import BackToTop from "@/components/layout/BackToTop";
 import FooterLive from "@/components/live/FooterLive";
@@ -18,6 +19,11 @@ import { PERSON_ID, SITE_URL } from "@/lib/site/site";
 import JsonLd from "@/components/ui/JsonLd";
 import SiteFooter from "@/components/layout/SiteFooter";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import { homeMetadata } from "@/lib/site/home-meta";
+
+// 首頁的 hreflang（2026-12-01 雙語版）：中文 / ⇄ 英文 /en。layout 那份刻意不帶（見 home-meta.ts）
+const home = homeMetadata("zh-Hant");
+export const metadata: Metadata = { alternates: home.alternates, openGraph: home.openGraph };
 
 // 終端機 `ls projects` 的輸出，在 server 排好再傳給 client 元件
 const projectListing = projects.map((p) => `${p.slug.padEnd(24)} ${p.status}`).join("\n");

@@ -19,6 +19,10 @@ export const siteConfig = {
   headline: "学生開発者 · Portfolio",
   tagline: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。",
   longTagline: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系，使用 Claude & Gemini 打造 AI × Web 專案。",
+  /** 英文版（/en，2026-12-01 雙語版）的同三項：意譯不是逐字翻 */
+  headlineEn: "Student Developer · Portfolio",
+  taglineEn: "Student developer from Kaohsiung, Taiwan, building AI tools and web apps.",
+  longTaglineEn: "Student developer from Kaohsiung, Taiwan, working where AI meets the web. Studies Intelligent Commerce at NKUST and builds AI × Web projects with Claude and Gemini.",
   /** 頭像（public/ 底下的路徑） */
   image: "/image/大頭貼.jpg",
   address: { locality: "Kaohsiung", country: "TW" },
@@ -31,6 +35,7 @@ export const siteConfig = {
   ],
   /** JSON-LD 的人物簡介（比 tagline 多一句學校） */
   personDescription: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系。",
+  personDescriptionEn: "Student developer from Kaohsiung, Taiwan, focused on applied AI and web development. Studies Intelligent Commerce at National Kaohsiung University of Science and Technology.",
 
   /**
    * 網站上公開的聯絡信箱：Contact 區、右上角選單、說明頁、/resume（＋PDF）、JSON-LD、llms.txt、/ask 全部用這個。

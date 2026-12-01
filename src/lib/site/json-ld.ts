@@ -1,4 +1,6 @@
-import { SITE_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, INSTAGRAM_URL, PERSON_ID, SITE_URL } from "@/lib/site/site";
+import { siteConfig as cfg } from "@/config/site.config";
+import type { Locale } from "@/lib/i18n/config";
 
 // 結構化資料（schema.org）的產生函式（TODO V7，2026-11-27）：工具頁的 WebApplication、工具頁／文章頁的 BreadcrumbList 共用。
 // 不做 FAQPage／HowTo：Google 2023 起 FAQ 只給政府、醫療網站顯示，HowTo 已停用，加了沒用。
@@ -26,5 +28,55 @@ export function webApplicationLd(tool: { name: string; description: string; path
     isAccessibleForFree: true,
     inLanguage: "zh-Hant",
     offers: { "@type": "Offer", price: "0", priceCurrency: "TWD" },
+  };
+}
+
+/**
+ * 全站每頁都有的 Person＋WebSite（中英兩個 root layout 共用，2026-12-01 雙語版）。
+ * 兩種語言的 Person 用同一個 @id（PERSON_ID），搜尋引擎會認成同一個人；英文版只換 description／jobTitle 的語言。
+ * 本名只放在 alternateName 這種不會顯示在頁面上的欄位（CLAUDE.md Key Constraints 1），
+ * 列出中文名跟各種英文拼法，讓搜「李秉威」「Li Ping-Wei」的人／AI 能對應到這個網站。
+ * 只放確定正確的資料（學歷英文校名 2026-11-28 使用者給的）。
+ */
+export function siteJsonLd(locale: Locale) {
+  const en = locale === "en";
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": PERSON_ID,
+        name: cfg.name,
+        alternateName: cfg.altNames,
+        url: SITE_URL,
+        image: `${SITE_URL}${encodeURI(cfg.image)}`,
+        email: EMAIL,
+        jobTitle: cfg.jobTitle,
+        description: en ? cfg.personDescriptionEn : cfg.personDescription,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: cfg.address.locality,
+          addressCountry: cfg.address.country,
+        },
+        alumniOf: cfg.schools.map((x) => ({
+          "@type": x.kind === "college" ? "CollegeOrUniversity" : "HighSchool",
+          name: en ? x.nameEn : x.name,
+          alternateName: en ? x.name : x.nameEn,
+        })),
+        knowsLanguage: cfg.languages,
+        // Facebook 2026-11-05 依使用者要求先拿掉（頁面上也隱藏了），要恢復一起加回來
+        sameAs: [GITHUB_URL, INSTAGRAM_URL],
+        knowsAbout: cfg.knowsAbout,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: cfg.name,
+        // 網站有中英兩種語言（英文在 /en），兩個 root layout 輸出同一個 WebSite 節點
+        inLanguage: ["zh-Hant", "en"],
+        author: { "@id": PERSON_ID },
+      },
+    ],
   };
 }

@@ -6,6 +6,8 @@ import Link from "next/link";
 import Modal from "@/components/ui/Modal";
 import { SearchIcon } from "@/components/ui/icons";
 import { OPEN_QUICK_JUMP, PAGE_ITEMS, matchItems, type JumpItem } from "@/lib/site/site-map";
+import { useLocale } from "@/lib/client/use-locale";
+import { localeHref } from "@/lib/i18n/config";
 
 type Index = { projects: JumpItem[]; posts: JumpItem[] };
 
@@ -56,8 +58,11 @@ export default function QuickJump() {
     };
   }, []);
 
+  // 英文頁（2026-12-01 雙語版）：介面字換英文、頁名英文在前（有英文版的頁面連英文版）；作品、文章的清單照舊（/jump-index.json）
+  const en = useLocale() === "en";
+  const pageItems = en ? PAGE_ITEMS.map((p) => ({ ...p, title: p.sub || p.title, sub: p.title, href: localeHref("en", p.href as Route) })) : PAGE_ITEMS;
   const searching = query.trim().length > 0;
-  const pages = matchItems(PAGE_ITEMS, query);
+  const pages = matchItems(pageItems, query);
   const projects = searching && index ? matchItems(index.projects, query) : [];
   const posts = searching && index ? matchItems(index.posts, query) : [];
   const literal = pages.length + projects.length + posts.length;
@@ -87,11 +92,11 @@ export default function QuickJump() {
   const related = wantSemantic && semantic?.q === term ? semantic.items.filter((i) => !shown.has(i.href)) : [];
 
   const groups = [
-    { label: "頁面 · Pages", items: pages },
+    { label: en ? "Pages" : "頁面 · Pages", items: pages },
     // 沒輸入時只列頁面，清單不會一打開就很長
-    { label: "作品 · Work", items: projects },
-    { label: "文章 · Blog", items: posts },
-    { label: "相關 · Related（AI）", items: related },
+    { label: en ? "Work" : "作品 · Work", items: projects },
+    { label: en ? "Posts (in Chinese)" : "文章 · Blog", items: posts },
+    { label: en ? "Related (AI)" : "相關 · Related（AI）", items: related },
   ];
   const sections: { label: string; items: JumpItem[]; start: number }[] = [];
   let total = 0;
@@ -123,19 +128,27 @@ export default function QuickJump() {
     linkAt(next)?.scrollIntoView({ block: "nearest" });
   };
 
-  const status = failed && searching
-    ? "作品、文章清單載入失敗，只搜尋頁面"
-    : searching && !index
-      ? "載入作品、文章中…"
-      : searching
-        ? total === 0 ? (wantSemantic && semantic?.q !== term ? "沒有字面符合，AI 找相關內容中…" : "沒有符合的結果") : `${total} 筆`
-        : "輸入關鍵字也會搜尋作品跟文章";
+  const status = en
+    ? failed && searching
+      ? "Couldn't load projects and posts — searching pages only"
+      : searching && !index
+        ? "Loading projects and posts…"
+        : searching
+          ? total === 0 ? (wantSemantic && semantic?.q !== term ? "No exact match — asking the AI for related pages…" : "No results") : `${total} results`
+          : "Type to search projects and posts too"
+    : failed && searching
+      ? "作品、文章清單載入失敗，只搜尋頁面"
+      : searching && !index
+        ? "載入作品、文章中…"
+        : searching
+          ? total === 0 ? (wantSemantic && semantic?.q !== term ? "沒有字面符合，AI 找相關內容中…" : "沒有符合的結果") : `${total} 筆`
+          : "輸入關鍵字也會搜尋作品跟文章";
 
   return (
     <Modal
       open={open}
       onClose={close}
-      label="快速跳轉"
+      label={en ? "Quick jump" : "快速跳轉"}
       className="quick-jump w-[calc(100%-2rem)] max-w-lg mt-[12svh]"
     >
       <div className="border border-(--border) rounded-sm bg-(--surface) overflow-hidden">
@@ -152,8 +165,8 @@ export default function QuickJump() {
                 setActive(0);
               }}
               onKeyDown={onInputKeyDown}
-              aria-label="搜尋頁面、作品、文章"
-              placeholder="要去哪裡？頁面、作品、文章…"
+              aria-label={en ? "Search pages, projects and posts" : "搜尋頁面、作品、文章"}
+              placeholder={en ? "Where to? Pages, projects, posts…" : "要去哪裡？頁面、作品、文章…"}
               autoComplete="off"
               enterKeyHint="go"
               style={{ outline: "none" }}
@@ -201,7 +214,7 @@ export default function QuickJump() {
 
         <div className="flex items-center justify-between gap-4 px-4 py-2.5 border-t border-(--border) text-[11px] text-(--muted) font-mono">
           <p aria-live="polite">{status}</p>
-          <p className="hidden pointer-fine:block shrink-0">↑↓ 選擇 · Enter 前往</p>
+          <p className="hidden pointer-fine:block shrink-0">{en ? "↑↓ select · Enter go" : "↑↓ 選擇 · Enter 前往"}</p>
         </div>
       </div>
     </Modal>
