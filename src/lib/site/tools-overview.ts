@@ -7,6 +7,7 @@ import { TOOL_PAGES } from "@/lib/site/site-map";
 // 分得粗（日本 8 個、寫程式 9 個），總覽頁要的是「我現在要做什麼」：換錢、看班機、架站……所以總覽自己分 6 組，選單不動。
 // 一句話照 V1 的精神：用大家真的會搜的字（哪家銀行、税抜、幾坪、7700），一行講完「做什麼」，組名講「給誰用」。
 // 手機 390px 一行約 24 個全形字，句子盡量不超過這個長度。
+// 不一定在 /tools/ 底下（小港機場航班動態是 /airports/khh），tool-views 一樣照網址前兩段算。
 // 新增工具：TOOL_PAGES 加一筆後，這裡也要放進某一組（單元測試 tools-overview.test.ts 會擋漏掉的）。
 
 export type OverviewGroup = {
@@ -52,6 +53,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     note: "查班機、算航程，讀懂機場天氣與雷達代碼",
     tools: [
       { href: "/tools/taiwan-fukuoka", line: "今天台灣飛福岡的直飛班機、時間、延誤" },
+      { href: "/airports/khh", line: "高雄小港機場即時出發、抵達航班與延誤" },
       { href: "/tools/airport-distance", line: "兩個機場距離多遠、飛多久、當地幾點到" },
       { href: "/tools/metar", line: "METAR 機場天氣電報翻成白話，VFR／IFR" },
       { href: "/tools/squawk", line: "Squawk 轉頻碼 7500、7600、7700 是什麼" },

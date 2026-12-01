@@ -55,6 +55,8 @@ describe("tool-views", () => {
     expect(toolOf("/tools/fukuoka-weather/7", hrefs)).toBe("/tools/fukuoka-weather");
     expect(toolOf("/tools/user-agent", hrefs)).toBe("/tools/ai-crawlers");
     expect(toolOf("/tools/kanji-n5", hrefs)).toBe("/tools/kanji-jp");
+    expect(toolOf("/airports/khh", hrefs)).toBe("/airports/khh"); // 不在 /tools/ 底下的工具
+    expect(toolOf("/airports", hrefs)).toBeNull();
     expect(toolOf("/tools", hrefs)).toBeNull();
     expect(toolOf("/blog/x", hrefs)).toBeNull();
     expect(toolOf("/tools/nope", hrefs)).toBeNull();
