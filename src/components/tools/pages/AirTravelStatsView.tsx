@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import Phrase from "@/components/ui/Phrase";
 import { JapanMonthlyChart, RecoveryIndexChart } from "@/components/tools/AviationCharts";
@@ -174,6 +175,7 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
         <li>This page can&apos;t show &quot;why&quot;: policy, exchange rates, flight counts and foreign visitors all affect the numbers, and it makes no causal claims.</li>
       </ul>
 
+      <ToolFaq href="/tools/air-travel-stats" locale={locale} />
       <ToolNote href="/tools/air-travel-stats" locale={locale}>
         <p>
           Taiwan airport data: Civil Aeronautics Administration (CAA), Ministry of Transportation and Communications, &quot;Airport operations by international, cross-strait and domestic routes&quot; (Taiwan Open Data Platform dataset 33238, current version {data.caa.period.slice(0, 4)}-{data.caa.period.slice(5)}). Compiled, summed and converted to an index.
@@ -317,6 +319,7 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
         <li>這裡看不出「為什麼」：政策、匯率、航班數、外國旅客都會影響數字，本頁不做因果推論。</li>
       </ul>
 
+      <ToolFaq href="/tools/air-travel-stats" />
       <ToolNote href="/tools/air-travel-stats">
         <p>
           台灣機場資料：交通部民用航空局「民航運輸各機場營運量－按國際、兩岸及國內航線分」（政府資料開放平臺資料集 33238，目前版本 {data.caa.period.slice(0, 4)} 年 {Number(data.caa.period.slice(5))} 月）。已整理、加總並換算成指數。

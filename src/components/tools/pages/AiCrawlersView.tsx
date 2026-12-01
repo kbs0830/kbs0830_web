@@ -4,6 +4,7 @@ import PageShell from "@/components/layout/PageShell";
 import AiCrawlers from "@/components/tools/AiCrawlers";
 import UserAgentCheck from "@/components/tools/UserAgentCheck";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import Tabs from "@/components/ui/Tabs";
 import { AI_BOTS, SEARCH_BOTS } from "../../../../scripts/lib/bot-patterns.js";
@@ -50,6 +51,7 @@ export default function AiCrawlersView({ locale = "zh-Hant" }: { locale?: Locale
           { key: "ua", label: en ? "Who is this User-Agent" : "這串 User-Agent 是誰", labelEn: "User-Agent", panel: <UserAgentCheck locale={locale} /> },
         ]}
       />
+      <ToolFaq href="/tools/ai-crawlers" locale={locale} />
       <ToolNote href="/tools/ai-crawlers" locale={locale}>
         {en ? (
           <>

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import EncodeTool from "@/components/tools/EncodeTool";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -24,6 +25,7 @@ export default function EncodeView({ locale = "zh-Hant" }: { locale?: Locale }) 
       <Suspense fallback={<div className="min-h-[289px] min-[400px]:min-h-[253px]" />}>
         <EncodeTool locale={locale} />
       </Suspense>
+      <ToolFaq href="/tools/encode" locale={locale} />
       <ToolNote locale={locale}>
         {en ? (
           <>

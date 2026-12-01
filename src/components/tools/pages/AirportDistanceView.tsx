@@ -5,6 +5,7 @@ import PageShell from "@/components/layout/PageShell";
 import AirportDistance from "@/components/tools/AirportDistance";
 import FlightTimeCalc from "@/components/tools/FlightTimeCalc";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { AIRPORTS } from "@/lib/travel/flights";
 import { DESTINATIONS, ORIGINS, routeSlug } from "@/lib/tools/popular-routes";
@@ -73,6 +74,7 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
           ))}
         </div>
       </section>
+      <ToolFaq href="/tools/airport-distance" locale={locale} />
       <ToolNote locale={locale}>
         {en ? (
           <>

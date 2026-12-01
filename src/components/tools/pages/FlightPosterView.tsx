@@ -2,6 +2,7 @@ import FlightPoster from "@/components/tools/FlightPoster";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -26,6 +27,7 @@ export default function FlightPosterView({ locale = "zh-Hant" }: { locale?: Loca
     >
       <ToolJsonLd href="/tools/flight-poster" locale={locale} />
       <FlightPoster locale={locale} />
+      <ToolFaq href="/tools/flight-poster" locale={locale} />
       <ToolNote href="/tools/flight-poster" locale={locale}>
         {en ? (
           <>

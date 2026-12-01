@@ -1,6 +1,7 @@
 import TimestampConverter from "@/components/tools/TimestampConverter";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -20,6 +21,7 @@ export default function TimestampView({ locale = "zh-Hant" }: { locale?: Locale 
     >
       <ToolJsonLd href="/tools/timestamp" locale={locale} />
       <TimestampConverter locale={locale} />
+      <ToolFaq href="/tools/timestamp" locale={locale} />
       <ToolNote locale={locale}>
         {en ? (
           <>

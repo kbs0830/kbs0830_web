@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import ContrastChecker from "@/components/tools/ContrastChecker";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -24,6 +25,7 @@ export default function ContrastView({ locale = "zh-Hant" }: { locale?: Locale }
       <Suspense fallback={<div className="min-h-[836px] sm:min-h-[611px]" />}>
         <ContrastChecker locale={locale} />
       </Suspense>
+      <ToolFaq href="/tools/contrast" locale={locale} />
       <ToolNote locale={locale}>
         {en ? (
           <>

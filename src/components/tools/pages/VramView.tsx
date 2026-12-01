@@ -2,6 +2,7 @@ import Link from "next/link";
 import VramCalc from "@/components/tools/VramCalc";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -21,6 +22,7 @@ export default function VramView({ locale = "zh-Hant" }: { locale?: Locale }) {
     >
       <ToolJsonLd href="/tools/vram" locale={locale} />
       <VramCalc locale={locale} />
+      <ToolFaq href="/tools/vram" locale={locale} />
       <ToolNote locale={locale}>
         {en ? (
           <>

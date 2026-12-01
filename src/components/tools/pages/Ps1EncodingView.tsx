@@ -2,6 +2,7 @@ import Ps1EncodingCheck from "@/components/tools/Ps1EncodingCheck";
 import Phrase from "@/components/ui/Phrase";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -21,6 +22,7 @@ export default function Ps1EncodingView({ locale = "zh-Hant" }: { locale?: Local
     >
       <ToolJsonLd href="/tools/ps1-encoding" locale={locale} />
       <Ps1EncodingCheck locale={locale} />
+      <ToolFaq href="/tools/ps1-encoding" locale={locale} />
       <ToolNote href="/tools/ps1-encoding" locale={locale}>
         {en ? (
           <>
