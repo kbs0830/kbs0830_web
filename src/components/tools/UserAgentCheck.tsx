@@ -56,7 +56,7 @@ export default function UserAgentCheck({ locale = "zh-Hant" }: { locale?: Locale
           <>
             <p className="text-lg font-light text-(--text)">
               {en ? "Verdict: " : "判斷："}<span className="text-(--accent)">{info.zh}</span>
-              {result.name && <span className="ml-2 font-mono text-base">({result.name})</span>}
+              {result.name && <span className="ml-2 font-mono text-base">{en ? `(${result.name})` : `（${result.name}）`}</span>}
             </p>
             <p className="mt-2 text-sm font-light text-(--muted) leading-relaxed">{info.desc}</p>
           </>
