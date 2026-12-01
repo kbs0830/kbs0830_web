@@ -84,14 +84,15 @@ interface VisitedCountry {
 }
 
 // 航班明細 2026-11-05 搬到 lib/travel/flights.ts（/flights 頁），這裡只留國家跟城市。
-// 韓國、越南、札幌／名古屋／旭川／石垣是 2026-11-05 依使用者提供的飛行紀錄、經使用者確認後加上的。
+// 韓國、越南、札幌／名古屋／石垣是 2026-11-05 依使用者提供的飛行紀錄、經使用者確認後加上的。
+// 旭川 2026-12-01 拿掉：使用者沒去過（「沒有旭川喔！！」），當初是照記錯的 NH407 加的（NH407 已更正成羽田→秋田）。
 export const visitedCountries: VisitedCountry[] = [
   {
     flag: "🇯🇵",
     country: "日本",
     countryEn: "Japan",
-    cities: ["福岡", "大阪", "東京", "京都", "札幌", "名古屋", "秋田", "旭川", "沖繩", "石垣"],
-    citiesEn: ["Fukuoka", "Osaka", "Tokyo", "Kyoto", "Sapporo", "Nagoya", "Akita", "Asahikawa", "Okinawa", "Ishigaki"],
+    cities: ["福岡", "大阪", "東京", "京都", "札幌", "名古屋", "秋田", "沖繩", "石垣"],
+    citiesEn: ["Fukuoka", "Osaka", "Tokyo", "Kyoto", "Sapporo", "Nagoya", "Akita", "Okinawa", "Ishigaki"],
   },
   { flag: "🇰🇷", country: "韓國", countryEn: "South Korea", cities: [], citiesEn: [] },
   { flag: "🇻🇳", country: "越南", countryEn: "Vietnam", cities: ["河內"], citiesEn: ["Hanoi"] },
