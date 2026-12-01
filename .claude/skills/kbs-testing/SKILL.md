@@ -47,6 +47,13 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 要哪個 build 看 `node_modules/.pnpm/playwright-core@<版本>/node_modules/playwright-core/browsers.json`。
 新 Chromium 量字寬會差一點：架構圖全部重畫的話，標籤寬度會有零點幾到幾 px 的差別（不影響畫面）。
 
+**Playwright 量不到上一頁快取（bfcache）——不是 headless 的關係，是它預設帶 `--disable-back-forward-cache`**（2026-12-01，新技術第五輪 A1）：
+`playwright-core` 的 `chromiumSwitches` 一律加這個旗標（註解說是為了 `page.goBack()` 時主文件請求攔得到），`notRestoredReasons` 會是 `null`、永遠 `persisted=false`。
+要量就 `launch({ ignoreDefaultArgs: ["--disable-back-forward-cache"] })`。還原時不會觸發 `load`：`page.goBack({ waitUntil: "commit" })`，再等 `pageshow`。
+要讓頁面變 hidden（觸發 web-vitals 在 visibilitychange 才送的 CLS／INP）在有畫面的 Playwright 裡試過 `bringToFront` 另一個分頁、CDP `Browser.setWindowBounds` 最小化，`visibilityState` 都還是 visible（沒找到方法 (?)）；
+站內換頁的話不用 hidden：下一次換頁時上一頁的 LCP／CLS／INP 就會送出。
+腳本在 2026-12-01 那個 session 的 scratchpad `softnav/measure.mjs`
+
 **短動畫、每幀才更新的東西，不要「做完動作再檢查」**（2026-12-01，全套 E2E 兩支 Hero 測試失敗、單獨跑時好時壞）：
 - `hover()`／`click()` 回來之前要等元素停下（`enter-up` 進場動畫）、trace（`retain-on-failure` 一直在錄）還要拍 DOM 快照，
   首頁上量到 pointerover 之後 0.2～1 秒才回來。Hero 名字亂碼只播約 0.4 秒，回來再 `expect(...).not.toHaveText` 已經解回去了。

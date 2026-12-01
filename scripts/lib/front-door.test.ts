@@ -125,6 +125,22 @@ describe("front-door：標頭", () => {
   });
 });
 
+describe("front-door：上一頁快取（bfcache，2026-12-01）", () => {
+  it("公開即時頁的 HTML：no-store 換成 private, no-cache；後台、RSC 請求照原樣", async () => {
+    const t = await upstream((_req, res) => {
+      res.setHeader("content-type", "text/html; charset=utf-8");
+      res.setHeader("cache-control", "private, no-cache, no-store, max-age=0, must-revalidate");
+      res.end("<p>live</p>");
+    });
+    const port = await frontDoor(() => t);
+    const radar = await request(port, "/radar");
+    expect(radar.headers["cache-control"]).toBe("private, no-cache, max-age=0, must-revalidate");
+    expect(radar.body).toBe("<p>live</p>");
+    expect((await request(port, "/admin")).headers["cache-control"]).toContain("no-store");
+    expect((await request(port, "/radar", { headers: { rsc: "1" } })).headers["cache-control"]).toContain("no-store");
+  });
+});
+
 describe("front-door：串流與切換", () => {
   it("串流回應一段一段出來，不會等整頁做完", async () => {
     const t = await upstream((_req, res) => {

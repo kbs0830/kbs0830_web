@@ -5,6 +5,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import WebVitals from "@/components/stats/WebVitals";
 import VisitBeacon from "@/components/stats/VisitBeacon";
 import Presence from "@/components/live/Presence";
+import BfcacheRefresh from "@/components/live/BfcacheRefresh";
 import QuickJump from "@/components/layout/QuickJump";
 import ServiceWorkerRegister from "@/components/layout/ServiceWorkerRegister";
 import OfflineNotice from "@/components/layout/OfflineNotice";
@@ -95,6 +96,7 @@ export default function SiteDocument({
         <VisitBeacon />
         <ServiceWorkerRegister />
         <Presence />
+        <BfcacheRefresh />
         {children}
         <QuickJump />
         <OfflineNotice />

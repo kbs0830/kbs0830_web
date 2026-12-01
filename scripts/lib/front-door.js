@@ -10,12 +10,14 @@
 // - WebSocket（upgrade）：原封不動接到 worker 的 socket 上（目前網站沒用到；worker 沒處理 upgrade 的話跟以前一樣直接斷）
 // - 版本交接：切到新版之後，還拿著舊版 HTML 的瀏覽器會來要舊版的 /_next/static/…。新版 worker 沒有那些檔案（404），
 //   就從上一版的槽資料夾直接讀檔回應（兩個槽輪流 build，上一版的檔案到下一次部署才會被清）
+// - 唯一會改的回應標頭：公開即時頁 HTML 的 Cache-Control（no-store → no-cache，讓上一頁用得到 bfcache；2026-12-01，見 lib/bfcache-pages.js）
 "use strict";
 
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
+const { relaxedCacheControl } = require("./bfcache-pages");
 
 // RFC 9110 §7.6.1：只管這一段連線的標頭，代理不能往下傳。
 // ⚠️ 只拿掉這份固定清單，**不理會 Connection 標頭裡列出的名字**（RFC 說那些也要拿掉，但這裡刻意不照做）：
@@ -173,7 +175,11 @@ function createProxy({ getTarget, staticFallbackDirs = () => [], log = () => {} 
           return;
         }
       }
-      res.writeHead(proxyRes.statusCode, proxyRes.statusMessage, stripHopByHop(proxyRes.headers));
+      const headers = stripHopByHop(proxyRes.headers);
+      // 公開即時頁的 no-store 換成 no-cache，按上一頁才用得到 bfcache（白名單跟理由在 lib/bfcache-pages.js）
+      const cc = relaxedCacheControl(req, proxyRes.statusCode, headers);
+      if (cc) headers["cache-control"] = cc;
+      res.writeHead(proxyRes.statusCode, proxyRes.statusMessage, headers);
       // 串流：一個 chunk 進來就寫出去（Suspense 的分段 HTML、RSC）
       proxyRes.pipe(res);
       proxyRes.on("end", release);

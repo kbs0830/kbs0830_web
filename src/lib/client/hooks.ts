@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { onBfcacheRestore } from "@/lib/client/bfcache";
 
 // 讀瀏覽器狀態（matchMedia、scrollY）一律走 useSyncExternalStore：
 // server 用 getServerSnapshot 的值完成首次 render、hydration 後自動切到真實值，
@@ -13,6 +14,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
  */
 export function useJson<T>(url: string): T | null | "error" {
   const [data, setData] = useState<{ url: string; value: T | "error" } | null>(null);
+  // 從上一頁快取（bfcache）回來就重抓一次（2026-12-01）：整頁是從記憶體拿回來的，effect 不會自己再跑，畫面會停在離開那一刻的資料。
+  // 重抓期間照舊顯示原本的值（url 沒變），抓到新的再換
+  const [restored, setRestored] = useState(0);
+  useEffect(() => onBfcacheRestore(() => setRestored((n) => n + 1)), []);
   useEffect(() => {
     const ctrl = new AbortController();
     void (async () => {
@@ -25,7 +30,7 @@ export function useJson<T>(url: string): T | null | "error" {
       }
     })();
     return () => ctrl.abort();
-  }, [url]);
+  }, [url, restored]);
   // 換網址時舊的資料不算數（還沒抓到新的就是載入中）
   return data && data.url === url ? data.value : null;
 }
