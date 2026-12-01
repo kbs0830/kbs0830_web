@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useMediaQuery } from "@/lib/client/hooks";
 import { useLocale } from "@/lib/client/use-locale";
 import { tagLabel } from "@/lib/content/tag-en";
@@ -61,7 +62,25 @@ export default function ProjectFilter({
     document.querySelector<HTMLElement>(`[data-filter-group="${target.key}"] [data-${target.attr}="${target.rank}"] a`)?.focus();
   }, [expanded]);
   // 再點一次目前選中的 tag = 取消篩選
-  const select = (tag: string | null) => setChoice(activeTag === tag ? null : tag);
+  //
+  // 換分類時卡片平滑重排（2026-12-01，新技術第五輪 B3）：局部 View Transition——只在卡片區（scopeRef）呼叫
+  // element.startViewTransition，只有這一塊的畫面暫停、截圖、補間，篩選列跟頁面其他地方照常（document 版會凍住整頁）。
+  // 支援度：Element.startViewTransition 只有 Chrome 147 起有（MDN browser-compat-data，Firefox、Safari 都還沒有），
+  // 其他瀏覽器、prefers-reduced-motion 照舊直接切換。動畫樣式在 globals.css 的 .filter-scope（--ease-ma、只有位移跟淡入淡出）
+  const scopeRef = useRef<HTMLDivElement>(null);
+  const select = (tag: string | null) => {
+    const next = activeTag === tag ? null : tag;
+    const scope = scopeRef.current as (HTMLDivElement & { startViewTransition?: (update: () => void) => { finished: Promise<void> } }) | null;
+    if (!scope?.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setChoice(next);
+      return;
+    }
+    // data-filtering 期間每張卡片才有 view-transition-name（平常不給：站內換頁的 document 轉場不該把每張卡片拆開截圖）。
+    // 用 data 屬性不用 className：React 重畫時會蓋掉自己加的 class
+    scope.dataset.filtering = "";
+    const done = () => delete scope.dataset.filtering;
+    void scope.startViewTransition(() => flushSync(() => setChoice(next))).finished.then(done, done);
+  };
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -110,6 +129,8 @@ export default function ProjectFilter({
         )}
       </div>
 
+      {/* 局部 View Transition 的範圍（select 的註解）：要是有框的區塊（不能 display:contents），contain: layout 在 CSS 先給好 */}
+      <div ref={scopeRef} className="filter-scope">
       {visible.map((g) => {
         // 收起來的卡片還在 HTML 裡（只是手機上 display:none），搜尋引擎、Ctrl+F 照樣看得到；桌機用 contents 不影響格線
         const collapsed = !activeTag && !expanded.includes(g.key);
@@ -171,6 +192,7 @@ export default function ProjectFilter({
       {visible.length === 0 && (
         <p className="text-sm font-light text-(--muted) text-center py-12">{en ? `No projects tagged “${tagLabel(activeTag ?? "", true)}”.` : `沒有符合「${activeTag}」的作品。`}</p>
       )}
+      </div>
     </>
   );
 }

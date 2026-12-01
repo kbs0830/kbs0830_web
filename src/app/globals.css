@@ -690,6 +690,24 @@ details[open]::details-content {
   }
 }
 
+/* 作品篩選換分類：卡片平滑重排（ProjectFilter 的 select，2026-12-01 新技術第五輪 B3）。
+   局部 View Transition（element.startViewTransition，Chrome 147 起；其他瀏覽器 JS 那邊就不呼叫，直接切換）：
+   只有 .filter-scope 這塊截圖補間，篩選列跟頁面其他地方不凍住。
+   - contain: layout：規格要求範圍要有 layout containment，轉場時瀏覽器會自己補；先給好，開始轉場時才不會重排一次
+   - 卡片只在 data-filtering（轉場那一下）才有名字：match-element 讓每張卡片用元素本身配對、不用自己編唯一名稱；
+     平常不給，站內換頁的整頁轉場（<ViewTransition>）才不會把每張卡片拆開截圖
+   - 動畫：瀏覽器預設的「位置／大小補間＋淡入淡出」，只把時間跟曲線換成設計系統的 --ease-ma；沒有縮放、彈跳。
+     prefers-reduced-motion 時 JS 不呼叫 startViewTransition（直接切換） */
+.filter-scope { contain: layout; }
+.filter-scope[data-filtering] [data-index] > * {
+  view-transition-name: match-element;
+  view-transition-class: project-card;
+}
+.filter-scope::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-ma);
+}
+
 /* 原生 <dialog>（<Modal>）：@starting-style 做進場、allow-discrete 讓 display/overlay
    等到退場動畫播完才切換，取代 framer 的 AnimatePresence。
    放在 @layer components：寬度/位置交給呼叫端的 Tailwind utility（w-full、sm:max-w-xl、
