@@ -63,16 +63,16 @@ export function pickDevice({ serial, model } = {}) {
 }
 
 /**
- * 測試期間讓螢幕一直亮著，結束就關掉（2026-12-01 使用者：「測試手機要關螢幕，不然烙印」）。
+ * 測試期間讓螢幕一直亮著（2026-12-01「測試手機要關螢幕，不然烙印」；2026-12-02 改成「量測過程不要關，量完才關」——A21s 有鎖定密碼，
+ * 螢幕一關就鎖住，下一支腳本接不上、要使用者來解鎖）。**預設結束不關、不動 stay_on**；
+ * 全部量完、確定不會再用手機的那一支加 `--screen-off`（或 PHONE_SCREEN_OFF=1），或單獨跑 `node scripts/phone-done.mjs`。
  * - 期間：stay_on_while_plugged_in=7（插著電不自己休眠）＋叫醒螢幕
- * - 結束（跑完、丟例外、process.exit、Ctrl+C）：stay_on 一律設回 0——就算原本開著「開發人員選項 → 保持喚醒」，
+ * - 結束（只有 `--screen-off`；跑完、丟例外、process.exit、Ctrl+C）：stay_on 一律設回 0——就算原本開著「開發人員選項 → 保持喚醒」，
  *   測試機閒置時也不該一直亮——再送 KEYCODE_SLEEP 把螢幕關掉
  * - 被強制結束（taskkill /F、Claude 的 TaskStop）時 Node 的 exit handler 不會跑：之前平板腳本就可能這樣把 stay_on=7 留在平板上。
- *   所以另外在手機上放一個 maxMinutes 後自己關螢幕的計時（nohup，桌機那邊的程式死掉也照樣跑），正常結束時把它砍掉
- * - 開始時先砍掉上一次留下的計時（被強制結束、或 --stay-on），不然它會在這次測到一半時把螢幕關掉
- * - 連續跑好幾支（例：全站淺色→深色→按鈕）時，中間那幾支加 `--stay-on`（或環境變數 PHONE_STAY_ON=1）：結束時不關螢幕，
- *   只把計時換成 10 分鐘——A21s 有鎖定密碼，關了螢幕就鎖住，下一支接不上（2026-12-01 實際遇到）；10 分鐘內沒有下一支接手就自己關。
- *   最後一支不要加
+ *   所以 `--screen-off` 那一支另外在手機上放一個 maxMinutes 後自己關螢幕的計時（nohup，桌機那邊的程式死掉也照樣跑），正常結束時把它砍掉；
+ *   預設（不加 --screen-off）不放計時，否則它會在連續量測到一半把螢幕關掉
+ * - 開始時先砍掉上一次留下的計時（上一支被強制結束留下的），不然它會在這次測到一半時把螢幕關掉
  * 回傳 release()：要提早關可以自己呼叫，重複呼叫沒關係
  */
 const OFF = "settings put global stay_on_while_plugged_in 0; input keyevent KEYCODE_SLEEP";
@@ -83,18 +83,18 @@ const killTimers = (shell) =>
 // </dev/null >/dev/null：背景程式不能佔著 adb shell 的輸入輸出，不然 adb 會等它結束（三小時）才回來
 const startTimer = (shell, minutes) => quiet(() => shell(`nohup sh -c 'sleep ${minutes * 60}; ${OFF}' </dev/null >/dev/null 2>&1 &`));
 
-export function keepAwake(shell, { maxMinutes = 180, stayOn = process.argv.includes("--stay-on") || process.env.PHONE_STAY_ON === "1" } = {}) {
+export function keepAwake(shell, { maxMinutes = 180, screenOff = process.argv.includes("--screen-off") || process.env.PHONE_SCREEN_OFF === "1" } = {}) {
   killTimers(shell);
-  startTimer(shell, maxMinutes);
+  if (screenOff) startTimer(shell, maxMinutes);
   shell("settings put global stay_on_while_plugged_in 7");
   shell("input keyevent KEYCODE_WAKEUP");
   let released = false;
   const release = () => {
     if (released) return;
     released = true;
+    if (!screenOff) return; // 預設：不動螢幕、不動 stay_on
     killTimers(shell);
-    if (stayOn) startTimer(shell, 10);
-    else quiet(() => shell(OFF));
+    quiet(() => shell(OFF));
   };
   process.once("exit", release); // exit handler 只能做同步的事：shell() 是 execFileSync，可以
   for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"]) {

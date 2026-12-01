@@ -70,7 +70,7 @@ const restore = () => {
   } catch {}
 };
 
-// 測試期間保持螢幕常亮，結束（含出錯、Ctrl+C、被強制結束後 3 小時）自動關螢幕、stay_on 設回 0——AMOLED 一直亮會烙印（2026-12-01）。
+// 測試期間保持螢幕常亮；2026-12-02 起預設結束不關螢幕，要關加 --screen-off（stay_on 設回 0＋關螢幕，AMOLED 一直亮會烙印）。
 // 之前是自己設 stay_on=7、finally 才改回：被 taskkill 的話就一直亮著。平板要先由你解鎖——鎖定密碼我不會也不能輸入
 dev.keepAwake();
 if (!shell("dumpsys power").includes("mWakefulness=Awake")) {

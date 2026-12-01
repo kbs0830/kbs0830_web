@@ -42,7 +42,7 @@ if (busy.length) {
   console.error(`別的程式正連著這支手機的 Chrome DevTools（${busy.map((b) => `tcp:${b.port} ← PID ${b.pids.join("/")}`).join("、")}），等它跑完再來。`);
   process.exit(3);
 }
-dev.keepAwake(); // 測試期間不休眠；結束（含出錯、Ctrl+C）自動關螢幕，免得手機一直亮著烙印
+dev.keepAwake(); // 測試期間不休眠；預設結束不關螢幕（全部量完那一支加 --screen-off，或跑 phone-done.mjs；A21s 有密碼，關了就要人解鎖）
 const awake = dev.awake();
 if (!awake.ok) {
   console.error(`手機${awake.why}：先解鎖、保持亮著，再跑一次。`);

@@ -3,7 +3,7 @@
 // 每個場景：開頁→聚焦輸入框→一個字一個字打（CDP Input.dispatchKeyEvent，間隔 120ms，接近手機鍵盤的速度）
 // 量 Event Timing（跟 INP 同一種量法：按下→下一次畫面）：每個按鍵互動取 duration，輸出 最大／p75／平均。
 // 用法：node scripts/phone-typing.mjs [--base http://localhost:3201] [--rounds 3] [--only 快速跳轉,記事] [--out <json>] [--label A]
-// 前提同 phone-interact：手機亮著、解鎖、沒有別的程式連著 DevTools。結束自動關螢幕（--stay-on 不關）。
+// 前提同 phone-interact：手機亮著、解鎖、沒有別的程式連著 DevTools。預設結束不關螢幕；全部量完那一支加 --screen-off。
 
 import fs from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";

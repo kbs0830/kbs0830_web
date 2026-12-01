@@ -59,7 +59,7 @@ if (busy.length) {
   process.exit(3);
 }
 
-dev.keepAwake(); // 叫醒螢幕、測試期間不休眠；結束（含出錯、Ctrl+C）自動關螢幕。鎖著的話還是要你解鎖
+dev.keepAwake(); // 叫醒螢幕、測試期間不休眠；預設結束不關螢幕（全部量完那一支加 --screen-off，或跑 phone-done.mjs）。鎖著的話還是要你解鎖
 const awake = dev.awake();
 if (!awake.ok) {
   console.error(`手機${awake.why}：先解鎖、保持亮著，再跑一次。`);
