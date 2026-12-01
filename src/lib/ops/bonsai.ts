@@ -23,6 +23,9 @@ export const SEASON_COLORS: Record<Season, { leaf: string[]; name: string }> = {
   winter: { leaf: ["#8b9a84", "#9eab96", "#7d8a78"], name: "冬" },
 };
 
+/** 英文頁（2026-12-02）的季節名 */
+export const SEASON_NAMES_EN: Record<Season, string> = { spring: "spring", summer: "summer", autumn: "autumn", winter: "winter" };
+
 function mulberry32(seed: number) {
   return () => {
     seed |= 0;

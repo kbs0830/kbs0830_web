@@ -1,19 +1,29 @@
-import { BONSAI_H, BONSAI_W, SEASON_COLORS, growBonsai, type BonsaiInput } from "@/lib/ops/bonsai";
+import { BONSAI_H, BONSAI_W, SEASON_COLORS, SEASON_NAMES_EN, growBonsai, type BonsaiInput } from "@/lib/ops/bonsai";
+import type { Locale } from "@/lib/i18n/config";
 import { nf } from "@/lib/format";
 
 // 盆栽（lib/ops/bonsai.ts）：Server Component、純 SVG。盆子用網站的強調色，幹是樹皮色，葉色跟季節
-export default function Bonsai({ input }: { input: BonsaiInput }) {
+export default function Bonsai({ input, locale = "zh-Hant" }: { input: BonsaiInput; locale?: Locale }) {
   const b = growBonsai(input);
-  const legend: [string, string][] = [
-    ["枝", `部署 ${nf.format(input.deploys)} 次（一次一根小枝）`],
-    ["葉", `文章 ${input.posts} 篇`],
-    ["幹", `運作 ${nf.format(input.ageDays)} 天`],
-    ["落葉", `有中斷的日子 ${input.fallen} 天（近 90 天）`],
-    ["疤", `事故報告 ${input.scars} 篇`],
-  ];
+  const en = locale === "en";
+  const legend: [string, string][] = en
+    ? [
+        ["Branches", `${nf.format(input.deploys)} deployments (one twig each)`],
+        ["Leaves", `${input.posts} posts`],
+        ["Trunk", `${nf.format(input.ageDays)} days running`],
+        ["Fallen leaves", `${input.fallen} days with an outage (last 90 days)`],
+        ["Scars", `${input.scars} incident reports`],
+      ]
+    : [
+        ["枝", `部署 ${nf.format(input.deploys)} 次（一次一根小枝）`],
+        ["葉", `文章 ${input.posts} 篇`],
+        ["幹", `運作 ${nf.format(input.ageDays)} 天`],
+        ["落葉", `有中斷的日子 ${input.fallen} 天（近 90 天）`],
+        ["疤", `事故報告 ${input.scars} 篇`],
+      ];
   return (
     <figure className="mb-12">
-      <svg viewBox={`0 30 ${BONSAI_W} ${BONSAI_H - 20}`} role="img" aria-label={`這個網站的盆栽：${legend.map(([k, v]) => `${k}＝${v}`).join("、")}`} className="w-full h-auto max-w-md mx-auto block">
+      <svg viewBox={`0 30 ${BONSAI_W} ${BONSAI_H - 20}`} role="img" aria-label={en ? `This site's bonsai: ${legend.map(([k, v]) => `${k} = ${v}`).join(", ")}` : `這個網站的盆栽：${legend.map(([k, v]) => `${k}＝${v}`).join("、")}`} className="w-full h-auto max-w-md mx-auto block">
         {/* 地面 */}
         <line x1="40" y1="290" x2="360" y2="290" className="stroke-(--border)" strokeWidth="1" />
         {/* 落葉 */}
@@ -49,8 +59,8 @@ export default function Bonsai({ input }: { input: BonsaiInput }) {
           </span>
         ))}
         <span>
-          <span className="font-serif text-(--text) mr-1.5">葉色</span>
-          {SEASON_COLORS[b.season].name}（跟著真實的季節）
+          <span className="font-serif text-(--text) mr-1.5">{en ? "Leaf color" : "葉色"}</span>
+          {en ? `${SEASON_NAMES_EN[b.season]} (follows the real season)` : `${SEASON_COLORS[b.season].name}（跟著真實的季節）`}
         </span>
       </figcaption>
     </figure>

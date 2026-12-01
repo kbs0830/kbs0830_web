@@ -10,6 +10,12 @@ export const VARIANT_NAMES: Record<HeroVariant, string> = {
   gl: "桌機線條版（WebGL）",
   gpu: "桌機粒子版（WebGPU）",
 };
+/** 英文頁（2026-12-02）用 */
+export const VARIANT_NAMES_EN: Record<HeroVariant, string> = {
+  lite: "Phone lite version (Canvas 2D)",
+  gl: "Desktop line version (WebGL)",
+  gpu: "Desktop particle version (WebGPU)",
+};
 
 interface HeroStats {
   since: string;
