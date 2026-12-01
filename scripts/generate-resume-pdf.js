@@ -19,6 +19,18 @@ const outputPath = path.join(__dirname, "..", "public", "resume.pdf");
 
 (async () => {
   const browser = await chromium.launch();
+  try {
+    await render(browser);
+  } finally {
+    await browser.close(); // 失敗時也要關瀏覽器，不然 Chromium 程序會留著
+  }
+  console.log(`已產生 ${outputPath}`);
+})().catch((e) => {
+  console.error(`產生履歷 PDF 失敗：${e.message || e}`);
+  process.exitCode = 1;
+});
+
+async function render(browser) {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}/resume`, { waitUntil: "networkidle" });
   await page.emulateMedia({ media: "print" });
@@ -31,6 +43,4 @@ const outputPath = path.join(__dirname, "..", "public", "resume.pdf");
     printBackground: true,
     margin: { top: "15mm", bottom: "15mm", left: "15mm", right: "15mm" },
   });
-  await browser.close();
-  console.log(`已產生 ${outputPath}`);
-})();
+}

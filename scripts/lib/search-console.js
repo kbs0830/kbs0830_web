@@ -239,6 +239,12 @@ function newlyIndexedPaths(prevPages, pages) {
   return before.size ? [...indexedPaths(pages).difference(before)] : [];
 }
 
+// 命令列模式最外層的保險：.then 裡寫檔失敗（磁碟滿、權限）時別變成未處理的 rejection
+const failCli = (e) => {
+  console.error(`search-console failed: ${e.message || e}`);
+  process.exitCode = 1;
+};
+
 if (require.main === module && process.argv.includes("--index")) {
   // 收錄狀態快取（TODO V6，2026-11-27）：每週一次，逐網址問 URL Inspection API（sitemap 55 頁約 1～2 分鐘，所以由 ps1 在背景跑），
   // 寫 data/search-index.json：每頁收錄與否＋跟上次比「這次新收錄的頁」。後台 /admin/reports 的「Google 收錄狀態」讀它。
@@ -259,7 +265,8 @@ if (require.main === module && process.argv.includes("--index")) {
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, JSON.stringify({ fetchedAt: new Date().toISOString(), site: r.site, index: r.index, newlyIndexed }, null, 2));
       process.stdout.write(JSON.stringify({ ok: true, total: r.index.total, indexed: r.index.indexed, newlyIndexed: newlyIndexed.length }));
-    });
+    })
+    .catch(failCli);
 } else if (require.main === module && process.argv.includes("--cache")) {
   // 後台報表的快取（2026-11-26，TODO G9，使用者要把搜尋字詞放進後台）：只抓搜尋成效（近 28 天），寫 data/search-console.json。
   // 這份檔案不進 git；搜尋字詞只在站長後台（/admin/reports）顯示。由 scripts/search-console-cache.ps1 每天一次呼叫（watchdog）。
@@ -276,15 +283,18 @@ if (require.main === module && process.argv.includes("--index")) {
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, JSON.stringify({ fetchedAt: new Date().toISOString(), site: r.site, analytics: r.analytics }, null, 2));
       process.stdout.write(JSON.stringify({ ok: true, queries: r.analytics.queries.length, pages: r.analytics.pages.length }));
-    });
+    })
+    .catch(failCli);
 } else if (require.main === module && process.argv.includes("--submit-sitemap")) {
   submitSitemap()
     .catch((e) => ({ error: e.message }))
-    .then((out) => process.stdout.write(JSON.stringify(out)));
+    .then((out) => process.stdout.write(JSON.stringify(out)))
+    .catch(failCli);
 } else if (require.main === module) {
   run()
     .catch((e) => ({ error: e.message }))
-    .then((out) => process.stdout.write(JSON.stringify(out)));
+    .then((out) => process.stdout.write(JSON.stringify(out)))
+    .catch(failCli);
 }
 
 module.exports = { newlyIndexedPaths, run, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };

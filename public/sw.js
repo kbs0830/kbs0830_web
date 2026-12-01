@@ -76,8 +76,17 @@ self.addEventListener("fetch", (event) => {
       caches.match(req).then(
         (hit) =>
           hit ||
-          fetch(req).then(async (res) => {
-            if (res.ok) (await caches.open(CACHE)).put(req, res.clone());
+          fetch(req).then((res) => {
+            // 不等寫入完成（不然整個檔案下載完才回應）；clone 要在回傳前同步做，waitUntil 讓寫入不被中途終止、失敗只吞掉
+            if (res.ok) {
+              const copy = res.clone();
+              event.waitUntil(
+                caches
+                  .open(CACHE)
+                  .then((c) => c.put(req, copy))
+                  .catch(() => {}),
+              );
+            }
             return res;
           }),
       ),

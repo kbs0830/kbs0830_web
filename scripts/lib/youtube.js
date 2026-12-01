@@ -234,4 +234,10 @@ async function main() {
 }
 
 module.exports = { buildCache, buildAnalytics, durationSeconds };
-if (require.main === module) main();
+if (require.main === module) {
+  // main 自己有 try/catch，但 catch 裡寫檔也可能失敗（磁碟滿），所以最外層再接一次
+  main().catch((e) => {
+    console.error("failed：" + (e.message || e));
+    process.exitCode = 1;
+  });
+}

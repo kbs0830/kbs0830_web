@@ -90,4 +90,7 @@ async function main() {
   }
 }
 
-main();
+main().catch((err) => {
+  log("意外結束：", err && err.message ? err.message : err);
+  process.exit(1);
+});

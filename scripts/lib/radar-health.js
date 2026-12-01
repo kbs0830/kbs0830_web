@@ -269,7 +269,7 @@ function startRadarHealthPoller({ host, file, radarFile, journalDir, cursorFile,
       running = false;
     }
   };
-  tick();
+  void tick(); // tick 整段包在 try/catch/finally 裡，不會有未處理的 rejection
   return setInterval(tick, POLL_MS).unref();
 }
 
