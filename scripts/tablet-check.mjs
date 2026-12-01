@@ -23,6 +23,12 @@ import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { pickDevice } from "./lib/android.mjs";
 
+// 2026-12-01 起平板不要動（使用者：「平板不要動，測試都用A21S」）：沒加 --tablet-ok 就不跑。實機測試用 phone-check.mjs／phone-interact.mjs（A21s）
+if (!process.argv.includes("--tablet-ok")) {
+  console.error("平板不要動（2026-12-01 使用者：「平板不要動，測試都用A21S」）。實機測試用 node scripts/phone-check.mjs（A21s）。\n使用者明確說要用平板時才加 --tablet-ok。");
+  process.exit(1);
+}
+
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;

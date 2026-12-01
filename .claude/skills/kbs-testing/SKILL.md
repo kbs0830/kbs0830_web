@@ -1,6 +1,6 @@
 ---
 name: kbs-testing
-description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、元件／hook 的瀏覽器模式測試（*.browser.test.tsx、vitest-browser-react）、正式站目錄裡 next build 的注意事項、Android 實機測試（Tab S9+ 平板 tablet-check.mjs、Galaxy A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU／深色模式 axe；phone-interact.mjs：真觸控按每顆按鈕、量動畫與回應時間）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
+description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、元件／hook 的瀏覽器模式測試（*.browser.test.tsx、vitest-browser-react）、正式站目錄裡 next build 的注意事項、Android 實機測試（**只用 Galaxy A21s**，2026-12-01 起平板 Tab S9+ 不要動；A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU／深色模式 axe；phone-interact.mjs：真觸控按每顆按鈕、量動畫與回應時間）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
 ---
 
 ### E2E 測試（Playwright）
@@ -109,6 +109,8 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - 新增文章加進既有系列時，`src/lib/content/blog.test.ts` 裡寫死的系列篇數要跟著改
 
 ### 平板實機檢查（TODO T2，2026-11-30）：`node scripts/tablet-check.mjs`
+
+> **2026-12-01 起不要用平板**（使用者：「平板不要動，測試都用A21S」）：不跑 `tablet-check.mjs`、不 adb 連平板、不改它的設定，也不要請使用者去平板上改東西。腳本本身要加 `--tablet-ok` 才會跑（使用者明確說要用平板時才加）。平板寬度的版面用桌機 Chromium 模擬（`ui-scan.mjs --width 824`）。下面是當時的紀錄，留著參考。
 - 用 Tab S9+（SM-X810，螢幕 1752×2800、密度 340dpi → **CSS 寬度直向 824px、橫向 1317px**，Chrome 158、Android 16）的**真 Chrome**直向＋橫向各檢查：LCP／CLS、有沒有橫向溢出、axe 嚴重問題，每頁往下捲截最多 8 張螢幕大小的圖（輸出在 `<暫存>\kbs0830-tablet\<時間>\`＋`results.json`）。預設打正式站（平板打不到桌機的 localhost）：改版**部署後**再跑，或 `--base` 指桌機區網 IP 的測試站（要放行防火牆）。路徑含 `/` 的參數在 Git Bash 會被轉成 `C:/Program Files/Git/…`，用 PowerShell 或加 `MSYS_NO_PATHCONV=1`。
 - **前置（一次）**：平板開發人員選項 → 無線偵錯 → 配對碼配對（`adb pair`）；**三星的「自動封鎖程式」要先關**（開著會擋開發人員模式／無線偵錯）；`adb` 在 `%LOCALAPPDATA%\Android\Sdk\platform-toolsdb.exe`（不在 PATH）。每次跑：平板要**亮著、已解鎖**、跟桌機同一個 Wi-Fi（鎖定密碼我不會也不能輸入；螢幕是關的腳本會直接停）。重開機或換網路後連線埠號會變，但 mDNS（`adb mdns services`）找得到、已配對的話 adb 會自動連。
 - **為什麼用 `adb forward` ＋ `chromium.connectOverCDP`，不用 Playwright 的 `_android.launchBrowser`**：後者要平板 Chrome 開 `chrome://flags/#enable-command-line-on-non-rooted-devices`，沒開就**無聲卡住**（2026-11-30 實測）；前者走 `localabstract:chrome_devtools_remote`（chrome://inspect 同一條路），不改平板任何設定。
