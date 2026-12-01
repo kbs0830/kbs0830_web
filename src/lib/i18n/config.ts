@@ -25,6 +25,12 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/(now|uses|developers|colophon)$/,
   // 2026-12-02 小工具 B 組（工具 A 組、其他頁各自在下面加一條）
   /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|power-cost|squawk|taiwan-fukuoka|tax-free|yen-card)$/,
+  // 2026-12-02 其他公開頁：說明頁、年度回顧、接案、問我、更新紀錄、旅行紀錄、機場、雷達、訪客分析、維運狀態
+  // （/radar/cards 是站長用圖卡工具、noindex、圖是中文社群圖卡，不做英文）
+  /^\/(privacy|cookies|terms|accessibility|license|ai|security)$/,
+  /^\/(2026|hire|ask|changelog|flights|hotels|travel)$/,
+  /^\/airports(\/khh)?$/,
+  /^\/(radar(\/zukan)?|stats|status)$/,
 ];
 
 // 有英文版的文章（2026-12-01，待辦 A5）：只挑幾篇翻，所以是清單不是規則。內容在 content/blog-en/<slug>.mdx（slug 跟中文那篇一樣）。

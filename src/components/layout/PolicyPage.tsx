@@ -7,6 +7,8 @@ import Phrase from "@/components/ui/Phrase";
 import BulletList from "@/components/ui/BulletList";
 import { POLICY_PAGES } from "@/lib/site/site-map";
 import { REPO_URL } from "@/lib/site/site";
+import { localeHref, type Locale } from "@/lib/i18n/config";
+import { POLICY_DESC_EN } from "@/lib/i18n/policy-en";
 
 // 說明頁共用外框（2026-11-29）：/privacy、/cookies、/terms、/accessibility、/license、/ai、/security。
 // 版面：說明 → 最後更新＋GitHub 修改紀錄 →（選用）重點 → 目次 → 一節一節 → 其他說明。
@@ -27,9 +29,10 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /** 站內連結 */
-export function In({ href, children }: { href: Route; children: ReactNode }) {
+// 英文頁（2026-12-02）：目標有英文版就連英文版，沒有的照舊連中文頁（呼叫端在字面上寫「(in Chinese)」）
+export function In({ href, children, locale = "zh-Hant" }: { href: Route; children: ReactNode; locale?: Locale }) {
   return (
-    <Link href={href} className={textLink}>
+    <Link href={localeHref(locale, href)} className={textLink}>
       {children}
     </Link>
   );
@@ -58,7 +61,9 @@ export default function PolicyPage({
   updated,
   summary,
   sections,
+  locale = "zh-Hant",
 }: {
+  locale?: Locale;
   href: Route;
   eyebrow: string;
   title: ReactNode;
@@ -71,37 +76,39 @@ export default function PolicyPage({
 }) {
   const others = POLICY_PAGES.filter((p) => p.href !== href);
   // 2026-12-01 雙語版：中文頁面在 src/app/(zh)/（路由群組，網址不變）
-  const history = `${REPO_URL}/commits/main/src/app/(zh)${href}/page.tsx`;
+  // 英文頁（2026-12-02 其他公開頁英文版）：同一個元件、locale="en" 時介面字換英文，頁面在 src/app/en/
+  const en = locale === "en";
+  const history = `${REPO_URL}/commits/main/src/app/${en ? "en" : "(zh)"}${href}/page.tsx`;
   return (
-    <PageShell eyebrow={eyebrow} title={title}>
+    <PageShell locale={locale} eyebrow={eyebrow} title={title}>
       {/* 2026-11-30（美編）：內文原本拉滿約 1,150px，一行 80 個中文字；收到 max-w-2xl（約 670px，一行 40 多字），跟作品頁的文字同寬。
           最下面「其他說明」兩欄連結維持整寬 */}
       <div className="max-w-2xl">
       <p className="text-sm font-light text-(--muted) leading-relaxed">{intro}</p>
       <p className="mt-4 mb-12 text-xs font-mono tracking-wider text-(--muted)">
-        最後更新 <time dateTime={updated}>{updated}</time>
+        {en ? "Last updated" : "最後更新"} <time dateTime={updated}>{updated}</time>
         <span aria-hidden> · </span>
         <a href={history} target="_blank" rel="noopener noreferrer" className="inline-block py-1 -my-1 underline underline-offset-4 decoration-(--border) hover:text-(--accent) hover:decoration-(--accent) transition-colors">
-          修改紀錄
+          {en ? "Change history" : "修改紀錄"}
         </a>
       </p>
 
       {summary && (
         <div className="mb-12 rounded-sm bg-(--surface) px-5 py-5 sm:px-6">
-          <p className="mb-3 text-xs tracking-[0.2em] text-(--muted) font-mono">重點 · In short</p>
+          <p className="mb-3 text-xs tracking-[0.2em] text-(--muted) font-mono">{en ? "In short" : "重點 · In short"}</p>
           <BulletList items={summary} />
         </div>
       )}
 
       {sections.length >= 4 && (
-        <nav aria-label="目次" className="mb-14">
-          <p className="mb-2 text-xs tracking-[0.2em] text-(--muted) font-mono">目次 · Contents</p>
+        <nav aria-label={en ? "Contents" : "目次"} className="mb-14">
+          <p className="mb-2 text-xs tracking-[0.2em] text-(--muted) font-mono">{en ? "Contents" : "目次 · Contents"}</p>
           <ol className="grid sm:grid-cols-2 gap-x-8 text-sm font-light">
             {sections.map((s, i) => (
               <li key={s.id}>
                 <a href={`#${s.id}`} className="group flex items-baseline gap-3 py-1.5 text-(--text) hover:text-(--accent) transition-colors">
                   <span className="w-5 shrink-0 text-right font-mono text-[11px] text-(--muted) group-hover:text-(--accent)">{i + 1}</span>
-                  <span>{s.zh}</span>
+                  <span>{en ? s.en : s.zh}</span>
                 </a>
               </li>
             ))}
@@ -113,10 +120,10 @@ export default function PolicyPage({
         {sections.map((s) => (
           // scroll-mt：頁首固定在上方（PageTopBar），點目次跳過來時標題不要被蓋住
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24">
-            <SectionHeading as="h2" en={s.en} className="mb-4">
+            <SectionHeading as="h2" en={en ? undefined : s.en} className="mb-4">
               {/* <Phrase>：手機上「與外部連／結」這種斷在詞中間的換行（2026-11-30 ui-scan） */}
               <span id={`${s.id}-h`}>
-                <Phrase>{s.zh}</Phrase>
+                {en ? s.en : <Phrase>{s.zh}</Phrase>}
               </span>
             </SectionHeading>
             <div className="space-y-4">{s.body}</div>
@@ -125,15 +132,15 @@ export default function PolicyPage({
       </div>
       </div>
 
-      <nav aria-label="其他說明" className="mt-20 pt-8 border-t border-(--border)">
-        <p className="mb-3 text-xs tracking-[0.2em] text-(--muted) font-mono">其他說明 · Policies</p>
+      <nav aria-label={en ? "Other policies" : "其他說明"} className="mt-20 pt-8 border-t border-(--border)">
+        <p className="mb-3 text-xs tracking-[0.2em] text-(--muted) font-mono">{en ? "Other policies" : "其他說明 · Policies"}</p>
         <ul className="grid sm:grid-cols-2 gap-x-8">
           {others.map((p) => (
             <li key={p.href}>
-              <Link href={p.href} className="group block py-2.5 border-b border-(--border)">
-                <span className="text-sm text-(--text) group-hover:text-(--accent) transition-colors">{p.zh}</span>
-                <span className="ml-2 text-[11px] sm:text-[10px] tracking-wider text-(--muted) font-mono">{p.en}</span>
-                <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed">{p.desc}</span>
+              <Link href={localeHref(locale, p.href)} className="group block py-2.5 border-b border-(--border)">
+                <span className="text-sm text-(--text) group-hover:text-(--accent) transition-colors">{en ? p.en : p.zh}</span>
+                {!en && <span className="ml-2 text-[11px] sm:text-[10px] tracking-wider text-(--muted) font-mono">{p.en}</span>}
+                <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed">{en ? POLICY_DESC_EN[p.href] : p.desc}</span>
               </Link>
             </li>
           ))}

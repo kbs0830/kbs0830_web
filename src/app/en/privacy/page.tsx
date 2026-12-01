@@ -1,0 +1,259 @@
+import type { Metadata } from "next";
+import { withShare } from "@/lib/site/share-meta";
+import PolicyPage, { Code, Ext, In as InZh, textLink, type PolicySection } from "@/components/layout/PolicyPage";
+import BulletList from "@/components/ui/BulletList";
+import { EMAIL, OWNER_NAME } from "@/lib/site/site";
+import type { ReactNode } from "react";
+import type { Route } from "next";
+
+// 英文版隱私權聲明（2026-12-02）。內容跟 (zh)/privacy/page.tsx 一一對應（同樣的 section id、同樣的條數）：中文改了，這裡要一起改、updated 日期也要一致。
+// 法律頁要翻得精確，不增不減。連到還沒有英文版的頁面（/stats 等）字面上寫「(in Chinese)」。
+export const metadata: Metadata = withShare({
+  title: `Privacy Policy — ${OWNER_NAME}`,
+  description: `What ${OWNER_NAME}'s personal website collects, how long it keeps it, and what it does not collect: visitor stats are aggregates only, no IP addresses, no cookies; /ask questions are kept 90 days; the owner reads only his own YouTube channel reports.`,
+  alternates: { canonical: "/en/privacy" },
+});
+
+const In = ({ href, children }: { href: Route; children: ReactNode }) => <InZh href={href} locale="en">{children}</InZh>;
+
+const mail = (
+  <a href={`mailto:${EMAIL}`} className={textLink}>
+    {EMAIL}
+  </a>
+);
+
+const sections: PolicySection[] = [
+  {
+    id: "who",
+    zh: "誰在管這個網站",
+    en: "Who runs this site",
+    body: (
+      <p>
+        This is the personal website of {OWNER_NAME}, built and maintained by the owner alone. It runs on a computer in the owner’s own home and reaches the internet through Cloudflare.
+        No company, advertiser or partner has access to visitor data from this site.
+      </p>
+    ),
+  },
+  {
+    id: "stats",
+    zh: "訪客統計",
+    en: "Visitor statistics",
+    body: (
+      <>
+        <p>
+          When your browser actually runs this site’s code, it sends one “which page was viewed” message each time you change page. The server only adds it to a “category → count” table and does not keep individual records:
+        </p>
+        <BulletList
+          items={[
+            "Categories recorded: page path (without anything after ?), which site you came from (domain only), country (the country code determined by Cloudflare), phone / tablet / desktop, the broad type of browser and operating system, and the hour in Taiwan time.",
+            "Not recorded: IP addresses, the full browser identification string (User-Agent), full URLs, cookies, or any identifier that could link two visits to the same person.",
+            <>“New visitor” and “new browsing session” work like this: your browser keeps its own “has been here” flag and sends only yes or no (what each flag is: see <In href="/cookies">Cookies &amp; local storage</In>).</>,
+            <>When you arrive with <Code>?ref=tag</Code> in the URL (links the owner uses when posting), that tag is recorded as the source and then removed from the address bar.</>,
+            "The daily categories are kept for 120 days; running totals (for example total visits per country) are kept indefinitely.",
+            "At most 20 counts per IP address within 10 minutes, to prevent inflating the numbers (this counter lives only in memory; see \u201cAbuse prevention\u201d below).",
+          ]}
+        />
+        <p>
+          The results are public on the <In href="/stats">visitor stats</In> page (in Chinese), as aggregate numbers only.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "server-logs",
+    zh: "伺服器自動產生的紀錄",
+    en: "Server logs",
+    body: (
+      <>
+        <p>Whether or not any code runs, every request that reaches the server leaves the following. None of it stores IP addresses:</p>
+        <BulletList
+          items={[
+            "Request log: time, method, URL (including anything after ?), response status, and how many milliseconds it took; no IP address or User-Agent. It is used to find the cause when the site errors. The file is rotated at 5 MB and only the previous one is kept, which at current traffic is roughly a few hours to a day.",
+            "Unfiltered traffic: each page request is classified by User-Agent as browser, search engine, AI crawler or other bot; only counts and crawler names (for example Googlebot) are stored, and the daily numbers are kept for 120 days.",
+            "Not-found URLs (404): only the path (without parameters) and a count, kept for 35 days; vulnerability scanners are counted in total only, with no paths recorded.",
+            "Response speed: an hourly distribution of durations, with no URLs, kept for 90 days.",
+            "Program errors: when the site code errors, the time, path (without parameters) and error message are recorded; no cookies, headers or IP addresses.",
+          ]}
+        />
+        <p>
+          <strong className="font-normal">Abuse prevention: </strong>
+          Ask, search, post feedback, visitor stats and the AI-crawler checker use the connecting IP address to count requests over a short period (for example, at most a certain number per 10 minutes). This counter lives only in memory, is never written to a file, and is cleared when the server restarts.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "performance",
+    zh: "網頁效能與技術回報",
+    en: "Performance reports",
+    body: (
+      <BulletList
+        items={[
+          "Load speed (Web Vitals): your browser reports how fast this page appeared and how quickly it responded to input (the five values LCP, INP, CLS, FCP and TTFB), whether it was a phone or a computer, the page path, and whether this was a first load, an in-site navigation or a back-button return. Only the latest 200 entries per page per metric are kept, with no IP address or User-Agent. For LCP, INP and CLS the page element involved is also recorded (a layout position such as main>section>img, with no text content); only the latest 300 entries per metric are kept site-wide, used to find what slows down or shifts the layout.",
+          "Home page 3D background: each tab reports once which version it actually used (for example WebGL); only a daily count is stored.",
+          "Content Security Policy (CSP) reports: when the browser blocks an external resource that is not on the allow-list, it automatically reports which rule, the blocked domain and the page path; only counts are stored, with no IP address or full URL.",
+        ]}
+      />
+    ),
+  },
+  {
+    id: "you-send",
+    zh: "你主動送出的東西",
+    en: "What you choose to send",
+    body: (
+      <>
+        <p>
+          <strong className="font-normal">Questions to Ask (<In href="/ask">/ask</In>)</strong>: answered by a local AI running on the owner’s computer,
+          <strong className="font-normal"> not sent to any cloud AI service</strong>. What is recorded: time, the question, the answer (truncated), the sources listed, how long it took, which question in the conversation it was, and whether the answer finished.
+          Email addresses, phone numbers and long strings that look like keys are masked before storing. No IP address, User-Agent or account is recorded. Entries are kept for 90 days, at most 2,000, visible only to the owner, and used to see what people want to know and which questions are answered poorly; they are not used to train models.
+          Please do not enter private personal information there.
+        </p>
+        <p>
+          <strong className="font-normal">“Was this helpful?” at the end of posts</strong>: only counts of “which post, yes or no, the reason if no (one of three), which day” are recorded, not who pressed it, kept for 365 days.
+          Your browser remembers that you have answered for this post, so it does not ask again.
+        </p>
+        <p>
+          <strong className="font-normal">Search</strong> (Ctrl+K quick jump, and “Did you mean” on the 404 page): search terms are not stored separately, but like any other request the URL briefly appears in the request log above.
+        </p>
+        <p>
+          <strong className="font-normal"><In href="/tools">Tools</In> (in Chinese)</strong>: most calculate in your browser, and what you type is not sent (for example the flight-log poster, the CSP explainer, the User-Agent parser).
+          The few that need the server — the AI-crawler checker (the server reads the other site’s robots.txt for you) and the METAR translator’s “load latest” report — do not record who looked up what; only the URL briefly appears in the request log.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "presence",
+    zh: "「現在幾個人在看」與外部連結",
+    en: "Online count & outbound links",
+    body: (
+      <BulletList
+        items={[
+          "Current online count: each tab reports “still here” every 30 seconds using a random code generated temporarily in the tab (gone when the tab is closed). The server keeps it only in memory, stops counting it after 70 seconds without a report, writes nothing to a file and stores no IP address.".replace("“", "\u201c").replace("”", "\u201d"),
+          <>
+            Outbound links: some links to other sites pass through <Code>/go/name</Code> first and are then redirected; only “which name, which day, how many times” is recorded, kept for 120 days; no IP address, no record of which page you clicked from, no cookies.
+            It only redirects to URLs listed in advance, and cannot be used to redirect to an arbitrary site.
+          </>,
+        ]}
+      />
+    ),
+  },
+  {
+    id: "third-parties",
+    zh: "第三方服務",
+    en: "Third parties",
+    body: (
+      <>
+        <BulletList
+          items={[
+            <>
+              <strong className="font-normal">Cloudflare</strong>: the site’s domain, encrypted connection, caching and protection all go through Cloudflare. It is a network provider and processes connection information (including IP addresses); the owner only gets daily aggregate numbers (unique visitors, page views, requests).
+              See <Ext href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</Ext> for details.
+            </>,
+            <>
+              <strong className="font-normal">Cloudflare Web Analytics</strong>: Cloudflare adds a small analytics script to the page (<Code>static.<wbr />cloudflareinsights.<wbr />com</Code>) that reports page load speed and page views to Cloudflare. According to Cloudflare, this service uses no cookies and does no cross-site tracking.
+            </>,
+            "Cloudflare email protection: email addresses on the page are encoded by Cloudflare and decoded by a small script from the same domain, so crawlers cannot harvest them.",
+            <>
+              <strong className="font-normal">Spotify</strong>: “Now playing” on the home page is the server reading the owner’s own playback state from Spotify; the album cover image is loaded by your browser directly from Spotify’s image server (<Code>i.scdn.co</Code>), so Spotify receives an ordinary image request (including your IP address).
+            </>,
+            <>
+              <strong className="font-normal">GitHub contribution graph</strong>: normally drawn by this site itself; when GitHub data cannot be fetched, your browser instead loads an image directly from <Code>ghchart.rshah.org</Code>.
+            </>,
+          ]}
+        />
+        <p>
+          Fonts and libraries are served from this site itself, not from Google Fonts or any other CDN. Live data such as weather, exchange rates, airport flights, air quality and aircraft types is fetched by the server itself from public sources and carries no visitor data.
+        </p>
+        <p>
+          This site has <strong className="font-normal">no</strong> advertising, tracking scripts such as Google Analytics or Facebook Pixel, social share buttons, embedded videos or comment system.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "youtube",
+    zh: "站長的 YouTube 頻道資料",
+    en: "YouTube",
+    body: (
+      <p>
+        The owner publishes videos such as the weekly radar report on his own YouTube channel, and uses the YouTube Data API and YouTube Analytics API (read-only access) to read reports about
+        <strong className="font-normal"> his own channel</strong> — views, watch time, traffic sources and so on — shown in the admin area that only the owner can see.
+        This site does not read or store any data about visitors or other YouTube users, and does not provide these reports to third parties.
+        The owner can revoke the authorization at any time under “Third-party access” in the Google Account settings. Use of YouTube services is also subject to the
+        <Ext href="https://policies.google.com/privacy"> Google Privacy Policy</Ext>.
+      </p>
+    ),
+  },
+  {
+    id: "admin",
+    zh: "站長後台",
+    en: "Admin area",
+    body: (
+      <p>
+        Only the owner can enter <Code>/admin</Code>: from outside you must first pass Cloudflare’s sign-in page (Google account or email verification code), and the account you enter is handled by Cloudflare.
+        The admin sign-in log records only the owner’s own sign-ins: the sign-in method, country, and broad device type (for example “Desktop · Windows · Chrome”), with no IP address or full User-Agent.
+        Ordinary visitors are not recorded here; to see what the admin area looks like, take the <In href="/demo/admin">tour with sample data</In> (in Chinese).
+      </p>
+    ),
+  },
+  {
+    id: "backup",
+    zh: "備份",
+    en: "Backups",
+    body: (
+      <p>
+        The aggregate statistics and the owner’s admin data are backed up daily in two copies: one on another drive in the same computer (the latest 30 are kept), and one encrypted in the owner’s private cloud repository.
+        Ask question logs, post feedback, outbound-link click counts and the server request log are <strong className="font-normal">not</strong> in the backup.
+      </p>
+    ),
+  },
+  {
+    id: "choices",
+    zh: "你可以怎麼做",
+    en: "Your choices",
+    body: (
+      <>
+        <BulletList
+          items={[
+            "To stay out of the statistics: turn off JavaScript, or use an extension that blocks analytics scripts. Most of the site still works; only interactive features (Ask, tools, live data) will not.",
+            <>To clear the settings stored in your browser: clear the data for kbs0830.com in your browser’s site settings (what each item is: see <In href="/cookies">Cookies &amp; local storage</In>).</>,
+            "The statistics are aggregates only; even the owner cannot find “which entry is you”, so there is no personal data to look up or delete.",
+            "To have a question you asked in Ask deleted: email me the approximate time and content, and I will delete it when I find it.",
+          ]}
+        />
+        <p>To see, correct or delete data about you, or if you have any question about this policy, email {mail}.</p>
+      </>
+    ),
+  },
+  {
+    id: "changes",
+    zh: "這份聲明的變更",
+    en: "Changes",
+    body: (
+      <p>
+        When the site adds or changes a feature that collects data, this page is updated directly and the “Last updated” date above changes with it; every change can be seen (“Change history” above; the site’s source code is public).
+      </p>
+    ),
+  },
+];
+
+export default function EnglishPrivacyPage() {
+  return (
+    <PolicyPage
+      locale="en"
+      href="/privacy"
+      eyebrow="Privacy"
+      title="Privacy Policy"
+      intro="This is a personal website: it sells nothing, shows no ads and does not track you. Every item below is written to match what the site's code actually does: what is collected, how long it is kept, and who can see it."
+      updated="2026-11-30"
+      summary={[
+        "The site sets no cookies itself, and has no ads or cross-site tracking.",
+        "Visitor statistics store only \u201ccategory → count\u201d, never IP addresses or individual page-view records.",
+        "The only thing that keeps text you type is Ask questions (email addresses and phone numbers are masked first; kept 90 days).",
+        "The site runs on the owner's own computer behind Cloudflare; Spotify cover art and Cloudflare Analytics are the third parties your browser connects to directly.",
+      ]}
+      sections={sections}
+    />
+  );
+}
