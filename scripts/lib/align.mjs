@@ -268,6 +268,13 @@ export function alignScan({ only, scope, exclude, tol = 2 }) {
       }
       return null;
     };
+    // 小卡片／儲存格（統計方塊 <dl> 的一格）裡的字：左緣由卡片自己的 padding 決定，不屬於頁面格線（卡片外框本身照樣會量）
+    const inSmallCard = (el) => {
+      for (let a = el.parentElement; a && a !== root; a = a.parentElement) {
+        if (rect(a).w < root.getBoundingClientRect().width * 0.7 && looksLikeCard(a)) return true;
+      }
+      return false;
+    };
     const pts = [];
     const TEXT = "h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption";
     // 同一列裡不是第一個的（裝飾線後面的小標、圖示後面的字）：左緣由前面的兄弟決定，不是格線
@@ -282,7 +289,7 @@ export function alignScan({ only, scope, exclude, tol = 2 }) {
       return false;
     };
     for (const el of root.querySelectorAll(`${TEXT}, table, figure, img, hr`)) {
-      if (gone(el) || el.closest("svg, [aria-hidden=true], nav, button") || scrollerOf(el) || afterSibling(el)) continue;
+      if (gone(el) || el.closest("svg, [aria-hidden=true], nav, button") || scrollerOf(el) || afterSibling(el) || inSmallCard(el)) continue;
       const s = cs(el);
       if (s.display.startsWith("inline") && el.tagName !== "IMG") continue;
       if (el.tagName === "IMG" && s.display.startsWith("inline")) continue;

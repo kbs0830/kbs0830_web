@@ -26,7 +26,7 @@ export default function KanjiJp() {
         <p lang="ja" className="text-2xl font-serif leading-relaxed break-all">
           {chars.map((c, i) =>
             c.changed ? (
-              <mark key={i} className="bg-(--accent-lt) text-(--accent) rounded-sm px-0.5">
+              <mark key={i} className="bg-(--accent-lt) text-(--accent) rounded-sm px-0.5 -mx-0.5">
                 {c.jp}
               </mark>
             ) : (
