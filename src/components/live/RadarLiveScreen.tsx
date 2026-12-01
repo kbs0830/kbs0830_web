@@ -54,6 +54,10 @@ function kmBetween(la1: number, lo1: number, la2: number, lo2: number) {
   const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
+/** 畫面上的主要班號：查得到航線就用旅客熟悉的兩碼班號（IT288），否則退回無線電的三碼呼號（TTW288） */
+function mainNo(x: { f: string; rt?: Route }): string {
+  return x.rt?.fi || x.f;
+}
 /** 這架現在在航線的哪裡：起飛點到目前位置（已飛）、目前位置到目的地（剩下）；機場座標缺一個就算不出來 */
 function progressOf(rt: Route | undefined, lat: number, lon: number, sp: number | null, now: number): Prog | null {
   const o = rt?.o;
@@ -567,7 +571,7 @@ export default function RadarLiveScreen() {
             const f1 = `600 ${23 * k}px ${mono}`;
             const f2 = `500 ${19 * k}px ${mono}`;
             ctx.font = f1;
-            const w1 = ctx.measureText(info.f).width;
+            const w1 = ctx.measureText(mainNo(info)).width;
             ctx.font = f2;
             const w2 = line2 ? ctx.measureText(line2).width : 0;
             const bx = px + 15 * k;
@@ -577,7 +581,7 @@ export default function RadarLiveScreen() {
             ctx.fill();
             ctx.fillStyle = C.text;
             ctx.font = f1;
-            ctx.fillText(info.f, px + 21 * k, py - 11 * k);
+            ctx.fillText(mainNo(info), px + 21 * k, py - 11 * k);
             if (line2) {
               ctx.fillStyle = C.muted;
               ctx.font = f2;
@@ -695,9 +699,9 @@ export default function RadarLiveScreen() {
           <div key={focus.id} className="enter-fade mt-[0.5em] rounded-sm px-[0.9em] py-[0.7em]" style={{ background: "rgba(45,90,142,0.18)", border: "1px solid rgba(111,160,216,0.35)", ["--enter-duration" as string]: "1.2s" }}>
             <p className="flex items-baseline justify-between gap-[0.6em]">
               <span className="font-mono font-semibold" style={{ fontSize: "1.55em" }}>
-                {focus.info.f}
-                {focus.info.rt?.fi && focus.info.rt.fi !== focus.info.f && (
-                  <span className="ml-[0.5em] font-normal" style={{ color: C.muted, fontSize: "0.55em" }}>{focus.info.rt.fi}</span>
+                {mainNo(focus.info)}
+                {mainNo(focus.info) !== focus.info.f && (
+                  <span className="ml-[0.5em] font-normal" style={{ color: C.muted, fontSize: "0.55em" }}>{focus.info.f}</span>
                 )}
               </span>
               <span className="truncate" style={{ color: C.muted, fontSize: "1em" }}>{focus.info.an ?? focus.info.al ?? ""}</span>
@@ -733,7 +737,7 @@ export default function RadarLiveScreen() {
             passed.slice(0, passedFit).map((p) => (
               <li key={`${p.f}-${p.t}`} className="enter-fade flex items-baseline justify-between gap-[1em]" style={{ ["--enter-duration" as string]: "1.2s" }}>
                 <span className="min-w-0 truncate">
-                  <span className="font-mono font-semibold" style={{ fontSize: "1.1em" }}>{p.f}</span>
+                  <span className="font-mono font-semibold" style={{ fontSize: "1.1em" }}>{mainNo(p)}</span>
                   <span className="ml-[0.6em]" style={{ color: C.muted, fontSize: "0.9em" }}>{p.an ?? p.al ?? ""}{p.rt ? ` · ${p.rt.o.i ?? p.rt.o.n}→${p.rt.d.i ?? p.rt.d.n}` : ""}{p.tn ? ` · ${p.tn}` : ""}</span>
                 </span>
                 <span className="shrink-0 font-mono" style={{ color: C.muted, fontSize: "0.9em" }}>{ago(passedAgoMs(frame, p))}</span>
