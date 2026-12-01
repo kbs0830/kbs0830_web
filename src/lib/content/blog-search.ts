@@ -50,6 +50,17 @@ function lower(p: IndexedPost) {
   return v;
 }
 
+/**
+ * 索引一到就把每篇的小寫版先算好（2026-12-02，A2）：原本第一次搜尋才算，整個打字當下在 render 裡做完（A21s 約 300ms 的長任務）。
+ * 每 `batch` 篇讓出一次主執行緒，之後第一個字就只剩比對。yieldFn 由呼叫端傳入（搜尋框用 lib/client/yield-to-main）。
+ */
+export async function warmSearchIndex(index: IndexedPost[], yieldFn: () => Promise<void>, batch = 4): Promise<void> {
+  for (let i = 0; i < index.length; i++) {
+    lower(index[i]);
+    if ((i + 1) % batch === 0) await yieldFn();
+  }
+}
+
 /** t 在 text 裡出現幾次，數到 max 就停（不產生陣列） */
 function countUpTo(text: string, t: string, max: number): number {
   let n = 0;
