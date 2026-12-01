@@ -111,14 +111,14 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 
 **build／E2E 排隊（2026-12-02，`scripts/lib/build-queue.js`）**：總機同時派十個工人，12/02 凌晨 7 台 test-server 一起 build＋E2E，CPU 連續 100%、RAM 85%、138 個 node 行程，
 同一段時間正式站部署的「產生靜態頁」從 7.6 秒變成 111 秒（`next build` 一台就開 19 個 worker 吃滿 i7-12700）。使用者：「讓他們 10 個人跑程式，編譯少一點人排隊不錯！」所以：
-- `start` 的 build、`e2e` 各自排隊：同時最多 **build 2 台、E2E 2 台**（`TEST_BUILD_SLOTS`／`TEST_E2E_SLOTS` 可調）；已經開著讓人看的 server、`start --no-build` 不佔名額
-- 排隊中每 30 秒印一次「排隊等 build（同時 2 台，已等 3 分鐘）：前面還有 2 個，在跑的 :3203、:3205，大約再等 6 分鐘」——**是在排隊不是卡住**，不要 Ctrl+C 重來（重來會排到最後）
+- `start` 的 build、`e2e` 各自排隊：同時最多 **build 1 台、E2E 1 台**（12/02 當天從 2 台收緊：使用者說電腦很卡，CPU 90%、部署從 66 秒拖到 206 秒；`TEST_BUILD_SLOTS`／`TEST_E2E_SLOTS` 可調高）。E2E 的 Playwright 跟它開的 Chrome 一樣壓成 BelowNormal（spawn 後明確 `os.setPriority`，不只靠繼承），拿到名額後量 3 秒 CPU：>70% worker 降成 2、>85% 降成 1（`TEST_E2E_WORKERS` 強制指定；`scripts/lib/cpu-load.js`）；已經開著讓人看的 server、`start --no-build` 不佔名額
+- 排隊中每 30 秒印一次「排隊等 build（同時 1 台，已等 3 分鐘）：前面還有 2 個，在跑的 :3203、:3205，大約再等 6 分鐘」——**是在排隊不是卡住**，不要 Ctrl+C 重來（重來會排到最後）
 - 估計時間＝最近 10 次實際 build／E2E 時間的中位數（`%TEMP%\kbs0830-test\queue\history.json`；沒紀錄時 build 3 分、E2E 5 分）
 - 部署優先：`data/deploying.lock` 在的時候還沒開始的一律等（已經在跑的不打斷）
 - 等超過 30 分鐘放棄（`TEST_QUEUE_TIMEOUT_MIN` 可調），錯誤訊息會列出誰在跑、跑了多久；`node scripts/test-server.js list` 也會列出在跑跟在排的
 - 做法：`%TEMP%\kbs0830-test\queue\<build|e2e>\<序號>.json` 號碼牌（獨佔建檔拿號、序號小的 N 張可以跑），持有者每 10 秒心跳；
   pid 不在或心跳 2 分鐘沒更新就自動清掉（行程被硬砍也不會卡死別人，實測 1 秒內接上）。Ctrl+C 會正常刪牌子
-- 只想測排隊本身：`TEST_QUEUE_DIR=<暫存資料夾> TEST_SERVER_FAKE_BUILD=<秒> node scripts/test-server.js start`（build 換成等幾秒、不開 server、不碰真的隊伍）。單元測試 `scripts/lib/build-queue.test.ts`
+- 只想測排隊本身：`TEST_QUEUE_DIR=<暫存資料夾> TEST_SERVER_FAKE_BUILD=<秒> node scripts/test-server.js start`（build 換成等幾秒、不開 server、不碰真的隊伍；`TEST_SERVER_FAKE_E2E=<秒> … test-server.js e2e` 同理）。單元測試 `scripts/lib/build-queue.test.ts`
 
 **其他 E2E 守則（2026-11-27）**：
 - `e2e/visual-guard.spec.ts`：樣式防呆（CSS 裸 `--變數`、方括號變數 class、強調色底透明、內文對比）；不做像素截圖比對（首頁有即時內容，桌機跟 A14 渲染不同）

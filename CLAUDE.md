@@ -140,7 +140,7 @@
 **桌機限定**（正式站）：
 - **port 3100 留給 CI**；手動測試一律用 `node scripts/test-server.js start|e2e|stop|list`（2026-11-29）：
   自動挑 3200～3299 的空 port、build 到自己的 `.next-test-<port>`、data／logs 用暫存資料夾、低 CPU 優先順序、正在部署就先等、2 小時自己關；
-  **build／E2E 會排隊**（同時各 2 台，2026-12-02），印「前面還有 N 個」是正常的，不要中斷、不要繞過自己 build。
+  **build／E2E 會排隊**（同時各 1 台，2026-12-02 從 2 收緊；E2E 忙時自動降 worker），印「前面還有 N 個」是正常的，不要中斷、不要繞過自己 build。
   **不要再手動 `next build`＋`node scripts/server.js &`**（那天兩個測試 build＋E2E 跟部署搶 CPU，部署 build 逾時弄壞快取，連續失敗 9 次）
 - **不要手動 `pnpm install`／`add`**：交給 `deploy.ps1`
 - **不要建立 `data/maintenance.flag`**：測試用 `MAINTENANCE_FLAG=<暫存檔>`

@@ -17,10 +17,10 @@
 // - 自己跟底下的 build／server／Playwright 都用「低於正常」的 CPU 優先順序（Windows 的子程序會繼承），部署的 build 優先
 // - 正在部署（data/deploying.lock）就先等部署做完再 build
 // - server 預設 120 分鐘後自己關（scripts/server.js 的 SERVER_TTL_MIN）
-// - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 2）台 build、TEST_E2E_SLOTS（預設 2）台 E2E，
+// - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 1，2026-12-02 從 2 收緊）台 build、TEST_E2E_SLOTS（預設 1）台 E2E，
 //   其他照先來後到等，每 30 秒印「前面還有 N 個，大約等 M 分鐘」，等超過 TEST_QUEUE_TIMEOUT_MIN（預設 30）分鐘放棄。
 //   開著讓人看的 server 不佔名額；部署優先（有部署在跑就不開始新的）。12/02 凌晨 7 台一起 build＋E2E，正式站部署的「產生靜態頁」從 7.6 秒變 111 秒
-//   只想測排隊本身：TEST_SERVER_FAKE_BUILD=<秒> 把 build 換成等幾秒、不開 server；TEST_QUEUE_DIR=<暫存資料夾> 跟真的隊伍分開
+//   只想測排隊本身：TEST_SERVER_FAKE_BUILD=<秒> 把 build 換成等幾秒、不開 server（TEST_SERVER_FAKE_E2E=<秒> 同理，子行程會真的被壓成低優先順序）；TEST_QUEUE_DIR=<暫存資料夾> 跟真的隊伍分開
 "use strict";
 
 const fs = require("node:fs");
@@ -30,6 +30,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
+const { sampleCpuPct, pickWorkers } = require("./lib/cpu-load.js");
 
 const repo = path.join(__dirname, "..");
 // 在 .claude/worktrees/<名字> 裡跑時，正式站資料夾在上三層（部署鎖在那邊的 data/）
@@ -41,7 +42,7 @@ const { setTimeout: sleep } = require("node:timers/promises");
 const envNum = (name, def) => (Number(process.env[name]) > 0 ? Number(process.env[name]) : def);
 const queue = createQueue({
   dir: process.env.TEST_QUEUE_DIR || path.join(registry, "queue"),
-  slots: { build: envNum("TEST_BUILD_SLOTS", 2), e2e: envNum("TEST_E2E_SLOTS", 2) },
+  slots: { build: envNum("TEST_BUILD_SLOTS", 1), e2e: envNum("TEST_E2E_SLOTS", 1) },
   deploying,
 });
 const queueTimeoutMs = envNum("TEST_QUEUE_TIMEOUT_MIN", 30) * 60_000;
@@ -63,6 +64,12 @@ async function heavy(kind, info, work, { recordHistory = true } = {}) {
 function runChild(args, opts) {
   return new Promise((resolve) => {
     const c = spawn(process.execPath, args, { windowsHide: true, ...opts });
+    // 明確把子行程壓成 BelowNormal（Windows 本來會繼承，這裡不靠繼承：Playwright 開的 Chrome 也是它的子行程）
+    try {
+      if (c.pid) os.setPriority(c.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+    } catch {
+      // 改不了也照跑
+    }
     c.on("error", () => resolve(1));
     c.on("exit", (code) => resolve(code ?? 1));
   });
@@ -305,19 +312,44 @@ function mine(a) {
 
 async function e2e(a) {
   lowerPriority();
+  const fakeE2e = Number(process.env.TEST_SERVER_FAKE_E2E) > 0 ? Number(process.env.TEST_SERVER_FAKE_E2E) : 0;
+  if (fakeE2e) {
+    // 只測排隊與優先順序：E2E 換成一個睡幾秒的子行程（跟真的一樣走 runChild），不需要開著的 server
+    await heavy("e2e", { root: repo }, async () => {
+      const pct = await sampleCpuPct(300);
+      console.log(`[假 e2e] 開始（${fakeE2e} 秒）CPU ${pct}% → worker ${pickWorkers(pct, 3)}`);
+      return runChild(["-e", `setTimeout(()=>{},${fakeE2e * 1000})`], { cwd: repo, stdio: "inherit" });
+    }, { recordHistory: !!process.env.TEST_QUEUE_DIR });
+    return;
+  }
   const [s] = mine(a);
   if (!s || !alive(s.pid)) throw new Error("找不到自己開著的測試 server：先 node scripts/test-server.js start");
   const cfg = path.join(repo, `playwright.local-${s.port}.config.ts`);
-  fs.writeFileSync(
-    cfg,
-    `import base from "./playwright.config";\nexport default { ...base, use: { ...base.use, baseURL: "http://localhost:${s.port}" }, webServer: undefined };\n`,
-  );
   try {
     const cli = path.join(resolveFrom("@playwright/test"), "cli.js");
     // 失敗的 E2E 也記進歷史：花的時間一樣是別人要等的時間
-    process.exitCode = await heavy("e2e", { port: s.port, root: repo }, () =>
-      runChild([cli, "test", "-c", cfg, "--reporter=line", ...a._], { cwd: repo, stdio: "inherit" }),
-    );
+    process.exitCode = await heavy("e2e", { port: s.port, root: repo }, async () => {
+      // 拿到名額後才量 CPU（排隊等了多久都不影響）：忙的時候 Playwright worker 降成 1～2；TEST_E2E_WORKERS 可強制指定
+      let workersOverride = "";
+      const forced = Number(process.env.TEST_E2E_WORKERS);
+      if (forced > 0) workersOverride = `workers: ${forced}, `;
+      else {
+        const base = 3; // playwright.config.ts 的 workers
+        const pct = await sampleCpuPct(Number(process.env.TEST_CPU_SAMPLE_MS) || 3000);
+        const w = pickWorkers(pct, base);
+        if (w < base) {
+          console.log(`CPU ${pct}% 偏忙，E2E 的 Playwright worker 從 ${base} 降成 ${w}`);
+          workersOverride = `workers: ${w}, `;
+        }
+      }
+      fs.writeFileSync(
+        cfg,
+        `import base from "./playwright.config";
+export default { ...base, ${workersOverride}use: { ...base.use, baseURL: "http://localhost:${s.port}" }, webServer: undefined };
+`,
+      );
+      return runChild([cli, "test", "-c", cfg, "--reporter=line", ...a._], { cwd: repo, stdio: "inherit" });
+    });
   } finally {
     fs.rmSync(cfg, { force: true });
   }
