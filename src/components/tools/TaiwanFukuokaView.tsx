@@ -5,6 +5,7 @@ import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
 import AutoRefresh from "@/components/live/AutoRefresh";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { getBoards, taiwanFuk, type Flight } from "@/lib/travel/airport-board";
@@ -94,6 +95,7 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
           ))}
         </>
       )}
+      <ToolFaq href="/tools/taiwan-fukuoka" locale={locale} />
       <ToolNote locale={locale}>
         {en ? (
           <>

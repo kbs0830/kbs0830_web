@@ -1,5 +1,6 @@
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import AccidentExplorer from "@/components/tools/AccidentExplorer";
 import { WeekHourHeat, YearlyTable } from "@/components/tools/AccidentCharts";
@@ -173,6 +174,7 @@ export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale 
         </ul>
       )}
 
+      <ToolFaq href="/tools/kaohsiung-accidents" locale={locale} />
       <ToolNote href="/tools/kaohsiung-accidents" locale={locale}>
         {en ? (
           <>

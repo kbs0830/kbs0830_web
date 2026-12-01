@@ -6,6 +6,7 @@ import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { clothingAdvice, getJapanForecast, getWeather } from "@/lib/live/weather";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
@@ -104,6 +105,7 @@ async function CityWeatherContent({ id }: { id: JpCityId }) {
         </section>
       )}
 
+      <ToolFaq href={`/tools/${jpCity(id).slug}`} />
       <ToolNote>
         <p>天氣資料來自 Open-Meteo（免費的開源氣象 API）：現在的溫度 30 分鐘更新一次，每日預報 3 小時一次。</p>
         {id === "fk" && <p>我自己在高雄跟福岡兩邊跑，這是每次出發前都會查的東西。</p>}

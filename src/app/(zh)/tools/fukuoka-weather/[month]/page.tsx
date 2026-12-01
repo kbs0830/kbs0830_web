@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import { SameMonthNav } from "@/components/tools/CityMonthPage";
 import { withShare } from "@/lib/site/share-meta";
 import { breadcrumbLd } from "@/lib/site/json-ld";
@@ -121,6 +122,14 @@ export default async function FukuokaMonthPage({ params }: Props) {
         </p>
       </nav>
 
+      <ToolFaq
+        href={`/tools/fukuoka-weather/${i.month}`}
+        items={[
+          { q: `福岡 ${i.month} 月會冷嗎？要穿什麼？`, a: i.answer },
+          { q: `福岡 ${i.month} 月平均幾度？`, a: `${YEAR_RANGE[0]}～${YEAR_RANGE[1]} 年的月平均：${i.month} 月福岡平均最高 ${f.high}°C、最低 ${f.low}°C；同一個月高雄平均最高 ${k.high}°C、最低 ${k.low}°C。這是歷史平均，不是預報。` },
+          { q: `福岡 ${i.month} 月常下雨嗎？`, a: `${i.month} 月福岡平均約有 ${f.rainyDays} 天日降水量 ≥ 1 mm。${i.rainNote ?? ""}`.trim() },
+        ]}
+      />
       <ToolNote>
         <p>
           溫度與雨天數來自 {SOURCE}，取 {YEAR_RANGE[0]}～{YEAR_RANGE[1]} 十年每天的最高、最低溫與降水量，再算每個月的平均。

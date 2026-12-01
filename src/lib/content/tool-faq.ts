@@ -36,6 +36,12 @@ const CAA: FaqSource = { label: "交通部民用航空局", url: "https://www.ca
 const OPEN_METEO: FaqSource = { label: "Open-Meteo", url: "https://open-meteo.com/" };
 const OURAIRPORTS: FaqSource = { label: "OurAirports", url: "https://ourairports.com/data/" };
 
+export interface FaqEntry {
+  q: string;
+  a: string;
+  source?: FaqSource;
+}
+
 export const TOOL_FAQ: Record<string, FaqItem[]> = {
   jpy: [
     {
@@ -502,6 +508,36 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       source: OPEN_METEO,
     },
   ],
+  "osaka-weather": [
+    {
+      q: "大阪現在幾度？比高雄冷多少？",
+      a: "工具即時顯示大阪現在的氣溫、體感溫度，並算出跟高雄的溫差，也列出接下來幾天的最高／最低溫。",
+    },
+    {
+      q: "去大阪要穿什麼？",
+      a: "依接下來幾天預報的最高、最低溫，工具分區間給白天跟早晚的穿著建議；這是一般建議，每個人怕冷怕熱不同。",
+    },
+    {
+      q: "大阪的天氣資料多久更新？從哪來？",
+      a: "來自 Open-Meteo：現在的溫度 30 分鐘更新一次，每日預報 3 小時更新一次。",
+      source: OPEN_METEO,
+    },
+  ],
+  "tokyo-weather": [
+    {
+      q: "東京現在幾度？比高雄冷多少？",
+      a: "工具即時顯示東京現在的氣溫、體感溫度，並算出跟高雄的溫差，也列出接下來幾天的最高／最低溫。",
+    },
+    {
+      q: "去東京要穿什麼？",
+      a: "依接下來幾天預報的最高、最低溫，工具分區間給白天跟早晚的穿著建議；這是一般建議，每個人怕冷怕熱不同。",
+    },
+    {
+      q: "東京的天氣資料多久更新？從哪來？",
+      a: "來自 Open-Meteo：現在的溫度 30 分鐘更新一次，每日預報 3 小時更新一次。",
+      source: OPEN_METEO,
+    },
+  ],
   "flight-poster": [
     {
       q: "怎麼把搭過的航線做成海報？",
@@ -566,7 +602,7 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
 };
 
 /** 這個工具網址（/tools/xxx）的問答；沒有資料回空陣列。locale 是 en 時只回兩個英文欄位都有的 */
-export function toolFaq(href: string, locale: "zh-Hant" | "en" = "zh-Hant"): { q: string; a: string; source?: FaqSource }[] {
+export function toolFaq(href: string, locale: "zh-Hant" | "en" = "zh-Hant"): FaqEntry[] {
   const slug = href.replace(/^(\/en)?\/tools\//, "");
   const items = TOOL_FAQ[slug] ?? [];
   if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source }] : []));

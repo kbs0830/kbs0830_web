@@ -3,6 +3,7 @@ import type { Route } from "next";
 import PageShell from "@/components/layout/PageShell";
 import JsonLd from "@/components/ui/JsonLd";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { cityMonthInfo, MONTHS, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/lib/travel/weather-cities";
@@ -113,6 +114,14 @@ export default function CityMonthPage({ id, month }: { id: JpCityId; month: numb
         </p>
       </nav>
 
+      <ToolFaq
+        href={`${base}/${month}`}
+        items={[
+          { q: `${city.zh} ${month} 月會冷嗎？要穿什麼？`, a: i.answer },
+          { q: `${city.zh} ${month} 月平均幾度？`, a: `${YEAR_RANGE[0]}～${YEAR_RANGE[1]} 年的月平均：${month} 月${city.zh}平均最高 ${c.high}°C、最低 ${c.low}°C；同一個月高雄平均最高 ${k.high}°C、最低 ${k.low}°C。這是歷史平均，不是預報。` },
+          { q: `${city.zh} ${month} 月常下雨嗎？`, a: `${month} 月${city.zh}平均約有 ${c.rainyDays} 天日降水量 ≥ 1 mm。${i.rainNote ?? ""}`.trim() },
+        ]}
+      />
       <ToolNote>
         <p>
           溫度與雨天數來自 {SOURCE}，取 {YEAR_RANGE[0]}～{YEAR_RANGE[1]} 十年每天的最高、最低溫與降水量，再算每個月的平均。
