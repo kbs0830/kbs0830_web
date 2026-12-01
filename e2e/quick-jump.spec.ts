@@ -62,3 +62,60 @@ test("子頁面頁尾不再列頁面；右上角選單連得到原本沒有站�
   await page.getByRole("link", { name: /^開発環境/ }).first().click();
   await expect(page).toHaveURL(/\/uses$/);
 });
+
+// 2026-12-01（新技術第五輪 B1）：搜尋鈕是 <button command="show-modal" commandfor="quick-jump">，瀏覽器自己打開對話框，不用等 JS。
+// A21s 這種慢手機上一進頁面就按也打得開；水合後 <Modal> 要把 React 的狀態跟上（不然第一次 effect 會把它關掉）
+test.describe("JS 還沒載完就按搜尋", () => {
+  const isNextJs = (url: URL) => url.pathname.startsWith("/_next/static/") && url.pathname.endsWith(".js");
+
+  test("JS 完全不跑：搜尋鈕照樣打開對話框，Esc 關閉", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/now");
+    await page.getByRole("button", { name: /搜尋/ }).click();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).not.toBeVisible();
+    await context.close();
+  });
+
+  test("JS 慢：水合前按就打開，水合後輸入框出現、拿到焦點，可以搜尋；關掉再按也正常", async ({ page }) => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(isNextJs, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto("/now", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /搜尋/ }).click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(input(page)).toHaveCount(0); // 還沒水合：只有框，輸入框是 React 畫的
+
+    release();
+    await expect(input(page)).toBeFocused(); // 水合後沒有被關掉，狀態跟上了
+    await input(page).fill("連絡先");
+    await expect(dialog(page).getByRole("link")).toHaveCount(1);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).not.toBeVisible();
+    await page.getByRole("button", { name: /搜尋/ }).click(); // 水合後：command 事件 → onOpen
+    await expect(input(page)).toBeFocused();
+    await expect(input(page)).toHaveValue(""); // 重新打開會清空
+  });
+
+  test("不支援 command 的瀏覽器（模擬）：退回 onClick 送事件打開", async ({ page }) => {
+    await page.addInitScript(() => {
+      // 模擬 Safari 26.2 以前：沒有 command 屬性、按鈕上的 command 也不起作用
+      delete (HTMLButtonElement.prototype as { command?: string }).command;
+      const strip = () => document.querySelectorAll("button[command]").forEach((b) => b.removeAttribute("command"));
+      new MutationObserver(strip).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["command"] });
+    });
+    await page.goto("/now");
+    await expect(async () => {
+      await page.getByRole("button", { name: /搜尋/ }).click();
+      await expect(dialog(page)).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    expect(await page.locator("button[command]").count()).toBe(0);
+    await expect(input(page)).toBeFocused();
+  });
+});

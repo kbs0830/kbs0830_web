@@ -1,11 +1,11 @@
 "use client";
 
-import { useDeferredValue, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import Modal from "@/components/ui/Modal";
 import { SearchIcon } from "@/components/ui/icons";
-import { OPEN_QUICK_JUMP, PAGE_ITEMS, matchItems, type JumpItem } from "@/lib/site/site-map";
+import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, matchItems, type JumpItem } from "@/lib/site/site-map";
 import { useLocale } from "@/lib/client/use-locale";
 import { localeHref } from "@/lib/i18n/config";
 
@@ -23,23 +23,27 @@ export default function QuickJump() {
   const listRef = useRef<HTMLDivElement>(null);
   const loading = useRef<AbortController | null>(null);
 
+  // 打開：清空輸入、第一次打開時下載作品／文章清單。Ctrl+K、OPEN_QUICK_JUMP 事件、搜尋鈕（command="show-modal"，
+  // 瀏覽器原生打開後 <Modal> 呼叫 onOpen）都走這裡
+  const show = () => {
+    setQuery("");
+    setActive(0);
+    setOpen(true);
+    if (loading.current) return;
+    const ctrl = new AbortController();
+    loading.current = ctrl;
+    fetch("/jump-index.json", { signal: ctrl.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: Index) => setIndex(data))
+      .catch((e: Error) => {
+        if (e.name === "AbortError") return;
+        setFailed(true);
+        loading.current = null; // 下次打開再試一次
+      });
+  };
+  const showFromEffect = useEffectEvent(show);
+
   useEffect(() => {
-    const show = () => {
-      setQuery("");
-      setActive(0);
-      setOpen(true);
-      if (loading.current) return;
-      const ctrl = new AbortController();
-      loading.current = ctrl;
-      fetch("/jump-index.json", { signal: ctrl.signal })
-        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-        .then((data: Index) => setIndex(data))
-        .catch((e: Error) => {
-          if (e.name === "AbortError") return;
-          setFailed(true);
-          loading.current = null; // 下次打開再試一次
-        });
-    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
       // 終端機、快捷鍵說明這些別的彈窗開著時不疊上去
@@ -47,13 +51,14 @@ export default function QuickJump() {
       if (other) return;
       e.preventDefault();
       if (document.querySelector("dialog.quick-jump[open]")) setOpen(false);
-      else show();
+      else showFromEffect();
     };
+    const onOpenEvent = () => showFromEffect();
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener(OPEN_QUICK_JUMP, show);
+    window.addEventListener(OPEN_QUICK_JUMP, onOpenEvent);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener(OPEN_QUICK_JUMP, show);
+      window.removeEventListener(OPEN_QUICK_JUMP, onOpenEvent);
       loading.current?.abort();
     };
   }, []);
@@ -153,6 +158,8 @@ export default function QuickJump() {
     <Modal
       open={open}
       onClose={close}
+      onOpen={show}
+      id={QUICK_JUMP_ID}
       label={en ? "Quick jump" : "快速跳轉"}
       className="quick-jump w-[calc(100%-2rem)] max-w-lg mt-[12svh]"
     >

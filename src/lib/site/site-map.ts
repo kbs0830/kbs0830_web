@@ -130,6 +130,8 @@ export interface JumpItem {
 }
 
 export const OPEN_QUICK_JUMP = "quickjump:open";
+/** 快速跳轉 <dialog> 的 id：搜尋按鈕的 commandfor 指向它（Invoker Commands，不用 JS 就能打開） */
+export const QUICK_JUMP_ID = "quick-jump";
 
 const pageItem = (p: SitePage): JumpItem => ({ href: p.href, title: p.zh, sub: p.en, keywords: `${p.desc} ${p.href}` });
 
