@@ -87,7 +87,7 @@ export function colophonNodesEn(f: SiteFacts): Record<string, ColophonNodeText> 
       ],
       facts: [`Currently live: ${f.slot}`, `Last deploy: ${ago(f.lastDeploy)}`],
       links: [
-        { href: "/blog/vscode-locks-next" as Route, label: "Why two folders (in Chinese)" },
+        { href: "/en/blog/vscode-locks-next" as Route, label: "Why two folders" },
         { href: "/en/blog/typescript-7-alongside-typescript-eslint" as Route, label: "How TypeScript 7 coexists with lint" },
       ],
     },
