@@ -60,6 +60,13 @@ describe("parseFuk", () => {
     expect(by("NH262")).toMatchObject({ intl: false, place: "東京/羽田", changed: "21:00", kind: "delayed" });
     expect(by("BR119")).toMatchObject({ dir: "dep", placeCode: "KHH", changed: null, status: "請往登機門", kind: "active", gate: null });
   });
+  it("2026-12-01 漏掉的兩種狀態也換成中文（之前直接顯示日文「まもなく搭乗開始」）；完全沒看過的才退回日文原文", () => {
+    const row = (remarks2: string, remarks: string) => ({ deparv_div: "D", intdom_div: "D", airline_2cd: "NH", flt_num_no: "1", appointed_time: "1000", tofrom_cd: "HND", tofrom_name: "東京", remarks, remarks2 });
+    const [soon, tba, unknown] = parseFuk({ a: row("Boarding Soon", "まもなく搭乗開始"), b: row("To Be Advised", "到着時刻未定"), c: row("Something New", "新しい表示") } as never);
+    expect(soon).toMatchObject({ status: "即將登機", kind: "active" });
+    expect(tba).toMatchObject({ status: "時間未定", kind: "delayed" });
+    expect(unknown).toMatchObject({ status: "新しい表示", kind: "scheduled" });
+  });
 });
 
 describe("upcoming／khhFuk", () => {

@@ -110,7 +110,12 @@ test("首頁 WebGPU 版：真的跑在 GPU 上，四個玩法都有動到粒子"
   // ② 拖曳 → 留下星座的星點
   await page.mouse.move(pt.x, pt.y);
   await page.mouse.down();
-  for (let i = 1; i <= 12; i++) await page.mouse.move(pt.x + (pt.x < 720 ? i : -i) * 25, pt.y - i * 12, { steps: 3 });
+  // 每移一段就等一幀：星點是畫面迴圈每一幀照游標位置加的。全套 E2E 並行、CPU 很忙時一幀要很久，
+  // 12 段連續移完可能只經過一兩幀 → 0～1 個星點（2026-12-01 失敗過一次，單獨跑會過）
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(pt.x + (pt.x < 720 ? i : -i) * 25, pt.y - i * 12, { steps: 3 });
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  }
   const stars = await page.evaluate(() => window.__heroProbe!.stars());
   await page.mouse.up();
   expect(stars, "拖曳應該畫出星點").toBeGreaterThan(1);

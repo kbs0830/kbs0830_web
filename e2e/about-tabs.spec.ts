@@ -29,8 +29,15 @@ test("About 分頁：預設顯示歷程，點擊／方向鍵可以切換，收�
 test("Hero 名字：滑鼠移上去先變亂碼，最後解回 PINGWEI LI", async ({ page }) => {
   await gotoReady(page, "/");
   const name = page.locator("h1");
+  // hover 之前先監聽文字變化：亂碼只播約 0.4 秒，hover() 自己（等 enter-up 進場動畫停、trace 拍 DOM 快照）就可能超過，
+  // 回來再 expect(not.toHaveText) 會看到已經解回來的字（2026-12-01 全套 E2E 跟另一支吃 GPU 的測試並行時，連兩次失敗）
+  await name.evaluate((h) => {
+    new MutationObserver(() => {
+      if (h.textContent !== "PINGWEI LI") h.dataset.sawScramble = "";
+    }).observe(h, { characterData: true, childList: true, subtree: true });
+  });
   await name.hover();
-  await expect(name).not.toHaveText("PINGWEI LI", { timeout: 500 });
+  await expect(name).toHaveAttribute("data-saw-scramble", "");
   await expect(name).toHaveText("PINGWEI LI");
 });
 

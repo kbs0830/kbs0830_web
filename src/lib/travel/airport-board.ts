@@ -125,8 +125,10 @@ const FUK_STATUS: Record<string, [string, Flight["kind"]]> = {
   "Gate Closed": ["登機結束", "active"],
   "Go To Gate": ["請往登機門", "active"],
   "Check in": ["報到中", "active"],
+  "Boarding Soon": ["即將登機", "active"], // まもなく搭乗開始（2026-12-01 漏掉，畫面直接顯示日文、把手機上的表格撐寬 28px）
   "On Time": ["準時", "scheduled"],
   "New Time": ["時間變更", "scheduled"],
+  "To Be Advised": ["時間未定", "delayed"], // 到着時刻未定（同上）
 };
 
 const fukCode = (cd: string, no: string, sfx = "") => `${cd}${String(Number(no))}${sfx}`;

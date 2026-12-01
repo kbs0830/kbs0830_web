@@ -47,6 +47,14 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 要哪個 build 看 `node_modules/.pnpm/playwright-core@<版本>/node_modules/playwright-core/browsers.json`。
 新 Chromium 量字寬會差一點：架構圖全部重畫的話，標籤寬度會有零點幾到幾 px 的差別（不影響畫面）。
 
+**短動畫、每幀才更新的東西，不要「做完動作再檢查」**（2026-12-01，全套 E2E 兩支 Hero 測試失敗、單獨跑時好時壞）：
+- `hover()`／`click()` 回來之前要等元素停下（`enter-up` 進場動畫）、trace（`retain-on-failure` 一直在錄）還要拍 DOM 快照，
+  首頁上量到 pointerover 之後 0.2～1 秒才回來。Hero 名字亂碼只播約 0.4 秒，回來再 `expect(...).not.toHaveText` 已經解回去了。
+  做法：動作**之前**先掛 `MutationObserver`，看到變化就在元素上設 `data-*`，之後 `toHaveAttribute` 檢查（`about-tabs.spec.ts`）
+- canvas／WebGPU 這種每幀照游標位置算的：全套並行時 CPU 很忙、一幀要很久，連續 `mouse.move` 可能一兩幀就跑完。
+  每移一段就 `await page.evaluate(() => new Promise(requestAnimationFrame))` 等一幀（`hero-webgpu.spec.ts` 拖曳畫星點）
+- 驗證這類修正：把會互相搶資源的幾支一起跑、連跑幾次（例：`about-tabs`＋`hero-webgpu` 並行 3 次都過），單獨跑一次過不算數
+
 ### 單元測試（Vitest）
 
 > **文章 MDX 編譯檢查**（2026-11-30）：`src/lib/content/mdx-compile.test.ts` 用文章頁同一份設定（`lib/content/mdx-options.ts`）把 `content/blog/*.mdx`、`content/drafts/*.mdx`（有才掃，worktree 會看正式站那份）各編譯＋render 一次，解析失敗、`{…}`／行首 import 會被 next-mdx-remote 默默拿掉的，都報「檔名:行:欄」。發布文章跑的 `vitest lib/content` 就會跑到。起因：1cb72e4 單反引號包反引號，部署 build 才失敗。next-mdx-remote 的錯誤沒有行號（讀 `error.position`，vfile-message 4 只有 `place`／`line`），失敗時改從它底下的 `@mdx-js/mdx` 再編一次拿行號。文章（草稿）：`mdx-compile-check-before-deploy`

@@ -74,11 +74,12 @@ function BoardTable({ flights, dir, empty }: { flights: Flight[]; dir: "dep" | "
                 <span className="font-mono text-(--text)">{f.code}</span>
                 {f.codeshares.length > 0 && <span className="hidden sm:block text-[11px] text-(--muted) font-mono">{f.codeshares.slice(0, 3).join(" ")}</span>}
               </td>
-              <td className="py-2.5 pr-3 text-(--text) whitespace-nowrap">
+              {/* 目的地、狀態在手機上可以換行：機場 API 偶爾冒出沒對應到的長字串（2026-12-01「まもなく搭乗開始」），寧可折兩行也不要整張表左右捲 */}
+              <td className="py-2.5 pr-3 text-(--text) sm:whitespace-nowrap">
                 {f.place}
                 {!f.intl && <span className="hidden sm:inline ml-1.5 text-[11px] text-(--muted)">國內</span>}
               </td>
-              <td className={`py-2.5 pr-3 whitespace-nowrap ${tone(f)}`}>
+              <td className={`py-2.5 pr-3 sm:whitespace-nowrap ${tone(f)}`}>
                 {f.status}
                 {f.note && <span className="block text-[11px] text-(--muted)">{f.note}</span>}
               </td>
