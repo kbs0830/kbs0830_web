@@ -14,6 +14,7 @@ import { readSearchIndex } from "@/lib/stats/search-index";
 import { readHeroStats, VARIANT_NAMES, type HeroVariant } from "@/lib/stats/hero-stats";
 import { AIRLINE_NAMES, TYPE_NAMES, readState as readRadar } from "../../../scripts/lib/radar.js";
 import { nf, monthDay as md } from "@/lib/format";
+import { SITE_URL } from "@/lib/site/site";
 
 // 日報／週報／月報（2026-11-25，使用者：「要詳細的日報週報月報，在網站裡面，之後再挪到私人的管理者裡」）。
 // 網頁 /reports 跟寄信（scripts/report-mail.ps1 打本機的 /api/reports?format=text）共用這一份，數字只算一次。
@@ -490,6 +491,6 @@ export function reportText(r: Report): string {
     );
     L.push("");
   }
-  L.push(`網頁版（要登入後台）：https://kbs0830.com/admin/reports?p=${range.period}&d=${range.from}`);
+  L.push(`網頁版（要登入後台）：${SITE_URL}/admin/reports?p=${range.period}&d=${range.from}`);
   return L.join("\n");
 }

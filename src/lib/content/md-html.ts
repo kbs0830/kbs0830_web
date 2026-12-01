@@ -2,6 +2,7 @@
 // 只支援文章實際用到的語法：標題、段落、清單（- 跟 1.）、引用、程式碼區塊、行內程式碼、粗體、連結。
 // 不用 remark／MDX：那是 next-mdx-remote 的間接依賴，pnpm 下不能直接 import；裝新套件又要在正式站目錄 pnpm install（會停站）。
 // 文章是自己寫的、沒有 JSX 元件；之後文章用到新語法（表格、圖片），這裡要跟著補，md-html.test.ts 有每篇都轉得出來的檢查。
+import { SITE_URL } from "@/lib/site/site";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -14,7 +15,7 @@ export function inline(text: string): string {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, href: string) => {
       // 站內連結補成完整網址（RSS 閱讀器不知道網站在哪）；只允許 http(s) 跟 /
-      const url = href.startsWith("/") ? `https://kbs0830.com${href}` : /^https?:\/\//.test(href) ? href : "#";
+      const url = href.startsWith("/") ? `${SITE_URL}${href}` : /^https?:\/\//.test(href) ? href : "#";
       return `<a href="${url}">${label}</a>`;
     })
     .replace(/\u0000(\d+)\u0000/g, (_m, i: string) => `<code>${escapeHtml(codes[Number(i)])}</code>`);

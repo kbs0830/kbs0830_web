@@ -11,6 +11,7 @@ import PlaneSilhouette from "@/components/live/PlaneSilhouette";
 import { DEX_CATALOG, DEX_GROUPS, DEX_HIDDEN, type DexEntry } from "@/lib/live/aircraft-dex";
 import { monthDay } from "@/lib/format";
 import { dex, readState } from "../../../../scripts/lib/radar.js";
+import { twDate } from "../../../../scripts/lib/tw-time.js";
 import { OWNER_NAME } from "@/lib/site/site";
 
 // 機體図鑑（2026-11-25，使用者：「更有創意一點」「有感一點的改動」）：自家雷達收到過的機型點亮，沒收到的是灰色剪影。
@@ -28,7 +29,7 @@ type Seen = { code: string; first: string; n: number };
 const NEW_DAYS = 7;
 /** 台灣日期 N 天前（YYYY-MM-DD）——放元件外：Cache Components 下 Date.now() 不能在元件本體呼叫 */
 function taipeiDaysAgo(n: number) {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(Date.now() - n * 864e5);
+  return twDate(Date.now() - n * 864e5);
 }
 
 function Shell({ children, intro }: { children: React.ReactNode; intro?: string }) {
