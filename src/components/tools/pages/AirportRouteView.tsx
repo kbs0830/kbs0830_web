@@ -77,7 +77,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
               ["Straight-line distance", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
               ["Approx. flight time", hm(r.hours, "en"), "incl. takeoff and taxiing"],
               ["Time difference", "Japan +1 hour", "Japan is ahead of Taiwan"],
-              ["Direct flights", flights.length ? `${flights.length} flight numbers` : "No data", flights.length ? "see below" : "none on record here"],
+              ["Direct flights", flights.length ? `${flights.length} flight number${flights.length === 1 ? "" : "s"}` : "No data", flights.length ? "see below" : "none on record here"],
               ["From", r.from.nameEn, r.from.code],
               ["To", r.to.nameEn, r.to.code],
             ]
