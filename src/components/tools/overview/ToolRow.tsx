@@ -1,0 +1,30 @@
+import Link from "next/link";
+import type { Route } from "next";
+import FavButton from "./FavButton";
+
+// /tools 總覽的一列（2026-12-01 改版）。沒有 hook、沒標 "use client"：頁面（server）跟「我的收藏」（client）共用。
+// 連結的文字只有工具名（無障礙名稱＝「台日航空旅客統計」，E2E 用 exact 找），整列可點靠 after:inset-0 把點擊範圍撐滿；
+// 英文名、「新」、一句話都在連結外面，星號按鈕浮在上面（z-10）。
+// 手機一列約 56px（名稱＋一行說明），390px 一個畫面看得到 10 個左右；點擊範圍整列，遠大於 44px。
+export type RowTool = { href: Route; zh: string; en: string; line: string; isNew?: boolean };
+
+export default function ToolRow({ t }: { t: RowTool }) {
+  return (
+    <li data-tool={t.href} className="group relative flex items-center gap-1 border-b border-(--border) min-h-14">
+      <div className="flex-1 min-w-0 py-2.5">
+        <p className="flex items-baseline gap-x-2.5 flex-wrap">
+          <Link
+            href={t.href}
+            className="text-[15px] font-light text-(--text) group-hover:text-(--accent) transition-colors outline-hidden after:absolute after:inset-0 after:content-[''] after:rounded-sm focus-visible:after:outline-2 focus-visible:after:outline-(--accent) focus-visible:after:-outline-offset-2"
+          >
+            {t.zh}
+          </Link>
+          <span className="hidden sm:inline text-[11px] text-(--muted) font-mono tracking-wider">{t.en}</span>
+          {t.isNew && <span className="text-[10px] text-(--accent) font-mono border border-(--accent) rounded-sm px-1 leading-4">新</span>}
+        </p>
+        <p className="mt-0.5 text-[13px] font-light text-(--muted) leading-snug line-clamp-2 sm:line-clamp-1">{t.line}</p>
+      </div>
+      <FavButton href={t.href} name={t.zh} />
+    </li>
+  );
+}

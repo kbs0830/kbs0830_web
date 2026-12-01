@@ -64,6 +64,6 @@ test("事故資料檔只在這一頁載入（首頁、小工具清單都不抓�
   page.on("response", (r) => loaded.push(r.url()));
   await page.goto("/tools", { waitUntil: "networkidle" });
   expect(loaded.some((u) => u.includes("/accidents/kaohsiung.json"))).toBe(false);
-  // 對 main 裡的卡片（名稱後面還有英文、說明）；exact 只會對到收起的選單，見 air-travel-stats.spec.ts 同一條
-  await expect(page.locator("main").getByRole("link", { name: /^高雄交通事故地圖/ })).toBeVisible();
+  // 在 main 的分組清單裡找，理由見 air-travel-stats.spec.ts 同一條
+  await expect(page.locator("main [data-tools-list]").getByRole("link", { name: "高雄交通事故地圖", exact: true })).toBeVisible();
 });

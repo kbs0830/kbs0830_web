@@ -14,7 +14,8 @@ test("/tools 搜尋：打「畳」只剩坪畳換算；清掉又全部回來", a
   await box.fill("zzzz不存在");
   await expect(page.getByRole("status")).toContainText("沒有符合");
   await box.fill("");
-  await expect(page.getByRole("main").getByRole("link", { name: /日幣換匯比價/ })).toBeVisible();
+  // 清掉後「常用」也回來了，同一個工具會出現兩次（常用＋分組）
+  await expect(page.getByRole("main").getByRole("link", { name: /日幣換匯比價/ }).first()).toBeVisible();
 });
 
 test("/tools 收藏：按星號後出現在「我的收藏」，重新整理還在", async ({ page }) => {
