@@ -20,10 +20,11 @@ test("點作品卡片進詳細頁，標題可見且可以返回", async ({ page 
   await expect(page).toHaveURL(/\/$|\/#/);
 });
 
+// 作品頁不等 gotoReady 的 data-hydrated（照 blog spec 的寫法：page.goto＋會自動重試的斷言）；目錄、<details> 都是純 HTML，不用等 hydration
 // 2026-12-01 case study 改版：摘要卡 → 目錄 → 背景與問題 → 做法 → 結果 → 相關文章 → 上一個／下一個作品
 test("作品頁是 case study 版型：摘要卡、四段標題、目錄、相關文章、上下一個作品", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await gotoReady(page, "/projects/fr24-receiver");
+  await page.goto("/projects/fr24-receiver");
 
   const summary = page.locator("dl[data-project-summary]");
   await expect(summary).toBeVisible();
@@ -49,11 +50,12 @@ test("作品頁是 case study 版型：摘要卡、四段標題、目錄、相�
 });
 
 test("短的作品頁沒有目錄；手機的目錄預設收起", async ({ page }) => {
-  await gotoReady(page, "/projects/sql-analysis");
+  await page.goto("/projects/sql-analysis");
+  await expect(page.locator("dl[data-project-summary]")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "本頁目錄" })).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await gotoReady(page, "/projects/kbs0830-web");
+  await page.goto("/projects/kbs0830-web");
   const details = page.locator("details", { has: page.getByRole("navigation", { name: "本頁目錄" }) });
   await expect(details).toBeVisible();
   await expect(details).not.toHaveAttribute("open", "");
