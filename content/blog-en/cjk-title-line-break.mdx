@@ -5,16 +5,16 @@ description: "With text-wrap: balance, Chinese headings broke mid-word on phones
 tags: ["CSS", "Next.js"]
 ---
 
-A note for readers who do not read Chinese: Chinese is written without spaces between words, and in CSS a line may break between **any two characters**. A typical short word is two or three characters, so a browser can easily break "accessibility" in the middle of a word. This post is about stopping that.
+A note for readers who do not read Chinese: Chinese is written without spaces between words, and in CSS a line may break between **any two characters**. A typical word is two or three characters long, so a browser can easily break a word in the middle. This post is about stopping that. The examples below are shown in pinyin (one syllable per character), so you can see where the breaks fall.
 
-Looking at the blog list on my phone, a heading was breaking like this (translation: "Gray text plus another layer of opacity: the first accessibility scan found 20 problems"):
+Looking at the blog list on my phone, a heading was breaking like this (translation of the heading: "Gray text plus another layer of opacity: the first accessibility scan found 20 problems"):
 
-<p>
-<span lang="zh-Hant">灰字再疊一層透明度：無障</span><br />
-<span lang="zh-Hant">礙檢查第一次跑就抓到 20 處</span>
-</p>
+```
+hui zi zai die yi ceng tou ming du: wu zhang
+ai jian cha di yi ci pao jiu zhua dao 20 chu
+```
 
-The word <span lang="zh-Hant">無障礙</span> ("accessibility") was cut in two, and the first line left a third of its width empty on the right.
+The word "accessibility" (wu-zhang-ai, three characters) was cut in two, and the first line left a third of its width empty on the right.
 
 ## Cause: balance does not understand Chinese words
 
@@ -31,23 +31,28 @@ const seg = new Intl.Segmenter("zh-Hant", { granularity: "word" });
 [...seg.segment(title)].map((s) => s.segment);
 ```
 
-For a heading like <span lang="zh-Hant">飛行海報產生器：東京到洛杉磯的航線</span> ("Flight poster generator: the route from Tokyo to Los Angeles") it returns <span lang="zh-Hant">飛行｜海報｜產生器｜：｜東京｜到｜洛杉磯｜的｜航線</span>, one word per piece.
+For a heading meaning "Flight poster generator: the route from Tokyo to Los Angeles", it returns one piece per word, which in pinyin looks like this:
+
+```
+fei-xing | hai-bao | chan-sheng-qi | : | dong-jing | dao | luo-shan-ji | de | hang-xian
+(flight | poster | generator | colon | Tokyo | to | Los Angeles | of | route)
+```
 
 I insert `<wbr>` between words and set `word-break: keep-all` on the outside (so the browser no longer breaks between Han characters on its own). The only places a line can break are then `<wbr>`, spaces and punctuation. Balance still works, but now picks from those positions:
 
-<p>
-<span lang="zh-Hant">灰字再疊一層透明度：無障礙</span><br />
-<span lang="zh-Hant">檢查第一次跑就抓到 20 處</span>
-</p>
+```
+hui zi zai die yi ceng tou ming du: wu zhang ai
+jian cha di yi ci pao jiu zhua dao 20 chu
+```
 
 It is written as a Server Component, `<Phrase>`, and you just wrap the heading in it. The segmentation happens on the server, so the browser receives HTML with the `<wbr>` already in place and downloads no extra JavaScript.
 
 ## Three details
 
-- **The dictionary is not perfect**: <span lang="zh-Hant">無障礙</span> gets split into <span lang="zh-Hant">無｜障礙</span>, and <span lang="zh-Hant">機器人</span> ("robot") into <span lang="zh-Hant">機器｜人</span>. The file holds a `KEEP` list of words that never get a `<wbr>` inside, with a unit test
+- **The dictionary is not perfect**: "accessibility" (wu-zhang-ai) gets split into wu | zhang-ai, and "robot" (ji-qi-ren) into ji-qi | ren. The file holds a `KEEP` list of words that never get a `<wbr>` inside, with a unit test
 - **Never before punctuation**: otherwise a line could start with a full-width colon. Nothing is inserted after an opening quotation bracket either
 - **Server only**: the client's ICU version may segment differently from Node's, and hydration would mismatch. The component has `import "server-only"`, so misuse fails the build
 
 ## Result
 
-The blog list, article page headings and the latest-posts cards on the home page all use it. Comparing 390px-wide phone screenshots, headings that used to break in the middle of words (<span lang="zh-Hant">無障／礙</span>, <span lang="zh-Hant">語／意搜尋</span> "semantic search", <span lang="zh-Hant">網／站 AI</span> "site AI") now break between words.
+The blog list, article page headings and the latest-posts cards on the home page all use it. Comparing 390px-wide phone screenshots, headings that used to break in the middle of words ("accessibility" as wu / zhang-ai, "semantic search" as yu / yi-sou-xun, "site AI" as wang / zhan AI) now break between words.

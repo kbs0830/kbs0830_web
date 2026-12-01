@@ -77,7 +77,7 @@ I shipped the folder move on its own, and the acceptance criterion was that **th
 
 Finally I added an E2E test: open an English page and scan every **visible** text node, failing on any Han character (excluding Japanese accents marked `lang="ja"` and the "Chinese" switch link marked `lang="zh-Hant"`).
 
-The first run caught more than thirty. Most were in the hand-drawn illustrations on project cards: the text in those SVGs is Chinese, so the English version uses screenshots for now. Two English descriptions also had Chinese mixed in: names of competition categories and a course name, plus the project tag <span lang="zh-Hant">資料視覺化</span> ("data visualization").
+The first run caught more than thirty. Most were in the hand-drawn illustrations on project cards: the text in those SVGs is Chinese, so the English version uses screenshots for now. Two English descriptions also had Chinese mixed in: names of competition categories and a course name, plus the project tag "data visualization" (a Chinese tag).
 
 Another was the 320px width check: the "Kaohsiung ─ ✈ ─ Fukuoka" line under Contact grew by 6px with English city names. The English version uses the airport codes KHH and FUK instead, which also fits the plane motif used across the site.
 

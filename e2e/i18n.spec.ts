@@ -9,7 +9,7 @@ import { gotoReady } from "./helpers";
 //   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
 // 小工具 A 組（工具頁英文版，2026-12-02）。election-map 不在這裡：還沒翻
 const TOOLS_A = ["ai-crawlers", "air-travel-stats", "airport-distance", "area", "contrast", "cron", "csp", "encode", "era", "flight-poster", "ps1-encoding", "tailwind-v4-vars", "timestamp", "tunnel-config", "vram"];
-const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"],
+const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"], ["/blog/chinese-tag-404", "/en/blog/chinese-tag-404"],
   // 第三階段（2026-12-01）
   ["/now", "/en/now"], ["/uses", "/en/uses"], ["/developers", "/en/developers"], ["/colophon", "/en/colophon"],
   // 其他公開頁（2026-12-02）
@@ -20,7 +20,8 @@ const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume
   ...TOOLS_A.map((t): [string, string] => [`/tools/${t}`, `/en/tools/${t}`]),
   ["/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/tpe-fuk"], ["/tools/airport-distance/nrt-khh", "/en/tools/airport-distance/nrt-khh"]];
 // 部落格列表有英文版了（待辦 A5）；沒翻的文章還是只有中文
-const ZH_ONLY = ["/blog/chinese-tag-404", "/tools", "/radar/cards", "/ask/private"];
+// 文章的英文版全翻完了（2026-12-02），只有中文的頁面改用小工具（未翻的）、站長圖卡、私有問答當例子
+const ZH_ONLY = ["/tools", "/radar/cards", "/ask/private"];
 
 const head = async (page: Page, path: string) => {
   const res = await page.request.get(path);
@@ -145,7 +146,6 @@ test("sitemap 有英文首頁、履歷、作品頁，都帶 hreflang", async ({ 
   // 英文文章（待辦 A5）：列表頁跟有翻的文章才有
   expect(xml).toContain("<loc>https://kbs0830.com/en/blog</loc>");
   expect(xml).toContain("<loc>https://kbs0830.com/en/blog/tailwind-v4-bracket-var</loc>");
-  expect(xml).not.toContain("<loc>https://kbs0830.com/en/blog/chinese-tag-404</loc>");
 });
 
 test("/llms.txt 有英文摘要跟英文首頁連結", async ({ request }) => {
@@ -171,7 +171,6 @@ test("英文頁的 Markdown 版：.md 網址跟 Accept: text/markdown 都拿得�
 
 // ── 英文文章（2026-12-01，待辦 A5）────────────────────────────────────────────
 test("英文文章：沒翻的文章 /en/blog/<slug> 是真的 404；有翻的連回中文原文", async ({ page }) => {
-  expect((await page.request.get("/en/blog/chinese-tag-404")).status()).toBe(404);
   expect((await page.request.get("/en/blog/no-such-post")).status()).toBe(404);
 
   await page.goto("/en/blog/tailwind-v4-bracket-var");
