@@ -269,6 +269,31 @@ export function ReportsBody({
               </ul>
             </div>
           ))}
+          {[
+            { label: "站內換頁之後的 Web Vitals p75：桌機（全站合併；2026-12-01 起分開記，只有支援 Soft Navigations 的 Chrome 有）", rows: r.vitalsNav?.soft.desktop },
+            { label: "站內換頁之後：手機", rows: r.vitalsNav?.soft.mobile },
+            { label: "按上一頁從 bfcache 回來：桌機（n＝回來幾次）", rows: r.vitalsNav?.bfcache.desktop },
+            { label: "按上一頁從 bfcache 回來：手機", rows: r.vitalsNav?.bfcache.mobile },
+          ].map(({ label, rows }) => rows && (
+            <div key={label}>
+              <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-1">{label}</p>
+              <ul className="border-y border-(--border) divide-y divide-(--border) text-sm">
+                {rows.map((x) => (
+                  <li key={x.metric} className="py-2">
+                    <p className="flex justify-between font-mono">
+                      <span>{x.metric}</span>
+                      <span className="text-(--muted)">
+                        {x.p75}
+                        {x.metric === "CLS" ? "" : " ms"} · n={x.n}
+                        {x.good === null ? "" : ` · good ${x.good}`}
+                      </span>
+                    </p>
+                    <p className="text-xs text-(--muted) font-light mt-0.5">{x.pages.join("、")}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           {r.vitalsTargets?.map((m) => (
             <div key={m.metric}>
               <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-1">

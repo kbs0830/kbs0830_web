@@ -74,6 +74,16 @@ export const demoReport: Report = {
     { metric: "INP", total: 30, rows: [{ target: "button.theme-toggle", n: 9, poor: 0, p75: 48, pages: ["/", "/blog"] }] },
     { metric: "LCP", total: 140, rows: [{ target: "html>body>main>section>h1", n: 88, poor: 3, p75: 1650, pages: ["/"] }] },
   ],
+  vitalsNav: {
+    soft: {
+      desktop: [
+        { metric: "LCP", p75: 380, n: 21, good: 21, pages: ["/blog/slug", "/radar", "/projects/slug"] },
+        { metric: "INP", p75: 56, n: 9, good: 9, pages: ["/radar", "/tools"] },
+      ],
+      mobile: null,
+    },
+    bfcache: { desktop: [{ metric: "LCP", p75: 24, n: 6, good: 6, pages: ["/radar", "/blog"] }], mobile: null },
+  },
   disk: [{ drive: "C:", freeGb: 180, pct: 38 }, { drive: "D:", freeGb: 640, pct: 70 }],
   changes: [
     { sha: "0000001", date: "2026-11-18", scope: "網站", text: "（範例）新增一個小工具" },

@@ -326,6 +326,19 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   結論：擋得住「讀別的資料夾」，但原生模組這個洞補不起來，不值得改排程的啟動參數。Next 哪天不在執行期載入 SWC 再看
 - **C4 oxlint 型別感知（還沒量）**：要裝 `oxlint`＋`oxlint-tsgolint`（`block-package-install` 擋 Claude 自己裝），暫存資料夾的 package.json 已備好、等使用者 `pnpm install`
 
+### 新技術第五輪 A 組：上一頁快取、站內換頁的 Web Vitals（2026-12-01；文章 `bfcache-soft-navigation-vitals`）
+
+待辦「新技術第五輪提案」的 A1、A3（A2 scheduler.yield 要用 A21s 量，手機當時斷線，沒做）。量測腳本在當天 session 的 scratchpad `softnav/`（`measure.mjs bfcache|softnav`、`refetch.mjs`、`bfbeacon.mjs`、`probe.mjs`）。
+
+- **A1 上一頁快取（bfcache）**：11 個公開即時頁 Next 送 `no-store`，Chrome 158 的 `notRestoredReasons` 是 `response-cache-control-no-store`（＋`…-with-js-network-request`），按上一頁整頁重載。
+  前門把這 11 頁 HTML 的 `no-store` 換成 `private, no-cache`（`scripts/lib/bfcache-pages.js`，細節 kbs-ops parts/03.md）。test-server 同一份 build 開關 `KBS_BFCACHE` 各量一輪（有畫面的系統 Chrome、整頁換到 /privacy 再上一頁）：
+  改前 11/11 重載、改後 **11/11 從 bfcache 還原**（`persisted=true`、JS 狀態保留）。
+  回來之後的資料：`components/live/BfcacheRefresh.tsx`（掛在 SiteDocument）在 `pageshow.persisted` 時對白名單頁 `router.refresh()`——實測每頁剛好一個 `?_rsc=` 請求、靜態頁沒有；
+  `useJson` 也會重抓（`lib/client/bfcache.ts` 的 `onBfcacheRestore`，實測 /tools/jpy 的 `/api/jpy-rate`、首頁 `/api/footer-live`）；雷達、Spotify、Presence 本來就掛 `visibilitychange`，還原時會觸發。
+  ⚠️ Playwright 預設帶 `--disable-back-forward-cache`，量 bfcache 要 `ignoreDefaultArgs`（kbs-testing）
+- **A3 站內換頁的 Web Vitals**：Chrome 文件寫 Soft Navigations 從 Chrome 151 預設開；Next 16.4 內建 web-vitals v6 而且已經 `reportSoftNavs: true`。
+  改的是 `WebVitals.tsx` 怎麼記：照 `navigationType` 分開存、頁面用 `navigationURL`（以前首頁的 LCP 會記成換過去的頁）。細節跟正式資料的影響在 kbs-integrations parts/08.md
+
 ### PowerShell script 編碼注意事項
 
 `scripts/*.ps1` 只要有中文/日文字元，檔案就必須是 **UTF-8 with BOM**（`EF BB BF` 開頭）。

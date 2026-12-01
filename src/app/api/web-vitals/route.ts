@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { writeJsonFile } from "@/lib/data-file";
 import { readLimitedJson } from "@/lib/api/request-guard";
-import { KEEP_TARGETS, isAttributed, p75, readTargets, readVitals, targetsFile, vitalsFile } from "@/lib/stats/web-vitals";
+import { KEEP_TARGETS, NAV_METRICS, isAttributed, p75, readTargets, readVitals, targetsFile, vitalsFile, vitalsKey } from "@/lib/stats/web-vitals";
+import { isVitalsNav } from "@/lib/stats/vitals-nav";
 import { isValidTarget } from "@/lib/stats/vitals-target";
 import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
 
@@ -18,7 +19,9 @@ const KEEP = 200;
 const PATH_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+(?:\/slug)?)?)?$/;
 // 「是哪個元素造成的」（2026-11-30）：格式跟檢查在 lib/stats/vitals-target.ts（前端組、這裡驗，同一份）；不合格的忽略、樣本本身照收
 // 手機的樣本存在「頁面|m」這個 key（桌機、舊資料沒有後綴），讀的地方用 mobileKey() 取（TODO R2）
-export const mobileKey = (page: string) => `${page}|m`;
+export const mobileKey = (page: string) => vitalsKey(page, true);
+// 站內換頁（nav: "soft"）、從上一頁快取回來（nav: "bfcache"）（2026-12-01）：只收 LCP／INP／CLS／FCP，存在「頁面|s」「頁面|m|b」這種 key，
+// 跟第一次載入的樣本分開（lib/stats/web-vitals.ts 的 vitalsKey）。nav 是其他值一律 400
 
 
 // GET：每頁每個指標的樣本數跟 p75（Google 判斷 Core Web Vitals 及格與否用的就是 p75）
@@ -44,9 +47,10 @@ export async function POST(req: NextRequest) {
 
   const body = await readLimitedJson(req, 1000);
   if (body === undefined) return new NextResponse(null, { status: 400 });
-  const { name, value, page, device, target } = (body ?? {}) as Record<string, unknown>;
+  const { name, value, page, device, target, nav } = (body ?? {}) as Record<string, unknown>;
+  if (nav !== undefined && !isVitalsNav(nav)) return new NextResponse(null, { status: 400 });
   if (
-    typeof name !== "string" || !METRICS.has(name) ||
+    typeof name !== "string" || !METRICS.has(name) || (nav !== undefined && !NAV_METRICS.has(name)) ||
     typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 60_000 ||
     typeof page !== "string" || !PATH_PATTERN.test(page)
   ) {
@@ -54,7 +58,7 @@ export async function POST(req: NextRequest) {
   }
   // 站長自己逛後台的不算（2026-11-27：/admin 的樣本佔了好幾頁，跟訪客的混在一起沒意義）
   if (page === "/admin" || page.startsWith("/admin/")) return new NextResponse(null, { status: 204 });
-  const key = device === "mobile" ? mobileKey(page) : page;
+  const key = vitalsKey(page, device === "mobile", nav);
 
   // await 都在上面；從這裡開始到寫檔是同步的，不會跟其他 request 交錯（見 visitor-stats）
   const vitals = readVitals();
@@ -65,7 +69,8 @@ export async function POST(req: NextRequest) {
 
   writeJsonFile(vitalsFile(), vitals); // 寫檔失敗就算了，少一筆樣本不影響什麼
 
-  if (isAttributed(name) && isValidTarget(target)) {
+  // 是哪個元素造成的：只記第一次載入的（站內換頁、bfcache 前端不送 target）
+  if (nav === undefined && isAttributed(name) && isValidTarget(target)) {
     const targets = readTargets();
     const list = (targets[name] ??= []);
     list.push([page, rounded, target, device === "mobile" ? 1 : 0]);

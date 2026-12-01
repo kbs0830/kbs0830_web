@@ -89,6 +89,22 @@ describe("web-vitals API route", () => {
     expect(body["/"].LCP.n).toBe(2);
   });
 
+  it("站內換頁（nav: soft）、bfcache（nav: bfcache）分開存在 |s、|m|s、|b，只收 LCP／INP／CLS／FCP，不記 target（2026-12-01）", async () => {
+    const { POST, GET } = await import("./route");
+    expect((await POST(post({ name: "LCP", value: 320, page: "/radar", nav: "soft" }))).status).toBe(204);
+    expect((await POST(post({ name: "INP", value: 48, page: "/radar", device: "mobile", nav: "soft", target: "button.x" }))).status).toBe(204);
+    expect((await POST(post({ name: "FCP", value: 12, page: "/radar", nav: "bfcache" }))).status).toBe(204);
+    expect((await POST(post({ name: "TTFB", value: 0, page: "/radar", nav: "soft" }))).status).toBe(400);
+    expect((await POST(post({ name: "LCP", value: 1, page: "/radar", nav: "hard" }))).status).toBe(400);
+    await POST(post({ name: "LCP", value: 1800, page: "/radar" }));
+    const body = await (await GET()).json();
+    expect(body["/radar|s"]).toEqual({ LCP: { n: 1, p75: 320 } });
+    expect(body["/radar|m|s"]).toEqual({ INP: { n: 1, p75: 48 } });
+    expect(body["/radar|b"]).toEqual({ FCP: { n: 1, p75: 12 } });
+    expect(body["/radar"]).toEqual({ LCP: { n: 1, p75: 1800 } });
+    expect(fs.existsSync(targetsFile)).toBe(false);
+  });
+
   it("後台頁面（站長自己逛的）不計入；404 頁用 /404 這個 key", async () => {
     const { POST, GET } = await import("./route");
     for (const page of ["/admin", "/admin/todo"]) expect((await POST(post({ name: "LCP", value: 1000, page }))).status).toBe(204);
