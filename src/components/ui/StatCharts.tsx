@@ -80,7 +80,7 @@ function tileLayout(n: number) {
 }
 
 /** items：[數字, 標籤, 說明?]——有說明的話標籤旁邊多一個「?」（Hint，TODO O2）；idPrefix 讓同一頁兩組 Tiles 的泡泡 id 不撞 */
-export function Tiles({ items, idPrefix = "tile" }: { items: [string, string, ReactNode?][]; idPrefix?: string }) {
+export function Tiles({ items, idPrefix = "tile", lang }: { items: [string, string, ReactNode?][]; idPrefix?: string; lang?: "en" }) {
   const { grid, last } = tileLayout(items.length);
   return (
     <dl className={`grid grid-cols-2 ${grid} gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-12`}>
@@ -94,7 +94,7 @@ export function Tiles({ items, idPrefix = "tile" }: { items: [string, string, Re
                 j === all.length - 1 && hint ? (
                   <>
                     {part}
-                    <Hint id={`${idPrefix}-${i}`} label={label}>
+                    <Hint id={`${idPrefix}-${i}`} label={label} lang={lang}>
                       {hint}
                     </Hint>
                   </>

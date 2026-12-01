@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { monthDay as md, twClock as hm } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
 
 // 日圓匯率作品頁的「線上版」（TODO D2，2026-11-22）：/api/jpy-rate 的即時牌價、作品的購買決策、近 90 天走勢。
 // 決策照作品原本的邏輯：目標匯率＝台幣預算 ÷ 商品日圓價格，銀行現金賣出 ≤ 目標 → 現在就買（lib/live/jpy-rate.ts 有一樣的函式跟測試）。
@@ -117,7 +118,8 @@ export default function JpyRateLive() {
   );
 }
 
-export function Trend({ points }: { points: { date: string; rate: number }[] }) {
+export function Trend({ points, locale = "zh-Hant" }: { points: { date: string; rate: number }[]; locale?: Locale }) {
+  const en = locale === "en";
   const W = 600;
   const H = 120;
   const rates = points.map((p) => p.rate);
@@ -133,13 +135,13 @@ export function Trend({ points }: { points: { date: string; rate: number }[] }) 
   return (
     <figure className="mt-10">
       <figcaption className="text-xs tracking-[0.2em] text-(--accent) uppercase font-mono mb-4">
-        近 90 天走勢 <span className="text-(--muted) normal-case tracking-normal">· 90-day trend</span>
+        {en ? "90-day trend" : <>近 90 天走勢 <span className="text-(--muted) normal-case tracking-normal">· 90-day trend</span></>}
       </figcaption>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto"
         role="img"
-        aria-label={`近 90 天日圓匯率：最低 ${lo.rate}（${md(lo.date)}），最高 ${hi.rate}（${md(hi.date)}），最新 ${last.rate}`}
+        aria-label={en ? `Yen rate over the last 90 days: low ${lo.rate} (${md(lo.date)}), high ${hi.rate} (${md(hi.date)}), latest ${last.rate}` : `近 90 天日圓匯率：最低 ${lo.rate}（${md(lo.date)}），最高 ${hi.rate}（${md(hi.date)}），最新 ${last.rate}`}
       >
         <path d={d} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         <circle cx={x(points.length - 1)} cy={y(last.rate)} r={3} style={{ fill: "var(--accent)" }} />
@@ -147,7 +149,9 @@ export function Trend({ points }: { points: { date: string; rate: number }[] }) 
       <div className="flex justify-between text-[11px] text-(--muted) font-mono mt-2">
         <span>{md(points[0].date)}</span>
         <span>
-          最低 {lo.rate.toFixed(4)}（{md(lo.date)}）· 最高 {hi.rate.toFixed(4)}（{md(hi.date)}）· 最新 {last.rate.toFixed(4)}
+          {en
+            ? `Low ${lo.rate.toFixed(4)} (${md(lo.date)}) · High ${hi.rate.toFixed(4)} (${md(hi.date)}) · Latest ${last.rate.toFixed(4)}`
+            : `最低 ${lo.rate.toFixed(4)}（${md(lo.date)}）· 最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）· 最新 ${last.rate.toFixed(4)}`}
         </span>
         <span>{md(last.date)}</span>
       </div>

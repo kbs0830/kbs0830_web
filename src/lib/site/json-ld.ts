@@ -16,7 +16,7 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
 }
 
 /** 工具頁：免費的網頁應用程式 */
-export function webApplicationLd(tool: { name: string; description: string; path: string }) {
+export function webApplicationLd(tool: { name: string; description: string; path: string; inLanguage?: string }) {
   return {
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -26,7 +26,7 @@ export function webApplicationLd(tool: { name: string; description: string; path
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any (web browser)",
     isAccessibleForFree: true,
-    inLanguage: "zh-Hant",
+    inLanguage: tool.inLanguage ?? "zh-Hant",
     offers: { "@type": "Offer", price: "0", priceCurrency: "TWD" },
   };
 }

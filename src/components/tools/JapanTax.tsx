@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { splitTax, type TaxMode, type TaxRate } from "@/lib/tools/japan-tax";
+import type { Locale } from "@/lib/i18n/config";
 
 // 日本消費稅換算（TODO J6，2026-11-24）。全部在瀏覽器算；台幣換算用 /api/jpy-rate 最低的現金賣出（讀不到就不顯示台幣）。
 // 稅額的小數一律無條件捨去（日本店家最常見的做法，實際看店家）。
@@ -14,7 +15,8 @@ import { splitTax, type TaxMode, type TaxRate } from "@/lib/tools/japan-tax";
 const yen = (n: number) => `¥${n.toLocaleString("en-US")}`;
 const pick = <T extends string | number>(v: string | null, ok: readonly T[], d: T): T => (ok.find((x) => String(x) === v) ?? d);
 
-export default function JapanTax() {
+export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   const params = useSearchParams();
   const [price, setPrice] = useState(() => params.get("yen")?.replace(/[^\d]/g, "") || "1000");
   const [mode, setMode] = useState<TaxMode>(() => pick(params.get("mode"), ["excl", "incl"] as const, "excl"));
@@ -42,7 +44,7 @@ export default function JapanTax() {
     <div>
       <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6">
         <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
-          標價（日圓）
+          {en ? "Price shown (JPY)" : "標價（日圓）"}
           <input
             inputMode="numeric"
             value={price}
@@ -51,24 +53,24 @@ export default function JapanTax() {
           />
         </label>
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">標價是</legend>
+          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "The price is" : "標價是"}</legend>
           <div className="flex">
             <button type="button" aria-pressed={mode === "excl"} className={`${seg(mode === "excl")} rounded-l-sm`} onClick={() => sync(price, "excl", rate)}>
-              未稅（税抜）
+              {en ? "Before tax (zeinuki)" : "未稅（税抜）"}
             </button>
             <button type="button" aria-pressed={mode === "incl"} className={`${seg(mode === "incl")} rounded-r-sm -ml-px`} onClick={() => sync(price, "incl", rate)}>
-              含稅（税込）
+              {en ? "Tax included (zeikomi)" : "含稅（税込）"}
             </button>
           </div>
         </fieldset>
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">稅率</legend>
+          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "Tax rate" : "稅率"}</legend>
           <div className="flex">
             <button type="button" aria-pressed={rate === 10} className={`${seg(rate === 10)} rounded-l-sm`} onClick={() => sync(price, mode, 10)}>
               10%
             </button>
             <button type="button" aria-pressed={rate === 8} className={`${seg(rate === 8)} rounded-r-sm -ml-px`} onClick={() => sync(price, mode, 8)}>
-              8%（外帶食品）
+              {en ? "8% (takeout food)" : "8%（外帶食品）"}
             </button>
           </div>
         </fieldset>
@@ -80,9 +82,9 @@ export default function JapanTax() {
           <dl className="grid grid-cols-3 gap-4 sm:gap-6">
             {(
               [
-                ["含稅（要付的錢）", result.incl],
-                ["未稅", result.excl],
-                [`消費稅 ${rate}%`, result.tax],
+                [en ? "Tax included (you pay)" : "含稅（要付的錢）", result.incl],
+                [en ? "Before tax" : "未稅", result.excl],
+                [en ? `Consumption tax ${rate}%` : `消費稅 ${rate}%`, result.tax],
               ] as const
             ).map(([term, v], i) => (
               <div key={term}>
@@ -93,7 +95,7 @@ export default function JapanTax() {
             ))}
           </dl>
         ) : (
-          <p className="text-sm text-(--muted) font-light">輸入標價</p>
+          <p className="text-sm text-(--muted) font-light">{en ? "Enter a price" : "輸入標價"}</p>
         )}
       </div>
     </div>

@@ -18,7 +18,14 @@ export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; o
 // 新增英文頁時加一條，並記得在 app/en/ 底下建頁面、sitemap 會自動跟上（lib/i18n/seo.ts）。
 // 作品頁：hidden 的作品中英文都是 404（sitemap 只列看得到的），所以這裡用規則就好
 // 2026-12-01 第三階段：/now、/uses、/developers、/colophon
-const HAS_ENGLISH: RegExp[] = [/^\/$/, /^\/resume$/, /^\/projects\/[^/]+$/, /^\/(now|uses|developers|colophon)$/];
+const HAS_ENGLISH: RegExp[] = [
+  /^\/$/,
+  /^\/resume$/,
+  /^\/projects\/[^/]+$/,
+  /^\/(now|uses|developers|colophon)$/,
+  // 2026-12-02 小工具 B 組（工具 A 組、其他頁各自在下面加一條）
+  /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|power-cost|squawk|taiwan-fukuoka|tax-free|yen-card)$/,
+];
 
 // 有英文版的文章（2026-12-01，待辦 A5）：只挑幾篇翻，所以是清單不是規則。內容在 content/blog-en/<slug>.mdx（slug 跟中文那篇一樣）。
 // 這支 client 也會 import、不能讀資料夾，所以手動列；lib/content/blog-en.test.ts 會擋「清單跟資料夾不一致」。

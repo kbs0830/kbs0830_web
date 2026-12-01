@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import type { Locale } from "@/lib/i18n/config";
 
 // 把頁面上那張 SVG 圖卡畫成 PNG 存檔（SVG → <img> → canvas → blob）。
 // 字型用系統裡有的（SVG 當圖片載入時抓不到網頁字型），Windows 上會落到微軟正黑體／新細明體等。
-export default function CardDownload({ svgId, file, width, height }: { svgId: string; file: string; width: number; height: number }) {
+export default function CardDownload({ svgId, file, width, height, locale = "zh-Hant" }: { svgId: string; file: string; width: number; height: number; locale?: Locale }) {
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
 
   async function download() {
@@ -47,7 +48,7 @@ export default function CardDownload({ svgId, file, width, height }: { svgId: st
       disabled={state === "busy"}
       className="rounded-sm border border-(--border) px-3 py-1.5 text-sm font-light hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50"
     >
-      {state === "busy" ? "轉換中…" : state === "error" ? "失敗，再試一次" : "下載 PNG"}
+      {locale === "en" ? (state === "busy" ? "Converting…" : state === "error" ? "Failed, try again" : "Download PNG") : state === "busy" ? "轉換中…" : state === "error" ? "失敗，再試一次" : "下載 PNG"}
     </button>
   );
 }

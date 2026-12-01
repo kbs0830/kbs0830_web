@@ -2,11 +2,15 @@
 // 資料是「N5 範圍常見漢字的主要讀法」，不是所有讀法：音讀用片假名、訓讀用平假名（括號裡是送り仮名）。
 // 意思寫台灣繁體的對應說法。進度只存在瀏覽器（localStorage），不需要帳號。
 
+import type { Locale } from "@/lib/i18n/config";
+
 export interface Kanji {
   ch: string;
   on: string;
   kun: string;
   zh: string;
+  /** 英文意思（英文版畫面用，2026-12-02） */
+  en: string;
 }
 
 // [漢字, 音讀, 訓讀, 中文意思]；沒有常用的讀法寫 "—"
@@ -114,7 +118,112 @@ const RAW: [string, string, string, string][] = [
   ["間", "カン", "あいだ", "之間"],
 ];
 
-export const N5_KANJI: Kanji[] = RAW.map(([ch, on, kun, zh]) => ({ ch, on, kun, zh }));
+// 英文意思：一個字一條，每條都不一樣（測驗的選項不能重複）；kanji-n5.test.ts 擋缺漏與重複
+const EN: Record<string, string> = {
+  一: "one",
+  二: "two",
+  三: "three",
+  四: "four",
+  五: "five",
+  六: "six",
+  七: "seven",
+  八: "eight",
+  九: "nine",
+  十: "ten",
+  百: "hundred",
+  千: "thousand",
+  万: "ten thousand",
+  円: "yen (circle)",
+  日: "day, sun",
+  月: "month, moon",
+  火: "fire",
+  水: "water",
+  木: "tree, wood",
+  金: "gold, money",
+  土: "earth, soil",
+  曜: "day of the week",
+  年: "year",
+  時: "hour, time",
+  分: "minute, part",
+  今: "now",
+  週: "week",
+  半: "half",
+  何: "what",
+  人: "person",
+  男: "man",
+  女: "woman",
+  子: "child",
+  父: "father (one's own)",
+  母: "mother (one's own)",
+  友: "friend",
+  先: "previous, ahead",
+  生: "life, birth, raw",
+  学: "study",
+  校: "school",
+  大: "big",
+  小: "small",
+  中: "middle, inside",
+  上: "up, above",
+  下: "down, below",
+  右: "right",
+  左: "left",
+  前: "front, before",
+  後: "behind, after",
+  外: "outside",
+  国: "country",
+  語: "language",
+  書: "write",
+  読: "read",
+  見: "see",
+  聞: "hear, ask",
+  食: "eat",
+  飲: "drink",
+  行: "go",
+  来: "come",
+  出: "go out, take out",
+  入: "enter",
+  白: "white",
+  本: "book, origin",
+  名: "name",
+  私: "I, me",
+  会: "meet",
+  車: "car",
+  電: "electricity",
+  気: "spirit, air",
+  天: "heaven, sky",
+  雨: "rain",
+  山: "mountain",
+  川: "river",
+  花: "flower",
+  店: "shop",
+  買: "buy",
+  休: "rest",
+  毎: "every",
+  午: "noon",
+  高: "tall, expensive",
+  長: "long",
+  新: "new",
+  古: "old",
+  多: "many",
+  少: "few, little",
+  安: "cheap, safe",
+  言: "say",
+  話: "talk, story",
+  立: "stand",
+  目: "eye",
+  耳: "ear",
+  口: "mouth",
+  手: "hand",
+  足: "foot, leg",
+  東: "east",
+  西: "west",
+  南: "south",
+  北: "north",
+  道: "road",
+  間: "between, interval",
+};
+
+export const N5_KANJI: Kanji[] = RAW.map(([ch, on, kun, zh]) => ({ ch, on, kun, zh, en: EN[ch] }));
 
 /** 日期（YYYY-MM-DD，台灣時間）→ 今天的漢字編號：每天換一個，繞完一輪再重來，同一天每個人看到同一個 */
 export function dayIndex(date: string, size = N5_KANJI.length): number {
@@ -132,19 +241,19 @@ export interface Question {
   answer: string;
 }
 
-const answerOf = (k: Kanji, kind: QuizKind) => (kind === "meaning" ? k.zh : [k.on, k.kun].filter((x) => x !== "—").join("／"));
+const answerOf = (k: Kanji, kind: QuizKind, locale: Locale = "zh-Hant") => (kind === "meaning" ? (locale === "en" ? k.en : k.zh) : [k.on, k.kun].filter((x) => x !== "—").join(locale === "en" ? " / " : "／"));
 
 /**
  * 出一題：給漢字，選中文意思或讀音。選項從同一份資料抽，不會重複、不含答案以外的相同字串。
  * rand 是 0～1 的亂數函式（測試時可以傳固定的）。
  */
-export function makeQuestion(k: Kanji, kind: QuizKind, rand: () => number = Math.random, pool: Kanji[] = N5_KANJI): Question {
-  const answer = answerOf(k, kind);
+export function makeQuestion(k: Kanji, kind: QuizKind, rand: () => number = Math.random, pool: Kanji[] = N5_KANJI, locale: Locale = "zh-Hant"): Question {
+  const answer = answerOf(k, kind, locale);
   const wrong = new Set<string>();
   const others = pool.filter((x) => x.ch !== k.ch);
   let guard = 0;
   while (wrong.size < 3 && guard++ < 200) {
-    const pick = answerOf(others[Math.floor(rand() * others.length)], kind);
+    const pick = answerOf(others[Math.floor(rand() * others.length)], kind, locale);
     if (pick !== answer) wrong.add(pick);
   }
   const choices = [answer, ...wrong];
@@ -156,9 +265,9 @@ export function makeQuestion(k: Kanji, kind: QuizKind, rand: () => number = Math
 }
 
 /** 一輪小測驗：從還沒標「會了」的字優先抽（都會了就從全部抽），n 題，題型輪流 */
-export function makeQuiz(known: Set<string>, n = 10, rand: () => number = Math.random): Question[] {
+export function makeQuiz(known: Set<string>, n = 10, rand: () => number = Math.random, locale: Locale = "zh-Hant"): Question[] {
   const unknown = N5_KANJI.filter((k) => !known.has(k.ch));
   const source = unknown.length >= n ? unknown : N5_KANJI;
   const picked = source.toSorted(() => rand() - 0.5).slice(0, n);
-  return picked.map((k, i) => makeQuestion(k, i % 2 === 0 ? "meaning" : "reading", rand));
+  return picked.map((k, i) => makeQuestion(k, i % 2 === 0 ? "meaning" : "reading", rand, N5_KANJI, locale));
 }

@@ -3,20 +3,22 @@
 import { useState } from "react";
 import { breakEvenMonths, powerCost } from "@/lib/tools/power-cost";
 import { nf } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
 
 // 家裡電腦架站的電費（TODO J11）。全部在瀏覽器算
 const num = (s: string) => Number(s.replace(/[^\d.]/g, ""));
 
 // 常見機器「平常有在跑東西」的平均耗電（2026-11-29 加，概略值；閒置會低很多、滿載會高很多）
 const PRESETS = [
-  { label: "樹莓派", watts: 5 },
-  { label: "迷你主機", watts: 15 },
-  { label: "筆電", watts: 30 },
-  { label: "一般桌機", watts: 80 },
-  { label: "獨顯桌機", watts: 150 },
+  { label: "樹莓派", en: "Raspberry Pi", watts: 5 },
+  { label: "迷你主機", en: "Mini PC", watts: 15 },
+  { label: "筆電", en: "Laptop", watts: 30 },
+  { label: "一般桌機", en: "Desktop PC", watts: 80 },
+  { label: "獨顯桌機", en: "Desktop with GPU", watts: 150 },
 ];
 
-export default function PowerCost() {
+export default function PowerCost({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   const [watts, setWatts] = useState("80");
   const [hours, setHours] = useState("24");
   const [price, setPrice] = useState("3.5");
@@ -41,7 +43,7 @@ export default function PowerCost() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-2">
-        <p className="text-[11px] text-(--muted) font-mono tracking-wide">不知道耗電？先套一個常見的（大概值，實際請用插座電表量）</p>
+        <p className="text-[11px] text-(--muted) font-mono tracking-wide">{en ? "Not sure how much it draws? Start with a typical machine (rough values; measure with a plug-in power meter)" : "不知道耗電？先套一個常見的（大概值，實際請用插座電表量）"}</p>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((p) => (
             <button
@@ -51,23 +53,23 @@ export default function PowerCost() {
               onClick={() => setWatts(String(p.watts))}
               className={`px-3 py-1.5 text-xs border rounded-sm transition-colors ${watts === String(p.watts) ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`}
             >
-              {p.label} {p.watts}W
+              {en ? p.en : p.label} {p.watts}W
             </button>
           ))}
         </div>
       </div>
       <div className="flex flex-wrap gap-6">
-        {field("平均耗電（W）", watts, setWatts, "插座電表量最準")}
-        {field("每天開幾小時", hours, setHours, "架站通常 24")}
-        {field("每度電價（元）", price, setPrice, "帳單總金額 ÷ 度數")}
+        {field(en ? "Average power (W)" : "平均耗電（W）", watts, setWatts, en ? "Most accurate with a plug-in meter" : "插座電表量最準")}
+        {field(en ? "Hours on per day" : "每天開幾小時", hours, setHours, en ? "A server is usually 24" : "架站通常 24")}
+        {field(en ? "Price per kWh (NT$)" : "每度電價（元）", price, setPrice, en ? "Bill total ÷ kWh used" : "帳單總金額 ÷ 度數")}
       </div>
       {r && (
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
           {[
-            [`${nf.format(Math.round(r.kwhPerMonth))} 度`, "每月用電"],
-            [`NT$${nf.format(Math.round(r.perMonth))}`, "每月電費"],
-            [`${nf.format(Math.round(r.kwhPerYear))} 度`, "每年用電"],
-            [`NT$${nf.format(Math.round(r.perYear))}`, "每年電費"],
+            [en ? `${nf.format(Math.round(r.kwhPerMonth))} kWh` : `${nf.format(Math.round(r.kwhPerMonth))} 度`, en ? "Monthly usage" : "每月用電"],
+            [`NT$${nf.format(Math.round(r.perMonth))}`, en ? "Monthly cost" : "每月電費"],
+            [en ? `${nf.format(Math.round(r.kwhPerYear))} kWh` : `${nf.format(Math.round(r.kwhPerYear))} 度`, en ? "Yearly usage" : "每年用電"],
+            [`NT$${nf.format(Math.round(r.perYear))}`, en ? "Yearly cost" : "每年電費"],
           ].map(([v, l]) => (
             <div key={l} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
               <dt className="text-[11px] text-(--muted) font-mono tracking-wide">{l}</dt>
@@ -77,16 +79,22 @@ export default function PowerCost() {
         </dl>
       )}
       <div className="flex flex-wrap gap-6 pt-2">
-        {field("VPS 月租（元）", vps, setVps, "同等規格的雲端主機")}
-        {field("硬體另外花了（元）", hw, setHw, "電腦本來就有就填 0")}
+        {field(en ? "VPS rent per month (NT$)" : "VPS 月租（元）", vps, setVps, en ? "A cloud server of similar spec" : "同等規格的雲端主機")}
+        {field(en ? "Hardware cost (NT$)" : "硬體另外花了（元）", hw, setHw, en ? "Enter 0 if you already own the computer" : "電腦本來就有就填 0")}
       </div>
       {r && (
         <p className="text-sm font-light text-(--text) leading-relaxed">
-          {months === null
-            ? "電費比 VPS 月租還貴：單看錢的話租 VPS 比較划算。"
-            : months === 0
-              ? `每個月比租 VPS 省 NT$${nf.format(Math.round(num(vps) - r.perMonth))}。`
-              : `每個月省 NT$${nf.format(Math.round(num(vps) - r.perMonth))}，大約 ${months} 個月把硬體錢省回來。`}
+          {en
+            ? months === null
+              ? "The electricity costs more than the VPS rent: on money alone, renting a VPS is cheaper."
+              : months === 0
+                ? `You save NT$${nf.format(Math.round(num(vps) - r.perMonth))} a month compared with renting a VPS.`
+                : `You save NT$${nf.format(Math.round(num(vps) - r.perMonth))} a month, so the hardware pays for itself in about ${months} ${months === 1 ? "month" : "months"}.`
+            : months === null
+              ? "電費比 VPS 月租還貴：單看錢的話租 VPS 比較划算。"
+              : months === 0
+                ? `每個月比租 VPS 省 NT$${nf.format(Math.round(num(vps) - r.perMonth))}。`
+                : `每個月省 NT$${nf.format(Math.round(num(vps) - r.perMonth))}，大約 ${months} 個月把硬體錢省回來。`}
         </p>
       )}
     </div>

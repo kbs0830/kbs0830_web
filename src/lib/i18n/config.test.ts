@@ -50,8 +50,8 @@ describe("hreflang", () => {
   });
 
   it("只有中文的頁面沒有 hreflang、沒有 og:locale:alternate", () => {
-    expect(languageAlternates("/tools/jpy")).toBeUndefined();
-    expect(ogLocale("/tools/jpy")).toEqual({ locale: "zh_TW" });
+    expect(languageAlternates("/radar")).toBeUndefined();
+    expect(ogLocale("/radar")).toEqual({ locale: "zh_TW" });
   });
 
   it("og:locale 跟著語言、sitemap 用絕對網址（首頁不帶結尾斜線）", () => {

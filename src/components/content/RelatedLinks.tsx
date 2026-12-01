@@ -1,6 +1,9 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { getAllPosts } from "@/lib/content/blog";
+import { getAllPostsEn } from "@/lib/content/blog-en";
+import { EN_POSTS, type Locale } from "@/lib/i18n/config";
+import { toolUiEn } from "@/lib/tools/tool-en";
 import { postsForTool, toolsForPost } from "@/lib/site/related";
 import { TOOL_PAGES } from "@/lib/site/site-map";
 
@@ -39,7 +42,16 @@ export function RelatedTools({ slug }: { slug: string }) {
 }
 
 /** 工具頁：寫過這個工具背後的故事的文章 */
-export function RelatedPostsForTool({ href }: { href: string }) {
+export function RelatedPostsForTool({ href, locale = "zh-Hant" }: { href: string; locale?: Locale }) {
+  if (locale === "en") {
+    // 英文頁：只列有英文版的文章，連到 /en/blog/<slug>
+    const enBySlug = new Map(getAllPostsEn().map((p) => [p.slug, p]));
+    const items = postsForTool(href).flatMap((slug) => {
+      const p = EN_POSTS.includes(slug) ? enBySlug.get(slug) : undefined;
+      return p ? [{ href: `/en/blog/${p.slug}` as Route, title: p.title, sub: p.description }] : [];
+    });
+    return <Block label={toolUiEn.relatedPosts} items={items} />;
+  }
   const bySlug = new Map(getAllPosts().map((p) => [p.slug, p]));
   const items = postsForTool(href).flatMap((slug) => {
     const p = bySlug.get(slug);

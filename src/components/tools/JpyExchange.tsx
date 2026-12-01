@@ -6,6 +6,8 @@ import { Trend, usableJpyRate } from "@/components/live/JpyRateLive";
 import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { twClock as hm } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
+import { bankEn } from "@/lib/tools/tool-en-b";
 
 // 日幣換匯比價（TODO J1，2026-11-24）：/api/jpy-rate 的台銀、玉山牌價（10 分鐘更新）＋Yahoo 近 90 天市場價。
 // 算的都在瀏覽器：輸入的台幣金額只放在網址（?twd=），可以直接分享，不會送到伺服器。
@@ -22,7 +24,8 @@ function cheaperThanPct(trend: { rate: number }[]): number | null {
   return Math.round((trend.filter((p) => p.rate > last).length / trend.length) * 100);
 }
 
-export default function JpyExchange() {
+export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   const params = useSearchParams();
   const [twd, setTwd] = useState(() => params.get("twd")?.replace(/[^\d]/g, "") || DEFAULT_TWD);
   const data = usableJpyRate(useJson<JpyRate>("/api/jpy-rate"));
@@ -34,7 +37,11 @@ export default function JpyExchange() {
   };
 
   if (data === "error") {
-    return <p className="text-sm text-(--muted) font-light">銀行牌價暫時讀不到（銀行網站沒有回應），晚點再試。</p>;
+    return (
+      <p className="text-sm text-(--muted) font-light">
+        {en ? "Bank rates are unavailable right now (the banks' sites are not responding). Please try again later." : "銀行牌價暫時讀不到（銀行網站沒有回應），晚點再試。"}
+      </p>
+    );
   }
 
   const amount = Number(twd);
@@ -57,7 +64,7 @@ export default function JpyExchange() {
     // 只在載入中給：牌價到了之後高度交給內容，不留空白
     <div className={data === null ? "min-h-[701px] sm:min-h-[742px]" : undefined} aria-busy={data === null}>
       <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
-        要換的台幣 · TWD
+        {en ? "NT$ to exchange · TWD" : "要換的台幣 · TWD"}
         <input
           inputMode="numeric"
           value={twd}
@@ -70,16 +77,16 @@ export default function JpyExchange() {
         <table className="w-full text-sm font-light">
           <thead>
             <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
-              <th className="py-2 font-normal">銀行</th>
-              <th className="py-2 font-normal text-right">換現鈔（櫃台）</th>
-              <th className="py-2 font-normal text-right">換到外幣帳戶（即期）</th>
+              <th className="py-2 font-normal">{en ? "Bank" : "銀行"}</th>
+              <th className="py-2 font-normal text-right">{en ? "Cash (at the counter)" : "換現鈔（櫃台）"}</th>
+              <th className="py-2 font-normal text-right">{en ? "Foreign-currency account (spot)" : "換到外幣帳戶（即期）"}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-(--border)">
             {data === null ? (
               <tr>
                 <td colSpan={3} className="py-3 text-(--muted)">
-                  讀取中…
+                  {en ? "Loading…" : "讀取中…"}
                 </td>
               </tr>
             ) : (
@@ -87,12 +94,14 @@ export default function JpyExchange() {
                 <tr key={r.id}>
                   <td className="py-3 text-(--text)">
                     {/* 「華南銀行（只有即期）」：手機上括號那段自己一行、小字（2026-11-30 A21s 截圖：被斷成「只有即／期）」）；桌機照舊同一行 */}
-                    {r.name.split("（")[0]}
-                    {r.name.includes("（") && <span className="block sm:inline text-[11px] sm:text-[length:inherit] text-(--muted) sm:text-(--text)">（{r.name.split("（")[1]}</span>}
-                    {r.stale && <span className="ml-2 text-[11px] text-(--muted) font-mono">（{hm(r.at)} 的資料）</span>}
+                    {en ? bankEn(r.name).name : r.name.split("（")[0]}
+                    {en
+                      ? bankEn(r.name).note && <span className="block sm:inline text-[11px] sm:text-[length:inherit] text-(--muted) sm:text-(--text)"> ({bankEn(r.name).note})</span>
+                      : r.name.includes("（") && <span className="block sm:inline text-[11px] sm:text-[length:inherit] text-(--muted) sm:text-(--text)">（{r.name.split("（")[1]}</span>}
+                    {r.stale && <span className="ml-2 text-[11px] text-(--muted) font-mono">{en ? `(data from ${hm(r.at)}, Taipei time)` : `（${hm(r.at)} 的資料）`}</span>}
                   </td>
-                  <Cell value={r.cash} best={bestCash} rate={r.cashSell} />
-                  <Cell value={r.spot} best={bestSpot} rate={r.spotSell} />
+                  <Cell value={r.cash} best={bestCash} rate={r.cashSell} en={en} />
+                  <Cell value={r.spot} best={bestSpot} rate={r.spotSell} en={en} />
                 </tr>
               ))
             )}
@@ -102,25 +111,34 @@ export default function JpyExchange() {
 
       {pct != null && data && (
         <p className="mt-8 text-sm font-light text-(--text) leading-relaxed" aria-live="polite">
-          現在的市場價 <span className="font-mono">{data.trend.at(-1)!.rate.toFixed(4)}</span>，
-          比近 90 天裡 <span className="text-(--accent) font-mono">{pct}%</span> 的日子便宜
-          {pct >= 70 ? "——算是好時機。" : pct <= 30 ? "——偏貴，不急的話可以再等等。" : "——普普通通。"}
+          {en ? (
+            <>
+              The market rate is <span className="font-mono">{data.trend.at(-1)!.rate.toFixed(4)}</span> now, cheaper than on <span className="text-(--accent) font-mono">{pct}%</span> of the last 90 days
+              {pct >= 70 ? " — a good time to buy." : pct <= 30 ? " — on the expensive side; wait if you are not in a hurry." : " — about average."}
+            </>
+          ) : (
+            <>
+              現在的市場價 <span className="font-mono">{data.trend.at(-1)!.rate.toFixed(4)}</span>，
+              比近 90 天裡 <span className="text-(--accent) font-mono">{pct}%</span> 的日子便宜
+              {pct >= 70 ? "——算是好時機。" : pct <= 30 ? "——偏貴，不急的話可以再等等。" : "——普普通通。"}
+            </>
+          )}
         </p>
       )}
 
-      {data && data.trend.length > 1 && <Trend points={data.trend} />}
+      {data && data.trend.length > 1 && <Trend points={data.trend} locale={locale} />}
     </div>
   );
 }
 
-function Cell({ value, best, rate }: { value: number | null; best: number; rate: number | null }) {
+function Cell({ value, best, rate, en }: { value: number | null; best: number; rate: number | null; en: boolean }) {
   if (value == null) return <td className="py-3 text-right text-(--muted) font-mono">–</td>;
   const isBest = Math.floor(value) === Math.floor(best);
   return (
     <td className="py-3 text-right">
       <span className={`font-mono ${isBest ? "text-(--accent)" : "text-(--text)"}`}>{yen(value)}</span>
       <span className="block text-[11px] text-(--muted) font-mono">
-        {isBest ? "最多" : `少 ${yen(best - value)}`} · 牌價 {rate4(rate)}
+        {en ? (isBest ? "Most" : `${yen(best - value)} less`) : isBest ? "最多" : `少 ${yen(best - value)}`} · {en ? "rate" : "牌價"} {rate4(rate)}
       </span>
     </td>
   );

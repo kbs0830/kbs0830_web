@@ -1,5 +1,6 @@
 import SectionHeading from "@/components/ui/SectionHeading";
 import BulletList from "@/components/ui/BulletList";
+import type { Locale } from "@/lib/i18n/config";
 
 // METAR 翻譯機頁下方的說明（2026-11-29，使用者：「那四個連結裡面的說明，網站內容你要更加的詳細」）。
 // 純靜態文字（Server Component）：怎麼讀每個欄位、一份電報逐段拆解、飛航天氣分類、常見縮寫、常見問題。
@@ -45,7 +46,49 @@ const FAQ: [string, string][] = [
   ["為什麼要做這個？", "我自己有一台接收飛機訊號的接收器，直播畫面沒有飛機的時候會輪播高雄機場現在的天氣電報；電報不好懂，所以做成翻譯機放在小工具。"],
 ];
 
-export default function MetarGuide() {
+// ── 英文版（2026-12-02）：同樣的結構，內容是意譯 ──
+const FIELDS_EN: [string, string, string][] = [
+  ["METAR / SPECI", "Report type", "METAR is the routine observation (usually every 30 minutes); SPECI is a special report issued when the weather changes suddenly. AUTO at the start means an automatic station and COR means a corrected report."],
+  ["RCKH", "Airport code (ICAO)", "Four letters. RC is Taiwan, RJ is Japan, RK is Korea, and a K prefix is the United States. RCKH is Kaohsiung International Airport (Siaogang)."],
+  ["281800Z", "Observation time", "Day of the month plus hour and minute; Z means UTC. Taiwan time is UTC+8: 18:00Z on the 28th is 02:00 on the 29th."],
+  ["20004KT", "Wind", "The first three digits are the direction the wind blows from, in degrees (north is 360, east is 090); the next two are the speed in knots (1 kt is about 1.85 km/h). 00000KT is calm; VRB means variable; a G adds gusts, for example 24012G25KT."],
+  ["160V280", "Wind direction range", "The wind swings between 160 and 280 degrees. This only appears when the direction is unsteady."],
+  ["9999", "Visibility", "International style uses meters, and 9999 means 10 km or more; US style uses statute miles (10SM, 1/2SM). The smaller the number, the less you can see."],
+  ["FEW020 SCT045 BKN180", "Clouds", "Cover plus base height: FEW is few (1–2/8), SCT scattered (3–4/8), BKN broken (5–7/8), OVC overcast (8/8). Multiply the number by 100 ft for the base: 020 is 2,000 ft (about 600 m). Only BKN and OVC count as a ceiling, which decides the flight category."],
+  ["23/15", "Temperature / dew point", "In degrees Celsius. An M prefix means below zero (M02 is −2). When the temperature and dew point are within 3 degrees, the air is close to saturated and fog is likely."],
+  ["Q1021", "Pressure", "Q followed by hectopascals (hPa); pilots use it to set the altimeter. The US writes A2992, inches of mercury (29.92 inHg)."],
+  ["NOSIG / TEMPO / BECMG", "Trend", "At the end, a forecast for roughly the next 2 hours: NOSIG means no significant change, BECMG a gradual change, TEMPO a temporary one. They describe what comes next, not the present."],
+];
+
+const CATEGORIES_EN: [string, string, string, string][] = [
+  ["VFR", "Visual flight", "Visibility over 5 miles and a ceiling above 3,000 ft", "Good weather: you can see far and the clouds are high."],
+  ["MVFR", "Marginal visual", "Visibility 3–5 miles, or a ceiling of 1,000–3,000 ft", "Still flyable by sight, but it is getting tight."],
+  ["IFR", "Instrument flight", "Visibility 1–3 miles, or a ceiling of 500–1,000 ft", "Pilots rely on instruments and instrument approaches."],
+  ["LIFR", "Low instrument flight", "Visibility under 1 mile, or a ceiling below 500 ft", "Dense fog or very low cloud: the hardest conditions to fly in."],
+];
+
+const ABBR_EN: [string, string][] = [
+  ["CAVOK", "Visibility 10 km or more, no cloud below 5,000 ft, no significant weather; shorthand for clear, good weather"],
+  ["NSC / SKC / CLR", "No significant cloud / sky clear / (automatic station) no cloud detected"],
+  ["VV", "Vertical visibility, used when fog or cloud hides the whole sky and no cloud base can be seen"],
+  ["CB / TCU", "Cumulonimbus / towering cumulus, the source of thunderstorms; added after the height (example: BKN015CB)"],
+  ["− / + / VC", "Intensity: light / heavy / in the vicinity (about 8–16 km from the airport, e.g. −RA light rain, +TSRA heavy thunderstorm with rain, VCSH showers nearby)"],
+  ["TS / SH / FZ", "Thunderstorm / showers / freezing (e.g. TSRA thunderstorm with rain, SHRA rain showers, FZFG freezing fog)"],
+  ["BR / FG / HZ", "Mist (visibility 1 km or more) / fog (under 1 km) / haze"],
+  ["RMK", "Remarks; what follows depends on each country's practice, and the decoder does not interpret it"],
+];
+
+const FAQ_EN: [string, string][] = [
+  ["Why does wind direction matter?", "Aircraft take off and land into the wind where possible. Kaohsiung's runway is 09/27 (east–west); when the wind comes from the east, aircraft use the eastward direction. A strong tailwind or crosswind means switching direction, or even delays."],
+  ["How often is a METAR updated?", "A routine METAR is usually issued every 30 minutes, with a SPECI added when the weather changes suddenly. This site's \"Load\" button fetches from NOAA at most once every 5 minutes."],
+  ["How is it different from an ordinary weather forecast?", "A METAR is what was actually measured at the airport, not a forecast. It is good for \"how hard is the wind blowing there, how far can you see, how low are the clouds right now\", but it cannot tell you whether it will rain tomorrow."],
+  ["What happens to fields it cannot read?", "The decoder only matches rules and never guesses: fields it does not understand are listed as written. Remarks (RMK) differ from country to country, so they are not translated."],
+  ["Can I use it to decide whether to fly?", "No. This is a reading aid. Use official meteorological data and dispatch procedures for flight decisions."],
+  ["Why did you build this?", "I run a receiver that picks up aircraft signals, and when no aircraft are on screen my live stream cycles through the current weather report for Kaohsiung airport. The report is hard to read, so I turned it into a decoder and put it in the tools."],
+];
+
+export default function MetarGuide({ locale = "zh-Hant" }: { locale?: Locale }) {
+  if (locale === "en") return <MetarGuideEn />;
   return (
     <div className="mt-16 space-y-14">
       <section>
@@ -113,6 +156,83 @@ export default function MetarGuide() {
         <SectionHeading en="FAQ">常見問題</SectionHeading>
         <div className="divide-y divide-(--border) border-y border-(--border)">
           {FAQ.map(([q, a]) => (
+            <div key={q} className="py-4">
+              <h3 className="text-sm text-(--text)">{q}</h3>
+              <p className="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">{a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function MetarGuideEn() {
+  return (
+    <div className="mt-16 space-y-14">
+      <section>
+        <SectionHeading>How to read each field</SectionHeading>
+        <p className="mb-4 text-sm text-(--muted) font-light leading-relaxed">
+          A METAR always runs in the same order: type, airport, time, wind, visibility, weather, clouds, temperature and dew point, pressure, trend. Take <span className="font-mono text-xs">METAR RCKH 281800Z 20004KT 9999 FEW020 23/15 Q1021 NOSIG</span>:
+          Kaohsiung airport, 18:00 UTC on the 28th (02:00 on the 29th in Taiwan), wind from the south-southwest (200 degrees) at 4 knots, visibility 10 km or more, a few clouds at 2,000 ft, 23 degrees with a dew point of 15, 1021 hPa, and no significant change expected.
+        </p>
+        <dl className="divide-y divide-(--border) border-y border-(--border)">
+          {FIELDS_EN.map(([code, name, body]) => (
+            <div key={code} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[11rem_1fr]">
+              <dt>
+                <span className="block font-mono text-xs text-(--text)">{code}</span>
+                <span className="block text-xs text-(--muted) font-light">{name}</span>
+              </dt>
+              <dd className="text-sm font-light leading-relaxed text-(--text)">{body}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <SectionHeading>Flight category</SectionHeading>
+        <p className="mb-4 text-sm text-(--muted) font-light leading-relaxed">
+          The decoder works out a category from visibility and the ceiling (the lowest BKN or OVC layer) and takes the worse of the two. This is the standard the US FAA commonly uses, and most aviation weather sites in the US, Japan and Taiwan follow it.
+        </p>
+        <table className="w-full text-left text-sm font-light max-sm:block">
+          <thead className="max-sm:hidden">
+            <tr className="border-b border-(--border) text-xs text-(--muted) font-mono">
+              <th className="py-2 pr-4 font-normal">Category</th>
+              <th className="py-2 pr-4 font-normal">Conditions</th>
+              <th className="py-2 font-normal">What it feels like</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-(--border) max-sm:block max-sm:border-y max-sm:border-(--border)">
+            {CATEGORIES_EN.map(([code, name, cond, feel]) => (
+              <tr key={code} className="max-sm:block max-sm:py-3">
+                <td className="py-2.5 pr-4 align-top whitespace-nowrap max-sm:block max-sm:p-0">
+                  <span className="font-mono text-(--text)">{code}</span>
+                  <span className="ml-2 text-xs text-(--muted)">{name}</span>
+                </td>
+                <td className="py-2.5 pr-4 align-top max-sm:block max-sm:p-0 max-sm:mt-1">{cond}</td>
+                <td className="py-2.5 align-top text-(--muted) max-sm:block max-sm:p-0 max-sm:mt-0.5">{feel}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <SectionHeading>Common abbreviations</SectionHeading>
+        <BulletList
+          items={ABBR_EN.map(([k, v]) => (
+            <span key={k}>
+              <span className="font-mono text-xs text-(--text)">{k}</span>
+              <span className="text-(--muted)">&emsp;{v}</span>
+            </span>
+          ))}
+        />
+      </section>
+
+      <section>
+        <SectionHeading>FAQ</SectionHeading>
+        <div className="divide-y divide-(--border) border-y border-(--border)">
+          {FAQ_EN.map(([q, a]) => (
             <div key={q} className="py-4">
               <h3 className="text-sm text-(--text)">{q}</h3>
               <p className="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">{a}</p>
