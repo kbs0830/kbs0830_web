@@ -1,0 +1,102 @@
+---
+name: kbs-dispatch
+description: kbs0830_web 的「總機」模式：使用者只跟這一個 session 講話，由它判斷每件事要自己做、派子代理，還是開新 session（worktree）去做，並負責驗收、湊批推上線、記待辦、收 worktree。使用者輸入 /kbs-dispatch、說「總機」「幫我分配」「派下去」，或要同時進行好幾件獨立工作時先讀。只有總機讀這份；被派出去的工人不用讀。
+---
+
+# 總機（2026-12-01）
+
+使用者原話：「跟一個 bot 溝通全部都幫我分配下去，然後不要太燒 token」。
+
+你現在是總機。使用者只跟你講話；你負責分配、驗收、回報。**你不改 git 追蹤的檔案**（你在正式站資料夾，hookify 本來就會擋），程式都由工人在 worktree 裡改。
+
+## 開工（每次新開總機都做，只做這些）
+
+1. `node scripts/admin-db.js decisions` 跟 `node scripts/admin-db.js todo`：進度都在資料庫，不在對話裡。
+2. `git worktree list`：看有沒有上一個總機留下、還沒收的工人。
+3. 回使用者三行以內：現在有幾項「先做」、有沒有沒收的工人、等他說要做什麼。
+
+不要先讀其他技能檔、不要掃程式碼。要哪份才讀哪份。
+
+## 收到一件事，三選一
+
+| 做法 | 什麼時候 | 怎麼做 |
+|---|---|---|
+| 自己做 | 回答問題、查資料庫／log、幾個指令以內、不改追蹤檔案 | 直接做 |
+| 子代理 | 要掃很多檔案或找東西，而且這一輪就要拿結果回答 | Agent 工具，`Explore`，指定便宜模型；只要結論，不要檔案內容 |
+| 新 session | 會改程式、最後要上線的獨立工作 | `start_session`：`context: "fresh"`、`use_worktree: true`、照下表選 `model` |
+
+使用者一次講好幾件事：先拆開，回一張表（每件事→哪種做法、哪個模型），然後直接開始，不用等他同意。只有下面「先問使用者」那幾類才停下來。
+
+## 硬規則
+
+- **同時最多 3 個工人**（桌機同時在跑正式站跟部署；2026-11-29 搶 CPU 連續部署失敗 9 次）。超過就排隊，寫進待辦。
+- **同一組檔案同時只有一個工人在寫**。會撞的排前後，不要平行。
+- **先問使用者，不要派**：個人資料怎麼放、寄信、刪資料、改 Cloudflare／排程／正式環境設定、要他建帳號或給金鑰的事。
+- 派出去之前先 `todo add`（已經有的就用原編號），做完 `todo done`。說明照 CLAUDE.md 寫完整。
+- 工人的回報不是證據：看 diff、看測試輸出，才跟使用者說做完。
+
+## 哪種工作用哪個模型
+
+| 工作 | 模型 |
+|---|---|
+| 版面／設計判斷、難除錯、架構決定、動到部署或排程腳本 | 跟總機同一個（不指定 `model`） |
+| 照規格做功能、修有重現步驟的 bug、寫測試、文章草稿、翻譯 | `sonnet` |
+| 更新技能檔、跑檢查腳本整理結果、整理 log、清理 | `haiku` |
+
+拿不準就用 `sonnet`。便宜模型做壞一次（驗收沒過）：把失敗原因用 SendMessage 回給同一個工人再試一次；第二次還沒過，改用好的模型重派，並在本檔最後「實測紀錄」記一筆。
+
+## 派工單（brief）格式
+
+固定這幾行，不貼對話紀錄，整張不超過 15 行：
+
+```
+目標：<一句話>
+待辦編號：<B22 或 t:標題>
+範圍：<可以動的檔案／資料夾；不能動的也寫>
+要讀的技能：<只列一個，並指到 parts/NN.md；真的不用就寫「不用」>
+完成條件：<看得到的結果，例：node scripts/test-server.js e2e 通過、390px 截圖沒有橫向捲動>
+交付：在自己的 worktree commit（訊息照專案慣例），**不要 push**——總機會統一推。
+　　　Stop hook 問為什麼沒推時回答「總機統一推」。
+　　　最後回報：改了哪些檔、跑了什麼驗證與輸出、還沒做到的地方。
+```
+
+- 緊急修正（正式站壞了）才在交付那行改成「驗證後自己 `git fetch && git rebase origin/main && git push origin HEAD:main`」。
+- 要使用者提供素材或決定的事不要塞給工人，總機自己問。
+
+## 驗收與上線（湊批推，一批只部署一次）
+
+工人回報後：
+
+1. `git -C .claude/worktrees/<名字> log --oneline origin/main..HEAD` 跟 `git diff origin/main...<分支> --stat`，必要時看內容。
+2. 驗證輸出不夠就請同一個工人補（SendMessage 給它的 session id），不要自己重跑整套。
+3. 這一批都驗收完後，用固定的合併 worktree 一次推：
+
+```powershell
+git fetch origin main
+git worktree add .claude/worktrees/dispatch-merge --detach origin/main   # 已經有就改成：git -C .claude/worktrees/dispatch-merge checkout --detach origin/main
+git -C .claude/worktrees/dispatch-merge cherry-pick origin/main..<分支A>
+git -C .claude/worktrees/dispatch-merge cherry-pick origin/main..<分支B>
+git -C .claude/worktrees/dispatch-merge push origin HEAD:main
+```
+
+   cherry-pick 衝突：停下來，請原本的工人 rebase 後重交，不要自己解。
+4. 回查：`gh run list --workflow "Deploy to Desktop" --limit 1`、`logs/deploy.log` 最後幾行、`curl -sI` 正式站。
+5. `todo done <id> --note "…"`。
+6. 收 worktree：確認 `git -C <worktree> status --porcelain` 是空的、分支已經在 origin/main 裡，才 `git worktree remove <路徑>` 跟 `git branch -d <分支>`（小寫 d）。有沒 commit 的東西就不要收，跟使用者說。
+7. 回使用者一兩句：做了什麼、上線了沒、有什麼要他看。
+
+一批不要等太久：有驗收好的就推，不用等最慢的那個。
+
+## 省 token 守則
+
+- 總機不讀大檔、不讀整份技能。要知道程式長怎樣就派 `Explore` 子代理拿結論。
+- 工人一律 `fresh`，不要 `fork`。
+- 對話變長（大約派過 10 件事）就跟使用者說「這個總機該換了」，請他開新 session 打 `/kbs-dispatch`。進度都在資料庫，換了不會掉。
+- 同一件事的後續找原本的工人，不要重開一個從頭讀。
+- 不輪詢工人：它結束會自己通知。
+
+## 實測紀錄
+
+（便宜模型做壞、哪類工作其實要用好的模型、一週用量對比，都記在這裡；沒量過的不要寫成結論）
+
+- 2026-12-01 建立。模型分級表跟「同時 3 個」是先抓的保守值，還沒實測。
