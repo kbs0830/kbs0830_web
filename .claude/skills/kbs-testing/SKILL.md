@@ -122,8 +122,8 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - 跟 A21s 同時連著時要分得出是哪台：腳本預設挑型號 `SM-X` 開頭的，或 `--serial` 指定（共用 `scripts/lib/android.mjs`，見下一節）。
 
 ### 手機實機檢查（2026-11-30）：`node scripts/phone-check.mjs`
-> 2026-12-01：「每頁量什麼、按哪些按鈕」另外抽了一份到 `scripts/lib/page-check.mjs`、`scripts/lib/interact.mjs` 給桌機版用（見最後一節「桌機實機檢查」）。
-> ⚠️ **手機這兩支還沒換過去**（還是自己帶一份）：改用 lib 的版本寫好了、還沒在 A21s 上實跑，所以沒推——在那之前**改檢查內容要兩邊都改**（這支＋lib）。
+> 2026-12-01：「每頁量什麼、按哪些按鈕」的程式搬到 `scripts/lib/page-check.mjs`、`scripts/lib/interact.mjs`（桌機版跑同一套，見最後一節「桌機實機檢查」）；
+> `phone-check.mjs`／`phone-interact.mjs` 只剩手機這一層（adb、SurfaceFlinger、觸控）。要改檢查內容去改 lib，兩邊一起生效。
 > 2026-12-01：phone-check／phone-interact／tablet-check 開分頁時都 `page.route("**/api/web-vitals", abort)`——打正式站時回報會被當成真實訪客，
 > 11/30 的快速跳轉 600ms、捲到底的 LCP 6.2 秒就這樣混進 `/stats` 跟元素歸因。新寫的裝置腳本也要擋。
 
@@ -278,15 +278,14 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
 使用者：「手機都可以跑測試了，電腦是不是也可以跑同一套東西？就跟手機一樣跑本地端測試！」——A21s 那一套原封不動搬到桌機：裝置換成這台裝的 **Chrome＋RTX 3070**（不是 Playwright 內建的 Chromium）、桌機寬度、滑鼠鍵盤。
 E2E 測的是「功能對不對」；這套量的是「每一頁實際的體驗」（LCP／CLS／掉格／hover／對焦框），而且有手機測不到的東西（見下面「第一次跑就抓到的」）。文章（草稿）：`desktop-real-chrome-testing`。
 
-**檔案怎麼分**（檢查內容抽成 lib，裝置的差別收在 target 裡）：
+**檔案怎麼分**（2026-12-01 起手機、桌機共用同一份檢查內容，改一處兩邊都生效）：
 | 檔案 | 內容 |
 |---|---|
 | `scripts/lib/page-check.mjs` | 逐頁檢查的本體（原本整段在 phone-check.mjs）：`checkPage`、頁面端的量測函式、`line`／`summaryTable`、共用參數 `readPageOptions` |
 | `scripts/lib/interact.mjs` | 按鈕檢查的本體：步驟清單（`on: "touch"`＝只有手機版面有、`on: "desktop"`＝只有桌機做、沒寫＝兩邊都做）、`runInteract`、輸出 |
 | `scripts/lib/desktop.mjs` | 桌機的裝置層：開系統 Chrome、螢幕影格（trace）、滑鼠鍵盤、`--cpu` 降速 |
-| `scripts/lib/android.mjs` | 手機的裝置層（沒變）。桌機用的部署鎖在 `lib/deploy-lock.mjs`（跟 android.mjs 裡那份一樣，手機換過去之後只留一份），命令列參數 `lib/cli.mjs` |
-| `desktop-check.mjs`／`desktop-interact.mjs` | 桌機的進入點：只有「這種裝置怎麼接」＋組一個 target 交給 lib |
-| `phone-check.mjs`／`phone-interact.mjs` | 手機的進入點。**目前還是自己帶一份檢查內容**（跟 lib 重複）；改成跟桌機一樣只剩裝置那一層的版本在分支 `feat/desktop-check`，等 A21s 實跑過再推 |
+| `scripts/lib/android.mjs` | 手機的裝置層（沒變）；部署鎖搬到 `lib/deploy-lock.mjs`，命令列參數 `lib/cli.mjs` |
+| `phone-check.mjs`／`phone-interact.mjs`／`desktop-check.mjs`／`desktop-interact.mjs` | 進入點：只剩「這種裝置怎麼接」＋組一個 target 交給 lib |
 | `scripts/serif-fallback-check.mjs` | 襯線標題的後備字型準不準（見下面「後備字型」） |
 - 裝置的差別都收在 target 裡（`PageTarget`／`InteractTarget`，型別寫在兩支 lib 開頭）：`newTab`、`frames`（螢幕影格）、`gesture`（touch／mouse）、`input`、`minFontPx`（手機 11、桌機 10）、`beforeLoad`（桌機的 CPU 降速）。要接新的裝置（例：A14）就再寫一個 target
 - 頁面端的函式（`instrument`、`uxChecks`、`snapshot`…）是 `page.evaluate` 整段送過去的，**不能用到檔案裡其他東西**；搬家時逐字比對過（只多了小字門檻的參數）
@@ -358,7 +357,5 @@ A21s 量到的 487～515ms 是同一件事。正式站點下去之後的時間�
 - 重跑：`node scripts/serif-fallback-check.mjs`（現在差多少）、`--titles`（哪些標題行數會變）、`--suggest`（每一類字需要的 size-adjust）、`--css <檔案>`（候選的 @font-face 先量再部署）。換標題字型、改字重、改那幾條 @font-face 之後跑
 - 量單一個字的寬度要一個字一個 span 量：連續 10 個全形標點會被 `text-spacing-trim` 擠成一半寬；夾在兩個漢字中間量又會多算 `text-autospace` 的間距（兩種都踩過）
 
-**手機那條路還沒換過去**（2026-12-01）：`phone-check.mjs`／`phone-interact.mjs` 改成引用 lib、只剩裝置那一層的版本已經寫好（分支 `feat/desktop-check`，worktree `.claude/worktrees/desktop-check`），
-但只驗到「載入正常、偵測到手機正被別的程式使用就停（exit 3）」＋上面的單元測試——那天 A21s 一直在跑另一輪全站測試，沒辦法實跑，所以沒推上 main。
-要推之前在 A21s 上跑：`node scripts/phone-check.mjs --paths /,/blog --shots 1`（不加 --quick，會走到待機取樣、兩遍觸控捲動、SurfaceFlinger、adb 截圖、chrome://gpu）跟 `node scripts/phone-interact.mjs --only 選單,主題`，
-輸出格式、數字的量級跟平常一樣就可以推。壞了的話問題只會在進入點（裝置那一層沒動），lib 的部分桌機一直在跑。
+**手機那條路**：`phone-check.mjs`／`phone-interact.mjs` 改成引用 lib 之後，12/01 當天只驗到「載入正常、偵測到手機正被別的程式使用就停（exit 3）」＋上面的單元測試——A21s 那時正在跑另一輪全站測試。
+下次用手機時先跑一次 `node scripts/phone-check.mjs --paths / --quick --shots 0` 確認；壞了的話問題只會在進入點（裝置那一層沒動），lib 的部分桌機每天都在跑。

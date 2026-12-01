@@ -1,5 +1,5 @@
 // 正式站的部署鎖：打正式站的檢查腳本（手機、桌機都一樣）看到正在部署就先等。
-// 原本只寫在 android.mjs（2026-12-01 加的），桌機版也要用，這裡放一份；android.mjs 那份等手機腳本換成引用 lib 時改成從這裡 export。
+// 原本寫在 android.mjs（2026-12-01 加的），桌機版也要用，搬出來；android.mjs 還是照樣 export 這兩個函式。
 import fs from "node:fs";
 import path from "node:path";
 

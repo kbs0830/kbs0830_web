@@ -1,7 +1,5 @@
 // 按鈕／動畫檢查的本體：phone-interact.mjs（Galaxy A21s，真的觸控）跟 desktop-interact.mjs（桌機 Chrome，真的滑鼠、鍵盤）共用
 // （2026-12-01 從 phone-interact.mjs 搬出來；起因 2026-11-30 使用者：「連黑暗模式跟各個按鈕動畫都要測試」）。
-// ⚠️ 目前只有桌機在用這份：phone-interact.mjs 改成引用這裡的版本還沒在 A21s 上實跑、還沒推（kbs-testing 技能檔「桌機實機檢查」最後一段），
-//    在那之前 phone-interact.mjs 自己還帶著一份步驟清單，改步驟要兩邊都改（interact.test.ts 釘住的是這裡的手機步驟）。
 //
 // 一顆一顆按：選單、快速跳轉、主題切換（整頁 View Transition 圓形擴散）、About 分頁與技能展開、作品篩選、返回頂端、作品卡進詳細頁、
 // 記事的主題／系列展開、搜尋、子頁選單、文章目錄、下一篇（方向動畫）、選舉地圖切資料集（手機另有底部抽屜）。

@@ -1,7 +1,5 @@
 // 逐頁檢查的本體：phone-check.mjs（Galaxy A21s 上真的 Chrome）跟 desktop-check.mjs（桌機裝的 Chrome＋真顯卡）跑的是同一套
 // （2026-12-01，使用者：「手機都可以跑測試了，電腦是不是也可以跑同一套東西？」）。原本整段寫在 phone-check.mjs 裡，搬出來共用。
-// ⚠️ 目前只有桌機在用這份：phone-check.mjs 改成引用這裡的版本還沒在 A21s 上實跑、還沒推（kbs-testing 技能檔「桌機實機檢查」最後一段），
-//    在那之前 phone-check.mjs 自己還帶著一份，改檢查內容要兩邊都改。
 //
 // 每頁量：LCP（＋是哪個元素）／CLS（＋誰被推）、TTFB／載入時間、橫向溢出；待機 3 秒的 rAF fps、Hero 背景每秒實際畫幾次、rAF 回呼每秒花幾 ms；
 // 捲動（CDP Input.synthesizeScrollGesture，走瀏覽器真的輸入路徑：手機是觸控、桌機是滾輪）兩遍的 fps 與慢影格；長動畫影格；
