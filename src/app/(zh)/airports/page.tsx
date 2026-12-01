@@ -6,6 +6,7 @@ import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
+import PlaceName, { placeKeepClass } from "@/components/ui/PlaceName";
 import Tabs from "@/components/ui/Tabs";
 import AutoRefresh from "@/components/live/AutoRefresh";
 import LoadingBlock from "@/components/ui/LoadingBlock";
@@ -45,11 +46,12 @@ async function load() {
 const tone = (f: Flight) =>
   f.kind === "cancelled" || f.kind === "delayed" ? "text-(--warn)" : f.kind === "active" ? "text-(--accent)" : f.kind === "done" ? "text-(--muted)" : "text-(--text)";
 
-function Time({ f }: { f: Flight }) {
+// stack：表格裡手機上把預計／實際時間換到第二行（2026-12-02 320px：兩個時間並排佔掉 102px，城市名被擠成「名古／屋」）
+function Time({ f, stack = false }: { f: Flight; stack?: boolean }) {
   return (
     <span className="font-mono">
       <span className={f.changed ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}>{f.sched}</span>
-      {f.changed && <span className={`ml-1.5 ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
+      {f.changed && <span className={`${stack ? "block sm:inline sm:ml-1.5" : "ml-1.5"} ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
     </span>
   );
 }
@@ -72,15 +74,16 @@ function BoardTable({ flights, dir, empty }: { flights: Flight[]; dir: "dep" | "
           {flights.map((f) => (
             <tr key={`${f.code}-${f.sched}-${f.dir}`}>
               <td className="py-2.5 pr-3 whitespace-nowrap">
-                <Time f={f} />
+                <Time f={f} stack />
               </td>
               <td className="py-2.5 pr-3 whitespace-nowrap" title={[f.airline, f.aircraft].filter(Boolean).join(" · ")}>
                 <span className="font-mono text-(--text)">{f.code}</span>
                 {f.codeshares.length > 0 && <span className="hidden sm:block text-[11px] text-(--muted) font-mono">{f.codeshares.slice(0, 3).join(" ")}</span>}
               </td>
               {/* 目的地、狀態在手機上可以換行：機場 API 偶爾冒出沒對應到的長字串（2026-12-01「まもなく搭乗開始」），寧可折兩行也不要整張表左右捲 */}
-              <td className="py-2.5 pr-3 text-(--text) sm:whitespace-nowrap">
-                {f.place}
+              {/* 2026-12-02 320px「名古／屋」「札幌／新千／歲」：城市名 break-keep＋斜線後才折（PlaceName） */}
+              <td className={`py-2.5 pr-3 text-(--text) sm:whitespace-nowrap ${placeKeepClass(f.place)}`}>
+                <PlaceName place={f.place} />
                 {!f.intl && <span className="hidden sm:inline ml-1.5 text-[11px] text-(--muted)">國內</span>}
               </td>
               {/* 對照過的中文狀態（2～5 個字）break-keep：360px 寬時「已起／飛」「登機／中」被拆成兩行；

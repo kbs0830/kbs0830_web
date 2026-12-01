@@ -21,6 +21,7 @@ const BFCACHE_PAGES = [
   "/radar/zukan",
   "/radar/cards",
   "/airports",
+  "/airports/khh",
   "/2026",
   "/status",
   "/stats",

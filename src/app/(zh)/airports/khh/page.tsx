@@ -6,6 +6,7 @@ import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
+import PlaceName, { placeKeepClass } from "@/components/ui/PlaceName";
 import BulletList from "@/components/ui/BulletList";
 import DotList from "@/components/ui/DotList";
 import JsonLd from "@/components/ui/JsonLd";
@@ -84,7 +85,7 @@ function Time({ f }: { f: Flight }) {
   return (
     <span className="font-mono">
       <span className={f.changed ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}>{f.sched}</span>
-      {f.changed && <span className={`ml-1.5 ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
+      {f.changed && <span className={`block sm:inline sm:ml-1.5 ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
     </span>
   );
 }
@@ -118,8 +119,8 @@ function SoonTable({ dir, soon }: { dir: Flight["dir"]; soon: Soon }) {
                 <td className="py-2.5 pr-3 whitespace-nowrap font-mono text-(--text)" title={[f.airline, f.aircraft].filter(Boolean).join(" · ")}>
                   {f.code}
                 </td>
-                <td className="py-2.5 pr-3 text-(--text)">
-                  {f.place}
+                <td className={`py-2.5 pr-3 text-(--text) ${placeKeepClass(f.place)}`}>
+                  <PlaceName place={f.place} />
                   {!f.intl && <span className="hidden sm:inline ml-1.5 text-[11px] text-(--muted)">國內</span>}
                 </td>
                 <td className={`py-2.5 break-keep ${tone(f)}`}>
