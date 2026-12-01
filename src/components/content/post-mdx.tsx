@@ -8,14 +8,14 @@ import type { Locale } from "@/lib/i18n/config";
 // 原本寫在中文文章頁裡）。兩種語言的差別只有小標：中文包 <Phrase>（只在詞之間換行），英文不用。
 //
 // 2026-12-01 改版（文章頁閱讀體驗）：所有元素收成同一套尺度，新元素照這幾個常數排，不要再各寫各的數字。
-// - 字：內文跟清單一樣（手機 15px／1.9、桌機 14px／relaxed）；程式碼、表格、行內 code 一律 13px；圖說、註腳 12px 灰字
-// - 間距：文字段落之間 mb-5（手機）／mb-4（桌機）；有框的區塊（程式碼、表格、引言、圖）上下都 my-6（24px），
-//   跟段落的 margin 疊在一起時取大的（margin collapse），所以框的上下永遠是 24px，不會一邊 20 一邊 0
+// - 字：內文跟清單一樣（手機 15px／1.7、桌機 14px／relaxed；2026-12-02 手機從 1.9 收到 1.7，使用者：「行距太開了」）；程式碼、表格、行內 code 一律 13px；圖說、註腳 12px 灰字
+// - 間距：文字段落之間 mb-4（16px，手機桌機同）；有框的區塊（程式碼、表格、引言、圖）上下手機 my-5（20px）／桌機 my-6（24px），
+//   跟段落的 margin 疊在一起時取大的（margin collapse），所以框的上下一邊不會 20 一邊 0；小標上下手機也比桌機緊一級
 // 改之前量到的問題（390px）：有序清單編號全不見（li 一律畫 ▸、preflight 拿掉了 list-style）而且下面黏著下一段（mb 0）；
 // 引言沒有樣式、字比內文大（16px）；程式碼手機 12.5px、表格 13px 兩種小字
-const BODY = "text-[15px] sm:text-sm font-light text-(--text) leading-[1.9] sm:leading-relaxed";
-const TEXT_GAP = "mb-5 sm:mb-4";
-const BOX_GAP = "my-6";
+const BODY = "text-[15px] sm:text-sm font-light text-(--text) leading-[1.7] sm:leading-relaxed";
+const TEXT_GAP = "mb-4";
+const BOX_GAP = "my-5 sm:my-6";
 const SMALL = "text-[13px]";
 
 // h2 的純文字（目錄的 id 要跟它一樣）
@@ -52,12 +52,12 @@ export function postMdxComponents(locale: Locale = "zh-Hant") {
     // id 給目錄跳過來；scroll-mt 留固定導覽列的高度
     // 小標的文字部分包 <Phrase>（2026-11-30，A21s／411px 全站掃描：17 個小標在詞中間換行，例「設／定」「政／黨」）；行內 code、連結照舊
     h2: ({ children, ...props }: React.ComponentPropsWithoutRef<"h2">) => (
-      <h2 id={headingId(textOf(children))} className="text-xl font-light text-(--text) mt-12 mb-4 font-serif scroll-mt-24 leading-snug" {...props}>
+      <h2 id={headingId(textOf(children))} className="text-xl font-light text-(--text) mt-10 sm:mt-12 mb-3 sm:mb-4 font-serif scroll-mt-24 leading-snug" {...props}>
         {heading(children)}
       </h2>
     ),
     h3: ({ children, ...props }: React.ComponentPropsWithoutRef<"h3">) => (
-      <h3 className="text-base font-normal text-(--text) mt-8 mb-3 scroll-mt-24 leading-snug" {...props}>
+      <h3 className="text-base font-normal text-(--text) mt-7 sm:mt-8 mb-2 sm:mb-3 scroll-mt-24 leading-snug" {...props}>
         {heading(children)}
       </h3>
     ),
@@ -74,9 +74,9 @@ export function postMdxComponents(locale: Locale = "zh-Hant") {
     img: Img,
     // 清單：無序是 ▸（accent）、有序是等寬灰字編號，兩種都放在同一個寬度的欄裡，文字左緣對齊。
     // 有序清單的編號用 CSS counter（li 是 flex，瀏覽器內建的 list-item 編號不會算），start 從 Markdown 的「5.」接著編
-    ul: (props: React.ComponentPropsWithoutRef<"ul">) => <ul className={`space-y-2 ${TEXT_GAP}`} {...props} />,
+    ul: (props: React.ComponentPropsWithoutRef<"ul">) => <ul className={`space-y-1.5 sm:space-y-2 ${TEXT_GAP}`} {...props} />,
     ol: ({ start, style, ...props }: React.ComponentPropsWithoutRef<"ol">) => (
-      <ol className={`space-y-2 ${TEXT_GAP}`} style={{ counterReset: `post-ol ${(start ?? 1) - 1}`, ...style }} start={start} {...props} />
+      <ol className={`space-y-1.5 sm:space-y-2 ${TEXT_GAP}`} style={{ counterReset: `post-ol ${(start ?? 1) - 1}`, ...style }} start={start} {...props} />
     ),
     li: ({ children, ...props }: React.ComponentPropsWithoutRef<"li">) => (
       <li
@@ -93,7 +93,7 @@ export function postMdxComponents(locale: Locale = "zh-Hant") {
     blockquote: (props: React.ComponentPropsWithoutRef<"blockquote">) => (
       <blockquote className={`${BOX_GAP} border-l-2 border-(--border) pl-4 [&>p]:text-(--muted) [&>*:last-child]:mb-0 break-inside-avoid`} {...props} />
     ),
-    hr: () => <hr className="my-12 border-(--border)" />,
+    hr: () => <hr className="my-8 sm:my-12 border-(--border)" />,
     code: (props: React.ComponentPropsWithoutRef<"code">) => (
       <code className={`${SMALL} px-1.5 py-0.5 rounded-sm bg-(--surface) border border-(--border) font-mono [overflow-wrap:anywhere]`} {...props} />
     ),
