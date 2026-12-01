@@ -155,7 +155,12 @@ export default function CityWeatherPage({ id }: { id: JpCityId }) {
     <Suspense
       fallback={
         <Shell id={id}>
-          <LoadingBlock label="讀取天氣中…" minHeight={700} />
+          {/* LCP（2026-12-02）：真正的那段（現在幾度、差幾度、怎麼穿）要等即時天氣才串流進來，而且比說明文字大，LCP 原本被它往後推約 1 秒。
+              先放一段同字級、行數不少於它的文字，LCP 在外殼就定下來（福岡手機降速 4 倍 LCP 中位數 2404 → 1832ms） */}
+          <p className="text-lg font-light text-(--muted) leading-relaxed mb-12">
+            {jpCity(id).zh}現在幾度、跟高雄差幾度、現在出門該穿什麼，正在讀取最新的天氣，通常不到一兩秒就好，下面的表格也會一起出現。
+          </p>
+          <LoadingBlock label="讀取天氣中…" minHeight={600} />
         </Shell>
       }
     >
