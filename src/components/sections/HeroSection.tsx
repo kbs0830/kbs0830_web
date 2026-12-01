@@ -43,7 +43,7 @@ export default function HeroSection() {
         >
           リー ビンウェイ
         </span>
-        <p className="enter-up text-xs 3xl:text-sm tracking-[0.2em] sm:tracking-[0.35em] sm:pl-[0.35em] text-(--muted) mb-6 3xl:mb-8 uppercase font-mono" style={enter(0.1)}>
+        <p className="enter-up text-xs 3xl:text-sm tracking-[0.2em] sm:tracking-[0.35em] sm:pl-[0.35em] text-(--muted) mb-6 3xl:mb-8 uppercase font-mono max-sm:[word-spacing:-0.55em]" style={enter(0.1)}>
           高雄・福岡 &nbsp;/&nbsp; Kaohsiung · Fukuoka
         </p>
 

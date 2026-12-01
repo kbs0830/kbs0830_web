@@ -31,7 +31,7 @@ function RouteList({ items }: { items: Route[] }) {
           <span className="text-[11px] text-(--muted) font-mono">
             {r.a}–{r.b} · {nf.format(r.km)} km{r.count > 1 ? ` · ×${r.count}` : ""}
           </span>
-          <DotList items={r.codes.map(formatFlightCode)} className="basis-full text-[11px] text-(--muted) font-mono [--dot-gap:1.6em]" />
+          <DotList items={r.codes.map(formatFlightCode)} className="basis-full text-[11px] text-(--muted) font-mono [--dot-gap:1em] sm:[--dot-gap:1.6em]" />
         </li>
       ))}
     </ul>

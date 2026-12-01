@@ -108,17 +108,23 @@ test("首頁 WebGPU 版：真的跑在 GPU 上，四個玩法都有動到粒子"
   await page.waitForTimeout(3000); // 放開、散開、回到原位
 
   // ② 拖曳 → 留下星座的星點
-  await page.mouse.move(pt.x, pt.y);
-  await page.mouse.down();
-  // 每移一段就等一幀：星點是畫面迴圈每一幀照游標位置加的。全套 E2E 並行、CPU 很忙時一幀要很久，
-  // 12 段連續移完可能只經過一兩幀 → 0～1 個星點（2026-12-01 失敗過一次，單獨跑會過）
-  for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(pt.x + (pt.x < 720 ? i : -i) * 25, pt.y - i * 12, { steps: 3 });
-    await page.evaluate(() => new Promise(requestAnimationFrame));
+  // 按住不動超過 220ms 會被當成「聚集」（HeroSceneGPU：pending → gather），不畫星點。真人手指的 pointermove 會跟 pointerdown 一起排隊處理，
+  // Playwright 卻是一個一個送：全套並行、CPU 很忙時「按下」跟「第一次移動」之間可能超過 220ms → 被判成聚集、0 個星點（2026-12-01 兩次，單獨跑都會過）。
+  // 所以沒畫出來就放開、等粒子散開再拖一次（最多 3 次，真的壞了三次都會是 0）。
+  // 每移一段等一幀：星點是畫面迴圈每一幀照游標位置加的，連續移完可能只經過一兩幀
+  let stars = 0;
+  for (let attempt = 0; attempt < 3 && stars <= 1; attempt++) {
+    if (attempt) await page.waitForTimeout(3000);
+    await page.mouse.move(pt.x, pt.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) {
+      await page.mouse.move(pt.x + (pt.x < 720 ? i : -i) * 25, pt.y - i * 12, { steps: 3 });
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    stars = await page.evaluate(() => window.__heroProbe!.stars());
+    await page.mouse.up();
   }
-  const stars = await page.evaluate(() => window.__heroProbe!.stars());
-  await page.mouse.up();
-  expect(stars, "拖曳應該畫出星點").toBeGreaterThan(1);
+  expect(stars, "拖曳應該畫出星點（試了 3 次）").toBeGreaterThan(1);
   await page.waitForTimeout(500);
 
   // ③ 雙擊 → 換成「名字」，粒子在 GPU 上被彈簧拉到新的家

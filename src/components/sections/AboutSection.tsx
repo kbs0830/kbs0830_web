@@ -410,7 +410,7 @@ export default function AboutSection() {
                           <span className="shrink-0 text-[11px] tracking-wide text-(--muted) sm:text-sm 3xl:text-[15px] sm:tracking-normal">{key}</span>
                           {/* 只在「 · 」之間換行，每一段不拆開（2026-11-26 使用者：手機上「三年級（燕巢）」被拆成兩行、括號掉到下一行開頭）。
                               2026-11-30 改用 <DotList>：換行時「·」不再掛在上一行行尾（A21s 截圖「智慧商務系 ·」） */}
-                          <DotList items={value.split(" · ").map((seg) => <span key={seg} className="whitespace-nowrap">{seg}</span>)} className="[--dot-gap:1.6em]" />
+                          <DotList items={value.split(" · ").map((seg) => <span key={seg} className="whitespace-nowrap">{seg}</span>)} className="[--dot-gap:1em] sm:[--dot-gap:1.6em]" />
                         </span>
                       ) : (
                         <span className="text-(--muted)">{line}</span>

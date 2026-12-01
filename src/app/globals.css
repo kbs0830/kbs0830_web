@@ -924,6 +924,25 @@ details[open]::details-content {
     width: var(--dot-gap);
     text-align: center;
   }
+
+  /* 手機上的空格（2026-12-01 使用者看 A21s：「很多排版問題（空格太多之類的）」）。全站 174 頁量每個「·」兩邊的空白：
+     內文、首頁標題 0.25em；子頁大標題（DotList 1.4em）每邊約 0.7em；等寬字＋拉開字距的小標籤（「我 · Me」「My Radar · Zukan」）0.8～0.95em——
+     等寬字的空格本身就是 0.6em（中文字的六成），字距再加在空格上。只動 640px 以下，桌機照舊 */
+  @media (width < 640px) {
+    .dot-list {
+      --dot-gap: 0.84em; /* ＝首頁「自己紹介 · 關於我」的間距 */
+    }
+    .font-mono {
+      word-spacing: -0.25em;
+    }
+    .font-mono:is([class*="tracking-[0."], .tracking-wide, .tracking-wider, .tracking-widest) {
+      word-spacing: -0.35em;
+    }
+    /* 空格有意義的地方（對齊、使用者輸入）不縮：word-spacing 會繼承，這裡要蓋回來 */
+    :is(pre, code, kbd, samp, input, textarea, [class*="whitespace-pre"]) {
+      word-spacing: normal;
+    }
+  }
 }
 
 /* 說明泡泡（<Hint>，TODO O2）：原生 popover＋anchor positioning。打開的「?」本身就是錨點（popoverTarget 的隱含錨點），

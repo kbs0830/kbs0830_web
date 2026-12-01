@@ -102,6 +102,7 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
   現在 `open && useDeferredValue(open)` 才畫（每頁少約 230 個 DOM 元素；開關的回應實測沒變快）。另外 `showModal()`／關閉會讓整頁變 inert、整頁重算樣式（A21s 首頁 140～190ms），成本跟 DOM 大小成正比——別讓每頁多背用不到的節點
 - **手機排版規則（2026-11-30 全站掃描後定的，`node scripts/ui-scan.mjs` 會檢查）**：
   - 「中文 · English」「A · B · C」這種有「·」的一串，會換行的地方用 `<DotList items={[…]} />`（`components/ui/DotList.tsx`）：換行時「·」不掛行尾、不出現在行首，一行放得下時跟原本一樣。
+  - **手機上的空格（2026-12-01，使用者看 A21s：「很多排版問題（空格太多之類的）」）**：`globals.css` 640px 以下 `.font-mono` 的 `word-spacing: -0.25em`、等寬＋拉開字距（`tracking-[0.…]`／`tracking-wide*`）`-0.35em`，`pre`／`code`／輸入框／`whitespace-pre*` 蓋回 `normal`；DotList 手機 `--dot-gap: 0.84em`（＝首頁「自己紹介 · 關於我」）。量法：全站每個「·」兩邊的空白（em）——內文 0.25；改前子頁大標題 0.7、等寬拉開字距的小標籤 0.8～0.95（等寬字的空格本身 0.6em，字距再加在空格上）→ 改後 0.45～0.6。**桌機照舊**（1280px 算出來的 word-spacing、--dot-gap 跟改前一樣）。新寫等寬小標籤不用自己處理空格；要在手機上更緊用 `max-sm:[word-spacing:…]`（首頁「高雄・福岡 &nbsp;/&nbsp;」用 -0.55em），DotList 在等寬字裡用 `[--dot-gap:1em] sm:[--dot-gap:1.6em]`
     頁面大標題（PageShell 的 `title`）全部改用它了，新頁面照做，不要再寫 `<>中文 &nbsp;·&nbsp; English</>`。間距 `--dot-gap` 預設 1.4em（＝原本標題），等寬字小標用 `[--dot-gap:1.6em]`
   - 中文標題包 `<Phrase>`（只在詞之間換行）：工具頁 h1 也要（`title={<Phrase>{…}</Phrase>}`），文章 MDX 的 h2／h3 已自動包。詞典切錯的詞加進 `Phrase.tsx` 的 KEEP（例：新千歲、那霸）
   - 手機上看得到的字至少 11px：`text-[11px] sm:text-[10px]`（桌機維持原本的 10px 小標）；分頁旁的計數也是（`text-[11px] sm:text-[9px]`）
