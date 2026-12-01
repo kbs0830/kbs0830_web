@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 // Facebook 連結 2026-11-05 起先隱藏。這支測試擋住「之後改版不小心把它們放回畫面上」。
 // 只讀文字、不做互動，所以直接 page.goto（gotoReady 等的 data-hydrated 只有首頁才有）。
 // 2026-12-01 雙語版：英文頁一樣只能寫 PINGWEI LI
-const PAGES = ["/", "/en", "/resume", "/now", "/uses", "/flights", "/hotels", "/radar", "/airports", "/stats", "/changelog", "/status", "/colophon", "/developers", "/travel", "/blog", "/blog/task-scheduler-72-hours", "/projects/kbs0830-web", "/privacy", "/cookies", "/terms", "/accessibility", "/license", "/ai", "/security"];
+const PAGES = ["/", "/en", "/en/resume", "/en/projects/kbs0830-web", "/resume", "/now", "/uses", "/flights", "/hotels", "/radar", "/airports", "/stats", "/changelog", "/status", "/colophon", "/developers", "/travel", "/blog", "/blog/task-scheduler-72-hours", "/projects/kbs0830-web", "/privacy", "/cookies", "/terms", "/accessibility", "/license", "/ai", "/security"];
 
 for (const path of PAGES) {
   test(`${path}：畫面上看不到本名、也沒有 Facebook 連結`, async ({ page }) => {

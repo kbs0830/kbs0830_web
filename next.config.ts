@@ -199,7 +199,8 @@ const nextConfig: NextConfig = {
   // 只列有 Markdown 版的頁面，不要寫成 /:path*（會把 /_next、/api 也一起轉走）
   async rewrites() {
     const acceptsMarkdown = [{ type: "header" as const, key: "accept", value: ".*text/markdown.*" }];
-    const pages = ["/", "/resume", "/now", "/uses", "/flights", "/hotels", "/travel", "/changelog", "/developers", "/blog", "/blog/:slug", "/blog/tags/:tag", "/projects/:slug"];
+    // 英文版（2026-12-01 雙語版）：/en、/en/resume、/en/projects/:slug 也有 Markdown 版（/en/index.md、/en/resume.md、/en/projects/x.md）
+    const pages = ["/", "/resume", "/now", "/uses", "/flights", "/hotels", "/travel", "/changelog", "/developers", "/blog", "/blog/:slug", "/blog/tags/:tag", "/projects/:slug", "/en", "/en/resume", "/en/projects/:slug"];
     return {
       beforeFiles: [
         ...pages.map((source) => ({
@@ -211,6 +212,9 @@ const nextConfig: NextConfig = {
         { source: "/:page(resume|now|uses|flights|hotels|travel|changelog|developers|blog).md", destination: "/md/:page" },
         { source: "/:section(blog|projects)/:slug.md", destination: "/md/:section/:slug" },
         { source: "/blog/tags/:tag.md", destination: "/md/blog/tags/:tag" },
+        { source: "/en/index.md", destination: "/md/en" },
+        { source: "/en/resume.md", destination: "/md/en/resume" },
+        { source: "/en/projects/:slug.md", destination: "/md/en/projects/:slug" },
       ],
       afterFiles: [],
       fallback: [],

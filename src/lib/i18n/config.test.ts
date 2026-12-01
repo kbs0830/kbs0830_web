@@ -10,6 +10,10 @@ describe("網址轉換", () => {
     expect(englishPath("/")).toBe("/en");
     expect(englishPath("/blog")).toBeNull();
     expect(hasEnglish("/radar")).toBe(false);
+    expect(englishPath("/resume")).toBe("/en/resume");
+    expect(englishPath("/projects/kbs0830-web")).toBe("/en/projects/kbs0830-web");
+    expect(hasEnglish("/projects")).toBe(false);
+    expect(hasEnglish("/projects/a/b")).toBe(false);
   });
 
   it("英文 → 中文：拿掉 /en，/en 本身回首頁；/english 這種不是英文頁", () => {

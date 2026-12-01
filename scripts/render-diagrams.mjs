@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium } from "playwright";
 import { projects } from "../src/lib/content/projects.ts";
+import { projectDetailEn } from "../src/lib/content/en/projects.ts";
 import { mermaidConfig } from "../src/lib/content/mermaid-config.ts";
 import { diagramKey } from "../src/lib/content/diagram-key.ts";
 
@@ -22,7 +23,11 @@ const outDir = path.join(root, "src", "generated", "diagrams");
 // 要往上層找到正式站資料夾那份。寫死路徑時 2026-11-28 起每次部署都 ENOENT、新的架構圖（fr24-receiver）一直沒畫出來
 const mermaidJs = createRequire(import.meta.url).resolve("mermaid/dist/mermaid.min.js");
 
-const charts = projects.flatMap((p) => (p.detail?.architectureDiagram ? [{ slug: p.slug, chart: p.detail.architectureDiagram }] : []));
+// 英文作品頁（/en/projects，2026-12-01 雙語版）的架構圖也一起畫（lib/content/en/projects.ts）
+const charts = [
+  ...projects.flatMap((p) => (p.detail?.architectureDiagram ? [{ slug: p.slug, chart: p.detail.architectureDiagram }] : [])),
+  ...Object.entries(projectDetailEn).flatMap(([slug, d]) => (d.architectureDiagram ? [{ slug: `en/${slug}`, chart: d.architectureDiagram }] : [])),
+];
 const wanted = new Map(charts.map((c) => [diagramKey(c.chart), c]));
 
 fs.mkdirSync(outDir, { recursive: true });

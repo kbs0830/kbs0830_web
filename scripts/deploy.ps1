@@ -106,7 +106,7 @@ function Update-ResumePdf {
     $head = (git rev-parse HEAD).Trim()
     try {
         # 2026-12-01 雙語版：頁面搬進 src/app/(zh)/（路由群組，網址不變）
-        $sources = "src/app/(zh)/resume", "src/config/site.config.ts", "src/lib/content/page-content.ts", "src/lib/content/about.ts", "src/lib/content/projects.ts", "src/app/globals.css", "src/app/fonts.ts"
+        $sources = "src/app/(zh)/resume", "src/components/content/ResumeView.tsx", "src/config/site.config.ts", "src/lib/content/page-content.ts", "src/lib/content/about.ts", "src/lib/content/projects.ts", "src/app/globals.css", "src/app/fonts.ts"
         $changed = if (Test-Path $lastFile) { git diff --name-only (Get-Content $lastFile -Raw).Trim() $head -- $sources }
         if ($changed) {
             Log "resume 內容有變（$($changed -join ', ')），重新產生 public/resume.pdf"

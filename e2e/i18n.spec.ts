@@ -7,7 +7,7 @@ import { gotoReady } from "./helpers";
 //   - 只有中文的頁面不能有 hreflang
 //   - 語言切換在選單跟頁尾（使用者：「只放在選單和頁尾」），頁首不放
 //   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
-const PAIRS: [zh: string, en: string][] = [["/", "/en"]];
+const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"]];
 const ZH_ONLY = ["/blog", "/tools", "/radar"];
 
 const head = async (page: Page, path: string) => {
@@ -89,8 +89,9 @@ test("只有中文的頁面：頁尾的 English 連到英文首頁", async ({ pa
   await expect(link).toHaveAttribute("title", /only in Chinese/);
 });
 
-test("英文首頁看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）", async ({ page }) => {
-  await gotoReady(page, "/en");
+for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
+  if (path === "/en") await gotoReady(page, path);
+  else await page.goto(path);
   const leftovers = await page.evaluate(() => {
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -106,9 +107,11 @@ test("英文首頁看得到的文字沒有漏翻的中文（日文點綴標了 l
   expect(leftovers).toEqual([]);
 });
 
-test("sitemap 有英文首頁，兩筆都帶 hreflang", async ({ request }) => {
+test("sitemap 有英文首頁、履歷、作品頁，都帶 hreflang", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   expect(xml).toContain("<loc>https://kbs0830.com/en</loc>");
+  expect(xml).toContain("<loc>https://kbs0830.com/en/resume</loc>");
+  expect(xml).toContain("<loc>https://kbs0830.com/en/projects/kbs0830-web</loc>");
   expect(xml).toMatch(/hreflang="en"\s+href="https:\/\/kbs0830.com\/en"/);
   expect(xml).toMatch(/hreflang="x-default"\s+href="https:\/\/kbs0830.com\/en"/);
 });
@@ -117,4 +120,18 @@ test("/llms.txt 有英文摘要跟英文首頁連結", async ({ request }) => {
   const text = await (await request.get("/llms.txt")).text();
   expect(text).toContain("## English");
   expect(text).toContain("https://kbs0830.com/en");
+});
+
+test("英文頁的 Markdown 版：.md 網址跟 Accept: text/markdown 都拿得到、canonical 指英文頁", async ({ request }) => {
+  for (const [url, title] of [["/en/index.md", "# PINGWEI LI"], ["/en/resume.md", "Résumé"], ["/en/projects/kbs0830-web.md", "## Key decisions"]] as const) {
+    const res = await request.get(url);
+    expect(res.status(), url).toBe(200);
+    expect(res.headers()["content-type"]).toContain("text/markdown");
+    const body = await res.text();
+    expect(body).toContain(title);
+    expect(body, `${url} 不能漏中文內文`).not.toMatch(/## (背景與問題|關鍵決定|教育)/);
+  }
+  const res = await request.get("/en/projects/school", { headers: { accept: "text/markdown" } });
+  expect(res.headers()["content-type"]).toContain("text/markdown");
+  expect(res.headers().link).toContain("https://kbs0830.com/en/projects/school");
 });

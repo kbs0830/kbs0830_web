@@ -16,7 +16,8 @@ export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; o
 
 // 有英文版的中文網址。作品頁全部都有（lib/content/en/projects.ts 的型別保證每個作品都翻了），所以用規則判斷、不列清單；
 // 新增英文頁時加一條，並記得在 app/en/ 底下建頁面、sitemap 會自動跟上（lib/i18n/seo.ts）。
-const HAS_ENGLISH: RegExp[] = [/^\/$/];
+// 作品頁：hidden 的作品中英文都是 404（sitemap 只列看得到的），所以這裡用規則就好
+const HAS_ENGLISH: RegExp[] = [/^\/$/, /^\/resume$/, /^\/projects\/[^/]+$/];
 
 /** 這個中文網址有沒有英文版 */
 export function hasEnglish(zhPath: string): boolean {

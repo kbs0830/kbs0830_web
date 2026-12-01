@@ -8,7 +8,9 @@ describe("Markdown for Agents", () => {
       const md = renderMarkdown(path);
       expect(md, path).toBeTruthy();
       expect(md!.startsWith("# "), path).toBe(true);
-      expect(md, path).toContain(`原始網頁：https://kbs0830.com${path ? `/${path}` : ""}`);
+      // 英文版（en、en/…，2026-12-01）的頁尾是英文；兩種都要指回自己那一頁
+      const label = path === "en" || path.startsWith("en/") ? "Original page: " : "原始網頁：";
+      expect(md, path).toContain(`${label}https://kbs0830.com${path ? `/${path}` : ""}`);
     }
   });
 

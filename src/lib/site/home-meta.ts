@@ -21,7 +21,7 @@ export function homeMetadata(locale: Locale): Metadata & { alternates: NonNullab
     alternates: {
       canonical: path,
       languages: languageAlternates(path),
-      types: { ...(!en && { "text/markdown": "/index.md" }), "application/rss+xml": "/feed.xml" },
+      types: { "text/markdown": en ? "/en/index.md" : "/index.md", "application/rss+xml": "/feed.xml" },
     },
     openGraph: { title: `${cfg.name} — Portfolio`, description: tagline, url: en ? `${SITE_URL}/en` : SITE_URL, type: "website", ...ogLocale(path, locale), images },
     twitter: { card: "summary_large_image", title, description: tagline, images },

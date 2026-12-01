@@ -6,8 +6,10 @@
 // 使用者 2026-11-05 確認「AI 跟爬蟲要找得到名字，只是不要顯示在網頁上」（CLAUDE.md Key Constraints 1）
 import { projects, type Project } from "@/lib/content/projects";
 import { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug } from "@/lib/content/blog";
-import { skills, statusLines, timeline } from "@/lib/content/about";
-import { certifications, education, nowItems, resumeFeaturedSlugs, resumeRole, resumeSkillGroups, usesGroups } from "@/lib/content/page-content";
+import { skills, statusLines, statusLinesEn, timeline } from "@/lib/content/about";
+import { certifications, education, nowItems, resumeFeaturedSlugs, resumeRole, resumeRoleEn, resumeSkillGroups, usesGroups } from "@/lib/content/page-content";
+import { projectDetailEn } from "@/lib/content/en/projects";
+import { tagLabel } from "@/lib/content/tag-en";
 import { EMAIL, GITHUB_URL, SITE_URL, OWNER_NAME } from "@/lib/site/site";
 import { AIRLINES, AIRPORTS, airportsByCountry, flightStats, routes } from "@/lib/travel/flights";
 import { GROUP_NAMES, hotelStats, hotelsByPlace, membershipsByKind } from "@/lib/travel/hotels";
@@ -301,6 +303,109 @@ ${TOOLS.map((t) => `- \`${t.name}\`：${t.description}`).join("\n")}
 ${footer("developers")}`;
 }
 
+// ── 英文版（2026-12-01 雙語版，待辦 A4）：/en、/en/resume、/en/projects/<slug> ──────────────
+// 跟中文版同一份資料的英文欄位。作者欄一樣放本名（不可見、給 AI 對得上人），網址指英文頁。
+const enMd = (path: string) => `${SITE_URL}/en/${path || "index"}.md`;
+const enFooter = (path: string) => `\n---\n\nAuthor: ${OWNER_NAME} (${cfg.altNames.slice(0, 2).join(", ")})\nOriginal page: ${SITE_URL}/en${path ? `/${path}` : ""}\n`;
+const skillName = (i: { name: string; nameEn?: string }) => i.nameEn ?? i.name;
+
+function homeEn() {
+  const line = (p: Project) => `- [${p.title}](${enMd(`projects/${p.slug}`)}): ${p.description}`;
+  return `# ${OWNER_NAME}
+
+> ${cfg.longTaglineEn}
+
+Also written Li Ping-Wei or Ping-Wei Li; GitHub: kbs0830. This is my personal website and portfolio. Most pages other than these are in Traditional Chinese.
+
+## About
+
+${list(statusLinesEn)}
+
+## Skills
+
+${skills.map((g) => `- **${g.categoryEn}**: ${g.items.map(skillName).join(", ")}`).join("\n")}
+
+## Timeline
+
+${timeline.map((t) => `- **${t.year}**: ${t.en} — ${t.detailEn}`).join("\n")}
+
+## Work
+
+### Personal projects
+
+${projects.filter((p) => p.isPersonal).map(line).join("\n")}
+
+### Course projects
+
+${projects.filter((p) => !p.isPersonal).map(line).join("\n")}
+
+## Other pages
+
+- [Résumé](${enMd("resume")})
+- [Chinese version of this site](${mdUrl("")})
+
+## Contact
+
+- Email: ${EMAIL}
+- GitHub: ${GITHUB_URL}
+${enFooter("")}`;
+}
+
+function projectEn(p: Project) {
+  const d = projectDetailEn[p.slug];
+  const parts = [
+    `# ${p.title}`,
+    `> ${p.description}`,
+    `- Result: ${p.highlight}\n- Stack: ${p.tags.map((t) => tagLabel(t, true)).join(", ")}${p.github ? `\n- Source: ${p.github}` : ""}`,
+  ];
+  if (d) {
+    parts.push(d.intro);
+    const c = d.caseStudy;
+    if (c) {
+      parts.push(`## Problem\n\n${c.problem}${c.role ? `\n\nMy role: ${c.role}` : ""}`);
+      parts.push(`## Key decisions\n\n${c.decisions.map((x, i) => `${i + 1}. **${x.what}**: ${x.why}`).join("\n")}`);
+      if (c.tradeoffs?.length) parts.push(`## Trade-offs\n\n${list(c.tradeoffs)}`);
+      parts.push(`## Results\n\n${list(c.results)}`);
+    }
+    if (d.architectureDiagram) parts.push(`## Architecture\n\n\`\`\`mermaid\n${d.architectureDiagram}\n\`\`\``);
+    for (const sec of d.sections) {
+      const links = (sec.links ?? []).map((l) => `- ${l.label.replace(/\s*→$/, "")}: ${SITE_URL}${l.href.startsWith("/projects/") ? `/en${l.href}` : l.href}`);
+      parts.push(`## ${sec.heading}\n\n${[list(sec.body), ...links].join("\n")}`);
+    }
+    if (d.context) parts.push(`> ${d.context}`);
+  }
+  return parts.join("\n\n") + "\n" + enFooter(`projects/${p.slug}`);
+}
+
+function resumeEn() {
+  const featured = resumeFeaturedSlugs.flatMap((slug) => projects.filter((p) => p.slug === slug));
+  return `# ${OWNER_NAME} — Résumé
+
+${resumeRoleEn}
+
+- Email: ${EMAIL}
+- GitHub: ${GITHUB_URL}
+- Kaohsiung, Taiwan ↔ Fukuoka, Japan
+
+## Education
+
+${education.map((e) => `- **${e.schoolEn}**, ${e.programEn} (${e.periodEn})`).join("\n")}
+
+## Skills
+
+${resumeSkillGroups.map((g) => `- **${g.labelEn}**: ${(("itemsEn" in g && g.itemsEn) || g.items).join(", ")}`).join("\n")}
+
+## Certifications
+
+${certifications.map((g) => `- **${g.groupEn}**: ${g.items.map((c) => [c.nameEn, "detailEn" in c ? ` (${c.detailEn})` : "", "issuerEn" in c ? `, ${c.issuerEn}` : ""].join("")).join("; ")}`).join("\n")}
+
+## Projects
+
+${featured.map((p) => `- **[${p.title}](${enMd(`projects/${p.slug}`)})**: ${p.description}\n  Result: ${p.highlight}`).join("\n")}
+
+${enFooter("resume")}`;
+}
+
 /** 所有有 Markdown 版的頁面路徑（不含開頭的 /；首頁是空字串） */
 export function markdownPaths(): string[] {
   return [
@@ -317,6 +422,9 @@ export function markdownPaths(): string[] {
     ...getAllPosts().map((p) => `blog/${p.slug}`),
     ...getAllTags().map((t) => `blog/tags/${t.slug}`),
     ...projects.map((p) => `projects/${p.slug}`),
+    "en",
+    "en/resume",
+    ...projects.map((p) => `en/projects/${p.slug}`),
   ];
 }
 
@@ -343,6 +451,14 @@ export function renderMarkdown(path: string): string | null {
       return developers();
     case "blog":
       return blogIndex();
+    case "en":
+      return homeEn();
+    case "en/resume":
+      return resumeEn();
+  }
+  if (path.startsWith("en/projects/")) {
+    const p = projects.find((x) => x.slug === path.slice("en/projects/".length));
+    return p ? projectEn(p) : null;
   }
   if (path.startsWith("blog/tags/")) return blogTag(path.slice("blog/tags/".length));
   const [section, slug, ...rest] = path.split("/");

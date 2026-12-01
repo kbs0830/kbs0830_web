@@ -65,19 +65,25 @@ export const usesGroups = [
 ];
 
 export const resumeRole = "AI 工程師 · 網頁開發者 / AI Engineer · Web Developer";
+// 英文版履歷 /en/resume（2026-12-01 雙語版）用的欄位：*En
+export const resumeRoleEn = "AI Engineer · Web Developer";
 
 export const education = [
   {
     school: "國立高雄科技大學",
     schoolEn: "National Kaohsiung University of Science and Technology",
     program: "智慧商務系",
+    programEn: "Intelligent Commerce",
     period: "2024 – 至今",
+    periodEn: "2024 – present",
   },
   {
     school: "高雄市立中正高級工業職業學校",
     schoolEn: "Kaohsiung Municipal Chung-Cheng Industrial High School",
     program: "資訊科",
+    programEn: "Information Technology",
     period: "2021 – 2024",
+    periodEn: "2021 – 2024",
   },
 ];
 
@@ -88,17 +94,34 @@ export const certifications = [
   // GTC：本來照 ipoetech.jyic.net/GTC 寫成「IPOE 艾葆教育基金會（荷蘭）」，同一天使用者說「艾葆教育基金會這是錯的」→ 拿掉，不要再照那個網頁加回來。
   // 業餘無線電：〈業餘無線電管理辦法〉第 2 條「本辦法之主管機關為國家通訊傳播委員會」，人員執照由主管機關測試後核發。
   // 珠算心算聯合測試：好幾個學會都辦「聯合測驗」，查不出是哪一個，先不寫
-  { group: "技術", items: [{ name: "丙級電腦硬體裝修技術士", issuer: "勞動部勞動力發展署技能檢定中心" }, { name: "GTC 全民科技力認證" }, { name: "業餘無線電第三級", issuer: "國家通訊傳播委員會" }] },
-  { group: "語言", items: [{ name: "Duolingo 英語測試", detail: "80 分" }] },
-  { group: "其他", items: [{ name: "珠算心算聯合測試五級" }, { name: "普通小型車駕照（手排）", issuer: "交通部公路總局" }, { name: "普通重型機車駕照", issuer: "交通部公路總局" }] },
-] satisfies { group: string; items: { name: string; issuer?: string; detail?: string }[] }[];
+  // 英文（2026-12-01，/en/resume）：證照名稱是意譯；發證單位用機關的官方英文名
+  {
+    group: "技術",
+    groupEn: "Technical",
+    items: [
+      { name: "丙級電腦硬體裝修技術士", nameEn: "Computer Hardware Repair Technician, Level C", issuer: "勞動部勞動力發展署技能檢定中心", issuerEn: "Workforce Development Agency, Ministry of Labor" },
+      { name: "GTC 全民科技力認證", nameEn: "GTC Technology Literacy Certification" },
+      { name: "業餘無線電第三級", nameEn: "Amateur Radio Operator, Class 3", issuer: "國家通訊傳播委員會", issuerEn: "National Communications Commission" },
+    ],
+  },
+  { group: "語言", groupEn: "Language", items: [{ name: "Duolingo 英語測試", nameEn: "Duolingo English Test", detail: "80 分", detailEn: "80" }] },
+  {
+    group: "其他",
+    groupEn: "Other",
+    items: [
+      { name: "珠算心算聯合測試五級", nameEn: "Abacus and Mental Arithmetic Test, Grade 5" },
+      { name: "普通小型車駕照（手排）", nameEn: "Driver's license, car (manual)", issuer: "交通部公路總局", issuerEn: "Directorate General of Highways" },
+      { name: "普通重型機車駕照", nameEn: "Motorcycle license", issuer: "交通部公路總局", issuerEn: "Directorate General of Highways" },
+    ],
+  },
+] satisfies { group: string; groupEn: string; items: { name: string; nameEn: string; issuer?: string; issuerEn?: string; detail?: string; detailEn?: string }[] }[];
 
 export const resumeSkillGroups = [
-  { label: "AI / 機器学習", items: ["Python", "YOLOv8", "ONNX Runtime", "TensorFlow.js", "Gemini API", "OpenCV"] },
-  { label: "後端", items: ["FastAPI", "Flask", "REST API 設計", "Google Sheets API"] },
-  { label: "前端", items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Three.js / R3F"] },
-  { label: "工具", items: ["Git", "Jetson Nano", "Raspberry Pi", "Arduino", "丙級電腦硬體裝修"] },
-];
+  { label: "AI / 機器学習", labelEn: "AI / ML", items: ["Python", "YOLOv8", "ONNX Runtime", "TensorFlow.js", "Gemini API", "OpenCV"] },
+  { label: "後端", labelEn: "Backend", items: ["FastAPI", "Flask", "REST API 設計", "Google Sheets API"], itemsEn: ["FastAPI", "Flask", "REST API design", "Google Sheets API"] },
+  { label: "前端", labelEn: "Frontend", items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Three.js / R3F"] },
+  { label: "工具", labelEn: "Tools", items: ["Git", "Jetson Nano", "Raspberry Pi", "Arduino", "丙級電腦硬體裝修"], itemsEn: ["Git", "Jetson Nano", "Raspberry Pi", "Arduino", "Computer hardware repair (Level C)"] },
+] satisfies { label: string; labelEn: string; items: string[]; itemsEn?: string[] }[];
 
 // 履歷上的作品，照這個順序列（2026-11-29 美編，使用者「三個都做」）：看履歷的人多半只看前兩項，
 // 所以先放還在運作、看得到成果的（本站、FR24 雷達站），再放得獎的機器人；已停止維護的活動報名系統拿掉
