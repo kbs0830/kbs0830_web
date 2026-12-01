@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import crypto from "node:crypto";
-import { pickSite, signJwt, summarizeInspections, topRows, totals, weekRanges } from "./search-console.js";
+import { newlyIndexedPaths, pickSite, signJwt, summarizeInspections, topRows, totals, weekRanges } from "./search-console.js";
 
 describe("signJwt", () => {
   it("用服務帳號私鑰簽出驗得過的 RS256 JWT，scope 只有唯讀", () => {
@@ -90,5 +90,18 @@ describe("topRows", () => {
     ];
     expect(topRows({ rows }, 3).map((r: { key: string }) => r.key)).toEqual(["/", "/c", "/b"]);
     expect(topRows({})).toEqual([]);
+  });
+});
+
+describe("newlyIndexedPaths", () => {
+  const page = (path: string, indexed: boolean) => ({ path, indexed });
+  it("現在已收錄、上次沒有的才算新收錄，順序照這次的頁面", () => {
+    const before = [page("/a", true), page("/b", false), page("/c", true)];
+    const now = [page("/d", true), page("/a", true), page("/b", true), page("/c", false)];
+    expect(newlyIndexedPaths(before, now)).toEqual(["/d", "/b"]);
+  });
+  it("上次沒有任何已收錄頁（第一次跑、讀不到檔）回空，不把整站當新收錄", () => {
+    expect(newlyIndexedPaths([], [page("/a", true)])).toEqual([]);
+    expect(newlyIndexedPaths([page("/a", false)], [page("/a", true)])).toEqual([]);
   });
 });

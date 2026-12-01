@@ -232,6 +232,13 @@ async function submitSitemap() {
   return { ok: true, feed };
 }
 
+/** 這次新收錄的網址：現在已收錄、上次沒有的（Set.difference，順序照這次的頁面）；上次沒有任何已收錄頁（第一次跑或讀不到）就回空，免得整站被當成「新收錄」 */
+function newlyIndexedPaths(prevPages, pages) {
+  const indexedPaths = (list) => new Set(list.filter((p) => p.indexed).map((p) => p.path));
+  const before = indexedPaths(prevPages);
+  return before.size ? [...indexedPaths(pages).difference(before)] : [];
+}
+
 if (require.main === module && process.argv.includes("--index")) {
   // 收錄狀態快取（TODO V6，2026-11-27）：每週一次，逐網址問 URL Inspection API（sitemap 55 頁約 1～2 分鐘，所以由 ps1 在背景跑），
   // 寫 data/search-index.json：每頁收錄與否＋跟上次比「這次新收錄的頁」。後台 /admin/reports 的「Google 收錄狀態」讀它。
@@ -244,11 +251,11 @@ if (require.main === module && process.argv.includes("--index")) {
         process.exitCode = 1;
         return;
       }
-      let before = new Set();
+      let before = [];
       try {
-        before = new Set(JSON.parse(fs.readFileSync(out, "utf8")).index.pages.filter((p) => p.indexed).map((p) => p.path));
+        before = JSON.parse(fs.readFileSync(out, "utf8")).index.pages;
       } catch {}
-      const newlyIndexed = before.size ? r.index.pages.filter((p) => p.indexed && !before.has(p.path)).map((p) => p.path) : [];
+      const newlyIndexed = newlyIndexedPaths(before, r.index.pages);
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, JSON.stringify({ fetchedAt: new Date().toISOString(), site: r.site, index: r.index, newlyIndexed }, null, 2));
       process.stdout.write(JSON.stringify({ ok: true, total: r.index.total, indexed: r.index.indexed, newlyIndexed: newlyIndexed.length }));
@@ -280,4 +287,4 @@ if (require.main === module && process.argv.includes("--index")) {
     .then((out) => process.stdout.write(JSON.stringify(out)));
 }
 
-module.exports = { run, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };
+module.exports = { newlyIndexedPaths, run, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };

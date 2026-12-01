@@ -14,7 +14,7 @@ type RadarState = { days?: Record<string, { types?: Record<string, number> }> } 
 /** 純函式：給雷達狀態跟現在時間，回今天收到的稀有機型（照圖鑑順序） */
 export function rareFromState(state: RadarState, now: number): DexEntry[] {
   const types = state?.days?.[twDate(now)]?.types ?? {};
-  return [...RARE.values()].filter((e) => (types[e.code] ?? 0) > 0);
+  return RARE.values().filter((e) => (types[e.code] ?? 0) > 0).toArray();
 }
 
 export function rareToday(now = Date.now()): DexEntry[] {

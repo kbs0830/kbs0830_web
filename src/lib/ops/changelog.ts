@@ -106,7 +106,7 @@ export function groupByMonth(entries: ChangelogEntry[]): [month: string, items: 
   const groups = new Map<string, ChangelogEntry[]>();
   for (const e of entries) {
     const month = e.date.slice(0, 7);
-    groups.set(month, [...(groups.get(month) ?? []), e]);
+    groups.getOrInsertComputed(month, () => []).push(e);
   }
   return [...groups.entries()];
 }
@@ -138,10 +138,13 @@ export function groupByWeek(entries: ChangelogEntry[]): { from: string; to: stri
   for (const e of entries) {
     const d = new Date(`${e.date}T00:00:00Z`);
     const monday = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
-    groups.set(monday, [...(groups.get(monday) ?? []), e]);
+    groups.getOrInsertComputed(monday, () => []).push(e);
   }
-  return [...groups.values()].map((items) => {
-    const dates = items.map((e) => e.date).toSorted();
-    return { from: dates[0], to: dates.at(-1)!, items };
-  });
+  return groups
+    .values()
+    .map((items) => {
+      const dates = items.map((e) => e.date).toSorted();
+      return { from: dates[0], to: dates.at(-1)!, items };
+    })
+    .toArray();
 }

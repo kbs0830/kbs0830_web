@@ -21,7 +21,7 @@ export function responseSeries(days = 30): { p50: [number, number | null][]; p95
   const byDay = new Map<string, Cell[]>();
   for (const [key, v] of Object.entries(file?.hours ?? {})) {
     const d = key.slice(0, 10);
-    byDay.set(d, [...(byDay.get(d) ?? []), v.page]);
+    byDay.getOrInsertComputed(d, () => []).push(v.page);
   }
   const since = Date.now() - days * DAY;
   const p50: [number, number | null][] = [];
@@ -44,7 +44,7 @@ export function deploySeries(deploys: Deploy[], days = 30): [number, number | nu
   for (const d of deploys) {
     if (d.result !== "ok" || d.seconds === undefined) continue;
     const day = twDate(Date.parse(d.start));
-    byDay.set(day, [...(byDay.get(day) ?? []), d.seconds]);
+    byDay.getOrInsertComputed(day, () => []).push(d.seconds);
   }
   const since = Date.now() - days * DAY;
   return [...byDay.keys()]

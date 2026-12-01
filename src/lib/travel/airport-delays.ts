@@ -78,17 +78,18 @@ export function summarizeDelaysRange(store: DelayStore | null, from: string, to:
       if (d === null) continue;
       if (d <= 15) onTime++;
       const key = `${e.code}|${e.dir}`;
-      const p = per.get(key) ?? { code: e.code, dir: e.dir, place: e.place, n: 0, sum: 0, late: 0 };
+      const p = per.getOrInsertComputed(key, () => ({ code: e.code, dir: e.dir, place: e.place, n: 0, sum: 0, late: 0 }));
       p.n++;
       p.sum += Math.max(0, d);
       if (d > 15) p.late++;
-      per.set(key, p);
     }
   }
-  const worst = [...per.values()]
+  const worst = per
+    .values()
     .filter((p) => p.n >= minFlights)
     .map((p) => ({ code: p.code, dir: p.dir, place: p.place, n: p.n, avgDelay: Math.round(p.sum / p.n), lateCount: p.late }))
     .filter((p) => p.avgDelay > 0)
+    .toArray()
     .sort((a, b) => b.avgDelay - a.avgDelay || a.code.localeCompare(b.code))
     .slice(0, top);
   return { days: days.length, flights, onTimePct: flights ? Math.round((onTime / flights) * 1000) / 10 : null, cancelled, worst };

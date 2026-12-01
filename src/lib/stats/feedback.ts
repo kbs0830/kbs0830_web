@@ -39,14 +39,14 @@ export function readFeedbackSummary(): FeedbackSummary[] {
   const acc = new Map<string, Counts>();
   for (const bySlug of Object.values(days)) {
     for (const [slug, c] of Object.entries(bySlug)) {
-      const t = acc.get(slug) ?? { yes: 0, no: 0, reasons: {} };
+      const t = acc.getOrInsertComputed(slug, () => ({ yes: 0, no: 0, reasons: {} }));
       t.yes += c.yes;
       t.no += c.no;
       for (const r of REASONS) if (c.reasons?.[r]) t.reasons[r] = (t.reasons[r] ?? 0) + (c.reasons[r] ?? 0);
-      acc.set(slug, t);
     }
   }
-  return [...acc.entries()]
+  return acc
+    .entries()
     .map(([slug, t]) => ({
       slug,
       yes: t.yes,
@@ -54,5 +54,6 @@ export function readFeedbackSummary(): FeedbackSummary[] {
       helpfulPct: Math.round((t.yes / Math.max(1, t.yes + t.no)) * 100),
       topReason: REASONS.reduce<Reason | null>((best, r) => ((t.reasons[r] ?? 0) > (best ? (t.reasons[best] ?? 0) : 0) ? r : best), null),
     }))
+    .toArray()
     .sort((a, b) => b.yes + b.no - (a.yes + a.no));
 }
