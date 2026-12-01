@@ -6,6 +6,7 @@ import Link from "next/link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { nf } from "@/lib/format";
 import { useLocale } from "@/lib/client/use-locale";
+import { airlineIcaoName } from "@/lib/travel/airline-icao-en";
 
 // 自家 FR24 雷達的即時狀態（資料見 scripts/lib/radar.js、/api/radar）。
 //   - RadarStatus：/flights 頁首的完整區塊（id="radar"，作品頁「看即時狀態」連過來）
@@ -55,6 +56,7 @@ function Dot({ on }: { on: boolean | undefined }) {
 
 export default function RadarStatus({ className = "" }: { className?: string }) {
   const data = useRadarSummary();
+  const en = useLocale() === "en"; // 英文頁（2026-12-02 /en/flights）
   if (data && (!data.configured || !data.today)) return null;
   const loading = !data;
   const online = data?.online;
@@ -63,18 +65,18 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
   const num = (v: number | undefined) => (loading || v === undefined ? "–" : nf.format(v));
 
   return (
-    <section id="radar" className={`scroll-mt-24 ${className}`} aria-label="自家雷達即時狀態" aria-busy={loading}>
-      <SectionHeading en="My Radar">自家雷達</SectionHeading>
+    <section id="radar" className={`scroll-mt-24 ${className}`} aria-label={en ? "Home radar live status" : "自家雷達即時狀態"} aria-busy={loading}>
+      <SectionHeading en={en ? undefined : "My Radar"}>{en ? "Home radar" : "自家雷達"}</SectionHeading>
       <p className="flex items-center gap-2 text-xs font-mono text-(--muted) mb-4">
         <Dot on={online} />
-        {loading ? "讀取中 · Loading" : online ? "收訊中 · Live" : "暫時離線 · Offline"}
+        {en ? (loading ? "Loading" : online ? "Live" : "Offline for now") : loading ? "讀取中 · Loading" : online ? "收訊中 · Live" : "暫時離線 · Offline"}
       </p>
 
       <dl className="grid grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
         {[
-          [online ? num(data?.aircraftNow) : "–", "現在 · Now"],
-          [num(today?.unique), "今天 · Today"],
-          [num(today?.peak), "最多同時 · Peak"],
+          [online ? num(data?.aircraftNow) : "–", en ? "Now" : "現在 · Now"],
+          [num(today?.unique), en ? "Today" : "今天 · Today"],
+          [num(today?.peak), en ? "Peak at once" : "最多同時 · Peak"],
         ].map(([value, label]) => (
           <div key={label} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
             <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
@@ -83,7 +85,7 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
             {/* nowrap：數字跟「架」不要拆成兩行（2026-12-01 手機寬度掃描） */}
             <dd className="text-xl font-light text-(--text) font-mono mb-1 whitespace-nowrap">
               {value}
-              <span className="text-xs text-(--muted) ml-1">架</span>
+              {!en && <span className="text-xs text-(--muted) ml-1">架</span>}
             </dd>
           </div>
         ))}
@@ -91,10 +93,10 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
 
       {today && today.airlines.length > 0 && (
         <p className="text-[15px] sm:text-sm text-(--text) font-light leading-relaxed mt-4">
-          <span className="text-xs text-(--muted) mr-2">今天收到</span>
+          <span className="text-xs text-(--muted) mr-2">{en ? "Received today:" : "今天收到"}</span>
           {today.airlines.map((a) => (
             <span key={a.code} className="inline-block mr-3">
-              {a.name}
+              {airlineIcaoName(a.code, a.name, en)}
               <span className="text-[11px] text-(--muted) font-mono ml-1">{a.n}</span>
             </span>
           ))}
@@ -102,12 +104,14 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
       )}
 
       <p className="text-xs text-(--muted) font-light leading-relaxed mt-4">
-        自己架的 ADS-B 接收器（樹莓派＋SDR），收到的資料同時分享給 Flightradar24。
-        {week && week.unique > 0 && <>近 7 天收到 {nf.format(week.unique)} 架次{week.uptime != null && `，在線 ${week.uptime}%`}。</>}
-        <Link href="/radar" className="text-(--accent) underline underline-offset-4 ml-1 whitespace-nowrap">
-          完整雷達頁 →
+        {en
+          ? "A self-built ADS-B receiver (Raspberry Pi + SDR); what it receives is also shared with Flightradar24."
+          : "自己架的 ADS-B 接收器（樹莓派＋SDR），收到的資料同時分享給 Flightradar24。"}
+        {week && week.unique > 0 && (en ? <> In the last 7 days it received {nf.format(week.unique)} aircraft{week.uptime != null && `, online ${week.uptime}%`}.</> : <>近 7 天收到 {nf.format(week.unique)} 架次{week.uptime != null && `，在線 ${week.uptime}%`}。</>)}
+        <Link href={en ? "/en/radar" : "/radar"} className="text-(--accent) underline underline-offset-4 ml-1 whitespace-nowrap">
+          {en ? "Full radar page →" : "完整雷達頁 →"}
         </Link>
-        <span className="block text-[11px] font-mono mt-1">Self-hosted ADS-B receiver, feeding Flightradar24.</span>
+        {!en && <span className="block text-[11px] font-mono mt-1">Self-hosted ADS-B receiver, feeding Flightradar24.</span>}
       </p>
     </section>
   );
@@ -118,11 +122,11 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
 /** 首頁 About 的小卡：還沒拿到資料或沒設定就不顯示（在首屏以下，出現時不影響 CLS） */
 export function RadarBadge() {
   const data = useRadarSummary();
-  const en = useLocale() === "en"; // 英文首頁（2026-12-01）；/radar 本身只有中文
+  const en = useLocale() === "en"; // 英文首頁（2026-12-01）；英文雷達頁 /en/radar（2026-12-02）
   if (!data?.configured || !data.today) return null;
   return (
     <Link
-      href="/radar"
+      href={en ? "/en/radar" : "/radar"}
       className="group flex items-center gap-3 p-3 border border-(--border) rounded-sm bg-(--bg) hover:border-(--accent) transition-colors"
     >
       <Dot on={data.online} />

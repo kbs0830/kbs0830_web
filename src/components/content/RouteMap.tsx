@@ -1,4 +1,6 @@
 import { AIRPORTS, routes } from "@/lib/travel/flights";
+import { airportName } from "@/lib/travel/travel-en";
+import type { Locale } from "@/lib/i18n/config";
 
 // /flights 的航線圖：Server Component、build 時算好的靜態 SVG，零 JS。
 // 跟 Hero 同一個語言——沒有底圖，只有機場的點跟航線的細弧線。範圍是東亞～東南亞（等距圓柱投影）；
@@ -21,6 +23,8 @@ const inMap = (code: string) => {
 };
 
 // 機場擠在一起的地方（台灣、東京、大阪）只標一個城市名，其餘只畫點；位置手動微調避免重疊
+// 英文版（2026-12-02）：城市名在 LABELS_EN；位置偏移共用
+const LABELS_EN: Record<string, string> = { KHH: "Kaohsiung", TPE: "Taipei", MZG: "Penghu", KNH: "Kinmen", FUK: "Fukuoka", ICN: "Seoul", NRT: "Tokyo", KIX: "Osaka", NGO: "Nagoya", OKA: "Okinawa", ISG: "Ishigaki", CTS: "Sapporo", AXT: "Akita", HKG: "Hong Kong", HAN: "Hanoi", BKK: "Bangkok" };
 const LABELS: Record<string, { text: string; dx: number; dy: number; anchor?: "start" | "end" | "middle" }> = {
   KHH: { text: "高雄", dx: 7, dy: 10 },
   TPE: { text: "台北", dx: 8, dy: -3 },
@@ -40,7 +44,8 @@ const LABELS: Record<string, { text: string; dx: number; dy: number; anchor?: "s
   BKK: { text: "曼谷", dx: 8, dy: 4 },
 };
 
-export default function RouteMap() {
+export default function RouteMap({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   const shown = routes().filter((r) => inMap(r.a) && inMap(r.b));
   const airports = [...new Set(shown.flatMap((r) => [r.a, r.b]))];
   const maxCount = Math.max(...shown.map((r) => r.count));
@@ -49,7 +54,7 @@ export default function RouteMap() {
     <svg
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label="東亞航線圖：從高雄、台北出發，飛往日本、韓國、香港、越南、泰國各機場的航線"
+      aria-label={en ? "East Asia route map: routes from Kaohsiung and Taipei to airports in Japan, Korea, Hong Kong, Vietnam and Thailand" : "東亞航線圖：從高雄、台北出發，飛往日本、韓國、香港、越南、泰國各機場的航線"}
       // stagger：弧線依序畫出來的延遲（第幾條 × 60ms）由 CSS sibling-index() 算（globals.css .route-draw），弧線要是 svg 最前面的子元素
       className="stagger w-full h-auto"
     >
@@ -70,7 +75,7 @@ export default function RouteMap() {
             strokeWidth={0.6 + (r.count / maxCount) * 1.2}
             strokeOpacity={0.25 + (r.count / maxCount) * 0.5}
           >
-            <title>{`${AIRPORTS[r.a].name} ↔ ${AIRPORTS[r.b].name}：${r.count} 次`}</title>
+            <title>{en ? `${airportName(r.a, locale)} ↔ ${airportName(r.b, locale)}: ${r.count} ${r.count === 1 ? "time" : "times"}` : `${AIRPORTS[r.a].name} ↔ ${AIRPORTS[r.b].name}：${r.count} 次`}</title>
           </path>
         );
       })}
@@ -89,7 +94,7 @@ export default function RouteMap() {
                 className="fill-(--muted) font-mono"
                 fontSize={10}
               >
-                {label.text}
+                {en ? LABELS_EN[code] : label.text}
               </text>
             )}
           </g>

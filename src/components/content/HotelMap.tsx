@@ -1,4 +1,5 @@
 import { CITIES, hotelCountByCity } from "@/lib/travel/hotels";
+import type { Locale } from "@/lib/i18n/config";
 
 // /hotels 的城市地圖：跟 /flights 的 RouteMap 同一個語言（Server Component、靜態 SVG、沒有底圖、零 JS）。
 // 只標城市、不標飯店實際位置（使用者選的）。點的面積跟住過的間數成正比。
@@ -38,6 +39,14 @@ const TAIWAN: Area[] = [
   { label: "金門", cities: ["kinmen"], dx: 0, dy: 15, anchor: "middle" },
 ];
 
+/** 英文版（2026-12-02）的地圖標籤，key 是上面的中文 label */
+const LABEL_EN: Record<string, string> = {
+  台灣: "Taiwan", 東京: "Tokyo", 關西: "Kansai", 名古屋: "Nagoya", 福岡: "Fukuoka", 札幌: "Sapporo", 秋田: "Akita", 那霸: "Naha",
+  首爾: "Seoul", 香港: "Hong Kong", 河內: "Hanoi", 曼谷: "Bangkok", "台北・新北": "Taipei / New Taipei", 桃園: "Taoyuan", 台中: "Taichung",
+  南投: "Nantou", 嘉義: "Chiayi", 阿里山: "Alishan", 台南: "Tainan", 高雄: "Kaohsiung", 墾丁: "Kenting", 台東: "Taitung", 花蓮: "Hualien",
+  澎湖: "Penghu", 金門: "Kinmen",
+};
+
 export const MAP_AREAS = { ASIA, TAIWAN }; // hotels.test.ts 用來確認每個城市都畫得到
 
 // fontSize／rMax 依兩張圖實際顯示的大小調過：台灣圖的 viewBox 比較小、放大比較多，字要小一點兩張看起來才一樣大
@@ -47,7 +56,7 @@ type Bounds = { west: number; east: number; north: number; south: number; scale:
 const ASIA_BOUNDS: Bounds = { west: 98, east: 150, north: 46, south: 11, scale: 12, fontSize: 10, rMax: 9, mobileText: "max-md:text-[17px]" };
 const TW_BOUNDS: Bounds = { west: 117.9, east: 122.3, north: 25.6, south: 21.6, scale: 70, fontSize: 7, rMax: 6.5, mobileText: "max-md:text-[10px]" };
 
-function Panel({ areas, bounds, label }: { areas: Area[]; bounds: Bounds; label: string }) {
+function Panel({ areas, bounds, label, en }: { areas: Area[]; bounds: Bounds; label: string; en: boolean }) {
   const counts = hotelCountByCity();
   const cos = Math.cos((((bounds.north + bounds.south) / 2) * Math.PI) / 180);
   const w = Math.round((bounds.east - bounds.west) * bounds.scale * cos);
@@ -78,9 +87,9 @@ function Panel({ areas, bounds, label }: { areas: Area[]; bounds: Bounds; label:
               className={`fill-(--muted) font-mono ${bounds.mobileText}`}
               fontSize={bounds.fontSize}
             >
-              {d.label} {d.n}
+              {en ? LABEL_EN[d.label] : d.label} {d.n}
             </text>
-            <title>{`${d.label}：${d.n} 間`}</title>
+            <title>{en ? `${LABEL_EN[d.label]}: ${d.n} ${d.n === 1 ? "hotel" : "hotels"}` : `${d.label}：${d.n} 間`}</title>
           </g>
         );
       })}
@@ -88,11 +97,12 @@ function Panel({ areas, bounds, label }: { areas: Area[]; bounds: Bounds; label:
   );
 }
 
-export default function HotelMap() {
+export default function HotelMap({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
   return (
     <div className="grid md:grid-cols-[3fr_2fr] gap-4 items-center">
-      <Panel areas={ASIA} bounds={ASIA_BOUNDS} label="東亞住宿城市圖：台灣、日本、韓國、香港、越南、泰國住過的城市，點越大住過越多間" />
-      <Panel areas={TAIWAN} bounds={TW_BOUNDS} label="台灣住宿城市圖：台灣各縣市住過的飯店間數" />
+      <Panel en={en} areas={ASIA} bounds={ASIA_BOUNDS} label={en ? "East Asia hotel city map: the cities stayed in across Taiwan, Japan, Korea, Hong Kong, Vietnam and Thailand; bigger dots mean more hotels" : "東亞住宿城市圖：台灣、日本、韓國、香港、越南、泰國住過的城市，點越大住過越多間"} />
+      <Panel en={en} areas={TAIWAN} bounds={TW_BOUNDS} label={en ? "Taiwan hotel city map: the number of hotels stayed in each Taiwanese city" : "台灣住宿城市圖：台灣各縣市住過的飯店間數"} />
     </div>
   );
 }

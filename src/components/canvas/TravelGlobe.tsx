@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/lib/client/use-locale";
 import { useEffect, useRef, useState } from "react";
 import type { Arc, Place } from "@/lib/travel/travel";
 import { useAccentColor } from "@/lib/client/hooks";
@@ -51,6 +52,7 @@ function greatCircle(a: [number, number], b: [number, number], steps: number): [
 }
 
 export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: Arc[] }) {
+  const en = useLocale() === "en"; // 英文頁（2026-12-02 /en/travel）：地點名稱由伺服器依語言傳進來，這裡只換介面字
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const accent = useAccentColor();
   const [view, setView] = useState<ViewKey>("globe");
@@ -307,7 +309,7 @@ export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: A
           ref={canvasRef}
           className="block w-full aspect-square sm:aspect-[4/3] touch-none cursor-grab active:cursor-grabbing"
           role="img"
-          aria-label={`旅行地球：${places.length} 個去過的地方、${arcs.length} 條航線。下面的清單可以用鍵盤選。`}
+          aria-label={en ? `Travel globe: ${places.length} places visited and ${arcs.length} routes. The list below can be used with the keyboard.` : `旅行地球：${places.length} 個去過的地方、${arcs.length} 條航線。下面的清單可以用鍵盤選。`}
         />
         <div className="absolute top-3 right-3 flex text-[11px] font-mono border border-(--border) rounded-sm overflow-hidden bg-(--bg)">
           {(["globe", "asia"] as const).map((k) => (
@@ -322,7 +324,7 @@ export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: A
               }}
               className={`px-2.5 py-1.5 transition-colors ${view === k ? "bg-(--accent) text-(--bg)" : "text-(--muted) hover:text-(--accent)"}`}
             >
-              {k === "globe" ? "全球" : "東亞"}
+              {k === "globe" ? (en ? "World" : "全球") : en ? "East Asia" : "東亞"}
             </button>
           ))}
         </div>
@@ -333,12 +335,12 @@ export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: A
               <span className="text-(--muted)">
                 {" "}
                 · {selected.country}
-                {selected.hotels > 0 && ` · 住過 ${selected.hotels} 間`}
-                {selected.flights > 0 && ` · 起降 ${selected.flights} 次`}
+                {selected.hotels > 0 && (en ? ` · ${selected.hotels} ${selected.hotels === 1 ? "hotel" : "hotels"} stayed` : ` · 住過 ${selected.hotels} 間`)}
+                {selected.flights > 0 && (en ? ` · ${selected.flights} ${selected.flights === 1 ? "takeoff or landing" : "takeoffs and landings"}` : ` · 起降 ${selected.flights} 次`)}
               </span>
             </span>
           ) : (
-            <span className="text-(--muted)">拖曳轉動，點城市看住過幾間</span>
+            <span className="text-(--muted)">{en ? "Drag to rotate; tap a city to see how many hotels" : "拖曳轉動，點城市看住過幾間"}</span>
           )}
         </p>
       </div>

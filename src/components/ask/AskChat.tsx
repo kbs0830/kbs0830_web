@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
+import type { Locale } from "@/lib/i18n/config";
 
 // 「問我」AI 助理（TODO H1，2026-11-27）：POST /api/chat（本機 Ollama gemma3:4b）→ 純文字串流，來源連結在 x-sources 標頭。
 // 對話只放在這個頁面的記憶體裡（重新整理就沒了），伺服器不存。
@@ -12,10 +13,51 @@ type Source = { title: string; href: string };
 type Msg = { role: "user" | "assistant"; content: string; sources?: Source[]; ungrounded?: boolean };
 
 const SUGGESTIONS = ["做過哪些專案？", "會 YOLO 嗎？", "這個網站是怎麼架起來的？", "日語程度如何？"];
+// 英文頁（2026-12-02）：介面字是英文；範例問題也是英文（知識庫是中文，語意檢索是多語的，實際回答語言見 /en/ask 頁面上的說明）。
+const SUGGESTIONS_EN = ["What projects has he built?", "Does he know YOLO?", "How is this website built?", "How good is his Japanese?"];
+const T = {
+  "zh-Hant": {
+    failed: (status: number) => `失敗（${status}）`,
+    unreachable: "連不上小助理，晚點再試",
+    you: "你 · You",
+    assistant: "小助理 · Assistant",
+    warming: "小助理在暖機，第一次要等一分鐘左右…",
+    thinking: "思考中…",
+    ungrounded: "這題沒有對應的文章或作品可以附來源；答案若不在基本資料裡，請當作參考就好。",
+    sources: "{t.sources}",
+    sep: "、",
+    ask: "問一個問題 · Ask",
+    placeholder: "例：他做過哪些 AI 專案？",
+    answering: "回答中…",
+    send: "送出",
+    stop: "停止",
+    down: "小助理暫時不能用，晚點再來試試看。",
+    tryThese: "或者試試看：",
+  },
+  en: {
+    failed: (status: number) => (status === 429 ? "You are asking too fast. Please wait a moment and try again." : `Request failed (${status})`),
+    unreachable: "Can't reach the assistant. Please try again later.",
+    you: "You",
+    assistant: "Assistant",
+    warming: "The assistant is warming up; the first answer takes about a minute…",
+    thinking: "Thinking…",
+    ungrounded: "No post or project matches this question, so there are no sources to attach. If the answer is not in the basic profile, treat it as a rough guide only.",
+    sources: "Sources: ",
+    sep: ", ",
+    ask: "Ask a question",
+    placeholder: "e.g. What AI projects has he built?",
+    answering: "Answering…",
+    send: "Send",
+    stop: "Stop",
+    down: "The assistant is unavailable right now. Please try again later.",
+    tryThese: "Or try:",
+  },
+} as const;
 const SLOW_MS = 6000;
 const MAX_CHARS = 800;
 
-export default function AskChat() {
+export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const t = T[locale];
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +106,7 @@ export default function AskChat() {
       });
       if (!res.ok || !res.body) {
         const j = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(j?.error ?? `失敗（${res.status}）`);
+        throw new Error(locale === "en" ? t.failed(res.status) : (j?.error ?? t.failed(res.status)));
       }
       let sources: Source[] = [];
       try {
@@ -81,7 +123,7 @@ export default function AskChat() {
       }
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
-        setError((e as Error).message || "連不上小助理，晚點再試");
+        setError((e as Error).message || t.unreachable);
         // 一個字都沒收到的空白回答拿掉；有收到一半的留著
         setMsgs((cur) => (cur.at(-1)?.content ? cur : cur.slice(0, -1)));
       }
@@ -104,7 +146,7 @@ export default function AskChat() {
       className="flex flex-col gap-3"
     >
       <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
-        問一個問題 · Ask
+        {t.ask}
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -117,7 +159,7 @@ export default function AskChat() {
           }}
           rows={2}
           maxLength={MAX_CHARS}
-          placeholder="例：他做過哪些 AI 專案？"
+          placeholder={t.placeholder}
           // 全站 :focus-visible 的粗外框沒包 layer，壓過 focus:outline-hidden（深色模式是一圈白粗框）；跟 QuickJump 一樣關掉，改用強調色邊框＋細 ring 表示聚焦
           style={{ outline: "none" }}
           className="w-full resize-y bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans font-light tracking-normal focus:border-(--accent) focus:ring-1 focus:ring-(--accent)"
@@ -130,11 +172,11 @@ export default function AskChat() {
           disabled={busy || !input.trim()}
           className="h-10 px-6 text-sm rounded-sm bg-(--accent) text-(--bg) font-light tracking-wide hover:opacity-85 transition-opacity disabled:opacity-40"
         >
-          {busy ? "回答中…" : "送出"}
+          {busy ? t.answering : t.send}
         </button>
         {busy && (
           <button type="button" onClick={() => ctrlRef.current?.abort()} className="text-sm text-(--muted) hover:text-(--accent) transition-colors">
-            停止
+            {t.stop}
           </button>
         )}
       </div>
@@ -151,19 +193,19 @@ export default function AskChat() {
         <div className="space-y-8 mb-10" aria-live="polite">
           {msgs.map((m, i) => (
             <div key={i}>
-              <p className="text-[11px] font-mono tracking-wide text-(--muted)">{m.role === "user" ? "你 · You" : "小助理 · Assistant"}</p>
+              <p className="text-[11px] font-mono tracking-wide text-(--muted)">{m.role === "user" ? t.you : t.assistant}</p>
               <p className={`mt-2 whitespace-pre-wrap leading-relaxed font-light ${m.role === "user" ? "text-(--muted)" : "text-(--text)"}`}>
-                {m.content || (waiting && i === msgs.length - 1 ? (slow ? "小助理在暖機，第一次要等一分鐘左右…" : "思考中…") : "")}
+                {m.content || (waiting && i === msgs.length - 1 ? (slow ? t.warming : t.thinking) : "")}
               </p>
               {m.ungrounded && m.content && (
-                <p className="mt-3 text-xs text-(--muted) font-light">這題沒有對應的文章或作品可以附來源；答案若不在基本資料裡，請當作參考就好。</p>
+                <p className="mt-3 text-xs text-(--muted) font-light">{t.ungrounded}</p>
               )}
               {m.sources && m.sources.length > 0 && m.content && (
                 <p className="mt-3 text-xs text-(--muted) font-mono">
-                  來源 · Sources：
+                  {t.sources}
                   {m.sources.map((s, j) => (
                     <span key={s.href}>
-                      {j > 0 && "、"}
+                      {j > 0 && t.sep}
                       <Link href={s.href as Route} className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
                         {s.title}
                       </Link>
@@ -179,7 +221,7 @@ export default function AskChat() {
 
       {aiDown && !error && (
         <p role="status" className="mb-6 text-sm text-(--muted) font-light">
-          小助理暫時不能用，晚點再來試試看。
+          {t.down}
         </p>
       )}
 
@@ -193,9 +235,9 @@ export default function AskChat() {
 
       {empty && (
         <div className="mt-8">
-          <p className="text-xs text-(--muted) font-light">或者試試看：</p>
+          <p className="text-xs text-(--muted) font-light">{t.tryThese}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
+            {(locale === "en" ? SUGGESTIONS_EN : SUGGESTIONS).map((s) => (
               <button
                 key={s}
                 type="button"
