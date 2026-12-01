@@ -1,0 +1,72 @@
+{
+  "_說明": "node scripts/test-server.js e2e --changed 用的對照表（2026-12-02）。每個改到的檔案由上往下找第一條符合的 rules；ignore 先判斷。改這份不用動程式，單元測試 e2e-select.test.ts 會檢查 spec 檔都存在、每個 spec 都至少被一條規則用到。",
+  "_規則": "match 是 glob（* 不跨資料夾、** 跨資料夾，括號當字面文字）。specs 是 e2e/ 底下的檔名（不含 .spec.ts）；groups 是下面 groups 的名字；smoke:true 表示這條只要求跑 smoke；all:true 表示整套。沒有任何規則符合的檔案（src 底下新東西）預設跑 smoke。",
+  "ignore": [
+    "**/*.md",
+    "docs/**",
+    "content/drafts/**",
+    ".claude/**",
+    "LICENSE.md",
+    "reminders.json",
+    "renovate.json",
+    "server.json",
+    "scripts/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.browser.test.tsx",
+    "vitest.*.mts",
+    "eslint.config.mjs",
+    ".github/**",
+    "*.bat"
+  ],
+  "smoke": ["privacy", "i18n", "a11y", "theme"],
+  "smokeEnv": { "a11y": { "E2E_A11Y_SMOKE": "1" } },
+  "groups": {
+    "home": ["about-tabs", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
+    "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta"],
+    "blog": ["blog-article", "blog-features", "post-feedback", "post-translate", "offline"],
+    "tools": ["tools", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "seo-structured"],
+    "admin": ["admin", "admin-search", "admin-wall", "demo-admin", "reports", "not-me"],
+    "api": ["api", "csp", "redirects", "sitemap"]
+  },
+  "rules": [
+    { "match": ["e2e/*.spec.ts"], "self": true },
+    { "match": ["e2e/helpers.ts", "playwright.config.ts"], "all": true },
+    { "match": ["e2e/**"], "smoke": true },
+
+    { "match": ["src/app/globals.css", "src/app/layout.tsx", "src/app/(zh)/layout.tsx", "src/app/en/layout.tsx", "next.config.ts", "src/proxy.ts", "src/middleware.ts"], "groups": ["shared", "api"] },
+    { "match": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "postcss.config.mjs"], "groups": ["shared"] },
+    { "match": ["src/lib/i18n/**", "src/app/en/**"], "specs": ["i18n", "privacy", "blog-article", "alignment"] },
+
+    { "match": ["src/app/(zh)/tools/airport-distance/**", "src/components/tools/AirportDistance.tsx", "src/lib/tools/airport-distance*/**"], "specs": ["popular-routes", "tools", "a11y-sitemap"] },
+    { "match": ["src/app/(zh)/tools/air-travel-stats/**", "src/components/tools/AviationCharts.tsx"], "specs": ["air-travel-stats"] },
+    { "match": ["src/app/(zh)/tools/election-map/**", "src/components/election/**", "src/lib/election/**"], "specs": ["election-map"] },
+    { "match": ["src/app/(zh)/tools/flight-poster/**", "src/components/tools/FlightPoster.tsx"], "specs": ["flight-poster"] },
+    { "match": ["src/app/(zh)/tools/fukuoka-weather/**", "src/app/(zh)/tools/taiwan-fukuoka/**"], "specs": ["fukuoka-months", "a11y-sitemap"] },
+    { "match": ["src/app/(zh)/tools/kanji-*/**", "src/components/tools/KanjiN5.tsx", "src/components/tools/KanjiJp.tsx"], "specs": ["kanji-n5"] },
+    { "match": ["src/app/(zh)/tools/kaohsiung-accidents/**", "src/components/tools/Accident*.tsx", "src/lib/accidents/**"], "specs": ["kaohsiung-accidents"] },
+    { "match": ["src/app/(zh)/tools/cron/**", "src/app/(zh)/tools/encode/**", "src/app/(zh)/tools/tunnel-config/**", "src/components/tools/CronExplainer.tsx", "src/components/tools/EncodeTool.tsx", "src/components/tools/TunnelCheck.tsx"], "specs": ["tools-dev"] },
+    { "match": ["src/app/(zh)/tools/contrast/**", "src/app/(zh)/tools/jp-holidays/**", "src/app/(zh)/tools/squawk/**", "src/components/tools/ContrastChecker.tsx", "src/components/tools/JpHolidays.tsx", "src/components/tools/SquawkDecoder.tsx"], "specs": ["tools-more"] },
+    { "match": ["src/app/(zh)/tools/area/**", "src/app/(zh)/tools/era/**", "src/app/(zh)/tools/flight-time/**", "src/app/(zh)/tools/power-cost/**", "src/app/(zh)/tools/timestamp/**", "src/components/tools/AreaConverter.tsx", "src/components/tools/EraConverter.tsx", "src/components/tools/FlightTimeCalc.tsx", "src/components/tools/PowerCost.tsx", "src/components/tools/TimestampConverter.tsx"], "specs": ["tools-new", "overflow-320"] },
+    { "match": ["src/app/(zh)/tools/plug-check/**", "src/app/(zh)/tools/tax-free/**", "src/app/(zh)/tools/yen-card/**", "src/components/tools/PlugCheck.tsx", "src/components/tools/TaxFreeCalc.tsx", "src/components/tools/YenCard.tsx"], "specs": ["tools-travel"] },
+    { "match": ["src/app/(zh)/tools/csp/**", "src/app/(zh)/tools/jpy/**", "src/app/(zh)/tools/tailwind-v4-vars/**", "src/components/tools/CspAnalyzer.tsx", "src/components/tools/JpyExchange.tsx", "src/components/tools/TailwindVarCheck.tsx"], "specs": ["seo-structured", "tools"] },
+    { "match": ["src/app/(zh)/tools/page.tsx", "src/components/tools/overview/**"], "specs": ["tools-overview", "tools", "alignment"] },
+    { "match": ["src/app/(zh)/tools/**", "src/components/tools/**", "src/lib/tools/**", "src/app/api/tools/**"], "specs": ["tools", "tools-overview"] },
+
+    { "match": ["src/app/(zh)/airports/khh/**", "src/app/(zh)/flights/**", "src/components/live/Khh*.tsx", "src/lib/live/khh*.ts"], "specs": ["khh-flights", "quick-jump"] },
+    { "match": ["src/app/(zh)/2026/**", "src/lib/year-review*/**"], "specs": ["year-review"] },
+    { "match": ["src/app/(zh)/ask/**", "src/app/api/chat/**", "src/lib/ai/**"], "specs": ["ask-private"] },
+    { "match": ["src/app/(zh)/projects/**", "src/lib/content/projects.ts", "src/components/ui/ProjectHighlight.tsx"], "specs": ["project-detail", "portfolio-filter-transition"] },
+    { "match": ["src/app/(zh)/blog/**", "src/app/en/blog/**", "content/blog/**", "src/lib/content/blog*", "src/lib/content/markdown.ts"], "groups": ["blog"] },
+    { "match": ["src/app/(zh)/admin/**", "src/app/(zh)/demo/**", "src/app/(zh)/login/**", "src/components/admin/**", "src/lib/admin/**", "src/app/api/admin/**"], "groups": ["admin"] },
+    { "match": ["src/app/(zh)/reports/**", "src/app/api/reports/**", "src/app/(zh)/stats/**", "src/components/stats/**", "src/lib/stats/**"], "specs": ["reports", "not-me", "a11y-sitemap"] },
+    { "match": ["src/app/(zh)/now/**", "src/app/(zh)/radar/**", "src/components/live/**", "src/lib/live/**"], "specs": ["quick-jump", "navbar", "alignment"] },
+    { "match": ["src/app/(zh)/page.tsx", "src/components/sections/**", "src/components/canvas/**", "src/components/fun/**", "src/lib/client/sky.ts"], "groups": ["home"] },
+
+    { "match": ["src/components/layout/**", "src/components/ui/**", "src/lib/client/**", "src/lib/format.ts", "src/lib/site/page-title.ts"], "groups": ["shared"] },
+    { "match": ["src/app/sitemap.ts", "src/app/robots.ts", "src/lib/site/**"], "specs": ["sitemap", "seo-structured", "share-meta", "redirects"] },
+    { "match": ["src/app/api/**"], "groups": ["api"] },
+    { "match": ["src/app/(zh)/**"], "smoke": true },
+    { "match": ["public/**", "src/lib/**", "src/components/**", "src/**"], "smoke": true }
+  ]
+}

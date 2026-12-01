@@ -24,12 +24,18 @@ test("訪客參觀：報表、維運、待辦沒有嚴重無障礙問題（淺�
     await page.goto(path);
     for (const theme of ["light", "dark"] as const) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-      problems.push(
-        ...result.violations
+      // 切主題後顏色要幾百毫秒才換完（transition、React 重畫），axe 剛好量到換到一半就會誤報深色 color-contrast（2026-12-02 trace 關掉、機器快了之後
+      // /demo/admin/todo 深色穩定出現 × 13，trace 開著時被拖慢所以掃不到）。所以掃到嚴重問題時等 300 毫秒重掃，最多 10 次：真的對比不足會一直在、照樣擋下來
+      let found: string[] = [];
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        found = result.violations
           .filter((v) => v.impact === "serious" || v.impact === "critical")
-          .map((v) => `${path}（${theme}）${v.id} × ${v.nodes.length}：${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`),
-      );
+          .map((v) => `${path}（${theme}）${v.id} × ${v.nodes.length}：${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`);
+        if (found.length === 0) break;
+        await page.waitForTimeout(300);
+      }
+      problems.push(...found);
     }
   }
   expect(problems).toEqual([]);

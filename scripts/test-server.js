@@ -1,7 +1,8 @@
 // 手動驗證用的測試 server（port 3200～3299）：build、起站、跑 E2E、關站一個指令搞定，好幾個 Claude session 同時測也不會打架（2026-11-29）。
 //
-//   node scripts/test-server.js start [--port 3207] [--no-build] [--real-data] [--radar] [--ttl 120]
+//   node scripts/test-server.js start [--port 3207] [--no-build] [--no-cache] [--real-data] [--radar] [--ttl 120]
 //   node scripts/test-server.js e2e [--port 3207] [e2e/xxx.spec.ts …]   對自己開的 server 跑 Playwright（暫時的 config，跑完刪）
+//   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
 //   node scripts/test-server.js stop [--port 3207] [--keep-build]       沒給 port＝停掉「這個資料夾」開的全部
 //   node scripts/test-server.js list                                    列出所有 session 開著的測試 server
 //
@@ -20,6 +21,9 @@
 // - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 1，2026-12-02 從 2 收緊）台 build、TEST_E2E_SLOTS（預設 1）台 E2E，
 //   其他照先來後到等，每 30 秒印「前面還有 N 個，大約等 M 分鐘」，等超過 TEST_QUEUE_TIMEOUT_MIN（預設 30）分鐘放棄。
 //   開著讓人看的 server 不佔名額；部署優先（有部署在跑就不開始新的）。12/02 凌晨 7 台一起 build＋E2E，正式站部署的「產生靜態頁」從 7.6 秒變 111 秒
+// build 快取（2026-12-02）：Turbopack 的編譯快取放在 <distDir>/cache，以前每次 build 都用全新的 .next-test-<port>（stop 還整個刪掉），次次冷 build。
+//   現在每個 worktree 在自己的 .next-test-cache/ 留一份：build 前搬進 .next-test-<port>/cache、build 成功後搬回來（同一顆磁碟 rename，不複製），
+//   同一個 worktree 第二次以後的 build 就吃得到快取。**不同 worktree 不共用**（程式不同、12/01 發生過快取被污染部署壞掉）；build 失敗就把快取丟掉（跟 deploy.ps1 一樣）；--no-cache 這次不用也不留
 //   只想測排隊本身：TEST_SERVER_FAKE_BUILD=<秒> 把 build 換成等幾秒、不開 server（TEST_SERVER_FAKE_E2E=<秒> 同理，子行程會真的被壓成低優先順序）；TEST_QUEUE_DIR=<暫存資料夾> 跟真的隊伍分開
 "use strict";
 
@@ -31,11 +35,14 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
 const { sampleCpuPct, pickWorkers } = require("./lib/cpu-load.js");
+const { loadMap, selectSpecs, listSpecs, changedFiles } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
 // 在 .claude/worktrees/<名字> 裡跑時，正式站資料夾在上三層（部署鎖在那邊的 data/）
 const main = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/.test(repo) ? path.resolve(repo, "../../..") : repo;
 const registry = path.join(os.tmpdir(), "kbs0830-test");
+// 這個 worktree 自己的 Turbopack 編譯快取（.gitignore 的 /.next-test*/ 已涵蓋）
+const cacheHome = path.join(repo, ".next-test-cache");
 const PORT_MIN = 3200;
 const PORT_MAX = 3299;
 const { setTimeout: sleep } = require("node:timers/promises");
@@ -180,6 +187,31 @@ function deploying() {
   }
 }
 
+/** build 前：把這個 worktree 留著的快取搬進 <distDir>/cache（rename，不複製）。回傳有沒有用到快取 */
+function takeCache(distDir) {
+  if (!fs.existsSync(cacheHome)) return false;
+  try {
+    fs.mkdirSync(path.join(repo, distDir), { recursive: true });
+    fs.rmSync(path.join(repo, distDir, "cache"), { recursive: true, force: true });
+    fs.renameSync(cacheHome, path.join(repo, distDir, "cache"));
+    return true;
+  } catch (e) {
+    console.warn(`快取搬不進來（照冷 build）：${e.message}`);
+    return false;
+  }
+}
+
+/** build 後：成功就把 <distDir>/cache 搬回 .next-test-cache；失敗就丟掉（可能被弄壞，跟 deploy.ps1 一樣）。別的 build 已經先放回去了就丟掉這份 */
+function giveBackCache(distDir, keep) {
+  const from = path.join(repo, distDir, "cache");
+  try {
+    if (keep && fs.existsSync(from) && !fs.existsSync(cacheHome)) fs.renameSync(from, cacheHome);
+    else fs.rmSync(from, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  } catch (e) {
+    console.warn(`快取放不回去（下次冷 build）：${e.message}`);
+  }
+}
+
 const resolveFrom = (pkg) => path.dirname(require.resolve(`${pkg}/package.json`, { paths: [repo] }));
 
 function get(port, p = "/") {
@@ -250,11 +282,13 @@ async function start(a) {
     fs.copyFileSync(path.join(repo, "tsconfig.json"), path.join(repo, "tsconfig.deploy.json"));
     const buildLog = path.join(base, "build.log");
     const ok = await heavy("build", { port, root: repo }, async () => {
-      console.log(`build → ${distDir}（低優先順序，log：${buildLog}）…`);
+      const warm = a["no-cache"] ? false : takeCache(distDir);
+      console.log(`build → ${distDir}（低優先順序，${warm ? "用上次的編譯快取" : "冷 build，沒有快取"}，log：${buildLog}）…`);
       const t = Date.now();
       const out = fs.openSync(buildLog, "w");
       const status = await runChild([nextBin, "build"], { cwd: repo, env, stdio: ["ignore", out, out] });
       fs.closeSync(out);
+      giveBackCache(distDir, status === 0 && !a["no-cache"]);
       if (status !== 0) {
         console.error(`build 失敗（exit ${status}）：\n${tail(buildLog)}`);
         return false;
@@ -310,6 +344,22 @@ function mine(a) {
   return states.filter((s) => path.resolve(s.root) === path.resolve(repo));
 }
 
+/** --changed：依改到的檔案挑 spec。回傳要跑的 spec 路徑；空陣列＝不用跑 */
+function changedSpecs(a) {
+  const files = changedFiles(repo, typeof a.base === "string" ? a.base : undefined);
+  const r = selectSpecs(files, loadMap(), listSpecs(repo));
+  console.log(`改到 ${files.length} 個檔案（${r.ignored.length} 個是文件／設定類，不影響 E2E）`);
+  if (r.all) return { all: true, specs: [] };
+  if (r.specs.length === 0) console.log("沒有需要跑的 E2E（只改文件、技能檔、腳本或單元測試）。");
+  else {
+    console.log(`挑出 ${r.specs.length} 支 spec：${r.specs.join(", ")}`);
+    for (const s of r.specs) console.log(`  ${s}  ←  ${r.reasons[s].slice(0, 2).join("、")}${r.reasons[s].length > 2 ? ` 等 ${r.reasons[s].length} 項` : ""}`);
+  }
+  const lite = Object.keys(r.env).length > 0;
+  if (lite) console.log(`（只因 smoke 被挑到的 spec 用精簡模式：${Object.entries(r.env).map(([k, v]) => `${k}=${v}`).join(" ")}）`);
+  return { all: false, specs: r.specs.map((s) => `e2e/${s}.spec.ts`), env: r.env };
+}
+
 async function e2e(a) {
   lowerPriority();
   const fakeE2e = Number(process.env.TEST_SERVER_FAKE_E2E) > 0 ? Number(process.env.TEST_SERVER_FAKE_E2E) : 0;
@@ -322,6 +372,18 @@ async function e2e(a) {
     }, { recordHistory: !!process.env.TEST_QUEUE_DIR });
     return;
   }
+  let targets = a._;
+  let extraEnv = {};
+  if (a.changed) {
+    const c = changedSpecs(a);
+    if (c.all) console.log("改到 e2e/helpers.ts 或 playwright 設定：所有 spec 都會用到，跑整套。");
+    else {
+      if (c.specs.length === 0) return;
+      targets = [...new Set([...targets, ...c.specs])];
+      extraEnv = c.env;
+    }
+    if (a.list) return;
+  }
   const [s] = mine(a);
   if (!s || !alive(s.pid)) throw new Error("找不到自己開著的測試 server：先 node scripts/test-server.js start");
   const cfg = path.join(repo, `playwright.local-${s.port}.config.ts`);
@@ -329,26 +391,25 @@ async function e2e(a) {
     const cli = path.join(resolveFrom("@playwright/test"), "cli.js");
     // 失敗的 E2E 也記進歷史：花的時間一樣是別人要等的時間
     process.exitCode = await heavy("e2e", { port: s.port, root: repo }, async () => {
-      // 拿到名額後才量 CPU（排隊等了多久都不影響）：忙的時候 Playwright worker 降成 1～2；TEST_E2E_WORKERS 可強制指定
-      let workersOverride = "";
+      // 拿到名額後才量 CPU（排隊等了多久都不影響）：忙的時候 Playwright worker 從 5 降成 1～2；TEST_E2E_WORKERS 可強制指定
+      // 預設 5（2026-12-02：base config 的 3 是 CI 跑 next dev 時量的；對 production build 測，實測 3→5.7 分、5→3.8 分、6→3.7 分整套）
+      const base = 5;
+      let workers = base;
       const forced = Number(process.env.TEST_E2E_WORKERS);
-      if (forced > 0) workersOverride = `workers: ${forced}, `;
+      if (forced > 0) workers = forced;
       else {
-        const base = 3; // playwright.config.ts 的 workers
         const pct = await sampleCpuPct(Number(process.env.TEST_CPU_SAMPLE_MS) || 3000);
-        const w = pickWorkers(pct, base);
-        if (w < base) {
-          console.log(`CPU ${pct}% 偏忙，E2E 的 Playwright worker 從 ${base} 降成 ${w}`);
-          workersOverride = `workers: ${w}, `;
-        }
+        workers = pickWorkers(pct, base);
+        if (workers < base) console.log(`CPU ${pct}% 偏忙，E2E 的 Playwright worker 從 ${base} 降成 ${workers}`);
       }
+      // trace 預設關掉：base config 是 retain-on-failure，每個測試都在錄、通過的再丟掉，要多花時間；看失敗細節設 TEST_E2E_TRACE=1，或單獨重跑那一支
       fs.writeFileSync(
         cfg,
         `import base from "./playwright.config";
-export default { ...base, ${workersOverride}use: { ...base.use, baseURL: "http://localhost:${s.port}" }, webServer: undefined };
+export default { ...base, workers: ${workers}, use: { ...base.use, ${process.env.TEST_E2E_TRACE ? "" : 'trace: "off", '}baseURL: "http://localhost:${s.port}" }, webServer: undefined };
 `,
       );
-      return runChild([cli, "test", "-c", cfg, "--reporter=line", ...a._], { cwd: repo, stdio: "inherit" });
+      return runChild([cli, "test", "-c", cfg, `--reporter=${process.env.TEST_E2E_REPORTER || "line"}`, ...targets], { cwd: repo, stdio: "inherit", env: { ...process.env, ...extraEnv } });
     });
   } finally {
     fs.rmSync(cfg, { force: true });

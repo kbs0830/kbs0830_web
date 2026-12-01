@@ -7,7 +7,10 @@ import { expect, test } from "@playwright/test";
 //
 // 開「減少動態效果」：捲動淡入、進場動畫一開始是 opacity 0，axe 會把還沒淡入的字當成對比不足。
 // /en（2026-12-01 雙語版）：首頁的作品篩選按鈕有 transition-colors，a11y-sitemap 那種「載入後才切深色」的掃法會量到淺色的灰（中文首頁一樣），所以放這裡用載入前就設好主題的方式掃
-const PAGES = ["/", "/en", "/blog", "/blog/task-scheduler-72-hours", "/projects/foodlens-advisor", "/projects/yen-rate-analyzer", "/projects/aqi-classification", "/resume", "/ask/private", "/stats", "/flights", "/hotels", "/radar", "/airports", "/changelog", "/status", "/colophon", "/developers", "/travel"];
+// E2E_A11Y_SMOKE=1（node scripts/test-server.js e2e --changed 只是被「固定 smoke」帶進來時設，見 scripts/lib/e2e-map.json）：只掃首頁跟一篇文章，其餘 17 頁、手機版留給整套
+const SMOKE = !!process.env.E2E_A11Y_SMOKE;
+const ALL_PAGES = ["/", "/en", "/blog", "/blog/task-scheduler-72-hours", "/projects/foodlens-advisor", "/projects/yen-rate-analyzer", "/projects/aqi-classification", "/resume", "/ask/private", "/stats", "/flights", "/hotels", "/radar", "/airports", "/changelog", "/status", "/colophon", "/developers", "/travel"];
+const PAGES = SMOKE ? ALL_PAGES.filter((p) => p === "/" || p === "/blog/task-scheduler-72-hours") : ALL_PAGES;
 
 for (const path of PAGES) {
   for (const theme of ["light", "dark"] as const) {
@@ -50,6 +53,7 @@ for (const path of PAGES) {
 
 // 手機尺寸（2026-11-24）：手機才出現的東西（封面底部兩顆按鈕、精簡作品卡片、選單裡的全站目錄）桌機掃描看不到
 test.describe("a11y 手機", () => {
+  test.skip(SMOKE, "smoke 模式不掃手機版");
   test.use({ viewport: { width: 390, height: 844 } });
   for (const theme of ["light", "dark"] as const) {
     test(`a11y 手機 ${theme}：/`, async ({ page }) => {

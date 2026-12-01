@@ -3,37 +3,43 @@ import { expect, test } from "@playwright/test";
 // CSP 正式開（2026-11-09）之後，任何頁面有東西被擋就失敗。被擋的資源瀏覽器會發 securitypolicyviolation 事件，
 // 在頁面一開始就掛監聽收集起來。每頁捲到底，讓延遲載入的圖片（GitHub 熱力圖、作品截圖）也載到。
 // 新增外部資源忘了加進 next.config.ts 的 CSP，這支會擋下來。
-test("sitemap 每一頁都沒有 CSP 違規", async ({ page, request }) => {
-  // 2026-11-27：sitemap 頁數從約 30 長到 60 多（文章、工具、/ask…），CI 的 `next dev` 每頁還要即時編譯，240 秒不夠（CI 兩次都在這逾時）
-  test.setTimeout(600_000);
-  const xml = await (await request.get("/sitemap.xml")).text();
-  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+// 拆 4 份平行跑（2026-12-02）：原本一個測試走完整個 sitemap（約 3 分鐘），是整套 E2E 最長的單一測試；每份各看 sitemap 的 1/4（跟 overflow-320 同一招）
+const SHARDS = 4;
+for (let shard = 0; shard < SHARDS; shard++) {
+  test(`sitemap 每一頁都沒有 CSP 違規（${shard + 1}/${SHARDS}）`, async ({ page, request }) => {
+    // 2026-11-27：sitemap 頁數從約 30 長到 60 多（文章、工具、/ask…），CI 的 `next dev` 每頁還要即時編譯，240 秒不夠（CI 兩次都在這逾時）
+    test.setTimeout(600_000);
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const all = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    expect(all.length).toBeGreaterThan(SHARDS);
+    const paths = all.filter((_, i) => i % SHARDS === shard);
 
-  await page.addInitScript(() => {
-    (window as unknown as { __csp: string[] }).__csp = [];
-    document.addEventListener("securitypolicyviolation", (e) => {
-      // Trusted Types 只開 report-only（2026-12-01，第五輪 C4）：那些是要收的資料、沒被擋，這裡只算真的被擋的
-      if (e.disposition === "report") return;
-      (window as unknown as { __csp: string[] }).__csp.push(`${e.effectiveDirective} ${e.blockedURI || "(inline)"}`);
+    await page.addInitScript(() => {
+      (window as unknown as { __csp: string[] }).__csp = [];
+      document.addEventListener("securitypolicyviolation", (e) => {
+        // Trusted Types 只開 report-only（2026-12-01，第五輪 C4）：那些是要收的資料、沒被擋，這裡只算真的被擋的
+        if (e.disposition === "report") return;
+        (window as unknown as { __csp: string[] }).__csp.push(`${e.effectiveDirective} ${e.blockedURI || "(inline)"}`);
+      });
     });
+
+    const violations: string[] = [];
+    for (const path of paths) {
+      await page.goto(path);
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 30));
+        }
+      });
+      // 有些頁面會一直有請求在跑（/ask 的暖機、輪詢），永遠不會 networkidle：最多等 15 秒就往下走，違規照樣收集（2026-11-27，/ask 讓這支卡到逾時）
+      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+      const found = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
+      violations.push(...found.map((v) => `${decodeURIComponent(path)}：${v}`));
+    }
+    expect(violations).toEqual([]);
   });
-
-  const violations: string[] = [];
-  for (const path of paths) {
-    await page.goto(path);
-    await page.evaluate(async () => {
-      for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
-        window.scrollTo(0, y);
-        await new Promise((r) => setTimeout(r, 30));
-      }
-    });
-    // 有些頁面會一直有請求在跑（/ask 的暖機、輪詢），永遠不會 networkidle：最多等 15 秒就往下走，違規照樣收集（2026-11-27，/ask 讓這支卡到逾時）
-    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-    const found = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
-    violations.push(...found.map((v) => `${decodeURIComponent(path)}：${v}`));
-  }
-  expect(violations).toEqual([]);
-});
+}
 
 test("正式 CSP header 有送出，而且違規會回報", async ({ request }) => {
   const res = await request.get("/");

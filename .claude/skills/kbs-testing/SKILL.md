@@ -120,6 +120,18 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
   pid 不在或心跳 2 分鐘沒更新就自動清掉（行程被硬砍也不會卡死別人，實測 1 秒內接上）。Ctrl+C 會正常刪牌子
 - 只想測排隊本身：`TEST_QUEUE_DIR=<暫存資料夾> TEST_SERVER_FAKE_BUILD=<秒> node scripts/test-server.js start`（build 換成等幾秒、不開 server、不碰真的隊伍；`TEST_SERVER_FAKE_E2E=<秒> … test-server.js e2e` 同理）。單元測試 `scripts/lib/build-queue.test.ts`
 
+**驗證變快（2026-12-02，使用者：「你有沒有辦法加速 E2E 之類的，感覺好久喔」）**：十個工人各 build 一次（約 3～4 分鐘）、各跑一次整套（360 支約 10 分鐘），全卡在排隊。三招：
+- **build 快取留在 worktree 裡**：Turbopack 的編譯快取放在 `<distDir>/cache`，以前每次 `start` 都是全新的 `.next-test-<port>`、`stop` 又整個刪掉，次次冷 build。
+  現在 `start` 在 build 前把這個 worktree 的 `.next-test-cache/` 搬進 `.next-test-<port>/cache`、build 成功後搬回去（同磁碟 rename，不複製），同一個 worktree 第二次以後的 build 吃得到快取。
+  **不同 worktree 不共用**（程式不同；12/01 快取被污染、部署連壞 9 次）；build 失敗就把快取丟掉（跟 `deploy.ps1` 一樣）；`start --no-cache` 這次不用也不留。`.next-test-cache/` 已被 `.gitignore` 的 `/.next-test*/` 涵蓋；清掉它只是下次冷 build
+- **只跑改到的**：`node scripts/test-server.js e2e --changed`（`--base <ref>` 換比對基準，預設 `origin/main`；`--list` 只印要跑哪些、不跑也不需要測試站）。
+  依 `git diff origin/main...HEAD`＋還沒 commit 的改動＋新檔案，查 `scripts/lib/e2e-map.json` 挑 spec：改到哪個工具頁就跑那頁的 spec、改共用元件（layout／ui／全域 CSS）跑「共用組」、改首頁區塊跑「首頁組」、改文章跑文章組；
+  **固定再加 smoke**（privacy、i18n、a11y 只掃首頁＋一篇文章、theme）；只改文件／技能檔／scripts／單元測試＝一個都不跑；沒有規則涵蓋的 `src/` 檔也是 smoke；改 `e2e/helpers.ts` 或 `playwright.config.ts` 跑整套。印出每支 spec 為什麼被挑到。
+  **對照規則是資料不是程式**：新增頁面或 spec 時改 `e2e-map.json`（`scripts/lib/e2e-select.test.ts` 會擋「提到的 spec 不存在」「有 spec 沒被任何規則用到」）。**工人只跑 `--changed`，整套由總機每批合併後跑一次**（見 kbs-dispatch）
+- **E2E 本身**：`csp`、`a11y-sitemap` 原本各是「一個測試走完整個 sitemap」（3、5 分鐘），拆成 4 份平行跑（跟 `overflow-320` 同一招，頁面一個不少）；
+  `test-server.js e2e` 產生的暫時 config 預設 `trace: "off"`（base config 是 retain-on-failure，每個測試都在錄）——要看失敗細節 `TEST_E2E_TRACE=1`，或單獨重跑那支；`TEST_E2E_WORKERS=<n>` 調 worker 數；`TEST_E2E_REPORTER=line,json`＋`PLAYWRIGHT_JSON_OUTPUT_NAME=<檔>` 量每支 spec 花多久。
+  `terminal-mode.spec.ts` 機器忙時逾時：終端機是按 ` 才載入的 chunk，預設 5 秒的等待放寬成 20 秒（等的是特定元素，通過時一樣立刻往下走）
+
 **其他 E2E 守則（2026-11-27）**：
 - `e2e/visual-guard.spec.ts`：樣式防呆（CSS 裸 `--變數`、方括號變數 class、強調色底透明、內文對比）；不做像素截圖比對（首頁有即時內容，桌機跟 A14 渲染不同）
 - `e2e/perf-budget.spec.ts`：效能預算（傳輸量 KB、請求數、LCP），**只在正式 build 有意義**，預設跳過；驗證時 `PERF_BUDGET=1 node node_modules/@playwright/test/cli.js test -c <本機 config> perf-budget`。預算＝正式 build 量到的數字放寬約 30%，要調大請寫理由。CI 的 E2E 跑 `next dev`（沒壓縮、沒 minify），不能跑這支

@@ -1,5 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { test, expect as baseExpect } from "@playwright/test";
 import { gotoReady } from "./helpers";
+
+// 終端機元件是按下 ` 才載入的 chunk、neofetch／status 還要打 API：機器忙（好幾個 build、E2E 一起跑）時超過預設的 5 秒會誤報逾時。
+// 全部的等待放寬到 20 秒——這些都是「等特定元素／文字出現」，通過時一樣立刻往下走，只有真的壞掉才會多等
+const expect = baseExpect.configure({ timeout: 20_000 });
 
 // 輸出用 data-testid 定位（不是 getByText），因為 "PINGWEI LI"／"日本語 N5" 這類字串
 // 在首頁 Hero／About section 本來就有一份，直接 getByText 會撞到頁面上其他既有內容，

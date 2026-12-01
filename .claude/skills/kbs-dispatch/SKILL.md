@@ -54,7 +54,8 @@ description: kbs0830_web 的「總機」模式：使用者只跟這一個 sessio
 待辦編號：<B22 或 t:標題>
 範圍：<可以動的檔案／資料夾；不能動的也寫>
 要讀的技能：<只列一個，並指到 parts/NN.md；真的不用就寫「不用」>
-完成條件：<看得到的結果，例：node scripts/test-server.js e2e 通過、390px 截圖沒有橫向捲動>
+完成條件：<看得到的結果，例：node scripts/test-server.js e2e --changed 通過、390px 截圖沒有橫向捲動>
+驗證：工人只跑 `node scripts/test-server.js start`＋`e2e --changed`（只挑改到的頁面相關 spec＋固定的 smoke，純文件不跑）；**不要跑整套**——整套由總機每批合併後跑一次
 交付：在自己的 worktree commit（訊息照專案慣例），**不要 push**——總機會統一推。
 　　　Stop hook 問為什麼沒推時回答「總機統一推」。
 　　　最後回報：改了哪些檔、跑了什麼驗證與輸出、還沒做到的地方。
@@ -69,6 +70,7 @@ description: kbs0830_web 的「總機」模式：使用者只跟這一個 sessio
 
 1. `git -C .claude/worktrees/<名字> log --oneline origin/main..HEAD` 跟 `git diff origin/main...<分支> --stat`，必要時看內容。
 2. 驗證輸出不夠就請同一個工人補（SendMessage 給它的 session id），不要自己重跑整套。
+   工人只跑過 `e2e --changed`（2026-12-02 起，十個工人各跑整套 360 支會全部卡在 E2E 排隊）；整套在第 3 步合併完、push 之前由總機自己跑一次。
 3. 這一批都驗收完後，用固定的合併 worktree 一次推：
 
 ```powershell
@@ -76,6 +78,7 @@ git fetch origin main
 git worktree add .claude/worktrees/dispatch-merge --detach origin/main   # 已經有就改成：git -C .claude/worktrees/dispatch-merge checkout --detach origin/main
 git -C .claude/worktrees/dispatch-merge cherry-pick origin/main..<分支A>
 git -C .claude/worktrees/dispatch-merge cherry-pick origin/main..<分支B>
+# 合併後整套 E2E 跑一次（在 dispatch-merge 裡：start → e2e 不加參數 → stop）；紅的先看是哪個工人的改動，退回去修，不要整批卡住
 git -C .claude/worktrees/dispatch-merge push origin HEAD:main
 ```
 
