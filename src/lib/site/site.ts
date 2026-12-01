@@ -18,6 +18,8 @@ export const FACEBOOK_URL = siteConfig.facebook;
 // 恢復：把 site.config.ts 的 hireEnabled 改成 true（接案條件還沒定：價位、每週時數、接不接日本案子，見待辦「接案條件」）
 export const HIRE_ENABLED: boolean = siteConfig.hireEnabled;
 export const INSTAGRAM_URL = siteConfig.instagram;
+// 24 小時雷達直播：用頻道的 /live 網址，OBS 每次重開直播都是新的影片 ID，這個網址會自動指到正在播的那一場（不要寫死某一場的影片 ID）
+export const RADAR_LIVE_URL = "https://www.youtube.com/channel/UC6-bs8uaBaugLxMIdsN203Q/live";
 /** 頁面上顯示的名字（標題尾巴、頁尾、OG 圖）。中文本名不在這裡，見 site.config.ts 的 altNames */
 export const OWNER_NAME = siteConfig.name;
 

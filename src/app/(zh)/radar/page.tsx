@@ -16,7 +16,7 @@ import { nf, monthDay as md } from "@/lib/format";
 import { Suspense } from "react";
 import { after, connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
-import { OWNER_NAME } from "@/lib/site/site";
+import { OWNER_NAME, RADAR_LIVE_URL } from "@/lib/site/site";
 
 // 自家雷達頁（2026-11-21，使用者：「自家雷達 · My Radar 沒能給更好看的頁面嗎?」）。
 // 資料：scripts/server.js 每 5 秒在區網讀雷達寫的 data/radar.json（scripts/lib/radar.js 的 detail()）。
@@ -200,7 +200,7 @@ async function RadarContent() {
               ]}
             />
             <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
-              <a href="https://www.youtube.com/live/bNTb6up5MgM" target="_blank" rel="noopener noreferrer" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+              <a href={RADAR_LIVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
                 YouTube 24 小時直播 · Live stream ↗
               </a>
               <Link href="/projects/fr24-receiver" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
