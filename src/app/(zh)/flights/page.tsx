@@ -7,7 +7,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import RouteMap from "@/components/content/RouteMap";
 import RadarStatus from "@/components/live/RadarStatus";
 import { AIRLINES, AIRPORTS, MOON_DISTANCE_KM, airportsByCountry, flightStats, routes, type Route } from "@/lib/travel/flights";
-import { formatFlightCode } from "@/lib/travel/aircraft";
+import { AIRCRAFT_CHECKED, formatFlightCode } from "@/lib/travel/aircraft";
 import { nf } from "@/lib/format";
 import { OWNER_NAME } from "@/lib/site/site";
 
@@ -96,6 +96,10 @@ export default function FlightsPage() {
 
       <section className="mb-12">
         <SectionHeading>航線 · Routes</SectionHeading>
+        {/* 機型的說明統一寫一次（2026-12-01）：原本每個班號後面各掛「（通常）」，填到 36 個之後整頁都是這兩個字 */}
+        <p className="text-xs text-(--muted) font-light leading-relaxed mb-4">
+          班號後面括號裡是機型：那個班號最近實際在飛的機型（{AIRCRAFT_CHECKED.slice(0, 7).replace("-", " 年 ")} 月查 Flightradar24 近 7 天的紀錄），不一定是我搭的那一班。機型常換、或現在沒在飛的班號不標。
+        </p>
         <RouteList items={allRoutes.slice(0, TOP_ROUTES)} />
         {allRoutes.length > TOP_ROUTES && (
           // 原生 <details>：零 JS、鍵盤可操作；::details-content 的展開動畫沿用 globals.css

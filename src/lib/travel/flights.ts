@@ -73,7 +73,8 @@ export const AIRLINES: Record<string, string> = {
   CI: "中華航空 China Airlines",
   EH: "ANA Wings",
   EK: "阿聯酋航空 Emirates",
-  FW: "富士夢幻航空 FDA",
+  // 2026-12-01 更正：原本寫「富士夢幻航空 FDA」。FW 是 IBEX Airlines 的 IATA 代碼（FDA 是 JH）；Flightradar24 的 FW60 也是 Ibex Airlines、福岡→名古屋中部、CRJ700
+  FW: "IBEX Airlines",
   GK: "捷星日本 Jetstar Japan",
   IT: "台灣虎航 Tigerair Taiwan",
   JL: "日本航空 JAL",
