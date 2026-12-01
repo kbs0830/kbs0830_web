@@ -56,7 +56,8 @@ test("短的作品頁沒有目錄；手機的目錄預設收起", async ({ page 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/projects/kbs0830-web");
-  const details = page.locator("details", { has: page.getByRole("navigation", { name: "本頁目錄" }) });
+  // 收起時裡面的 nav 不在無障礙樹上，getByRole 找不到，用 CSS :has() 找
+  const details = page.locator('details:has(nav[aria-label="本頁目錄"])');
   await expect(details).toBeVisible();
   await expect(details).not.toHaveAttribute("open", "");
   await details.locator("summary").click();
