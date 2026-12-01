@@ -23,7 +23,7 @@ import Bonsai from "@/components/content/Bonsai";
 import { connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { OWNER_NAME } from "@/lib/site/site";
-import { twStamp } from "@/lib/format";
+import { durationText, twStamp } from "@/lib/format";
 
 // 維運狀態頁（TODO A4，2026-11-21）：這個網站跑在自家桌機上，可用率、部署、自動重啟、出過的事故都公開。
 // 資料見 lib/ops/status.ts（只公開彙總，不放 log 原文）、事故報告在 lib/ops/incidents.ts。
@@ -41,14 +41,6 @@ export const metadata: Metadata = withShare(
 const pct = (v: number | null) => (v === null ? "累積中" : `${(v * 100).toFixed(v === 1 ? 0 : 2)}%`);
 
 
-function duration(seconds: number) {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (d) return `${d} 天 ${h} 小時`;
-  if (h) return `${h} 小時 ${m} 分`;
-  return `${m} 分`;
-}
 
 const DEPLOY_LABEL: Record<DeployResult, string> = { ok: "成功", failed: "失敗", rollback: "自動退回", running: "進行中" };
 const RESTART_LABEL: Record<RestartKind, string> = {
@@ -119,7 +111,7 @@ async function StatusContent() {
           目前正常運作
           <span className="text-(--muted)">
             {" "}
-            · 這次啟動已經跑了 {duration(sum.processUptime)}
+            · 這次啟動已經跑了 {durationText(sum.processUptime)}
             {sum.lastDeploy && ` · 上次部署 ${twStamp(sum.lastDeploy.start)}`}
           </span>
         </p>

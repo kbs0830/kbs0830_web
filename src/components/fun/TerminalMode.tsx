@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { isTyping } from "@/lib/client/is-typing";
-import { twDateTime } from "@/lib/format";
+import { durationText, twDateTime } from "@/lib/format";
 import { EMAIL, GITHUB_URL, OWNER_NAME } from "@/lib/site/site";
 import Modal from "@/components/ui/Modal";
 
@@ -64,10 +64,6 @@ type Result =
   | { type: "async"; run: () => Promise<string> }
   | { type: "open"; path: string; text: string };
 
-function span(sec: number) {
-  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
-  return d > 0 ? `${d} 天 ${h} 小時` : h > 0 ? `${h} 小時 ${m} 分` : `${m} 分`;
-}
 
 
 async function facts(): Promise<Facts> {
@@ -89,7 +85,7 @@ async function neofetch() {
       "CPU:     Intel Core i7-12700",
       "GPU:     NVIDIA GeForce RTX 3070",
       `Runtime: Node ${f.node} · Next.js 16`,
-      `Uptime:  ${span(f.uptimeSec)}`,
+      `Uptime:  ${durationText(f.uptimeSec)}`,
       `Memory:  ${f.memoryMB} MB（網站這個 process）`,
       "Network: Cloudflare Tunnel",
     ];
@@ -102,7 +98,7 @@ async function neofetch() {
 async function uptime() {
   try {
     const f = await facts();
-    return `up ${span(f.uptimeSec)} · memory ${f.memoryMB} MB · node ${f.node}`;
+    return `up ${durationText(f.uptimeSec)} · memory ${f.memoryMB} MB · node ${f.node}`;
   } catch (e) {
     return fail(e);
   }

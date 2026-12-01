@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { decodeMetar } from "@/lib/tools/metar";
-import { twClockSec } from "@/lib/format";
+import { durationText, twClockSec } from "@/lib/format";
 
 // 直播畫面「沒有飛機時」中下方輪播的四張卡片（2026-11-29，使用者：「小港起飛，小港降落，現在天氣，近三天的雷達資料，這四個圖卡輪轉」；
 // 「天氣跟小港機場時刻表，跟福岡不要有關係」；位置：右欄左邊那塊空地的正中間）。資料來自 /api/radar/idle，每分鐘更新一次；
@@ -239,7 +239,7 @@ function countdown(row: Row | undefined, now: number) {
   if (diff <= 0) return { code: row.code, place: row.place, text: "即將" };
   const mm = Math.floor(diff / 60);
   const ss = String(diff % 60).padStart(2, "0");
-  return { code: row.code, place: row.place, text: mm >= 60 ? `${Math.floor(mm / 60)} 小時 ${mm % 60} 分` : `${mm}:${ss}` };
+  return { code: row.code, place: row.place, text: mm >= 60 ? durationText(diff) : `${mm}:${ss}` };
 }
 
 function Today({ d }: { d: Idle }) {
@@ -249,7 +249,7 @@ function Today({ d }: { d: Idle }) {
   const hours = t.hours ?? [];
   const max = Math.max(1, ...hours.map((x) => x ?? 0));
   const ago = t.last ? Math.max(0, Math.round((now - t.last.t) / 60_000)) : null;
-  const agoText = ago == null ? "" : ago < 1 ? "剛剛" : ago < 60 ? `${ago} 分鐘前` : `${Math.floor(ago / 60)} 小時 ${ago % 60} 分前`;
+  const agoText = ago == null ? "" : ago < 1 ? "剛剛" : ago < 60 ? `${ago} 分鐘前` : `${durationText(ago * 60)}前`;
   // 下一班＝第一班還沒飛走、沒取消的（時刻表前面常留著半小時內已起飛的班次；原本拿第一列，傍晚會顯示一班已經飛走的「即將」）
   const upcoming = (rows: Row[] | null) => rows?.find((r) => r.kind !== "done" && r.kind !== "cancelled");
   const dep = countdown(upcoming(d.dep), now);

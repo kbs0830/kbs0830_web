@@ -4,7 +4,7 @@ import Link from "next/link";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import { readSiteFacts, type SiteFacts } from "@/lib/ops/colophon";
-import { nf, twDateTime } from "@/lib/format";
+import { durationText, nf, twDateTime } from "@/lib/format";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
@@ -25,11 +25,6 @@ export const metadata: Metadata = withShare(
 const loadFacts = () => readSiteFacts(Date.now());
 
 const ago = (iso: string | null) => (iso ? twDateTime(iso) : "—");
-function span(seconds: number) {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  return d ? `${d} 天 ${h} 小時` : `${h} 小時 ${Math.floor((seconds % 3600) / 60)} 分`;
-}
 
 interface NodeDef {
   id: string;
@@ -98,14 +93,14 @@ function nodes(f: SiteFacts): NodeDef[] {
       x: MAIN_X,
       y: 280,
       title: "server.js",
-      live: `已經跑了 ${span(f.processUptime)}`,
+      live: `已經跑了 ${durationText(f.processUptime)}`,
       heading: "server.js · 自己寫的 Node.js server",
       body: [
         "不是 next start，是包了一層的自訂 server：每個請求寫 log、統計訪客國家跟爬蟲（只存次數）、維修模式回維修頁、每 30 秒在區網讀一次自家雷達。",
         "Windows 工作排程器開機就啟動它，而且直接執行 node.exe、中間不經過任何腳本——多一層的話，停止工作時殺不到真正的 node.exe，舊版會一直活著。",
       ],
       facts: [
-        `這次啟動已經跑了 ${span(f.processUptime)}`,
+        `這次啟動已經跑了 ${durationText(f.processUptime)}`,
         // 讀當下真正在跑的版本，升 Node 不用回來改字（2026-11-29 從 24 升到 26 LTS）
         `Node.js ${process.versions.node}`,
         `記憶體 ${f.memoryMB} MB`,

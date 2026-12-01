@@ -61,7 +61,9 @@ ${bg}
 
 /** 給 ImageResponse 的 <img src>（satori 吃 data URI 的 SVG） */
 export function brandIconDataUri(variant: "full" | "small" | "apple", status: IconStatus = "ok"): string {
-  return `data:image/svg+xml;base64,${Buffer.from(brandIconSvg(variant, status)).toString("base64")}`;
+  // 不用 Buffer（2026-12-01，新技術第四輪 C2 `next analyze` 抓到）：這個檔案 StatusFavicon（每一頁的 client 元件）也 import，
+  // 只要模組裡出現 Buffer，Turbopack 就把 Node 的 buffer 相容程式（壓縮後 7 KB）打包進每一頁。Uint8Array.toBase64 Node 26 跟瀏覽器都有
+  return `data:image/svg+xml;base64,${new TextEncoder().encode(brandIconSvg(variant, status)).toBase64()}`;
 }
 
 /** 瀏覽器端用（沒有 Buffer）：直接把 SVG 編進網址 */
