@@ -4,6 +4,7 @@ import PageShell from "@/components/layout/PageShell";
 import KanjiJp from "@/components/tools/KanjiJp";
 import KanjiN5 from "@/components/tools/KanjiN5";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import Tabs from "@/components/ui/Tabs";
 import { OWNER_NAME } from "@/lib/site/site";
@@ -34,6 +35,7 @@ export default function Page() {
           { key: "n5", label: "N5 每日卡片", labelEn: "N5 cards", panel: <KanjiN5 /> },
         ]}
       />
+      <ToolFaq href="/tools/kanji-jp" />
       <ToolNote>
         <p>
           <strong className="font-normal text-(--text)">繁體→日文寫法：</strong>只收台灣繁體跟日本常用漢字寫法不同的字（200 多組）。一個字在日文有好幾種對應、要看意思的（例如「著／着」「預／予」）不收，避免換錯。

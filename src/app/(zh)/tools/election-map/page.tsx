@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import ElectionApp from "@/components/election/ElectionApp";
 import { OWNER_NAME } from "@/lib/site/site";
@@ -64,6 +65,7 @@ export default function Page() {
         </li>
       </ul>
 
+      <ToolFaq href="/tools/election-map" />
       <ToolNote href="/tools/election-map">
         <p>
           資料來源：中央選舉委員會「選舉資料庫」與「115年選舉計票資訊查詢網站」。選舉資料庫在政府資料開放平臺的資料集為「選舉資料庫(含選舉區資料)」，授權為政府資料開放授權條款－第1版，已整理、加總、重新計算占比與投票率。

@@ -20,6 +20,8 @@ import { API_BASE, API_ENDPOINTS } from "@/lib/api/public-api";
 import { travelPlaces, travelStats } from "@/lib/travel/travel";
 import { TOOLS } from "@/lib/api/mcp";
 import { siteConfig as cfg } from "@/config/site.config";
+import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
+import { TOOL_PAGES } from "@/lib/site/site-map";
 
 const SITE_DESCRIPTION = cfg.longTagline;
 
@@ -485,6 +487,29 @@ ${TOOLS.map((t) => `- \`${t.name}\`: ${mcpToolDescEn[t.name]}`).join("\n")}
 ${enFooter("developers")}`;
 }
 
+/** 常見問答的 Markdown（工具頁 Markdown 版、llms.txt 共用）；沒有資料回空字串 */
+export function faqMarkdown(href: string): string {
+  const items = toolFaq(href);
+  if (items.length === 0) return "";
+  const body = items.map((i) => `### ${i.q}\n\n${i.a}${i.source ? `\n\n出處：[${i.source.label}](${i.source.url})` : ""}`).join("\n\n");
+  return `## 常見問答\n\n${body}\n`;
+}
+
+// 工具頁的 Markdown 版（2026-12-02）：名稱、說明（跟 /tools、JSON-LD 同一份 TOOL_PAGES）＋常見問答。只列有問答資料的工具
+function toolPage(slug: string) {
+  const href = `/tools/${slug}`;
+  const tool = TOOL_PAGES.find((t) => t.href === href);
+  if (!tool || !(slug in TOOL_FAQ)) return null;
+  return `# ${tool.zh}
+
+> ${tool.desc}
+
+- 網頁（可直接使用的工具）：${htmlUrl(`tools/${slug}`)}
+- 免費、不用登入；多數工具在瀏覽器本機運算，輸入的內容不會上傳。
+
+${faqMarkdown(href)}${footer(`tools/${slug}`)}`;
+}
+
 /** 所有有 Markdown 版的頁面路徑（不含開頭的 /；首頁是空字串） */
 export function markdownPaths(): string[] {
   return [
@@ -501,6 +526,7 @@ export function markdownPaths(): string[] {
     ...getAllPosts().map((p) => `blog/${p.slug}`),
     ...getAllTags().map((t) => `blog/tags/${t.slug}`),
     ...projects.map((p) => `projects/${p.slug}`),
+    ...Object.keys(TOOL_FAQ).map((slug) => `tools/${slug}`),
     "en",
     "en/resume",
     "en/now",
@@ -557,6 +583,7 @@ export function renderMarkdown(path: string): string | null {
   const [section, slug, ...rest] = path.split("/");
   if (!slug || rest.length) return null;
   if (section === "blog") return blogPost(slug);
+  if (section === "tools") return toolPage(slug);
   if (section === "projects") {
     const p = projects.find((x) => x.slug === slug);
     return p ? project(p) : null;

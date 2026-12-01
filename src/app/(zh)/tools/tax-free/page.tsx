@@ -5,6 +5,7 @@ import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import TaxFreeCalc from "@/components/tools/TaxFreeCalc";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
@@ -25,6 +26,7 @@ export default function Page() {
       <Suspense fallback={<div className="min-h-[832px] sm:min-h-[584px]" />}>
         <TaxFreeCalc />
       </Suspense>
+      <ToolFaq href="/tools/tax-free" />
       <ToolNote>
         <p>
           規則依據國稅庁「輸出物品販売場制度のリファンド方式への見直し」及其 Q&amp;A（令和 8 年 11 月 1 日起實施）：同一位旅客、同一家店、同一天的稅抜合計滿 5,000 日圓；購買日翌日起 90 天內從出境的機場或港口讓海關確認；別送的商品拿不到退稅。

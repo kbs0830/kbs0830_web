@@ -3,7 +3,8 @@ import { siteConfig as cfg } from "@/config/site.config";
 import type { Locale } from "@/lib/i18n/config";
 
 // 結構化資料（schema.org）的產生函式（TODO V7，2026-11-27）：工具頁的 WebApplication、工具頁／文章頁的 BreadcrumbList 共用。
-// 不做 FAQPage／HowTo：Google 2023 起 FAQ 只給政府、醫療網站顯示，HowTo 已停用，加了沒用。
+// HowTo 已停用不做。FAQPage（2026-12-02 起，工具頁常見問答）：Google 2023 起一般網站的 FAQ 不再顯示成摘要，
+// 加它是為了讓 ChatGPT 搜尋、Perplexity 這類 AI 搜尋好引用，不是為了 Google 的版面。
 // 只放網站本來就公開的資訊（頁名、說明、網址），不放人名跟個資。
 
 /** 麵包屑。items 是「名稱＋站內路徑」，第一個通常是首頁 */
@@ -12,6 +13,16 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: `${SITE_URL}${it.path}` })),
+  };
+}
+
+/** 常見問答（工具頁）：問題與答案都是頁面上看得到的同一份文字 */
+export function faqPageLd(items: { q: string; a: string }[], locale: Locale = "zh-Hant") {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: locale === "en" ? "en" : "zh-Hant",
+    mainEntity: items.map((it) => ({ "@type": "Question", name: it.q, acceptedAnswer: { "@type": "Answer", text: it.a } })),
   };
 }
 

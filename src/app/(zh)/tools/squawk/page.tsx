@@ -4,6 +4,7 @@ import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import SquawkDecoder from "@/components/tools/SquawkDecoder";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
@@ -22,6 +23,7 @@ export default function Page() {
       <Suspense fallback={<div className="min-h-[742px] sm:min-h-[653px]" />}>
         <SquawkDecoder />
       </Suspense>
+      <ToolFaq href="/tools/squawk" />
       <ToolNote>
         <p>
           轉頻碼是飛機的應答機（transponder）回報給二次雷達的 4 位數，管制員靠它在畫面上分辨每一架飛機。每一位只會是 0～7（8 進位），所以一共 4,096 個。大多數時候是管制員臨時指派的，每一趟不同，本身沒有意義；只有少數代碼有固定用途。

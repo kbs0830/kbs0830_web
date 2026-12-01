@@ -4,6 +4,7 @@ import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import JpHolidays from "@/components/tools/JpHolidays";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
@@ -22,6 +23,7 @@ export default function Page() {
       <Suspense fallback={<div className="min-h-[900px]" />}>
         <JpHolidays />
       </Suspense>
+      <ToolFaq href="/tools/jp-holidays" />
       <ToolNote>
         <p>
           依「國民の祝日に関する法律」計算：固定日、第 N 個星期一（成人の日、海の日、敬老の日、スポーツの日）、振替休日（祝日在星期日，往後最近一個不是祝日的日子放假）、國民の休日（前後都是祝日的平日）。春分、秋分的日期法律只寫「春分日」「秋分日」，這裡用 1980–2099 年有效的近似公式；2026、2027 年已對照內閣府公布的日期。實際以內閣府與國立天文台每年公布的為準。

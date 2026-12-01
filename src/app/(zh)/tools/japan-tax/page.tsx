@@ -5,6 +5,7 @@ import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import JapanTax from "@/components/tools/JapanTax";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
@@ -29,6 +30,7 @@ export default function JapanTaxPage() {
       <Suspense fallback={<div className="min-h-[316px] sm:min-h-[175px]" />}>
         <JapanTax />
       </Suspense>
+      <ToolFaq href="/tools/japan-tax" />
       <ToolNote>
         <p>
           日本消費稅一般 10%；外帶的食品、飲料（不含酒）是 8%（軽減税率），同一家店內用就是 10%。稅額的小數這裡一律捨去，店家的算法可能差 1 日圓。

@@ -5,6 +5,7 @@ import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import PlugCheck from "@/components/tools/PlugCheck";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
@@ -23,6 +24,7 @@ export default function Page() {
       <Suspense fallback={<div className="min-h-[900px] sm:min-h-[886px]" />}>
         <PlugCheck />
       </Suspense>
+      <ToolFaq href="/tools/plug-check" />
       <ToolNote>
         <p>
           各地數字是標稱值：台灣 110V／60Hz、日本 100V（東日本 50Hz、西日本 60Hz，大致以新潟縣糸魚川到靜岡縣一帶為界）。判斷用的是經驗法則：電壓差 5% 內正常、10% 內可用但電熱器具的功率跟電壓的平方成正比（110V 電器插日本 100V 剩約 83%）、超過 10% 不要直接插。

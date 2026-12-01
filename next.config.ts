@@ -204,7 +204,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const acceptsMarkdown = [{ type: "header" as const, key: "accept", value: ".*text/markdown.*" }];
     // 英文版（2026-12-01 雙語版）：/en、/en/resume、/en/projects/:slug 也有 Markdown 版（/en/index.md、/en/resume.md、/en/projects/x.md）
-    const pages = ["/", "/resume", "/now", "/uses", "/flights", "/hotels", "/travel", "/changelog", "/developers", "/blog", "/blog/:slug", "/blog/tags/:tag", "/projects/:slug", "/en", "/en/resume", "/en/projects/:slug", "/en/blog", "/en/blog/:slug", "/en/now", "/en/uses", "/en/developers"];
+    const pages = ["/", "/resume", "/now", "/uses", "/flights", "/hotels", "/travel", "/changelog", "/developers", "/blog", "/blog/:slug", "/blog/tags/:tag", "/projects/:slug", "/tools/:slug", "/en", "/en/resume", "/en/projects/:slug", "/en/blog", "/en/blog/:slug", "/en/now", "/en/uses", "/en/developers"];
     return {
       beforeFiles: [
         ...pages.map((source) => ({
@@ -214,7 +214,7 @@ const nextConfig: NextConfig = {
         })),
         { source: "/index.md", destination: "/md" },
         { source: "/:page(resume|now|uses|flights|hotels|travel|changelog|developers|blog).md", destination: "/md/:page" },
-        { source: "/:section(blog|projects)/:slug.md", destination: "/md/:section/:slug" },
+        { source: "/:section(blog|projects|tools)/:slug.md", destination: "/md/:section/:slug" },
         { source: "/blog/tags/:tag.md", destination: "/md/blog/tags/:tag" },
         { source: "/en/index.md", destination: "/md/en" },
         { source: "/en/resume.md", destination: "/md/en/resume" },

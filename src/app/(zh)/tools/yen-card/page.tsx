@@ -3,6 +3,7 @@ import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import YenCard from "@/components/tools/YenCard";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { withShare } from "@/lib/site/share-meta";
 import { OWNER_NAME } from "@/lib/site/site";
@@ -19,6 +20,7 @@ export default function Page() {
     <PageShell backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Yen Card" title={<>日圓速算卡</>} intro="今天的匯率做成一張手機桌布：¥100 到 ¥20,000 的標價是幾塊台幣，手上的台幣大概換多少日圓。">
       <ToolJsonLd href="/tools/yen-card" />
       <YenCard />
+      <ToolFaq href="/tools/yen-card" />
       <ToolNote>
         <p>
           匯率是 5 家銀行（台灣銀行、玉山、兆豐、永豐、華南）現金賣出價裡最低的那一家，跟{" "}

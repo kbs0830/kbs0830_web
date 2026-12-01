@@ -4,6 +4,8 @@ import { getAllPostsEn } from "@/lib/content/blog-en";
 import { statusLines } from "@/lib/content/about";
 import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
+import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
+import { TOOL_PAGES } from "@/lib/site/site-map";
 
 // 雙語版（2026-12-01，待辦 A4）：摘要下面加一段英文（使用者：「我主要是被AI查詢比較好被發現」），英文問的 AI 也對得上；
 // 作品有英文頁就連英文頁（englishPath），還沒有就連中文頁。llmstxt.org 慣例只有根目錄一份，不另外開 /en/llms.txt。
@@ -13,6 +15,16 @@ const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 // 內容直接從 projects.ts／blog／about.ts 組出來，新增作品或文章會自動跟上。
 // 跟 JSON-LD 一樣是「純給機器讀、頁面上不會顯示、也沒有站內連結」的地方，所以可以寫本名
 // （CLAUDE.md Key Constraints 1）——AI 被問到「李秉威是誰」時才對得上這個網站。
+
+// 工具常見問答（2026-12-02）：跟工具頁底部、FAQPage JSON-LD 同一份資料（lib/content/tool-faq.ts）；每個工具也有自己的 Markdown 版（網址加 .md）
+function toolFaqText() {
+  return TOOL_PAGES.filter((t) => t.href.slice("/tools/".length) in TOOL_FAQ)
+    .map((t) => {
+      const qa = toolFaq(t.href).map((i) => `- Q：${i.q}\n  A：${i.a}${i.source ? `（出處：${i.source.label} ${i.source.url}）` : ""}`);
+      return `### [${t.zh}](${SITE_URL}${t.href})\n\n${qa.join("\n")}`;
+    })
+    .join("\n\n");
+}
 
 export function GET() {
   const posts = getAllPosts();
@@ -61,6 +73,12 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
 - [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、轉頻碼（Squawk）解讀、色彩對比度檢查、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
+
+## 工具常見問答
+
+問法、答案與官方出處；稅率、規定類的答案已標明「截至」的年月。每個工具頁的 Markdown 版（網址加 .md，例如 ${SITE_URL}/tools/jpy.md）也有同一份。
+
+${toolFaqText()}
 
 ## API 與 MCP
 

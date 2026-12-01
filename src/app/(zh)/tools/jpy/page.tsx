@@ -5,6 +5,7 @@ import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import JpyExchange from "@/components/tools/JpyExchange";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
@@ -29,6 +30,7 @@ export default function JpyToolPage() {
       <Suspense fallback={<div className="min-h-[701px] sm:min-h-[742px]" />}>
         <JpyExchange />
       </Suspense>
+      <ToolFaq href="/tools/jpy" />
       <ToolNote>
         <p>
           牌價是銀行公告的「本行賣出」（你跟銀行買日幣的價格），10 分鐘更新一次；走勢是 Yahoo Finance 的市場中價，用來看現在算便宜還是貴，不是銀行牌價。
