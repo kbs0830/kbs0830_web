@@ -12,11 +12,12 @@ describe("網址轉換", () => {
     // 部落格：列表頁有英文版，文章只有 EN_POSTS 列的幾篇有（細節在 lib/content/blog-en.test.ts）
     expect(englishPath("/blog")).toBe("/en/blog");
     expect(englishPath("/blog/chinese-tag-404")).toBeNull();
-    expect(hasEnglish("/radar")).toBe(false);
+    expect(hasEnglish("/radar/cards")).toBe(false); // 站長用的圖卡工具（noindex、圖是中文社群圖卡）不做英文
+    expect(hasEnglish("/ask/private")).toBe(false);
     // 第三階段（2026-12-01）：/now、/uses、/developers、/colophon
     expect(englishPath("/now")).toBe("/en/now");
     expect(englishPath("/colophon")).toBe("/en/colophon");
-    expect(hasEnglish("/status")).toBe(false);
+    expect(englishPath("/status")).toBe("/en/status");
     expect(hasEnglish("/uses/extra")).toBe(false);
     expect(englishPath("/resume")).toBe("/en/resume");
     expect(englishPath("/projects/kbs0830-web")).toBe("/en/projects/kbs0830-web");

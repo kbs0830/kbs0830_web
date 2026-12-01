@@ -30,7 +30,7 @@ export function colophonNodesEn(f: SiteFacts): Record<string, ColophonNodeText> 
         f.cloudflare30 ? `Cloudflare, last 30 days: ${nf.format(f.cloudflare30.uniques)} visitors (daily unique IPs added up, bots included)` : "",
         `${nf.format(f.visitors)} human visits in total (counted only when a browser actually ran the JavaScript)`,
       ].filter(Boolean),
-      links: [{ href: "/stats", label: "Visitor stats (in Chinese)" }],
+      links: [{ href: "/en/stats", label: "Visitor stats" }],
     },
     cloudflare: {
       title: "Cloudflare",
@@ -118,7 +118,7 @@ export function colophonNodesEn(f: SiteFacts): Record<string, ColophonNodeText> 
         "It also confirms that the deploy runner is still alive, and triggers the daily backup, the weekly report and any reminder emails that are due.",
       ],
       facts: [`${f.autoRestarts90} automatic restarts in the last 90 days`],
-      links: [{ href: "/status", label: "Uptime and restart history (in Chinese)" }],
+      links: [{ href: "/en/status", label: "Uptime and restart history" }],
     },
     deploy: {
       title: "GitHub Actions",
@@ -131,8 +131,8 @@ export function colophonNodesEn(f: SiteFacts): Record<string, ColophonNodeText> 
       ],
       facts: [`${f.deploys90} deploys in the last 90 days, ${f.rollbacks90} of them rolled back automatically`],
       links: [
-        { href: "/status", label: "Deploy history (in Chinese)" },
-        { href: "/changelog", label: "Changelog (in Chinese)" },
+        { href: "/en/status", label: "Deploy history" },
+        { href: "/en/changelog", label: "Changelog" },
       ],
     },
     backup: {
@@ -153,7 +153,7 @@ export function colophonNodesEn(f: SiteFacts): Record<string, ColophonNodeText> 
         "Another Raspberry Pi at home receives the ADS-B signals that aircraft broadcast and shares them with Flightradar24. server.js reads the numbers over the LAN every 2 seconds and stores aggregates.",
       ],
       facts: f.radar ? [f.radar.online ? `${f.radar.aircraftNow} aircraft being received right now` : "Offline right now"] : [],
-      links: [{ href: "/radar", label: "Home radar (in Chinese)" }],
+      links: [{ href: "/en/radar", label: "Home radar" }],
     },
   };
 }

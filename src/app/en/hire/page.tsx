@@ -74,7 +74,7 @@ export default function EnglishHirePage() {
           proof={[
             { href: "/en/projects/kbs0830-web", label: "This site" },
             { href: "/en/colophon", label: "How this site runs" },
-            { href: "/status", label: "Availability and deployment log (in Chinese)" },
+            { href: "/en/status", label: "Availability and deployment log" },
           ]}
         >
           <p>

@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import type { Route } from "next";
 
 // 英文版隱私權聲明（2026-12-02）。內容跟 (zh)/privacy/page.tsx 一一對應（同樣的 section id、同樣的條數）：中文改了，這裡要一起改、updated 日期也要一致。
-// 法律頁要翻得精確，不增不減。連到還沒有英文版的頁面（/stats 等）字面上寫「(in Chinese)」。
+// 法律頁要翻得精確，不增不減。連到還沒有英文版的頁面（/tools、/demo 等）字面上寫「(in Chinese)」。
 export const metadata: Metadata = withShare({
   title: `Privacy Policy — ${OWNER_NAME}`,
   description: `What ${OWNER_NAME}'s personal website collects, how long it keeps it, and what it does not collect: visitor stats are aggregates only, no IP addresses, no cookies; /ask questions are kept 90 days; the owner reads only his own YouTube channel reports.`,
@@ -54,7 +54,7 @@ const sections: PolicySection[] = [
           ]}
         />
         <p>
-          The results are public on the <In href="/stats">visitor stats</In> page (in Chinese), as aggregate numbers only.
+          The results are public on the <In href="/stats">visitor stats</In> page, as aggregate numbers only.
         </p>
       </>
     ),

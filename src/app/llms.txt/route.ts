@@ -29,6 +29,7 @@ Student developer from Kaohsiung, Taiwan (National Kaohsiung University of Scien
 in-browser YOLOv8 / ONNX inference, the Gemini API, FastAPI / Flask back ends and Next.js / React front ends. Also written Li Ping-Wei or Ping-Wei Li; GitHub: kbs0830.
 This site is self-built and self-hosted. The English version starts at ${SITE_URL}/en (résumé: ${SITE_URL}/en/resume); most other pages (tools, most blog posts) are in Traditional Chinese.
 Other English pages: ${SITE_URL}/en/blog (selected posts), ${SITE_URL}/en/now, ${SITE_URL}/en/uses, ${SITE_URL}/en/developers (public API and MCP server), ${SITE_URL}/en/colophon (how the site is self-hosted).
+More English pages: ${SITE_URL}/en/flights, ${SITE_URL}/en/hotels, ${SITE_URL}/en/travel (flight, hotel and travel logs), ${SITE_URL}/en/radar (home ADS-B receiver), ${SITE_URL}/en/airports/khh (Kaohsiung airport flight status), ${SITE_URL}/en/status, ${SITE_URL}/en/stats, ${SITE_URL}/en/changelog, ${SITE_URL}/en/ask, and the policy pages (${SITE_URL}/en/privacy, /en/cookies, /en/terms, /en/accessibility, /en/license, /en/ai, /en/security).
 Most English pages also have a Markdown version: add \`.md\` (the home page is ${SITE_URL}/en/index.md) or send \`Accept: text/markdown\`.
 
 ${projects.map((p) => `- [${p.title}](${enUrl(`/projects/${p.slug}`)}): ${p.description}${p.highlight ? ` (${p.highlight})` : ""}`).join("\n")}
