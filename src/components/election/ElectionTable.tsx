@@ -1,29 +1,46 @@
 "use client";
 
-import { DS_LABEL, dsDef, indepOf, pvOf, refView, villageOf, winnerOf } from "@/lib/election/model";
+import { DS_LABEL, dsDef, indepOf, isRefDs, metricOf, pvOf, refView, villageOf, winnerOf, type TableLast, type TableLead } from "@/lib/election/model";
 import { partyColor, partyShort } from "@/lib/election/palette";
+import type { Rec } from "@/lib/election/types";
 import { prevCycle, recAt, refAt, sortedUnits, unitName, type Data, type State } from "@/lib/election/view";
 
 // 列表：跟地圖同一份資料的表格版（鍵盤、讀屏、手機都好用）。點一列＝選那個單位並捲回地圖。
 
 const f1 = (x: number) => x.toFixed(1);
 
+// 列表「領先」「最後一欄」的算法（記錄形狀相關，所以是程式）；設定檔 ui.table 用名字引用（名字清單在 datasets.json 的 vocab）
+const LEAD: Record<TableLead, (r: Rec, pvLead: number | null) => string> = {
+  pt: (r, pvLead) => f1(pvLead ?? r[1]),
+  villages: (r) => String(villageOf(r)[0]),
+};
+const LAST: Record<TableLast, (r: Rec) => string> = {
+  turnout: (r) => (r[2] != null ? `${f1(r[2])}%` : "—"),
+  indep: (r) => `${f1(indepOf(r))}%`,
+  affilFemale: (r) => {
+    const [n, , f] = villageOf(r);
+    return `${(100 - indepOf(r)).toFixed(0)}% · ${((f / n) * 100).toFixed(0)}%`;
+  },
+};
+
 export default function ElectionTable({ s, data, onPick }: { s: State; data: Data; onPick: (k: string) => void }) {
   const units = sortedUnits(data, s.county);
-  const ref = s.ds === "R";
+  const ref = isRefDs(s.ds);
   const ds = data.ds;
   const prev = prevCycle(ds, s);
   const kase = data.ref?.cases.find((c) => c.k === s.kase);
   const title = ref ? `公投 ${s.cyc} 案${kase?.no ?? ""}` : `${DS_LABEL[s.ds]} ${s.cyc}`;
-  const partyOnly = dsDef(s.ds).partyOnly;
+  const def = dsDef(s.ds);
+  const partyOnly = def.partyOnly;
+  const t = def.ui.table;
 
   const head = ref
     ? ["地區", "同意率", "投票率", "同意/選舉人"]
     : [
         s.county ? "鄉鎮市區" : "縣市",
-        s.ds === "C" ? "最大政黨" : s.ds === "L" ? (s.metric === "pv" ? "政黨票最大政黨" : "區域最大政黨") : s.ds === "V" ? "最多里長政黨" : "當選",
-        s.ds === "V" ? "村里數" : "領先(pt)",
-        s.ds === "C" ? "無黨籍占比" : s.ds === "V" ? "政黨籍／女性" : "投票率",
+        metricOf(s.ds, s.metric)?.tableWinner ?? t?.winner ?? "當選",
+        t?.lead.head ?? "領先(pt)",
+        t?.last.head ?? "投票率",
       ];
 
   return (
@@ -84,16 +101,12 @@ function PartyCells({ s, data, k, prev, partyOnly }: { s: State; data: Data; k: 
   const r = ds ? recAt(ds, s.cyc, s.county, k) : undefined;
   if (!ds || !r) return <td colSpan={3}>—</td>;
   const pr = prev ? recAt(ds, prev, s.county, k) : undefined;
-  const pv = s.ds === "L" && s.metric === "pv" ? pvOf(r) : null;
+  const t = dsDef(s.ds).ui.table;
+  const pv = metricOf(s.ds, s.metric)?.kind === "pv" ? pvOf(r) : null;
   const w = pv ? pv[0][0] : winnerOf(r);
   const pname = partyShort(ds.parties[w[1]] ?? "");
-  const lead = s.ds === "V" ? String(villageOf(r)[0]) : f1(pv ? pv[1] : r[1]);
-  let last = "—";
-  if (s.ds === "C") last = `${f1(indepOf(r))}%`;
-  else if (s.ds === "V") {
-    const [n, , f] = villageOf(r);
-    last = `${(100 - indepOf(r)).toFixed(0)}% · ${((f / n) * 100).toFixed(0)}%`;
-  } else if (r[2] != null) last = `${f1(r[2])}%`;
+  const lead = (LEAD[(t?.lead.value ?? "pt") as TableLead] ?? LEAD.pt)(r, pv ? pv[1] : null);
+  const last = (LAST[(t?.last.value ?? "turnout") as TableLast] ?? LAST.turnout)(r);
   return (
     <>
       <td>

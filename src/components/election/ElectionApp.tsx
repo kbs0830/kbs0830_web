@@ -65,8 +65,8 @@ export default function ElectionApp() {
   // 人口結構（約 100 KB）：縣市界載好之後才抓，不跟首屏的地圖搶頻寬；明細、人口圖層、關係圖都用它
   const pop = useResource(county.data ? "pop" : null, loadOnce);
 
-  const ds = raw.ds === "R" ? null : (dataset.data as PartyDs | null);
-  const ref = raw.ds === "R" ? (dataset.data as RefData | null) : null;
+  const ds = isRef(raw) ? null : (dataset.data as PartyDs | null);
+  const ref = isRef(raw) ? (dataset.data as RefData | null) : null;
   const events: RefEvent[] = ref ? refEvents(ref.cases) : [];
 
   // 目前選的輪次／指標／案件若不在這個資料集裡（剛切換資料集），退回最新一輪、第一個指標：用「推導」不是在 effect 裡 setState

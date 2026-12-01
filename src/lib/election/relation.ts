@@ -1,4 +1,4 @@
-import { refView, winnerOf } from "./model";
+import { dsDef, isRefDs, refView, winnerOf } from "./model";
 import { partyColor } from "./palette";
 import { popAt, popMetric, snapFor, type PopMetricId } from "./pop";
 import { electionDate, recAt, refAt, unitName, type Data, type State } from "./view";
@@ -12,9 +12,7 @@ const PARTY_OF: Partial<Record<YId, string>> = { dpp: "民主進步黨", kmt: "�
 
 /** 這個資料集可以拿來當縱軸的指標。村里長的政黨欄是「當選里長數」不是得票，所以只放投票率。 */
 export function yCandidates(ds: State["ds"]): YId[] {
-  if (ds === "R") return ["turnout", "agree"];
-  if (ds === "V") return ["turnout"];
-  return ["turnout", "dpp", "kmt"];
+  return (dsDef(ds).ui.relation ?? ["turnout"]) as YId[];
 }
 
 export interface Pt {
@@ -37,7 +35,7 @@ export interface Built {
 
 /** 一個鄉鎮在這一屆的縱軸值；缺資料（沒這個政黨、沒投票率）回 null */
 function yValue(s: State, data: Data, county: string, k: string, y: YId): { v: number; color: string } | null {
-  if (s.ds === "R") {
+  if (isRefDs(s.ds)) {
     const rr = data.ref ? refAt(data.ref, s.kase, county, k) : undefined;
     if (!rr) return null;
     const v = refView(rr);

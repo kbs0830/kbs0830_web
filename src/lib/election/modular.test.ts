@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DS, dsDef } from "./model";
+import { createHash } from "node:crypto";
+import { DS, dsDef, metricOf, PANEL_BLOCKS, TABLE_LASTS, TABLE_LEADS, VALUES, VOCAB } from "./model";
 import { PARTY_COLOR } from "./palette";
 import { buildMap, nominalOf, prevCycle, recAt, type Data, type State } from "./view";
 import type { CountyGeo, Meta, PartyDs, Rec } from "./types";
@@ -96,5 +97,56 @@ describe("public/election 資料契約", () => {
       expect(m.cycles).toContain(cy);
       for (const county of Object.keys(notes)) expect(m.nat[cy][county]).toBeDefined();
     }
+  });
+});
+
+// 設定驅動：datasets.json 的 ui／metrics 只能用「程式實作了的名字」，每個資料集每個指標都要能畫出來（不靠 s.ds === "X" 的分支）
+describe("datasets.json 設定與程式對得上", () => {
+  it("vocab 的名字跟程式實作的一模一樣", () => {
+    expect([...VOCAB.panel].toSorted()).toEqual([...PANEL_BLOCKS].toSorted());
+    expect([...VOCAB.tableLead].toSorted()).toEqual([...TABLE_LEADS].toSorted());
+    expect([...VOCAB.tableLast].toSorted()).toEqual([...TABLE_LASTS].toSorted());
+    expect([...VOCAB.value].toSorted()).toEqual(Object.keys(VALUES).toSorted());
+  });
+
+  it.each(DS.map((d) => d.id))("%s：ui 與指標只用 vocab 裡的名字", (id) => {
+    const d = dsDef(id);
+    for (const b of d.ui.panel ?? []) expect(VOCAB.panel).toContain(b);
+    for (const r of d.ui.relation ?? []) expect(VOCAB.relation).toContain(r);
+    if (d.ui.table) {
+      expect(VOCAB.tableLead).toContain(d.ui.table.lead.value);
+      expect(VOCAB.tableLast).toContain(d.ui.table.last.value);
+    }
+    if (d.kind === "referendum") return;
+    for (const m of d.metrics) {
+      expect(VOCAB.metricKind.concat(["aging"])).toContain(m.kind);
+      if (m.kind === "share") {
+        expect(VOCAB.value).toContain(m.value);
+        expect(m.hi).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("每個非公投資料集的每個指標：縣市層級、最新一屆都畫得出來（有顏色、有圖例，沒有 undefined／NaN）", () => {
+    for (const d of DS.filter((x) => x.kind !== "referendum")) {
+      const ds = load<PartyDs>(d.file);
+      const cyc = ds.cycles.at(-1) as string;
+      for (const m of d.metrics.filter((x) => x.kind !== "aging")) {
+        const state: State = { ds: d.id, cyc, kase: "", metric: m.id, flip: true, county: null, sel: null };
+        const v = buildMap(state, { ds, ref: null, county: geo, town: null, nominal: {}, pop: null });
+        expect(v, `${d.id}.${m.id}`).not.toBeNull();
+        expect(v?.units.length).toBeGreaterThan(0);
+        for (const u of v?.units ?? []) {
+          expect(u.tip).not.toMatch(/undefined|NaN|\{/);
+        }
+        expect(v?.legend).toBeDefined();
+        expect(metricOf(d.id, m.id)?.label).toBeTruthy();
+      }
+    }
+  });
+
+  it("網站裡的 datasets.json 就是 election-analysis 匯出的那份（沒手改、沒忘了同步）", () => {
+    const text = readFileSync(path.join(process.cwd(), "src", "lib", "election", "datasets.json"), "utf8").replaceAll(String.fromCharCode(13), "");
+    expect(createHash("sha1").update(text).digest("hex")).toBe((load<Meta & { configHash: string }>("meta")).configHash);
   });
 });

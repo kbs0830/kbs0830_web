@@ -1,4 +1,4 @@
-import { countyLabel, dsDef, indepOf, NO_LABEL, pvOf, refTotal, refView, TURNOUT_RANGE, VILLAGE_HI, VILLAGE_LABEL, villageOf, villageValue, winnerOf } from "./model";
+import { countyLabel, dsDef, isRefDs, metricOf, NO_LABEL, pvOf, refTotal, refView, VALUES, winnerOf } from "./model";
 import { agreeFill, NO_DATA_FILL, partyColor, partyShort, seqFill, shadeFill } from "./palette";
 import { popAt, popMetric, snapFor, snapLabel, type PopData } from "./pop";
 import type { CountyGeo, DsId, NominalNotes, PartyDs, Rec, RefData, RefRec, TownGeo, ViewBox } from "./types";
@@ -32,12 +32,12 @@ export interface Data {
 }
 
 /** 這一屆（或這個公投日）的投票日；人口快照就是「投票日前最後一個月底」 */
-export const electionDate = (s: Pick<State, "ds" | "cyc">, ds: PartyDs | null): string | undefined => (s.ds === "R" ? s.cyc : ds?.dates[s.cyc]);
+export const electionDate = (s: Pick<State, "ds" | "cyc">, ds: PartyDs | null): string | undefined => (isRefDs(s.ds) ? s.cyc : ds?.dates[s.cyc]);
 
 /** 這一輪、這個縣市層級的地圖上，哪些縣市只是「登記的政黨欄改變」（資料在 election-analysis 的 config/notes.json，不寫死年份） */
-export const nominalOf = (data: Pick<Data, "nominal">, s: Pick<State, "ds" | "cyc" | "county">): Record<string, string> => (s.ds === "M" && !s.county ? (data.nominal[s.cyc] ?? {}) : {});
+export const nominalOf = (data: Pick<Data, "nominal">, s: Pick<State, "ds" | "cyc" | "county">): Record<string, string> => (dsDef(s.ds).ui.nominal && !s.county ? (data.nominal[s.cyc] ?? {}) : {});
 
-export const isRef = (s: Pick<State, "ds">) => s.ds === "R";
+export const isRef = (s: Pick<State, "ds">) => isRefDs(s.ds);
 
 /** 上一輪（公投沒有「上一屆」的概念） */
 export function prevCycle(d: PartyDs | null, s: State): string | null {
@@ -104,7 +104,8 @@ export function buildMap(s: State, data: Data): MapView | null {
   const color = (p: number) => partyColor(parties[p] ?? "", ds?.colors);
   const pname = (p: number) => partyShort(parties[p] ?? "");
   const prev = prevCycle(ds, s);
-  const [tLo, tHi] = TURNOUT_RANGE[s.ds];
+  const [tLo, tHi] = def.turnoutRange;
+  const metric = metricOf(s.ds, s.metric);
   const counts = new Map<number, number>();
   let yes = 0;
   let no = 0;
@@ -173,17 +174,19 @@ export function buildMap(s: State, data: Data): MapView | null {
       if (!r) isNo = true;
       else {
         const w = winnerOf(r);
-        if (s.metric === "party") {
+        const kind = metric?.kind;
+        if (kind === "party") {
           fill = shadeFill(color(w[1]), r[1]);
           weak = r[1] <= 10;
           counts.set(w[1], (counts.get(w[1]) ?? 0) + 1);
-          tip = def.partyOnly ? `${name}：${pname(w[1])} ${f1(w[2])}%${s.ds === "C" ? "（議員得票）" : ""}` : `${name}：${w[0]}（${pname(w[1])}）${f1(w[2])}%`;
-        } else if (s.metric === "indep") {
-          const kk = clamp01(indepOf(r) / 60);
+          tip = def.partyOnly ? `${name}：${pname(w[1])} ${f1(w[2])}%${def.ui.tipSuffix ?? ""}` : `${name}：${w[0]}（${pname(w[1])}）${f1(w[2])}%`;
+        } else if (kind === "share" && metric?.value && VALUES[metric.value] && metric.hi) {
+          const v = VALUES[metric.value](r);
+          const kk = clamp01(v / metric.hi);
           fill = seqFill(kk);
           weak = kk < WEAK_K;
-          tip = `${name}：無黨籍${s.ds === "L" ? "區域立委" : "議員"}得票 ${f1(indepOf(r))}%`;
-        } else if (s.metric === "pv") {
+          tip = (metric.tip ?? "{name}：{v}%").replace("{name}", name).replace("{v}", f1(v)).replace("{n}", String(r[4]));
+        } else if (kind === "pv") {
           const q = pvOf(r);
           if (!q) isNo = true;
           else {
@@ -192,12 +195,6 @@ export function buildMap(s: State, data: Data): MapView | null {
             counts.set(q[0][0][1], (counts.get(q[0][0][1]) ?? 0) + 1);
             tip = `${name}：政黨票 ${pname(q[0][0][1])} ${f1(q[0][0][2])}%`;
           }
-        } else if (s.ds === "V" && VILLAGE_HI[s.metric]) {
-          const v = villageValue(s.metric, r);
-          const kk = clamp01(v / VILLAGE_HI[s.metric]);
-          fill = seqFill(kk);
-          weak = kk < WEAK_K;
-          tip = `${name}：${VILLAGE_LABEL[s.metric]} ${f1(v)}%（${villageOf(r)[0]} 個村里）`;
         } else if (r[2] == null) isNo = true;
         else {
           const kk = clamp01((r[2] - tLo) / (tHi - tLo));
@@ -223,7 +220,9 @@ export function buildMap(s: State, data: Data): MapView | null {
 
 function describe(s: State, data: Data, counts: Map<number, number>, yes: number, no: number, nodata: number, hasPrev: boolean, popSnap: string | null): { legend: Legend; note: string } {
   const unit = s.county ? "鄉鎮市區" : "縣市";
-  const [tLo, tHi] = TURNOUT_RANGE[s.ds];
+  const def = dsDef(s.ds);
+  const metric = metricOf(s.ds, s.metric);
+  const [tLo, tHi] = def.turnoutRange;
   const parties = data.ds?.parties ?? [];
   let legend: Legend;
   let note = "";
@@ -247,24 +246,19 @@ function describe(s: State, data: Data, counts: Map<number, number>, yes: number
       note = "通過門檻因年代與案件類型而異（例如修憲複決要同意票過選舉人半數），結果以中選會公告為準。";
     }
     note = `全台：同意 ${f1((a / (a + d)) * 100)}%、不同意 ${f1((d / (a + d)) * 100)}%，投票率 ${f1((b / e) * 100)}%，同意票占選舉人 ${f1((a / e) * 100)}%，中選會公告：${c?.res === "Y" ? "通過" : "不通過"}。 ${note}`;
-  } else if (s.metric === "party" || s.metric === "pv") {
+  } else if (metric?.kind === "party" || metric?.kind === "pv") {
     const items = [...counts.entries()]
       .toSorted((x, y) => y[1] - x[1])
       .map(([p, n]) => ({ label: partyShort(parties[p] ?? ""), color: partyColor(parties[p] ?? "", data.ds?.colors), n }));
     legend = { kind: "parties", items, gold: s.flip && hasPrev };
-    note = `圖例數字＝${unit}數；顏色越深＝第一名領先第二名越多。`;
-    if (s.ds === "L" && s.metric === "party") note = `區域立委：該地區所有選區的候選人得票依政黨加總；無黨籍不參與排名（占比另列）。選區不等於行政區，這是「各政黨在這個地區拿到多少區域票」。圖例數字＝${unit}數。`;
-    if (s.ds === "L" && s.metric === "pv") note = `不分區政黨票（2008 年起的兩票制，另一張選票）：該地區得票最多的政黨；2008 前沒有。圖例數字＝${unit}數。`;
-    if (s.ds === "C") note = `最大政黨＝議員得票最多的政黨（只計區域議員；無黨籍不是一個政黨，不參與排名，占比另列在明細）；顏色越深＝領先第二大政黨越多。圖例數字＝${unit}數。`;
-    if (s.ds === "V") note = `最多里長政黨＝當選里長所屬政黨最多的政黨（無黨籍不是一個政黨，不參與排名）；顏色越深＝領先第二名的里長數占比越高。圖例數字＝${unit}數。`;
-  } else if (s.ds === "V" && VILLAGE_HI[s.metric]) {
-    legend = { kind: "gradient", title: VILLAGE_LABEL[s.metric], lo: "0%", hi: `${VILLAGE_HI[s.metric]}%` };
-    note = "一個村里一場選舉；占比＝該地區所有村里當選人中的比例。";
-  } else if (s.metric === "indep") legend = { kind: "gradient", title: s.ds === "L" ? "無黨籍區域立委得票占比" : "無黨籍議員得票占比", lo: "0%", hi: "60%" };
-  else legend = { kind: "gradient", title: "投票率", lo: `${tLo}%`, hi: `${tHi}%` };
+    note = (metric.note ?? "圖例數字＝{unit}數；顏色越深＝第一名領先第二名越多。").replace("{unit}", unit);
+  } else if (metric?.kind === "share" && metric.hi) {
+    legend = { kind: "gradient", title: metric.long ?? metric.label, lo: "0%", hi: `${metric.hi}%` };
+    note = metric.note ?? "";
+  } else legend = { kind: "gradient", title: "投票率", lo: `${tLo}%`, hi: `${tHi}%` };
 
   if (nodata && s.metric === "aging") note = `灰色＝沒有人口資料。 ${note}`;
-  else if (nodata) note = `灰色＝${s.ds === "M" ? "該屆邊界與現行不同（縣市合併前）或沒有資料，不比較" : s.ds === "C" ? "該屆邊界與現行不同（縣市合併前）或沒有資料" : "沒有資料"}。 ${note}`;
+  else if (nodata) note = `灰色＝${def.ui.nodataNote ?? "沒有資料"}。 ${note}`;
   const nom = Object.keys(nominalOf(data, s));
   if (s.flip && nom.length) note += ` 虛線＝只是登記的政黨欄改變（${nom.join("、")}），不代表陣營真的翻轉。`;
   return { legend, note: note.trim() };

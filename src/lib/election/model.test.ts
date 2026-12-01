@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { countyLabel, historyRows, QUICK_PICKS, refEvents, refTotal, refView, summarize, villageValue, yearFrac, type HistRow } from "./model";
+import { countyLabel, historyRows, QUICK_PICKS, refEvents, refTotal, refView, summarize, VALUES, yearFrac, type HistRow } from "./model";
 import { agreeFill, partyColor, partyShort, shadeFill } from "./palette";
 import type { PartyDs, RefData, Rec } from "./types";
 
@@ -58,11 +58,11 @@ describe("其他小函式", () => {
   it("yearFrac：2026-07-02 約 2026.5", () => {
     expect(yearFrac("2026-07-02")).toBeCloseTo(2026.5, 1);
   });
-  it("villageValue：政黨籍占比＝100－無黨籍占比；女性、無競爭看村里數", () => {
+  it("VALUES：政黨籍占比＝100－無黨籍占比；女性、無競爭看村里數", () => {
     const r = [[], 0, null, 0, 10, [10, 20, 3, 4, 0], 80] as unknown as Rec;
-    expect(villageValue("affil", r)).toBe(20);
-    expect(villageValue("female", r)).toBe(30);
-    expect(villageValue("unopp", r)).toBe(40);
+    expect(VALUES.affil(r)).toBe(20);
+    expect(VALUES.female(r)).toBe(30);
+    expect(VALUES.unopp(r)).toBe(40);
   });
   it("palette：色階用 color-mix 跟 --surface 混（深色模式才會跟著變）", () => {
     expect(shadeFill("#1d4e9e", 30)).toBe("color-mix(in srgb, #1d4e9e 100%, var(--surface))");

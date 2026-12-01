@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DS_LABEL } from "@/lib/election/model";
 import { describeR, niceTicks, ols, pearson, spearman, POP_METRICS, popMetric, snapLabel, type PopMetricId } from "@/lib/election/pop";
 import { availableY, buildPoints, minPoints, Y_LABEL, type YId } from "@/lib/election/relation";
-import type { Data, State } from "@/lib/election/view";
+import { isRef, type Data, type State } from "@/lib/election/view";
 
 // 「人口與結果的關係」：每個鄉鎮市區一個點，橫軸＝人口指標、縱軸＝選舉結果，附相關係數與迴歸線。
 // 只呈現「地區層級的關係」——不能拿來推論個人怎麼投（生態謬誤），頁面上有寫。圖是純 SVG。
@@ -30,7 +30,7 @@ export default function ElectionRelation({ s, data }: { s: State; data: Data }) 
   const y: YId | null = ys.includes(yRaw) ? yRaw : (ys[0] ?? null);
   const { snap, points } = data.pop && y ? buildPoints(s, data, xRaw, y) : { snap: null, points: [] };
   const scope = s.county ? `${s.county}的鄉鎮市區` : "全台的鄉鎮市區";
-  const title = s.ds === "R" ? `公投 ${s.cyc}` : `${DS_LABEL[s.ds]} ${s.cyc}`;
+  const title = isRef(s) ? `公投 ${s.cyc}` : `${DS_LABEL[s.ds]} ${s.cyc}`;
 
   let body;
   if (!data.pop) body = <p className="elx-pt">人口資料載入中…</p>;
@@ -97,7 +97,7 @@ export default function ElectionRelation({ s, data }: { s: State; data: Data }) 
         </p>
         <p className="elx-note">
           人口：{snapLabel(snap)}的戶籍人口（投票日前最後一個月底）。點的大小＝戶籍人口，顏色＝
-          {s.ds === "R" ? "同意（綠）／不同意（褐）較多" : "該地區第一名的政黨（同地圖）"}；虛線是最小平方法的迴歸線，r 沒有按人口加權（每個鄉鎮市區算一點）。
+          {isRef(s) ? "同意（綠）／不同意（褐）較多" : "該地區第一名的政黨（同地圖）"}；虛線是最小平方法的迴歸線，r 沒有按人口加權（每個鄉鎮市區算一點）。
         </p>
       </>
     );

@@ -1,7 +1,7 @@
 "use strict";
 // 把選舉分析專案（election-analysis）匯出的 JSON 複製到 public/election/，並列出「跟上一版比多了／少了哪些屆次」。
 // 用法：node scripts/sync-election.js [來源資料夾]
-//   來源預設是 %ELECTION_DIST%，沒設就找 ~/Desktop/election-analysis/dist/election
+//   來源預設是 %ELECTION_DIST%，沒設就找 ~/Desktop/01_個人專案/election-analysis/dist/election
 //   （先在那邊跑 python src/update.py，它最後會自動驗證；網站端的流程見 election-analysis/docs/ADD_ELECTION.md）
 // 只複製固定的 10 個資料檔（＋datasets.json 到 src/lib/election/），每個都要是合法 JSON、各資料集至少有一屆，壞了就整批不動。
 // 新增屆次不用改網站程式：輪次、顏色、年份範圍、頁面說明都從這些 JSON 讀（lib/election/）。
@@ -12,7 +12,7 @@ const path = require("node:path");
 
 const FILES = ["geo-county", "geo-town", "m", "p", "l", "c", "v", "ref", "nominal", "meta"];
 const LABEL = { m: "縣市長", p: "總統", l: "立委", c: "議員", v: "村里長", ref: "公投" };
-const src = process.argv[2] || process.env.ELECTION_DIST || path.join(os.homedir(), "Desktop", "election-analysis", "dist", "election");
+const src = process.argv[2] || process.env.ELECTION_DIST || path.join(os.homedir(), "Desktop", "01_個人專案", "election-analysis", "dist", "election");
 const dest = path.join(__dirname, "..", "public", "election");
 // datasets.json（資料集與政黨定義）要被打包進程式，所以放 src/lib/election/，不放 public/
 const CONFIG_DEST = path.join(__dirname, "..", "src", "lib", "election", "datasets.json");

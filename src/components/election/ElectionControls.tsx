@@ -37,7 +37,7 @@ export default function ElectionControls({
   onJump: (k: string) => void;
 }) {
   const def = dsDef(s.ds);
-  const isRef = s.ds === "R";
+  const isRef = def.kind === "referendum";
   const ev = events.find((e) => e.k === s.cyc);
   const chipRow = useRef<HTMLDivElement>(null);
 

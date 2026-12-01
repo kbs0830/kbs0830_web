@@ -6,6 +6,7 @@ import {
   DS_LABEL,
   historyRows,
   indepOf,
+  isRefDs,
   pvOf,
   refView,
   seatsOf,
@@ -14,6 +15,7 @@ import {
   winnerOf,
   yearFrac,
   type HistRow,
+  type PanelBlock,
 } from "@/lib/election/model";
 import { partyColor, partyShort } from "@/lib/election/palette";
 import { nominalOf, prevCycle, recAt, refAt, unitName, electionDate, type Data, type State } from "@/lib/election/view";
@@ -30,7 +32,7 @@ export default function ElectionPanel({ s, data, open, onToggle, onDrill }: { s:
   const name = k && data ? (s.county ? `${s.county} ${unitName(data, s.county, k)}` : k) : "";
 
   let body: ReactNode = <p className="elx-pt">點地圖上的{s.county ? "鄉鎮" : "縣市"}看明細</p>;
-  if (k && data) body = s.ds === "R" ? <RefBody s={s} data={data} k={k} name={name} onDrill={onDrill} open={open} onToggle={onToggle} /> : <PartyBody s={s} data={data} k={k} name={name} onDrill={onDrill} open={open} onToggle={onToggle} />;
+  if (k && data) body = isRefDs(s.ds) ? <RefBody s={s} data={data} k={k} name={name} onDrill={onDrill} open={open} onToggle={onToggle} /> : <PartyBody s={s} data={data} k={k} name={name} onDrill={onDrill} open={open} onToggle={onToggle} />;
 
   return (
     <aside className={`elx-panel${open ? " elx-open" : ""}`} aria-live="polite" aria-label="明細">
@@ -87,9 +89,10 @@ function PartyBody({ s, data, k, name, onDrill, open, onToggle }: { s: State; da
           <div className="elx-yr">
             <h3>{s.cyc} 年</h3>
             <Cands cands={r[0]} ds={ds} partyOnly={def.partyOnly} />
-            {s.ds === "V" ? <VillageStats r={r} /> : <Stats r={r} />}
-            {s.ds === "L" && <PvBlock r={r} ds={ds} />}
-            {(s.ds === "C" || s.ds === "L") && <Seats r={r} ds={ds} label={s.ds === "L" ? "區域立委席次" : "席次"} />}
+            {(def.ui.panel ?? ["stats"]).map((b) => {
+              const Block = BLOCKS[b as PanelBlock];
+              return Block ? <Block key={b} r={r} ds={ds} label={def.ui.seatsLabel ?? "席次"} /> : null;
+            })}
           </div>
           {pr && winnerOf(pr)[1] !== winnerOf(r)[1] && (
             <div className="elx-chg">
@@ -105,7 +108,7 @@ function PartyBody({ s, data, k, name, onDrill, open, onToggle }: { s: State; da
         </>
       )}
       <PopBlock s={s} data={data} k={k} />
-      <History s={s} data={data} k={k} ds={ds} />
+      <History s={s} k={k} ds={ds} />
     </>
   );
 }
@@ -215,6 +218,14 @@ function VillageStats({ r }: { r: Rec }) {
   );
 }
 
+// 明細面板的區塊（記錄形狀相關，所以是程式）；設定檔 ui.panel 用名字引用（名字清單在 datasets.json 的 vocab.panel）
+const BLOCKS: Record<PanelBlock, (p: { r: Rec; ds: PartyDs; label: string }) => ReactNode> = {
+  stats: ({ r }) => <Stats r={r} />,
+  villageStats: ({ r }) => <VillageStats r={r} />,
+  pv: ({ r, ds }) => <PvBlock r={r} ds={ds} />,
+  seats: ({ r, ds, label }) => <Seats r={r} ds={ds} label={label} />,
+};
+
 function PvBlock({ r, ds }: { r: Rec; ds: PartyDs }) {
   const q = pvOf(r);
   if (!q) return null;
@@ -254,9 +265,7 @@ function Seats({ r, ds, label }: { r: Rec; ds: PartyDs; label: string }) {
 }
 
 // ── 歷屆時間軸 ────────────────────────────────────────────────────
-const RUN_LABEL: Record<string, string> = { C: "連續為最大政黨", L: "連續為區域得票最多的政黨", V: "連續為里長最多的政黨" };
-
-function History({ s, data, k, ds }: { s: State; data: Data; k: string; ds: PartyDs }) {
+function History({ s, k, ds }: { s: State; k: string; ds: PartyDs }) {
   const hs: HistRow[] = historyRows(ds.cycles, ds.dates, (c) => recAt(ds, c, s.county, k));
   const sum = summarize(hs);
   if (!sum) return null;
@@ -278,7 +287,7 @@ function History({ s, data, k, ds }: { s: State; data: Data; k: string; ds: Part
       <p className="elx-sum">
         {sum.terms > 1 ? (
           <>
-            {pname(last.p)} {RUN_LABEL[s.ds] ?? "已連續當選"} <b>{sum.terms} 屆</b>（約 {Math.round(sum.years)} 年，自 {sum.since.slice(0, 4)}）
+            {pname(last.p)} {def.ui.runLabel ?? "已連續當選"} <b>{sum.terms} 屆</b>（約 {Math.round(sum.years)} 年，自 {sum.since.slice(0, 4)}）
           </>
         ) : (
           <>
@@ -332,9 +341,8 @@ function History({ s, data, k, ds }: { s: State; data: Data; k: string; ds: Part
         </tbody>
       </table>
       <p className="elx-note">
-        <span className="elx-goldtext">●</span> ＝與前一屆政黨不同。{s.ds === "M" && !s.county ? "台中、台南、高雄 2010 年合併後起算。" : ""}
+        <span className="elx-goldtext">●</span> ＝與前一屆政黨不同。{!s.county ? (def.ui.historyNote ?? "") : ""}
       </p>
-      {data.ds === null && null}
     </div>
   );
 }

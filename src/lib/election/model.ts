@@ -3,15 +3,45 @@ import type { Cand, DsId, PartyCount, PartyVote, Rec, RefCase, RefRec } from "./
 
 // 資料集與指標的定義、歷屆時間軸的計算。純函式，不碰 DOM，單元測試在 model.test.ts。
 
+export type MetricKind = "party" | "pv" | "turnout" | "share" | "aging";
 export interface Metric {
   id: string;
   label: string;
-  /** 比例類指標的色階上限（%） */
+  /** 怎麼畫：party＝第一名政黨上色、pv＝政黨票第一名、turnout＝投票率色階、share＝某個比例的色階、aging＝人口圖層（公投沒有 kind，用 id 對應） */
+  kind?: MetricKind;
+  /** share：從記錄取值的方式（VALUES 的 key） */
+  value?: string;
+  /** share：色階上限（%） */
   hi?: number;
-  /** 圖例用的完整說明 */
+  /** share：圖例標題 */
   long?: string;
+  /** 提示文字範本：{name} 單位名、{v} 數值、{n} 記錄第 5 欄（有效票合計；村里長是村里數） */
+  tip?: string;
+  /** 地圖下方說明，{unit} 換成「縣市」或「鄉鎮市區」 */
+  note?: string;
+  /** 列表「第一名」欄的表頭（沒有就用資料集的） */
+  tableWinner?: string;
 }
 export type DsKind = "candidate" | "party" | "referendum";
+export interface TableUi {
+  winner: string;
+  lead: { head: string; value: string };
+  last: { head: string; value: string };
+}
+/** 畫面細節（文字、面板區塊、列表欄位）；全部寫在 datasets.json 的 ui，名字限定在 vocab 裡 */
+export interface DsUi {
+  tipSuffix?: string;
+  nodataNote?: string;
+  /** 縣市層級那張圖要不要標「名義換黨」虛線（資料在 nominal.json） */
+  nominal?: boolean;
+  /** 歷屆時間軸下面的補充（只有縣市層級顯示） */
+  historyNote?: string;
+  runLabel?: string;
+  panel?: string[];
+  seatsLabel?: string;
+  table?: TableUi;
+  relation?: string[];
+}
 export interface DsDef {
   id: DsId;
   label: string;
@@ -24,12 +54,13 @@ export interface DsDef {
   /** 投票率色階的範圍（低於下限＝最淡、高於上限＝最深） */
   turnoutRange: [number, number];
   metrics: Metric[];
+  ui: DsUi;
 }
 
 // 資料集定義來自 datasets.json（election-analysis 的 config/datasets.json，sync-election.js 複製過來）：
-// 新增一個「同類型」的資料集（candidate／party／referendum）只要改那份設定，這裡不用動。
+// 新增資料集只要改那份設定；只有「記錄的形狀」是程式（VALUES、面板區塊 BLOCKS、列表欄位 LEAD／LAST），設定用名字引用它們。
 // 人口圖層（2026-11-30）：每個資料集都能直接畫「老年人口占比」，人口資料在 pop.json（lib/election/pop.ts）；是網站自己的圖層，不在資料集設定裡
-const POP_LAYER: Metric = { id: "aging", label: "老年人口占比" };
+const POP_LAYER: Metric = { id: "aging", label: "老年人口占比", kind: "aging" };
 
 export const DS: DsDef[] = config.datasets.map((d) => ({
   id: d.id,
@@ -39,16 +70,21 @@ export const DS: DsDef[] = config.datasets.map((d) => ({
   partyOnly: d.kind === "party",
   turnoutRange: d.turnoutRange as [number, number],
   metrics: [...(d.metrics as Metric[]), POP_LAYER],
+  ui: d.ui as DsUi,
 }));
 export const dsDef = (id: DsId): DsDef => DS.find((d) => d.id === id) ?? DS[0];
 export const DS_LABEL: Record<DsId, string> = Object.fromEntries(DS.map((d) => [d.id, d.label]));
-
-/** 投票率色階的範圍 */
-export const TURNOUT_RANGE: Record<DsId, [number, number]> = Object.fromEntries(DS.map((d) => [d.id, d.turnoutRange]));
-const allMetrics = DS.flatMap((d) => d.metrics);
-/** 比例類指標（村里長）：色階上限與圖例說明 */
-export const VILLAGE_HI: Record<string, number> = Object.fromEntries(allMetrics.filter((m) => m.hi).map((m) => [m.id, m.hi as number]));
-export const VILLAGE_LABEL: Record<string, string> = Object.fromEntries(allMetrics.filter((m) => m.long).map((m) => [m.id, m.long as string]));
+export const isRefDs = (id: DsId): boolean => dsDef(id).kind === "referendum";
+export const metricOf = (id: DsId, metric: string): Metric | undefined => dsDef(id).metrics.find((m) => m.id === metric);
+/** 設定檔裡允許的名字（Python 的 validate 與網站的測試都對這份檢查） */
+export const VOCAB = config.vocab;
+/** 程式裡實作了的名字（跟 vocab 一模一樣才行，modular.test.ts 會對）：面板區塊、列表「領先」與「最後一欄」的算法 */
+export const PANEL_BLOCKS = ["stats", "villageStats", "pv", "seats"] as const;
+export const TABLE_LEADS = ["pt", "villages"] as const;
+export const TABLE_LASTS = ["turnout", "indep", "affilFemale"] as const;
+export type PanelBlock = (typeof PANEL_BLOCKS)[number];
+export type TableLead = (typeof TABLE_LEADS)[number];
+export type TableLast = (typeof TABLE_LASTS)[number];
 
 /** 手機上太小、手指點不準的縣市＋離島：地圖上方另外給一排按鈕 */
 export const QUICK_PICKS = ["台北市", "基隆市", "新竹市", "嘉義市", "澎湖縣", "金門縣", "連江縣"];
@@ -66,13 +102,19 @@ export const pvOf = (r: Rec): PartyVote | null => (r[7] as PartyVote | null | un
 export type VillageExt = [villages: number, cands: number, female: number, unopposed: number, pending: number];
 export const villageOf = (r: Rec): VillageExt => r[5] as VillageExt;
 
-/** 村里長的比例指標值（%） */
-export function villageValue(metric: string, r: Rec): number {
-  const [n, , f, u] = villageOf(r);
-  if (metric === "affil") return 100 - indepOf(r);
-  if (metric === "female") return (f / n) * 100;
-  return (u / n) * 100;
-}
+/** share 類指標「從記錄取值」的方式；設定檔的 value 用名字引用（名字清單在 datasets.json 的 vocab.value） */
+export const VALUES: Record<string, (r: Rec) => number> = {
+  indep: (r) => indepOf(r),
+  affil: (r) => 100 - indepOf(r),
+  female: (r) => {
+    const [n, , f] = villageOf(r);
+    return (f / n) * 100;
+  },
+  unopp: (r) => {
+    const [n, , , u] = villageOf(r);
+    return (u / n) * 100;
+  },
+};
 
 // ── 公投 ─────────────────────────────────────────────────────────
 export interface RefView {
