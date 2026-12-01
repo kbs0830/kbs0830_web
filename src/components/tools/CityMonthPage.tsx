@@ -117,7 +117,7 @@ export default function CityMonthPage({ id, month }: { id: JpCityId; month: numb
       <ToolFaq
         href={`${base}/${month}`}
         items={[
-          { q: `${city.zh} ${month} 月會冷嗎？要穿什麼？`, a: i.answer },
+          { q: `${city.zh} ${month} 月會冷嗎？要穿什麼？`, a: `建議穿「${i.outfit.tier}」：${i.outfit.items.join("、")}。這是依歷史平均溫度給的一般建議。` },
           { q: `${city.zh} ${month} 月平均幾度？`, a: `${YEAR_RANGE[0]}～${YEAR_RANGE[1]} 年的月平均：${month} 月${city.zh}平均最高 ${c.high}°C、最低 ${c.low}°C；同一個月高雄平均最高 ${k.high}°C、最低 ${k.low}°C。這是歷史平均，不是預報。` },
           { q: `${city.zh} ${month} 月常下雨嗎？`, a: `${month} 月${city.zh}平均約有 ${c.rainyDays} 天日降水量 ≥ 1 mm。${i.rainNote ?? ""}`.trim() },
         ]}
