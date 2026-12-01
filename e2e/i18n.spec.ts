@@ -7,8 +7,9 @@ import { gotoReady } from "./helpers";
 //   - 只有中文的頁面不能有 hreflang
 //   - 語言切換在選單跟頁尾（使用者：「只放在選單和頁尾」），頁首不放
 //   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
-const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"]];
-const ZH_ONLY = ["/blog", "/tools", "/radar"];
+const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"]];
+// 部落格列表有英文版了（待辦 A5）；沒翻的文章還是只有中文
+const ZH_ONLY = ["/blog/chinese-tag-404", "/tools", "/radar"];
 
 const head = async (page: Page, path: string) => {
   const res = await page.request.get(path);
@@ -83,13 +84,13 @@ test("語言切換在頁尾跟選單、頁首沒有；點了切到另一種語�
 });
 
 test("只有中文的頁面：頁尾的 English 連到英文首頁", async ({ page }) => {
-  await page.goto("/blog");
+  await page.goto("/tools");
   const link = page.locator("footer").getByRole("link", { name: "English", exact: true });
   await expect(link).toHaveAttribute("href", "/en");
   await expect(link).toHaveAttribute("title", /only in Chinese/);
 });
 
-for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
+for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school", "/en/blog", "/en/blog/tailwind-v4-bracket-var", "/en/blog/tunnel-down-four-days", "/en/blog/typescript-7-alongside-typescript-eslint"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
   if (path === "/en") await gotoReady(page, path);
   else await page.goto(path);
   const leftovers = await page.evaluate(() => {
@@ -114,6 +115,10 @@ test("sitemap 有英文首頁、履歷、作品頁，都帶 hreflang", async ({ 
   expect(xml).toContain("<loc>https://kbs0830.com/en/projects/kbs0830-web</loc>");
   expect(xml).toMatch(/hreflang="en"\s+href="https:\/\/kbs0830.com\/en"/);
   expect(xml).toMatch(/hreflang="x-default"\s+href="https:\/\/kbs0830.com\/en"/);
+  // 英文文章（待辦 A5）：列表頁跟有翻的文章才有
+  expect(xml).toContain("<loc>https://kbs0830.com/en/blog</loc>");
+  expect(xml).toContain("<loc>https://kbs0830.com/en/blog/tailwind-v4-bracket-var</loc>");
+  expect(xml).not.toContain("<loc>https://kbs0830.com/en/blog/chinese-tag-404</loc>");
 });
 
 test("/llms.txt 有英文摘要跟英文首頁連結", async ({ request }) => {
@@ -123,7 +128,7 @@ test("/llms.txt 有英文摘要跟英文首頁連結", async ({ request }) => {
 });
 
 test("英文頁的 Markdown 版：.md 網址跟 Accept: text/markdown 都拿得到、canonical 指英文頁", async ({ request }) => {
-  for (const [url, title] of [["/en/index.md", "# PINGWEI LI"], ["/en/resume.md", "Résumé"], ["/en/projects/kbs0830-web.md", "## Key decisions"]] as const) {
+  for (const [url, title] of [["/en/index.md", "# PINGWEI LI"], ["/en/resume.md", "Résumé"], ["/en/projects/kbs0830-web.md", "## Key decisions"], ["/en/blog.md", "# Notes"], ["/en/blog/tailwind-v4-bracket-var.md", "## What I learned"]] as const) {
     const res = await request.get(url);
     expect(res.status(), url).toBe(200);
     expect(res.headers()["content-type"]).toContain("text/markdown");
@@ -134,4 +139,41 @@ test("英文頁的 Markdown 版：.md 網址跟 Accept: text/markdown 都拿得�
   const res = await request.get("/en/projects/school", { headers: { accept: "text/markdown" } });
   expect(res.headers()["content-type"]).toContain("text/markdown");
   expect(res.headers().link).toContain("https://kbs0830.com/en/projects/school");
+});
+
+// ── 英文文章（2026-12-01，待辦 A5）────────────────────────────────────────────
+test("英文文章：沒翻的文章 /en/blog/<slug> 是真的 404；有翻的連回中文原文", async ({ page }) => {
+  expect((await page.request.get("/en/blog/chinese-tag-404")).status()).toBe(404);
+  expect((await page.request.get("/en/blog/no-such-post")).status()).toBe(404);
+
+  await page.goto("/en/blog/tailwind-v4-bracket-var");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Tailwind v4/);
+  const original = page.getByRole("link", { name: "read it in Chinese" });
+  await expect(original).toHaveAttribute("href", "/blog/tailwind-v4-bracket-var");
+  await expect(original).toHaveAttribute("hreflang", "zh-Hant");
+  // 頁尾的語言切換連到同一篇的中文版，不是首頁
+  await expect(page.locator("footer").getByRole("link", { name: "中文", exact: true })).toHaveAttribute("href", "/blog/tailwind-v4-bracket-var");
+});
+
+test("英文文章列表：列出英文文章、連到完整的中文列表、點得進文章", async ({ page }) => {
+  await page.goto("/en/blog");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Notes");
+  const posts = page.locator("main ul a[href^='/en/blog/']");
+  expect(await posts.count()).toBeGreaterThanOrEqual(5);
+  await expect(page.getByRole("link", { name: "all posts" })).toHaveAttribute("href", "/blog");
+  await posts.first().click();
+  await expect(page).toHaveURL(/\/en\/blog\/[a-z0-9-]+$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("/en/feed.xml：英文 RSS，文章連結都是 /en/blog/…、沒有漢字", async ({ request }) => {
+  const res = await request.get("/en/feed.xml");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/rss+xml");
+  const xml = await res.text();
+  expect(xml).toContain("<language>en</language>");
+  const links = [...xml.matchAll(/<link>([^<]+)<\/link>/g)].map((m) => m[1]);
+  expect(links.length).toBeGreaterThanOrEqual(6);
+  for (const l of links) expect(l).toMatch(/^https:\/\/kbs0830\.com\/en\/blog/);
+  expect(xml).not.toMatch(/\p{Script=Han}/u);
 });

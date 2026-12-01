@@ -8,7 +8,10 @@ import { UI } from "./ui";
 describe("網址轉換", () => {
   it("中文 → 英文：首頁是 /en，沒有英文版的回 null", () => {
     expect(englishPath("/")).toBe("/en");
-    expect(englishPath("/blog")).toBeNull();
+    expect(englishPath("/tools")).toBeNull();
+    // 部落格：列表頁有英文版，文章只有 EN_POSTS 列的幾篇有（細節在 lib/content/blog-en.test.ts）
+    expect(englishPath("/blog")).toBe("/en/blog");
+    expect(englishPath("/blog/chinese-tag-404")).toBeNull();
     expect(hasEnglish("/radar")).toBe(false);
     expect(englishPath("/resume")).toBe("/en/resume");
     expect(englishPath("/projects/kbs0830-web")).toBe("/en/projects/kbs0830-web");
@@ -28,7 +31,8 @@ describe("網址轉換", () => {
   it("localeHref：英文頁裡有英文版才連英文版，錨點保留", () => {
     expect(localeHref("en", "/" as Route)).toBe("/en");
     expect(localeHref("en", "/#about" as Route)).toBe("/en#about");
-    expect(localeHref("en", "/blog" as Route)).toBe("/blog");
+    expect(localeHref("en", "/tools" as Route)).toBe("/tools");
+    expect(localeHref("en", "/blog" as Route)).toBe("/en/blog");
     expect(localeHref("zh-Hant", "/" as Route)).toBe("/");
   });
 });

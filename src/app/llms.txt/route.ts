@@ -1,5 +1,6 @@
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
+import { getAllPostsEn } from "@/lib/content/blog-en";
 import { statusLines } from "@/lib/content/about";
 import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
@@ -15,6 +16,7 @@ const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 
 export function GET() {
   const posts = getAllPosts();
+  const postsEn = getAllPostsEn(); // 英文版文章（待辦 A5）：列在 English 那段，英文問的 AI 直接拿到英文頁
   const text = `# PINGWEI LI（李秉威）
 
 > 台灣高雄的學生開發者（國立高雄科技大學 智慧商務系），專注 AI 應用與網頁開發：
@@ -25,11 +27,11 @@ export function GET() {
 
 Student developer from Kaohsiung, Taiwan (National Kaohsiung University of Science and Technology, Intelligent Commerce), working where AI meets the web:
 in-browser YOLOv8 / ONNX inference, the Gemini API, FastAPI / Flask back ends and Next.js / React front ends. Also written Li Ping-Wei or Ping-Wei Li; GitHub: kbs0830.
-This site is self-built and self-hosted. The English version starts at ${SITE_URL}/en (résumé: ${SITE_URL}/en/resume); most other pages (blog posts, tools) are in Traditional Chinese.
+This site is self-built and self-hosted. The English version starts at ${SITE_URL}/en (résumé: ${SITE_URL}/en/resume); most other pages (tools, most blog posts) are in Traditional Chinese.
 Every English page also has a Markdown version: add \`.md\` (the home page is ${SITE_URL}/en/index.md) or send \`Accept: text/markdown\`.
 
 ${projects.map((p) => `- [${p.title}](${enUrl(`/projects/${p.slug}`)}): ${p.description}${p.highlight ? ` (${p.highlight})` : ""}`).join("\n")}
-
+${postsEn.length ? `\n### Blog posts in English\n\n${postsEn.map((p) => `- [${p.title}](${SITE_URL}/en/blog/${p.slug}): ${p.description}`).join("\n")}\n` : ""}
 ## 現況
 
 ${statusLines.map((line) => `- ${line}`).join("\n")}

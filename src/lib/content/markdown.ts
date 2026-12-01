@@ -6,6 +6,7 @@
 // 使用者 2026-11-05 確認「AI 跟爬蟲要找得到名字，只是不要顯示在網頁上」（CLAUDE.md Key Constraints 1）
 import { projects, type Project } from "@/lib/content/projects";
 import { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug } from "@/lib/content/blog";
+import { getAllPostsEn, getPostEnBySlug, topicLabelEn } from "@/lib/content/blog-en";
 import { skills, statusLines, statusLinesEn, timeline } from "@/lib/content/about";
 import { certifications, education, nowItems, resumeFeaturedSlugs, resumeRole, resumeRoleEn, resumeSkillGroups, usesGroups } from "@/lib/content/page-content";
 import { projectDetailEn } from "@/lib/content/en/projects";
@@ -342,7 +343,7 @@ ${projects.filter((p) => !p.isPersonal).map(line).join("\n")}
 ## Other pages
 
 - [Résumé](${enMd("resume")})
-- [Chinese version of this site](${mdUrl("")})
+${getAllPostsEn().length ? `- [Notes (blog posts available in English)](${enMd("blog")})\n` : ""}- [Chinese version of this site](${mdUrl("")})
 
 ## Contact
 
@@ -406,6 +407,33 @@ ${featured.map((p) => `- **[${p.title}](${enMd(`projects/${p.slug}`)})**: ${p.de
 ${enFooter("resume")}`;
 }
 
+// 英文文章（2026-12-01，待辦 A5）：content/blog-en 的幾篇，網址 /en/blog、/en/blog/<slug>
+function blogIndexEn() {
+  const posts = getAllPostsEn();
+  if (posts.length === 0) return null;
+  return `# Notes
+
+Posts available in English (a selection translated from the Chinese blog). The full list, in Traditional Chinese, is at ${mdUrl("blog")}.
+
+${posts.map((p) => `- [${p.title}](${enMd(`blog/${p.slug}`)}) (${p.date}): ${p.description}`).join("\n")}
+${enFooter("blog")}`;
+}
+
+function blogPostEn(slug: string) {
+  const post = getPostEnBySlug(slug);
+  if (!post) return null;
+  return `# ${post.title}
+
+> ${post.description}
+
+- Date: ${post.date}
+- Topics: ${post.tags.map(topicLabelEn).join(", ")}
+- Chinese original: ${htmlUrl(`blog/${slug}`)}
+
+${post.content.trim()}
+${enFooter(`blog/${slug}`)}`;
+}
+
 /** 所有有 Markdown 版的頁面路徑（不含開頭的 /；首頁是空字串） */
 export function markdownPaths(): string[] {
   return [
@@ -425,6 +453,8 @@ export function markdownPaths(): string[] {
     "en",
     "en/resume",
     ...projects.map((p) => `en/projects/${p.slug}`),
+    ...(getAllPostsEn().length ? ["en/blog"] : []),
+    ...getAllPostsEn().map((p) => `en/blog/${p.slug}`),
   ];
 }
 
@@ -455,7 +485,10 @@ export function renderMarkdown(path: string): string | null {
       return homeEn();
     case "en/resume":
       return resumeEn();
+    case "en/blog":
+      return blogIndexEn();
   }
+  if (path.startsWith("en/blog/")) return blogPostEn(path.slice("en/blog/".length));
   if (path.startsWith("en/projects/")) {
     const p = projects.find((x) => x.slug === path.slice("en/projects/".length));
     return p ? projectEn(p) : null;
