@@ -67,15 +67,17 @@ export default function QuickJump() {
   // 文章先列有英文版的（postsEn），中文文章另外一組、標明 in Chinese
   const en = useLocale() === "en";
   const pageItems = en ? PAGE_ITEMS.map((p) => ({ ...p, title: p.sub || p.title, sub: p.title, href: localeHref("en", p.href as Route) })) : PAGE_ITEMS;
-  const searching = query.trim().length > 0;
-  const pages = matchItems(pageItems, query);
+  // 比對跟清單吃「晚一拍的字」（2026-12-02，A2）：輸入框先更新、先畫，幾十個 <Link> 的清單在可中斷的背景渲染裡換，打快時中間的字直接跳過
+  const dq = useDeferredValue(query);
+  const searching = dq.trim().length > 0;
+  const pages = matchItems(pageItems, dq);
   // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
   const projectItems = index ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
-  const projects = searching ? matchItems(projectItems, query) : [];
-  const postsEn = en && searching && index ? matchItems(index.postsEn ?? [], query) : [];
-  const posts = searching && index ? matchItems(index.posts, query) : [];
+  const projects = searching ? matchItems(projectItems, dq) : [];
+  const postsEn = en && searching && index ? matchItems(index.postsEn ?? [], dq) : [];
+  const posts = searching && index ? matchItems(index.posts, dq) : [];
   const literal = pages.length + projects.length + postsEn.length + posts.length;
-  const term = query.trim();
+  const term = dq.trim();
 
   // 語意搜尋（TODO H5）：字面比對找不到幾個結果時，停下打字 0.5 秒後問本機 AI 的 embedding（/api/search）。
   // 結果連同它回答的字一起存，字改了舊結果就不顯示（不用在 effect 裡同步清空 state）
@@ -127,6 +129,7 @@ export default function QuickJump() {
   const onInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
+      if (dq !== query) return; // 清單還停在上一個字（背景渲染沒跑完）：不要跳到舊結果，再按一次
       linkAt(current)?.click();
       return;
     }
