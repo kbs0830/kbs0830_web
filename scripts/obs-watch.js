@@ -6,17 +6,23 @@
 // 用法：node scripts/obs-watch.js            （常駐；啟動時機見 Startup 資料夾的 start-live-stream.bat）
 //   OBS_WS=ws://localhost:4455  OBS_SOURCE=瀏覽器  WATCH_URL=https://kbs0830.com/radar/live  WATCH_DRY=1（只印不刷新）
 // OBS 要開 WebSocket（工具 → WebSocket 伺服器設定）；目前沒設密碼，有密碼要另外處理。
+// 2026-12-02：部署（data/deploying.lock）或前門 pid 變了（data/frontdoor-code.json）一律在結束後刷新一次，不靠探到錯誤（重啟只有幾秒，會漏探）。
 // 同時只會跑一份（綁本機 port 47831 當鎖）。CommonJS，不要改成 ESM。
 
 "use strict";
 const net = require("node:net");
+const path = require("node:path");
 const { setTimeout: sleep } = require("node:timers/promises");
+const { isDeploying, readFrontdoorPid, createDeployTracker } = require("./lib/obs-deploy-watch");
 
 const WS_URL = process.env.OBS_WS || "ws://localhost:4455";
 const SOURCE = process.env.OBS_SOURCE || "瀏覽器";
 const URL_TO_WATCH = process.env.WATCH_URL || "https://kbs0830.com/radar/live";
 const DRY = process.env.WATCH_DRY === "1";
 const EVERY_MS = Number(process.env.WATCH_EVERY_MS) || 10_000;
+const FAST_MS = Number(process.env.WATCH_FAST_MS) || 2_000; // 部署中、等恢復時縮短探測間隔
+const SETTLE_MS = Number(process.env.WATCH_SETTLE_MS) || 3_000; // 網站回 200 後讓 server 先暖一下再刷
+const DATA_DIR = process.env.WATCH_DATA_DIR || path.join(__dirname, "..", "data");
 const LOCK_PORT = Number(process.env.WATCH_LOCK_PORT) || 47831;
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -69,24 +75,32 @@ async function main() {
   });
 
   log(`開始監看 ${URL_TO_WATCH} → OBS 來源「${SOURCE}」${DRY ? "（dry-run）" : ""}`);
+  const tracker = createDeployTracker();
   let badSince = 0;
+  let wasBusy = false;
   for (;;) {
+    const state = tracker.observe({ deploying: isDeploying(DATA_DIR), pid: readFrontdoorPid(DATA_DIR) });
+    if (state.busy && !wasBusy) log("偵測到部署開始，探測改成每 2 秒，部署結束後刷新 OBS");
+    wasBusy = state.busy;
     const status = await probe();
     if (status === 200) {
-      if (badSince) {
-        log(`恢復（壞了 ${Math.round((Date.now() - badSince) / 1000)} 秒），重新載入 OBS 瀏覽器來源`);
+      if (badSince || state.pending) {
+        const why = state.pending ? `部署結束，刷新 OBS（${state.reason}）` : `恢復（壞了 ${Math.round((Date.now() - badSince) / 1000)} 秒），重新載入 OBS 瀏覽器來源`;
+        log(why);
+        await sleep(SETTLE_MS);
         try {
           log("OBS:", await refreshObs());
           badSince = 0;
+          tracker.done();
         } catch (err) {
-          log("刷新失敗，下一輪再試：", err.message); // badSince 保留 → 下一輪再刷
+          log("刷新失敗，下一輪再試：", err.message); // badSince／待刷新 保留 → 下一輪再刷
         }
       }
     } else if (!badSince) {
       badSince = Date.now();
       log(`異常（HTTP ${status || "連不上"}），等恢復後刷新`);
     }
-    await sleep(EVERY_MS);
+    await sleep(state.busy || state.pending || badSince ? FAST_MS : EVERY_MS);
   }
 }
 
