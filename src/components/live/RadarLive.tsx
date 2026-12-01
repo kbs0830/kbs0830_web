@@ -1,5 +1,6 @@
 "use client";
 
+import type { Locale } from "@/lib/i18n/config";
 import { useEffect, useState } from "react";
 import { nf, twClock } from "@/lib/format";
 
@@ -68,7 +69,8 @@ function RadarScope({ active, count }: { active: boolean; count: number }) {
   );
 }
 
-export default function RadarLive({ initial }: { initial: Live }) {
+export default function RadarLive({ initial, locale = "zh-Hant" }: { initial: Live; locale?: Locale }) {
+  const en = locale === "en"; // 英文頁 /en/radar（2026-12-02）
   const [live, setLive] = useState<Live>(initial);
   const empty = live.online && live.aircraftNow === 0;
 
@@ -97,23 +99,23 @@ export default function RadarLive({ initial }: { initial: Live }) {
       <div>
         <p className="flex items-center gap-2 text-xs font-mono text-(--muted) mb-4">
           <span aria-hidden className={`inline-block w-1.5 h-1.5 rounded-full ${live.online ? "bg-(--accent)" : "bg-(--border)"}`} />
-          {live.online ? "收訊中 · Live" : "暫時離線 · Offline"}
+          {en ? (live.online ? "Live" : "Offline for now") : live.online ? "收訊中 · Live" : "暫時離線 · Offline"}
         </p>
         {/* 0 架（2026-11-26，TODO M11）：深夜常常 0 架，一個超大的黑色「0」加空圓盤很像壞掉——
             數字改淡色，旁邊說明上一架幾點經過；「收訊中」燈號照舊，看得出接收器是正常的 */}
         <p className={`font-mono font-light leading-none ${empty ? "text-(--muted)" : "text-(--text)"}`} aria-live="polite">
           <span className="text-7xl sm:text-8xl">{live.online ? nf.format(live.aircraftNow) : "–"}</span>
-          <span className="text-base text-(--muted) ml-2">架</span>
+          {!en && <span className="text-base text-(--muted) ml-2">架</span>}
         </p>
         {empty ? (
           <p className="text-sm font-light text-(--text) mt-4">
-            目前上空沒有飛機
-            {live.lastAircraftAt ? <span className="text-(--muted)"> · 上一架 {twClock(live.lastAircraftAt)} 經過</span> : null}
-            <span className="block text-xs text-(--muted) mt-1">深夜跟清晨航班比較少，白天再來看看。</span>
+            {en ? "No aircraft overhead right now" : "目前上空沒有飛機"}
+            {live.lastAircraftAt ? <span className="text-(--muted)">{en ? ` · last one passed at ${twClock(live.lastAircraftAt)}` : ` · 上一架 ${twClock(live.lastAircraftAt)} 經過`}</span> : null}
+            <span className="block text-xs text-(--muted) mt-1">{en ? "There are fewer flights late at night and early in the morning; check back in the daytime." : "深夜跟清晨航班比較少，白天再來看看。"}</span>
           </p>
         ) : null}
-        <p className="text-xs text-(--muted) font-mono mt-4">現在收到的飛機 · Aircraft in range now</p>
-        <p className="text-[11px] text-(--muted) font-mono mt-1">每 2 秒更新 · Updates every 2 s</p>
+        <p className="text-xs text-(--muted) font-mono mt-4">{en ? "Aircraft in range now" : "現在收到的飛機 · Aircraft in range now"}</p>
+        <p className="text-[11px] text-(--muted) font-mono mt-1">{en ? "Updates every 2 s" : "每 2 秒更新 · Updates every 2 s"}</p>
       </div>
       <RadarScope active={live.online} count={live.aircraftNow} />
     </div>
