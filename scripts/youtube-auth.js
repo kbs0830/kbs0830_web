@@ -77,6 +77,7 @@ async function main() {
   console.log("（等待授權，最多 5 分鐘。瀏覽器不在這台電腦的話：授權完把跳轉後那串 http://127.0.0.1:53682/?code=… 網址複製下來，\n 另開視窗執行 node scripts/youtube-auth.js \"<那整串網址>\"）\n");
   await new Promise((resolve, reject) => {
     const server = http
+      // oxlint-disable-next-line typescript/no-misused-promises -- 一次性授權腳本，錯誤由處理函式自己回報
       .createServer(async (req, res) => {
         const u = new URL(req.url || "/", REDIRECT_URI);
         const code = u.searchParams.get("code");

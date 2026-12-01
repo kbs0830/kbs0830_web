@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import", "nextjs", "jsx-a11y"],
+  "categories": { "correctness": "error" },
+  "options": { "typeAware": true },
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-base-to-string": "off",
+    "typescript/unbound-method": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/no-noninteractive-tabindex": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    "jsx-a11y/no-static-element-interactions": "off",
+    "jsx-a11y/click-events-have-key-events": "off",
+    "jsx-a11y/no-autofocus": "off",
+    "nextjs/no-html-link-for-pages": "off",
+    "eslint/no-control-regex": "off",
+    "eslint/no-irregular-whitespace": "off",
+    "eslint/no-useless-escape": "off"
+  },
+  "ignorePatterns": [
+    "public/vendor/**", ".next*/**", "out/**", "build/**", ".live/**", ".claude/worktrees/**",
+    "test-results/**", "node_modules/**", "next-env.d.ts"
+  ]
+}

@@ -110,7 +110,7 @@
 ### 工具鏈（細節在 details.md）
 - **pnpm 12**（11 起）：`dev`／`build`／`start` 直接呼叫 `node node_modules/next/dist/bin/next`（繞過 pnpm 的 install check）
 - **`scripts/*.ps1` 有中日文就要存 UTF-8 with BOM**（桌機排程用 PowerShell 5.1，沒 BOM 會當 Big5 讀）
-- **pre-commit**：lint-staged（eslint --fix，`--max-arg-length 4000`）＋全專案 `tsc --noEmit`；`scripts/**/*.js` 是 CommonJS，不要因 lint 改成 ESM
+- **pre-commit**：lint-staged（先 oxlint 當快速第一關、再 `eslint --fix`，`--max-arg-length 4000`）＋全專案 `tsc --noEmit`；全專案 oxlint 用 `pnpm lint:ox`（約 5 秒，細節在 details.md「Git hooks」）；`scripts/**/*.js` 是 CommonJS，不要因 lint 改成 ESM
 - **型別感知 lint**（2026-11-30）：ts／tsx 開了 `no-floating-promises`、`no-misused-promises`、`await-thenable`。async 函式傳給 onClick／setInterval／addEventListener 寫 `() => void fn()`，刻意不等的呼叫加 `void`——**前提是函式裡自己有 try/catch**，沒有就先補錯誤處理（`void` 只是讓 lint 閉嘴，rejection 照樣沒人接）；async 的 `dispose()` 這類用 `.catch(() => {})`。**不要開 `no-unnecessary-type-assertion`**：沒跑過 `next typegen` 的 worktree 裡 `Route` 退化成 string，`eslint --fix` 會刪掉必要的 `as Route`
 
 ## 詳細文件在專案技能裡（按需載入）

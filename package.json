@@ -13,7 +13,8 @@
     "test:unit": "node node_modules/vitest/vitest.mjs run",
     "test:browser": "node node_modules/vitest/vitest.mjs run --config vitest.browser.config.mts",
     "lint": "eslint",
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint:ox": "node scripts/oxlint.js"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -28,7 +29,10 @@
     "three": "^0.187.0"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": "eslint --fix"
+    "*.{js,jsx,ts,tsx}": [
+      "node scripts/oxlint.js",
+      "eslint --fix"
+    ]
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -44,6 +48,8 @@
     "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "playwright": "^1.65.1",
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

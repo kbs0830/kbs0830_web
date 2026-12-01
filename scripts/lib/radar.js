@@ -471,7 +471,7 @@ function startRadarPoller({ host, file, typesFile, log }) {
     }
   };
   void tick(); // tick 整段包在 try/catch/finally 裡，不會有未處理的 rejection
-  return setInterval(tick, POLL_MS).unref();
+  return setInterval(() => void tick(), POLL_MS).unref();
 }
 
 module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, summarize, detail, dex, readState, startRadarPoller, flightsNow };

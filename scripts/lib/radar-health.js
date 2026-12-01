@@ -270,7 +270,7 @@ function startRadarHealthPoller({ host, file, radarFile, journalDir, cursorFile,
     }
   };
   void tick(); // tick 整段包在 try/catch/finally 裡，不會有未處理的 rejection
-  return setInterval(tick, POLL_MS).unref();
+  return setInterval(() => void tick(), POLL_MS).unref();
 }
 
 module.exports = { SCRIPT, decodeThrottled, parseHealth, applyHealth, problems, nextState, readHealth, pollHealth, sshRun, startRadarHealthPoller };

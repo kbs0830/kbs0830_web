@@ -356,7 +356,7 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 ### Git hooks（Husky + lint-staged）
 
 `.husky/pre-commit` 在每次 commit 前跑兩件事：
-1. `lint-staged`（`package.json` 的 `lint-staged` 欄位設定）：只對 staged 的 `*.{js,jsx,ts,tsx}` 跑 `eslint --fix`
+1. `lint-staged`（`package.json` 的 `lint-staged` 欄位設定）：只對 staged 的 `*.{js,jsx,ts,tsx}` 先跑 `node scripts/oxlint.js`（oxlint，快速第一關），再跑 `eslint --fix`
 2. 全專案 `tsc --noEmit`（型別錯誤不像 lint 只在改到的檔案發生，任何檔案都可能因為別處改動而報錯，所以這步是全專案跑，不是只跑 staged 檔案）
 
 **TypeScript 7 的裝法（2026-11-29）**：TS 7.0（Go 原生版）沒有 JS API，typescript-eslint 8.x 的 peer 還是 `typescript <6.1.0`，
@@ -373,6 +373,17 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
   不修的話，在正式站資料夾 commit 會被 pre-commit 擋。
   （上面是 pre-commit 用 `tsconfig.json` 的那條路。`test-server.js start` 的 build 用的是 `tsconfig.deploy.json`，Next 每次 build 都往裡面加
   `<distDir>/types`、不會拿掉，舊的 `.next-test-<port>` 就一直被收進來；51ab828 起 start 會先從 `tsconfig.json` 重抄一份，這條路不用手動清）
+
+**oxlint（2026-12-02，使用者：「oxlint 會變快幹嘛不用?」）**：Rust 寫的 linter，eslint 保留（`eslint-config-next` 的規則集跟 `--fix` 流程）。
+- 實測：全專案 `pnpm lint:ox` 約 5 秒（含型別感知）；eslint 全專案 69～90 秒（CPU 忙時）。
+- 設定在 `.oxlintrc.json`：外掛 typescript／react／import／nextjs／jsx-a11y，`correctness` 類全開，型別感知 `no-floating-promises`／`no-misused-promises`／`await-thenable`（跟 eslint 一致，而且 oxlint 連 `scripts/*.js`、`public/sw.js` 也查，eslint 只查 ts／tsx）。排除 `public/vendor`、build 產物、worktree。
+- **`scripts/oxlint.js` 啟動器**：往上找 `node_modules/oxlint`（worktree 沒有自己的），並把平台對應的 `@oxlint-tsgolint/<平台>-<架構>` 執行檔路徑塞進 `OXLINT_TSGOLINT_PATH`——桌機（win32-x64）、A14（win32-arm64）、CI 都不用自己設環境變數。
+- 關掉的規則（**不是漏看**）：`typescript/restrict-template-expressions`、`no-misused-spread`、`no-base-to-string`、`unbound-method`（型別感知預設多開的雜訊，eslint 沒開）；
+  `jsx-a11y` 的 `prefer-tag-over-role`（43 處 `role="group"`／`status`）、`no-noninteractive-tabindex`（可捲動區塊刻意 tabIndex=0）、`no-noninteractive-element-interactions`、`no-static-element-interactions`、`click-events-have-key-events`（`<Modal>` 點背景關閉等已有鍵盤替代）、`no-autofocus`（QuickJump 開啟後要對焦）——這些 `eslint-config-next` 本來就沒開，a11y 由 E2E 的 axe 掃描把關；
+  `nextjs/no-html-link-for-pages`（`/llms.txt`、`/cdn-cgi/access/logout`、`/admin` 都是刻意的整頁跳轉，eslint 版查得出來所以不誤報，oxlint 版會）；
+  `no-control-regex`、`no-irregular-whitespace`、`no-useless-escape`（`\x1f`／`\u0000` 是刻意的分隔字元、AboutSection 的全形空白是刻意的、PowerShell 字串裡的跳脫不動以免改到行為）。unicorn 那組（`no-new-array` 等）是風格類、不在 `correctness`，沒開。
+- 真的問題：`scripts/lib/radar.js`、`radar-health.js` 的 `setInterval(tick, …)` 改 `() => void tick()`；`next-worker.js`、`youtube-auth.js` 的 async 請求處理函式本來就有錯誤處理，用 `// oxlint-disable-next-line` 加理由；`post-mdx.tsx` 的 `<a {...props}>` 是 `anchor-has-content` 誤報，同樣行內停用。
+- 套件 `oxlint`、`oxlint-tsgolint` 固定版本（不用 `^`）；上線後 deploy.ps1 照 lockfile 安裝，不要在正式站手動裝。
 
 任一步失敗都會擋下 commit。**改 `scripts/**/*.js` 這類 CommonJS 檔案時**，`eslint.config.mjs`
 已經對這個路徑關掉 `@typescript-eslint/no-require-imports`，不要因為 lint 錯誤誤以為要把

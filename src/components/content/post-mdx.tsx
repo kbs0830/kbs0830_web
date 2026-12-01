@@ -115,6 +115,7 @@ export function postMdxComponents(locale: Locale = "zh-Hant") {
     strong: (props: React.ComponentPropsWithoutRef<"strong">) => <strong className="font-medium text-(--accent)" {...props} />,
     // 站外連結開新分頁；站內（/blog/… 互相引用）、頁內（#…，例如註腳）照常在同一頁
     a: (props: React.ComponentPropsWithoutRef<"a">) => (
+      // oxlint-disable-next-line jsx-a11y/anchor-has-content -- 內容來自 MDX 傳進來的 props.children（{...props}），靜態看不到
       <a
         className="text-(--accent) underline decoration-(--border) underline-offset-2 hover:decoration-(--accent) transition-colors"
         {...(props.href?.startsWith("/") || props.href?.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" })}

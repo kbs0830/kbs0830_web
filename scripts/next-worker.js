@@ -47,6 +47,7 @@ let server;
 app
   .prepare()
   .then(() => {
+    // oxlint-disable-next-line typescript/no-misused-promises -- 處理函式整段包在 try/catch 裡，不會有未處理的 rejection
     server = http.createServer(async (req, res) => {
       try {
         await handle(req, res);
