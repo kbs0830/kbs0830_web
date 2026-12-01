@@ -95,7 +95,8 @@ function scan(only) {
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       const v = n.nodeValue;
-      if (!v.includes("·") || skip(n.parentElement)) continue;
+      // <pre> 的換行是作者寫好的（white-space: pre），行尾的「·」不是自動換行造成的——文章裡示範錯誤寫法的程式碼區塊會被誤報（2026-12-01）
+      if (!v.includes("·") || skip(n.parentElement) || n.parentElement.closest("pre")) continue;
       for (let k = v.indexOf("·"); k >= 0; k = v.indexOf("·", k + 1)) {
         const dot = charRect(n, k);
         if (!dot?.height) continue;
