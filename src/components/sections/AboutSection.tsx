@@ -12,12 +12,13 @@ import SpotifyNowPlaying from "@/components/live/SpotifyNowPlaying";
 import { RadarBadge } from "@/components/live/RadarStatus";
 import Eyebrow from "@/components/ui/Eyebrow";
 import Link from "next/link";
+import { Fragment } from "react";
 import Tabs from "@/components/ui/Tabs";
 import Phrase from "@/components/ui/Phrase";
 import DotList from "@/components/ui/DotList";
 import { flightStats } from "@/lib/travel/flights";
 import { hotelStats } from "@/lib/travel/hotels";
-import { planningCountries, skills, statusLines, statusLinesEn, timeline, visitedCountries } from "@/lib/content/about";
+import { planningCountries, skillTierOf, skills, statusHiddenOnMobile, statusLines, statusLinesEn, timeline, visitedCountries } from "@/lib/content/about";
 import { projectCountForTag, tagForSkill } from "@/lib/content/projects";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 import type { Locale } from "@/lib/i18n/config";
@@ -44,9 +45,10 @@ const MOBILE_SKILLS = 5;
 
 type SkillItem = (typeof skills)[0]["items"][0] & { nameEn?: string };
 
-function SkillChip({ item, className = "inline-flex", en }: { item: SkillItem; className?: string; en: boolean }) {
+function SkillChip({ item, className = "inline-flex", en, dots = true }: { item: SkillItem; className?: string; en: boolean; dots?: boolean }) {
   const tag = tagForSkill(item.name);
   const name = en ? (item.nameEn ?? item.name) : item.name;
+  const level = dots && <ProficiencyDots level={item.level} />;
   // 有作品用到的技能：點了跳到作品集並篩出那些作品（ProjectFilter 監聽 data-filter-tag，不重新載入頁面）
   return tag ? (
     <a
@@ -56,20 +58,53 @@ function SkillChip({ item, className = "inline-flex", en }: { item: SkillItem; c
       className={`${className} items-center ${pill} hover:border-(--accent) hover:text-(--accent) transition-colors underline decoration-dotted decoration-(--border) underline-offset-4`}
     >
       {name}
-      <ProficiencyDots level={item.level} />
+      {level}
     </a>
   ) : (
     <span className={`${className} items-center ${pill} ${pillHover}`}>
       {name}
-      <ProficiencyDots level={item.level} />
+      {level}
     </span>
   );
 }
 
 // 原生 <details>：開合、鍵盤操作、aria-expanded 都由瀏覽器處理；動畫見 globals.css details.disclosure
+// 手機：熟練度用文字分組（2026-12-02 改版，TODO P7），一層一列——左邊「熟練／會用／学習中」小字、右邊那層的技能（不畫小點）
+function TierRows({ items, en }: { items: SkillItem[]; en: boolean }) {
+  const rows = Map.groupBy(items, (i) => skillTierOf(i.level));
+  return (
+    // 標籤欄固定寬（不用 auto）：上面露出來的那層跟「還有 N 個」裡的是兩個 <dl>，auto 會讓兩邊技能的起點對不齊（英文 Proficient／Familiar 長度不同）
+    <dl className={`grid ${en ? "grid-cols-[4rem_1fr]" : "grid-cols-[2.5rem_1fr]"} gap-x-3 gap-y-2.5 items-baseline`}>
+      {[...rows].map(([tier, list]) => (
+        <Fragment key={tier.zh}>
+          <dt className="text-[11px] font-light text-(--muted) tracking-wide">{en ? tier.en : tier.zh}</dt>
+          <dd className="flex flex-wrap gap-2">
+            {list.map((item) => (
+              <SkillChip key={item.name} item={item} en={en} dots={false} />
+            ))}
+          </dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
+// 手機先露出前面整層（加起來不超過 5 個，通常就是「熟練」那層），其他收進「還有 N 個」；
+// 照層切才不會同一層被切成兩半、展開後又出現一次「會用」。總數 6 個以下（学習中那類）全部直接顯示
+function splitForMobile(sorted: SkillItem[]): [SkillItem[], SkillItem[]] {
+  if (sorted.length <= MOBILE_SKILLS + 1) return [sorted, []];
+  let n = 0;
+  for (const [, list] of Map.groupBy(sorted, (i) => skillTierOf(i.level))) {
+    if (n + list.length > MOBILE_SKILLS) break;
+    n += list.length;
+  }
+  const cut = n || MOBILE_SKILLS;
+  return [sorted.slice(0, cut), sorted.slice(cut)];
+}
+
 function SkillGroup({ group, defaultOpen, en }: { group: (typeof skills)[0]; defaultOpen: boolean; en: boolean }) {
   const sorted = group.items.toSorted((a, b) => b.level - a.level);
-  const [top, rest] = sorted.length > MOBILE_SKILLS + 1 ? [sorted.slice(0, MOBILE_SKILLS), sorted.slice(MOBILE_SKILLS)] : [sorted, []];
+  const [top, rest] = splitForMobile(sorted);
   return (
     <details open={defaultOpen} className="disclosure group pt-3 first:pt-0">
       <summary className="w-full grid sm:grid-cols-[180px_1fr] gap-3 sm:gap-6 items-center cursor-pointer list-none [&::-webkit-details-marker]:hidden">
@@ -84,31 +119,45 @@ function SkillGroup({ group, defaultOpen, en }: { group: (typeof skills)[0]; def
           {en ? `${group.items.length} skills — click to expand` : `${group.items.length} 項技能，點擊展開`}
         </span>
       </summary>
-      {/* 熟練度高的排前面（同分照原本順序）。手機（TODO P7，2026-11-28）：一類 7 個以上時只先露前 5 個，
-          其他收在「還有 N 個」裡（巢狀 <details>，零 JS）；桌機全部攤開，跟以前一樣 */}
-      <div className="flex flex-wrap gap-2 pt-4 sm:pl-[204px]">
-        {top.map((item) => (
+      {/* 熟練度高的排前面（同分照原本順序）。桌機（640px 以上）全部攤開＋小點，跟以前一樣 */}
+      <div className="hidden sm:flex flex-wrap gap-2 pt-4 sm:pl-[204px]">
+        {sorted.map((item) => (
           <SkillChip key={item.name} item={item} en={en} />
         ))}
-        {rest.map((item) => (
-          <SkillChip key={item.name} item={item} className="hidden sm:inline-flex" en={en} />
-        ))}
       </div>
-      {rest.length > 0 && (
-        <details className="sm:hidden group/more">
-          <summary className="inline-flex items-center gap-1.5 mt-3 py-1.5 text-xs font-light text-(--muted) cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <span className="group-open/more:hidden">{en ? `${rest.length} more` : `還有 ${rest.length} 個`}</span>
-            <span className="hidden group-open/more:inline">{en ? "Show less" : "收起"}</span>
-            <span aria-hidden className="text-(--accent) text-[10px] transition-[rotate] duration-200 group-open/more:rotate-180">▾</span>
-          </summary>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {rest.map((item) => (
-              <SkillChip key={item.name} item={item} en={en} />
-            ))}
-          </div>
-        </details>
-      )}
+      {/* 手機（TODO P7，2026-11-28 先做「前 5 個」，2026-12-02 改版加上文字分組）：
+          熟練度分層寫字，前面整層先露出來，其他收在「還有 N 個」裡（巢狀 <details>，零 JS） */}
+      <div className="sm:hidden pt-4">
+        <TierRows items={top} en={en} />
+        {rest.length > 0 && (
+          <details className="group/more">
+            <summary className="inline-flex items-center gap-1.5 mt-2 py-1.5 text-xs font-light text-(--muted) cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <span className="group-open/more:hidden">{en ? `${rest.length} more` : `還有 ${rest.length} 個`}</span>
+              <span className="hidden group-open/more:inline">{en ? "Show less" : "收起"}</span>
+              <span aria-hidden className="text-(--accent) text-[10px] transition-[rotate] duration-200 group-open/more:rotate-180">▾</span>
+            </summary>
+            <div className="pt-2">
+              <TierRows items={rest} en={en} />
+            </div>
+          </details>
+        )}
+      </div>
     </details>
+  );
+}
+
+// 直式時間軸的標題：有「 · 」的（「自動跟隨機器人 · 全國專題競賽…」「Graduated · Enrolled at…」）手機用 <DotList>，
+// 換行時「·」不會掛在行尾（2026-12-02 總機桌機 Chrome 全站檢查：320px 首頁、/en 都有）。
+// 640px 以上照舊一段字（平板直式時間軸的版面不動）
+function TimelineTitle({ text, zh }: { text: string; zh: boolean }) {
+  const show = (t: string) => (zh ? <Phrase>{t}</Phrase> : t);
+  const parts = text.split(" · ");
+  if (parts.length < 2) return show(text);
+  return (
+    <>
+      <DotList className="sm:hidden" items={parts.map((t) => <Fragment key={t}>{show(t)}</Fragment>)} />
+      <span className="hidden sm:inline">{show(text)}</span>
+    </>
   );
 }
 
@@ -133,11 +182,13 @@ function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: 
         />
         {/* <Phrase>：手機上「智慧商／務系」「活動報名／系統」這種斷在詞中間的換行（2026-11-30 A21s 截圖） */}
         <p className="text-sm 3xl:text-[15px] font-light text-(--text) leading-snug transition-colors group-hover/item:text-(--accent) group-focus/item:text-(--accent)">
-          {en ? item.en : <Phrase>{item.zh}</Phrase>}
+          <TimelineTitle text={en ? item.en : item.zh} zh={!en} />
         </p>
-        {!en && <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-0.5">{item.en}</p>}
+        {/* 英文標題手機收進展開區（2026-12-02 改版，TODO P1 同一個原則「手機一行中文就好」）：六項各省一到兩行，點開還看得到 */}
+        {!en && <p className="hidden sm:block text-xs 3xl:text-[13px] font-light text-(--muted) mt-0.5">{item.en}</p>}
         <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-(--ease-ma) group-hover/item:grid-rows-[1fr] group-hover/item:opacity-100 group-focus/item:grid-rows-[1fr] group-focus/item:opacity-100">
           <div className="overflow-hidden">
+            {!en && <p className="sm:hidden text-xs font-light text-(--muted) mt-0.5"><TimelineTitle text={item.en} zh={false} /></p>}
             <div className="pt-2 mt-2 border-t border-(--border) space-y-0.5">
               {en ? (
                 <p className="text-xs 3xl:text-[13px] font-light text-(--muted)">{item.detailEn}</p>
@@ -214,7 +265,8 @@ function TimelineRow({ en }: { en: boolean }) {
 function SkillsPanel({ en }: { en: boolean }) {
   return (
     <>
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-(--muted) font-light mb-6 font-mono">
+      {/* 圖例只給桌機的小點用；手機直接寫「熟練／會用／学習中」（2026-12-02 改版） */}
+      <p className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-(--muted) font-light mb-6 font-mono">
         <span className="inline-flex items-center">
           <ProficiencyDots level={5} />
           <span className="ml-1.5">{en ? "Proficient" : "熟練 Proficient"}</span>
@@ -266,7 +318,7 @@ async function ActivityPanel({ en }: { en: boolean }) {
 function FootprintPanel({ en }: { en: boolean }) {
   return (
     <>
-      <p className="text-xs text-(--muted) font-light mb-8 font-mono">
+      <p className="text-xs text-(--muted) font-light mb-5 sm:mb-8 font-mono">
         {en
           ? `Visited ${visitedCountries.length} countries · ${planningCountries.length} planned`
           : `已到訪 ${visitedCountries.length} 個國家 · 規劃中 ${planningCountries.length} 個國家`}
@@ -335,7 +387,8 @@ function FootprintPanel({ en }: { en: boolean }) {
         </div>
       </div>
       {/* 航班明細 2026-11-05 搬到獨立頁面：首頁的主角是程式，足跡只留國家跟城市 */}
-      <div className="mt-8 flex flex-wrap gap-x-8 gap-y-2">
+      {/* 手機上下間距收一點（2026-12-02 改版）：足跡是手機最高的一頁，分頁最小高度照它定 */}
+      <div className="mt-6 sm:mt-8 flex flex-wrap gap-x-8 gap-y-2">
         <Link
           href="/flights"
           className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
@@ -433,21 +486,25 @@ export default function AboutSection({ locale = "zh-Hant" }: { locale?: Locale }
           </Reveal>
 
           <Reveal delay={0.15}>
-            <div className="p-6 border border-(--border) rounded-sm bg-(--bg) space-y-4 font-mono">
+            <div className="p-5 sm:p-6 border border-(--border) rounded-sm bg-(--bg) space-y-4 font-mono">
               <p className="text-xs tracking-[0.25em] text-(--accent) uppercase">{en ? "Status" : "現況 · Status"}</p>
               {/* 手機（TODO P2，2026-11-28）：7 行清單約 330px → 兩欄小格子（標籤小字在上、值在下），資訊全部保留、高度約減半。
                   值很長的（就讀）佔滿兩欄。桌機照舊「▸ 標籤　值」一行一項 */}
               <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:block sm:space-y-3 text-sm 3xl:text-[15px] font-light">
                 {/* 每行「標籤＋全形空格＋值」：標籤固定一欄，值換行時對齊值的開頭（手機上就讀那行會換行） */}
-                {lines.map((line, i) => {
+                {lines.map((line) => {
                   const [key, value] = line.split("　");
                   // 佔滿兩欄：值很長的（就讀），或最後一項剛好落單在左欄（歡迎：原本半欄放不下「合作 · 技術交流 · 閒聊」，「·」掛在行尾、閒聊掉到下一行；
                   // 反正那一列右邊是空的，佔滿不會變高。2026-11-30 A21s 截圖）
                   const wide = (l: string) => (l.split("　")[1]?.length ?? 0) > wideAt;
-                  const cellsBefore = lines.slice(0, i).reduce((n, l) => n + (wide(l) ? 2 : 1), 0);
-                  const lastAlone = i === lines.length - 1 && cellsBefore % 2 === 0;
+                  // 手機不顯示跟上面重複的「所在」「專長」（2026-12-02 改版，TODO P2），格子只算看得到的那幾行
+                  const shown = (l: string) => !statusHiddenOnMobile.has(l.split("　")[0]);
+                  const mobileLines = lines.filter(shown);
+                  const mi = mobileLines.indexOf(line);
+                  const cellsBefore = mobileLines.slice(0, mi).reduce((n, l) => n + (wide(l) ? 2 : 1), 0);
+                  const lastAlone = mi === mobileLines.length - 1 && cellsBefore % 2 === 0;
                   return (
-                    <li key={line} className={`flex items-start gap-3 ${wide(line) || lastAlone ? "col-span-2" : ""}`}>
+                    <li key={line} className={`flex items-start gap-3 ${wide(line) || lastAlone ? "col-span-2" : ""} ${shown(line) ? "" : "max-sm:hidden"}`}>
                       <span className="hidden sm:inline text-(--accent) mt-0.5" aria-hidden>▸</span>
                       {value ? (
                         <span className="flex flex-col gap-0.5 sm:flex-row sm:gap-3 text-(--text) sm:text-(--muted)">
@@ -475,9 +532,10 @@ export default function AboutSection({ locale = "zh-Hant" }: { locale?: Locale }
         <Reveal delay={0.2}>
           <Tabs
             label={en ? "About sections" : "關於我的分類"}
-            // 各分頁高度差很多（390px 實測：歷程 481、技能 427、足跡 410、開発活動 209），給同一個最小高度（以最高的為準），切換時下面的作品區不會整塊上下跳（TODO P5）。
+            // 各分頁高度差很多，給同一個最小高度（以最高的為準），切換時下面的作品區不會整塊上下跳（TODO P5）。
+            // 2026-12-02 改版後手機（390px）：足跡 390、技能 382、歷程 293、開発活動 223 → 24.5rem（原本歷程 481 → 30.5rem）。桌機照舊 29rem
             // 只加在顯示中的那頁：hidden="until-found" 的面板還佔版面（content-visibility），加了會多出好幾頁空白
-            panelClassName="[&:not([hidden])]:min-h-[30.5rem] sm:[&:not([hidden])]:min-h-[29rem]"
+            panelClassName="[&:not([hidden])]:min-h-[24.5rem] sm:[&:not([hidden])]:min-h-[29rem]"
             items={[
               // 英文版 label＝labelEn：Tabs 看到兩個一樣就只顯示一行
               { key: "timeline", label: en ? "Timeline" : "歷程", labelEn: "Timeline", count: timeline.length, panel: <TimelinePanel en={en} /> },

@@ -152,6 +152,20 @@ export const statusLines = [
   "歡迎　合作 · 技術交流 · 閒聊",
 ];
 
+// 手機上現況卡不顯示的行（2026-12-02 改版，TODO P2）：跟正上方自我介紹第一段（「我在高雄念書，常往返福岡」）、
+// 封面副標（AI × Web）重複。桌機、llms.txt、API 照舊全部都有；這裡只列標籤，值還是看上面那兩個陣列
+export const statusHiddenOnMobile = new Set(["所在", "專長", "Based", "Focus"]);
+
+/** 熟練度 1–5 在手機上的文字分組（2026-12-02 改版，TODO P7）：手機上 3px 的小點看不清楚、圖例捲下去就看不到，改成直接寫字。
+ *  意思跟桌機的圖例一致（●●●●● 熟練、●●○○○ 学習中）；4 也算熟練是 P7 原本的做法（「熟練：Python、YOLOv8…」） */
+export const skillTiers = [
+  { min: 4, zh: "熟練", en: "Proficient" },
+  { min: 3, zh: "會用", en: "Familiar" },
+  { min: 1, zh: "学習中", en: "Learning" },
+] as const;
+export type SkillTier = (typeof skillTiers)[number];
+export const skillTierOf = (level: number): SkillTier => skillTiers.find((t) => level >= t.min) ?? skillTiers[skillTiers.length - 1];
+
 // 英文首頁的同一張卡（2026-12-01 雙語版）：格式一樣「標籤＋全形空格＋值」，值用「 · 」分段（AboutSection 照這個切）
 export const statusLinesEn = [
   "Study　NKUST Intelligent Commerce · 3rd year · age 20",
