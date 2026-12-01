@@ -45,6 +45,8 @@ export type RouteInfo = {
   /** 時差說明：日本比台灣快 1 小時（兩邊都沒有夏令時間） */
   zone: string;
   flights: { code: string; airline: string | null; src: RouteFlight["src"] }[];
+  /** 小港看板有這條航線的班次（頁面有時刻表） */
+  board: boolean;
 };
 
 const nf = new Intl.NumberFormat("en-US");
@@ -78,8 +80,10 @@ export function routeInfo(slug: string): RouteInfo | null {
   const zone = "日本時間比台灣快 1 小時（兩地都沒有夏令時間）";
   const flights = (ROUTE_FLIGHTS[`${from.code}-${to.code}`] ?? []).map((x) => ({ ...x, airline: airlineOf(x.code) }));
   const airlineNames = [...new Set(flights.map((x) => x.airline).filter(Boolean))] as string[];
+  // 小港看板有資料的航線（高雄出發／抵達）頁面上有時刻表，標題、描述照「X飛Y時刻表」的搜尋寫法
+  const board = flights.some((x) => x.src === "board");
   const flightText = flights.length
-    ? `有直飛班次紀錄：${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）。`
+    ? `${board ? "小港機場看板記錄的直飛班次" : "有直飛班次紀錄"}：${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）${board ? `，列出${inbound ? "抵達" : "起飛"}時間的時刻表` : ""}。`
     : "本站沒有這條航線的直飛班次資料。";
   return {
     slug: routeSlug(from.code, to.code),
@@ -90,10 +94,13 @@ export function routeInfo(slug: string): RouteInfo | null {
     miles: kmToMiles(km),
     hours,
     time,
-    title: `${from.label}飛${to.label}多久？距離約 ${kmText} 公里、${time}${flights.length ? "、直飛航空" : ""}`,
+    title: board
+      ? `${from.label}飛${to.label}時刻表與飛行時間：直飛班次、${inbound ? "抵達" : "起飛"}時間、${time}`
+      : `${from.label}飛${to.label}多久？距離約 ${kmText} 公里、${time}${flights.length ? "、直飛航空" : ""}`,
     description: `${answer}${zone}。${flightText}時間用 800 km/h 加 30 分鐘起降粗估，實際會依風向跟航路不同。`,
     answer,
     zone,
     flights,
+    board,
   };
 }

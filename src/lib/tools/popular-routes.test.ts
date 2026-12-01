@@ -68,6 +68,17 @@ describe("熱門航線（V3）", () => {
     expect(routeInfo("tnn-nrt")!.description).toContain("本站沒有這條航線的直飛班次資料");
   });
 
+  it("小港看板有資料的航線：標題改「X飛Y時刻表」（去程寫起飛、回程寫抵達）；其他航線標題不變", () => {
+    const go = routeInfo("khh-fuk")!;
+    expect(go.board).toBe(true);
+    expect(go.title).toMatch(/^高雄飛福岡時刻表與飛行時間：直飛班次、起飛時間、約 \d 小時 \d+ 分$/);
+    expect(go.description).toContain("小港機場看板記錄的直飛班次");
+    expect(routeInfo("fuk-khh")!.title).toContain("福岡飛高雄時刻表");
+    expect(routeInfo("fuk-khh")!.title).toContain("抵達時間");
+    expect(routeInfo("tpe-fuk")!.board).toBe(false); // 桃園只有飛行紀錄，沒有看板
+    expect(routeInfo("tpe-fuk")!.title).toContain("多久");
+  });
+
   it("不存在的航線、格式怪的網址回 null", () => {
     for (const bad of ["tpe-xxx", "TPE-FUK", "tpe", "tpe-fuk-extra", "", "../x"]) expect(routeInfo(bad)).toBeNull();
   });

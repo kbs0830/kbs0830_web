@@ -2,6 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import Phrase from "@/components/ui/Phrase";
 import { notFound } from "next/navigation";
+import RouteTimetable from "@/components/tools/RouteTimetable";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
@@ -12,6 +13,8 @@ import { BOARD_PERIOD } from "@/lib/tools/route-flights";
 import { hm } from "@/lib/tools/flight-calc";
 
 // 熱門航線的飛行距離頁（TODO V3，2026-11-27）：/tools/airport-distance/tpe-fuk。去程＋回程共 70 頁靜態產生，第一句就是答案；
+// 2026-12-02：小港看板有資料的航線（高雄出發／飛往高雄，22 頁）首屏加時刻表（RouteTimetable，"use cache" 每 30 分鐘重讀記錄檔；整頁有 ensureStatic，不能每次請求才讀（不能串流）），標題改「X飛Y時刻表」；
+// 時刻表放在這裡不另開網址，免得兩頁搶「高雄飛福岡」同一組字。
 // 2026-12-01 補那霸、回程頁、時差、直飛班次（只寫查得到出處的班號，見 lib/tools/route-flights.ts）。
 // 資料與算法在 lib/tools/popular-routes.ts、flight-calc.ts（跟互動工具共用）。沒有的航線 404。
 export const ensureStatic = "navigation";
@@ -55,7 +58,7 @@ export default async function RoutePage({ params }: Props) {
       backHref="/tools/airport-distance"
       backLabel="返回機場距離計算"
       eyebrow={`Tools · ${r.from.code} → ${r.to.code}`}
-      title={<Phrase>{`${r.from.label}飛${r.to.label}多久？距離與飛行時間`}</Phrase>}
+      title={<Phrase>{r.board ? `${r.from.label}飛${r.to.label}時刻表・飛行時間與距離` : `${r.from.label}飛${r.to.label}多久？距離與飛行時間`}</Phrase>}
     >
       <JsonLd
         data={breadcrumbLd([
@@ -70,6 +73,10 @@ export default async function RoutePage({ params }: Props) {
         {r.zone}。
         {r.flights.length > 0 ? `直飛班次：${[...new Set(r.flights.map((x) => x.airline).filter(Boolean))].join("、")}（班號見下方）。` : "本站沒有這條航線的直飛班次資料（見下方說明）。"}
       </p>
+
+      {r.board && (
+        <RouteTimetable r={r} />
+      )}
 
       <dl className="grid grid-cols-2 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
         {[

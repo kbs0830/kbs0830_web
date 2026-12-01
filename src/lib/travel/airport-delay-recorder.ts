@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { dataFile, readJsonFile, writeJsonFile } from "@/lib/data-file";
 import { getBoards } from "@/lib/travel/airport-board";
 import { recordBoard, type DelayStore } from "@/lib/travel/airport-delays";
@@ -10,6 +11,14 @@ const INTERVAL_MS = 20 * 60_000;
 
 const delaysFile = () => dataFile("AIRPORT_DELAYS_FILE", "airport-delays.json");
 export const readDelays = () => readJsonFile<DelayStore>(delaysFile());
+/** 記錄檔最後寫入的時間（毫秒）；沒有檔案回 null。航線時刻表頁標「最後更新」用 */
+export const delaysUpdatedAt = (): number | null => {
+  try {
+    return fs.statSync(delaysFile()).mtimeMs;
+  } catch {
+    return null;
+  }
+};
 
 async function tick() {
   try {

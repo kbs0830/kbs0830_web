@@ -19,7 +19,7 @@ test("航線頁互相連結：同出發地其他城市、同目的地其他機�
   await expect(page.getByRole("link", { name: /^台中 / })).toBeVisible();
   await expect(page.getByRole("link", { name: "台灣 ⇄ 福岡直飛班機" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /直飛航空與班號/ })).toBeVisible();
-  await expect(page.getByText("CI138", { exact: true })).toBeVisible(); // 小港看板出現過的華航班號
+  await expect(page.getByText("CI138", { exact: true }).first()).toBeVisible(); // 小港看板出現過的華航班號（時刻表跟班號清單各一個）
   await page.getByRole("link", { name: /^東京（羽田）/ }).click();
   await expect(page).toHaveURL(/\/tools\/airport-distance\/khh-hnd$/);
   await expect(page.getByRole("link", { name: "台灣 ⇄ 福岡直飛班機" })).toHaveCount(0);
@@ -42,4 +42,19 @@ test("不存在的航線 404；主工具頁列出熱門航線；sitemap 有 70 �
   expect(await page.locator('a[href^="/tools/airport-distance/"]').count()).toBeGreaterThanOrEqual(30);
   const xml = await (await request.get("/sitemap.xml")).text();
   expect((xml.match(/\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(70);
+});
+
+// 2026-12-02 航線時刻表：小港看板有資料的航線首屏有時刻表（use cache、每 30 分鐘重讀記錄檔）。沒有記錄檔的環境整塊不顯示，所以先看有沒有再驗內容
+test("高雄飛福岡：標題是時刻表搜尋字、時刻表有班號與出處；桃園那頁沒有時刻表", async ({ page }) => {
+  await page.goto("/tools/airport-distance/khh-fuk");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("高雄飛福岡時刻表・飛行時間與距離");
+  expect(await page.title()).toContain("高雄飛福岡時刻表與飛行時間");
+  const tt = page.getByRole("heading", { name: /時刻表 · Timetable/ });
+  if (await tt.count()) {
+    await expect(page.getByText(/小港機場看板整理/)).toBeVisible();
+    await expect(page.getByRole("table", { name: /去程/ }).getByRole("columnheader", { name: "起飛" })).toBeVisible();
+    await expect(page.getByText(/航空公司或機場官網為準/).first()).toBeVisible();
+  }
+  await page.goto("/tools/airport-distance/tpe-fuk");
+  await expect(page.getByRole("heading", { name: /時刻表 · Timetable/ })).toHaveCount(0);
 });
