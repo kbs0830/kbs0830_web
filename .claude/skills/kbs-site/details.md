@@ -262,6 +262,56 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   訪客大多是第一次來，不划算。worktree build 跟部署 build 的 chunk 也會整批不同（模組編號不同），比較時要注意
 - 小插曲：worktree 裡第一次跑 tsc 沒抓到 `demo-reports.ts` 少欄位，test-server 的 build（TS 6）擋下來；之後 TS 7 incremental／非 incremental 都重現不出漏報（原因沒查到）
 
+### 新技術第四輪：用元素歸因修 Web Vitals、CloseWatcher、小視窗、DurationFormat、next analyze、權限模型（2026-12-01）
+
+使用者第四次問「還有新的技術可以測試嗎？」→「A＋B＋C 都測」。套件全是最新版（Next 16.4.6 仍是最新正式版），這輪是瀏覽器／JS 新功能＋工具；
+支援度先用 Playwright Chromium 159／WebKit 27.2 偵測 45 項（`r4-detect.cjs`）。腳本都在當天 session 的 scratchpad（`inp-ab`、`lcp-cover`、`cv-check`、`cloud-cls`、`pip-test`、`perm-run`、`phone-back`、`analyze-sum`）。
+
+**先講教訓：第三輪的元素歸因（`data/web-vitals-targets.json`）有一半是自己的測試**——INP 500～656ms 那 9 筆的元素是 `button.w-10.h-11>svg`，
+是**快速跳轉**的放大鏡按鈕（跟選單按鈕同一組 hitArea class），數字跟 A21s session 11/30 的 phone-interact 結果一模一樣；作品頁 LCP 6.2 秒是 phone-check
+用 CDP 合成捲動（不算使用者輸入，LCP 不會停）捲到底的段落圖。→ `phone-check`／`phone-interact`／`tablet-check` 開分頁時一律擋掉 `/api/web-vitals`。
+已經記進去的那幾筆沒刪（正式資料）。
+
+**A 組（修真問題）：三個上線兩個、一個查不到**
+- **A1 首頁畫面外區塊 `content-visibility: auto`（上線，`globals.css` 的 `.cv-auto`，About＋作品）**：快速跳轉慢在 `showModal()` 讓整頁變 inert、整頁重算樣式（kbs-testing 11/30 已查到）。
+  首頁 3411 個元素裡 About 1704（SVG 799）、作品 804。正式站注入 CSS 交錯 7 輪（390px、CPU ×6）：強制重算 146 → 82ms、INP 296 → 192ms；
+  上限參考：About＋作品整個拿掉 73／176、不用模態（`show()`）16／120——後者要放棄焦點困住跟背景 inert，沒做。
+  測試站 build 再量（同一份程式開關 cv）：INP 248 vs 440、強制重算 107 vs 258。390／1280px 捲到底截圖沒有裁切、reveal 數量跟正式站一樣、`#portfolio` 錨點落點 0px、CLS 0。
+  ⚠️ 不連續跑同一個版本比：桌機負載會漂（同一版前後差 2 倍），一定要交錯（`inp-ab.cjs`）。聯絡區塊不加（自己有 view-timeline 動畫）
+- **A2 作品頁封面 `fetchPriority="high"`＋`loading="eager"`＋`sizes`（上線）**：真實訪客 29 筆 LCP 都是封面（724～1284ms，不算慢），但原本沒寫 sizes → srcset 只有 1920w，
+  手機也抓最大張；又是預設 lazy。正式站攔截 HTML 交錯 5 輪（390px DPR2、RTT 150ms、1.6Mbps、CPU ×4）：foodlens 2196 → 1288、kbs0830-web 2236 → 1348ms，圖 19 → 8、25 → 8 KB。
+  不用 Next 16 的 `preload`：文件說 LCP 圖用 fetchPriority／eager 就好
+- **A3 首頁雲的 CLS 0.041（手機 2 筆）**：桌機模擬（CPU ×6、強制多雲、合成捲動）重現不出來；雲是 transform 動畫照理不算位移。A21s 實機（當時高雄真的多雲）也沒有：原本天氣整頁 CLS 0.0008（唯一一筆是左上角天氣文字淡入），強制多雲＋觸控捲動 0 筆。那兩筆原因沒查到 (?)，沒改
+  順便看到：Hero 打字游標（`span.inline-block.bg-(--accent)`）每格都產生一筆 value 0 的 layout-shift（跟著字寬走），不影響分數
+
+**B 組（瀏覽器新功能）：兩個上線、一個不用做**
+- **B1 `CloseWatcher`（上線，`lib/client/menu-dismiss.ts`）**：Android 返回鍵／手勢、桌機 Esc 都是「關閉要求」。選單不是 `<dialog>`，以前開著按返回直接回上一頁。
+  支援的瀏覽器用 watcher、不支援的照舊聽 keydown；選單用別的方式收起時 `destroy()`（不然會吃掉下一次返回）。TS 6／7 都還沒有型別，檔案裡自己寫最小型別。
+  瀏覽器測試多 3 個（`requestClose()` 模擬返回、收起後不再攔、沒有 CloseWatcher 退回 Esc）；故意拿掉 `destroy()`／讓 Esc 兩條路都觸發，各有一個測試失敗。
+  **A21s 實按返回鍵**（`adb shell input keyevent KEYCODE_BACK`，先開 /blog 再開首頁、打開選單）：正式站（改前）第一下就回到 /blog；新版第一下只收起選單、停在首頁，第二下才回 /blog
+- **B2 Document Picture-in-Picture「⧉ 小視窗」（上線，`components/live/RadarPipButton.tsx`）**：`/radar/live` 滑鼠移上去才淡入（OBS 直播畫面看不到），
+  開 640×360 永遠在最上層的小視窗，裡面放 `<iframe src="/radar/live">`——不搬 DOM：搬過去 React 事件收不到、rAF／ResizeObserver 要換成小視窗那份、原分頁到背景 rAF 就停。
+  代價：`next.config.ts` 只對 `/radar/live` 放行同網域嵌入（`frame-ancestors 'self'`、`X-Frame-Options: SAMEORIGIN`；小視窗的空白文件沿用開啟頁的 CSP，所以 `frame-src 'self'` 也要）。
+  有畫面的 Chromium 實測：平常 opacity 0、hover 1，按下開小視窗、iframe 載入且 canvas 在畫、iframe 裡不再出現按鈕、沒有 CSP 錯誤。只有桌機 Chrome／Edge 有 API，其他瀏覽器不顯示
+- **B3 `scroll-state()`（不用做）**：導覽列「捲動後變實底」早就是 `animation-timeline: scroll(root)`＋`animation-range: 0 60px`（精確門檻），`useScrolledPast` 只是不支援時的退路；
+  scroll-state 只能判斷「有沒有捲過」，反而退步
+
+**C 組（寫法／工具）**
+- **C1 `Intl.DurationFormat`（上線，`lib/format.ts` 的 `durationText`）**：colophon、status、終端機、雷達輪播各一份「X 天 Y 小時」收成一份。會省掉 0 的單位（「2 天 0 小時」→「2 天」），
+  分 → 分鐘。Node 26、Chromium 159、WebKit 27 逐字一樣；模組載入時不能直接 new（舊瀏覽器整個 format.ts 會丟錯）→ 沒有就退回手寫，測試兩條路各 9 個案例
+- **C2 `next analyze`（16.4.6 內建，不用裝）**：`next analyze -o` 12.5 秒，再 `next analyze export` 出 JSON Lines（Git Bash 要 `MSYS_NO_PATHCONV=1`，不然 `--route /` 會變成 `C:/Program Files/Git/`）。
+  每頁初始 JS 壓縮後 263～302 KB，其中 Next＋React 218～228 KB；重的（three 345、mermaid＋elk＋cytoscape 1.6 MB）早就是延遲載入。
+  **抓到每一頁都多 7 KB 的 Node buffer 相容程式**：`lib/site/brand-icon.ts` 裡給伺服器用的 `Buffer.from()`，而 `StatusFavicon`（每頁的 client 元件）也 import 這個檔 →
+  改成 `TextEncoder`＋`Uint8Array.toBase64()`。再跑一次 analyze：0；實際頁面 JS 未壓縮 661 → 639 KB。
+  錯誤頁＋404 的元件每頁約 8 KB 沒動：錯誤頁要在維修／斷線時也出得來，不能延遲載入；404 從 Server Component 用 `next/dynamic` Next 不拆 chunk（文件寫明），硬拆只省 3 KB
+- **C3 Node 26 權限模型 `--permission`（不上線）**：同一份 build 另開一個 port，`--permission`＋只准讀專案、只准寫 data／logs／build 快取，一步步看缺什麼：
+  ①**一定要 `--allow-addons`**：正式站啟動時用 SWC（原生模組）編譯 `next.config.ts`，圖片最佳化用 sharp；Node 自己警告「可能讓權限模型失效」——
+  JS 可以 `process.dlopen` 任何 .node，而 data/ 可寫，等於能寫一個原生模組進去再載入 ②`--allow-net` 是實驗功能、只能全開（要 listen） ③Next 的 find-root 會往上找到 `C:\`
+  的 lockfile／`pnpm-workspace.yaml`／`.git`，讀不到不是回 false 而是丟 ERR_ACCESS_DENIED、整站起不來（要一個一個檔名放行） ④子程序不准的話 `/colophon` 的 GPU 那行
+  （nvidia-smi）跟 changelog 的 git log 會退回；動態路由的 404 快取（`server/route-cache`）寫不進去。這樣跑 E2E 253 過、2 個失敗是上游剛修的 Hero 時間競賽（跟權限無關）。
+  結論：擋得住「讀別的資料夾」，但原生模組這個洞補不起來，不值得改排程的啟動參數。Next 哪天不在執行期載入 SWC 再看
+- **C4 oxlint 型別感知（還沒量）**：要裝 `oxlint`＋`oxlint-tsgolint`（`block-package-install` 擋 Claude 自己裝），暫存資料夾的 package.json 已備好、等使用者 `pnpm install`
+
 ### PowerShell script 編碼注意事項
 
 `scripts/*.ps1` 只要有中文/日文字元，檔案就必須是 **UTF-8 with BOM**（`EF BB BF` 開頭）。

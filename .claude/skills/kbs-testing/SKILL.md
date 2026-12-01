@@ -81,12 +81,12 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 一般單元測試是 node 環境、沒有 DOM；**要 render、點、看焦點、用 `classList`／`parentElement` 的，寫成 `src/**/*.browser.test.tsx`**，
 在真的 Chromium 裡跑（`vitest.browser.config.mts`：`@vitest/browser-playwright`、headless、用 E2E 同一份 Playwright 瀏覽器，不用起網站）。
 - 跑：`node node_modules/vitest/vitest.mjs run --config vitest.browser.config.mts`（`pnpm test:browser`；worktree 用 `..\..\..\node_modules\vitest\vitest.mjs`，一樣要從 PowerShell 跑）。
-  兩個檔案、10 個測試約 1 秒。**不在 pre-commit、也不在 `test:unit` 裡**，改到有瀏覽器測試的檔案時自己跑
+  兩個檔案、13 個測試約 2 秒。**不在 pre-commit、也不在 `test:unit` 裡**，改到有瀏覽器測試的檔案時自己跑
 - 寫法：`import { render } from "vitest-browser-react"`（`await render(<X />)`、`await screen.rerender(...)`、`screen.getByText`）、
   `import { userEvent } from "vitest/browser"`（`click`、`keyboard("{Escape}")`）；非同步的狀態用 `vi.waitFor`。
   `tsconfig` 的 `jsx: preserve` 是給 Next 的，設定檔裡 `oxc.jsx.runtime: "automatic"` 讓 Vite 自己轉
 - 失敗時截圖寫在 `.vitest/attachments/`（gitignore）
-- 目前測：`lib/client/menu-dismiss`（焦點、Esc、點外面、捲動；**onClose 換成新函式不會把焦點拉回第一個連結**——故意改回「onClose 放進 effect 依賴」的舊寫法，這條實測會失敗）、
+- 目前測：`lib/client/menu-dismiss`（焦點、Esc、點外面、捲動；**onClose 換成新函式不會把焦點拉回第一個連結**——故意改回「onClose 放進 effect 依賴」的舊寫法，這條實測會失敗；2026-12-01 加 CloseWatcher 三條：測試按不到 Android 返回鍵，就換掉 `globalThis.CloseWatcher` 抓到選單建立的那個、呼叫 `requestClose()`（跟返回鍵同一條路），要測不支援的瀏覽器就 `delete globalThis.CloseWatcher`、`afterEach` 放回去。真的返回鍵用 A21s：`adb shell input keyevent KEYCODE_BACK`）、
   `lib/stats/vitals-target`（Web Vitals 元素選擇器：Tailwind 的 `sm:`、`w-1/2`、`mt-0.5` 跳過、5 層、SVG、**前端組出來的一定過得了 API 的檢查**）
 - 套件是使用者在 worktree 跑 `pnpm install --lockfile-only` 產生 lockfile、push 後 deploy.ps1 裝的（`block-package-install` 擋 Claude 自己裝）；
   部署那次停站約 37 秒（22:38:20 → 22:38:57）
@@ -120,6 +120,9 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - 跟 A21s 同時連著時要分得出是哪台：腳本預設挑型號 `SM-X` 開頭的，或 `--serial` 指定（共用 `scripts/lib/android.mjs`，見下一節）。
 
 ### 手機實機檢查（2026-11-30）：`node scripts/phone-check.mjs`
+> 2026-12-01：phone-check／phone-interact／tablet-check 開分頁時都 `page.route("**/api/web-vitals", abort)`——打正式站時回報會被當成真實訪客，
+> 11/30 的快速跳轉 600ms、捲到底的 LCP 6.2 秒就這樣混進 `/stats` 跟元素歸因。新寫的裝置腳本也要擋。
+
 使用者：「我有一格A21S閒置的可以做手機測試!」——Galaxy A21s（SM-A217F）當**低階手機**的測試機，補 Playwright 390px 模擬量不到的：模擬用的是桌機 CPU，A21s 是真的慢 CPU、真的手機 GPU、真的觸控捲動。平板（上一節）代表「好手機」，這支代表「便宜手機」。
 
 **接法比較（2026-11-30 查過、實際用的是第 1 種）**：
