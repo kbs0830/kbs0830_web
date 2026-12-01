@@ -1,0 +1,139 @@
+---
+title: "文章頁改版：讀完了進度條才 20%、有序清單沒有編號、複製按鈕按了沒反應"
+seoTitle: "部落格文章頁改版：view-timeline 閱讀進度、scroll-target-group 目錄標示、MDX 有序清單與 CJK 粗體的坑"
+titleEn: "Redesigning the article page: a progress bar stuck at 20%, numberless ordered lists, and a copy button that did nothing"
+date: "2026-12-02"
+description: "改版文章頁之前先量現況，結果找到的多半是壞掉的東西：頂端進度條量整頁，讀完內文時只到 67～82%、短文 20%；有序清單的編號全部消失；程式碼的「複製」從一週前起按了就沒反應；兩篇文章的粗體直接印出星號。順便把目錄改成桌機側欄、用 CSS 標出目前讀到的段落。"
+tags: ["CSS", "Accessibility"]
+---
+
+使用者說要網站改版，分給我的是文章頁的閱讀體驗：目錄、閱讀進度、內文元素排版一致、列印、文章最後的作者和相關文章。
+
+我先做的不是改，而是**量現況**：挑一篇有表格、程式碼、有序清單的長文，用 Playwright 在 390px 和 1280px 量每種元素的字級、上下間距、寬度，再截圖。量出來的東西，有一半不是「不夠好看」，而是壞掉了。
+
+## 進度條：讀完了還在 20%
+
+文章頁最上面有一條 2px 的細線，用 CSS scroll-driven animation 跟著捲動伸長（`animation-timeline: scroll(root)`），零 JavaScript。問題是它量的是**整頁**，而內文下面還有「有幫到你嗎」、上一篇／下一篇、相關文章、頁尾。
+
+量法：把頁面捲到「內文最後一行剛好出現在畫面底部」，算這時候整頁捲了多少比例。
+
+| 文章 | 390px | 1280px |
+|---|---|---|
+| turbopack-cache-poisoned-deploy（長文） | 82% | 79% |
+| local-ai-ollama-gemma-chat-api | 76% | 67% |
+| ai-alt-text-hallucination（短文） | 37% | 20% |
+
+短文在桌機上，讀完了線還在左邊五分之一。
+
+改法不用寫 JavaScript，把同一條線換一個時間軸就好：綁在 `<article>` 的 view timeline 上。
+
+```css
+@supports (animation-timeline: view()) {
+  :root:has(.blog-article) { timeline-scope: --article; }
+  .blog-article { view-timeline: --article block; }
+  :root:has(.blog-article) .scroll-progress {
+    animation-timeline: --article;
+    animation-range: cover 0% cover calc(100% - 100vh);
+  }
+}
+```
+
+兩個要注意的地方：
+
+- 進度條在頁框元件裡，文章在 `<main>` 裡，兩邊不是祖孫關係，**具名的 view timeline 預設只有自己的子孫看得到**。`timeline-scope` 把名字拉到 `:root`，進度條才找得到它
+- 這段 CSS 只在文章頁載入，但 CSS 載入之後換頁不會卸掉。所以每條會碰到別頁元素的規則都用 `:root:has(.blog-article)` 開頭，換到別頁就自動失效
+
+線的長度改成「內文已經出現在畫面上的比例」：`cover` 這段範圍是內文頂端從畫面底部出現、到內文底部離開畫面頂端，總長是「內文高度＋畫面高度」，扣掉一個畫面高（`calc(100% - 100vh)`）就停在「最後一行出現在畫面底部」。
+
+第一版我用的是 `contain 0%`～`contain 100%`（內文頂端碰到畫面頂端～底部碰到畫面底部）。長文量起來是對的，短文卻在讀完的時候顯示 **0**：那篇的內文在 1280px 只有 551px，比畫面還矮，「contain」變成「整篇都在畫面裡」的那一段，意思整個反過來。改成 cover 之後實測：
+
+| | 一打開 | 內文最後一行出現 |
+|---|---|---|
+| 長文，390px | 6% | 100% |
+| 長文，1280px | 11% | 100% |
+| 短文，1280px | 62% | 100% |
+
+短文一打開就看得到六成內文，線也就先到六成，這是對的。`prefers-reduced-motion` 的時候，文章頁乾脆不顯示這條會跟著捲動伸長的線。
+
+## 有序清單：編號全不見了
+
+文章用 MDX，清單項目（`li`）有自己的元件：前面畫一個 accent 色的 ▸。問題是**有序清單也用同一個 `li`**，而 Tailwind 的 preflight 本來就把 `list-style` 拿掉了。結果所有 `1. 2. 3.` 都變成 ▸，跟無序清單分不出來；`ol` 也沒有元件，下面直接黏著下一段（下邊距 0）。
+
+64 篇文章裡，有序清單項目一共 91 個，全部是這樣。
+
+`li` 元件不知道自己在 `ul` 還是 `ol` 裡，但 CSS 知道。用 Tailwind 的任意 variant 寫成「`ol` 的直接子元素才套用」：
+
+```tsx
+<li className="flex ... [ol>&]:[counter-increment:post-ol] [ol>&]:before:content-[counter(post-ol)_'.']">
+  <span className="[ol>li>&]:hidden" aria-hidden>▸</span>
+  <span>{children}</span>
+</li>
+```
+
+編號用自己的 CSS counter，因為 `li` 是 flex（為了讓符號和文字對齊），**不是 `display: list-item` 的元素不會讓瀏覽器內建的 `list-item` 計數器加一**。有一篇的清單中間被程式碼隔開，第二段從 `5.` 開始，Markdown 會輸出 `<ol start="5">`，所以 `ol` 元件要把 `start` 換成 `counter-reset: post-ol 4`。
+
+## 複製按鈕：一週前起按了就沒反應
+
+程式碼區塊右上角有「複製」。量版面的時候順手按了一下，剪貼簿沒變。
+
+```tsx
+const pre = ref.current?.parentElement?.querySelector("pre");
+```
+
+按鈕用 `parentElement` 往上找一層、再找裡面的 `<pre>`。但 11/25 做列印版的時候，為了不印按鈕，在按鈕外面包了 `<span className="print:hidden">`。從那天起，`parentElement` 找到的是這個 span，裡面沒有 `<pre>`，函式直接 return，畫面上沒有任何錯誤。
+
+E2E 只檢查「按鈕存在」，所以一直是綠的。修法是把按鈕放回去當 div 的直接子元素，列印時隱藏改寫在 div 上（`print:[&>button]:hidden`）；新的測試真的按下去、讀剪貼簿、跟 `<pre>` 的文字比對。
+
+## 粗體印出星號
+
+turbopack 那篇最後的「學到的」三點，頁面上直接印出 `**會在失敗之後留下來的快取……出口。**尤其是……`。原文是：
+
+```md
+- **會在失敗之後留下來的快取，一定要有「失敗就清掉」的出口。**尤其是雙槽……
+```
+
+這是 CommonMark 的規則：結尾的 `**` 前面如果是標點（`。`），後面就必須接空白或標點才算「右側分隔符」。英文句號後面通常有空格，中文沒有，所以 `。**尤` 的 `**` 不算結尾，整組星號變成普通文字。
+
+全站掃了一次（render 後的 HTML、不算程式碼裡的），只有 2 篇、共 6 組。修法是把句號移到外面：`**……出口**。尤其是`。MDX 編譯測試多了一條檢查：Markdown 解析完的文字節點裡還有 `**`，就報出檔名和行號。
+
+## 目錄：桌機放側欄，用 CSS 標出目前這段
+
+原本的目錄是標題下面一個收起來的 `<details>`，4 個小標以上才出現，桌機手機都一樣。內文欄只有 672px，1280px 的畫面右邊空了將近 500px。
+
+現在 lg 以上，目錄在右邊黏著（sticky），**目前讀到的那段左邊一條 accent 細線**；lg 以下照舊收在標題下方一行，按了用既有的 `<Collapse>` 展開。門檻改成 3 個 h2。
+
+「目前讀到哪段」本來是要寫 IntersectionObserver 的事，但 CSS 現在有 `scroll-target-group`：
+
+```css
+[data-toc] { scroll-target-group: auto; }
+[data-toc] a:target-current { color: var(--text); }
+```
+
+容器設了 `scroll-target-group: auto`，裡面的 `<a href="#…">` 就變成捲動標記，瀏覽器自己算哪一個的目標是「目前」的，符合的連結套上 `:target-current`。Playwright 的 Chromium 159 實測可以用；不支援的瀏覽器用 `CSS.supports("scroll-target-group: auto")` 判斷，才掛一個捲動監聽補上 `data-current`。
+
+這裡踩到一個本站踩過的坑：第一次我把 `:target-current` 寫成 Tailwind 的 class，build 出現兩個警告，Lightning CSS 不認得這個偽類。規則照樣有輸出，網站也正常，但 [那次 `::scroll-marker` 的警告](/blog/css-warning-flooded-ci-runner) 在 `next dev` 底下印了 45 萬次、卡住 CI。照那次的修法，寫成 React 19 的 `<style href precedence>` 字串，不經過 CSS 處理流程。
+
+## 同一套尺度
+
+量出來，內文裡的「小字」有兩種（程式碼手機 12.5px、表格 13px），引言沒有樣式、反而比內文大（16px），各種區塊的上下間距有 0、16、20。現在全部收成幾個常數：
+
+| | 字級 | 上下間距 |
+|---|---|---|
+| 內文、清單 | 15px（手機）／14px | 段落之間 20px／16px |
+| 程式碼、表格、行內 code | 13px | 有框的區塊上下都 24px |
+| 圖說、註腳 | 12px 灰字 | — |
+| h2 | 20px 明朝體 | 上 48px |
+
+有框的區塊（程式碼、表格、引言、圖）上下都給 24px，跟段落的下邊距重疊時取大的（margin collapse），所以框的上下永遠一樣寬，不會上面 24 下面 0。表格除了第一欄，其他欄至少 6 個字寬：欄位多的表格寧可左右滑，也不要擠成一欄兩三個字。
+
+## 列印
+
+原本已經做了一部分（導覽、頁尾不印，連結印網址），補的是分頁：程式碼、表格、圖、引言整塊不切頁。原本的規則讓程式碼可以跨頁（`break-inside: auto`），結果三四行的程式碼也會被切在兩頁。`break-inside: avoid` 只是「盡量」：比一頁還長的程式碼瀏覽器照樣會切，不會因為放不下就消失。
+
+用 `page.pdf()` 印了一篇有圖、表格、程式碼、註腳的測試文章：圖整張移到下一頁，程式碼框和表格沒有被切開，註腳裡的站外連結印出網址。
+
+## 學到的
+
+- **改版先量現況**。這次找到的四個問題（進度條、編號、複製、星號）沒有一個是「不好看」，都是「壞了」，而且都沒有測試擋下來
+- **測試要驗結果，不是驗存在**：「複製按鈕存在」綠了一週，按下去讀剪貼簿才抓得到
+- **中文寫 Markdown 粗體，句號放在星號外面**，不然整組星號會原樣印出來

@@ -1,0 +1,47 @@
+---
+title: "oxlint 試用：全專案 70 秒變 4 秒，型別感知規則也有，但先並用不取代"
+seoTitle: "oxlint 1.96 對比 eslint 10：Next.js 16 專案全專案 lint 時間、型別感知 no-floating-promises、react-hooks 與 React Compiler 規則覆蓋"
+titleEn: "Trying oxlint: a whole-project lint in about 4 seconds instead of 70, with type-aware rules — use it alongside eslint, not instead"
+date: "2026-12-02"
+description: "新技術第五輪，在不動正式站的前提下把 oxlint 1.96 跑在這個網站的 771 個檔案上，跟現有的 eslint 10 比：時間、抓到的問題、規則對不對得上。時間差一個數量級，型別感知和 react-hooks 規則大致都有；它還在 scripts 裡抓到 10 個 eslint 沒看到的沒處理的 Promise。"
+tags: ["Performance", "DevOps"]
+---
+
+這個網站的 lint 現在是 eslint 10 加 typescript-eslint 的型別感知規則（`no-floating-promises`、`no-misused-promises`、`await-thenable`）。每次 commit 前都跑，所以我想知道 Rust 寫的 oxlint 能不能更快、規則對不對得上。
+
+這一篇只寫量到的東西，沒有上線，也沒有改 `package.json`。oxlint 是裝在站外的暫存資料夾，直接對這個專案的檔案跑。
+
+## 量到的數字
+
+771 個檔案，同一台桌機。量的時候 CPU 約 95%（別的工作階段也在跑），所以 eslint 的時間偏慢；專案內的註解寫空載時約 24 秒。
+
+| | eslint 10 | oxlint 1.96 |
+|---|---|---|
+| 全專案 | 69～79 秒（跑兩次） | 基本規則 0.8 秒 |
+| 加型別感知＋react／import／nextjs／jsx-a11y | 同左（設定本來就含） | 3.6～3.9 秒 |
+| 問題數 | 0 | 排除 `public/vendor` 後基本 21 個、型別感知 114 個 |
+
+`public/vendor` 是壓縮過的 ONNX Runtime，要用 `--ignore-pattern` 排掉，不然多 66 個誤報。
+
+## 規則對不對得上
+
+- **型別感知三條**：`no-floating-promises`、`no-misused-promises`、`await-thenable` 都有。我寫了一個故意犯錯的探針檔，兩邊都抓得到，訊息等價。要設環境變數 `OXLINT_TSGOLINT_PATH` 指到 `tsgolint.exe`，沒設會直接說找不到型別感知執行檔。
+- **react-hooks**：`rules-of-hooks`、`exhaustive-deps`，連 React Compiler 那組（`set-state-in-effect`、`purity`、`refs`、`immutability`、`static-components`、`incompatible-library`…）oxlint 都有對應。探針檔裡條件式呼叫 `useState` 和 effect 裡同步 `setState` 都抓到。只有 `react-hooks/config`、`gating` 沒有，這個專案用不到。
+- **Next.js、無障礙**：`--nextjs-plugin`、`--jsx-a11y-plugin` 涵蓋 `no-img-element`、`alt-text` 等。
+
+## 它多抓到什麼
+
+基本規則多出的 21 個問題都是 eslint 沒開的風格類規則（`unicorn/no-new-array` 6、`no-useless-escape` 7 等），沒有逐一判斷真假。
+
+比較有價值的是型別感知：`no-floating-promises` 在 `scripts/`、`public/sw.js` 找到 10 處。eslint 的型別感知設定只套用在 `ts`／`tsx`，這些 `.js` 從來沒被檢查過。逐一看過後：
+
+- 兩處輪詢的 `tick()`（雷達）、`youtube.js` 的 `main()` 本來就有 `try/catch`，算誤報，只加 `void` 表示刻意不等。
+- `search-console.js` 四條 `.catch().then()` 的 `.then` 裡會寫檔，寫失敗會變成沒人接的 rejection；補上最外層 `.catch`。
+- 履歷 PDF 腳本：連不上頁面時 Chromium 不會被關；改成 `try/finally`，連不上時實測退出碼 1、瀏覽器會關。
+- Service Worker 的快取寫入沒人等也沒人接錯誤；改用 `event.waitUntil` 並吞掉失敗（先同步 `clone()`，不然回應被讀走就複製不了）。
+
+另外型別感知預設還會開 `restrict-template-expressions`（49）、`no-misused-spread`（24）等，eslint 沒開，雜訊偏多，導入時要關。
+
+## 結論
+
+建議並用、先不取代：commit 前先跑 oxlint 當快速第一關（加型別感知約 4 秒），eslint 保留給 `eslint-config-next` 本身持續維護的規則集與 `--fix` 流程。真要導入，要先寫 `.oxlintrc.json`（排除 vendor、關掉雜訊規則）並處理 `OXLINT_TSGOLINT_PATH`，這些會動到套件，要交給部署流程。

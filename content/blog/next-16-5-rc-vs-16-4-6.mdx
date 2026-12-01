@@ -1,0 +1,38 @@
+---
+title: "Next 16.5 RC 試用：JS 只小了 0.5%，首頁反而多 1 KB，這輪先不升"
+seoTitle: "Next.js 16.5.0-rc.1 對比 16.4.6：Turbopack 預設先壓縮再切 chunk 的 build 時間、.next/static JS 大小與首頁、文章頁 first-load JS 實測"
+titleEn: "Trying the Next 16.5 RC: JS got 0.5% smaller, the home page got 1 KB bigger, so we wait"
+date: "2026-12-02"
+description: "新技術第五輪。RC 的主要改動是 Turbopack 預設先壓縮再切 chunk。在站外的兩份乾淨副本各 build 兩次以上：build 時間沒差、整體 JS 小 0.5%、但首頁與文章頁的 first-load JS 反而多約 1 KB，沒有新警告。"
+tags: ["Next.js", "Performance"]
+---
+
+Next 16.5 的 RC（`16.5.0-rc.1`）主要的改動是 Turbopack 預設先壓縮再切 chunk，理論上 bundle 會更小。這個網站的做法是每一項新技術都要實測有數字才決定，所以我在站外兩份乾淨副本（同一份程式碼、同一份 lockfile，一份 `16.4.6`、一份 `16.5.0-rc.1`）各自 `next build`，沒有碰正式站的 `node_modules`，也沒上線。
+
+## 量到的數字
+
+量測時桌機 CPU 約 80～100%（其他工作階段也在跑），所以時間只能看量級，不能看幾秒的差。兩邊都從空的 `.next` 開始 build。
+
+| | 16.4.6 | 16.5.0-rc.1 |
+|---|---|---|
+| build 時間 | 112 秒、117 秒 | 110 秒、116 秒 |
+| `.next/static` JS 總量（未壓縮） | 9450.3 KB（170 個檔） | 9405.4 KB（177 個檔） |
+| 同上，gzip／brotli | 2861.9／2382.4 KB | 2858.8／2373.9 KB |
+| 首頁 first-load JS（15 支） | 770 KB／gzip 255 KB | 770.7 KB／gzip 256.9 KB |
+| 文章頁 first-load JS（13 支） | 689.3 KB／gzip 224.4 KB | 690.5 KB／gzip 226.3 KB |
+| CSS | 133.2 KB | 133.2 KB |
+
+「first-load JS」是我從預先產生的 HTML 裡抓所有 `<script src>`、再加總檔案大小算出來的，不是 Next 自己印的數字。
+
+## 讀法
+
+- build 時間在雜訊範圍內，看不出差別。
+- 整體 JS 小了約 45 KB（0.5%），但 chunk 從 170 個變 177 個；真正用戶一進頁面載的那組反而各多了約 1～2 KB（gzip 後首頁 +1.9 KB、文章頁 +1.9 KB）。沒看到「先壓縮再切」帶來的實質好處。
+- build 輸出沒有新的警告或錯誤。唯一的差別是路由表裡「+N more paths」那幾行的符號，16.4.6 標 ◐，RC 標 ○。
+- 升級時 pnpm 會提醒 `eslint-config-next` 還停在 16.4.6 的 peer dependency；而且 pnpm 的「發布滿 24 小時才裝」保護會自動在 `pnpm-workspace.yaml` 加一批 `minimumReleaseAgeExclude`。
+
+## 結論
+
+這輪不升 RC：沒有可量到的好處，首頁還略大。等 16.5 正式版、`eslint-config-next` 跟上之後，用同樣的方法再量一次就好。
+
+沒量的：實際跑起來的記憶體與回應時間、dev 模式、`next start` 後的 Lighthouse。

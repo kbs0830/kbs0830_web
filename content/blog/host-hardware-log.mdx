@@ -1,0 +1,116 @@
+---
+title: "自架主機的硬體紀錄：每分鐘量一次 CPU、RAM、GPU、硬碟，取樣本身只用一個核心的 0.2%"
+seoTitle: "Windows 主機監控不用裝軟體：Node.js＋常駐 PowerShell 每分鐘記 CPU／RAM／GPU／硬碟與吃資源的程式"
+titleEn: "A hardware log for a self-hosted Windows box: one sample a minute, almost no CPU"
+date: "2026-12-02"
+description: "網站跑在家裡的桌機上，同一台還有 CI、OBS 直播、本地 AI 和一堆測試站。為了回答「主機有沒有問題」，在網站的前門行程裡加了每分鐘一次的硬體取樣：行程清單用一次系統呼叫讀完，PowerShell 只開一次，告警照既有的 watchdog 寄信。"
+tags: ["DevOps", "Performance"]
+series: "自架網站維運"
+seriesOrder: 14
+commits: ["2b2e294", "e092755"]
+---
+
+這個網站不是放在雲端，是跑在我家裡的一台 Windows 桌機上（i7-12700、RTX 3070 8GB、32GB RAM）。同一台機器還在跑 GitHub Actions runner、24 小時的 OBS 直播、Ollama 本地 AI，開發時還會有好幾個 Claude Code session 各自開測試站。
+
+某天凌晨我問：「我的主機有問題嗎？」當下量到的數字是這樣的：
+
+| 項目 | 數字 |
+|---|---|
+| CPU | 連續 100% |
+| RAM | 26.9／31.7 GB |
+| 認可記憶體（commit） | 61／73 GB |
+| node 行程 | 138 個 |
+| 同時開著的測試站 | 7 台 |
+| GPU VRAM | 6.7／8 GB（Ollama 的 llama-server） |
+
+問題是這只是「那一刻」的數字。它是一直這樣，還是剛好碰上？所以要有一份長期的紀錄。
+
+## 要量什麼
+
+- CPU 總使用率、RAM、認可記憶體
+- GPU 使用率、VRAM、溫度、功耗、風扇
+- 每顆硬碟的剩餘空間和忙碌程度、健康狀態
+- node／chrome 行程數、測試站開了幾台
+- 吃 CPU 和吃記憶體的前 5 名程式
+
+最後一項最有用：知道「CPU 100%」沒什麼幫助，要知道是誰吃掉的。
+
+## 取樣本身不能變成負擔
+
+量 CPU 的工具自己吃掉 CPU 就本末倒置了。最直覺的做法是每分鐘跑一次 PowerShell 的 `Get-Process`、`Get-Counter`，但 Windows PowerShell 光是啟動就要零點幾秒的 CPU。
+
+最後的做法是分三塊：
+
+1. **Node 自己量得到的就不開行程**：CPU 用 `os.cpus()` 兩次相減（得到的是這一分鐘的平均，不是取樣那一瞬間）、RAM 用 `os.totalmem()`／`os.freemem()`、磁碟空間用 `fs.statfsSync()`。
+2. **常駐一個 PowerShell**：只開一次，之後 Node 從 stdin 送一行，它就取樣一次、印出結果。網站的前門行程結束時 stdin 跟著關掉，它讀到 EOF 就自己結束，不會留下孤兒行程。
+3. **GPU 用 `nvidia-smi` 一次查完**所有欄位。
+
+常駐的 PowerShell 裡用 `Add-Type` 編譯一個小小的 C# 類別，直接呼叫兩個 Windows API：
+
+- `NtQuerySystemInformation(SystemProcessInformation)`：一次系統呼叫拿到**全部**行程的名稱、累計 CPU 時間、私人工作集。工作管理員也是這樣讀的，不用對六百多個行程一個一個開 handle。
+- `GetPerformanceInfo`：認可記憶體的用量和上限。
+
+磁碟忙碌程度用 `PhysicalDisk` 的 `% Idle Time` 效能計數器。計數器物件留著重複讀，`NextValue()` 回的是「跟上一次讀之間」的平均，每分鐘讀一次就剛好是這一分鐘的平均。
+
+每個程式的 CPU% 是自己算的：這一分鐘累計 CPU 時間的差 ÷（經過時間 × 邏輯核心數），跟工作管理員一樣是「佔整台電腦的百分比」。同名的合併成一列，例如 95 個 `node.exe` 算一列。**只記程式名稱，不讀命令列**——命令列裡可能有金鑰或路徑，紀錄檔不該有這些。
+
+### 實測成本
+
+在測試站上跑 10 分鐘（那段時間整台 CPU 在 28～91% 之間），另外在 CPU 接近 100% 時也量了一次：
+
+| 項目 | 一般負載 | CPU 接近 100% |
+|---|---|---|
+| 常駐取樣器每次取樣 | 13 ms | 86 ms |
+| `nvidia-smi` 每次 | — | 約 53 ms |
+| 取樣器啟動（`Add-Type` 編譯，前門開機時一次） | 1.2 秒 | 7.3 秒 |
+| `Get-PhysicalDisk`（每 6 小時一次） | — | 約 2.5 秒 |
+
+最壞的情況每分鐘約 0.14 秒 CPU，大約是一個核心的 0.2%，換算成 20 個邏輯核心的整台電腦約 0.01%。紀錄檔一行約 1.1 KB，一天約 1.6 MB，留 90 天約 140 MB。
+
+### 記憶體也要量：差點多吃 140 MB
+
+一開始硬碟健康狀態（`Get-PhysicalDisk`）也放在常駐的取樣器裡，每 6 小時讀一次。測試站跑起來後看了一眼取樣器的記憶體，私有記憶體 207 MB——對一個每分鐘只做幾毫秒工作的行程來說太多了，而 RAM 正是要監控的東西。
+
+一步一步量：
+
+| 時間點 | 取樣器私有記憶體 |
+|---|---|
+| 剛啟動（`Add-Type` 編譯完） | 66 MB |
+| 取樣兩次之後 | 76 MB |
+| 讀一次 `Get-PhysicalDisk` 之後 | 215 MB |
+| 之後再取樣 | 215 MB（不會放掉） |
+
+`Get-PhysicalDisk` 會載入整個 Storage 模組和 CIM 的東西，載入之後就一直留在記憶體裡。解法是不放在常駐行程：每 6 小時另外開一個短命的 PowerShell 讀一次，讀完就結束。常駐的取樣器就維持在約 76～80 MB。
+
+## 沒有管理員權限讀不到的
+
+網站跑在一般使用者權限下，有幾樣東西讀不到，就老實記 `null`，不硬做：
+
+- **CPU 溫度**：`Thermal Zone Information` 計數器讀得到，但永遠是 301 K（27.9°C）——這是主機板 ACPI 給的固定值，不是 CPU 溫度。真正的感測器要管理員權限。
+- **SMART 細項**：溫度、壽命、讀寫錯誤數（`Get-StorageReliabilityCounter`）拒絕存取。只拿得到 `Get-PhysicalDisk` 的 Healthy／Warning／Unhealthy。
+- **每個程式用多少 VRAM**：Windows 的顯示卡是 WDDM 模式，`nvidia-smi --query-compute-apps` 的記憶體欄位回 `[N/A]`。
+
+## 存在哪裡
+
+- `logs/host/YYYY-MM-DD.jsonl`：一分鐘一行，按台灣日期分檔，留 90 天。
+- `data/host-health.json`：最新一筆、24 小時歷史、24 小時最大值、告警狀態。站長後台 `/admin/ops` 的「主機」區塊讀這份畫折線。
+
+## 告警
+
+告警沿用網站原本的 watchdog：取樣端算好「每一種問題現在成不成立」，watchdog 每 5 分鐘讀一次，成立就寄信（各自有冷卻時間），恢復時補一封恢復信。門檻只寫在一個檔案裡：
+
+| 條件 | 恢復 | 理由 |
+|---|---|---|
+| RAM ≥ 92% 持續 10 分鐘 | < 88% | 剩不到 2.5 GB 開始大量換頁；build 會瞬間衝高，所以要持續 |
+| 認可記憶體 ≥ 90% 持續 10 分鐘 | < 85% | 到上限是程式配置失敗直接當掉，不只是變慢 |
+| C: 剩不到 30 GB | ≥ 35 GB | build、套件快取、Windows 更新都在 C: |
+| GPU > 83°C 持續 5 分鐘 | < 78°C | RTX 3070 預設的溫度目標就是 83°C，超過開始降頻 |
+| CPU ≥ 95% 持續 30 分鐘，而且正在部署 | 任一不成立 | 之前部署的 build 被搶 CPU 逾時，連續失敗 9 次 |
+| 硬碟健康不是 Healthy | 恢復 Healthy | SMART 預測快壞了 |
+
+兩個從之前踩過的坑學來的細節：
+
+- **「持續」要真的涵蓋那麼久**：最近 N 分鐘每一筆都超過才算，中間斷超過 3 分鐘（例如前門重啟）也不算。
+- **讀不到不等於恢復**：數字是 `null` 時維持上一輪的判斷。之前樹莓派的健康檢查就因為把讀不到當成正常，寄出過一封「✅ 溫度恢復（null°C）」。
+
+上下各留一段距離（RAM 92% 告警、88% 才恢復）也是為了不要在門檻附近一直寄信、一直恢復。

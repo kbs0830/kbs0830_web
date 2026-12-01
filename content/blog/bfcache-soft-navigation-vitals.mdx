@@ -1,0 +1,139 @@
+---
+title: "按上一頁不用重載，換頁也量得到速度：bfcache 跟站內換頁的 Web Vitals"
+seoTitle: "Next.js Cache Components 的 no-store 讓上一頁快取失效：在反向代理改 Cache-Control，再用 web-vitals v6 的 navigationType 分開站內換頁的 LCP／INP"
+titleEn: "Instant back button and Web Vitals for in-app navigations: bfcache and soft navigations on a self-hosted Next.js site"
+date: "2026-12-02"
+description: "網站上 11 個即時資料頁按上一頁都要整頁重載，原因是 Next 送的 no-store。在前門把它換成 no-cache 之後 11 頁全部從 bfcache 秒回，回來再自動抓一次新資料。順便發現 Next 16.4 早就在量站內換頁的 Web Vitals，只是我的收集程式沒分，首頁的 LCP 還被記到別頁去。"
+tags: ["Performance", "Next.js", "Data"]
+commits: ["5676104", "1684827"]
+---
+
+這次做兩件跟「換頁」有關的事：
+
+1. 按瀏覽器的上一頁，能不能直接回到剛才那一頁，不要重新載入？
+2. 用站內連結換頁之後，那一頁顯示得多快？之前只量得到「第一次打開網站」的那一頁。
+
+## 上一頁快取（bfcache）
+
+瀏覽器有一個機制叫 back/forward cache：你離開一頁的時候，瀏覽器把整頁（畫面、JS 的狀態）凍結留在記憶體裡，按上一頁就直接解凍，不用重新下載、重新跑 JS。對 3D 背景、雷達地圖這種開起來比較重的頁特別有感。
+
+但有幾種情況瀏覽器不會把頁面放進去，其中一種是主文件的回應帶 `Cache-Control: no-store`。
+
+這個網站用 Next.js 16 的 Cache Components：讀即時資料的頁（雷達、維運狀態、訪客分析、機場看板……）每次請求都要在伺服器重算，Next 會自動送：
+
+```
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+```
+
+我用 `curl` 掃了 sitemap 上每一頁，送 `no-store` 的公開頁剛好 11 個。在 Chrome 158 裡進頁、整頁換到別頁、再按上一頁，`performance.getEntriesByType("navigation")[0].notRestoredReasons` 寫得很清楚：
+
+```
+response-cache-control-no-store
+response-cache-control-no-store-with-js-network-request
+```
+
+11 頁全部是這個原因，全部整頁重載。
+
+### 為什麼在前門改，不在 Next 裡改
+
+Next 不讓 `next.config` 的 `headers()` 蓋掉這個值（正式環境它會用自己的覆寫）。剛好這個網站前幾天改成了零停機部署：對外的 `server.js` 變成「前門」，Next 跑在子行程，所有回應都經過前門轉一手（[前一篇](/blog/zero-downtime-deploy-front-door)）。所以就在那裡改：
+
+- 只改白名單上的 11 頁，而且只改「GET、200、HTML、原本有 `no-store`」的回應
+- 換成 `private, no-cache, max-age=0, must-revalidate`：瀏覽器正常進頁時照樣每次回伺服器問（`no-cache`），只有上一頁／下一頁會用記憶體裡那份
+- 後台、API、404、換頁時 router 抓的 RSC 資料都不動
+- 有一個環境變數可以關掉，出問題重啟前門就回到原樣
+
+會不會讓 Cloudflare 開始把這些即時頁存在邊緣？這個站的快取規則是「照 origin 的 Cache-Control」，`private` 跟 `no-cache` 一樣不存。
+
+白名單旁邊放了一個單元測試：掃所有 `await connection()` 的頁，沒有被歸到「白名單」或「刻意保持 no-store（後台）」的就失敗。以後新增即時頁，會被逼著決定它該放哪邊。有個人資料或登入狀態的頁，不該讓別人在共用電腦上按上一頁看到，維持 `no-store` 才是對的。
+
+### 量測：先發現 Playwright 會把 bfcache 關掉
+
+第一次量的時候，改前改後 `notRestoredReasons` 都是 `null`，`pageshow` 的 `persisted` 永遠是 `false`。翻 Playwright 的原始碼，它啟動 Chromium 時預設帶了一個旗標：
+
+```
+--disable-back-forward-cache
+```
+
+註解說是為了讓 `page.goBack()` 時主文件的請求攔得到。要量 bfcache 得用 `ignoreDefaultArgs` 把它拿掉。另一個小坑：從 bfcache 回來不會觸發 `load` 事件，`page.goBack()` 預設等 `load` 會逾時，要改成等 `commit`，再自己等 `pageshow`。
+
+同一份 build，用開關切換改前改後，有畫面的系統 Chrome 158，每頁「進頁 → 整頁換到 /privacy → 上一頁」：
+
+| | 從 bfcache 還原 | 原因 |
+|---|---|---|
+| 改前 | 0／11 | `response-cache-control-no-store` |
+| 改後 | **11／11** | — |
+
+改後回來的頁連 JS 裡的變數都還在（我在離開前塞了一個標記，回來還讀得到）。
+
+### 回來之後，資料是舊的
+
+bfcache 還原的是「離開那一刻」的頁面。雷達的架數、維運頁的可用率，可能是幾分鐘前的。React 也不會重新掛載，`useEffect` 不會再跑。
+
+所以加了兩個地方：
+
+- 一個全站共用的小元件，在 `pageshow` 的 `persisted` 為 true 時，如果是白名單上的頁就 `router.refresh()`：只重抓 Server Component 的資料，不整頁重載、捲動位置不動
+- 共用的抓 JSON hook（`useJson`）回來時也重抓一次，抓到之前先顯示原本的值
+
+實測回到 5 個即時頁，每頁剛好多一個該頁的 RSC 請求；回到靜態頁 /privacy 則沒有。回到匯率工具頁會重抓匯率、回到首頁會重抓頁尾的即時資料。雷達、Spotify、線上人數本來就在分頁回到前景（`visibilitychange`）時重抓，從 bfcache 回來也會觸發。
+
+## 站內換頁的 Web Vitals
+
+網站的 Web Vitals 是自己收的：每個訪客的瀏覽器把 LCP、INP、CLS 這些數字送回伺服器。問題是 LCP 在第一次點擊就定案，之後用站內連結換的頁都沒有 LCP，等於只知道「第一頁」快不快。
+
+Chrome 有一個 Soft Navigations API 在解這件事：瀏覽器自己判斷「使用者點了 → 畫面變了 → 網址變了」就算一次站內換頁，之後的效能紀錄都歸到這次換頁。查 Chrome 的文件，它從 **Chrome 151 起預設開啟**，不用 origin trial；Firefox、Safari 沒有。
+
+### 第一版：自己寫觀察器
+
+我先在本機寫了一個假的單頁應用，看 Chrome 158 實際送出什麼：一筆 `soft-navigation`（新網址、這次的 `navigationId`、觸發的那次點擊），加上每次互動都有的 `interaction-contentful-paint`，`interactionId` 對得上的那筆就是換頁之後畫出來的最大內容。照這個寫了一個 PerformanceObserver，單元測試也寫好了。
+
+### 然後發現 Next 早就在送
+
+接到網站上量的時候，攔下來的資料裡多了一筆我沒送的：
+
+```json
+{"name":"FCP","value":187.9,"page":"/blog"}
+```
+
+187.9 毫秒剛好是那次換頁的時間。去翻 Next 的原始碼，`useReportWebVitals` 是這樣寫的：
+
+```js
+onLCP(reportWebVitalsFn, { reportSoftNavs: true });
+```
+
+Next 16.4 內建的是 web-vitals v6，**本來就在量站內換頁**，每筆數字帶 `navigationType`（`soft-navigation`、`back-forward-cache`、`navigate`……）跟 `navigationURL`。我的收集程式沒看這兩個欄位，所以出了兩個錯：
+
+1. **站內換頁的數字混進了第一次載入的樣本。** 從 bfcache 回來也會送一輪，FCP、LCP 只有幾十毫秒（實測 41ms），一樣混進去
+2. **首頁的 LCP 被記到別頁。** 我用「送出那一刻」的 `location.pathname` 當頁名，但首頁的 LCP、CLS、INP 是在點連結換頁的那一刻才定案的，那時網址已經是 `/blog` 了
+
+看了一下正式站累積的資料：FCP 1750 筆裡有 368 筆（21%）、LCP 1812 筆裡有 313 筆（17%）低於 200 毫秒。這裡面一部分是上面的問題，另一部分可能是 Speculation Rules 預先載入的頁（從切換那一刻算，本來就很小），舊資料沒記類型，分不出來，所以沒刪。
+
+自己寫的觀察器就刪掉了，改成用 Next 送來的欄位：
+
+- 頁名一律用 `navigationURL`
+- `soft-navigation` 存成「頁面|s」，`back-forward-cache` 存成「頁面|b」，其他（一般載入、重新整理、預先載入）照舊是第一次載入
+- 這兩種只收 LCP、INP、CLS、FCP；bfcache 回來時 web-vitals 還會送一個 TTFB 0，前端直接不送
+- 「是哪個元素造成的」只記第一次載入的
+
+不支援 Soft Navigations 的瀏覽器本來就不會有 `soft-navigation` 這種數字，不用另外判斷，也不會有假造的值。
+
+改完同一個流程再跑一次（首頁 → 部落格 → 一篇文章，中間按兩下深色模式切換）：
+
+| | 頁 | 類型 | 數字 |
+|---|---|---|---|
+| 改前 | `/blog` | 第一次載入 | 首頁的 LCP、CLS、INP，加上換頁的 FCP 188 |
+| 改後 | `/` | 第一次載入 | LCP 1320、CLS 0.0005、INP 32 |
+| 改後 | `/blog` | 站內換頁 | FCP 327、LCP 327、CLS 0、INP 144 |
+| 改後 | 文章頁 | 站內換頁 | FCP 37、LCP 325 |
+| 改後 | `/radar` | 從 bfcache 回來 | FCP 42、LCP 41 |
+
+（本機 test server、桌機 Chrome 158，數字只代表這台機器這一次，不是訪客的實際情況。）
+
+站長後台的報表多了「站內換頁之後」跟「按上一頁從 bfcache 回來」兩組表，桌機手機分開、全站合併算 p75。bfcache 那組的樣本數，剛好可以看出真實訪客到底有多常按上一頁回來。
+
+## 學到的
+
+- Next 送的 `no-store` 是 bfcache 最常見的殺手，而且在 `next.config` 裡蓋不掉。有自己的反向代理的話，在那層改最乾淨
+- 用 Playwright 量 bfcache 之前，先確認它沒有幫你把 bfcache 關掉
+- 想自己寫之前，先看框架是不是已經在做了。這次差點兩套一起送
+- 收集來的數字要帶「是哪一種導覽」：同一個 LCP，第一次載入、站內換頁、從上一頁快取回來，代表的是完全不同的東西

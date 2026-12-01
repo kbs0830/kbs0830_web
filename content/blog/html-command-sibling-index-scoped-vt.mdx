@@ -1,0 +1,98 @@
+---
+title: "讓瀏覽器自己來：command 按鈕、sibling-index()、局部 View Transition"
+seoTitle: "Invoker Commands、CSS sibling-index()、element.startViewTransition 實戰：支援度查證與退路"
+titleEn: "Let the browser do it: command buttons, sibling-index(), and scoped view transitions"
+date: "2026-12-02"
+description: "三個 2025～2026 年才進瀏覽器的功能：搜尋鈕用 command=\"show-modal\" 宣告，JS 還沒載完也打得開；逐字標題、航線圖的錯開延遲改由 CSS sibling-index() 算，拿掉幾十個 inline style；作品篩選換分類時只在卡片區跑 View Transition，不凍住整頁。每一個都先查正式版 Safari 支不支援，再決定退路。"
+tags: ["CSS", "Performance", "Accessibility"]
+---
+
+這個網站的原則是「新技術可以用，但訪客兩成是 iOS Safari，一定要有退路」。這次一口氣換了三個地方，三個功能的支援度都不一樣，退路也就各自不同。
+
+先講查證方法：**支援度一律看 MDN 的 browser-compat-data（caniuse 的 `mdn-*` 頁面也是吃這份），不看 Playwright 的 WebKit**——Playwright 的 WebKit 會提早打開實驗功能，拿它判斷「Safari 支援了」會誤判。
+
+| 功能 | Chrome | Firefox | Safari／iOS Safari |
+|---|---|---|---|
+| `<button command commandfor>` | 135 | 144 | 26.2 |
+| CSS `sibling-index()` | 138 | 154 | 26.2 |
+| CSS `caret-shape` | 144 | 不支援 | 不支援 |
+| `element.startViewTransition()` | 147 | 不支援 | 不支援 |
+
+## 一、搜尋鈕：JS 還沒載完也打得開
+
+右上角的搜尋鈕原本是 `onClick` 送一個自訂事件，`QuickJump` 收到才 `showModal()`。問題是在 Galaxy A21s 這種慢手機上，頁面看起來好了、JS 還在下載跟水合，這時候按下去什麼事都不會發生。
+
+HTML 現在可以直接宣告「這顆按鈕打開那個對話框」：
+
+```html
+<button command="show-modal" commandfor="quick-jump">搜尋</button>
+<dialog id="quick-jump">…</dialog>
+```
+
+瀏覽器自己處理，完全不需要 JS。麻煩的是 React 那一側：對話框被瀏覽器打開了，React 的 `open` 狀態還是 `false`。`<Modal>` 原本的 effect 是「`open` 是 false 而對話框開著 → `close()`」，水合完的第一個 effect 就會把使用者剛打開的對話框關掉。
+
+所以 `<Modal>` 多做了兩件事：
+
+1. **水合時發現對話框已經開著**（水合前被按鈕打開）→ 呼叫 `onOpen` 把狀態設成開，而且這一次不執行「關掉」。這個 effect 必須寫在同步 `open` 的 effect 前面——同一次 commit 的 effect 照宣告順序跑。
+2. **水合之後按的**：瀏覽器在打開前會先對 dialog 發一個 `command` 事件，接住它一樣呼叫 `onOpen`（React 19.3 還沒有 `onCommand`，用 `addEventListener`）。
+
+不支援的瀏覽器（Safari 26.2 以前）會忽略這兩個屬性，按鈕的 `onClick` 先做功能偵測 `"command" in HTMLButtonElement.prototype`，不支援才送原本的事件——支援的話 `onClick` 什麼都不做，免得打開兩次。
+
+`@types/react` 19.3 還沒有這兩個屬性，在 `src/types/` 補一個型別擴充；React DOM 不認得的小寫屬性會原樣輸出到 HTML，所以寫 `commandfor` 不是 `commandFor`。
+
+E2E 測了三種情況：JS 完全關掉（按了照樣打開、Esc 關閉）、JS 被攔著晚一點才放行（水合前打開 → 水合後沒被關掉、輸入框出現並拿到焦點）、模擬不支援的瀏覽器（拿掉 `command` 屬性跟原型上的 `command`，退回 `onClick`）。
+
+鍵盤說明（`?`）跟終端機（`` ` ``）只有鍵盤快捷鍵、頁面上沒有按鈕，這次沒有東西可以改；`<Modal>` 已經支援 `id`＋`onOpen`，之後要加按鈕直接用。
+
+## 二、sibling-index()：拿掉一堆 inline style
+
+逐字淡入的標題（`RevealHeading`）每個字是一個 `<span style="--i:3">`，CSS 用 `var(--i) * 20ms` 算延遲；`/flights` 的航線圖每條弧線也帶 `style="animation-delay:180ms"`。CSS 現在可以自己知道「我是第幾個兄弟」：
+
+```css
+@supports (z-index: sibling-index()) {
+  .stagger > * { --i: calc(sibling-index() - 1); }
+}
+```
+
+**不能把 `sibling-index()` 直接寫在 `@supports` 外面**：自訂屬性什麼字都收，不支援的瀏覽器不會丟掉這條宣告，而是到 `calc()` 時才變成無效值——延遲歸零，所有字同時出現，正好是我們最不想要的退化。
+
+退路是 `@supports not` 裡一份 `:nth-child(2)`～`:nth-child(39)` 的清單，第 40 個以後都當第 40 個。這份清單 Chromium 永遠用不到，所以測試把它從樣式表裡抽出來、無條件套在 50 個元素上，確認算出來是 0、1、2…39、39、39，跟 `sibling-index()` 一樣。
+
+順手把終端機彩蛋的游標改成 `caret-shape: block`。這個只有 Chrome 144 有，其他瀏覽器忽略、維持細線，不需要退路。
+
+## 三、局部 View Transition：只動卡片區
+
+作品篩選換分類時，卡片會瞬間跳到新位置。`document.startViewTransition()` 可以補間，但它會把**整頁**截圖、凍住，轉場期間篩選列、導覽列都是一張圖。
+
+Chrome 147 的 `element.startViewTransition()` 只截那個元素底下：
+
+```ts
+scope.dataset.filtering = "";
+const done = () => delete scope.dataset.filtering;
+void scope.startViewTransition(() => flushSync(() => setChoice(next))).finished.then(done, done);
+```
+
+```css
+.filter-scope { contain: layout; }
+.filter-scope[data-filtering] [data-index] > * { view-transition-name: match-element; }
+.filter-scope::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: var(--ease-ma); }
+```
+
+幾個細節：
+
+- **範圍要有 layout containment**：規格說轉場時瀏覽器會自己補 `contain: layout`，但半路才加會重排一次，先寫好。
+- **卡片只在轉場那一下有名字**。`match-element` 讓瀏覽器用元素本身配對，不用自己編唯一名稱；平常不給，站內換頁的整頁轉場才不會把每張卡片拆開截圖。
+- 用 `data-filtering` 不用 `classList.add`：React 重畫時會用自己的 `className` 蓋掉手動加的 class。
+- 動畫只換時間跟曲線（全站唯一的 `--ease-ma`），保留瀏覽器預設的「位置補間＋淡入淡出」，沒有縮放、彈跳。
+- `prefers-reduced-motion`、沒有 `Element.prototype.startViewTransition` 的瀏覽器（Firefox、Safari）直接切換，跟以前一模一樣。
+
+E2E 確認轉場動畫掛在 `.filter-scope` 上（`effect.target` 是範圍元素，不是整頁）、結束後卡片的 `view-transition-name` 回到 `none`、reduced-motion 時完全不轉場。
+
+## 驗證
+
+- 型別檢查（TypeScript 7）、eslint 通過；Vitest 109 個檔案 836 個測試全過。
+- 正式 build 起在測試用 port，Playwright（Chromium 158）全套 E2E：315 個通過、4 個略過（WebGPU、離線、效能預算這些本來就有條件才跑的），0 失敗。
+  這次新增的 9 個測試都有實際跑到，沒有因為功能偵測被略過。
+- 實際量到的局部轉場：點分類後第 3 幀出現 `::view-transition-group(root)` 等 28 個動畫，`effect.target` 全是 `.filter-scope`、長度 450ms；整頁沒有任何轉場動畫。
+
+還沒做的：舊版 iOS Safari（26.2 以前）的 `:nth-child` 退路只用「抽出規則套在 Chromium 上」驗證過，沒在真的舊 Safari 上看過。
