@@ -491,7 +491,8 @@ export function ReportsBody({
             {r.changes.map((c) => (
               <li key={c.sha} className="py-2.5 grid grid-cols-[3rem_1fr] gap-3">
                 <span className="font-mono text-(--muted)">{md(c.date)}</span>
-                <span className="min-w-0">
+                {/* overflow-wrap:anywhere：同 /changelog，commit 標題裡的長路徑不換行會把整頁撐寬（2026-12-01） */}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   <span className="text-(--muted)">{c.scope}　</span>
                   {c.text}
                 </span>

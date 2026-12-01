@@ -94,7 +94,9 @@ function Entry({ e }: { e: ChangelogEntry }) {
       <time dateTime={e.date} className="text-[11px] text-(--muted) font-mono">
         {e.date.slice(5)}
       </time>
-      <span className="text-[15px] sm:text-sm font-light text-(--text) leading-relaxed">
+      {/* min-w-0＋overflow-wrap:anywhere（2026-12-01）：commit 標題裡一串斜線路徑（「/en/now、/en/uses、/en/developers、/en/colophon」）瀏覽器不會在斜線換行，
+          中間這欄被最長的那串撐寬，320px 整頁多出 157px（部署後的溢出檢查抓到）。平常照舊在詞之間換行，真的放不下才從中間斷 */}
+      <span className="min-w-0 [overflow-wrap:anywhere] text-[15px] sm:text-sm font-light text-(--text) leading-relaxed">
         <span className="mr-2 align-[1px]">
           <TagBadge>{e.scope}</TagBadge>
         </span>
