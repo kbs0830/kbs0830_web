@@ -211,20 +211,24 @@ async function checkPage(context, p, first) {
   const page = await newTab(context);
   const row = { path: p, consoleErrors: [], consoleWarnings: [], errors: [], failed: [] };
   let probing = false; // 我自己的 WebGPU 探測會讓 Chrome 印「No available adapters.」，不算網站的
+  // 量完要關分頁時，網站會在 pagehide 用 sendBeacon 送 Web Vitals、在線人數的「離開」，Cloudflare 也送 RUM（/cdn-cgi/rum）——分頁正在關，這些請求一定失敗。
+  // 開始關之後的都不算（2026-12-01 A21s 全站 174 頁每頁「失敗請求 5」＝presence×2＋web-vitals×2＋rum×1，正常瀏覽不會發生）
+  let closing = false;
   page.on("console", (m) => {
-    if (probing) return;
+    if (probing || closing) return;
     if (m.type() === "error") row.consoleErrors.push(m.text().slice(0, 300));
     else if (m.type() === "warning") row.consoleWarnings.push(m.text().slice(0, 300));
   });
   page.on("pageerror", (e) => row.errors.push(String(e.message ?? e).slice(0, 300)));
   page.on("requestfailed", (r) => {
+    if (closing) return;
     const why = r.failure()?.errorText ?? "failed";
     // Next 的預先載入（?_rsc=）在關分頁、換頁時被中斷是正常的，不算失敗
     if (why === "net::ERR_ABORTED" && /[?&]_rsc=/.test(r.url())) return;
     row.failed.push(`${why} ${r.url().slice(0, 150)}`);
   });
   page.on("response", (r) => {
-    if (r.status() >= 400) row.failed.push(`${r.status()} ${r.url().slice(0, 150)}`);
+    if (!closing && r.status() >= 400) row.failed.push(`${r.status()} ${r.url().slice(0, 150)}`);
   });
   try {
     await page.addInitScript(instrument, { notMe, css: extraCss, dark });
@@ -309,6 +313,7 @@ async function checkPage(context, p, first) {
   } catch (e) {
     row.error = String(e.message ?? e).slice(0, 200);
   } finally {
+    closing = true;
     await page.close().catch(() => {});
   }
   return row;
