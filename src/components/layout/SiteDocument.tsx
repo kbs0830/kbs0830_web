@@ -61,10 +61,12 @@ export default function SiteDocument({
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         {/* 在 hydration 前同步套用主題，避免先閃一次淺色再切換造成的 FOUC。
-            讀不到 localStorage / matchMedia（例如被封鎖或不支援）一律 fallback 回淺色。 */}
+            讀不到 localStorage / matchMedia（例如被封鎖或不支援）一律 fallback 回淺色。
+            data-translator：瀏覽器有內建翻譯（Translator API）才顯示文章的「翻譯」列（PostTranslate）。原本水合後才畫出來，
+            A21s 上整篇內文晚 2.5 秒往下跳 66px（2026-12-01 深色全站 CLS 0.247）；第一次繪製前決定，版面就不會動 */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `{const d=document.documentElement.dataset;try{const s=localStorage.getItem('theme');d.theme=s==='dark'||s==='light'?s:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch{d.theme='light'}}`,
+            __html: `{const d=document.documentElement.dataset;try{const s=localStorage.getItem('theme');d.theme=s==='dark'||s==='light'?s:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch{d.theme='light'}if('Translator'in self)d.translator=''}`,
           }}
         />
         {/* 標題襯線字的切片 CSS（2026-11-29，scripts/build-serif-webfont.mjs）：用 script 插進來的樣式表不會擋住第一次繪製，

@@ -120,6 +120,9 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
     福岡天氣「多／雲」）。修法：文章 MDX 的 td 第一欄 `first:break-keep`；短字（天氣、狀態、「放範例」按鈕）`whitespace-nowrap`／`shrink-0`；
     全名用 `<Phrase>`＋`text-balance`（「臺灣桃園／國際機場」）。`td, th, dd, dt` 已經跟 `p, li` 一樣全站 `text-wrap: pretty`（globals.css @layer base）。
     Tiles 的標籤 `text-balance`、數字 `break-keep`（「1,106 架次」只在空白折）
+  - **整頁的 Suspense 佔位（`<LoadingBlock>`）`minHeight` 至少要把頁尾推出第一屏**（2026-12-01 A21s 深色全站：/2026 用預設 240px，載入中頁尾露在第一屏，資料晚於第一次繪製到時頁尾被推到最下面，CLS 0.205；淺色那次資料先到所以是 0——看運氣的問題要看最壞情況）。其他頁都設了 600～1400，/2026、/radar/zukan 補 1000
+  - **瀏覽器功能偵測後才顯示、而且在內文上面的東西，不要等水合**：文章的「翻譯」列（PostTranslate）原本 `useSyncExternalStore` 水合後才出現，A21s 上內文晚 2.5 秒往下跳 66px（CLS 0.247）。改成 SiteDocument `<head>` 的 script 設 `<html data-translator>`、元件照常 SSR、`hidden [[data-translator]_&]:flex` 決定顯示（`print:hidden!` 要加驚嘆號，不然列印時被 flex 蓋過）
+  - 這輪的經過寫成文章草稿 `mobile-blank-space-orphan-scan`（content/drafts，待 /admin/blog 審）
   - **Tiles 格數不是欄數的倍數**：最後一格撐滿那一列（`StatCharts.tsx` 的 `tileLayout`），桌機欄數跟著格數（3 格就 3 欄）。原本空格露出格線底色，像一塊灰色方塊（/2026「訪客」）
   - **固定在底部的抽屜**（選舉地圖手機版）：留白要加在整頁最底下（`body:has(.elx-panel)`），不是元件底下——後面還有相關工具、頁尾；右下角「回頂端」移到抽屜上方
   - **手機上的表格放不下就改上下排**，不要 `min-w` 讓整張表左右捲（METAR 飛航天氣分類：`max-sm:block`＋`thead` 隱藏）；數字欄之間至少 `pl-3`（VRAM「1.510.7」黏在一起）

@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 
 // 瀏覽器內建翻譯（Chrome 的 Translator API，Q15，2026-11-29）：文章在讀者的瀏覽器裡翻成日文／英文，
 // 模型由瀏覽器下載、在本機跑，文字不會送到我的伺服器，也不會送到任何翻譯服務。
 // 不支援的瀏覽器（Firefox、Safari、舊版 Chrome）整個不顯示，不放一個按了沒反應的按鈕。
+// 顯示與否由 <html data-translator>（SiteDocument 的 <head> script，第一次繪製前就設好）跟 CSS 決定，伺服器照常把這列畫出來：
+// 原本用 useSyncExternalStore 水合後才出現，低階手機上內文晚 2.5 秒被往下推 66px（2026-12-01 A21s CLS 0.247）
 type TranslatorInstance = { translate(text: string): Promise<string>; destroy(): void };
 type TranslatorStatic = {
   availability(o: { sourceLanguage: string; targetLanguage: string }): Promise<"unavailable" | "downloadable" | "downloading" | "available">;
@@ -24,9 +26,6 @@ const TARGETS = [
 const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
   Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("這個瀏覽器的翻譯功能沒有回應")), ms))]);
 
-const subscribe = () => () => {};
-const hasTranslator = () => "Translator" in self;
-
 // 文章的文字節點（程式碼、<pre> 不翻）。要保留 <strong>、<a> 等行內元素，所以逐個文字節點翻，翻完直接換掉 nodeValue
 function textNodes(root: HTMLElement): Text[] {
   const out: Text[] = [];
@@ -40,12 +39,9 @@ function textNodes(root: HTMLElement): Text[] {
 }
 
 export default function PostTranslate({ articleSelector = "article.blog-article" }: { articleSelector?: string }) {
-  const supported = useSyncExternalStore(subscribe, hasTranslator, () => false);
   const [state, setState] = useState<{ phase: "idle" | "busy" | "done" | "error"; lang?: string; note?: string }>({ phase: "idle" });
   // 原文留著，按「顯示原文」要還原（放 module 外會跨頁殘留，放這裡跟著元件走）
   const originalsRef = useRef<Map<Text, string>>(null);
-
-  if (!supported) return null;
 
   function restore() {
     const originals = (originalsRef.current ??= new Map());
@@ -110,7 +106,7 @@ export default function PostTranslate({ articleSelector = "article.blog-article"
     "text-xs font-mono px-2.5 py-1 border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors disabled:opacity-60 disabled:hover:text-(--muted) disabled:hover:border-(--border)";
 
   return (
-    <div className="print:hidden mb-8 flex flex-wrap items-center gap-2" lang="zh-Hant">
+    <div className="hidden [[data-translator]_&]:flex print:hidden! mb-8 flex-wrap items-center gap-2" lang="zh-Hant">
       <span className="text-xs text-(--muted) font-mono mr-1">翻譯 · Translate</span>
       {TARGETS.map((t) => (
         <button key={t.code} type="button" className={btn} disabled={state.phase === "busy"} onClick={() => void run(t.code)}>

@@ -143,7 +143,8 @@ async function ZukanContent() {
 
 export default function ZukanPage() {
   return (
-    <Suspense fallback={<Shell><LoadingBlock /></Shell>}>
+    // minHeight：載入中頁尾不要出現在第一屏（同 /2026，2026-12-01）
+    <Suspense fallback={<Shell><LoadingBlock minHeight={1000} /></Shell>}>
       <ZukanContent />
     </Suspense>
   );
