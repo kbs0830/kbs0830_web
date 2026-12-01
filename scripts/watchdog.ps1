@@ -225,6 +225,30 @@ if (Test-Path $piFile) {
     }
 }
 
+# --- 主機（桌機本身）的硬體紀錄（2026-12-02，scripts/lib/host-health.js）---
+# server.js（正式站前門）每 60 秒取樣寫 data\host-health.json，problems 已經算好（門檻在 host-health.js 的 LIMITS，有單元測試）：
+#   host-ram RAM ≥ 92% 持續 10 分鐘、host-commit 認可記憶體 ≥ 90% 持續 10 分鐘、host-disk-c C: 剩不到 30 GB、
+#   host-gpu-hot GPU > 83°C 持續 5 分鐘、host-cpu-deploy CPU ≥ 95% 持續 30 分鐘而且正在部署、host-disk-health 磁碟健康不是 Healthy。
+# 這裡只照 active 寄信（各自冷卻）或寄恢復信。檔案超過 10 分鐘沒更新＝前門沒在取樣，網站本身的檢查已經處理，這裡不判斷。
+$hostFile = Join-Path $repo "data\host-health.json"
+if (Test-Path $hostFile) {
+    $hh = $null
+    try { $hh = [IO.File]::ReadAllText($hostFile, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { }
+    $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    if ($hh -and $hh.problems -and ($nowMs - [double]$hh.checkedAt -lt 10 * 60000)) {
+        foreach ($p in $hh.problems) {
+            if ($p.active) {
+                $result = Send-Alert -Key $p.key -CooldownMinutes ([int]$p.cooldown) -Subject $p.subject `
+                    -Body "$($p.body)`n`n後台：https://kbs0830.com/admin/ops（主機）・每分鐘的紀錄：logs\host\"
+                if ($result -notlike "cooldown*") { Log "[HOST] $($p.subject)"; Notify $result }
+            } else {
+                $result = Clear-Alert -Key $p.key -Subject $p.recover
+                if ($result) { Log "[HOST] $($p.recover)"; Notify $result }
+            }
+        }
+    }
+}
+
 # --- 前門跑的程式是不是上線的版本（2026-12-01，scripts\lib\frontdoor-code.ps1）---
 # 部署只換 Next 槽，前門（scripts\server.js＋它 require 的 scripts\lib）是長駐行程，改了要重啟才載入。deploy.ps1 會偵測並重啟，
 # 這裡是保險：前門開機時記下的程式（data\frontdoor-code.json）跟上線那一槽 build 的 commit（槽資料夾的 kbs-commit.txt）比，前門的檔案有不一樣就是落後

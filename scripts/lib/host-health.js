@@ -6,7 +6,8 @@
 // scripts/server.js（只有正式站 port 3000）啟動時開：每 60 秒取樣一次
 //   - Node 自己量（不用開行程）：CPU 總使用率（os.cpus() 兩次相減＝這一分鐘的平均）、RAM、各磁碟剩餘空間（fs.statfsSync）
 //   - 常駐的 PowerShell 取樣器（host-sampler.ps1，開一次、之後 stdin 送一行取樣一次）：認可記憶體、磁碟忙碌程度、
-//     全部行程的名稱＋CPU 時間＋記憶體（NtQuerySystemInformation 一次讀完，不讀命令列）、每 6 小時讀一次磁碟健康狀態
+//     全部行程的名稱＋CPU 時間＋記憶體（NtQuerySystemInformation 一次讀完，不讀命令列）
+//   - 每 6 小時另外開一次 PowerShell 讀磁碟健康（Get-PhysicalDisk；放在常駐取樣器裡會讓它多佔 140 MB 記憶體）
 //   - nvidia-smi 一次查完 GPU 使用率／VRAM／溫度／功耗／風扇（一次約 50 ms CPU）
 // 寫：logs/host/YYYY-MM-DD.jsonl（台灣日期，一分鐘一行，留 90 天）、data/host-health.json（最新一筆＋24 小時歷史＋最大值＋告警）。
 // 告警：problems() 算好每一種問題現在成不成立，watchdog.ps1 每 5 分鐘照 active 寄信／寄恢復信（跟 radar-health 同一套）。
@@ -26,22 +27,8 @@ const SAMPLER_TIMEOUT_MS = 20_000;
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
 
-// ── 告警門檻（只寫在這裡；/admin/ops 的顏色、watchdog 的信都從這裡來）────────────────────────────────
-// 理由寫在每一行；改門檻要一起改 host-health.test.ts
-const LIMITS = {
-  // RAM：32 GB 裡用到 92%（剩不到 2.5 GB）Windows 就開始大量換頁、前門回應變慢。持續 10 分鐘才算（build 會瞬間衝高）。降到 88% 以下才恢復
-  ramPct: 92, ramRecoverPct: 88, ramMinutes: 10,
-  // 認可記憶體（commit）：到上限就會有程式配置失敗直接當掉（不是變慢）。12/02 量到 84%，90% 持續 10 分鐘就寄
-  commitPct: 90, commitRecoverPct: 85, commitMinutes: 10,
-  // C: 剩不到 30 GB：每次部署的 build 槽、npm／pnpm 快取、Windows 更新都在 C:，30 GB 大約是兩三次大更新的量。回到 35 GB 才恢復
-  cFreeGB: 30, cFreeRecoverGB: 35,
-  // GPU 83°C：RTX 3070 預設的溫度目標就是 83°C，超過開始降頻；持續 5 分鐘（打遊戲瞬間衝高不寄）。降到 78°C 以下才恢復
-  gpuTempC: 83, gpuRecoverC: 78, gpuMinutes: 5,
-  // CPU 滿載＋部署：CPU ≥ 95% 持續 30 分鐘、而且現在正在部署（data/deploying.lock）。11/29 部署 build 被搶 CPU 逾時、連續失敗 9 次就是這樣
-  cpuPct: 95, cpuMinutes: 30,
-};
-// 後台顏色用的「偏高」：比告警門檻低一點，先變黃
-const WARN = { cpuPct: 90, ramPct: 85, commitPct: 85, gpuTempC: 78, vramPct: 90, cFreeGB: 50, diskBusyPct: 90 };
+// 告警門檻跟後台顏色門檻在 host-limits.js（src/lib/admin/host-health.ts 也讀同一份）
+const { LIMITS, WARN } = require("./host-limits.js");
 
 const num = (v) => (v === undefined || v === null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const round1 = (v) => (v === null ? null : Math.round(v * 10) / 10);
@@ -218,7 +205,7 @@ const slim = (s) => ({
 function sustained(history, now, minutes, test) {
   const from = now - minutes * 60_000;
   const recent = history.filter((p) => p.t >= from - 30_000);
-  if (recent.length === 0 || recent[0].t > from + 90_000) return false;
+  if (recent.length === 0 || recent[0].t > from + 30_000) return false; // 允許取樣時間差 30 秒
   for (let i = 1; i < recent.length; i++) if (recent[i].t - recent[i - 1].t > 3 * 60_000) return false;
   return recent.every(test);
 }
@@ -364,7 +351,6 @@ function createSampler(script, log) {
   let buf = "";
   let waiting = null;
   let lastSpawn = 0;
-  let startCpuMs = null; // 這個取樣器啟動時的 CPU（Add-Type 編譯），之後每次取樣的成本另外算
 
   const start = () => {
     if (child || Date.now() - lastSpawn < 10 * 60_000) return; // 掛掉的話 10 分鐘內不重開，免得一直開一直死
@@ -395,7 +381,7 @@ function createSampler(script, log) {
   };
 
   /** 送一行、等到 E；逾時或取樣器掛掉就丟例外 */
-  const sample = (withHealth) => {
+  const sample = () => {
     start();
     if (!child) return Promise.reject(new Error("取樣器沒在跑"));
     return new Promise((resolve, reject) => {
@@ -407,20 +393,29 @@ function createSampler(script, log) {
         resolve: (t) => { clearTimeout(timer); waiting = null; resolve(t); },
         reject: (e) => { clearTimeout(timer); waiting = null; reject(e); },
       };
-      child.stdin.write(withHealth ? "h\n" : "s\n");
+      child.stdin.write("s\n");
     });
   };
 
   const stop = () => {
     if (child) child.stdin.end();
   };
-  return { sample, stop, get startCpuMs() { return startCpuMs; }, set startCpuMs(v) { startCpuMs = v; } };
+  return { sample, stop };
 }
 
 const NVSMI_ARGS = ["--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,fan.speed,name", "--format=csv,noheader,nounits"];
 const nvidiaSmi = () =>
   new Promise((resolve) => {
     execFile("nvidia-smi", NVSMI_ARGS, { timeout: 10_000, windowsHide: true }, (err, stdout) => resolve(err ? null : parseNvidiaSmi(stdout)));
+  });
+
+/** 磁碟健康：短命的 PowerShell 跑一次 Get-PhysicalDisk（約 2～3 秒 CPU），輸出跟取樣器一樣的 H 行。讀不到回 null */
+const DISK_HEALTH_PS = "Get-PhysicalDisk | ForEach-Object { [Console]::Out.Write(\"H\`t$($_.FriendlyName)\`t$($_.MediaType)\`t$($_.HealthStatus)\`t$($_.DeviceId)\`n\") }";
+const readDiskHealth = () =>
+  new Promise((resolve) => {
+    execFile("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", DISK_HEALTH_PS], { timeout: 60_000, windowsHide: true }, (err, stdout) =>
+      resolve(err ? null : parseSampler(stdout).diskHealth),
+    );
   });
 
 const testServerDirs = () => [...new Set([process.env.KBS_TEST_REGISTRY, path.join(os.tmpdir(), "kbs0830-test")].filter(Boolean))];
@@ -446,9 +441,10 @@ function startHostHealthPoller({ file, logDir, deployLock, log, intervalMs = POL
     running = true;
     try {
       const withHealth = Date.now() - lastHealthAt > DISK_HEALTH_EVERY_MS;
-      const [samplerText, gpu] = await Promise.all([
-        sampler ? sampler.sample(withHealth).catch((e) => { if (log) log(`host health: ${e.message}`); return null; }) : Promise.resolve(null),
+      const [samplerText, gpu, diskHealth] = await Promise.all([
+        sampler ? sampler.sample().catch((e) => { if (log) log(`host health: ${e.message}`); return null; }) : Promise.resolve(null),
         process.platform === "win32" ? nvidiaSmi() : Promise.resolve(null),
+        process.platform === "win32" && withHealth ? readDiskHealth() : Promise.resolve(null),
       ]);
       const now = Date.now();
       const cpuNow = cpuTimes(os.cpus());
@@ -470,7 +466,7 @@ function startHostHealthPoller({ file, logDir, deployLock, log, intervalMs = POL
       prevCpu = cpuNow;
       prevAt = now;
       if (s && s.procs.length) prevProcs = cpuMap(s.procs);
-      if (s && s.diskHealth) lastHealthAt = now;
+      if (withHealth) lastHealthAt = now; // 讀失敗也等 6 小時再試，不要每分鐘開一次 PowerShell
       // 取樣器自己的成本：啟動（Add-Type 編譯）之後，平均每次取樣花多少 CPU 毫秒
       if (s && s.selfCpuMs !== null) {
         if (firstSelfMs === null) firstSelfMs = s.selfCpuMs;
@@ -480,7 +476,7 @@ function startHostHealthPoller({ file, logDir, deployLock, log, intervalMs = POL
 
       fs.appendFileSync(path.join(logDir, `${twDate(now)}.jsonl`), JSON.stringify(sample) + "\n");
       const deploying = deployLock ? (() => { try { return now - fs.statSync(deployLock).mtimeMs < 30 * 60_000; } catch { return false; } })() : false;
-      const state = nextState(readJson(file), sample, { diskHealth: s && s.diskHealth ? s.diskHealth : undefined, sampler: samplerInfo, error: sampler && !s ? "取樣器沒有回應（只有 CPU／RAM／磁碟空間）" : null }, { deploying });
+      const state = nextState(readJson(file), sample, { diskHealth: diskHealth || undefined, sampler: samplerInfo, error: sampler && !s ? "取樣器沒有回應（只有 CPU／RAM／磁碟空間）" : null }, { deploying });
       fs.writeFileSync(file, JSON.stringify(state));
       if (twDate(now) !== lastPrune) {
         lastPrune = twDate(now);

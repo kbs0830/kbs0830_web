@@ -33,7 +33,7 @@ export function readWatchdog(): LogLine[] {
 }
 
 /** 需要注意的事件（告警、失敗、恢復、開機），不含雷達例行紀錄跟寄信 */
-export const ALERT_TAGS = new Set(["WARN", "FAILED", "RECOVERED", "BOOT", "ALERT", "ERROR"]);
+export const ALERT_TAGS = new Set(["WARN", "FAILED", "RECOVERED", "BOOT", "ALERT", "ERROR", "HOST"]);
 /** 寄信紀錄（WEEKLY 是 2026-11-25 前的舊格式） */
 export const MAIL_TAGS = new Set(["REPORT", "WEEKLY"]);
 

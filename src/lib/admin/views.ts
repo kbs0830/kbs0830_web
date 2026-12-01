@@ -3,6 +3,7 @@ import type { ViewModel } from "@/components/admin/AdminView";
 import { ALERT_TAGS, DEPLOY_RESULT, MAIL_TAGS, nextReportTimes, readMailState, readWatchdog } from "@/lib/admin/data";
 import { recentLogins } from "@/lib/admin/db";
 import { VIA_LABEL } from "@/lib/admin/login-log";
+import { hostBlocks } from "@/lib/admin/host-health";
 import { piHealthLine } from "@/lib/admin/pi-health";
 import { deploySeries, responseSeries } from "@/lib/admin/response-times";
 import { readSiteFacts } from "@/lib/ops/colophon";
@@ -17,7 +18,8 @@ import { nf, regionName, twDateTime } from "@/lib/format";
 // 真後台各頁的資料（TODO G4 拆層，2026-11-26）：從 data/、logs/、資料庫讀出來，整理成 AdminView 吃的格式。
 // 訪客參觀用的範例在 demo-data.ts，格式一樣。這裡的函式要在 await connection() 之後呼叫（讀檔、Date.now）。
 
-const alertTone = (tag: string) => (tag === "FAILED" || tag === "WARN" ? "warn" : "ok");
+// HOST（主機硬體告警，2026-12-02）：寄出的是 warn、「✅ …恢復」是 ok
+const alertTone = (tag: string, text = "") => (tag === "FAILED" || tag === "WARN" || (tag === "HOST" && !text.startsWith("✅")) ? "warn" : "ok");
 
 export function overviewModel(now = new Date()): ViewModel {
   const facts = readSiteFacts(now.getTime());
@@ -60,7 +62,7 @@ export function overviewModel(now = new Date()): ViewModel {
         kind: "log",
         title: "最近的告警",
         en: "Alerts",
-        rows: alerts.map((a) => ({ time: a.time, text: a.text, tone: alertTone(a.tag) })),
+        rows: alerts.map((a) => ({ time: a.time, text: a.text, tone: alertTone(a.tag, a.text) })),
         empty: "最近沒有告警。",
       },
       {
@@ -121,6 +123,8 @@ export function opsModel(): ViewModel {
       { label: "90 天部署／退回", value: `${facts.deploys90}／${facts.rollbacks90}`, tone: facts.rollbacks90 > 0 ? "warn" : "ok" },
     ],
     blocks: [
+      // 桌機本身的硬體紀錄（2026-12-02，lib/admin/host-health.ts）：放最上面，「主機有沒有問題」先看這裡
+      ...hostBlocks(),
       // 「是不是越來越慢」（TODO W4）：每天一點，部署花的秒數＋頁面回應 p95
       { kind: "series", title: "部署花的時間（每天中位數）", en: "Deploy seconds", unit: "秒", min: 0, points: deploySeries(readDeploys(), 60) },
       { kind: "series", title: "頁面回應時間 p95", en: "Response p95", unit: "ms", min: 0, warn: 500, points: resp.p95 },
@@ -165,7 +169,7 @@ export function opsModel(): ViewModel {
         title: "watchdog 告警",
         en: "Watchdog",
         limit: 6,
-        rows: alerts.map((a) => ({ time: a.time, text: a.text, tone: alertTone(a.tag) })),
+        rows: alerts.map((a) => ({ time: a.time, text: a.text, tone: alertTone(a.tag, a.text) })),
       },
     ],
   };

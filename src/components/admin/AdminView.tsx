@@ -8,11 +8,13 @@ import { ShareList } from "@/components/ui/StatCharts";
 
 export type ViewTile = { label: string; value: string; tone?: Tone; sub?: string };
 type ViewLogRow = { time: string; text: string; tone?: "ok" | "warn" };
-type ViewBlock =
+export type ViewBlock =
   | { kind: "log"; title: string; en?: string; rows: ViewLogRow[]; limit?: number; empty?: string }
   | { kind: "share"; title: string; en?: string; entries: [string, number][]; total: number; note?: string; empty?: string }
   | { kind: "series"; title: string; en?: string; points: SeriesPoint[]; unit: string; warn?: number; min?: number; max?: number }
-  | { kind: "facts"; title: string; en?: string; rows: [string, string][] };
+  | { kind: "facts"; title: string; en?: string; rows: [string, string][] }
+  // 有自己標題的一組數字磚（/admin/ops 的「主機」，2026-12-02）
+  | { kind: "tiles"; title: string; en?: string; items: ViewTile[]; note?: string };
 export type ViewModel = { tiles: ViewTile[]; blocks: ViewBlock[] };
 
 export default function AdminView({ model }: { model: ViewModel }) {
@@ -27,6 +29,11 @@ export default function AdminView({ model }: { model: ViewModel }) {
         ) : b.kind === "series" ? (
           <AdminSection key={b.title} title={b.title} en={b.en}>
             <SeriesChart points={b.points} unit={b.unit} warn={b.warn} min={b.min} max={b.max} label={b.title} />
+          </AdminSection>
+        ) : b.kind === "tiles" ? (
+          <AdminSection key={b.title} title={b.title} en={b.en}>
+            <AdminTiles items={b.items} />
+            {b.note && <p className="-mt-6 text-[13px] font-light text-(--muted) leading-relaxed">{b.note}</p>}
           </AdminSection>
         ) : b.kind === "facts" ? (
           <AdminSection key={b.title} title={b.title} en={b.en}>
