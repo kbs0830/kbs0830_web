@@ -50,9 +50,10 @@ export default function RouteMap() {
       viewBox={`0 0 ${W} ${H}`}
       role="img"
       aria-label="東亞航線圖：從高雄、台北出發，飛往日本、韓國、香港、越南、泰國各機場的航線"
-      className="w-full h-auto"
+      // stagger：弧線依序畫出來的延遲（第幾條 × 60ms）由 CSS sibling-index() 算（globals.css .route-draw），弧線要是 svg 最前面的子元素
+      className="stagger w-full h-auto"
     >
-      {shown.map((r, i) => {
+      {shown.map((r) => {
         const p = project(r.a), q = project(r.b);
         // 弧線：控制點往兩點連線的垂直方向推出去，距離越長弧度越大
         const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
@@ -68,7 +69,6 @@ export default function RouteMap() {
             className="route-draw fill-none stroke-(--accent)"
             strokeWidth={0.6 + (r.count / maxCount) * 1.2}
             strokeOpacity={0.25 + (r.count / maxCount) * 0.5}
-            style={{ animationDelay: `${i * 60}ms` }}
           >
             <title>{`${AIRPORTS[r.a].name} ↔ ${AIRPORTS[r.b].name}：${r.count} 次`}</title>
           </path>

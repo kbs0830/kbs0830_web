@@ -291,7 +291,8 @@ export default function TerminalMode({ projectListing, blogListing }: { projectL
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onInputKey}
-            className="flex-1 bg-transparent outline-hidden text-xs text-(--text) font-mono"
+            // 方塊游標（2026-12-01，新技術第五輪 B2）：caret-shape 目前只有 Chrome 144 有，其他瀏覽器忽略、維持原本的細線
+            className="flex-1 bg-transparent outline-hidden text-xs text-(--text) font-mono [caret-shape:block]"
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}

@@ -472,7 +472,57 @@ html[data-theme-vt]::view-transition-new(root) {
   transition:
     opacity 0.4s var(--ease-ma),
     translate 0.4s var(--ease-ma);
-  transition-delay: calc(var(--reveal-delay, 0s) + var(--i) * 20ms);
+  transition-delay: calc(var(--reveal-delay, 0s) + var(--i, 0) * 20ms);
+}
+
+/* 錯開用的序號 --i（第幾個兄弟，從 0 起算），給 .stagger 的子元素：RevealHeading 的每個字（× 20ms）、/flights 航線圖的弧線（× 60ms）。
+   2026-12-01（新技術第五輪 B2）：原本每個元素帶 inline style="--i:N"，改由 CSS sibling-index() 自己算，HTML 少一堆 style 屬性。
+   支援度（MDN browser-compat-data）：Chrome 138、Firefox 154、Safari／iOS Safari 26.2。
+   不支援的（舊版 iOS Safari 占訪客不少）走下面的 :nth-child 清單，效果一樣；超過 40 個的都當第 40 個，不會全部同時出現。
+   不能把 sibling-index() 直接寫在 @supports 外面：自訂屬性什麼字都收，不支援的瀏覽器會在 calc 時變成無效值、延遲歸零 */
+@supports (z-index: sibling-index()) {
+  .stagger > * { --i: calc(sibling-index() - 1); }
+}
+@supports not (z-index: sibling-index()) {
+  .stagger > :nth-child(2) { --i: 1; }
+  .stagger > :nth-child(3) { --i: 2; }
+  .stagger > :nth-child(4) { --i: 3; }
+  .stagger > :nth-child(5) { --i: 4; }
+  .stagger > :nth-child(6) { --i: 5; }
+  .stagger > :nth-child(7) { --i: 6; }
+  .stagger > :nth-child(8) { --i: 7; }
+  .stagger > :nth-child(9) { --i: 8; }
+  .stagger > :nth-child(10) { --i: 9; }
+  .stagger > :nth-child(11) { --i: 10; }
+  .stagger > :nth-child(12) { --i: 11; }
+  .stagger > :nth-child(13) { --i: 12; }
+  .stagger > :nth-child(14) { --i: 13; }
+  .stagger > :nth-child(15) { --i: 14; }
+  .stagger > :nth-child(16) { --i: 15; }
+  .stagger > :nth-child(17) { --i: 16; }
+  .stagger > :nth-child(18) { --i: 17; }
+  .stagger > :nth-child(19) { --i: 18; }
+  .stagger > :nth-child(20) { --i: 19; }
+  .stagger > :nth-child(21) { --i: 20; }
+  .stagger > :nth-child(22) { --i: 21; }
+  .stagger > :nth-child(23) { --i: 22; }
+  .stagger > :nth-child(24) { --i: 23; }
+  .stagger > :nth-child(25) { --i: 24; }
+  .stagger > :nth-child(26) { --i: 25; }
+  .stagger > :nth-child(27) { --i: 26; }
+  .stagger > :nth-child(28) { --i: 27; }
+  .stagger > :nth-child(29) { --i: 28; }
+  .stagger > :nth-child(30) { --i: 29; }
+  .stagger > :nth-child(31) { --i: 30; }
+  .stagger > :nth-child(32) { --i: 31; }
+  .stagger > :nth-child(33) { --i: 32; }
+  .stagger > :nth-child(34) { --i: 33; }
+  .stagger > :nth-child(35) { --i: 34; }
+  .stagger > :nth-child(36) { --i: 35; }
+  .stagger > :nth-child(37) { --i: 36; }
+  .stagger > :nth-child(38) { --i: 37; }
+  .stagger > :nth-child(39) { --i: 38; }
+  .stagger > :nth-child(n+40) { --i: 39; }
 }
 
 [data-reveal][data-shown],
@@ -574,6 +624,7 @@ details[open]::details-content {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     animation: route-draw 1.4s var(--ease-ma) forwards;
+    animation-delay: calc(var(--i, 0) * 60ms); /* --i：svg 外層 .stagger */
   }
 }
 @keyframes route-draw {
