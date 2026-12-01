@@ -406,6 +406,16 @@ html[data-theme-vt]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
+/* 擴散期間關掉全站 transition（2026-12-01，Galaxy A21s）：新畫面是即時的，84 個 transition-colors 的元素各自換色 150～300ms，
+   每一格都整批重算樣式（296 個元素）＋新畫面重新點陣化。關掉之後新顏色一次到位，圓圈裡看到的就是最後的樣子。
+   桌機 trace（390px）：切一次主題的樣式重算 19 次 → 3 次（開始、換色、結束各一次整頁，本來就有）。
+   A21s 實機（同一個測試站環境交錯，兩組各 3 次）：擴散期間螢幕最長間隔：換到另一個 183～200 → 134～150ms、換回來 167～200 → 133～150ms；回應略快或持平（換到另一個 544～632 → 528～576ms）。
+   data-theme-vt 只在 ThemeToggle 的擴散期間存在，換頁的 View Transition 不受影響；拿掉屬性那次跟結束時的整頁重算是同一次（量過，沒有多一次） */
+html[data-theme-vt] *,
+html[data-theme-vt] *::before,
+html[data-theme-vt] *::after {
+  transition: none !important;
+}
 /* 記事的上一篇／下一篇（blog/[slug]，TODO O3）：舊內容往反方向淡出、新內容從前進方向滑入 24px */
 ::view-transition-old(.nav-forward),
 ::view-transition-old(.nav-back) {
@@ -1241,8 +1251,11 @@ details[open]::details-content {
 /* 首頁畫面外的大區塊（About 1700 個元素、作品 800 個）先跳過樣式／排版／繪製（2026-12-01，新技術第四輪 A1）。
    Ctrl+K 的 showModal() 會讓對話框以外整頁變 inert、整頁重算樣式：正式站注入實測（390px、CPU ×6、交錯 7 輪），
    強制重算 146 → 82ms、INP 296 → 192ms，跟「整個拿掉 About＋作品」的上限（73ms）差不多。Ctrl+F、錨點、螢幕閱讀器照常。
-   contain-intrinsic-size 的 auto＝畫過一次就記住真實高度；--cv-h 是還沒畫過時的估計（各區塊自己設，量過 390／768／1280px）。
-   聯絡區塊不加：它自己有 view-timeline 展開動畫；最新文章只有 435px、還有 ::scroll-marker，省不了多少 */
+   contain-intrinsic-size 的 auto＝畫過一次就記住真實高度；--cv-h 是還沒畫過時的估計（各區塊自己設，量過 360～1920px）。
+   ⚠️ --cv-h 是「內容」高度、不含 padding（padding 會另外加上去）：一開始照整塊高度填，About／作品各多估 160／128px，剛載入時頁高多 130px。
+   ⚠️ 不要再往別的區塊加（2026-12-01 第二輪，Galaxy A21s 實機，kbs-testing「首頁整頁重算樣式」）：About 分頁區、最新文章、聯絡、頁尾、收起的選單都加上之後，
+   重算的元素 1008 → 428、腳本裡的強制重算砍半，但手機上「不在 script 裡」的時間多出更多：選單收起 +200ms、快速跳轉沒變快 → 撤掉。
+   這兩個（About＋作品）也試過拿掉：選單收起快 110ms，但首頁 LCP 慢 400ms（1376～1428 → 1788～1808ms）→ 留著 */
 @layer components {
   .cv-auto {
     content-visibility: auto;

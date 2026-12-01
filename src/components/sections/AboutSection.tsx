@@ -369,7 +369,7 @@ export default function AboutSection({ locale = "zh-Hant" }: { locale?: Locale }
   // 佔滿兩欄的門檻：中文字寬，16 字就滿；英文同樣寬度大約 28 個字元
   const wideAt = en ? 28 : 16;
   return (
-    <section id="about" className="cv-auto [--cv-h:1700px] py-20 md:py-32 bg-(--surface)">
+    <section id="about" className="cv-auto [--cv-h:1430px] md:[--cv-h:1520px] lg:[--cv-h:1180px] py-20 md:py-32 bg-(--surface)">
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         <Reveal>
           <Eyebrow className="mb-4">01 — About</Eyebrow>
