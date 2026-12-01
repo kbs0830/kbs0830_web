@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import DotList from "@/components/ui/DotList";
 import Phrase from "@/components/ui/Phrase";
+import SpotifyTop from "@/components/live/SpotifyTop";
+import { getTopListening } from "@/lib/live/spotify-top";
 import { isStale, loadNowLive } from "@/lib/live/now-live";
 import type { Locale } from "@/lib/i18n/config";
 import { nf } from "@/lib/format";
 
 // /now、/en/now 的「活的」區塊（2026-12-01 改版）：資料全部從網站已有的來源彙整（lib/live/now-live.ts）。
 // 每一塊沒資料就整塊不出現。⚠️ 隱私：雷達只放數字跟航空公司，不放位置；英文版不放中文 commit 標題。
+/** 串流進來前先留高度，晚到的區塊不會把頁尾往下推（CLS） */
+export const NowLiveFallback = () => <div aria-hidden className="min-h-[34rem]" />;
+
 const heading = "text-xs tracking-[0.2em] text-(--accent) font-mono mb-4";
 const fmt = (d: string) => d.slice(5).replace("-", "/");
 
@@ -27,15 +33,17 @@ export default async function NowLive({ locale = "zh-Hant" }: { locale?: Locale 
   await connection();
   const en = locale === "en";
   const { deploys7, features, radar } = load();
+  const top = await getTopListening().catch(() => null);
   const showFeatures = !en && features.length > 0;
   const showWork = deploys7 !== null || showFeatures;
-  if (!showWork && !radar) return null;
+  const showTop = Boolean(top?.artists?.length || top?.tracks?.length);
+  if (!showWork && !radar && !showTop) return null;
   return (
     <>
       {showWork && (
         <section aria-labelledby="now-building" className="enter-fade mt-14">
           <h2 id="now-building" className={heading}>
-            {en ? "Lately on this site" : "最近在做 · Building"}
+            {en ? "Lately on this site" : <DotList items={["最近在做", "Building"]} />}
           </h2>
           {deploys7 !== null && (
             <p className="text-[15px] sm:text-sm font-light leading-relaxed">
@@ -66,7 +74,7 @@ export default async function NowLive({ locale = "zh-Hant" }: { locale?: Locale 
       {radar && (
         <section aria-labelledby="now-radar" className="enter-fade mt-14">
           <h2 id="now-radar" className={heading}>
-            {en ? "Home ADS-B receiver, today" : "自家雷達 · 今天"}
+            {en ? "Home ADS-B receiver, today" : <DotList items={["自家雷達", "今天"]} />}
           </h2>
           <p className="text-[15px] sm:text-sm font-light leading-relaxed">
             {en
@@ -78,6 +86,7 @@ export default async function NowLive({ locale = "zh-Hant" }: { locale?: Locale 
           </p>
         </section>
       )}
+      <SpotifyTop data={top} en={en} />
     </>
   );
 }

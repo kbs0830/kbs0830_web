@@ -1,20 +1,15 @@
-"use client";
-
-import { useJson } from "@/lib/client/hooks";
-import { useLocale } from "@/lib/client/use-locale";
 import type { TopListening } from "@/lib/live/spotify-top";
 
 // /now 的「近 4 週最常聽」（TODO D9，2026-11-29）：資料見 /api/spotify/top（伺服器快取 6 小時）。沒資料就整塊不出現。
 // 只有歌手跟歌名連到 Spotify，沒有專輯圖、沒有時間。
-export default function SpotifyTop() {
-  const data = useJson<Partial<TopListening>>("/api/spotify/top");
-  const en = useLocale() === "en"; // /en/now（2026-12-01 雙語版）
-  if (!data || data === "error" || (!data.artists?.length && !data.tracks?.length)) return null;
+// 2026-12-02：改成 Server Component（NowLive 讀好傳進來）。原本瀏覽器載入後才抓，區塊晚到 0.6～1.1 秒把頁尾往下推（CLS 0.014）
+export default function SpotifyTop({ data, en = false }: { data: Partial<TopListening> | null; en?: boolean }) {
+  if (!data || (!data.artists?.length && !data.tracks?.length)) return null;
   const link = "hover:text-(--accent) transition-colors underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
   return (
-    <section aria-labelledby="now-spotify" className="enter-fade mt-12">
+    <section aria-labelledby="now-spotify" className="enter-fade mt-14">
       <h2 id="now-spotify" className="text-xs tracking-[0.2em] text-(--accent) font-mono mb-4">
-        {en ? "Most played, last 4 weeks" : "近 4 週最常聽"}<span className="text-(--muted) tracking-normal"> · Spotify</span>
+        {en ? "Most played, last 4 weeks" : "近 4 週最常聽"}<span className="text-(--muted) tracking-normal">{" · "}Spotify</span>
       </h2>
       <div className="grid gap-8 sm:grid-cols-2 text-[15px] sm:text-sm font-light">
         {data.artists && data.artists.length > 0 && (

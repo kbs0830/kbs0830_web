@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import NowLive, { NowStale } from "@/components/content/NowLive";
+import NowLive, { NowLiveFallback, NowStale } from "@/components/content/NowLive";
 import PageShell from "@/components/layout/PageShell";
-import SpotifyTop from "@/components/live/SpotifyTop";
 import BulletList from "@/components/ui/BulletList";
 import DotList from "@/components/ui/DotList";
 import Phrase from "@/components/ui/Phrase";
@@ -58,7 +57,7 @@ export default function NowView({ locale = "zh-Hant" }: { locale?: Locale }) {
       <section aria-labelledby="now-learning" >
         <h2 id="now-learning" className={heading}>
           {en ? "Learning and working on" : "在學、在忙"}
-          <span className="text-(--muted) tracking-normal"> · {en ? `updated ${nowUpdated}` : `${nowUpdated} 更新`}</span>
+          <span className="text-(--muted) tracking-normal">{" · "}{en ? `updated ${nowUpdated}` : `${nowUpdated} 更新`}</span>
         </h2>
         <BulletList items={en ? nowItemsEn : nowItems} className="space-y-4" />
         {/* 超過 30 天沒更新就淡淡提示（要 Date.now()，放在 Suspense 裡） */}
@@ -67,15 +66,10 @@ export default function NowView({ locale = "zh-Hant" }: { locale?: Locale }) {
         </Suspense>
       </section>
 
-      {/* 活的區塊（最近在做、自家雷達今天）：即時資料串流進來，沒資料整塊不出現 */}
-      <Suspense fallback={null}>
-        <NowLive locale={locale} />
-      </Suspense>
-
       {posts.length > 0 && (
         <section aria-labelledby="now-writing" className="mt-14">
           <h2 id="now-writing" className={heading}>
-            {en ? "Writing" : "最近寫的 · Writing"}
+            {en ? "Writing" : <DotList items={["最近寫的", "Writing"]} />}
           </h2>
           <ul className="divide-y divide-(--border) border-y border-(--border)">
             {posts.map((p) => (
@@ -94,7 +88,10 @@ export default function NowView({ locale = "zh-Hant" }: { locale?: Locale }) {
         </section>
       )}
 
-      <SpotifyTop />
+      {/* 活的區塊（最近在做、自家雷達今天、Spotify）放最下面：一次串流進來，fallback 先留高度；沒資料整塊不出現 */}
+      <Suspense fallback={<NowLiveFallback />}>
+        <NowLive locale={locale} />
+      </Suspense>
     </PageShell>
   );
 }
