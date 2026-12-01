@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// route 開頭 await connection()（不讓 build 時凍結），單元測試裡換成什麼都不做
+vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), connection: async () => {} }));
+
 const ORIGINAL_ENV = { ...process.env };
 
 function setSpotifyEnv() {
@@ -41,6 +44,17 @@ describe("GET /api/spotify/now-playing", () => {
     const body = await (await GET()).json();
 
     expect(body).toEqual({ isPlaying: false });
+  });
+
+  it("換 token 時連不上 Spotify（fetch 丟例外）也回傳 isPlaying:false，不是 500", async () => {
+    setSpotifyEnv();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNRESET")));
+
+    const { GET } = await import("./route");
+    const res = await GET();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ isPlaying: false });
   });
 
   it("正在播放時回傳歌名、歌手、最小張的專輯圖、連結", async () => {

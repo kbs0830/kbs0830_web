@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 
+// 正在聽（Spotify）。前端 SpotifyNowPlaying 輪詢；沒金鑰、換不到 token、Spotify 打不到都回 {isPlaying:false}，元件就不顯示。
 
 interface SpotifyArtist {
   name: string;
@@ -48,14 +49,19 @@ function toPayload(track: SpotifyTrack, isPlaying: boolean) {
 }
 
 export async function GET() {
-  const accessToken = await getAccessToken();
-  if (!accessToken) {
-    return NextResponse.json({ isPlaying: false });
-  }
-
-  const headers = { Authorization: `Bearer ${accessToken}` };
+  // 2026-12-01：原本沒有這行，靠 fetch(no-store) 才變成每次即時。build 環境沒有 Spotify 金鑰時會在 fetch 之前就 return，
+  // 整條路由被預先產生成固定的 {isPlaying:false}（測試站 build 是 ○），之後補了金鑰也不會變。CLAUDE.md：API GET 開頭一定 await connection()
+  await connection();
 
   try {
+    // 換 token 也放進 try：accounts.spotify.com 連不上時一樣回 {isPlaying:false}，不要變成 500
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      return NextResponse.json({ isPlaying: false });
+    }
+
+    const headers = { Authorization: `Bearer ${accessToken}` };
+
     const nowRes = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
       headers,
       cache: "no-store",
