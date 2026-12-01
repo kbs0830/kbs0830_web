@@ -1,6 +1,6 @@
 ﻿# 開機後自動開直播（背景、不跳視窗）：等網路 → 啟動 obs-watch.js、obs-music.js（輸出寫 logs\*.log）→ 啟動 OBS 並開始串流。
 # 取代 Startup 資料夾裡舊的 start-live-stream.bat（那個會留一個黑色視窗）。呼叫方是 scripts\startup\start-live-stream.vbs（隱藏視窗）。
-# 兩支 node 腳本各自有單一實例鎖（47831／47832），OBS 已經在跑就不再開，所以重複執行是安全的。
+# 兩支 node 腳本各自有單一實例鎖（obs-watch 47833、obs-music 47832；舊版 obs-watch 用 47831，新版偵測到舊版還在就並行、不去殺），OBS 已經在跑就不再開，所以重複執行是安全的。
 # 用法：powershell -File scripts\start-live-stream.ps1 [-LogDir <資料夾>] [-SkipWait] [-SkipObs]
 # 這支有中文，要存成 UTF-8 with BOM（桌機排程跟開機用 Windows PowerShell 5.1）。
 param(
