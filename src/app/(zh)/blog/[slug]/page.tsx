@@ -15,7 +15,6 @@ import {
   tagSlug,
   type BlogPost,
 } from "@/lib/content/blog";
-import SectionHeading from "@/components/ui/SectionHeading";
 import { PERSON_ID, REPO_URL, SITE_URL } from "@/lib/site/site";
 import TagBadge from "@/components/ui/TagBadge";
 import JsonLd from "@/components/ui/JsonLd";
@@ -27,6 +26,8 @@ import { RelatedTools } from "@/components/content/RelatedLinks";
 import PostFeedback from "@/components/content/PostFeedback";
 import Phrase from "@/components/ui/Phrase";
 import PostTranslate from "@/components/content/PostTranslate";
+import { MIN_TOC_HEADINGS, PostTocInline, PostTocSide } from "@/components/content/PostToc";
+import { END_LABEL, PostAuthor, PostNav, RelatedPosts } from "@/components/content/PostEnd";
 
 type BlogPostPageProps = { params: Promise<{ slug: string }> };
 
@@ -74,7 +75,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const post = getPostBySlug(slug);
   if (!post) notFound();
   const { older, newer } = getAdjacentPosts(post.slug);
-  const related = getRelatedPosts(post);
+  // 相關文章不重複列上一篇／下一篇（2026-12-01 改版：turbopack 那篇的「下一篇」跟相關文章第一篇是同一篇，同一個連結在文末出現兩次）
+  const related = getRelatedPosts(post, 5)
+    .filter((p) => p.slug !== older?.slug && p.slug !== newer?.slug)
+    .slice(0, 3);
   const series = post.series ? getSeriesPosts(post.series) : [];
   const seriesNext = series[series.findIndex((p) => p.slug === post.slug) + 1];
   const headings = getHeadings(post.content);
@@ -82,15 +86,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   return (
     <PageShell backHref="/blog" backLabel="返回部落格" printable>
       {/* 上一篇／下一篇的方向動畫（TODO O3 後半，2026-11-26）：按「下一篇 →」內容往左淡出、新的從右邊進來，「← 上一篇」反過來。
-          只有帶 transitionTypes 的連結會觸發（PostLink），其他導覽（瀏覽器上一頁、從列表點進來）照舊。位移 24px、--ease-ma，不跳不彈 */}
+          只有帶 transitionTypes 的連結會觸發（PostNav），其他導覽（瀏覽器上一頁、從列表點進來）照舊。位移 24px、--ease-ma，不跳不彈 */}
       <ViewTransition
         enter={{ "nav-forward": "nav-forward", "nav-back": "nav-back", default: "none" }}
         exit={{ "nav-forward": "nav-forward", "nav-back": "nav-back", default: "none" }}
         default="none"
       >
-      {/* 2026-11-30（美編）：整篇收到 max-w-2xl（約 670px）。原本內文一行約 630px，程式碼框、表格卻拉到 1,152px，
-          讀到一半冒出一個兩倍寬的灰框，右半邊大多是空的；現在標題、內文、程式碼、表格對齊同一條右緣，太長的程式碼照舊左右捲 */}
-      <div className="max-w-2xl print:max-w-none">
+      {/* ViewTransition 底下只能有一個 DOM 元素（換頁動畫套在它上面），文章欄、目錄、文末都包在這一層 */}
+      <div>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -116,6 +119,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         }}
       />
 
+      {/* 2026-11-30（美編）：整篇收到 max-w-2xl（約 670px）。原本內文一行約 630px，程式碼框、表格卻拉到 1,152px，
+          讀到一半冒出一個兩倍寬的灰框，右半邊大多是空的；現在標題、內文、程式碼、表格對齊同一條右緣，太長的程式碼照舊左右捲。
+          2026-12-01 改版：桌機（lg 以上）右邊空出來的地方放目錄側欄（PostTocSide），內文欄寬不變、左緣不動 */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,13rem)] lg:gap-x-16 xl:gap-x-24">
+      <div className="min-w-0 max-w-2xl print:max-w-none">
       <p className="text-xs text-(--muted) tracking-[0.15em] mt-10 mb-4 font-mono">
         {post.date} · 約 {readingMinutes(post.content)} 分鐘
       </p>
@@ -134,11 +142,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         ))}
       </div>
 
-      {/* 標籤、系列清單、目錄都是導覽，列印時不印（不然每個連結後面都印一串網址） */}
-      <div className="print:hidden mb-10 space-y-4 empty:hidden">
-        {series.length > 1 && <SeriesBox post={post} posts={series} />}
-        {headings.length >= 4 && <Toc headings={headings} />}
-      </div>
+      {/* 標籤、系列清單、目錄都是導覽，列印時不印（不然每個連結後面都印一串網址）。
+          目錄在這裡的是手機／平板版（lg 以上隱藏，改用右邊側欄）；桌機又沒有系列框時整塊不佔位 */}
+      {(series.length > 1 || headings.length >= MIN_TOC_HEADINGS) && (
+        <div className={`print:hidden mb-10 space-y-4 ${series.length > 1 ? "" : "lg:hidden"}`}>
+          {series.length > 1 && <SeriesBox post={post} posts={series} />}
+          <PostTocInline headings={headings} locale="zh-Hant" />
+        </div>
+      )}
 
       {/* 瀏覽器內建翻譯（Q15）：不支援的瀏覽器整個不顯示 */}
       <PostTranslate />
@@ -146,7 +157,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <article className="blog-article">
         <MDXRemote source={post.content} components={postMdxComponents()} options={mdxOptions} />
       </article>
+      </div>
+      <PostTocSide headings={headings} locale="zh-Hant" />
+      </div>
 
+      {/* 文章最後（2026-12-01 改版）：對應的修改 → 有幫到你嗎 → 作者 → 相關工具 → 系列下一篇 → 上一篇／下一篇 → 相關文章 → 留言。
+          每塊之間一律 mt-12、小標同一款（PostEnd.tsx 的 END_LABEL） */}
+      <div className="max-w-2xl print:max-w-none">
       {/* 這篇講的修正對應的 commit（frontmatter commits，TODO A6）：想看實際改了什麼的人可以直接看 diff */}
       {post.commits && post.commits.length > 0 && (
         <p className="mt-10 text-xs text-(--muted) font-mono">
@@ -171,6 +188,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {/* 「這篇有幫到你嗎？」（TODO B20）：只記次數，後台報表看哪種文章值得多寫 */}
       <PostFeedback slug={post.slug} />
 
+      <PostAuthor locale="zh-Hant" />
+
       {/* 這篇相關的工具（TODO V8，對應表在 lib/site/related.ts） */}
       <RelatedTools slug={post.slug} />
 
@@ -178,58 +197,26 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {seriesNext && (
         <Link
           href={`/blog/${seriesNext.slug}`}
-          className="group mt-14 block border border-(--border) rounded-sm bg-(--surface) px-5 py-4 hover:border-(--accent) transition-colors print:hidden"
+          className="group mt-12 block border border-(--border) rounded-sm bg-(--surface) px-5 py-4 hover:border-(--accent) transition-colors print:hidden"
         >
-          <span className="block text-xs text-(--accent) font-mono tracking-wide mb-1">
-            系列「{post.series}」下一篇 →
-          </span>
+          <span className={`block ${END_LABEL} mb-2`}>系列「{post.series}」下一篇 →</span>
           <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">
             <Phrase>{seriesNext.title}</Phrase>
           </span>
         </Link>
       )}
 
-      <nav aria-label="上一篇／下一篇" className={`print:hidden grid sm:grid-cols-2 gap-4 ${seriesNext ? "mt-10 sm:mt-16" : "mt-16"} pt-8 border-t border-(--border)`}>
-        {older ? <PostLink post={older} label="← 上一篇" direction="nav-back" /> : <span />}
-        {newer && <PostLink post={newer} label="下一篇 →" direction="nav-forward" className="sm:text-right" />}
-      </nav>
+      <PostNav older={older} newer={newer} base="/blog" locale="zh-Hant" />
+
+      <RelatedPosts posts={related.map((p) => ({ slug: p.slug, title: p.title, meta: p.tags.join(" · ") }))} base="/blog" locale="zh-Hant" />
 
       <div className="print:hidden">
         <Comments slug={post.slug} />
       </div>
-
-      {related.length > 0 && (
-        <section className="mt-12 print:hidden">
-          <SectionHeading en="Related">相關文章</SectionHeading>
-          <ul className="space-y-3">
-            {related.map((p) => (
-              <li key={p.slug}>
-                <Link href={`/blog/${p.slug}`} className="group block">
-                  <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors">
-                    <Phrase>{p.title}</Phrase>
-                  </span>
-                  <span className="block text-xs text-(--muted) font-mono mt-0.5">{p.tags.join(" · ")}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      </div>
       </div>
       </ViewTransition>
     </PageShell>
-  );
-}
-
-function PostLink({ post, label, direction, className = "" }: { post: BlogPost; label: string; direction: "nav-forward" | "nav-back"; className?: string }) {
-  return (
-    <Link href={`/blog/${post.slug}`} transitionTypes={[direction]} className={`group block ${className}`}>
-      <span className="block text-xs text-(--muted) font-mono tracking-wide mb-1">{label}</span>
-      {/* block text-balance：標題折兩行時平均分，不會剩「20／處」一個字掛在第二行（2026-12-01 手機寬度掃描） */}
-      <span className="block text-balance text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">
-        <Phrase>{post.title}</Phrase>
-      </span>
-    </Link>
   );
 }
 
@@ -255,27 +242,6 @@ function SeriesBox({ post, posts }: { post: BlogPost; posts: BlogPost[] }) {
                 {p.title}
               </Link>
             )}
-          </li>
-        ))}
-      </ol>
-    </details>
-  );
-}
-
-// 長文目錄（4 個小標以上才出現）。原生 <details>，零 JS；預設收起來，不擋開頭
-function Toc({ headings }: { headings: { text: string; id: string }[] }) {
-  return (
-    <details className="border-l-2 border-(--border) pl-4 group">
-      <summary className="cursor-pointer text-xs text-(--muted) font-mono tracking-wide hover:text-(--accent) transition-colors list-none">
-        <span className="group-open:hidden">▸</span>
-        <span className="hidden group-open:inline">▾</span> 目錄 · Contents（{headings.length}）
-      </summary>
-      <ol className="mt-3 space-y-1.5">
-        {headings.map((h) => (
-          <li key={h.id}>
-            <a href={`#${h.id}`} className="text-[13px] text-(--muted) hover:text-(--accent) transition-colors">
-              {h.text}
-            </a>
           </li>
         ))}
       </ol>

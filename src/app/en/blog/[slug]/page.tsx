@@ -8,11 +8,13 @@ import PageShell from "@/components/layout/PageShell";
 import JsonLd from "@/components/ui/JsonLd";
 import TagBadge from "@/components/ui/TagBadge";
 import { getHeadings, readingMinutes } from "@/lib/content/blog";
-import { getAdjacentPostsEn, getAllPostsEn, getPostEnBySlug, topicLabelEn, type EnglishPost } from "@/lib/content/blog-en";
-import { mdxOptions } from "@/lib/content/mdx-options";
+import { getAdjacentPostsEn, getAllPostsEn, getPostEnBySlug, topicLabelEn } from "@/lib/content/blog-en";
+import { MIN_TOC_HEADINGS, PostTocInline, PostTocSide } from "@/components/content/PostToc";
+import { PostAuthor, PostNav, RelatedPosts } from "@/components/content/PostEnd";
+import { mdxOptionsEn } from "@/lib/content/mdx-options";
 import { withShare } from "@/lib/site/share-meta";
 import { PERSON_ID, REPO_URL, SITE_URL } from "@/lib/site/site";
-import "@/app/(zh)/blog/[slug]/article-measure.css";
+import "@/app/(zh)/blog/[slug]/article.css";
 
 // 英文文章頁 /en/blog/<slug>（2026-12-01，待辦 A5）。內文元件跟中文文章頁共用（components/content/post-mdx.tsx）。
 // 跟中文版的差別：沒有留言、「有幫到你嗎」、瀏覽器翻譯、相關工具、系列導覽（那些介面跟資料都是中文）；
@@ -54,6 +56,15 @@ export default async function EnglishBlogPostPage({ params }: PostPageProps) {
   const { older, newer } = getAdjacentPostsEn(post.slug);
   const headings = getHeadings(post.content);
   const url = `${SITE_URL}/en/blog/${post.slug}`;
+  // 相關文章：英文版只有幾篇，沒有語意相似度的對照表，用共同主題挑（多的在前、同分新的在前），上下篇已經列的不重複
+  const shown = new Set([post.slug, older?.slug, newer?.slug]);
+  const related = getAllPostsEn()
+    .filter((p) => !shown.has(p.slug))
+    .map((p) => ({ p, shared: p.tags.filter((t) => post.tags.includes(t)).length }))
+    .filter(({ shared }) => shared > 0)
+    .toSorted((a, b) => b.shared - a.shared || b.p.date.localeCompare(a.p.date))
+    .slice(0, 3)
+    .map(({ p }) => ({ slug: p.slug, title: p.title, meta: p.tags.map(topicLabelEn).join(" · ") }));
 
   return (
     <PageShell locale="en" backHref="/en/blog" backLabel="Notes" printable>
@@ -62,7 +73,7 @@ export default async function EnglishBlogPostPage({ params }: PostPageProps) {
         exit={{ "nav-forward": "nav-forward", "nav-back": "nav-back", default: "none" }}
         default="none"
       >
-        <div className="max-w-2xl print:max-w-none">
+        <div>
           <JsonLd
             data={{
               "@context": "https://schema.org",
@@ -90,95 +101,71 @@ export default async function EnglishBlogPostPage({ params }: PostPageProps) {
             }}
           />
 
-          <p className="text-xs text-(--muted) tracking-[0.15em] mt-10 mb-4 font-mono">
-            {post.date} · {readingMinutes(post.content)} min read
-          </p>
-          <p className="hidden print:block text-xs font-mono mb-2">Source: {url}</p>
-          <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
-            <h1 className="text-2xl sm:text-3xl font-light text-(--text) mb-6 leading-snug font-serif">{post.title}</h1>
-          </ViewTransition>
+          {/* 跟中文文章頁同一個版面（2026-12-01 改版）：lg 以上右邊是目錄側欄，文末作者／上下篇／相關文章共用 PostEnd.tsx */}
+          <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,13rem)] lg:gap-x-16 xl:gap-x-24">
+            <div className="min-w-0 max-w-2xl print:max-w-none">
+              <p className="text-xs text-(--muted) tracking-[0.15em] mt-10 mb-4 font-mono">
+                {post.date} · {readingMinutes(post.content)} min read
+              </p>
+              <p className="hidden print:block text-xs font-mono mb-2">Source: {url}</p>
+              <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
+                <h1 className="text-2xl sm:text-3xl font-light text-(--text) mb-6 leading-snug font-serif">{post.title}</h1>
+              </ViewTransition>
 
-          {/* 主題頁（/blog/tags/…）只有中文，這裡的標籤不連過去 */}
-          <div className="flex flex-wrap gap-1.5 mb-6 print:hidden">
-            {post.tags.map((tag) => (
-              <TagBadge key={tag}>{topicLabelEn(tag)}</TagBadge>
-            ))}
+              {/* 主題頁（/blog/tags/…）只有中文，這裡的標籤不連過去 */}
+              <div className="flex flex-wrap gap-1.5 mb-6 print:hidden">
+                {post.tags.map((tag) => (
+                  <TagBadge key={tag}>{topicLabelEn(tag)}</TagBadge>
+                ))}
+              </div>
+
+              <p className="mb-10 text-xs text-(--muted) font-mono print:hidden">
+                Translated from the Chinese original:{" "}
+                <Link href={`/blog/${post.slug}`} hrefLang="zh-Hant" className="text-(--accent) underline decoration-(--border) underline-offset-4 hover:decoration-(--accent) transition-colors">
+                  read it in Chinese
+                </Link>
+              </p>
+
+              {headings.length >= MIN_TOC_HEADINGS && (
+                <div className="print:hidden mb-10 lg:hidden">
+                  <PostTocInline headings={headings} locale="en" />
+                </div>
+              )}
+
+              <article className="blog-article">
+                <MDXRemote source={post.content} components={postMdxComponents("en")} options={mdxOptionsEn} />
+              </article>
+            </div>
+            <PostTocSide headings={headings} locale="en" />
           </div>
 
-          <p className="mb-10 text-xs text-(--muted) font-mono print:hidden">
-            Translated from the Chinese original:{" "}
-            <Link href={`/blog/${post.slug}`} hrefLang="zh-Hant" className="text-(--accent) underline decoration-(--border) underline-offset-4 hover:decoration-(--accent) transition-colors">
-              read it in Chinese
-            </Link>
-          </p>
+          <div className="max-w-2xl print:max-w-none">
+            {post.commits && post.commits.length > 0 && (
+              <p className="mt-10 text-xs text-(--muted) font-mono">
+                Related commits:{" "}
+                {post.commits.map((sha, i) => (
+                  <span key={sha}>
+                    {i > 0 && ", "}
+                    <a
+                      href={`${REPO_URL}/commit/${sha}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)"
+                    >
+                      {sha}
+                    </a>
+                  </span>
+                ))}{" "}
+                (GitHub)
+              </p>
+            )}
 
-          {headings.length >= 4 && (
-            <div className="print:hidden mb-10">
-              <Toc headings={headings} />
-            </div>
-          )}
-
-          <article className="blog-article">
-            <MDXRemote source={post.content} components={postMdxComponents("en")} options={mdxOptions} />
-          </article>
-
-          {post.commits && post.commits.length > 0 && (
-            <p className="mt-10 text-xs text-(--muted) font-mono">
-              Related commits:{" "}
-              {post.commits.map((sha, i) => (
-                <span key={sha}>
-                  {i > 0 && ", "}
-                  <a
-                    href={`${REPO_URL}/commit/${sha}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)"
-                  >
-                    {sha}
-                  </a>
-                </span>
-              ))}{" "}
-              (GitHub)
-            </p>
-          )}
-
-          <nav aria-label="Previous and next post" className="print:hidden grid sm:grid-cols-2 gap-4 mt-16 pt-8 border-t border-(--border)">
-            {older ? <PostLink post={older} label="← Older" direction="nav-back" /> : <span />}
-            {newer && <PostLink post={newer} label="Newer →" direction="nav-forward" className="sm:text-right" />}
-          </nav>
+            <PostAuthor locale="en" />
+            <PostNav older={older} newer={newer} base="/en/blog" locale="en" />
+            <RelatedPosts posts={related} base="/en/blog" locale="en" />
+          </div>
         </div>
       </ViewTransition>
     </PageShell>
-  );
-}
-
-function PostLink({ post, label, direction, className = "" }: { post: EnglishPost; label: string; direction: "nav-forward" | "nav-back"; className?: string }) {
-  return (
-    <Link href={`/en/blog/${post.slug}`} transitionTypes={[direction]} className={`group block ${className}`}>
-      <span className="block text-xs text-(--muted) font-mono tracking-wide mb-1">{label}</span>
-      {/* block text-balance：跟中文文章頁一樣，標題折兩行時平均分 */}
-      <span className="block text-balance text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed">{post.title}</span>
-    </Link>
-  );
-}
-
-// 長文目錄（4 個小標以上才出現）。原生 <details>，零 JS；預設收起來
-function Toc({ headings }: { headings: { text: string; id: string }[] }) {
-  return (
-    <details className="border-l-2 border-(--border) pl-4 group">
-      <summary className="cursor-pointer text-xs text-(--muted) font-mono tracking-wide hover:text-(--accent) transition-colors list-none [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="group-open:hidden">▸</span>
-        <span aria-hidden="true" className="hidden group-open:inline">▾</span> Contents ({headings.length})
-      </summary>
-      <ol className="mt-3 space-y-1.5">
-        {headings.map((h) => (
-          <li key={h.id}>
-            <a href={`#${h.id}`} className="text-[13px] text-(--muted) hover:text-(--accent) transition-colors">
-              {h.text}
-            </a>
-          </li>
-        ))}
-      </ol>
-    </details>
   );
 }

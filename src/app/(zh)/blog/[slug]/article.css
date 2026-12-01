@@ -1,0 +1,61 @@
+/* 文章頁（/blog/<slug>、/en/blog/<slug>）專用的樣式。只在文章頁載入（同資料夾的 layout.tsx、英文頁 import），
+   但 CSS 載入後換頁也不會卸掉，所以會碰到其他頁的規則一律用 :root:has(.blog-article) 限定在文章頁。
+   2026-12-01 改版前叫 article-measure.css，只有下面第一條。 */
+
+/* 文章內文行寬（2026-11-26 使用者：「文章內文的行寬限制在約 45 個字」）。
+   只有文字類的區塊限制在 45 個全形字寬；程式碼、表格、圖片、系列卡照樣用滿外框。 */
+.blog-article > :is(p, ul, ol, blockquote, h2, h3, h4, details) {
+  max-width: 45em;
+}
+
+/* ── 閱讀進度（2026-12-01 改版）──────────────────────────────────────────
+   頁頂那條 2px 細線（PageShell 的 .scroll-progress，globals.css 用 scroll(root)）在文章頁改成量「內文」：
+   原本量整頁，下面還有回饋、上下篇、相關文章、頁尾：改版前實測內文最後一行出現時，線只到 79%（turbopack 那篇，1280）、
+   67%（ollama 那篇）；短文 ai-alt-text-hallucination 只有 20%（手機 37%）——讀完了線還在左邊五分之一。
+   view-timeline 綁在 <article> 上，線的長度＝「內文已經出現在畫面上的比例」：cover 0%＝內文頂端從畫面底部出現，
+   cover calc(100% - 100vh)＝內文最後一行出現在畫面底部（cover 整段是內文高度＋畫面高度，扣掉一個畫面高就是內文高度）。
+   第一版用 contain 0%～contain 100%：長文正確，但內文比畫面矮時（短文在 1280 只有 551px）contain 的意思反過來，
+   讀完時線是 0。現在短文一打開就看得到大半篇，線也就先到大半。
+   進度條在 PageShell、文章在 main 裡，兩邊不是祖孫：timeline-scope 拉到 :root 才看得到這個名字。
+   零 JS；不支援 view() 的瀏覽器照舊用 globals.css 的整頁版本（或不顯示）。 */
+@supports (animation-timeline: view()) {
+  :root:has(.blog-article) {
+    timeline-scope: --article;
+  }
+  .blog-article {
+    view-timeline: --article block;
+  }
+  :root:has(.blog-article) .scroll-progress {
+    animation-timeline: --article;
+    animation-range: cover 0% cover calc(100% - 100vh);
+  }
+}
+/* prefers-reduced-motion：不顯示這條會跟著捲動伸長的線（要求「不動」）。讀到哪裡看捲軸、目錄的目前段落 */
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.blog-article) .scroll-progress {
+    display: none;
+  }
+}
+
+/* ── 列印（2026-12-01 改版，補在 globals.css 的 @media print 之後）────────────────
+   globals.css 讓 .blog-article pre 可以跨頁（break-inside: auto），結果短短幾行的程式碼也會被切在兩頁。
+   改成整塊不切：比一頁還長的程式碼瀏覽器照樣會切（avoid 只是「盡量」），不會整塊消失。
+   選擇器多一層 :root 是為了蓋過 globals.css 那條（兩個檔案的載入順序不固定）。 */
+@media print {
+  :root .blog-article :is(pre, table, figure, blockquote, img) {
+    break-inside: avoid;
+  }
+  :root .blog-article :is(h2, h3) {
+    break-after: avoid;
+  }
+  .blog-article p,
+  .blog-article li {
+    orphans: 3;
+    widows: 3;
+  }
+  /* 紙上沒辦法左右捲：表格照內容寬度縮進紙張，不要被切掉右半 */
+  .blog-article table {
+    width: 100%;
+    table-layout: auto;
+  }
+}

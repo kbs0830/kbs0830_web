@@ -20,13 +20,16 @@ const liveRoot = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/.test(root) ? path.re
 const blogDir = path.join(root, "content", "blog");
 const draftsDir = path.join(liveRoot, "content", "drafts");
 
-type MdNode = { type: string; position?: { start: { line: number; column: number } }; children?: MdNode[] };
+type MdNode = { type: string; value?: string; position?: { start: { line: number; column: number } }; children?: MdNode[] };
 // 這幾種節點 next-mdx-remote 預設（blockJS）會整段拿掉、不報錯：文章裡出現就是字會憑空消失
 const SILENTLY_REMOVED: Record<string, string> = {
   mdxTextExpression: "{…} 在程式碼外，被當成 JS 運算式，頁面上會整段消失",
   mdxFlowExpression: "{…} 在程式碼外，被當成 JS 運算式，頁面上會整段消失",
   mdxjsEsm: "行首的 import／export 被當成 JS 模組語法，頁面上會整段消失",
 };
+// 粗體沒成立、** 原樣印在頁面上（2026-12-01 文章頁改版時看到兩篇）：CommonMark 的規則是結尾的 ** 前面是標點（。）時，
+// 後面一定要接空白或標點才算數；中文句子「**結論。**接著寫」後面直接接字，整組 ** 變成普通文字。把句號移到 ** 外面就好
+const LITERAL_STARS = "** 沒變成粗體、會原樣印出來：結尾的 ** 前面是全形標點、後面直接接字時不算數，把標點移到 ** 外面（**結論**。接著寫）";
 const HOW_TO_FIX = "要顯示大括號：放進行內程式碼（內容有反引號就改用雙反引號 `` … ``）或寫成 \\{";
 
 // next-mdx-remote 6 把 MDX 的錯誤重新包過、行號弄丟了（它讀 error.position，vfile-message 4 已改名 place）。
@@ -52,9 +55,11 @@ async function checkMdx(name: string, raw: string): Promise<string[]> {
   const at = (p?: { line: number; column: number }) => (p ? `${name}:${p.line + offset}:${p.column}` : `${name}（找不到行號）`);
 
   const removed: MdNode[] = [];
+  const stars: MdNode[] = [];
   const collect = () => (tree: MdNode) => {
     const walk = (n: MdNode) => {
       if (n.type in SILENTLY_REMOVED) removed.push(n);
+      if (n.type === "text" && n.value?.includes("**")) stars.push(n);
       n.children?.forEach(walk);
     };
     walk(tree);
@@ -73,7 +78,10 @@ async function checkMdx(name: string, raw: string): Promise<string[]> {
     const pos = inMessage ? { line: Number(inMessage[1]), column: Number(inMessage[2]) } : await locate(content);
     return [`${at(pos)} ${reason.split("\n")[0]}`];
   }
-  return removed.map((n) => `${at(n.position?.start)} ${SILENTLY_REMOVED[n.type]}`);
+  return [
+    ...removed.map((n) => `${at(n.position?.start)} ${SILENTLY_REMOVED[n.type]}`),
+    ...stars.map((n) => `${at(n.position?.start)} ${LITERAL_STARS}`),
+  ];
 }
 
 /** label 是訊息裡顯示的資料夾（一律 / 分隔；worktree 掃正式站的草稿時也不會變成一串 ../../..） */
@@ -124,6 +132,11 @@ describe("檢查本身真的抓得到（2026-11-30 那次的寫法）", () => {
   it("解析得過的 {h} 不會報錯、卻會被拿掉：也要抓出來", async () => {
     const problems = await checkMdx("fake.mdx", `${fm}\n第一行\n\n每格寫成 {h}:00 起\n`);
     expect(problems).toEqual([expect.stringMatching(/^fake\.mdx:7:\d+ \{…\} 在程式碼外/)]);
+  });
+
+  it("中文標點在 ** 裡面、後面直接接字：粗體不成立，要抓出來；標點移到外面就過", async () => {
+    expect(await checkMdx("fake.mdx", `${fm}\n- **結論。**接著寫\n`)).toEqual([expect.stringMatching(/^fake\.mdx:5:\d+ \*\* 沒變成粗體/)]);
+    expect(await checkMdx("fake.mdx", `${fm}\n- **結論**。接著寫\n`)).toEqual([]);
   });
 
   it("沒給的元件在 render 時失敗，也報得出行號", async () => {
