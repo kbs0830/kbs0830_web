@@ -10,6 +10,7 @@ import { readTrack, todayBest } from "../../../../../scripts/lib/radar-live.js";
 import { rareFromState } from "@/lib/live/rare-today";
 import { twDate } from "../../../../../scripts/lib/tw-time.js";
 import { twClock } from "@/lib/format";
+import { boardIndex, iataFlight, radarDone, staleRow, type Seen } from "@/lib/live/board-match";
 
 // 直播畫面（/radar/live）「沒有飛機時」輪播的四張卡片用的資料：小港起飛、小港降落、現在天氣（含高雄機場 METAR 電報）、近三天雷達資料。
 // 主 API（/api/radar/live，5 秒一次）不放這些：外部資料第一次抓可能要幾秒，不能拖慢它；畫面閒置時才每分鐘來問一次這支。
@@ -18,9 +19,16 @@ import { twClock } from "@/lib/format";
 const radarFile = () => dataFile("RADAR_FILE", "radar.json");
 
 
-const rows = (all: Flight[] | undefined, dir: Flight["dir"], nowHm: string) =>
+// seen：今天雷達看到的班次（時刻表班號 → 最後一次看到）。機場網站常晚十幾分鐘才把「準時」改成「已起飛」，
+// 過了 1 小時還寫準時的（機場網站沒更新、雷達紀錄也已經擠掉）直接不列（staleRow）。
+// 自家雷達已經看到它飛走／落地的，這裡先改掉，並標 radar（畫面上加一個小點）；「下一班起飛」也就不會再顯示它「即將」
+const rows = (all: Flight[] | undefined, dir: Flight["dir"], nowHm: string, seen: Map<string, Seen & { hm: string }>, limit = 6) =>
   all
-    ? upcoming(all.filter((f) => f.dir === dir), nowHm, 6).map((f) => ({ t: f.sched, changed: f.changed, code: f.code, place: f.place, status: f.status, kind: f.kind, gate: f.gate }))
+    ? upcoming(all.filter((f) => f.dir === dir && !staleRow(f, nowHm)), nowHm, limit).map((f) => {
+        const base = { t: f.sched, changed: f.changed, code: f.code, place: f.place, status: f.status, kind: f.kind, gate: f.gate };
+        if (f.kind === "done" || f.kind === "cancelled" || !radarDone({ t: f.changed ?? f.sched, code: f.code }, dir, seen)) return base;
+        return { ...base, status: dir === "dep" ? "已起飛" : "已抵達", kind: "done" as const, radar: true };
+      })
     : null;
 
 export async function GET() {
@@ -64,14 +72,23 @@ export async function GET() {
   // readTrack 讀不到（檔案剛好在改名、或還沒有雷達資料）回 null：之前直接 .recent 會整支 API 500（2026-11-29 errors.log）
   const dir = path.dirname(radarFile());
   const track = readTrack(path.join(dir, "radar-track.json"));
-  const recent = (track?.recent ?? {}) as Record<string, { f: string; t: number }>;
+  const recent = (track?.recent ?? {}) as Record<string, Seen>;
   const lastE = Object.values(recent).sort((a, b) => b.t - a.t)[0];
+  // 雷達班號 → 時刻表：今天看到的（同班號留最新一筆）；德安這種 adsbdb 查不到的航空公司名也從時刻表補
+  const board = boardIndex(boards?.khh?.value);
+  const seen = new Map<string, Seen & { hm: string }>();
+  for (const e of Object.values(recent)) {
+    const code = twDate(e.t) === twDate(now) ? iataFlight(e.f) : null;
+    if (code && (seen.get(code)?.t ?? 0) < e.t) seen.set(code, { ...e, hm: twClock(e.t) });
+  }
+  const airlineName = (f: string) => (AIRLINE_NAMES as Record<string, string>)[airlineOf(f) ?? ""] ?? board.get(iataFlight(f) ?? "")?.airline ?? null;
   const today = todayDay
     ? {
         unique: todayDay.unique ?? 0,
         peak: todayDay.peak ?? 0,
         hours: Array.isArray(todayDay.hourPeak) ? (todayDay.hourPeak as (number | null)[]) : null,
-        last: lastE ? { f: lastE.f, an: (AIRLINE_NAMES as Record<string, string>)[airlineOf(lastE.f) ?? ""] ?? null, t: lastE.t } : null,
+        // 班號用旅客看的兩碼（B78921），跟右欄「剛剛經過」一樣；對不到的才用呼號
+        last: lastE ? { f: iataFlight(lastE.f) ?? lastE.f, an: airlineName(lastE.f), t: lastE.t } : null,
       }
     : null;
 
@@ -79,14 +96,23 @@ export async function GET() {
   // 只有班號、航空公司、機型、數值、起降機場，沒有位置
   const tb = todayBest(track, readState(path.join(dir, "aircraft-types.json")), { airlines: AIRLINE_NAMES, types: TYPE_NAMES }, readState(path.join(dir, "flight-routes.json")), now);
   const rare = rareFromState(state, now).map((e) => e.name);
+  for (const w of [tb?.hi, tb?.fast, tb?.far]) if (w && !w.an) w.an = airlineName(w.f);
   const best = tb || rare.length ? { ...(tb ?? { hi: null, fast: null, far: null }), rare } : null;
 
   const kh = weather?.value.find((c) => c.id === "kh");
   return NextResponse.json(
     {
       nowHm,
-      dep: rows(boards?.khh?.value, "dep", nowHm),
-      arr: rows(boards?.khh?.value, "arr", nowHm),
+      // 「今天到現在」卡的下一班起飛／降落：從完整時刻表找（卡片的 6 列下午常常全是剛飛走的，找不到下一班就變成「–」）
+      // 時間過了 20 分鐘還寫準時的也跳過（機場網站晚更新、雷達又沒對到的），不然會一直顯示「即將」
+      next: Object.fromEntries(
+        (["dep", "arr"] as const).map((dir) => [
+          dir,
+          rows(boards?.khh?.value, dir, nowHm, seen, 60)?.find((r) => r.kind !== "done" && r.kind !== "cancelled" && !staleRow({ ...r, sched: r.t }, nowHm, 20)) ?? null,
+        ]),
+      ),
+      dep: rows(boards?.khh?.value, "dep", nowHm, seen),
+      arr: rows(boards?.khh?.value, "arr", nowHm, seen),
       weather: kh ? { temp: kh.temp, label: kh.label } : null,
       aqi: aq ? { aqi: aq.value.aqi, status: aq.value.status, main: aq.value.main } : null,
       metar: metar ? { raw: metar.raw, at: metar.at } : null,

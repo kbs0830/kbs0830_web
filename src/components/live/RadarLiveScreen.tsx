@@ -877,9 +877,7 @@ export default function RadarLiveScreen() {
         subline={
           offline
             ? "會自動重新連線 · Reconnecting automatically"
-            : frame?.lastAircraftAt
-              ? `上一架 ${twClock(frame.lastAircraftAt)}（台灣時間）· 夜間機場有宵禁，飛機本來就少`
-              : "夜間機場有宵禁，飛機本來就少"
+            : [frame?.lastAircraftAt ? `上一架 ${twClock(frame.lastAircraftAt)}（台灣時間）` : null, quietReason(frame?.now)].filter(Boolean).join(" · ")
         }
       />
 
@@ -892,6 +890,16 @@ export default function RadarLiveScreen() {
       </div>
     </div>
   );
+}
+
+/**
+ * 空域安靜時的副標第二句（2026-12-01，使用者：「三個都修」）：原本不分時段都寫「夜間機場有宵禁」，早上 11 點也這樣寫。
+ * 小港宵禁 00:00–06:30（公視 2026-07 報導颱風轉降時寫的時段；只有這一個來源，民航局公告沒查到）：這段時間才講宵禁，其他時間說明飛機一來就會切回地圖
+ */
+function quietReason(now: number | undefined): string {
+  if (now == null) return "";
+  const [h, m] = twClock(now).split(":").map(Number);
+  return h * 60 + m < 6 * 60 + 30 ? "小港機場 0:00–6:30 宵禁，這段時間飛機很少" : "有飛機進入範圍就會自動切回地圖";
 }
 
 /** 焦點航班的航線：起降機場（代碼＋中文名＋國家）、進度條、已飛／剩下距離、預計抵達 */

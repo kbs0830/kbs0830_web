@@ -11,9 +11,10 @@ import { durationText, twClockSec } from "@/lib/format";
 // 只動 transform／opacity／filter（都在顯卡上合成），畫面是 2K60 也不會卡。每張停留時間依內容多寡（DWELL）。
 // METAR 用 lib/tools/metar.ts 在這裡解碼（跟 /tools/metar 同一份）。
 
-type Row = { t: string; changed: string | null; code: string; place: string; status: string; kind: "done" | "active" | "delayed" | "cancelled" | "scheduled"; gate: string | null };
+type Row = { t: string; changed: string | null; code: string; place: string; status: string; kind: "done" | "active" | "delayed" | "cancelled" | "scheduled"; gate: string | null; radar?: boolean };
 type Idle = {
   nowHm: string;
+  next?: { dep: Row | null; arr: Row | null };
   dep: Row[] | null;
   arr: Row[] | null;
   weather: { temp: number; label: string } | null;
@@ -101,11 +102,13 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
 
   const keys = slideKeys(data);
   const hasCards = data !== null && keys.length > 0;
-  const render = (n: number): { key: string; label: string; sub?: string; body: React.ReactNode } => {
+  const render = (n: number): { key: string; label: string; sub?: React.ReactNode; body: React.ReactNode } => {
     const d = data!;
     const key = keys[n % keys.length];
-    if (key === "dep") return { key, label: "小港機場 · 起飛 DEPARTURES", body: <Board rows={d.dep ?? []} /> };
-    if (key === "arr") return { key, label: "小港機場 · 降落 ARRIVALS", body: <Board rows={d.arr ?? []} /> };
+    // 有「雷達先看到」的列時，右上角放小點的說明（跟列裡的小點同一個樣子）
+    const radarSub = (rows: Row[] | null) => (rows?.some((r) => r.radar) ? <><RadarDot />自家雷達先看到</> : undefined);
+    if (key === "dep") return { key, label: "小港機場 · 起飛 DEPARTURES", sub: radarSub(d.dep), body: <Board rows={d.dep ?? []} /> };
+    if (key === "arr") return { key, label: "小港機場 · 降落 ARRIVALS", sub: radarSub(d.arr), body: <Board rows={d.arr ?? []} /> };
     if (key === "today") return { key, label: "今天到現在 · TODAY SO FAR", sub: `${d.nowHm} 更新`, body: <Today d={d} /> };
     if (key === "best") return { key, label: "今天之最 · TODAY'S RECORDS", sub: "自己架的接收器", body: <Best b={d.best!} /> };
     if (key === "wx") {
@@ -189,6 +192,12 @@ export default function IdleCarousel({ visible = true, headline, subline }: { vi
   );
 }
 
+/** 「自家雷達先看到」的小點（2026-12-01）：機場網站還寫準時、雷達已經看到它飛走／落地的列，狀態前面加這個點；顏色跟畫面上的飛機同一個藍 */
+function RadarDot({ hang = false }: { hang?: boolean }) {
+  // hang：列裡的點掛在狀態文字左邊的欄間距上，「已起飛」三個字才會跟其他列對齊
+  return <span className={`${hang ? "-ml-[0.85em]" : ""} mr-[0.4em] inline-block size-[0.45em] rounded-full align-middle`} style={{ background: "#6fa0d8" }} aria-hidden />;
+}
+
 function Board({ rows }: { rows: Row[] }) {
   const cols = "4.4em 5.4em 1fr 4em 3em";
   return (
@@ -209,7 +218,7 @@ function Board({ rows }: { rows: Row[] }) {
           <span className="font-mono">{r.t}</span>
           <span className={`font-mono ${r.kind === "done" ? "" : "font-semibold"}`}>{r.code}</span>
           <span className="truncate">{r.place}</span>
-          <span className={r.kind === "done" ? "" : "font-semibold"} style={{ color: STATUS_COLOR[r.kind] }}>{r.status}</span>
+          <span className={`whitespace-nowrap ${r.kind === "done" ? "" : "font-semibold"}`} style={{ color: STATUS_COLOR[r.kind] }}>{r.radar && <RadarDot hang />}{r.status}</span>
           <span className={`text-right font-mono ${r.kind === "done" ? "" : "font-semibold"}`}>{r.gate ?? "–"}</span>
         </div>
       ))}
@@ -236,10 +245,14 @@ function useNow(intervalMs: number) {
   return now;
 }
 
+const hmSec = (hm: string) => {
+  const [h, m] = hm.split(":").map(Number);
+  return h * 3600 + m * 60;
+};
+
 function countdown(row: Row | undefined, now: number) {
   if (!row) return null;
-  const [h, m] = (row.changed ?? row.t).split(":").map(Number);
-  const diff = h * 3600 + m * 60 - secOfDay(now);
+  const diff = hmSec(row.changed ?? row.t) - secOfDay(now);
   if (diff <= 0) return { code: row.code, place: row.place, text: "即將" };
   const mm = Math.floor(diff / 60);
   const ss = String(diff % 60).padStart(2, "0");
@@ -254,10 +267,14 @@ function Today({ d }: { d: Idle }) {
   const max = Math.max(1, ...hours.map((x) => x ?? 0));
   const ago = t.last ? Math.max(0, Math.round((now - t.last.t) / 60_000)) : null;
   const agoText = ago == null ? "" : ago < 1 ? "剛剛" : ago < 60 ? `${ago} 分鐘前` : `${durationText(ago * 60)}前`;
-  // 下一班＝第一班還沒飛走、沒取消的（時刻表前面常留著半小時內已起飛的班次；原本拿第一列，傍晚會顯示一班已經飛走的「即將」）
-  const upcoming = (rows: Row[] | null) => rows?.find((r) => r.kind !== "done" && r.kind !== "cancelled");
-  const dep = countdown(upcoming(d.dep), now);
-  const arr = countdown(upcoming(d.arr), now);
+  // 下一班＝第一班還沒飛走、沒取消的（時刻表前面常留著半小時內已起飛的班次；原本拿第一列，傍晚會顯示一班已經飛走的「即將」）。
+  // 2026-12-01：時間已經過了 20 分鐘還寫準時的也跳過（機場網站常晚更新，雷達先看到的 API 已經改成已起飛；對不到的就別一直顯示「即將」）
+  const late = (r: Row) => r.kind === "scheduled" && secOfDay(now) - hmSec(r.changed ?? r.t) > 20 * 60;
+  const upcoming = (rows: Row[] | null) => rows?.find((r) => r.kind !== "done" && r.kind !== "cancelled" && !late(r));
+  // API 有 next（完整時刻表找的）就用它；沒有（舊版 API）才從卡片的 6 列找
+  const pick = (n: Row | null | undefined, rows: Row[] | null) => (n !== undefined ? (n && !late(n) ? n : upcoming(rows)) : upcoming(rows));
+  const dep = countdown(pick(d.next?.dep, d.dep), now);
+  const arr = countdown(pick(d.next?.arr, d.arr), now);
   return (
     <div className="grid gap-[2em]" style={{ gridTemplateColumns: "1.15fr 1fr" }}>
       <div>
