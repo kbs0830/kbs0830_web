@@ -14,7 +14,8 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/contrast": { name: "WCAG Contrast Checker", desc: "Does your text color pass WCAG AA or AAA (4.5, 7, 3) on its background? Suggests a fix by adjusting lightness only." },
   "/tools/cron": { name: "Cron Expression Explainer", desc: "Paste */5 * * * * and get plain English plus the next 5 run times (crontab, @daily, Taipei / Tokyo / UTC time zones)." },
   "/tools/csp": { name: "CSP Header Analyzer", desc: "Paste a Content-Security-Policy to get each directive explained and risks like unsafe-inline flagged, with fix suggestions." },
-  "/tools/election-map": { name: "Taiwan Election Map", desc: "Party maps and turnout for Taiwan's presidential, legislative, mayoral, council and referendum elections, down to townships (Central Election Commission open data)." },
+// 選舉地圖（/tools/election-map）的英文條目留給翻選舉地圖的 session 補：
+// "/tools/election-map": { name: "Taiwan Election Map", desc: "Party maps and turnout for Taiwan's presidential, legislative, mayoral, council and referendum elections, down to townships (Central Election Commission open data)." },
   "/tools/encode": { name: "Base64, URL & JWT", desc: "Base64 (UTF-8, URL-safe) and URL encode/decode, plus JWT decoding with payload, expiry check and exp in Taipei time. Runs locally." },
   "/tools/era": { name: "Japanese Era Converter", desc: "Convert Reiwa, Heisei, Showa, Taisho and Meiji years to Gregorian and Minguo (ROC) years, with the zodiac sign." },
   "/tools/flight-poster": { name: "Flight Log Poster", desc: "Paste the routes you have flown and get a route-map poster to download as PNG or SVG. Nothing is uploaded." },
