@@ -143,7 +143,7 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - 「No available adapters.」這個 console 警告是腳本自己的 WebGPU 探測造成的（已排除）；`?_rsc=` 的 `ERR_ABORTED` 是關分頁時被中斷的 Next 預先載入（已排除）
 - 不加 `--cold` 量的是回訪（有快取＋service worker），LCP 會比較好看；要「第一次造訪」加 `--cold`（只對腳本開的分頁關快取、繞過 SW，不會清手機的快取）
 
-**用法**（PowerShell 直接跑；Git Bash 會把 `/blog` 這種參數改成 `C:/Program Files/Git/blog`，要加 `MSYS_NO_PATHCONV=1`。11/30 實測是用 Git Bash＋`MSYS_NO_PATHCONV=1` 跑的，那個 session 的 PowerShell 工具壞了）：
+**用法**（PowerShell 直接跑；Git Bash 會把 `/blog` 這種參數改成 `C:/Program Files/Git/blog`，要加 `MSYS_NO_PATHCONV=1`。11/30 實測是用 Git Bash＋`MSYS_NO_PATHCONV=1` 跑的，因為當時 PowerShell 工具壞了。原因是桌機的 `pwsh.exe` 被設成「以系統管理員身分執行」，12/01 已修好）：
 ```powershell
 node scripts/phone-check.mjs                                   # 正式站 5 頁：/、/blog、一篇文章、/radar、/tools/election-map（回訪）
 node scripts/phone-check.mjs --cold                            # 第一次造訪
