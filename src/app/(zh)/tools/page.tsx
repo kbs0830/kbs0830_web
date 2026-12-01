@@ -7,12 +7,12 @@ import ToolRow from "@/components/tools/overview/ToolRow";
 import ToolSearch from "@/components/tools/overview/ToolSearch";
 import FavTools from "@/components/tools/overview/FavTools";
 import { rankOverview } from "@/lib/site/tools-overview";
-import { loadToolViews } from "@/lib/stats/tool-views";
+import { readToolViews } from "@/lib/stats/tool-views";
 import { OWNER_NAME } from "@/lib/site/site";
 
 // 小工具總覽（2026-11-24 起；2026-12-01 改版，使用者：「我要網站改版！」）。
 // - 分組、每個工具一句話、手動順序：lib/site/tools-overview.ts（總覽自己的 6 組，右上角選單照舊用 TOOL_KINDS 的 4 類）
-// - 最常用排前面：lib/stats/tool-views.ts 讀 /stats 同一份 visits-detail.json 的近 30 天瀏覽數（"use cache" 一小時重算）；資料不夠就照手動順序
+// - 最常用排前面：lib/stats/tool-views.ts 讀 /stats 同一份 visits-detail.json 的近 30 天瀏覽數（build 時讀，每次部署重排；不要改回 "use cache"，原因見該檔）；資料不夠就照手動順序
 // - 這頁是 Server Component：清單在 HTML 裡、不送整份清單的 React 元件到瀏覽器。client 的只有搜尋框（用 <style> 藏沒中的列）、星號、「我的收藏」
 // - 清單跟 Ctrl+K 共用 lib/site/site-map.ts 的 TOOL_PAGES（名稱、英文名、長說明）
 export const metadata: Metadata = withShare({
@@ -24,8 +24,8 @@ export const metadata: Metadata = withShare({
 const chip =
   "inline-flex items-center gap-1.5 min-h-11 px-3 text-xs whitespace-nowrap border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors";
 
-export default async function ToolsPage() {
-  const { source, popular, groups } = rankOverview(await loadToolViews());
+export default function ToolsPage() {
+  const { source, popular, groups } = rankOverview(readToolViews());
   const ordered = groups.flatMap((g) => g.tools);
   const rows = ordered.map(({ href, zh, en, line, isNew }) => ({ href, zh, en, line, isNew }));
   const label = new Map(groups.map((g) => [g.id, `${g.label} ${g.en}`]));

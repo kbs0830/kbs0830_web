@@ -1,5 +1,4 @@
 import "server-only";
-import { cacheLife } from "next/cache";
 import { TOOL_PAGES } from "@/lib/site/site-map";
 import { readDetail, taipeiTime, type DayDetail } from "@/lib/stats/visit-detail";
 
@@ -36,12 +35,19 @@ export function countToolViews(daily: Record<string, Pick<DayDetail, "pages">>, 
 }
 
 /**
- * 近 30 天各工具瀏覽數。"use cache" 一小時重算一次：頁面還是靜態外殼（○／◐），不用每次請求讀檔。
- * build 時讀不到資料檔就是 {}（總覽退回手動順序），上線後一小時內就會換成真的數字。
+ * 近 30 天各工具瀏覽數，build 時（prerender）讀一次，頁面是純靜態（○）。
+ *
+ * 2026-12-02 拿掉原本的 "use cache"＋cacheLife("hours")：工具子頁（返回連結連到 /tools）同一個分頁第二次載入時，
+ * router 會重發 /tools 的 prefetch（_tree、__PAGE__ 各一次），用 "use cache" 時這兩個重發的回應收到標頭後就一直不結束，
+ * Playwright 的 networkidle 等不到（election-map、kaohsiung-accidents 的手機測試逾時，總機二分法抓到）。
+ * 改成 build 時讀檔後同樣情境 1.6 秒就 idle。為什麼 "use cache" 的回應不結束沒查到底（兩種版本都帶 x-nextjs-postponed: 2，不是那個）。
+ * deploy.ps1 build 時 DATA_DIR 指向正式站 data/，所以每次部署就用當下的真實數字重排；部署一天好幾次，夠新。
+ * 「最近 30 天」以資料裡最新的那一天往回算：prerender 不能讀現在時間（new Date() 會被 Cache Components 擋）。
+ * 讀不到資料檔（測試站的暫存 data）就是 {}，總覽退回手動順序。
  */
-export async function loadToolViews(): Promise<Record<string, number>> {
-  "use cache";
-  cacheLife("hours");
-  const detail = readDetail();
-  return countToolViews(detail?.daily ?? {}, TOOL_PAGES.map((p) => p.href), new Date());
+export function readToolViews(): Record<string, number> {
+  const daily = readDetail()?.daily ?? {};
+  const latest = Object.keys(daily).toSorted().at(-1);
+  if (!latest) return {};
+  return countToolViews(daily, TOOL_PAGES.map((p) => p.href), new Date(`${latest}T12:00:00+08:00`));
 }

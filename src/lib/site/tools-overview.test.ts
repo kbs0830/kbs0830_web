@@ -1,9 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { MANUAL_ORDER, MIN_TOTAL_VIEWS, OVERVIEW_GROUPS, POPULAR_COUNT, rankOverview } from "@/lib/site/tools-overview";
 import { TOOL_PAGES } from "@/lib/site/site-map";
+import { countToolViews, toolOf } from "@/lib/stats/tool-views";
 
-vi.mock("next/cache", () => ({ cacheLife: () => {} }));
-const { countToolViews, toolOf } = await import("@/lib/stats/tool-views");
 
 const hrefs = TOOL_PAGES.map((p) => p.href);
 
