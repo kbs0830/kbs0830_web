@@ -278,8 +278,39 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
   ⚠️ 一開始拿「正式站舊版」跟「測試站新版」比，得到 520～552ms，那是錯的：比到的是兩個環境（測試站用暫存資料、不經過 Cloudflare）。兩邊首頁 DOM 只差 21 個元素，不是頁面大小造成的；是哪一項讓測試站比較快沒查 (?)。
   **A/B 一定要同一個環境**：都打正式站（部署前後），或都打測試站（同一份資料、只差程式）。
   **剩下的是 `showModal()` 本身**：打開時 script 152ms 裡有 138ms 是強制重算樣式／版面，關掉時 193ms 不在任何 script 裡——模態對話框讓對話框以外整頁變 inert，整頁重算樣式，
-  成本跟頁面元素數成正比（首頁 3417 個，其中 SVG 1070 個）。要再快得減 DOM 或讓畫面外的區塊跳過樣式計算（content-visibility），還沒做
+  成本跟頁面元素數成正比（首頁 3417 個，其中 SVG 1070 個）。→ 2026-12-01 試了，A21s 上沒變快，見下一節
 - 結果檔：`%TEMP%\kbs0830-phone\interact-light-2`、`interact-dark-1`（含 `contact-dark.png` 總覽）、`dark-axe-1`、`light-axe-1`、`qj-prod-*`／`qj-fix-*`（快速跳轉 A/B）
+
+#### 首頁整頁重算樣式（2026-12-01）：桌機砍半，A21s 上沒變快 → 只留主題那條
+**結論先講**：兩條路（減 DOM、`content-visibility`）在 A21s 上都沒讓快速跳轉／主題的回應變快。只留「主題擴散時關 transition」（動畫比較順）跟 A1 估計高度的修正。
+- **先用元素數量找問題，不要先看毫秒**：Chrome trace 的 `UpdateLayoutTree` 有 `args.elementCount`（這次重算了幾個元素），同一版本每次都一樣；
+  桌機毫秒會漂 2～5 倍（別的 session 在 build）。Playwright 390px、`Tracing.start`（`devtools.timeline`）→ 真的點按鈕 → 取最大那筆。候選改法先 `page.addStyleTag` 注入比元素數。
+  ⚠️ **但元素數（跟桌機毫秒）預測不了 A21s**，見下面。最後一定要上手機
+- **誰在重算**：每個頂層區塊數「真的有算樣式」的元素（跳過 `display:none`、`!el.checkVisibility({ contentVisibilityAuto: true })` 的子樹）：3438 個裡約 500 個（trace 的 1008 含偽元素）
+  - **熱力圖 800 個 SVG 節點不在裡面**（沒選到的分頁＝`hidden="until-found"`＝content-visibility: hidden）。整個拿掉重算數不變 → 減 DOM 對這件事沒用，沒動
+  - About 224 個（A1 有 cv-auto，但緊接首屏、落在預先算的範圍，頁頂時跳不掉）；收起的頁首選單（`Collapse` 只是 0fr＋透明＋inert）約 230 個；最新文章／聯絡／頁尾約 150 個
+- **試過的 `content-visibility`**：`Collapse` 收起時內容 `content-visibility: hidden`（`transition-[content-visibility] duration-300 transition-discrete` 只寫在收起狀態，收起動畫照常）、
+  About 分頁區再一層 `cv-auto`、最新文章／聯絡／頁尾 `cv-auto`。桌機元素數：打開快速跳轉 1008 → 428、關掉 1295 → 715、切主題 993 → 413。畫面逐張比對、錨點、reveal、Ctrl+F 都正常
+- **A21s 實機（`test-server.js` 同一份資料開好幾台，`phone-interact --only 首頁選單,快速跳轉,主題切換` 交錯各 3 次，回應 ms）**：
+  | 版本 | 選單收起 | 快速跳轉開 | 快速跳轉關 | 主題換過去 | 首頁 LCP |
+  |---|---|---|---|---|---|
+  | A 基準（A1 的 About＋作品 cv），4 組 | 472～576 | 440～584 | 720～1056 | 544～672 | 1376～1564 |
+  | B 全部 cv＋Collapse，2 組 | 648～776 | 488～576 | 824～1192 | 616～816 | |
+  | B2 全部 cv、不改 Collapse，1 組 | 616～752 | 504～616 | 792～912 | 616～744 | |
+  | B4 連 A1 都拿掉（完全沒 cv），1 組 | **360～376** | 432～464 | 712～896 | 496～520 | **1788～1808** |
+  | 最終＝A＋主題關 transition，3 組 | 472～512 | 440～488 | 712～968 | 528～616 | 1376 |
+  - cv 加越多，腳本裡的強制重算越少（快速跳轉開 135～182 → 65～89ms），但 LoAF 裡「沒算到 script 的時間」多更多（約 150 → 258～314ms），回應不變或變慢；選單收起不經過 showModal 也慢 200ms。
+    多出來的是什麼沒查到 (?)（手機上錄 trace 要先 `page.bringToFront()`，這次沒帶到前景，開啟那一下沒錄到）
+  - 完全不用 cv：選單收起快 110ms，但 LCP 慢 400ms（載入時要排版整頁）→ A1 留著
+- **主題切換 19 次重算 → 3 次（留下）**：中間那十幾次是 84 個 `transition-colors` 元素各自換色 150～300ms、每格重算 296 個元素、新畫面（View Transition 的 new 是即時的）每格重新點陣化。
+  `html[data-theme-vt] * { transition: none !important }`；拿掉屬性那次跟結束時的整頁重算是同一次（量過）。A21s 三組都一樣：擴散期間螢幕最長間隔 167～200 → 133～150ms；回應時間沒有可重現的差別
+- **`--cv-h` 是內容高度、不含 padding（留下）**：`contain-intrinsic-size` 只管內容框。A1 照整塊高度填，About／作品多估 160／128px，剛載入頁高多 130px
+- **E2E 抓到兩個本來就沒在測東西的測試（修了）**：`air-travel-stats`、`kaohsiung-accidents` 用 `getByRole("link", { name, exact: true })` 找 /tools 的卡片，
+  其實對到收起選單裡的全站目錄（卡片名稱後面還有英文、說明；收起的選單 inert＋透明，Playwright 照樣算「看得到」）。改成 `main` 裡 `name: /^…/`
+- ⚠️ **A/B 的基準版不要開成沒有 session 的 worktree**：`.claude/worktrees/cv-base-tmp` 半小時就被清掉，測試站 JS／字型全部 500。改在自己的 worktree：
+  `git checkout <基準> -- src/` → `test-server.js start` → `git checkout HEAD -- src/`，再 build 改動版（各自的 `.next-test-<port>` 互不影響）。好幾個變體一起量比一次只比兩個省事
+- Git Bash 跑 `phone-check.mjs --paths /` 會被轉成 `C:/Program Files/Git/`：前面加 `MSYS_NO_PATHCONV=1`
+- 結果檔：`%TEMP%\kbs0830-phone\cv-ab-2`～`cv-ab-5`、`cv-pc-*`、`cv-pc5-*`。部落格草稿 slug：`content-visibility-style-recalc`
 
 ### 桌機實機檢查（2026-12-01）：`node scripts/desktop-check.mjs`、`node scripts/desktop-interact.mjs`
 

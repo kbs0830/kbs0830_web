@@ -293,6 +293,9 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   上限參考：About＋作品整個拿掉 73／176、不用模態（`show()`）16／120——後者要放棄焦點困住跟背景 inert，沒做。
   測試站 build 再量（同一份程式開關 cv）：INP 248 vs 440、強制重算 107 vs 258。390／1280px 捲到底截圖沒有裁切、reveal 數量跟正式站一樣、`#portfolio` 錨點落點 0px、CLS 0。
   ⚠️ 不連續跑同一個版本比：桌機負載會漂（同一版前後差 2 倍），一定要交錯（`inp-ab.cjs`）。聯絡區塊不加（自己有 view-timeline 動畫）
+  → **同一天第二輪，A21s 實機（kbs-testing「首頁整頁重算樣式」）**：A1 是桌機 CPU ×6 量的，手機上回應其實沒變快。再往 About 分頁區、收起的選單、最新文章、聯絡、頁尾加 cv，
+  桌機重算的元素 1008 → 428，A21s 上選單收起反而慢 200ms、快速跳轉不變 → 撤掉。A1 也試過拿掉：選單收起快 110ms 但首頁 LCP 慢 400ms → A1 留著。
+  留下的：主題擴散期間關 transition（重算 19 → 3 次、動畫比較順），A1 的 `--cv-h` 改成內容高度（原本把 padding 算進去，多估 128～160px）。草稿 `content-visibility-style-recalc`
 - **A2 作品頁封面 `fetchPriority="high"`＋`loading="eager"`＋`sizes`（上線）**：真實訪客 29 筆 LCP 都是封面（724～1284ms，不算慢），但原本沒寫 sizes → srcset 只有 1920w，
   手機也抓最大張；又是預設 lazy。正式站攔截 HTML 交錯 5 輪（390px DPR2、RTT 150ms、1.6Mbps、CPU ×4）：foodlens 2196 → 1288、kbs0830-web 2236 → 1348ms，圖 19 → 8、25 → 8 KB。
   不用 Next 16 的 `preload`：文件說 LCP 圖用 fetchPriority／eager 就好
