@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { mdxOptions } from "@/lib/content/mdx-options";
 import Link from "next/link";
-import { Fragment, ViewTransition, type ReactNode } from "react";
+import { ViewTransition } from "react";
 import {
   getAdjacentPosts,
   getAllPosts,
@@ -11,7 +11,6 @@ import {
   getPostBySlug,
   getRelatedPosts,
   getSeriesPosts,
-  headingId,
   readingMinutes,
   tagSlug,
   type BlogPost,
@@ -21,7 +20,8 @@ import { PERSON_ID, REPO_URL, SITE_URL } from "@/lib/site/site";
 import TagBadge from "@/components/ui/TagBadge";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
-import CopyCodeButton from "@/components/ui/CopyCodeButton";
+import { postMdxComponents } from "@/components/content/post-mdx";
+import { languageAlternates, ogLocale } from "@/lib/i18n/seo";
 import Comments from "@/components/content/Comments";
 import { RelatedTools } from "@/components/content/RelatedLinks";
 import PostFeedback from "@/components/content/PostFeedback";
@@ -42,6 +42,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const { slug } = await params;
   const post = getPostBySlug(slug);
   if (!post) return {};
+  const languages = languageAlternates(`/blog/${post.slug}`);
 
   return {
     title: `${post.seoTitle ?? post.title} — PINGWEI LI`,
@@ -49,6 +50,8 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     alternates: {
       canonical: `/blog/${post.slug}`,
       types: { "text/markdown": `/blog/${post.slug}.md`, "application/rss+xml": "/feed.xml" },
+      // 有英文版的文章（lib/i18n/config.ts 的 EN_POSTS）跟 /en/blog/<slug> 互指；hreflang 一定要雙向，只有英文那邊寫 Google 會整組忽略
+      ...(languages && { languages }),
     },
     // 沒寫的話會整個繼承 layout 的 openGraph，分享出去標題是「PINGWEI LI — Portfolio」。
     // 圖片不用寫：同資料夾的 opengraph-image.tsx 會自動掛上（twitter 卡片也沿用它）
@@ -56,6 +59,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       title: post.title,
       description: post.description,
       url: `/blog/${post.slug}`,
+      ...ogLocale(`/blog/${post.slug}`),
       type: "article",
       publishedTime: post.date,
       authors: ["PINGWEI LI"],
@@ -64,92 +68,6 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     twitter: { card: "summary_large_image", title: post.title, description: post.description },
   };
 }
-
-// h2 的純文字（目錄的 id 要跟它一樣）
-const textOf = (node: ReactNode): string =>
-  typeof node === "string" || typeof node === "number"
-    ? String(node)
-    : Array.isArray(node)
-      ? node.map(textOf).join("")
-      : node && typeof node === "object" && "props" in node
-        ? textOf((node.props as { children?: ReactNode }).children)
-        : "";
-
-// 標題裡的純文字段包 <Phrase>（只在詞之間換行）；<code>、<a> 這些元素原樣留著
-const phrased = (node: ReactNode): ReactNode =>
-  typeof node === "string" ? <Phrase>{node}</Phrase> : Array.isArray(node) ? node.map((n, i) => <Fragment key={i}>{phrased(n)}</Fragment>) : node;
-
-const mdxComponents = {
-  // id 給目錄跳過來；scroll-mt 留固定導覽列的高度
-  // 小標的文字部分包 <Phrase>（2026-11-30，A21s／411px 全站掃描：17 個小標在詞中間換行，例「設／定」「政／黨」）；行內 code、連結照舊
-  h2: ({ children, ...props }: React.ComponentPropsWithoutRef<"h2">) => (
-    <h2 id={headingId(textOf(children))} className="text-xl font-light text-(--text) mt-10 mb-4 font-serif scroll-mt-24" {...props}>
-      {phrased(children)}
-    </h2>
-  ),
-  h3: ({ children, ...props }: React.ComponentPropsWithoutRef<"h3">) => (
-    <h3 className="text-base font-normal text-(--text) mt-8 mb-3" {...props}>
-      {phrased(children)}
-    </h3>
-  ),
-  p: (props: React.ComponentPropsWithoutRef<"p">) => (
-    <p className="text-[15px] sm:text-sm font-light text-(--text) leading-[1.9] sm:leading-relaxed mb-5 sm:mb-4" {...props} />
-  ),
-  ul: (props: React.ComponentPropsWithoutRef<"ul">) => (
-    <ul className="space-y-2 mb-4 pl-1" {...props} />
-  ),
-  li: (props: React.ComponentPropsWithoutRef<"li">) => (
-    <li className="flex items-start gap-3 text-[15px] sm:text-sm leading-[1.8] sm:leading-normal font-light text-(--text)">
-      <span className="text-(--accent) mt-0.5 shrink-0" aria-hidden>▸</span>
-      <span {...props} />
-    </li>
-  ),
-  code: (props: React.ComponentPropsWithoutRef<"code">) => (
-    <code
-      className="text-[13px] px-1.5 py-0.5 rounded-sm bg-(--surface) border border-(--border) font-mono [overflow-wrap:anywhere]"
-      {...props}
-    />
-  ),
-  // 程式碼區塊：右上角有「複製」（CopyCodeButton 是唯一的 client 部分，程式碼本身照舊 server 產生）
-  // tabIndex={0}（2026-11-30，A21s 上跑 axe 抓到 scrollable-region-focusable）：手機寬度下長的程式碼會左右捲，
-  // 鍵盤要能對焦到才捲得動。桌機通常放得下所以之前的 a11y 測試沒抓到；e2e/a11y.spec.ts 的手機段加了這頁
-  pre: (props: React.ComponentPropsWithoutRef<"pre">) => (
-    <div className="relative group mb-5 -mx-6 sm:mx-0">
-      <pre
-        tabIndex={0}
-        className="text-[12.5px] sm:text-[13px] leading-relaxed p-4 rounded-none sm:rounded-sm border-y sm:border-x bg-(--surface) border-(--border) overflow-x-auto [&_code]:bg-transparent [&_code]:border-0 [&_code]:p-0 font-mono print:whitespace-pre-wrap print:break-words print:overflow-visible print:border print:mx-0"
-        {...props}
-      />
-      <span className="print:hidden">
-        <CopyCodeButton />
-      </span>
-    </div>
-  ),
-  strong: (props: React.ComponentPropsWithoutRef<"strong">) => (
-    <strong className="font-medium text-(--accent)" {...props} />
-  ),
-  // 站外連結開新分頁；站內（/blog/… 互相引用）照常在同一頁換過去
-  a: (props: React.ComponentPropsWithoutRef<"a">) => (
-    <a
-      className="text-(--accent) underline decoration-(--border) underline-offset-2 hover:decoration-(--accent) transition-colors"
-      {...(props.href?.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-      {...props}
-    />
-  ),
-  // Markdown 表格（remark-gfm，2026-11-09）：窄螢幕可以左右滑，不會把整頁撐寬。
-  // tabIndex：可以左右捲的區塊要能用鍵盤對焦（axe scrollable-region-focusable，2026-11-30 手機寬度全站掃描）
-  table: (props: React.ComponentPropsWithoutRef<"table">) => (
-    <div tabIndex={0} className="overflow-x-auto mb-5 -mx-6 sm:mx-0 px-6 sm:px-0">
-      <table className="w-full text-[13px] border-collapse" {...props} />
-    </div>
-  ),
-  th: (props: React.ComponentPropsWithoutRef<"th">) => (
-    <th className="text-left font-normal text-(--muted) border-b border-(--border) py-2 pr-4 whitespace-nowrap" {...props} />
-  ),
-  td: (props: React.ComponentPropsWithoutRef<"td">) => (
-    <td className="font-light text-(--text) border-b border-(--border) py-2 pr-4 align-top" {...props} />
-  ),
-};
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
@@ -226,7 +144,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <PostTranslate />
 
       <article className="blog-article">
-        <MDXRemote source={post.content} components={mdxComponents} options={mdxOptions} />
+        <MDXRemote source={post.content} components={postMdxComponents()} options={mdxOptions} />
       </article>
 
       {/* 這篇講的修正對應的 commit（frontmatter commits，TODO A6）：想看實際改了什麼的人可以直接看 diff */}

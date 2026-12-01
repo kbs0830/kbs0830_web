@@ -200,7 +200,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const acceptsMarkdown = [{ type: "header" as const, key: "accept", value: ".*text/markdown.*" }];
     // 英文版（2026-12-01 雙語版）：/en、/en/resume、/en/projects/:slug 也有 Markdown 版（/en/index.md、/en/resume.md、/en/projects/x.md）
-    const pages = ["/", "/resume", "/now", "/uses", "/flights", "/hotels", "/travel", "/changelog", "/developers", "/blog", "/blog/:slug", "/blog/tags/:tag", "/projects/:slug", "/en", "/en/resume", "/en/projects/:slug"];
+    const pages = ["/", "/resume", "/now", "/uses", "/flights", "/hotels", "/travel", "/changelog", "/developers", "/blog", "/blog/:slug", "/blog/tags/:tag", "/projects/:slug", "/en", "/en/resume", "/en/projects/:slug", "/en/blog", "/en/blog/:slug"];
     return {
       beforeFiles: [
         ...pages.map((source) => ({
@@ -215,6 +215,9 @@ const nextConfig: NextConfig = {
         { source: "/en/index.md", destination: "/md/en" },
         { source: "/en/resume.md", destination: "/md/en/resume" },
         { source: "/en/projects/:slug.md", destination: "/md/en/projects/:slug" },
+        // 英文文章（2026-12-01，待辦 A5）
+        { source: "/en/blog.md", destination: "/md/en/blog" },
+        { source: "/en/blog/:slug.md", destination: "/md/en/blog/:slug" },
       ],
       afterFiles: [],
       fallback: [],

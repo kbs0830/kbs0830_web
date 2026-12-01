@@ -159,13 +159,15 @@ if (cmd === "search") {
   const rows = files.flatMap((f) => {
     const slug = f.slice(0, -4);
     const text = fs.readFileSync(path.join(dir, f), "utf8");
-    const post = path.join(root, "content", "blog", f);
+    // 英文版草稿（待辦 A5）：<中文 slug>-en.mdx，核准後放 content/blog-en/<中文 slug>.mdx（規則同 lib/admin/blog-drafts.ts 的 publishedPath）
+    const zhSlug = slug.endsWith("-en") && fs.existsSync(path.join(root, "content", "blog", `${slug.slice(0, -3)}.mdx`)) ? slug.slice(0, -3) : null;
+    const post = zhSlug ? path.join(root, "content", "blog-en", `${zhSlug}.mdx`) : path.join(root, "content", "blog", f);
     if (fs.existsSync(post) && withoutDate(fs.readFileSync(post, "utf8")) === withoutDate(text)) {
       published.push(f);
       return [];
     }
     const title = /^title:\s*"?(.*?)"?\s*$/m.exec(text)?.[1] ?? slug;
-    return [{ slug, title, r: rev.get(slug) }];
+    return [{ slug, title: zhSlug ? `［英文版］${title}` : title, r: rev.get(slug) }];
   });
   const order = { approved: 0, pending: 1, rejected: 2 };
   rows.sort((a, b) => order[a.r?.status ?? "pending"] - order[b.r?.status ?? "pending"]);
@@ -173,6 +175,7 @@ if (cmd === "search") {
   for (const { slug, title, r } of rows) console.log(`${LAB[r?.status ?? "pending"].padEnd(4, "　")} ${slug}　${title}${r?.note ? `　— ${r.note}` : ""}${r ? `　(${tw(r.updated_at)})` : ""}`);
   if (published.length) console.log(`\n（另有 ${published.length} 篇已經發布、內容一樣，沒列出也不會出現在後台：${published.join("、")}。移到 content/drafts/_published/ 收乾淨）`);
   console.log("\n已核准的：搬進 content/blog/、日期改當天、跑 vitest（lib/content）、push，草稿移到 content/drafts/_published/（2026-11-30 使用者：「blog後台沒有清空阿」）；做完把結果回給使用者。");
+  console.log("［英文版］的：放 content/blog-en/<中文 slug>.mdx（日期不改，跟中文原文一樣）、在 lib/i18n/config.ts 的 EN_POSTS 加一行；做法在 kbs-site parts/17.md「英文版文章」。");
 } else if (cmd === "log") {
   for (const r of db.prepare("SELECT at, action, detail FROM admin_log ORDER BY id DESC LIMIT 20").all()) {
     console.log(`${tw(r.at)}  ${r.action}  ${r.detail}`);

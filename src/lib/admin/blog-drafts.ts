@@ -33,8 +33,19 @@ const isDraftSlug = (s: string) => /^[a-z0-9][a-z0-9-]{0,100}$/.test(s);
 // 已經發布、內容跟正式文章一樣（只差 date 那行，發布時會改成當天）的草稿不列出（2026-11-30，使用者：「blog後台沒有清空阿」「我都審核過了」）：
 // 發布的 session 常常是複製過去、忘了把草稿移走，審過的 15 篇一直掛在這裡。內容不一樣的照樣列——那是「改已發布文章」的新版，要審
 const withoutDate = (s: string) => s.replace(/\r\n/g, "\n").replace(/^date:.*$/m, "").trim();
+
+// 英文版草稿（2026-12-01，待辦 A5）：檔名是「中文那篇的 slug」加 -en（例 tailwind-v4-bracket-var-en.mdx），而且中文原文已經發布；
+// 核准後放 content/blog-en/<中文 slug>.mdx。不另外開資料夾或欄位：審批表用 slug 當 key，這樣後台、admin-db.js 都不用改流程
+const postsEnDir = () => process.env.BLOG_POSTS_EN_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "content", "blog-en");
+/** 這份草稿發布後會放在哪 */
+export function publishedPath(slug: string): string {
+  const zhSlug = slug.endsWith("-en") ? slug.slice(0, -3) : "";
+  if (zhSlug && fs.existsSync(path.join(postsDir(), `${zhSlug}.mdx`))) return path.join(postsEnDir(), `${zhSlug}.mdx`);
+  return path.join(postsDir(), `${slug}.mdx`);
+}
+
 function alreadyPublished(slug: string, draftText: string): boolean {
-  const post = path.join(postsDir(), `${slug}.mdx`);
+  const post = publishedPath(slug);
   return fs.existsSync(post) && withoutDate(fs.readFileSync(post, "utf8")) === withoutDate(draftText);
 }
 

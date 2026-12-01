@@ -59,6 +59,34 @@ describe("部落格草稿審批", () => {
     }
   });
 
+  // 英文版草稿（2026-12-01，待辦 A5）：<中文 slug>-en.mdx，發布位置是 content/blog-en/<中文 slug>.mdx
+  it("英文版草稿：中文原文已發布的 -en 草稿對到 blog-en；放進去之後就不再列，中文原文不存在的 -en 當一般草稿", async () => {
+    const posts = fs.mkdtempSync(path.join(os.tmpdir(), "posts-"));
+    const postsEn = fs.mkdtempSync(path.join(os.tmpdir(), "posts-en-"));
+    process.env.BLOG_POSTS_DIR = posts;
+    process.env.BLOG_POSTS_EN_DIR = postsEn;
+    try {
+      const { listDrafts, publishedPath } = await import("./blog-drafts");
+      const text = `---\ntitle: "English title"\ndate: "2026-11-25"\n---\n\nBody\n`;
+      fs.writeFileSync(path.join(posts, "some-post.mdx"), `---\ntitle: "中文"\ndate: "2026-11-25"\n---\n\n內文\n`);
+      fs.writeFileSync(path.join(dir, "some-post-en.mdx"), text);
+      fs.writeFileSync(path.join(dir, "garden-en.mdx"), text); // 沒有叫 garden 的中文文章：只是 slug 剛好 -en 結尾
+
+      expect(publishedPath("some-post-en")).toBe(path.join(postsEn, "some-post.mdx"));
+      expect(publishedPath("garden-en")).toBe(path.join(posts, "garden-en.mdx"));
+      expect(listDrafts().map((d) => d.slug).toSorted()).toEqual(["garden-en", "some-post-en"]);
+      expect(listDrafts().find((d) => d.slug === "some-post-en")?.title).toBe("English title");
+
+      fs.writeFileSync(path.join(postsEn, "some-post.mdx"), text); // 核准後放進 blog-en
+      expect(listDrafts().map((d) => d.slug)).toEqual(["garden-en"]);
+    } finally {
+      delete process.env.BLOG_POSTS_DIR;
+      delete process.env.BLOG_POSTS_EN_DIR;
+      fs.rmSync(posts, { recursive: true, force: true });
+      fs.rmSync(postsEn, { recursive: true, force: true });
+    }
+  });
+
   it("沒有草稿資料夾回空陣列", async () => {
     const { listDrafts } = await import("./blog-drafts");
     fs.rmSync(dir, { recursive: true, force: true });

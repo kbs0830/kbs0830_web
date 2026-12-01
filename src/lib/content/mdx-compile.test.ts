@@ -94,6 +94,13 @@ describe("MDX：每篇文章都編譯得過（跟文章頁同一套設定）", (
     expect(problems.length, report(problems)).toBe(0);
   });
 
+  // 英文版文章（待辦 A5）：跟中文文章同一套編譯設定
+  it("content/blog-en 全部（英文版）", { timeout: 120_000 }, async () => {
+    const { count, problems } = await checkDir(path.join(root, "content", "blog-en"), "content/blog-en");
+    expect(count).toBeGreaterThan(0);
+    expect(problems.length, report(problems)).toBe(0);
+  });
+
   it.skipIf(!fs.existsSync(draftsDir))("content/drafts 草稿（不進 git，正式站資料夾才有）", { timeout: 120_000 }, async () => {
     const { problems } = await checkDir(draftsDir, "content/drafts");
     expect(problems.length, report(problems)).toBe(0);

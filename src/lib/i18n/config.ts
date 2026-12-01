@@ -19,8 +19,25 @@ export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; o
 // 作品頁：hidden 的作品中英文都是 404（sitemap 只列看得到的），所以這裡用規則就好
 const HAS_ENGLISH: RegExp[] = [/^\/$/, /^\/resume$/, /^\/projects\/[^/]+$/];
 
+// 有英文版的文章（2026-12-01，待辦 A5）：只挑幾篇翻，所以是清單不是規則。內容在 content/blog-en/<slug>.mdx（slug 跟中文那篇一樣）。
+// 這支 client 也會 import、不能讀資料夾，所以手動列；lib/content/blog-en.test.ts 會擋「清單跟資料夾不一致」。
+// 新增一篇英文文章＝放檔案＋在這裡加一行（sitemap、hreflang、llms.txt、英文 RSS、Markdown 版都跟著這份清單）
+export const EN_POSTS: readonly string[] = [
+  "csp-cloudflare-injected",
+  "css-scroll-driven-navbar-back-to-top",
+  "nextjs-cache-components-traps",
+  "nextjs-params-promise-trap",
+  "tailwind-v4-bracket-var",
+  "task-scheduler-72-hours",
+  "tunnel-down-four-days",
+  "typescript-7-alongside-typescript-eslint",
+];
+
 /** 這個中文網址有沒有英文版 */
 export function hasEnglish(zhPath: string): boolean {
+  if (zhPath === "/blog") return EN_POSTS.length > 0;
+  const post = /^\/blog\/([^/]+)$/.exec(zhPath)?.[1];
+  if (post) return EN_POSTS.includes(post);
   return HAS_ENGLISH.some((re) => re.test(zhPath));
 }
 
