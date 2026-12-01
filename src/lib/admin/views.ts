@@ -6,6 +6,7 @@ import { VIA_LABEL } from "@/lib/admin/login-log";
 import { piHealthLine } from "@/lib/admin/pi-health";
 import { deploySeries, responseSeries } from "@/lib/admin/response-times";
 import { readSiteFacts } from "@/lib/ops/colophon";
+import { readCspCounts, trustedTypesSummary } from "@/lib/ops/csp-reports";
 import { readServerErrors } from "@/lib/ops/server-errors";
 import { readDeploys, readRestarts } from "@/lib/ops/status";
 import { presenceCount } from "@/lib/stats/presence";
@@ -89,6 +90,21 @@ export function overviewModel(now = new Date()): ViewModel {
 
 const KIND = { site: "網站", tunnel: "Tunnel", runner: "Runner" } as const;
 
+// Trusted Types 的「sink ← 程式檔」在手機上只看得到前 25 字左右（390px 實測，來源檔整段被截掉）：
+// sink 換短名、chunk 檔名只留前 8 碼（Turbopack 執行環境那支直接寫 turbopack），完整的看 /api/csp-report
+const TT_SINK: Record<string, string> = {
+  "HTMLScriptElement src": "script.src",
+  "ServiceWorkerContainer register": "SW register",
+  "Element innerHTML": "innerHTML",
+  "Element outerHTML": "outerHTML",
+  "Element insertAdjacentHTML": "insertAdjacentHTML",
+};
+function shortTtLabel(key: string) {
+  const [sink, file = ""] = key.split(" ← ");
+  const name = file.replace(/^chunks\//, "").replace(/\.js$/, "");
+  return `${TT_SINK[sink] ?? sink} ← ${name.startsWith("turbopack-") ? "turbopack" : name.startsWith("/") || name.startsWith("http") ? name : name.slice(0, 8)}`;
+}
+
 export function opsModel(): ViewModel {
   const facts = readSiteFacts();
   const deploys = readDeploys().slice(0, 20);
@@ -96,6 +112,7 @@ export function opsModel(): ViewModel {
   const alerts = readWatchdog().filter((l) => ALERT_TAGS.has(l.tag)).slice(0, 30);
   const days = Math.floor(facts.processUptime / 86400);
   const resp = responseSeries();
+  const tt = trustedTypesSummary(readCspCounts());
   return {
     tiles: [
       { label: "線上 build 槽", value: facts.slot, tone: "info" },
@@ -132,6 +149,16 @@ export function opsModel(): ViewModel {
         limit: 5,
         empty: "最近沒有伺服器端錯誤。",
         rows: readServerErrors(20).map((e) => ({ time: e.t, text: `${e.kind} ${e.method} ${e.path}：${e.message}`, tone: "warn" as const })),
+      },
+      // Trusted Types 只開 report-only（2026-12-01，新技術第五輪 C4）：哪個 sink ← 哪支程式被觸發幾次，決定之後能不能真的開
+      {
+        kind: "share",
+        title: "Trusted Types 違規（只回報）",
+        en: "Trusted Types",
+        entries: tt.entries.slice(0, 12).map(([k, v]) => [shortTtLabel(k), v]),
+        total: tt.total,
+        empty: "還沒有回報（只收經過 Cloudflare 的真實訪客）。",
+        note: tt.total ? "「sink ← 程式檔」：chunk 檔名換版就變，對回模組的方法在 kbs-integrations parts/04.md。完整清單：/api/csp-report" : undefined,
       },
       {
         kind: "log",

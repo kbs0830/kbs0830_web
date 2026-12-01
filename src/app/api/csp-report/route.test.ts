@@ -45,6 +45,41 @@ describe("csp-report API route", () => {
     expect((await (await GET()).json()).reports).toEqual({ "script-src-elem inline @ /": 2 });
   });
 
+  it("Trusted Types（report-only）：記「sink ← 程式檔」，不存 script-sample 的內容；GET 另外加總", async () => {
+    const { POST, GET } = await import("./route");
+    const tt = (page: string, sample: string, file: string) => ({
+      "csp-report": {
+        "document-uri": `https://kbs0830.com${page}`,
+        "violated-directive": "require-trusted-types-for",
+        "effective-directive": "require-trusted-types-for",
+        disposition: "report",
+        "blocked-uri": "trusted-types-sink",
+        "script-sample": sample,
+        "source-file": file,
+      },
+    });
+    await POST(post(tt("/blog/mermaid-post?x=1", "Element innerHTML|<svg id=\"secret-diagram", "https://kbs0830.com/_next/static/chunks/0abc.js")));
+    await POST(post(tt("/", "Element innerHTML|<p>hi", "https://kbs0830.com/_next/static/chunks/0abc.js")));
+    // Reporting API 的欄位名稱
+    await POST(
+      post([
+        { type: "csp-violation", body: { documentURL: "https://kbs0830.com/en/blog/x", effectiveDirective: "require-trusted-types-for", sample: "HTMLScriptElement src|https://x", sourceFile: "https://static.cloudflareinsights.com/beacon.min.js" } },
+      ]),
+    );
+    const body = await (await GET()).json();
+    expect(body.reports).toEqual({
+      "require-trusted-types-for Element innerHTML ← chunks/0abc.js @ /blog/slug": 1,
+      "require-trusted-types-for Element innerHTML ← chunks/0abc.js @ /": 1,
+      "require-trusted-types-for HTMLScriptElement src ← https://static.cloudflareinsights.com @ /en/blog/slug": 1,
+    });
+    expect(body.trustedTypes).toEqual({
+      total: 3,
+      sources: { "Element innerHTML ← chunks/0abc.js": 2, "HTMLScriptElement src ← https://static.cloudflareinsights.com": 1 },
+      pages: { "Element innerHTML ← chunks/0abc.js": ["/", "/blog/slug"], "HTMLScriptElement src ← https://static.cloudflareinsights.com": ["/en/blog/slug"] },
+    });
+    expect(JSON.stringify(body)).not.toContain("secret");
+  });
+
   it("沒經過 Cloudflare（CI、本機）不記", async () => {
     const { POST, GET } = await import("./route");
     const res = await POST(post({ "csp-report": { "blocked-uri": "https://x.com" } }, {}));

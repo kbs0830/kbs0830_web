@@ -10,7 +10,7 @@ export type ViewTile = { label: string; value: string; tone?: Tone; sub?: string
 type ViewLogRow = { time: string; text: string; tone?: "ok" | "warn" };
 type ViewBlock =
   | { kind: "log"; title: string; en?: string; rows: ViewLogRow[]; limit?: number; empty?: string }
-  | { kind: "share"; title: string; en?: string; entries: [string, number][]; total: number; note?: string }
+  | { kind: "share"; title: string; en?: string; entries: [string, number][]; total: number; note?: string; empty?: string }
   | { kind: "series"; title: string; en?: string; points: SeriesPoint[]; unit: string; warn?: number; min?: number; max?: number }
   | { kind: "facts"; title: string; en?: string; rows: [string, string][] };
 export type ViewModel = { tiles: ViewTile[]; blocks: ViewBlock[] };
@@ -41,7 +41,11 @@ export default function AdminView({ model }: { model: ViewModel }) {
           </AdminSection>
         ) : (
           <AdminSection key={b.title} title={b.title} en={b.en}>
-            <ShareList entries={b.entries} total={b.total} />
+            {b.entries.length === 0 && b.empty ? (
+              <p className="text-sm font-light text-(--muted)">{b.empty}</p>
+            ) : (
+              <ShareList entries={b.entries} total={b.total} />
+            )}
             {b.note && <p className="mt-3 text-[13px] font-light text-(--muted) leading-relaxed">{b.note}</p>}
           </AdminSection>
         ),

@@ -12,6 +12,8 @@ test("sitemap 每一頁都沒有 CSP 違規", async ({ page, request }) => {
   await page.addInitScript(() => {
     (window as unknown as { __csp: string[] }).__csp = [];
     document.addEventListener("securitypolicyviolation", (e) => {
+      // Trusted Types 只開 report-only（2026-12-01，第五輪 C4）：那些是要收的資料、沒被擋，這裡只算真的被擋的
+      if (e.disposition === "report") return;
       (window as unknown as { __csp: string[] }).__csp.push(`${e.effectiveDirective} ${e.blockedURI || "(inline)"}`);
     });
   });
@@ -38,5 +40,6 @@ test("正式 CSP header 有送出，而且違規會回報", async ({ request }) 
   const csp = res.headers()["content-security-policy"];
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("report-uri /api/csp-report");
-  expect(res.headers()["content-security-policy-report-only"]).toBeUndefined();
+  // report-only 只放 Trusted Types（2026-12-01，第五輪 C4）：其他指令都已經是強制的，不要又多一份只回報的
+  expect(res.headers()["content-security-policy-report-only"]).toBe("require-trusted-types-for 'script'; report-uri /api/csp-report");
 });

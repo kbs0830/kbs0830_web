@@ -81,6 +81,10 @@ const securityHeaders = [
   // 'unsafe-inline'：<head> 的深色模式 inline script、JSON-LD、Next 的 inline hydration script 都需要（要拿掉得改 nonce，頁面會變動態）
   // Cloudflare 的 email 保護會插 /cdn-cgi/scripts/…/email-decode.min.js，同網域，'self' 就涵蓋
   { key: "Content-Security-Policy", value: contentSecurityPolicy(process.env.NODE_ENV !== "production") },
+  // Trusted Types 先只收資料（2026-12-01，新技術第五輪 C4）：字串直接塞進 innerHTML、script.src、eval 這類 sink 時回報、不擋。
+  // 回報記成「sink ← 程式檔」，後台 /admin/ops 的「Trusted Types 違規」看得到；test-server 上逛一輪的結果跟各來源怎麼處理
+  // 在 kbs-integrations parts/04.md。要真的開：把這行搬進上面的 contentSecurityPolicy()（＋trusted-types 列出允許的 policy 名稱）
+  { key: "Content-Security-Policy-Report-Only", value: "require-trusted-types-for 'script'; report-uri /api/csp-report" },
 ];
 
 const distDir = process.env.NEXT_DIST_DIR || ".next";
