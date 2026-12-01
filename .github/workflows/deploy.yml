@@ -3,6 +3,20 @@ name: Deploy to Desktop
 on:
   push:
     branches: [main]
+    # 一次 push 改到的「全部」都在下面這幾類才不部署；混到任何一個其他檔案就照常部署（2026-12-01）。
+    # 網站執行／build 都不讀這些（Tailwind 也用 globals.css 的 @source not 排除了 .md），部署了只是同一份網站重 build 一次。
+    # ⚠️ 不能寫成 **/*.md：public/ 底下的 .md 會被直接送出去、以後也可能有程式讀 .md。
+    #    文章是 content/**/*.mdx（副檔名不同，本來就不會符合 *.md），一定會部署。
+    # 代價：這種 push 正式站資料夾不會 fast-forward（那是 deploy.ps1 做的），要等下一次部署才跟上 origin/main。
+    # deploy.ps1 部署完自己 commit 的產生檔（履歷 PDF、架構圖 SVG）不是靠這裡，是 commit 訊息帶 [skip ci]（線上已經是新的了）。
+    # 手動觸發不受影響：paths-ignore 只管 push；下面的 workflow_dispatch（GitHub → Actions → Deploy to Desktop → Run workflow）
+    # 跟 deploy.bat 都會照常部署 origin/main。
+    paths-ignore:
+      - "*.md" # 根目錄：CLAUDE.md、README.md、LICENSE.md（/license 頁連到 GitHub 上的檔案，不讀本機這份）
+      - ".claude/**" # 技能檔、settings.json（Claude Code 用，網站不讀）
+      - "docs/**"
+  # 純文件的 push 被跳過之後，想讓正式站資料夾馬上跟上（或單純重部署一次）用這個
+  workflow_dispatch:
 
 # 同時只有一個部署在跑，跑到一半不取消（build 到一半被砍，雙槽雖然救得回來，但白跑一次）。
 # 排隊中的只留最新一個：GitHub 的 concurrency 本來就會把被擠掉的舊 pending 取消；

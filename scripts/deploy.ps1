@@ -121,13 +121,17 @@ function Update-ResumePdf {
 }
 
 # 部署過程中自動產生的檔案（架構圖 SVG、履歷 PDF）有變就 commit + push，repo 才會跟線上一致。
-# push 會再觸發一次部署，那次這兩樣都不會再變，所以不會無限循環。
+# commit 訊息帶 [skip ci]（2026-12-01）：以前這個 push 會再觸發一次部署（11-28～12-01 有 37 次），但線上已經是新的了——
+#   架構圖是 build 前畫的，已經編進這次的 build；履歷 PDF 寫在 .live\public，Next 每次請求從磁碟讀
+#   （public/ 預設 max-age=0，Cloudflare 每次都回來 REVALIDATED，所以不用再清快取）。
+#   下一次部署 checkout origin/main 本來就包含這個 commit；last-deployed-commit.txt 停在它前一個，下次比對時它只改了 PDF，不會重印。
+#   這個 push 只會有這一個 commit（.live 是 origin/main 加一個 commit，main 這段時間有人推就 non-fast-forward 失敗），不會連帶跳過別人的部署
 function Publish-GeneratedFiles {
     $paths = "src/generated", "public/resume.pdf"
     if (-not (git status --porcelain -- $paths)) { return }
     try {
         git add -A -- $paths
-        git commit -q -m "chore: 自動更新部署產生的檔案（架構圖 SVG／履歷 PDF）" 2>&1 | ForEach-Object { Log "  $_" }
+        git commit -q -m "chore: 自動更新部署產生的檔案（架構圖 SVG／履歷 PDF）[skip ci]" 2>&1 | ForEach-Object { Log "  $_" }
         git push -q origin HEAD:main 2>&1 | ForEach-Object { Log "  $_" }
         if ($LASTEXITCODE -ne 0) { throw "push 失敗 (exit $LASTEXITCODE)" }
         Log "已 commit 並 push 自動產生的檔案"
