@@ -17,6 +17,10 @@
 // - 自己跟底下的 build／server／Playwright 都用「低於正常」的 CPU 優先順序（Windows 的子程序會繼承），部署的 build 優先
 // - 正在部署（data/deploying.lock）就先等部署做完再 build
 // - server 預設 120 分鐘後自己關（scripts/server.js 的 SERVER_TTL_MIN）
+// - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 2）台 build、TEST_E2E_SLOTS（預設 2）台 E2E，
+//   其他照先來後到等，每 30 秒印「前面還有 N 個，大約等 M 分鐘」，等超過 TEST_QUEUE_TIMEOUT_MIN（預設 30）分鐘放棄。
+//   開著讓人看的 server 不佔名額；部署優先（有部署在跑就不開始新的）。12/02 凌晨 7 台一起 build＋E2E，正式站部署的「產生靜態頁」從 7.6 秒變 111 秒
+//   只想測排隊本身：TEST_SERVER_FAKE_BUILD=<秒> 把 build 換成等幾秒、不開 server；TEST_QUEUE_DIR=<暫存資料夾> 跟真的隊伍分開
 "use strict";
 
 const fs = require("node:fs");
@@ -24,7 +28,8 @@ const http = require("node:http");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
-const { spawn, spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
+const { createQueue } = require("./lib/build-queue.js");
 
 const repo = path.join(__dirname, "..");
 // 在 .claude/worktrees/<名字> 裡跑時，正式站資料夾在上三層（部署鎖在那邊的 data/）
@@ -33,6 +38,35 @@ const registry = path.join(os.tmpdir(), "kbs0830-test");
 const PORT_MIN = 3200;
 const PORT_MAX = 3299;
 const { setTimeout: sleep } = require("node:timers/promises");
+const envNum = (name, def) => (Number(process.env[name]) > 0 ? Number(process.env[name]) : def);
+const queue = createQueue({
+  dir: process.env.TEST_QUEUE_DIR || path.join(registry, "queue"),
+  slots: { build: envNum("TEST_BUILD_SLOTS", 2), e2e: envNum("TEST_E2E_SLOTS", 2) },
+  deploying,
+});
+const queueTimeoutMs = envNum("TEST_QUEUE_TIMEOUT_MIN", 30) * 60_000;
+
+/** 排隊拿名額 → 做 → 記下花多久（下次估等待時間用）→ 放掉名額 */
+async function heavy(kind, info, work, { recordHistory = true } = {}) {
+  const slot = await queue.acquire(kind, info, { timeoutMs: queueTimeoutMs });
+  if (slot.waitedMs >= 5000) console.log(`輪到了（排了 ${Math.round(slot.waitedMs / 1000)} 秒）`);
+  try {
+    const r = await work();
+    if (recordHistory) queue.record(kind, Date.now() - slot.startedAt);
+    return r;
+  } finally {
+    slot.release();
+  }
+}
+
+/** 非同步跑子程序（不用 spawnSync：排隊的心跳要靠事件迴圈，build 兩分鐘卡住的話別人會以為這張牌子死了） */
+function runChild(args, opts) {
+  return new Promise((resolve) => {
+    const c = spawn(process.execPath, args, { windowsHide: true, ...opts });
+    c.on("error", () => resolve(1));
+    c.on("exit", (code) => resolve(code ?? 1));
+  });
+}
 
 function parseArgs(args) {
   const out = { _: [] };
@@ -129,15 +163,13 @@ function readStates() {
     });
 }
 
-/** 正在部署就等（deploy.ps1 開始時寫 data/deploying.lock、結束刪掉）。超過 30 分鐘的鎖當成上次部署當掉留下的 */
-async function waitForDeploy() {
+/** 正在部署嗎（deploy.ps1 開始時寫 data/deploying.lock、結束刪掉）。超過 30 分鐘的鎖當成上次部署當掉留下的。排隊時用：部署中不開始新的 build／E2E */
+function deploying() {
   const lock = path.join(main, "data", "deploying.lock");
-  let told = false;
-  for (let i = 0; i < 180; i++) {
-    if (!fs.existsSync(lock)) return;
-    if (Date.now() - fs.statSync(lock).mtimeMs > 30 * 60_000) return;
-    if (!told) { console.log("正式站正在部署，等部署做完再 build（最多 15 分鐘）…"); told = true; }
-    await sleep(5000);
+  try {
+    return Date.now() - fs.statSync(lock).mtimeMs < 30 * 60_000;
+  } catch {
+    return false;
   }
 }
 
@@ -191,23 +223,39 @@ async function start(a) {
   if (!a.radar) env.RADAR_HOST = ""; // 空字串＝不讀真的雷達（server.js 不會再從 .env.local 補回來）
   const nextBin = path.join(resolveFrom("next"), "dist", "bin", "next");
 
+  const fake = Number(process.env.TEST_SERVER_FAKE_BUILD) > 0 ? Number(process.env.TEST_SERVER_FAKE_BUILD) : 0;
+  if (fake) {
+    // 只測排隊：build 換成等幾秒，不開 server。用預設隊伍時不記歷史（不要把真 build 的估計時間拉短）
+    await heavy("build", { port, root: repo }, async () => {
+      console.log(`[假 build] 開始 :${port}（${fake} 秒）`);
+      await sleep(fake * 1000);
+      console.log(`[假 build] 完成 :${port}`);
+    }, { recordHistory: !!process.env.TEST_QUEUE_DIR });
+    await new Promise((r) => holder.close(r));
+    fs.rmSync(base, { recursive: true, force: true });
+    return;
+  }
+
   if (!a["no-build"]) {
-    await waitForDeploy();
     // tsconfig.deploy.json 每次重抄一份乾淨的（跟 deploy.ps1 一樣）：Next 每次 build 都把 <distDir>/types 加進它的 include、
     // 不會拿掉，留著的話之前哪一輪沒刪乾淨的 .next-test-<port> 會被一起型別檢查——2026-11-30 上游刪了 3 個頁面之後，
     // 舊資料夾的 types 還指著那 3 頁，build 直接 TS2307 失敗（跟要測的改動無關）
     fs.copyFileSync(path.join(repo, "tsconfig.json"), path.join(repo, "tsconfig.deploy.json"));
     const buildLog = path.join(base, "build.log");
-    console.log(`build → ${distDir}（低優先順序，log：${buildLog}）…`);
-    const t = Date.now();
-    const out = fs.openSync(buildLog, "w");
-    const r = spawnSync(process.execPath, [nextBin, "build"], { cwd: repo, env, stdio: ["ignore", out, out], windowsHide: true });
-    fs.closeSync(out);
-    if (r.status !== 0) {
-      console.error(`build 失敗（exit ${r.status}）：\n${tail(buildLog)}`);
-      process.exit(1);
-    }
-    console.log(`build 完成（${Math.round((Date.now() - t) / 1000)} 秒）`);
+    const ok = await heavy("build", { port, root: repo }, async () => {
+      console.log(`build → ${distDir}（低優先順序，log：${buildLog}）…`);
+      const t = Date.now();
+      const out = fs.openSync(buildLog, "w");
+      const status = await runChild([nextBin, "build"], { cwd: repo, env, stdio: ["ignore", out, out] });
+      fs.closeSync(out);
+      if (status !== 0) {
+        console.error(`build 失敗（exit ${status}）：\n${tail(buildLog)}`);
+        return false;
+      }
+      console.log(`build 完成（${Math.round((Date.now() - t) / 1000)} 秒）`);
+      return true;
+    });
+    if (!ok) process.exit(1);
   } else if (!fs.existsSync(path.join(repo, distDir))) {
     throw new Error(`--no-build 但 ${distDir} 不存在，先不加 --no-build 跑一次`);
   }
@@ -255,7 +303,7 @@ function mine(a) {
   return states.filter((s) => path.resolve(s.root) === path.resolve(repo));
 }
 
-function e2e(a) {
+async function e2e(a) {
   lowerPriority();
   const [s] = mine(a);
   if (!s || !alive(s.pid)) throw new Error("找不到自己開著的測試 server：先 node scripts/test-server.js start");
@@ -266,8 +314,10 @@ function e2e(a) {
   );
   try {
     const cli = path.join(resolveFrom("@playwright/test"), "cli.js");
-    const r = spawnSync(process.execPath, [cli, "test", "-c", cfg, "--reporter=line", ...a._], { cwd: repo, stdio: "inherit" });
-    process.exitCode = r.status ?? 1;
+    // 失敗的 E2E 也記進歷史：花的時間一樣是別人要等的時間
+    process.exitCode = await heavy("e2e", { port: s.port, root: repo }, () =>
+      runChild([cli, "test", "-c", cfg, "--reporter=line", ...a._], { cwd: repo, stdio: "inherit" }),
+    );
   } finally {
     fs.rmSync(cfg, { force: true });
   }
@@ -306,16 +356,28 @@ async function stop(a) {
 
 function list() {
   const states = readStates();
-  if (states.length === 0) return console.log("沒有測試 server");
+  if (states.length === 0) console.log("沒有測試 server");
   for (const s of states.toSorted((x, y) => x.port - y.port)) {
     const min = Math.round((Date.now() - s.startedAt) / 60_000);
     console.log(`:${s.port}  ${alive(s.pid) ? "執行中" : "已結束"}  pid ${s.pid}  開了 ${min} 分鐘（${s.ttlMin} 分鐘自動關）  ${s.root}`);
+  }
+  // 排隊中的 build／E2E（開著的 server 不佔名額，不在這裡）
+  const dur = (ms) => (ms < 120_000 ? `${Math.round(ms / 1000)} 秒` : `${Math.round(ms / 60_000)} 分鐘`);
+  const ago = (t) => dur(Date.now() - t);
+  for (const kind of ["build", "e2e"]) {
+    const q = queue.status(kind);
+    if (q.running.length === 0 && q.waiting.length === 0) continue;
+    console.log(`\n${kind}（同時 ${q.slots} 台，平常一次約 ${dur(q.typicalMs)}）${deploying() ? "　⚠ 正式站正在部署，新的先等" : ""}`);
+    for (const t of q.running) console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}  ${t.root ?? ""}`);
+    q.waiting.forEach((t, i) => console.log(`  排 ${i + 1} :${t.port ?? "?"}  pid ${t.pid}  已等 ${ago(t.enqueuedAt)}  ${t.root ?? ""}`));
   }
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
 const a = parseArgs(rest);
 fs.mkdirSync(registry, { recursive: true });
+// Ctrl+C 也走正常結束，排隊的號碼牌才會被刪掉（行程被硬砍的話，別人看到 pid 不在也會清掉）
+process.on("SIGINT", () => process.exit(130));
 const run = { start: () => start(a), e2e: () => e2e(a), stop: () => stop(a), list: () => list() }[cmd];
 if (!run) {
   console.log("用法：node scripts/test-server.js start|e2e|stop|list（見檔案開頭）");
