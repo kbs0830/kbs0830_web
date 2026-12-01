@@ -30,7 +30,7 @@ if (!dev.awake().ok) {
   process.exit(2);
 }
 const local = /^https?:\/\/(localhost|127\.0\.0\.1)/.test(base);
-const reverse = local ? dev.reverse(base) : null;
+const reverse = local ? dev.reverse(Number(new URL(base).port || 80)) : null;
 
 const scenarios = [
   {

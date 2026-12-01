@@ -3,8 +3,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { searchPosts, warmSearchIndex, type IndexedPost, type SearchHit } from "@/lib/content/blog-search";
-import { yieldToMain } from "@/lib/client/yield-to-main";
+import { searchPosts, type IndexedPost, type SearchHit } from "@/lib/content/blog-search";
 
 // /blog 的全文搜尋框（TODO A6，2026-11-21）。第一次聚焦才下載索引（/blog/search-index.json，build 時產生），之後在瀏覽器裡比對。
 // 沒有 JS 時整塊不出現（noscript:hidden＝@media (scripting: none)），文章清單照常可以用。
@@ -24,9 +23,7 @@ export default function BlogSearch() {
     loading.current = ctrl;
     try {
       const res = await fetch("/blog/search-index.json", { signal: ctrl.signal });
-      const data: IndexedPost[] = await res.json();
-      await warmSearchIndex(data, yieldToMain); // 小寫版先分段算好，第一個字不用在 render 裡一次算完
-      setIndex(data);
+      setIndex(await res.json());
     } catch (e) {
       if ((e as Error).name !== "AbortError") setFailed(true);
     }
