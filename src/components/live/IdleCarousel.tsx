@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { decodeMetar } from "@/lib/tools/metar";
 import { durationText, twClockSec } from "@/lib/format";
+import { countdownText } from "@/lib/live/countdown";
 
 // 直播畫面「沒有飛機時」中下方輪播的卡片（2026-11-29，使用者：「小港起飛，小港降落，現在天氣，近三天的雷達資料，這四個圖卡輪轉」；
 // 「天氣跟小港機場時刻表，跟福岡不要有關係」；位置：右欄左邊那塊空地的正中間）。資料來自 /api/radar/idle，每分鐘更新一次；
@@ -254,9 +255,7 @@ function countdown(row: Row | undefined, now: number) {
   if (!row) return null;
   const diff = hmSec(row.changed ?? row.t) - secOfDay(now);
   if (diff <= 0) return { code: row.code, place: row.place, text: "即將" };
-  const mm = Math.floor(diff / 60);
-  const ss = String(diff % 60).padStart(2, "0");
-  return { code: row.code, place: row.place, text: mm >= 60 ? durationText(diff) : `${mm}:${ss}` };
+  return { code: row.code, place: row.place, text: countdownText(diff) };
 }
 
 function Today({ d }: { d: Idle }) {

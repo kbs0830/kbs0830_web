@@ -176,3 +176,25 @@ describe("今天之最（recordBest／todayBest）", () => {
     expect(todayBest(t, null, names2, routes, T0 + 86400_000)).toBeNull(); // 隔天：昨天的不算
   });
 });
+
+describe("航線要經過地圖附近（adsbdb 給錯的航線不採用）", () => {
+  const ap = (i: string, la: number, lo: number) => ({ i, la, lo });
+  const routes = {
+    UAL838: { fi: "UA838", o: ap("NRT", 35.765, 140.386), d: ap("SFO", 37.619, -122.375) }, // 錯資料：8,228 km、離地圖幾千 km
+    HVN431: { fi: "VN431", o: ap("ICN", 37.469, 126.451), d: ap("DAD", 16.044, 108.199) }, // 偏離直線約 620 km，正常
+    EVA145: { fi: "BR145", o: ap("KHH", 22.577, 120.35), d: ap("NRT", 35.765, 140.386) },
+  };
+  it("UAL838 擋掉、HVN431 與 KHH 出發的通過", () => {
+    expect(routeOf(routes, "UAL838")).toBeNull();
+    expect(routeOf(routes, "HVN431")).toMatchObject({ fi: "VN431" });
+    expect(routeOf(routes, "EVA145")).toMatchObject({ fi: "BR145" });
+  });
+  it("今天之最：錯航線不會當最遠，班號顯示旅客班號", () => {
+    let t = recordTrack(null, ok([plane({ alt: 38000, speed: 520 })]), T0);
+    t = recordTrack(t, ok([plane({ alt: 38000, speed: 520 })]), T0 + 2000);
+    t.recent = { a1: { f: "UAL838", t: T0 }, a2: { f: "HVN431", t: T0 }, ab12cd: { f: "EVA145", t: T0 } };
+    const b = todayBest(t, null, { airlines: {}, types: {} }, routes, T0 + 5000);
+    expect(b?.far?.f).toBe("VN431");
+    expect(b?.hi?.f).toBe("BR145");
+  });
+});

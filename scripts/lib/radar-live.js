@@ -94,6 +94,29 @@ function gcKm(la1, lo1, la2, lo2) {
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+// adsbdb 的航線偶爾是錯的（2026-12-01：UAL838 成田→舊金山 8,228 km 被當成「今天航線最遠」）。
+// 航線的大圓路徑要經過地圖中心（高雄）約 1,000 km 以內才採用，不然當成查不到。HVN431 仁川→峴港偏離直線約 620 km 是正常的
+const ROUTE_NEAR_KM = 1000;
+const MAP_CENTER = { la: 22.627, lo: 120.301 };
+/** 航線（兩端機場的大圓路徑）離地圖中心最近多少 km；沿路徑取 80 段，誤差遠小於門檻 */
+function routeMinKm(o, d) {
+  const v = (la, lo) => [Math.cos(toRad(la)) * Math.cos(toRad(lo)), Math.cos(toRad(la)) * Math.sin(toRad(lo)), Math.sin(toRad(la))];
+  const a = v(o.la, o.lo);
+  const b = v(d.la, d.lo);
+  const w = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+  let min = Infinity;
+  for (let i = 0; i <= 80; i++) {
+    const f = i / 80;
+    const k1 = w < 1e-9 ? 1 - f : Math.sin((1 - f) * w) / Math.sin(w);
+    const k2 = w < 1e-9 ? f : Math.sin(f * w) / Math.sin(w);
+    const x = a.map((c, j) => k1 * c + k2 * b[j]);
+    const la = (Math.atan2(x[2], Math.hypot(x[0], x[1])) * 180) / Math.PI;
+    const lo = (Math.atan2(x[1], x[0]) * 180) / Math.PI;
+    min = Math.min(min, gcKm(MAP_CENTER.la, MAP_CENTER.lo, la, lo));
+  }
+  return min;
+}
+
 /**
  * 直播閒置輪播「今天之最」卡片的資料：飛最高、地速最快（recordBest）、航線最遠（今天經過的班次裡，起降機場直線距離最長的）。
  * 只有班號、航空公司、機型、數值、起降機場——跟「剛剛經過」列表同一批公開資料，沒有位置。今天什麼都沒有就回 null
@@ -102,9 +125,10 @@ function gcKm(la1, lo1, la2, lo2) {
 function todayBest(track, types, names, routes, now) {
   const date = twDate(now);
   const who = (f, h) => {
+    const no = (routeOf(routes, f) || {}).fi || f; // 旅客看的班號（BR145），查不到航線退回無線電呼號，跟畫面其他地方一致
     const airline = (f.match(/^([A-Z]{3})\d/) || [])[1] || null;
     const ty = h && types && types[h] && types[h].t ? types[h].t : null;
-    return { f, an: airline ? names.airlines[airline] || null : null, tn: ty ? names.types[ty] || ty : null };
+    return { f: no, an: airline ? names.airlines[airline] || null : null, tn: ty ? names.types[ty] || ty : null };
   };
   const b = track && track.best && track.best.date === date ? track.best : null;
   const hi = b && b.hi ? { ...who(b.hi.f, b.hi.h), v: b.hi.v } : null;
@@ -142,6 +166,8 @@ function detailOf(d) {
 function routeOf(routes, callsign) {
   const r = routes && routes[callsign];
   if (!r || r.miss || !r.o || !r.d) return null;
+  // 兩端座標都有才查得出路徑；路徑沒經過地圖附近的是錯資料（座標缺的沒辦法驗，照舊放行）
+  if (r.o.la != null && r.o.lo != null && r.d.la != null && r.d.lo != null && routeMinKm(r.o, r.d) > ROUTE_NEAR_KM) return null;
   const ap = (a) => ({
     ...(a.i ? { i: a.i } : {}),
     ...(a.c ? { c: a.c } : {}),
@@ -230,4 +256,4 @@ function writeTrack(file, value) {
   fs.renameSync(tmp, file);
 }
 
-module.exports = { DELAY_MS, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };
+module.exports = { ROUTE_NEAR_KM, DELAY_MS, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };
