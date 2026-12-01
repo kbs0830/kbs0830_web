@@ -3,32 +3,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import type { Project } from "@/lib/content/projects";
-import { projectDetailEn, projectLiveEn } from "@/lib/content/en/projects";
-import { tagLabel } from "@/lib/content/tag-en";
+import { projectDetailEn } from "@/lib/content/en/projects";
 import { SITE_URL } from "@/lib/site/site";
-import { localeHref, type Locale } from "@/lib/i18n/config";
-import ArchitectureDiagram from "@/components/content/ArchitectureDiagram";
+import type { Locale } from "@/lib/i18n/config";
 import JpyRateLive from "@/components/live/JpyRateLive";
 import AirQualityLive from "@/components/live/AirQualityLive";
 import FoodDetectDemo from "@/components/live/FoodDetectDemo";
-import { GitHubIcon } from "@/components/ui/icons";
-import TagBadge from "@/components/ui/TagBadge";
 import Eyebrow from "@/components/ui/Eyebrow";
 import StatusBadge from "@/components/ui/StatusBadge";
-import SectionHeading from "@/components/ui/SectionHeading";
-import BulletList from "@/components/ui/BulletList";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
-import ProjectHighlight from "@/components/ui/ProjectHighlight";
 import RadarSnapshot from "@/components/live/RadarSnapshot";
-import CaseStudy from "@/components/content/CaseStudy";
+import { buildProjectOutline, needsToc } from "@/lib/content/project-outline";
+import ProjectSummary from "@/components/content/project/ProjectSummary";
+import ProjectArticle, { PROSE } from "@/components/content/project/ProjectArticle";
+import { ProjectTocAside, ProjectTocInline } from "@/components/content/project/ProjectToc";
+import ProjectFooterNav from "@/components/content/project/ProjectFooterNav";
 import { imageAlt } from "@/lib/content/image-alt";
 
 // 作品詳細頁的內容（2026-12-01 雙語版從 app/(zh)/projects/[slug]/page.tsx 搬出來，中文 /projects/<slug> 跟英文 /en/projects/<slug> 共用）。
 // 英文版：標題、說明、案例、段落、架構圖都用 lib/content/en/projects.ts；只放英文（中文版照舊「中文大字＋英文小字」）。
 // 介面全是中文的即時小工具（日圓牌價、空品、食物辨識試玩、雷達快照）英文版不放，改成一行連到中文頁的說明。
-
-const PROSE = "max-w-2xl";
+// 2026-12-01 case study 改版：標題 → 封面 → 一段介紹 → 摘要卡（角色／期間／技術／連結／成果）→ 目錄 →
+// 背景與問題 → 做法 → 結果 → 學到的 → 補充說明 → 相關文章 → 上一個／下一個作品。元件在 components/content/project/。
+// 既有內容只歸位不改寫（歸位規則在 lib/content/project-outline.ts）；摘要卡、期間、相關文章沒資料的列就不出現。
 
 export default function ProjectDetailView({ project, locale = "zh-Hant" }: { project: Project; locale?: Locale }) {
   const en = locale === "en";
@@ -36,6 +34,8 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
   const home = en ? `${SITE_URL}/en` : SITE_URL;
   const pagePath = en ? `/en/projects/${project.slug}` : `/projects/${project.slug}`;
   const hasLiveWidget = !!project.liveWidget || project.slug === "fr24-receiver";
+  const parts = project.detail && detail ? buildProjectOutline(project.detail, detail) : [];
+  const hasToc = !!project.detail && needsToc(project.detail, parts);
 
   return (
     <PageShell locale={locale} backHref={en ? ("/en#portfolio" as Route) : "/#portfolio"} backLabel={en ? "Back to work" : "返回作品集"}>
@@ -77,30 +77,6 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
         <StatusBadge status={project.status} locale={locale} />
       </div>
 
-      {(project.github || project.live) && (
-        <div className="mb-8 flex flex-wrap gap-x-6 gap-y-3">
-          {project.live && (
-            <Link
-              href={project.live.href}
-              className="inline-flex items-center gap-2 py-2 -my-2 text-xs text-(--accent) hover:underline underline-offset-4 font-mono"
-            >
-              {en ? (projectLiveEn[project.slug] ?? project.live.label) : project.live.label} →
-            </Link>
-          )}
-          {project.github && (
-          <a
-            href={project.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 py-2 -my-2 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono"
-          >
-            <GitHubIcon />
-            {en ? "Source code" : "原始碼 · Source Code"}
-          </a>
-          )}
-        </div>
-      )}
-
       {/* 雷達站：首圖換成真的數字跟長條圖（TODO M14），其他作品照舊放截圖。英文版雷達站也放截圖（快照小卡的字是中文） */}
       {project.slug === "fr24-receiver" && !en ? (
         <RadarSnapshot />
@@ -125,102 +101,47 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
         </ViewTransition>
       )}
 
-      <ProjectHighlight project={project} locale={locale} className="text-[13px] mb-10" />
+      <div className={hasToc ? "lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-x-14" : ""}>
+        <div className="min-w-0">
+          {/* Intro */}
+          {/* 2026-11-29 美編：文字段落收到 PROSE 寬（約跟文章頁一樣，一行四十幾個字）；截圖、架構圖、數字照舊滿版——寬的是畫面、窄的是文字 */}
+          <p className={`${PROSE} text-[15px] sm:text-sm font-light text-(--text) leading-[1.9] sm:leading-relaxed mb-4`}>
+            {detail ? detail.intro : en ? project.description : project.descriptionZh}
+          </p>
+          {!detail && !en && (
+            <p className={`${PROSE} text-xs font-light text-(--muted) leading-relaxed mb-4`}>
+              {project.description}
+            </p>
+          )}
 
-      {/* Intro */}
-      {/* 2026-11-29 美編：文字段落收到 PROSE 寬（約跟文章頁一樣，一行四十幾個字）；截圖、架構圖、數字照舊滿版——寬的是畫面、窄的是文字 */}
-      <p className={`${PROSE} text-[15px] sm:text-sm font-light text-(--text) leading-[1.9] sm:leading-relaxed mb-4`}>
-        {detail ? detail.intro : en ? project.description : project.descriptionZh}
-      </p>
-      {!detail && !en && (
-        <p className={`${PROSE} text-xs font-light text-(--muted) leading-relaxed mb-10`}>
-          {project.description}
-        </p>
-      )}
+          <ProjectSummary project={project} en={en} className={`${PROSE} mt-8`} />
 
-      {/* 課程作品的「線上版」：client 元件自己跟 /api 要資料（作品頁是預先產生的靜態頁）。英文版介面還沒翻，改成連到中文頁 */}
-      {!en && project.liveWidget === "jpy-rate" && <JpyRateLive />}
-      {!en && project.liveWidget === "air-quality" && <AirQualityLive />}
-      {!en && project.liveWidget === "food-detect" && <FoodDetectDemo />}
-      {en && hasLiveWidget && (
-        <p className={`${PROSE} mt-6 text-xs font-light text-(--muted) leading-relaxed`}>
-          The Chinese version of this page has a live demo with real data.{" "}
-          <Link href={`/projects/${project.slug}` as Route} lang="zh-Hant" hrefLang="zh-Hant" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-            Open it (in Chinese) →
-          </Link>
-        </p>
-      )}
+          {/* 課程作品的「線上版」：client 元件自己跟 /api 要資料（作品頁是預先產生的靜態頁）。英文版介面還沒翻，改成連到中文頁 */}
+          {!en && project.liveWidget === "jpy-rate" && <JpyRateLive />}
+          {!en && project.liveWidget === "air-quality" && <AirQualityLive />}
+          {!en && project.liveWidget === "food-detect" && <FoodDetectDemo />}
+          {en && hasLiveWidget && (
+            <p className={`${PROSE} mt-6 text-xs font-light text-(--muted) leading-relaxed`}>
+              The Chinese version of this page has a live demo with real data.{" "}
+              <Link href={`/projects/${project.slug}` as Route} lang="zh-Hant" hrefLang="zh-Hant" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                Open it (in Chinese) →
+              </Link>
+            </p>
+          )}
 
-      {/* 案例：背景 → 角色 → 關鍵決定 → 取捨 → 成果（TODO B9）；下面的架構圖、條列是技術細節 */}
-      {detail?.caseStudy && (
-        <div className={PROSE}>
-          <CaseStudy data={detail.caseStudy} en={en} />
+          {hasToc && <ProjectTocInline parts={parts} en={en} className={`${PROSE} mt-10`} />}
+
+          <ProjectArticle parts={parts} locale={locale} />
+
+          {detail?.context && (
+            <p className="text-xs font-light text-(--muted) mt-14 pt-6 border-t border-(--border)">
+              <span className={`block ${PROSE}`}>{detail.context}</span>
+            </p>
+          )}
+
+          <ProjectFooterNav project={project} en={en} />
         </div>
-      )}
-
-      {detail?.architectureDiagram && (
-        <div className="mt-12">
-          {en ? <SectionHeading>Architecture</SectionHeading> : <SectionHeading en="Architecture">架構圖</SectionHeading>}
-          <ArchitectureDiagram chart={detail.architectureDiagram} />
-        </div>
-      )}
-
-      {detail && (
-        <div className="space-y-10 mt-12">
-          {detail.sections.map((section) => {
-            // 上面已經有「架構圖 · Architecture」時，條列的「架構 · Architecture」改叫「架構細節」，不然兩個標題緊鄰像重複（2026-11-29）
-            const isArchitecture = (section.headingEn ?? section.heading) === "Architecture";
-            return (
-              <div key={section.heading}>
-                {detail.architectureDiagram && isArchitecture ? (
-                  en ? <SectionHeading>Details</SectionHeading> : <SectionHeading en="Details">架構細節</SectionHeading>
-                ) : (
-                  <SectionHeading en={en ? undefined : section.headingEn}>{section.heading}</SectionHeading>
-                )}
-                <BulletList items={section.body} className={`${PROSE} space-y-2.5`} />
-                {section.images && (
-                  <div className={`mt-5 grid gap-3 ${section.images.length > 1 ? "sm:grid-cols-2" : ""}`}>
-                    {section.images.map((img) => (
-                      <figure key={img.src} className={section.images!.length === 3 && img === section.images![0] ? "sm:col-span-2" : ""}>
-                        <Image src={img.src} alt={img.alt} width={img.width} height={img.height} className="w-full h-auto rounded-sm border border-(--border)" sizes="(width < 640px) 100vw, 640px" />
-                        {img.caption && <figcaption className="mt-1.5 text-xs text-(--muted) font-light">{img.caption}</figcaption>}
-                      </figure>
-                    ))}
-                  </div>
-                )}
-                {section.links?.map((l) => (
-                  <Link
-                    key={l.href}
-                    href={localeHref(locale, l.href)}
-                    className="inline-block mt-3 py-2 -my-2 text-xs text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors font-mono"
-                  >
-                    {l.label}
-                  </Link>
-                ))}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {detail?.context && (
-        <p className="text-xs font-light text-(--muted) mt-12 pt-6 border-t border-(--border)">
-          <span className={`block ${PROSE}`}>{detail.context}</span>
-        </p>
-      )}
-
-      {/* tag 連回首頁作品集並篩好（ProjectFilter 讀 ?tag=）。用一般 <a>：client 換頁時網址參數不一定已經換好 */}
-      <div className="flex flex-wrap gap-1.5 mt-12">
-        {project.tags.map((tag) => (
-          <a
-            key={tag}
-            href={`${en ? "/en" : "/"}?tag=${encodeURIComponent(tag)}#portfolio`}
-            title={en ? `More projects using ${tagLabel(tag, true)}` : `看其他用到 ${tag} 的作品`}
-            className="hover:opacity-70 transition-opacity"
-          >
-            <TagBadge>{tagLabel(tag, en)}</TagBadge>
-          </a>
-        ))}
+        {hasToc && <ProjectTocAside parts={parts} en={en} />}
       </div>
     </PageShell>
   );

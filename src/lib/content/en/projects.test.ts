@@ -20,6 +20,7 @@ describe("作品頁英文內容", () => {
         expect(en.caseStudy!.decisions.length).toBe(zh.caseStudy.decisions.length);
         expect(en.caseStudy!.tradeoffs?.length ?? 0).toBe(zh.caseStudy.tradeoffs?.length ?? 0);
         expect(en.caseStudy!.results.length).toBe(zh.caseStudy.results.length);
+        expect(en.caseStudy!.lessons?.length ?? 0).toBe(zh.caseStudy.lessons?.length ?? 0);
       }
       expect(!!en.architectureDiagram).toBe(!!zh.architectureDiagram);
       expect(!!en.context).toBe(!!zh.context);

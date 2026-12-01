@@ -8,6 +8,9 @@ interface ProjectDetailSection {
   links?: { href: Route; label: string }[];
   /** 這段的附圖（2026-11-25：FRC 休士頓世界賽照片、卡皮巴拉餐飲中心的三種版面），放在條列下面 */
   images?: { src: string; alt: string; caption?: string; width: number; height: number }[];
+  /** 作品頁 case study 版型（2026-12-01 改版）這段放在哪一大段：不寫＝「做法」；寫 "result"＝放進「結果」。
+   *  只是歸位、不改內容。英文版（lib/content/en/projects.ts）同一個位置的段落跟著這裡走 */
+  part?: "result";
 }
 
 /** 案例段落（TODO B9，2026-11-25）：背景 → 角色 → 關鍵決定（做了什麼＋為什麼）→ 取捨 → 成果。只寫查得到的事實 */
@@ -17,6 +20,8 @@ export interface CaseStudy {
   decisions: { what: string; why: string }[];
   tradeoffs?: string[];
   results: string[];
+  /** 學到的（2026-12-01 作品頁改版預留）：只放使用者自己說過、或報告／紀錄裡寫得出來的心得，沒有就不寫，作品頁那一大段就不出現 */
+  lessons?: string[];
 }
 
 export interface ProjectDetail {
@@ -62,6 +67,10 @@ export interface Project {
   live?: { href: Route; label: string };
   /** 作品頁上的即時資料區塊（TODO D2／D5：課程作品的「線上版」，資料由伺服器抓外部 API） */
   liveWidget?: "jpy-rate" | "air-quality" | "food-detect";
+  /** 作品頁摘要卡的「期間」（2026-12-01 改版）：只寫查得到出處的（about.ts 時間軸、git 紀錄、報告），查不到就不寫、摘要卡那一列不出現 */
+  period?: { zh: string; en: string };
+  /** 有寫到這個作品的部落格文章 slug（content/blog/<slug>.mdx），列在作品頁最後。要真的在講這個作品，只拿它當網址範例的不算 */
+  relatedPosts?: string[];
   detail?: ProjectDetail;
 }
 
@@ -83,6 +92,8 @@ const allProjects: Project[] = [
     highlight: "Images stay on device; ~50–150 tokens per analysis vs. 5,000–10,000 for an image",
     highlightZh: "影像不上傳；每次分析約 50–150 token（傳圖片要 5,000–10,000）",
     status: "完成",
+    period: { zh: "2025", en: "2025" }, // about.ts 時間軸：2025 完成
+    relatedPosts: ["food-detection-in-browser-onnx-runtime"],
     // 2026-11-25 圖：GitHub main 分支的 web-client 實際跑起來的畫面（只把 BFF 健康檢查回成正常，其他照原樣）。
     // 一開始誤用本機舊分支（Android 版）畫了示意圖，查 origin/main 才發現現在是瀏覽器端版本，已換掉
     image: "/image/projects/cover/foodlens-advisor.webp",
@@ -182,6 +193,7 @@ const allProjects: Project[] = [
     highlight: "Full registration flow: form → payment → email notification",
     highlightZh: "完整報名流程：填表 → 付款確認 → Email 通知",
     status: "完成",
+    period: { zh: "2025", en: "2025" }, // about.ts 時間軸：2025 完成
     // 2026-11-25 圖：本機跑 frontend 截的真實報名表單；/api/bootstrap 用設定預設值假資料，客戶品牌、活動名稱、銀行帳號換成範例文字
     image: "/image/projects/cover/ticketing-system.webp",
     isPersonal: true,
@@ -324,6 +336,7 @@ const allProjects: Project[] = [
         {
           heading: "2022 休士頓世界賽",
           headingEn: "FIRST Championship, Houston",
+          part: "result",
           body: [
             "2022 年 3 月在新北鴻海區域賽拿下聯盟冠軍與自動控制獎，之後到美國休士頓參加 FIRST Championship 世界賽",
             "照片是隊上在休士頓拍的：7527 的機器人排隊等上場、比賽中的主場館、開賽前的場地（只挑沒有人臉的）",
@@ -354,6 +367,7 @@ const allProjects: Project[] = [
     highlight: "2024 National Special Projects Competition — Excellence Award",
     highlightZh: "2024 全國專題競賽 · 動力機械群全國佳作",
     status: "完成",
+    period: { zh: "2024 · 高三專題", en: "2024 · final-year high school project" }, // about.ts 時間軸＋高工學習記錄的「高三專題」
     isPersonal: true,
     image: "/image/projects/cover/auto-following-robot.webp",
     detail: {
@@ -444,6 +458,8 @@ const allProjects: Project[] = [
     highlight: "Deploy downtime 5–40 s → 1–2 s, with automatic rollback",
     highlightZh: "部署停站 5～40 秒 → 1～2 秒，健檢失敗自動退回上一版",
     status: "完成",
+    period: { zh: "2026/06 起", en: "Since June 2026" }, // git 第一個 commit 2026-06-17
+    relatedPosts: ["vscode-locks-next", "task-scheduler-72-hours", "tunnel-down-four-days", "nextjs-cache-components-traps", "csp-cloudflare-injected"],
     // 2026-11-25 圖：正式站首頁截圖
     image: "/image/projects/cover/kbs0830-web.webp",
     isPersonal: true,
@@ -573,6 +589,8 @@ const allProjects: Project[] = [
     highlight: "Decoded messages: 0 → 6,663 in 41 minutes after tuning the gain",
     highlightZh: "調整增益後，解碼從一則都沒有 → 41 分鐘 6,663 則",
     status: "完成",
+    period: { zh: "2026/11 起", en: "Since November 2026" }, // 2026-11-20／21 除錯上線
+    relatedPosts: ["diy-adsb-receiver-raspberry-pi-rtl-sdr", "raspberry-pi-radar-keeps-disappearing", "radar-live-stream-delayed-positions", "radar-live-phone-viewers", "radar-ai-daily-report-numbers-by-code"],
     // 2026-11-25 圖：/radar 的每小時分布、近 30 天、航空公司（真實資料；頁面本來就公開，沒有位置）
     image: "/image/projects/cover/fr24-receiver.webp",
     isPersonal: true,
@@ -693,6 +711,7 @@ const allProjects: Project[] = [
     highlight: "622 county-level tallies cross-checked against township sums — every one matched",
     highlightZh: "歷屆縣市長 622 筆得票，縣市層級與鄉鎮加總完全相符",
     status: "完成",
+    relatedPosts: ["election-map-open-data-pitfalls", "election-map-config-driven", "election-map-static-to-react", "election-map-population-structure", "election-map-modular-2028"],
     // 2026-11-29：封面是選舉地圖桌機截圖（2026 縣市長、台北市的歷屆時間軸），scripts/frame-project-covers.py 產生
     image: "/image/projects/cover/election-map.webp",
     imageAlt: "台灣選舉地圖的畫面：2026 縣市長的政黨版圖，右側是台北市的得票與歷屆時間軸",
@@ -906,6 +925,7 @@ const allProjects: Project[] = [
     highlight: "Desktop GUI with live pie chart and 3-level budget alerts",
     highlightZh: "桌機 GUI ＋ 即時圓餅圖，預算超支三段警示",
     status: "課程專題",
+    period: { zh: "2026/01", en: "January 2026" }, // kbs-site 技能作品集那段：程式設計三小組專題（2026/01）
     image: "/image/projects/cover/expense-tracker.webp",
     detail: {
       caseStudy: {
@@ -1132,6 +1152,7 @@ const allProjects: Project[] = [
         {
           heading: "結果",
           headingEn: "Results",
+          part: "result",
           body: [
             "決策樹、隨機森林：準確率 1.000，17 筆全對",
             "kNN、SVM、神經網路：準確率 0.941，各錯 1 筆，都是把「不健康」判成相鄰的「對敏感族群不健康」",
@@ -1195,6 +1216,7 @@ const allProjects: Project[] = [
         {
           heading: "抓到參考答案的錯",
           headingEn: "Finding",
+          part: "result",
           body: [
             "題目：找出 2017、2018 年業績都超過門檻的業務員。參考答案的門檻是 40 億，但照正確寫法算，最高的人一年也才 4 億多",
             "原因：FROM 四張表，但 WHERE 少了 orderdetail.ProdId = product.ProdID，每筆訂單明細跟全部 20 個產品做了笛卡爾積",
@@ -1358,6 +1380,7 @@ const allProjects: Project[] = [
         {
           heading: "2024 年實際回測結果",
           headingEn: "2024 results",
+          part: "result",
           body: [
             "條件：本金 100 萬、每次買一張、2024/1/1–12/31 日線（yfinance 未還原權息的收盤價），2026-11 重跑兩次數字一樣",
             "台積電（2330）：買 21 次、賣 20 次，已實現損益 +156,998 元，9 勝 11 敗；年底還抱著 1 張。交易成本 104,541 元（手續費 51,519＋證交稅 53,022）",
@@ -1491,6 +1514,7 @@ const allProjects: Project[] = [
     highlight: "Team lead · obstacle avoidance + litter gathering, demoed on video",
     highlightZh: "組長 · 自動避障＋集中垃圾，實機錄影展示",
     status: "課程專題",
+    period: { zh: "111 學年度第 2 學期", en: "Spring semester 2023" }, // context：111 學年度第 2 學期專題實作
     // 圖：專題報告書裡的實機照片（報告裡其他圖是零件的商品圖跟新聞照片，不是自己的，不用）
     image: "/image/projects/trash-collector.jpg",
     detail: {
@@ -1571,6 +1595,7 @@ const allProjects: Project[] = [
     highlight: "From visual blocks to Verilog and IoT in three years",
     highlightZh: "三年從積木程式到 Verilog、物聯網",
     status: "學習記錄",
+    period: { zh: "2021–2024 · 高工三年", en: "2021–2024 · vocational high school" }, // about.ts 時間軸：2021 入學、2024 畢業
     image: "/image/projects/cover/vocational-records.webp",
     imageAlt: "高工學習記錄的封面：各科實習做出來的東西",
     detail: {

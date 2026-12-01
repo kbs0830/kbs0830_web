@@ -19,3 +19,44 @@ test("點作品卡片進詳細頁，標題可見且可以返回", async ({ page 
   await page.goBack();
   await expect(page).toHaveURL(/\/$|\/#/);
 });
+
+// 2026-12-01 case study 改版：摘要卡 → 目錄 → 背景與問題 → 做法 → 結果 → 相關文章 → 上一個／下一個作品
+test("作品頁是 case study 版型：摘要卡、四段標題、目錄、相關文章、上下一個作品", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await gotoReady(page, "/projects/fr24-receiver");
+
+  const summary = page.locator("dl[data-project-summary]");
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText("期間");
+  await expect(summary).toContainText("成果");
+
+  await expect(page.locator("h2#background")).toBeVisible();
+  const order = await page.locator("h2[id]").evaluateAll((els) => els.map((e) => e.id));
+  expect(order.slice(0, 3)).toEqual(["background", "approach", "results"]);
+
+  // 桌機右欄目錄：點了會跳到那一段
+  const toc = page.getByRole("navigation", { name: "本頁目錄" });
+  await expect(toc).toBeVisible();
+  await toc.getByRole("link", { name: "結果" }).click();
+  await expect(page).toHaveURL(/#results$/);
+  await expect(page.locator("h2#results")).toBeInViewport();
+
+  await expect(page.locator("#related-posts")).toBeVisible();
+  await expect(page.locator('a[href="/blog/diy-adsb-receiver-raspberry-pi-rtl-sdr"]').last()).toBeVisible();
+  const more = page.getByRole("navigation", { name: "其他作品" });
+  await expect(more.getByRole("link", { name: /上一個/ })).toBeVisible();
+  await expect(more.getByRole("link", { name: /下一個/ })).toBeVisible();
+});
+
+test("短的作品頁沒有目錄；手機的目錄預設收起", async ({ page }) => {
+  await gotoReady(page, "/projects/sql-analysis");
+  await expect(page.getByRole("navigation", { name: "本頁目錄" })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/projects/kbs0830-web");
+  const details = page.locator("details", { has: page.getByRole("navigation", { name: "本頁目錄" }) });
+  await expect(details).toBeVisible();
+  await expect(details).not.toHaveAttribute("open", "");
+  await details.locator("summary").click();
+  await expect(details.getByRole("link", { name: "做法" })).toBeVisible();
+});
