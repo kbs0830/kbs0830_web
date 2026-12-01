@@ -141,6 +141,7 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 1. 設定 → 關於手機 → 軟體資訊 → 連按「版本號碼」7 次（問鎖定密碼就輸入）→ 開發人員選項出現在設定最下面
 2. 開發人員選項 → 打開「無線偵錯」（跟桌機同一個 Wi-Fi）→ 點進去 →「使用配對碼配對裝置」→ 桌機跑 `adb pair <畫面上的 IP:port> <6 位數配對碼>`（配對用的 port 跟連線用的不同）
 3. 之後不用再配對：連線 port 每次會變，但 `adb mdns services` 找得到、adb 會自己連上（`adb devices` 看得到一行 `device`）。換 Wi-Fi 或重開機後「無線偵錯」開關可能會自己關掉，再打開就好 (?)
+   - **adb 重啟過、手機明明開著無線偵錯卻找不到**（`adb devices` 空的、`adb mdns services` 也沒東西）：2026-12-01 A21s 斷線後撞到，預設的 mDNS 搜尋方式找不到手機，改用 `$env:ADB_MDNS_OPENSCREEN=1` 再 `adb kill-server`、`adb devices` 重開 adb 就找到了（A21S session 回報的做法）
 4. 三星的「自動封鎖程式」開著會擋開發人員模式（平板遇過；A21s 是 Android 11，沒有這個選項 (?)）
 - `adb` 在 `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`（Android Studio 裝的 SDK，**不在 PATH**，`where adb` 找不到不代表沒有）
 - 同一支手機會出現好幾行：`IP:port`、mDNS 名稱 `adb-<序號>-xxxx._adb-tls-connect._tcp`，插著 USB 但沒按允許還有一行 `unauthorized`。這時 adb 不加 `-s` 一律報 more than one device → `scripts/lib/android.mjs` 的 `pickDevice()` 用 `ro.serialno` 把同一支併成一台再帶 `-s`
@@ -357,5 +358,4 @@ A21s 量到的 487～515ms 是同一件事。正式站點下去之後的時間�
 - 重跑：`node scripts/serif-fallback-check.mjs`（現在差多少）、`--titles`（哪些標題行數會變）、`--suggest`（每一類字需要的 size-adjust）、`--css <檔案>`（候選的 @font-face 先量再部署）。換標題字型、改字重、改那幾條 @font-face 之後跑
 - 量單一個字的寬度要一個字一個 span 量：連續 10 個全形標點會被 `text-spacing-trim` 擠成一半寬；夾在兩個漢字中間量又會多算 `text-autospace` 的間距（兩種都踩過）
 
-**手機那條路**：`phone-check.mjs`／`phone-interact.mjs` 改成引用 lib 之後，12/01 當天只驗到「載入正常、偵測到手機正被別的程式使用就停（exit 3）」＋上面的單元測試——A21s 那時正在跑另一輪全站測試。
-下次用手機時先跑一次 `node scripts/phone-check.mjs --paths / --quick --shots 0` 確認；壞了的話問題只會在進入點（裝置那一層沒動），lib 的部分桌機每天都在跑。
+**手機那條路**：`phone-check.mjs`／`phone-interact.mjs` 改成引用 lib（2976fa5）之後，12/01 晚上在 A21s 上實跑過：`phone-check --paths /,/blog`（不加 --quick，走過待機取樣、兩遍觸控捲動、SurfaceFlinger、adb 截圖、chrome://gpu）正常、首頁 LCP 1.6 秒、捲動 58fps，跟改之前同一個量級；`phone-interact --only 選單,主題` 7 步全過。之後改檢查內容只改 lib，手機、桌機一起生效。
