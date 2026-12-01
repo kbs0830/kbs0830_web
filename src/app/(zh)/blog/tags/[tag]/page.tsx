@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { withShare } from "@/lib/site/share-meta";
-import { getAllTags, getPostsByTagSlug } from "@/lib/content/blog";
-import TagBadge from "@/components/ui/TagBadge";
+import { getAllPosts, getAllTags, getPostsByTagSlug } from "@/lib/content/blog";
 import PageShell from "@/components/layout/PageShell";
-import Phrase from "@/components/ui/Phrase";
+import { ArchiveNav, BlogLayout, PostArchive, TopicNav, groupByYearMonth, toListPost } from "@/components/content/BlogIndex";
 
 // 依 tag 列文章（TODO「Tag 頁」，2026-11-09）。網址用 tagSlug()：`Next.js` → /blog/tags/next-js
 type TagPageProps = { params: Promise<{ tag: string }> };
@@ -38,28 +36,27 @@ export default async function TagPage({ params }: TagPageProps) {
   const found = getPostsByTagSlug(tag);
   if (!found) notFound();
 
+  // 2026-12-01 改版：主題頁就是 /blog 的「篩選結果」，用同一套版面——左欄（手機在上面）同一排主題、目前這個標成選取，
+  // 文章依年月分段、跟列表同樣的一列（含系列文，標出第幾篇）。以前是另一種大卡片（標題＋整段描述＋標籤），手機 17 篇要滑 6 個畫面
+  const all = getAllPosts();
+  const seriesTotal = new Map<string, number>();
+  for (const p of all) if (p.series) seriesTotal.set(p.series, (seriesTotal.get(p.series) ?? 0) + 1);
+  const groups = groupByYearMonth(found.posts.map((p) => toListPost(p, seriesTotal)));
+
   return (
-    <PageShell
-      backHref="/blog"
-      backLabel="返回部落格"
-      eyebrow="Blog · Tag"
-      title={found.tag}
-      intro={`${found.posts.length} 篇文章`}
-    >
-      <div className="space-y-10">
-        {found.posts.map((post) => (
-          <Link key={post.slug} href={`/blog/${post.slug}`} className="group block">
-            <p className="text-xs text-(--muted) tracking-[0.15em] mb-1.5 font-mono">{post.date}</p>
-            <h2 className="text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors mb-2"><Phrase>{post.title}</Phrase></h2>
-            <p className="text-sm font-light text-(--muted) leading-relaxed mb-3">{post.description}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {post.tags.map((t) => (
-                <TagBadge key={t}>{t}</TagBadge>
-              ))}
+    <PageShell backHref="/blog" backLabel="返回部落格" eyebrow="Blog · Topic" title={found.tag} intro={`${found.posts.length} 篇文章`}>
+      <BlogLayout
+        aside={
+          <>
+            <TopicNav posts={all} active={tag} />
+            <div className="hidden lg:block">
+              <ArchiveNav groups={groups} />
             </div>
-          </Link>
-        ))}
-      </div>
+          </>
+        }
+      >
+        <PostArchive groups={groups} yearLevel={2} jump />
+      </BlogLayout>
     </PageShell>
   );
 }

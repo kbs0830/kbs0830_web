@@ -1299,3 +1299,58 @@ details[open]::details-content {
     opacity: 0;
   }
 }
+
+/* ── 記事列表的一列（2026-12-01 改版，components/content/BlogIndex.tsx 的 PostRow）────────────────
+   手機：標題 → 一行摘要 → 「日期 · 閱讀時間 · 主題」；640px 以上日期移到左邊獨立一欄（同一份標記，用 grid-template-areas 換位置）。
+   content-visibility: auto：畫面外的列不排版、不繪製（量過的數字見 kbs-site parts/07.md「列表效能」）。
+   contain-intrinsic-size 的 auto＝畫過一次就記住真實高度，捲回來、按上一頁回到列表時位置不會跳。 */
+.blog-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 5.25rem;
+}
+.blog-row > a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "title title" "desc desc" "date meta";
+  column-gap: 0.5rem;
+}
+.blog-row-title { grid-area: title; text-wrap: balance; }
+.blog-row-desc { grid-area: desc; }
+.blog-row-date { grid-area: date; }
+/* 最多一行：放不下的主題整個折到第二行、被 max-height 藏掉（不會切在字中間）。390px 上三個長主題（Performance · Accessibility · Debugging）會少最後一個 */
+.blog-row-meta { grid-area: meta; display: flex; flex-wrap: wrap; column-gap: 0.5rem; max-height: 1lh; overflow: hidden; }
+/* 項目之間的「·」；手機上第一項前面也要一個（接在日期後面） */
+.blog-row-meta > span::before { content: "·"; margin-right: 0.5rem; }
+@media (width >= 40rem) {
+  .blog-row > a {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    grid-template-areas: "date title" "date desc" "date meta";
+    column-gap: 0.75rem;
+  }
+  .blog-row-date { align-self: start; }
+  .blog-row-meta > span:first-child::before { content: none; }
+}
+/* 桌機（有左欄的寬度）：摘要跟「閱讀時間・主題」併成同一行（摘要在左、自己截斷，主題靠右），一列兩行 */
+@media (width >= 64rem) {
+  .blog-row > a {
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+    grid-template-areas: "date title title" "date desc meta";
+  }
+  .blog-row-meta { justify-content: flex-end; padding-left: 1.5rem; }
+}
+@media print {
+  .blog-row { content-visibility: visible; }
+}
+
+/* 記事列表的主題（BlogIndex.tsx TopicNav）：手機一排左右滑、貼齊螢幕邊；桌機在左欄直排。
+   主題頁打開時，選中的那個自動捲進來（scroll-initial-target，不支援的瀏覽器就停在最左邊，h1 本來就寫著主題名） */
+@media (width < 64rem) {
+  .blog-topics {
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    scroll-padding-inline: 1.5rem;
+  }
+  .blog-topics [aria-current="page"] { scroll-initial-target: nearest; }
+}

@@ -316,12 +316,12 @@ const groups = [
   {
     path: "/blog",
     steps: [
-      { name: "記事：依主題展開", act: (h) => h.tap(visible(h.page, "details.mb-12 > summary")), expect: async (p) => (await p.evaluate(() => document.querySelector("details.mb-12")?.open)) || "沒有展開", settle: 900 },
       {
         name: "記事：系列卡展開",
-        prep: (page) => visible(page, "#blog-series ~ div details > summary").scrollIntoViewIfNeeded(),
-        act: (h) => h.tap(visible(h.page, "#blog-series ~ div details > summary")),
-        expect: async (p) => (await p.evaluate(() => document.querySelector("#blog-series ~ div details")?.open)) || "沒有展開",
+        // 2026-12-01 改版：系列從卡片格線（div）變成一個系列一列的 <ul>
+        prep: (page) => visible(page, "#blog-series ~ ul details > summary").scrollIntoViewIfNeeded(),
+        act: (h) => h.tap(visible(h.page, "#blog-series ~ ul details > summary")),
+        expect: async (p) => (await p.evaluate(() => document.querySelector("#blog-series ~ ul details")?.open)) || "沒有展開",
         settle: 900,
       },
       {
@@ -340,7 +340,18 @@ const groups = [
       { name: "子頁選單：打開", act: (h) => h.tap(visible(h.page, 'button[aria-label="選單"]')), expect: async (p) => (await visible(p, 'button[aria-label="選單"]').getAttribute("aria-expanded")) === "true" || "aria-expanded 沒變 true", settle: 900 },
       { name: "子頁選單：收起", act: (h) => h.tap(visible(h.page, 'button[aria-label="選單"]')), expect: async (p) => (await visible(p, 'button[aria-label="選單"]').getAttribute("aria-expanded")) === "false" || "aria-expanded 沒變 false", settle: 900 },
       hoverStep("記事的文章連結", (p) => visible(p, 'main a[href^="/blog/"]')),
-      hoverStep("記事的主題標題", (p) => visible(p, "details.mb-12 > summary")),
+      hoverStep("記事的主題連結", (p) => visible(p, 'nav[aria-labelledby="blog-topics"] a[href^="/blog/tags/"]')),
+      // 2026-12-01 改版：主題不再收在 <details>「依主題」裡，攤成一排（手機左右滑）、點了到 /blog/tags/<slug>；這步會換頁，放最後
+      {
+        name: "記事：點主題換到主題頁",
+        prep: (page) => page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })),
+        act: (h) => h.tap(visible(h.page, 'nav[aria-labelledby="blog-topics"] a[href^="/blog/tags/"]')),
+        expect: async (p) => {
+          await p.waitForURL((u) => u.pathname.startsWith("/blog/tags/"), { timeout: 8000 }).catch(() => {});
+          return (await p.evaluate(() => location.pathname.startsWith("/blog/tags/") && !!document.querySelector('nav[aria-labelledby="blog-topics"] [aria-current="page"]'))) || "沒有換到主題頁";
+        },
+        settle: 1500,
+      },
     ],
   },
   {
