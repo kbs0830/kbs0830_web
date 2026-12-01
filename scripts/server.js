@@ -25,6 +25,7 @@ const { recordNotFound } = require("./lib/not-found");
 const { createRecorder } = require("./lib/response-times");
 const { startRadarPoller } = require("./lib/radar");
 const { startRadarHealthPoller } = require("./lib/radar-health");
+const { startHostHealthPoller } = require("./lib/host-health");
 const { createProxy } = require("./lib/front-door");
 const { createSlotManager, resolveSlot, warmUp } = require("./lib/slots");
 const { recordCode } = require("./lib/frontdoor-code");
@@ -239,6 +240,14 @@ function afterListen(mode) {
     const piCursor = process.env.PI_LOG_CURSOR || path.join(dataDir, "pi-journal-cursor.txt");
     if (startRadarHealthPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_HEALTH_FILE, radarFile: process.env.RADAR_FILE, journalDir: piLogDir, cursorFile: piCursor, log }))
       log(`radar health poller started (${process.env.RADAR_HEALTH_FILE}; log → ${piLogDir})`);
+  }
+
+  // 主機硬體紀錄（2026-12-02，lib/host-health.js）：只有正式站（3000）開，測試站／預覽站不要每台各開一個取樣器。HOST_HEALTH=1 強制開、0 關
+  if (process.env.HOST_HEALTH === "1" || (port === 3000 && process.env.HOST_HEALTH !== "0")) {
+    const hostFile = process.env.HOST_HEALTH_FILE || path.join(dataDir, "host-health.json");
+    const hostLogDir = process.env.HOST_LOG_DIR || path.join(logDir, "host");
+    startHostHealthPoller({ file: hostFile, logDir: hostLogDir, deployLock: path.join(dataDir, "deploying.lock"), log });
+    log(`host health poller started (${hostFile}; log → ${hostLogDir})`);
   }
 
   // 2026-08 發現整站每隔約 3 天會完全沒回應一次（watchdog 自動重啟恢復，見
