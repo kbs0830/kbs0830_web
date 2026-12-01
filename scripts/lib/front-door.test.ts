@@ -56,9 +56,21 @@ function request(port: number, p: string, opts: http.RequestOptions & { body?: s
 }
 
 describe("front-door：標頭", () => {
-  it("拿掉 hop-by-hop（含 connection 列出的），其他照帶", () => {
-    const h = stripHopByHop({ connection: "keep-alive, x-secret-hop", "keep-alive": "timeout=5", "x-secret-hop": "1", "cf-connecting-ip": "1.2.3.4", "transfer-encoding": "chunked" });
+  it("只拿掉固定的 hop-by-hop，其他照帶", () => {
+    const h = stripHopByHop({ connection: "keep-alive", "keep-alive": "timeout=5", "cf-connecting-ip": "1.2.3.4", "transfer-encoding": "chunked" });
     expect(h).toEqual({ "cf-connecting-ip": "1.2.3.4" });
+  });
+
+  it("Connection 標頭點名 cf-connecting-ip／cf-ipcountry 也拿不掉（不然外部請求會被後台當成本機）", async () => {
+    let seen: http.IncomingHttpHeaders = {};
+    const t = await upstream((req, res) => {
+      seen = req.headers;
+      res.end("ok");
+    });
+    const port = await frontDoor(() => t);
+    await request(port, "/admin", { headers: { connection: "keep-alive, cf-connecting-ip, cf-ipcountry", "cf-connecting-ip": "203.0.113.9", "cf-ipcountry": "JP" } });
+    expect(seen["cf-connecting-ip"]).toBe("203.0.113.9");
+    expect(seen["cf-ipcountry"]).toBe("JP");
   });
 
   it("x-forwarded-for 沒有才補 socket 位址（跟 Next 自己的 ??= 一樣）", () => {

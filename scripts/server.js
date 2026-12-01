@@ -288,7 +288,15 @@ if (frontDoorOff) {
     .then(async (w) => {
       const proxy = createProxy({ getTarget: slots.target, staticFallbackDirs: slots.staticFallbackDirs, log });
       const server = http.createServer(withAccessLog(proxy.handle));
-      server.on("upgrade", proxy.upgrade);
+      // WebSocket 也要過維修模式、寫 log（2026-12-01 安全審查：不然 upgrade 會繞過 withAccessLog）。維修中直接回 503 斷線
+      server.on("upgrade", (req, socket, head) => {
+        log(`UPGRADE ${req.url} ${String(req.headers.upgrade || "")}`);
+        if (fs.existsSync(maintenanceFlag)) {
+          socket.end("HTTP/1.1 503 Service Unavailable\r\nRetry-After: 600\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+          return;
+        }
+        proxy.upgrade(req, socket, head);
+      });
       // cloudflared 跟前門之間的 keep-alive 連線留久一點（預設 5 秒）：少一點重新握手
       server.keepAliveTimeout = 65_000;
       server.headersTimeout = 70_000;

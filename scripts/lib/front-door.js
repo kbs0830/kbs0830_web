@@ -17,7 +17,11 @@ const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
 
-// RFC 9110 §7.6.1：只管這一段連線的標頭，代理不能往下傳；connection 標頭裡列出的名字也是
+// RFC 9110 §7.6.1：只管這一段連線的標頭，代理不能往下傳。
+// ⚠️ 只拿掉這份固定清單，**不理會 Connection 標頭裡列出的名字**（RFC 說那些也要拿掉，但這裡刻意不照做）：
+// 後台門禁（lib/admin/auth.ts 的 isLocalRequest）是看 cf-connecting-ip／cf-ipcountry「有沒有」判斷本機，
+// 外面送 `Connection: cf-connecting-ip, cf-ipcountry` 的話，照 RFC 拿掉就等於把外部請求變成本機、直接進後台（2026-12-01 安全審查）。
+// 以前 Next 直接接 cloudflared，Node 也不會因為 Connection 拿掉任何標頭，所以這樣跟以前一致
 const HOP_BY_HOP = new Set([
   "connection",
   "keep-alive",
@@ -37,14 +41,8 @@ const HOP_BY_HOP = new Set([
 function stripHopByHop(headers) {
   /** @type {Record<string, string | string[]>} */
   const out = {};
-  const extra = new Set(
-    String(headers.connection || "")
-      .split(",")
-      .map((t) => t.trim().toLowerCase())
-      .filter(Boolean),
-  );
   for (const [k, v] of Object.entries(headers)) {
-    if (v === undefined || HOP_BY_HOP.has(k) || extra.has(k)) continue;
+    if (v === undefined || HOP_BY_HOP.has(k)) continue;
     out[k] = v;
   }
   return out;
