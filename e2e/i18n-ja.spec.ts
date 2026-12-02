@@ -272,7 +272,7 @@ test("日本語の天気ページ（現在）：よくある質問が日本語�
 test("日本発の航路ページ：福岡から台北（桃園）、日本語の答え、同じ出発地・同じ到着地の別の路線", async ({ page }) => {
   await page.goto("/ja/tools/airport-distance/fuk-tpe");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/福岡から台北（桃園）までの飛行時間と距離/);
-  await expect(page.getByText(/直線距離は約 [\d,]+ km/)).toBeVisible();
+  await expect(page.getByText(/直線距離は約 [\d,]+ km/).first()).toBeVisible();
   await expect(page.getByText("日本は台湾より1時間早い時刻です", { exact: false }).first()).toBeVisible();
   // 日本語のよくある質問（4題）
   await expect(page.getByRole("heading", { name: "よくある質問" })).toBeVisible();
