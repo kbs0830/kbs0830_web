@@ -432,3 +432,5 @@ A21s 量到的 487～515ms 是同一件事。正式站點下去之後的時間�
 - 量單一個字的寬度要一個字一個 span 量：連續 10 個全形標點會被 `text-spacing-trim` 擠成一半寬；夾在兩個漢字中間量又會多算 `text-autospace` 的間距（兩種都踩過）
 
 **手機那條路**：`phone-check.mjs`／`phone-interact.mjs` 改成引用 lib（2976fa5）之後，12/01 晚上在 A21s 上實跑過：`phone-check --paths /,/blog`（不加 --quick，走過待機取樣、兩遍觸控捲動、SurfaceFlinger、adb 截圖、chrome://gpu）正常、首頁 LCP 1.6 秒、捲動 58fps，跟改之前同一個量級；`phone-interact --only 選單,主題` 7 步全過。之後改檢查內容只改 lib，手機、桌機一起生效。
+
+- 文章（草稿，2026-12-02，待核准）：`e2e-faster-sampling-nightly-full`（build 快取、--changed、抽樣＋每晚全掃、動畫 finished 的坑）
