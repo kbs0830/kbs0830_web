@@ -95,7 +95,7 @@ for (const { ja } of ROWS) {
     if (ja === "/ja") await gotoReady(page, ja);
     else await page.goto(ja);
     expect(await zhLeftovers(page)).toEqual([]);
-    const main = await page.locator("main").innerText();
+    const main = await page.getByRole("main").innerText();
     expect(main).toMatch(/[぀-ヿ]/);
     // 日文頁沒有中文的「小工具」「返回」這類頁框字
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
@@ -172,7 +172,7 @@ test("/ja/tools：日文工具一覧と、英語版・中国語版への案内�
   const enLinks = page.locator("main a[href^='/en/tools/']");
   expect(await enLinks.count()).toBeGreaterThan(5);
   for (const l of await enLinks.all()) await expect(l).toHaveAttribute("lang", "en");
-  await expect(page.locator("main").getByRole("link", { name: "中国語版の一覧" })).toHaveAttribute("href", "/tools");
+  await expect(page.getByRole("main").getByRole("link", { name: "中国語版の一覧" })).toHaveAttribute("href", "/tools");
   // /ja/tools に載っている日本語のリンクは全部 200（偽のページがない）
   for (const href of await jaLinks.evaluateAll((els) => els.map((e) => e.getAttribute("href")!))) expect((await page.request.get(href)).status(), href).toBe(200);
 });
@@ -255,7 +255,7 @@ test("日本語の天気ページ：月別ページの答え・数字・前後�
   await expect(page.locator("dl").first()).toContainText("平均最高気温"); // 2026-12-02 日の出・日の入りの dl が増えたので先頭のほう
   await expect(page.getByRole("link", { name: "11月", exact: true }).first()).toHaveAttribute("href", "/ja/tools/osaka-weather/11");
   await expect(page.getByRole("link", { name: "東京の12月の天気と服装" })).toHaveAttribute("href", "/ja/tools/tokyo-weather/12");
-  await expect(page.locator("main")).toContainText("よくある質問");
+  await expect(page.getByRole("main")).toContainText("よくある質問");
   // FAQPage の JSON-LD は日本語
   const html = await get(page, "/ja/tools/osaka-weather/12");
   expect(html).toContain('"inLanguage":"ja"');
@@ -265,7 +265,7 @@ test("日本語の天気ページ（現在）：よくある質問が日本語�
   for (const c of ["fukuoka", "osaka", "tokyo"]) {
     await page.goto(`/ja/tools/${c}-weather`);
     await expect(page.getByRole("heading", { name: "よくある質問" })).toBeVisible();
-    await expect(page.locator("main")).toContainText("Open-Meteo");
+    await expect(page.getByRole("main")).toContainText("Open-Meteo");
   }
 });
 
@@ -277,7 +277,7 @@ test("日本発の航路ページ：福岡から台北（桃園）、日本語�
   // 日本語のよくある質問（4題）
   await expect(page.getByRole("heading", { name: "よくある質問" })).toBeVisible();
   await expect(page.getByText("福岡から台北（桃園）まで、飛行時間はどのくらいですか？")).toBeVisible();
-  await expect(page.locator("main").getByRole("link", { name: /台湾⇄福岡 直行便/ })).toHaveAttribute("href", "/ja/tools/taiwan-fukuoka");
+  await expect(page.getByRole("main").getByRole("link", { name: /台湾⇄福岡 直行便/ })).toHaveAttribute("href", "/ja/tools/taiwan-fukuoka");
   // 反対方向（台湾発）は日本語版がないので英語版へ、言語を明記
   const reverse = page.getByRole("link", { name: /Taipei \(Taoyuan\) to Fukuoka/ });
   await expect(reverse).toHaveAttribute("href", "/en/tools/airport-distance/tpe-fuk");
@@ -294,13 +294,13 @@ test("台湾⇄福岡の直行便ページ：日本語の見出し、本日の�
   await page.goto("/ja/tools/taiwan-fukuoka");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("台湾 ⇄ 福岡 直行便");
   // 即時資料（福岡空港の看板）は Suspense で串流される：外部サイトに繋がらない環境では取得失敗の文言になるまで少しかかる
-  await expect(page.locator("main")).toContainText(/本日は全部で|福岡空港の運航情報を取得できませんでした/, { timeout: 30_000 });
+  await expect(page.getByRole("main")).toContainText(/本日は全部で|福岡空港の運航情報を取得できませんでした/, { timeout: 30_000 });
 });
 
 test("日本語の jpy ページ：表の見出し、取得できない場合の日本語文言、URL の金額が入力に反映される", async ({ page }) => {
   await page.goto("/ja/tools/jpy?twd=12345");
   await expect(page.getByLabel(/両替したい台湾ドル/)).toHaveValue("12345");
-  await expect(page.locator("main")).toContainText(/現金（窓口）|銀行のレートを取得できませんでした/);
+  await expect(page.getByRole("main")).toContainText(/現金（窓口）|銀行のレートを取得できませんでした/);
 });
 
 // ── 品質：横スクロールなし・アクセシビリティ ─────────────────────────────────────
