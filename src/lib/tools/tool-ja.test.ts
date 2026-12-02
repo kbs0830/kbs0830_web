@@ -12,6 +12,7 @@ import { STATUS_EN } from "@/lib/travel/board-en";
 import { STATUS_JA, TW_AIRPORT_JA } from "@/lib/travel/board-ja";
 import { DESTINATIONS, VOLT_LABELS, checkFrequency, checkPlug, checkVoltage, destShort } from "@/lib/tools/plug-check";
 import { allRouteSlugs, routeInfo } from "@/lib/tools/popular-routes";
+import { toolFaq } from "@/lib/content/tool-faq";
 import { AIRPORT_JA, routeJa } from "@/lib/tools/popular-routes-ja";
 import { holidayNameJa, holidaysOfYear, longWeekends } from "@/lib/tools/jp-holidays";
 import { WEATHER_CITY_IDS } from "@/lib/travel/weather-cities";
@@ -20,6 +21,28 @@ import { WEATHER_CITY_IDS } from "@/lib/travel/weather-cities";
 const expectJa = (text: string, label: string) => expect(zhOnlyChar(text), `${label}: ${text}`).toBeNull();
 
 describe("日文工具清單", () => {
+  it("每個日文工具頁都有日文常見問答（沒有 qJa／aJa 就不會顯示）、問答沒有繁中獨有字", () => {
+    for (const t of TOOL_JA) {
+      const items = toolFaq(t.href, "ja");
+      expect(items.length, t.href).toBeGreaterThanOrEqual(3);
+      for (const it of items) {
+        expectJa(it.q, t.href);
+        expectJa(it.a, t.href);
+      }
+    }
+  });
+
+  it("日本發航線的日文問答：4 題、數字跟距離一致、沒有繁中字", () => {
+    const r = routeInfo("fuk-tpe")!;
+    const ja = routeJa(r);
+    expect(ja.faq).toHaveLength(4);
+    for (const it of ja.faq) {
+      expectJa(it.q, "fuk-tpe");
+      expectJa(it.a, "fuk-tpe");
+    }
+    expect(ja.faq[0].a).toContain(ja.time);
+  });
+
   it("每個工具都在 HAS_JAPANESE 裡、對得到 TOOL_PAGES、有頁面檔案", () => {
     for (const t of TOOL_JA) {
       expect(hasJapanese(t.href), t.href).toBe(true);

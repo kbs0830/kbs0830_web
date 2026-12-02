@@ -1,6 +1,7 @@
 import { hm } from "@/lib/tools/flight-calc";
 import { airlineOf, type RouteFlight } from "@/lib/tools/route-flights";
 import type { RouteInfo } from "@/lib/tools/popular-routes";
+import type { FaqEntry } from "@/lib/content/tool-faq";
 
 // 熱門航線頁の日本語版（2026-12-02 日文版第一階段）。日本の空港から台湾の空港へ向かう「回程」35 路線だけ日文版がある
 // （日本人が「福岡 台北 飛行時間」のように検索するのは日本発のほう）。距離・時間・時差は popular-routes.ts の同じ計算結果を使い、
@@ -49,6 +50,8 @@ export interface RouteJa {
   zone: string;
   time: string;
   flights: { code: string; airline: string | null; src: RouteFlight["src"] }[];
+  /** よくある質問（数字は中文版と同じ計算結果。データのないことは書かない） */
+  faq: FaqEntry[];
 }
 
 export function routeJa(r: RouteInfo): RouteJa {
@@ -64,6 +67,19 @@ export function routeJa(r: RouteInfo): RouteJa {
   const flightText = flights.length
     ? `${r.board ? "高雄（小港）空港の運航情報に記録された直行便" : "直行便の記録"}：${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）${r.board ? "。到着時刻の時刻表つき" : ""}。`
     : "このサイトには、この路線の直行便のデータがありません。";
+  const f = AIRPORT_JA[r.from.code].label;
+  const t = AIRPORT_JA[r.to.code].label;
+  const faq: FaqEntry[] = [
+    { q: `${f}から${t}まで、飛行時間はどのくらいですか？`, a: `目安は${time}です。${withCodeJa(r.from.code)}と${withCodeJa(r.to.code)}の直線距離は約 ${kmText} km で、巡航時速800kmに離着陸の30分を足して概算しています。実際は風向き・航路・機材で変わるため、正確な時刻は航空会社の時刻表でご確認ください。` },
+    { q: `${f}と${t}の距離は何kmですか？`, a: `2つの空港のあいだの直線（大圏）距離は約 ${kmText} km（${miText} マイル）です。実際の航路は少し迂回するため、これよりやや長くなります。` },
+    {
+      q: `${f}から${t}への直行便はありますか？どの航空会社ですか？`,
+      a: flights.length
+        ? `このサイトに記録のある直行便は、${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）です。出典はページ内の「直行便の航空会社と便名」に書いてあります。ダイヤは季節で変わるため、ご予約の前に航空会社や空港の公式サイトでご確認ください。`
+        : `このサイトには${r.from.code}から${r.to.code}への直行便のデータがないため、航空会社は載せていません（不確かなことは書かない方針です）。直行便の有無は、航空会社や空港の公式サイトでご確認ください。`,
+    },
+    { q: "日本と台湾に時差はありますか？", a: "あります。日本は台湾より1時間早く、どちらも夏時間はありません。台湾が正午12時のとき、日本は午後1時です。" },
+  ];
   return {
     title: r.board
       ? `${from.label}から${to.label}の直行便 時刻表・飛行時間と距離`
@@ -73,5 +89,6 @@ export function routeJa(r: RouteInfo): RouteJa {
     zone,
     time,
     flights,
+    faq,
   };
 }

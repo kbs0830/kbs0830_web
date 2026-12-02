@@ -3,6 +3,7 @@ import Link from "next/link";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import RouteTimetable from "@/components/tools/RouteTimetable";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { DESTINATIONS, ORIGINS, routeInfo, routeSlug, type RouteInfo } from "@/lib/tools/popular-routes";
@@ -144,6 +145,8 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
           ))}
         </ul>
       </section>
+
+      <ToolFaq href="" locale="ja" items={ja.faq} />
 
       <ToolNote locale="ja">
         <p>
