@@ -24,3 +24,15 @@ export const hm = (h: number, lang: "zh" | "en" | "ja" = "zh") => {
 };
 
 export const kmToMiles = (km: number) => km / KM_PER_MILE;
+
+/**
+ * 「幾點到」：起飛當地時間（當天幾點幾分）＋飛行時間＋兩地時差 → 降落當地時間（2026-12-02）。
+ * 台灣（UTC+8）、日本（UTC+9）都沒有夏令時間，所以只收「當天的時鐘」就夠，不用日期。
+ * days：0 同一天、1 隔天（跨午夜）、-1 前一天（日本→台灣深夜起飛不會發生，但往西飛回溯 1 小時時可能）。
+ */
+export function arrivalClock(depMinutes: number, flightMin: number, depUtcOffset: number, arrUtcOffset: number) {
+  const total = depMinutes + Math.round(flightMin) + (arrUtcOffset - depUtcOffset) * 60;
+  const days = Math.floor(total / 1440);
+  const clock = ((total % 1440) + 1440) % 1440;
+  return { clock, days, hh: Math.floor(clock / 60), mm: clock % 60 };
+}

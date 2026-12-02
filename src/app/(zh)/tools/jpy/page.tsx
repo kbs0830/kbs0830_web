@@ -10,8 +10,8 @@ import ToolJsonLd from "@/components/tools/ToolJsonLd";
 
 // 日幣換匯比價（TODO J1，2026-11-24）。頁面本身靜態，牌價由 client 讀 /api/jpy-rate（10 分鐘快取）
 export const metadata: Metadata = withShare({
-  title: "日幣匯率比較｜台銀、玉山等 5 家銀行今日牌價",
-  description: "日幣換匯哪家划算？輸入台幣金額，比較台銀、玉山、兆豐、永豐、華南今日現鈔牌價，算出各家能換多少日圓。",
+  title: "日幣換台幣｜1000 日幣等於多少台幣？台銀、玉山等 5 家今日牌價",
+  description: "1000 日幣等於多少台幣？常用金額對照表（¥100～¥100,000，可切換台幣換日幣）；日幣換匯哪家划算？比較台銀、玉山、兆豐、永豐、華南今日現鈔牌價，算出各家能換多少日圓。",
   alternates: { canonical: "/tools/jpy" },
 });
 
@@ -22,11 +22,11 @@ export default function JpyToolPage() {
       backLabel="返回小工具"
       eyebrow="Tools · JPY"
       title={<>日幣換匯比價</>}
-      intro="輸入要換的台幣，比較台灣銀行、玉山、兆豐、永豐、華南今天的日幣牌價，最划算的排在最上面。網址會記住金額，可以直接分享。"
+      intro="先看常用金額（¥1,000、¥10,000…）要多少台幣；再輸入要換的台幣，比較台灣銀行、玉山、兆豐、永豐、華南今天的日幣牌價，最划算的排在最上面。網址會記住金額，可以直接分享。"
     >
       <ToolJsonLd href="/tools/jpy" />
       {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
-      <Suspense fallback={<div className="min-h-[701px] sm:min-h-[742px]" />}>
+      <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
         <JpyExchange />
       </Suspense>
       <ToolFaq href="/tools/jpy" />

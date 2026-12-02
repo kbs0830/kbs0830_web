@@ -12,7 +12,7 @@ import { OWNER_NAME } from "@/lib/site/site";
 // 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）。hreflang は withShare が canonical から自動で出す
 export const metadata: Metadata = withShare({
   title: `台湾で日本円に両替するなら？銀行5行のレート比較・90日推移 — ${OWNER_NAME}`,
-  description: "台湾ドル（NT$）で日本円を買うとき、どの銀行がお得？台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レート（現金・口座）を比べ、受け取れる円の金額と90日間の推移を表示します。",
+  description: "1000円は台湾ドルでいくら？よく使う金額の早見表（100円〜10万円、台湾ドル→円にも切り替え可）。台湾ドル（NT$）で日本円を買うとき、どの銀行がお得？台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レート（現金・口座）を比べ、受け取れる円の金額と90日間の推移を表示します。",
   alternates: { canonical: "/ja/tools/jpy" },
 });
 
@@ -27,10 +27,10 @@ export default function JapaneseJpyPage() {
       backLabel="旅行ツール一覧"
       eyebrow="Tools · 日本円レート"
       title={<>台湾の銀行 日本円レート比較</>}
-      intro="両替したい台湾ドルを入力すると、台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レートを比べて、いちばん多く円を受け取れる銀行が一番上に並びます。入力した金額は URL に残るので、そのまま共有できます。"
+      intro="まずは早見表で1000円・1万円などが台湾ドルでいくらか確認し、両替したい台湾ドルを入力すると、台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レートを比べて、いちばん多く円を受け取れる銀行が一番上に並びます。入力した金額は URL に残るので、そのまま共有できます。"
     >
       <ToolJsonLd href="/tools/jpy" locale="ja" />
-      <Suspense fallback={<div className="min-h-[701px] sm:min-h-[742px]" />}>
+      <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
         <JpyExchange locale="ja" />
       </Suspense>
       <ToolFaq href="/tools/jpy" locale="ja" />

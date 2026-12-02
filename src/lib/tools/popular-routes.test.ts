@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { flightHours, greatCircleKm, hm } from "@/lib/tools/flight-calc";
+import { arrivalClock, flightHours, greatCircleKm, hm } from "@/lib/tools/flight-calc";
 import { allRouteSlugs, DESTINATIONS, ORIGINS, routeInfo, routeSlug } from "@/lib/tools/popular-routes";
 
 describe("flight-calc", () => {
@@ -103,5 +103,18 @@ describe("熱門航線（V3）", () => {
 
   it("不存在的航線、格式怪的網址回 null", () => {
     for (const bad of ["tpe-xxx", "TPE-FUK", "tpe", "tpe-fuk-extra", "", "../x"]) expect(routeInfo(bad)).toBeNull();
+  });
+});
+
+describe("幾點到（arrivalClock）", () => {
+  it("高雄 10:00 起飛、飛 2 小時 35 分、日本快 1 小時 → 13:35 同一天", () => {
+    expect(arrivalClock(600, 155, 8, 9)).toMatchObject({ hh: 13, mm: 35, days: 0 });
+  });
+  it("深夜起飛跨午夜：台灣 23:30 飛 2 小時 40 分到日本 → 03:10 隔天", () => {
+    expect(arrivalClock(23 * 60 + 30, 160, 8, 9)).toMatchObject({ hh: 3, mm: 10, days: 1 });
+  });
+  it("日本回台灣：日本 00:30 起飛飛 3 小時，台灣慢 1 小時 → 02:30 同一天；日本 00:10 起飛飛 20 分 → 前一天 23:30", () => {
+    expect(arrivalClock(30, 180, 9, 8)).toMatchObject({ hh: 2, mm: 30, days: 0 });
+    expect(arrivalClock(10, 20, 9, 8)).toMatchObject({ hh: 23, mm: 30, days: -1 });
   });
 });

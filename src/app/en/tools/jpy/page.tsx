@@ -5,13 +5,14 @@ import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import JpyExchange from "@/components/tools/JpyExchange";
 import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"
 export const metadata: Metadata = withShare({
-  title: "Yen Exchange Rates: Compare 5 Taiwanese Banks Today",
-  description: "Which bank gives the best yen rate? Enter an NT$ amount and compare today's cash rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan.",
+  title: "Yen to NT$: How Much Is ¥1,000 in Taiwan Dollars? Compare 5 Banks Today",
+  description: "How much is ¥1,000 in Taiwan dollars? A quick table for ¥100 to ¥100,000 (switchable to NT$ into yen), plus which bank gives the best yen rate? Enter an NT$ amount and compare today's cash rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan.",
   alternates: { canonical: "/en/tools/jpy" },
 });
 
@@ -26,12 +27,13 @@ export default function EnglishJpyPage() {
       backLabel={toolUiEn.backToTools}
       eyebrow="Tools · JPY"
       title={<>Yen Exchange Comparison</>}
-      intro="Enter the New Taiwan dollars you want to exchange and compare today's yen rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan. The best one is listed first. The amount is kept in the URL, so you can share it."
+      intro="See what common amounts (¥1,000, ¥10,000 and so on) cost in NT$, then enter the New Taiwan dollars you want to exchange and compare today's yen rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan. The best one is listed first. The amount is kept in the URL, so you can share it."
     >
       <ToolJsonLd href="/tools/jpy" locale="en" />
-      <Suspense fallback={<div className="min-h-[701px] sm:min-h-[742px]" />}>
+      <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
         <JpyExchange locale="en" />
       </Suspense>
+      <ToolFaq href="/tools/jpy" locale="en" />
       <ToolNote locale="en">
         <p>
           The rates are each bank&rsquo;s posted &ldquo;selling&rdquo; rate (the price at which you buy yen from the bank) and refresh every 10 minutes. The trend line is Yahoo Finance&rsquo;s market mid-rate, used to judge whether yen is cheap or expensive right now; it is not a bank rate.

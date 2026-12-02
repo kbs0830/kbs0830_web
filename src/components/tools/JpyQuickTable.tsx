@@ -1,0 +1,117 @@
+"use client";
+
+import { useState } from "react";
+import CopyText from "@/components/tools/CopyText";
+import type { JpyRate } from "@/lib/live/jpy-rate";
+import { twClock } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
+import { bankEn } from "@/lib/tools/tool-en-b";
+import { bankJa } from "@/lib/tools/tool-ja";
+
+// 常用金額對照表（2026-12-02）：接「1000 日幣 台幣」「日幣 5000 等於多少台幣」這類搜尋。
+// 用的是頁面現有的銀行賣出牌價（你拿台幣向銀行買日幣的價格），預設選「這種牌價最便宜」那家；可以改家、改現鈔／即期、切方向。
+// 手機一欄清單、數字大、每列一顆 44px 的複製。全部在瀏覽器算。
+export const QUICK_AMOUNTS = [100, 500, 1000, 3000, 5000, 10000, 30000, 50000, 100000];
+
+type Bank = JpyRate["banks"][number];
+type Kind = "cash" | "spot";
+type Dir = "jpy2twd" | "twd2jpy";
+
+const T = {
+  "zh-Hant": {
+    title: "常用金額對照表", jpy2twd: "日幣 → 台幣", twd2jpy: "台幣 → 日幣", bank: "銀行", cash: "現鈔（櫃台）", spot: "即期（帳戶）", copy: "複製",
+    note: (bank: string, kind: string, rate: string, at: string) => `用的是「${bank}」的${kind}賣出牌價 ${rate}（你拿台幣向銀行買日幣的價格），台灣時間 ${at} 更新；不含銀行手續費。實際以銀行當下為準。`,
+    kindName: { cash: "現鈔", spot: "即期" }, none: "這種牌價目前沒有銀行有資料。",
+  },
+  en: {
+    title: "Quick amounts", jpy2twd: "Yen → NT$", twd2jpy: "NT$ → Yen", bank: "Bank", cash: "Cash (counter)", spot: "Spot (account)", copy: "Copy",
+    note: (bank: string, kind: string, rate: string, at: string) => `Uses ${bank}'s ${kind} selling rate of ${rate} (the price at which you buy yen with NT$), updated ${at} Taipei time; bank fees not included. The bank's actual rate at that moment applies.`,
+    kindName: { cash: "cash", spot: "spot" }, none: "No bank has this rate type right now.",
+  },
+  ja: {
+    title: "よく使う金額の早見表", jpy2twd: "円 → 台湾ドル", twd2jpy: "台湾ドル → 円", bank: "銀行", cash: "現金（窓口）", spot: "即期（口座）", copy: "コピー",
+    note: (bank: string, kind: string, rate: string, at: string) => `${bank}の${kind}売りレート ${rate}（台湾ドルで銀行から円を買うときのレート）を使用、台湾時間 ${at} 更新。銀行の手数料は含みません。実際のレートはその時点の銀行の掲示が優先されます。`,
+    kindName: { cash: "現金", spot: "即期" }, none: "現在、このレートを出している銀行がありません。",
+  },
+} as const;
+
+const sell = (b: Bank, k: Kind) => (k === "cash" ? b.cashSell : b.spotSell);
+const fmt = (n: number) => (n < 100 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US"));
+const bankName = (b: Bank, locale: Locale) => (locale === "ja" ? bankJa(b.name).name : locale === "en" ? bankEn(b.name).name : b.name.split("（")[0]);
+
+export default function JpyQuickTable({ banks, locale = "zh-Hant" }: { banks: Bank[]; locale?: Locale }) {
+  const t = T[locale];
+  const [dir, setDir] = useState<Dir>("jpy2twd");
+  const [kind, setKind] = useState<Kind>("cash");
+  const [pickedId, setPickedId] = useState<string | null>(null);
+
+  const usable = banks.filter((b) => sell(b, kind) != null);
+  // 預設＝這種牌價最便宜的那家；使用者選的那家這種牌價沒資料就退回最便宜
+  const cheapest = usable.toSorted((a, b) => sell(a, kind)! - sell(b, kind)!)[0];
+  const bank = usable.find((b) => b.id === pickedId) ?? cheapest;
+  const rate = bank ? sell(bank, kind) : null;
+
+  const seg = (on: boolean) => `min-h-11 px-4 text-base sm:text-sm border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+
+  return (
+    <section aria-labelledby="jpy-quick-title" className="mb-12">
+      <h2 id="jpy-quick-title" className="text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">
+        {t.title}
+      </h2>
+
+      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+        <div className="flex" role="group" aria-label={`${t.jpy2twd} / ${t.twd2jpy}`}>
+          <button type="button" aria-pressed={dir === "jpy2twd"} className={`${seg(dir === "jpy2twd")} rounded-l-sm`} onClick={() => setDir("jpy2twd")}>
+            {t.jpy2twd}
+          </button>
+          <button type="button" aria-pressed={dir === "twd2jpy"} className={`${seg(dir === "twd2jpy")} rounded-r-sm -ml-px`} onClick={() => setDir("twd2jpy")}>
+            {t.twd2jpy}
+          </button>
+        </div>
+        <div className="flex" role="group" aria-label={`${t.cash} / ${t.spot}`}>
+          <button type="button" aria-pressed={kind === "cash"} className={`${seg(kind === "cash")} rounded-l-sm`} onClick={() => setKind("cash")}>
+            {t.cash}
+          </button>
+          <button type="button" aria-pressed={kind === "spot"} className={`${seg(kind === "spot")} rounded-r-sm -ml-px`} onClick={() => setKind("spot")}>
+            {t.spot}
+          </button>
+        </div>
+      </div>
+
+      {bank && rate ? (
+        <>
+          <label className="mt-4 flex flex-col gap-2 text-xs text-(--muted) font-mono tracking-wide sm:max-w-xs">
+            {t.bank}
+            <select value={bank.id} onChange={(e) => setPickedId(e.target.value)} className="min-h-12 w-full bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)">
+              {usable.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {bankName(b, locale)} · {sell(b, kind)!.toFixed(4)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <ul className="mt-4 divide-y divide-(--border) border-y border-(--border)">
+            {QUICK_AMOUNTS.map((n) => {
+              const from = dir === "jpy2twd" ? `¥${n.toLocaleString("en-US")}` : `NT$${n.toLocaleString("en-US")}`;
+              const out = dir === "jpy2twd" ? n * rate : n / rate;
+              const outText = dir === "jpy2twd" ? `NT$${fmt(out)}` : `¥${Math.floor(out).toLocaleString("en-US")}`;
+              const plain = dir === "jpy2twd" ? (out < 100 ? out.toFixed(1) : String(Math.round(out))) : String(Math.floor(out));
+              return (
+                <li key={n} className="flex items-center gap-3 py-2">
+                  <span className="w-28 shrink-0 text-base text-(--muted) font-mono sm:w-36">{from}</span>
+                  <span aria-hidden className="text-(--muted)">=</span>
+                  <span className="min-w-0 flex-1 text-xl sm:text-2xl font-light text-(--text) font-mono tabular-nums">{outText}</span>
+                  <CopyText text={plain} locale={locale} label={t.copy} className="shrink-0" />
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-xs text-(--muted) font-light leading-relaxed">{t.note(bankName(bank, locale), t.kindName[kind], rate.toFixed(4), twClock(bank.at))}</p>
+        </>
+      ) : (
+        <p className="mt-4 text-sm text-(--muted) font-light">{t.none}</p>
+      )}
+    </section>
+  );
+}

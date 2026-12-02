@@ -84,6 +84,22 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       qJa: "国泰・中信・台新・富邦が載っていないのはなぜですか？",
       aJa: "これらの銀行はレートを JavaScript で計算していたり、スクレイピングを防ぐ仕組みがあったりして、安定して取得できる情報源が見つからなかったため、載せていません。",
     },
+    {
+      q: "1000 日幣等於多少台幣？",
+      a: "頁面上方的「常用金額對照表」用現在的銀行現鈔賣出牌價，列出 ¥100、500、1,000、3,000、5,000、10,000、30,000、50,000、100,000 各要多少台幣，可以切換成台幣換日幣；數字旁寫明用的是哪一家、哪一種牌價與更新時間。這是你向銀行買日幣的價格，不是網路上看到的市場中價，實際以銀行當下為準。",
+      qJa: "1000円は台湾ドルでいくらですか？",
+      aJa: "ページ上部の「よく使う金額の早見表」に、現在の銀行の現金売りレートで100円・500円・1,000円・3,000円・5,000円・1万円・3万円・5万円・10万円が台湾ドルでいくらになるかを一覧で表示します。台湾ドルから円への換算にも切り替えられ、使っている銀行・レートの種類・更新時刻も添えています。台湾ドルで銀行から円を買うときの価格で、ネットで見かける市場の仲値ではありません。実際のレートはその時点の銀行が優先されます。",
+      qEn: "How much is ¥1,000 in Taiwan dollars?",
+      aEn: "The quick-amount table near the top lists what ¥100, 500, 1,000, 3,000, 5,000, 10,000, 30,000, 50,000 and 100,000 cost in NT$ at the bank's current cash selling rate, and can be switched to NT$ into yen. The bank, rate type and update time are shown beside the numbers. This is the price you pay the bank for yen, not the mid-market rate you see online, and the bank's actual rate at that moment applies.",
+    },
+    {
+      q: "日幣牌價算「買入」還是「賣出」？去日本旅遊用哪個？",
+      a: "你拿台幣去銀行買日幣，看的是銀行的「賣出」價（對照表用的就是這個）；回台灣把剩下的日幣換回台幣，銀行用的是較低的「買入」價，所以來回換會有價差。",
+      qJa: "日本旅行の両替は、銀行の買いレートと売りレートのどちらを使いますか？",
+      aJa: "台湾ドルで円を買うときは銀行の「売りレート」が適用され、早見表もこちらを使っています。余った円を台湾ドルに戻すときは低めの「買いレート」になるため、往復すると差額の分だけ目減りします。",
+      qEn: "Do I use the bank's buy or sell rate for a trip to Japan?",
+      aEn: "When you buy yen with NT$, the bank's \"selling\" rate applies, and that is what the table uses. Changing leftover yen back to NT$ uses the lower \"buying\" rate, so a round trip always costs the spread.",
+    },
   ],
   "japan-tax": [
     {
@@ -742,6 +758,18 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
     },
   ],
   "airport-distance": [
+    {
+      q: "台灣 10 點起飛，日本幾點到？",
+      a: "以高雄飛福岡為例：台灣 10:00 起飛、粗估飛 2 小時多，日本比台灣快 1 小時，大約 13:00 出頭抵達（日本時間）。頁面最上面的「幾點到」選好出發與目的地機場、輸入起飛時間，就直接算出降落當地時間，跨午夜會標「隔天」。飛行時間是估算，實際以航空公司時刻表為準。",
+      qEn: "If I leave Taiwan at 10:00, what time do I land in Japan?",
+      aEn: "For example, Kaohsiung to Fukuoka: leave at 10:00 Taiwan time, the flight is roughly two and a half hours by estimate, and Japan is 1 hour ahead of Taiwan, so you land a little after 13:00 Japan time. Use the \"What time do I land?\" box at the top of the page: pick the airports, enter the departure time, and it shows the local arrival time, with a next-day flag when you cross midnight. Flight time is an estimate; the airline's timetable is what counts.",
+    },
+    {
+      q: "台灣跟日本差幾小時？要調時差嗎？",
+      a: "日本比台灣快 1 小時，兩地都沒有夏令時間：台灣中午 12:00，日本是下午 1:00。機票上的起降時間都是當地時間，不用自己再加減；只有想自己推算幾點到時才需要這 1 小時。",
+      qEn: "What is the time difference between Taiwan and Japan?",
+      aEn: "Japan is 1 hour ahead of Taiwan, and neither has daylight saving time: 12:00 noon in Taiwan is 1:00 pm in Japan. Times on a ticket are already local, so you only need the 1 hour when working out the arrival time yourself.",
+    },
     {
       q: "兩個機場之間的距離怎麼查？",
       a: "輸入兩個機場代碼（IATA），工具算出大圓距離（球面近似）。機場座標來自 OurAirports 的開放資料，只收有定期航班的大、中型機場。",

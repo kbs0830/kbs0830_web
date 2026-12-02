@@ -34,7 +34,11 @@ describe("工具頁常見問答", () => {
   });
 
   it("英文欄位沒填就不顯示；兩個欄位都有才顯示", () => {
-    expect(toolFaq("/en/tools/jpy", "en")).toEqual([]);
+    // jpy 只有部分問答有英文（2026-12-02「常用金額」兩題）：沒有英文欄位的那幾題不能出現在英文頁
+    const en = toolFaq("/en/tools/jpy", "en");
+    expect(en.length).toBeGreaterThan(0);
+    expect(en.length).toBeLessThan(toolFaq("/tools/jpy").length);
+    for (const i of en) expect(i.q).not.toMatch(/[぀-鿿]/);
     expect(toolFaq("/tools/jpy").length).toBeGreaterThan(0);
   });
 

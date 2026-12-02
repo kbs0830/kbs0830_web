@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import PageShell from "@/components/layout/PageShell";
 import AirportDistance from "@/components/tools/AirportDistance";
 import FlightTimeCalc from "@/components/tools/FlightTimeCalc";
+import ArrivalQuick from "@/components/tools/ArrivalQuick";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { AIRPORTS } from "@/lib/travel/flights";
-import { destinationsOf, ORIGINS, routeSlug } from "@/lib/tools/popular-routes";
+import { destinationsOf, DESTINATIONS, ORIGINS, routeSlug } from "@/lib/tools/popular-routes";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
@@ -17,6 +18,8 @@ import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 // 2026-11-30 併進「航班時差換算」（使用者選了「航班時間合成一個」）：兩個都在算飛多久、幾點到。計算機放在 #arrival，
 // 網址參數加 t 前綴（tfrom、tdep…），不跟上面機場代碼的 from／to 打架；/tools/flight-time 由 app/tools/flight-time/route.ts 轉過來（舊參數改成 t*）
 const zhNames = Object.fromEntries(Object.entries(AIRPORTS).map(([code, a]) => [code, a.name]));
+// 「幾點到」快速換算用的機場清單：台灣 5 個＋日本 17 個（跟熱門航線頁同一份），台灣 UTC+8、日本 UTC+9
+const quickAirports = [...ORIGINS.map((o) => ({ ...o, utc: 8 as const })), ...DESTINATIONS.map((d) => ({ ...d, utc: 9 as const }))].map(({ code, label, labelEn, lat, lon, utc }) => ({ code, label, labelEn, lat, lon, utc }));
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
 export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: Locale }) {
@@ -36,6 +39,18 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
       }
     >
       <ToolJsonLd href="/tools/airport-distance" locale={locale} />
+      {/* 幾點到（2026-12-02）：搜「台灣 10 點起飛 日本幾點到」的人第一眼就要看到答案 */}
+      <section id="arrive-quick" className="mb-16 scroll-mt-24">
+        <h2 className="mb-2 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "What time do I land?" : "幾點到 · What time do I land?"}</h2>
+        <p className="mb-6 text-sm font-light text-(--muted) leading-relaxed">
+          {en
+            ? "Pick the airports and the local departure time, and get the local arrival time (time difference and next-day flag included). Flight time is estimated; the airline's timetable is what counts."
+            : "選出發與目的地機場、輸入起飛時間，直接看抵達當地幾點（含時差、有沒有跨日）。飛行時間是估算，實際以航空公司時刻表為準。"}
+        </p>
+        <Suspense fallback={<div className="min-h-[300px]" />}>
+          <ArrivalQuick airports={quickAirports} locale={locale} />
+        </Suspense>
+      </section>
       <Suspense fallback={<div className="min-h-[360px]" />}>
         <AirportDistance zh={en ? {} : zhNames} locale={locale} />
       </Suspense>

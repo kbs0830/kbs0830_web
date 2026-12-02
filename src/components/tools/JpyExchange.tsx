@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import JpyQuickTable from "@/components/tools/JpyQuickTable";
 import { Trend, usableJpyRate } from "@/components/live/JpyRateLive";
 import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
@@ -64,7 +65,8 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
     // 牌價還沒到的時候佔的高度跟頁面的 Suspense 佔位（tools/jpy/page.tsx）一樣、也跟載入後差不多（2026-12-01 量：桌機 743px、手機 684px）。
     // 原本固定 min-h-[480px]：水合後先縮成 480、牌價到了再長回 743，下面的說明在 1080 高的螢幕上跳上來又被推下去（CLS 0.023）。
     // 只在載入中給：牌價到了之後高度交給內容，不留空白
-    <div className={data === null ? "min-h-[701px] sm:min-h-[742px]" : undefined} aria-busy={data === null}>
+    <div className={data === null ? "min-h-[1602px] sm:min-h-[1553px]" : undefined} aria-busy={data === null}>
+      {data && data.banks.length > 0 && <JpyQuickTable banks={data.banks} locale={locale} />}
       <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
         {ja ? "両替したい台湾ドル · TWD" : en ? "NT$ to exchange · TWD" : "要換的台幣 · TWD"}
         <input
