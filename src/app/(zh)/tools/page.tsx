@@ -48,7 +48,7 @@ export default function ToolsPage() {
               <li key={g.id}>
                 <a href={`#g-${g.id}`} className={chip}>
                   {g.label}
-                  <span className="font-mono text-[11px] opacity-70">{g.tools.length}</span>
+                  <span className="font-mono text-[11px]">{g.tools.length}</span>
                 </a>
               </li>
             ))}

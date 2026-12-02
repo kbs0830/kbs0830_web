@@ -10,8 +10,9 @@ test("首頁按 Ctrl+K 打開，搜尋文章、Enter 跳過去，跳完自動關
   await page.keyboard.press("Control+k");
   await expect(input(page)).toBeFocused();
 
-  await page.keyboard.type("72 小時");
-  const hit = dialog(page).getByRole("link", { name: /72 小時/ });
+  // 2026-12-02：排程工作 XML 工具的說明也有「72 小時」，改搜文章標題裡獨有的「準時掛掉」
+  await page.keyboard.type("準時掛掉");
+  const hit = dialog(page).getByRole("link", { name: /準時掛掉/ });
   await expect(hit).toBeVisible(); // 作品、文章清單是打開時才下載的
   await page.keyboard.press("Enter");
 
