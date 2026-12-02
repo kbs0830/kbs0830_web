@@ -17,6 +17,11 @@ export async function GET(req: Request) {
   const date = sp.get("date") ?? twStamp(Date.now()).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return err("bad-date", 400);
 
+  // 只收「今天前一天～往後 60 天」：快取與磁碟備份的 key 是日期，不限範圍的話亂填日期會讓記憶體裡的項目一直變多
+  const today = twStamp(Date.now()).slice(0, 10);
+  const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  if (date < day(-1) || date > day(60)) return err("unavailable", 503);
+
   const hit = await getDay(date).catch(() => null);
   if (!hit) return err("unavailable", 503);
   const ans = answerCrossing(hit.data.models, no);
