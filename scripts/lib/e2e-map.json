@@ -33,7 +33,7 @@
     "blog": ["blog-article", "blog-features", "post-feedback", "post-translate", "offline"],
     "tools": ["tools", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "tools-rent-romaji-task", "seo-structured"],
     "admin": ["admin", "admin-search", "admin-wall", "admin-workers", "demo-admin", "reports", "not-me"],
-    "api": ["api", "csp", "redirects", "sitemap"]
+    "api": ["api", "csp", "redirects", "sitemap", "seo-audit"]
   },
   "rules": [
     { "match": ["e2e/*.spec.ts"], "self": true },
@@ -77,7 +77,7 @@
     { "match": ["src/app/(zh)/page.tsx", "src/components/sections/**", "src/components/canvas/**", "src/components/fun/**", "src/lib/client/sky.ts"], "groups": ["home"] },
 
     { "match": ["src/components/layout/**", "src/components/ui/**", "src/lib/client/**", "src/lib/format.ts", "src/lib/site/page-title.ts"], "groups": ["shared"] },
-    { "match": ["src/app/sitemap.ts", "src/app/robots.ts", "src/lib/site/**"], "specs": ["sitemap", "seo-structured", "share-meta", "redirects"] },
+    { "match": ["src/app/sitemap.ts", "src/app/robots.ts", "src/lib/site/**"], "specs": ["sitemap", "seo-structured", "seo-audit", "share-meta", "redirects"] },
     { "match": ["src/app/api/**"], "groups": ["api"] },
     { "match": ["src/app/(zh)/**"], "smoke": true },
     { "match": ["public/**", "src/lib/**", "src/components/**", "src/**"], "smoke": true }

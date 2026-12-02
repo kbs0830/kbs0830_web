@@ -42,4 +42,5 @@ export const toolUiEn = {
   inChinese: "(in Chinese)",
 };
 
-export const toolPath = (locale: Locale, zhPath: string): Route => (locale === "en" ? `/en${zhPath}` : zhPath) as Route;
+// 小工具總覽 /tools 沒有英文版（只有中文＋日文），英文工具頁的「All tools」跟麵包屑指向中文總覽——不要組出 /en/tools（404，2026-12-02 SEO 健檢抓到 130 頁都連到它）
+export const toolPath = (locale: Locale, zhPath: string): Route => (locale === "en" && zhPath !== "/tools" ? `/en${zhPath}` : zhPath) as Route;

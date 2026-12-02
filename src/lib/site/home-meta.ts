@@ -13,8 +13,8 @@ export function homeMetadata(locale: Locale): Metadata & { alternates: NonNullab
   const en = locale === "en";
   const ja = locale === "ja";
   const path = homeHref(locale);
-  // 日文版の headline は中文版と同じ（もともと日本語：「学生開発者 · Portfolio」）
-  const title = `${cfg.name} — ${en ? cfg.headlineEn : cfg.headline}`;
+  // 中文版の headline はもともと日本語（「学生開発者 · Portfolio」）なので、日文版は末尾だけ変えて title を重複させない（2026-12-02 SEO 健檢：/ と /ja が同じ title だった）
+  const title = `${cfg.name} — ${en ? cfg.headlineEn : ja ? "学生開発者 · ポートフォリオ" : cfg.headline}`;
   const tagline = ja ? cfg.taglineJa : en ? cfg.taglineEn : cfg.tagline;
   const images = [DEFAULT_IMAGE]; // app/opengraph-image.tsx 本來就全是英文，中英文共用
   return {
