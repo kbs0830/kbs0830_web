@@ -47,7 +47,7 @@ const HAS_JAPANESE: RegExp[] = [
   /^\/tools\/(jpy|japan-tax|tax-free|jp-holidays|plug-check|taiwan-fukuoka)$/,
   /^\/tools\/(fukuoka|osaka|tokyo)-weather(\/([1-9]|1[0-2]))?$/,
   // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文
-  /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka)-(tpe|tsa|khh|rmq|tnn)$/,
+  /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka|sdj|hij|kmj|koj|kmq|okj|tak|hkd|akj|toy)-(tpe|tsa|khh|rmq|tnn)$/,
   /^\/tools$/,
 ];
 

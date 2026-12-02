@@ -114,10 +114,10 @@ describe("電器相容檢查的日文", () => {
 });
 
 describe("日本發航線頁的日文", () => {
-  it("機場名都有日文；35 條日本發路線的文案沒有中文獨有的字、數字跟中文版一致", () => {
+  it("機場名都有日文；45 條日本發路線（2026-12-02 加 10 個地方機場）的文案沒有中文獨有的字、數字跟中文版一致", () => {
     for (const code of ["TPE", "TSA", "KHH", "RMQ", "TNN", "FUK", "NRT", "HND", "KIX", "NGO", "CTS", "OKA"]) expectJa(AIRPORT_JA[code].label + AIRPORT_JA[code].name, code);
     const inbound = allRouteSlugs().map((s) => routeInfo(s)!).filter((r) => r.inbound);
-    expect(inbound.length).toBe(35);
+    expect(inbound.length).toBe(45);
     for (const r of inbound) {
       expect(hasJapanese(`/tools/airport-distance/${r.slug}`), r.slug).toBe(true);
       const ja = routeJa(r);
@@ -137,5 +137,15 @@ describe("祝日", () => {
       for (const h of holidaysOfYear(y)) expectJa(holidayNameJa(h.name), h.name);
       for (const l of longWeekends(y)) for (const n of l.names) expectJa(holidayNameJa(n), n);
     }
+  });
+});
+
+// 2026-12-02 合併時抓到：機場距離加了日本地方機場、日文版沒有日文名稱 → /ja 航線頁 build 時 undefined.label。新機場一定要補 AIRPORT_JA
+describe("機場距離：每個機場都有日文名稱", () => {
+  it("ORIGINS／DESTINATIONS 都在 AIRPORT_JA", async () => {
+    const { ORIGINS, DESTINATIONS } = await import("@/lib/tools/popular-routes");
+    const { AIRPORT_JA } = await import("@/lib/tools/popular-routes-ja");
+    const missing = [...ORIGINS, ...DESTINATIONS].map((a) => a.code).filter((c) => !AIRPORT_JA[c]);
+    expect(missing).toEqual([]);
   });
 });

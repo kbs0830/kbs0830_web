@@ -16,7 +16,7 @@ const MAX = { name: 60, task: 300, model: 40, note: 600, session: 80, branch: 20
 const NAME_RE = /^[\w.\-一-鿿]+$/; // 英數、底線、點、連字號、中文；不放空白跟路徑符號
 
 /** 正式站資料夾：在 .claude/worktrees/<名字> 裡跑時往上三層（worktree 沒有 data/） */
-function mainRoot(repo = path.join(__dirname, "..", "..")) {
+function mainRoot(repo = path.join(/*turbopackIgnore: true*/ __dirname, "..", "..")) {
   return /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/.test(repo) ? path.resolve(repo, "../../..") : repo;
 }
 

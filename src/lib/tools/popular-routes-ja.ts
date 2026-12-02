@@ -19,6 +19,17 @@ export const AIRPORT_JA: Record<string, { label: string; name: string }> = {
   NGO: { label: "名古屋", name: "中部国際空港（セントレア）" },
   CTS: { label: "札幌（新千歳）", name: "新千歳空港" },
   OKA: { label: "沖縄（那覇）", name: "那覇空港" },
+  // 2026-12-02：機場距離擴充的日本地方機場（只有桃園出發），日本側の正式名称
+  SDJ: { label: "仙台", name: "仙台空港" },
+  HIJ: { label: "広島", name: "広島空港" },
+  KMJ: { label: "熊本", name: "熊本空港（阿蘇くまもと空港）" },
+  KOJ: { label: "鹿児島", name: "鹿児島空港" },
+  KMQ: { label: "小松（金沢）", name: "小松空港" },
+  OKJ: { label: "岡山", name: "岡山空港" },
+  TAK: { label: "高松", name: "高松空港" },
+  HKD: { label: "函館", name: "函館空港" },
+  AKJ: { label: "旭川", name: "旭川空港" },
+  TOY: { label: "富山", name: "富山空港" },
 };
 
 const nf = new Intl.NumberFormat("en-US");
