@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { gotoReady } from "./helpers";
 
 // 站長後台（TODO A1）的門禁：本機放行、經過 Cloudflare（帶 cf-connecting-ip）一律 404，而且不能進 sitemap
-const PATHS = ["/admin", "/admin/reports", "/admin/traffic", "/admin/ops", "/admin/mail", "/admin/todo", "/api/admin/me", "/api/admin/decisions"];
+const PATHS = ["/admin", "/admin/reports", "/admin/traffic", "/admin/ops", "/admin/mail", "/admin/todo", "/admin/workers", "/api/admin/workers", "/api/admin/me", "/api/admin/decisions"];
 
 test("站長後台：外部請求 404、本機 200、不進 sitemap", async ({ request }) => {
   for (const p of PATHS) {

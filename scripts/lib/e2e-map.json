@@ -32,7 +32,7 @@
     "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta"],
     "blog": ["blog-article", "blog-features", "post-feedback", "post-translate", "offline"],
     "tools": ["tools", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "seo-structured"],
-    "admin": ["admin", "admin-search", "admin-wall", "demo-admin", "reports", "not-me"],
+    "admin": ["admin", "admin-search", "admin-wall", "admin-workers", "demo-admin", "reports", "not-me"],
     "api": ["api", "csp", "redirects", "sitemap"]
   },
   "rules": [
