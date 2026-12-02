@@ -25,7 +25,7 @@ for (const { slug, zh } of CITIES) {
     await page.goto(`/tools/${slug}`);
     await expect(page.getByRole("navigation", { name: `${zh}每月穿搭` }).getByRole("link")).toHaveCount(12);
     const xml = await (await request.get("/sitemap.xml")).text();
-    expect((xml.match(new RegExp(`/tools/${slug}/[0-9]+<`, "g")) ?? []).length).toBe(12);
+    expect((xml.match(new RegExp(`<loc>https://kbs0830.com/tools/${slug}/[0-9]+<`, "g") /* 日文版 /ja/tools/… 也在 sitemap（2026-12-02），只數中文那 12 頁 */) ?? []).length).toBe(12);
   });
 }
 

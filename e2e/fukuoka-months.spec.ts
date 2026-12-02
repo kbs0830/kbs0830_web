@@ -23,5 +23,5 @@ test("不是 1～12 的月份 404；主頁列出 12 個月、sitemap 有 12 頁"
   await page.goto("/tools/fukuoka-weather");
   await expect(page.getByRole("navigation", { name: "福岡每月穿搭" }).getByRole("link")).toHaveCount(12);
   const xml = await (await request.get("/sitemap.xml")).text();
-  expect((xml.match(/\/tools\/fukuoka-weather\/\d+</g) ?? []).length).toBe(12);
+  expect((xml.match(/<loc>https:\/\/kbs0830\.com\/tools\/fukuoka-weather\/\d+</g /* 日文版 /ja/tools/… 也在 sitemap，只數中文那 12 頁 */) ?? []).length).toBe(12);
 });
