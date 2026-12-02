@@ -434,3 +434,33 @@ A21s 量到的 487～515ms 是同一件事。正式站點下去之後的時間�
 **手機那條路**：`phone-check.mjs`／`phone-interact.mjs` 改成引用 lib（2976fa5）之後，12/01 晚上在 A21s 上實跑過：`phone-check --paths /,/blog`（不加 --quick，走過待機取樣、兩遍觸控捲動、SurfaceFlinger、adb 截圖、chrome://gpu）正常、首頁 LCP 1.6 秒、捲動 58fps，跟改之前同一個量級；`phone-interact --only 選單,主題` 7 步全過。之後改檢查內容只改 lib，手機、桌機一起生效。
 
 - 文章（草稿，2026-12-02，待核准）：`e2e-faster-sampling-nightly-full`（build 快取、--changed、抽樣＋每晚全掃、動畫 finished 的坑）
+
+### 手機落地頁效能量測（2026-12-02）：`node scripts/perf-landing.mjs`
+
+使用者：「我感覺他們都是靠手機版進來的」——Search Console 曝光手機 421、桌機 218，12/02 又新增一堆旅行工具頁。A21s 使用者在外面不能開，先用桌機 Chrome 模擬低階手機。
+- 做法：系統 Chrome、390×844、DPR 2、觸控、**CPU 降 4 倍**，每頁新開 context（沒快取）跑 N 次取中位數：LCP（＋元素）、CLS、INP（點 `main` 裡第一個按鈕／summary／tab 後的最大互動時間）、JS 傳輸大小。
+  `node scripts/perf-landing.mjs --base http://localhost:<port> --paths /a,/b --runs 5 [--cpu 4] [--json 檔]`（Git Bash 要 `MSYS_NO_PATHCONV=1`）。擋掉 `/api/web-vitals` 回報。
+- 頁面清單＝`data/search-console.json` 曝光前 10＋12/02 新頁代表（約 20 頁）。
+- **測試站不等於正式站**：測試站用暫存資料、沒設定自家雷達 → `/flights` 的 `RadarStatus` 載入後整塊收掉，量到 CLS 0.103；正式站同頁 0.012。**量到的位移要在正式站（唯讀）複驗再修**。
+- 12/02 基準線（測試站，390 寬、CPU 4×、5 次中位數）：LCP 556～1556ms（全部 < 2.5s）、INP 0～80ms（全部 < 200ms）、JS 傳輸 204～280KB；超標的只有 CLS：`/tools/jpy` 0.153（正式站同樣 0.153）、`/flights` 0.103（測試站假象，見上）。
+  | 頁面 | LCP ms | CLS | INP ms | JS KB |
+  |---|---|---|---|---|
+  | `/` | 1068 | 0 | 56 | 256 |
+  | `/tools/fukuoka-weather` | 908 | 0 | 64 | 209 |
+  | `/tools/japan-tax` | 604 | 0 | 32 | 224 |
+  | `/hotels` | 824 | 0 | 0 | 204 |
+  | `/airports` | 1280 | 0 | 24 | 221 |
+  | `/flights` | 644 | 0.103（測試站假象；正式站 0.012） | 40 | 280 |
+  | `/tools/airport-distance/tpe-nrt`／`tpe-ngo`／`tpe-cts` | 632／652／1456 | 0 | 48／32／80 | 209 |
+  | `/blog/tunnel-down-four-days` | 1556 | 0 | 48 | 226 |
+  | `/tools/jpy` | 1708 | **0.153 → 修後 0** | 40 | 230 |
+  | `/tools/kanji-jp` | 928 | 0 | 24 | 237 |
+  | `/airports/khh` | 688 | 0 | 40 | 209 |
+  | `/tools/tax-free`／`japan-entry` | 700／692 | 0.005／0 | 40／48 | 229／211 |
+  | `/tools/airport-to-city/fuk`、`/tools/direct-flights-japan/khh`、`/tools/sapporo-weather/12` | 620／556／628 | 0 | 56 | 209 |
+  | `/ja/tools/japan-tax`、`/tools/rent-cost` | 692／556 | 0 | 32／24 | 220／227 |
+- **日幣頁 CLS 0.153 的原因與修法**：12/02 新增的 `JpyQuickTable`（常用金額對照表）在牌價到達後才插到「要換的台幣」欄位上方，把整個工具往下推 905px（手機）／810～830px（桌機）。
+  頁面總高度沒變（Suspense 佔位 1602px 夠高），所以只看總高度、或只看下方說明段落位置都量不出來——**要看 PerformanceObserver 的 `sources`＋`requestAnimationFrame` 逐格記幾個地標元素的 top**。
+  修法：`JpyExchange` 載入中（`data === null`）在最上面放同高度的空 div（`h-[905px] sm:h-[820px]`）。測試站 5 次中位數：zh 0.153→0、ja 0.137→0、en 0。
+  通則：**新增「資料到了才出現」的區塊時，在它前面先佔位同高度**，不要只調整外層 min-h。
+- LCP 元素都是 h1 下方的介紹 `<p>`（SSR 內容），不等即時資料；全部在 1.7 秒內，沒有需要修的。

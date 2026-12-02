@@ -67,6 +67,8 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
     // 只在載入中給：牌價到了之後高度交給內容，不留空白
     <div className={data === null ? "min-h-[1602px] sm:min-h-[1553px]" : undefined} aria-busy={data === null}>
       {data && data.banks.length > 0 && <JpyQuickTable banks={data.banks} locale={locale} />}
+      {/* 常用金額對照表在牌價到了才出現，會把下面整塊推下去（2026-12-02 量：手機 905px、桌機 810～830px，CLS 0.153）：載入中先佔同樣高度 */}
+      {data === null && <div aria-hidden className="h-[905px] sm:h-[820px]" />}
       <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
         {ja ? "両替したい台湾ドル · TWD" : en ? "NT$ to exchange · TWD" : "要換的台幣 · TWD"}
         <input
