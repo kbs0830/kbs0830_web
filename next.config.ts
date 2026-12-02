@@ -114,7 +114,10 @@ const nextConfig: NextConfig = {
   ...(worktreeRoot && { turbopack: { root: worktreeRoot }, outputFileTracingRoot: worktreeRoot }),
   // 部署 build 時 Next 會把 <distDir>/types 自動寫進 tsconfig 的 include：讓它改那份 gitignore
   // 的副本，不要弄髒 tsconfig.json（VS Code 也就不會去監看、鎖住那兩槽）
-  typescript: distDir === ".next" ? undefined : { tsconfigPath: "tsconfig.deploy.json" },
+  // 部署／測試 build 不再跑 build 內建的型別檢查（2026-12-02）：它走 `typescript` 這個名字＝TS 6 別名，全專案要 87～99 秒
+  // （部署總時間 53 秒 → 149 秒的主因，靜態頁產生只佔 12～15 秒）；同一份檢查 TS 7（@typescript/native）只要 6 秒。
+  // 型別錯誤照樣擋在 pre-commit（全專案 tsc 7）跟 pr-check.ps1，只有 push 上來的程式碼才會部署。要加回去：拿掉 ignoreBuildErrors。
+  typescript: distDir === ".next" ? undefined : { tsconfigPath: "tsconfig.deploy.json", ignoreBuildErrors: true },
   // React Compiler：自動 memoization，取代手寫 useMemo/useCallback（2026-10 升級加入）
   reactCompiler: true,
   experimental: {
