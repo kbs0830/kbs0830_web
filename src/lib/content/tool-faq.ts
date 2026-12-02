@@ -46,7 +46,6 @@ const BUNKA_JOYO: FaqSource = { label: "文化庁：常用漢字表（2010年内
 const METI_FREQ: FaqSource = { label: "資源エネルギー庁：電気の周波数（東日本50Hz・西日本60Hz）", labelEn: "Agency for Natural Resources and Energy: grid frequency (50 Hz east, 60 Hz west)", url: "https://energy-kyoiku.meti.go.jp/assets/114/m_energy_p48-51.pdf" };
 const CAO_HOLIDAY: FaqSource = { label: "内閣府：「国民の祝日」について", url: "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html" };
 const FAA_AIM: FaqSource = { label: "FAA Aeronautical Information Manual 4-1（Transponder）", url: "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html" };
-const WCAG: FaqSource = { label: "W3C：WCAG 2.1 Contrast (Minimum)", url: "https://www.w3.org/TR/WCAG21/#contrast-minimum" };
 const RFC7519: FaqSource = { label: "RFC 7519：JSON Web Token", url: "https://www.rfc-editor.org/rfc/rfc7519" };
 const RFC4648: FaqSource = { label: "RFC 4648：Base64", url: "https://www.rfc-editor.org/rfc/rfc4648" };
 const CF_TUNNEL: FaqSource = { label: "Cloudflare：Tunnel configuration file", url: "https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/" };
@@ -469,28 +468,6 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       aEn: "For high-wattage heating appliances, read the manual or ask the manufacturer before you travel. The tool uses a voltage-difference rule of thumb, not a safety certification.",
       qJa: "ドライヤーやヘアアイロンは持っていけますか？",
       aJa: "消費電力の大きい電熱機器は、出発前に取扱説明書で確認するか、メーカーに問い合わせてください。このツールは電圧差の経験則で判定するもので、安全規格の認証ではありません。",
-    },
-  ],
-  contrast: [
-    {
-      q: "WCAG 的對比度要多少才算通過？",
-      a: "一般文字 AA 要 4.5:1、AAA 要 7:1；大字 AA 要 3:1、AAA 要 4.5:1；介面元件、圖示、框線 AA 要 3:1。",
-      source: WCAG,
-    },
-    {
-      q: "什麼算「大字」？",
-      a: "24px 以上，或 18.66px 以上且粗體。大字的對比度門檻比較低。",
-      source: WCAG,
-    },
-    {
-      q: "對比度怎麼算？",
-      a: "對比度 =（較亮顏色的相對亮度 + 0.05）÷（較暗顏色的相對亮度 + 0.05）；相對亮度 = 0.2126 R + 0.7152 G + 0.0722 B（RGB 先轉成線性）。",
-      source: WCAG,
-    },
-    {
-      q: "#777 在白底上過 AA 嗎？",
-      a: "不過。#777 在白底約 4.478:1，低於 4.5。常看到 4.48 是四捨五入的結果，WCAG 的比值不能四捨五入，所以工具一律捨去到小數兩位（4.47）。",
-      source: WCAG,
     },
   ],
   timestamp: [
@@ -1121,3 +1098,9 @@ export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant
   if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source && { label: i.source.labelEn ?? i.source.label, url: i.source.url } }] : []));
   return items.map(({ q, a, source }) => ({ q, a, source }));
 }
+
+// 2026-12-02 小工具整併：元號換算併進 area（日本換算）、羅馬字併進 kanji-jp；兩頁的問答合在一起，舊的 key 拿掉（工具清單已經沒有這兩個網址）
+TOOL_FAQ.area.push(...TOOL_FAQ.era);
+TOOL_FAQ["kanji-jp"].push(...TOOL_FAQ.romaji);
+delete TOOL_FAQ.era;
+delete TOOL_FAQ.romaji;

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays, holidaysOfYear, longWeekends, nextHoliday, supportedYear, weekdayOf } from "@/lib/tools/jp-holidays";
 import { EMERGENCY_CODES, SQUAWKS, parseSquawk } from "@/lib/tools/squawk";
-import { contrastRatio, formatRatio, grade, luminance, parseColor, suggestForeground, toHex } from "@/lib/tools/contrast";
 
-// 2026-11-30 新增的三個小工具：日本祝日・連假、Squawk 解讀、WCAG 對比度
+// 2026-11-30 新增的兩個小工具：日本祝日・連假、Squawk 解讀（WCAG 對比度檢查 2026-12-02 移除）
 
 const dates = (y: number) => holidaysOfYear(y).map((h) => h.date.slice(5));
 const find = (y: number, name: string) => holidaysOfYear(y).filter((h) => h.name === name).map((h) => h.date);
@@ -119,67 +118,5 @@ describe("squawk", () => {
   it("收錄的代碼本身都合法、沒重複", () => {
     for (const s of SQUAWKS) expect(parseSquawk(s.code).ok, s.code).toBe(true);
     expect(new Set(SQUAWKS.map((s) => s.code)).size).toBe(SQUAWKS.length);
-  });
-});
-
-describe("contrast", () => {
-  const c = (s: string) => parseColor(s)!;
-  it("解析各種寫法", () => {
-    expect(parseColor("#fff")).toEqual({ r: 255, g: 255, b: 255 });
-    expect(parseColor("2D5A8E")).toEqual({ r: 45, g: 90, b: 142 });
-    expect(parseColor("rgb(1, 2, 3)")).toEqual({ r: 1, g: 2, b: 3 });
-    expect(parseColor("rgb(256,0,0)")).toBeNull();
-    expect(parseColor("#ggg")).toBeNull();
-    expect(parseColor("#12345")).toBeNull();
-    expect(toHex({ r: 45, g: 90, b: 142 })).toBe("#2d5a8e");
-  });
-  it("黑白 21:1；亮度 0 跟 1", () => {
-    expect(contrastRatio(c("#000"), c("#fff"))).toBeCloseTo(21, 5);
-    expect(luminance(c("#000"))).toBe(0);
-    expect(luminance(c("#fff"))).toBeCloseTo(1, 5);
-  });
-  it("白底灰字：#767676 剛好過 AA（4.54）、#777 差一點（4.478，網路上常寫四捨五入的 4.48，這裡捨去顯示 4.47）", () => {
-    expect(formatRatio(contrastRatio(c("#767676"), c("#fff")))).toBe("4.54");
-    expect(formatRatio(contrastRatio(c("#777777"), c("#fff")))).toBe("4.47");
-    expect(grade(contrastRatio(c("#767676"), c("#fff"))).normalAA).toBe(true);
-    expect(grade(contrastRatio(c("#777777"), c("#fff"))).normalAA).toBe(false);
-  });
-  it("前景背景對調比值一樣", () => {
-    expect(contrastRatio(c("#2d5a8e"), c("#fafaf8"))).toBeCloseTo(contrastRatio(c("#fafaf8"), c("#2d5a8e")), 10);
-  });
-  it("比值用捨去顯示：4.499 不能顯示成 4.50", () => {
-    expect(formatRatio(4.499)).toBe("4.49");
-    expect(formatRatio(4.5)).toBe("4.50");
-    expect(formatRatio(21)).toBe("21.00");
-  });
-  it("門檻：4.5／7／3", () => {
-    expect(grade(4.5)).toEqual({ normalAA: true, normalAAA: false, largeAA: true, largeAAA: true, uiAA: true });
-    expect(grade(7)).toMatchObject({ normalAAA: true });
-    expect(grade(2.99)).toEqual({ normalAA: false, normalAAA: false, largeAA: false, largeAAA: false, uiAA: false });
-  });
-  it("本站的主要配色組合都過 AA 4.5（淺色、深色）", () => {
-    expect(contrastRatio(c("#2d5a8e"), c("#fafaf8"))).toBeGreaterThanOrEqual(4.5); // 強調色 on 背景
-    expect(contrastRatio(c("#6b6b6b"), c("#fafaf8"))).toBeGreaterThanOrEqual(4.5); // 次要文字
-    expect(contrastRatio(c("#1a1a1a"), c("#fafaf8"))).toBeGreaterThanOrEqual(7);
-    expect(contrastRatio(c("#6295cc"), c("#0f0f0d"))).toBeGreaterThanOrEqual(4.5); // 深色強調色
-    expect(contrastRatio(c("#8a8880"), c("#0f0f0d"))).toBeGreaterThanOrEqual(4.5); // 深色次要文字
-  });
-  it("建議：把 #777 調到 4.5 以上，只動亮度", () => {
-    const s = suggestForeground(c("#777777"), c("#ffffff"), 4.5)!;
-    expect(contrastRatio(s, c("#fff"))).toBeGreaterThanOrEqual(4.5);
-    expect(s.r).toBe(s.g); // 灰色還是灰色
-    expect(s.r).toBeLessThan(0x77);
-  });
-  it("建議：本來就夠就原樣回傳；深色底上的深灰字往亮調", () => {
-    const ok = c("#000");
-    expect(suggestForeground(ok, c("#fff"), 4.5)).toBe(ok);
-    const up = suggestForeground(c("#555555"), c("#111111"), 4.5)!;
-    expect(contrastRatio(up, c("#111111"))).toBeGreaterThanOrEqual(4.5);
-    expect(up.r).toBeGreaterThan(0x55);
-  });
-  it("建議：背景是中間灰、目標 7 時另一個方向也試，真的不行回 null", () => {
-    const r = suggestForeground(c("#888888"), c("#808080"), 7);
-    expect(r === null || contrastRatio(r, c("#808080")) >= 7).toBe(true);
-    expect(suggestForeground(c("#888888"), c("#808080"), 22)).toBeNull();
   });
 });

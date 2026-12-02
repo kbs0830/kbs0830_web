@@ -39,7 +39,7 @@ export default function AreaConverter({ locale = "zh-Hant" }: { locale?: Locale 
   const [rent, setRent] = useState("");
 
   const sync = (n: { v?: string; u?: AreaUnit; t?: TatamiId }) =>
-    history.replaceState(null, "", `?${new URLSearchParams({ v, u: unit, t: tatami, ...n })}`);
+    history.replaceState(null, "", `?${new URLSearchParams({ v, u: unit, t: tatami, ...n })}${location.hash}`);
 
   const r = convertArea(Number(v), unit, tatami);
   const per = r ? rentPerArea(Number(rent), r.sqm) : null;

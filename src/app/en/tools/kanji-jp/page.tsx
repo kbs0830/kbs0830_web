@@ -7,14 +7,15 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import Tabs from "@/components/ui/Tabs";
+import RomajiPanel from "@/components/tools/panels/RomajiPanel";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"。
 // 這個工具本身就是在處理漢字：輸入框預設的繁體字、轉換結果、N5 卡片的漢字都是內容，不是介面——
 // 全部標了 lang="zh-Hant"／lang="ja"（e2e/i18n.spec.ts 的漢字檢查跳過這兩種），畫面上的說明文字都是英文。
 export const metadata: Metadata = withShare({
-  title: "How Is 發 Written in Japanese? Taiwan vs Japan Kanji Differences (發→発, 學→学)",
-  description: "Type one character or tap one of 100 common ones to see its Japanese form, readings and an example word. You can also paste Traditional Chinese and see which characters are written differently in Japanese (200+ pairs); copy the result in one click. Plus daily JLPT N5 kanji cards.",
+  title: "How Is 發 Written in Japanese? Taiwan vs Japan Kanji Differences (發→発, 學→学), N5 Kanji and Romaji",
+  description: "Type one character or tap one of 100 common ones to see its Japanese form, readings and an example word. You can also paste Traditional Chinese and see which characters are written differently in Japanese (200+ pairs); copy the result in one click. Plus daily JLPT N5 kanji cards, and a converter from Japanese names in kana to passport, Hepburn and Kunrei-shiki romaji.",
   alternates: { canonical: "/en/tools/kanji-jp" },
 });
 
@@ -26,16 +27,18 @@ export default function EnglishKanjiJpPage() {
       backHref={toolPath("en", "/tools")}
       backLabel={toolUiEn.backToTools}
       eyebrow="Tools · Kanji"
-      title={<>Japanese Kanji</>}
+      title={<>Japanese Kanji and Romaji</>}
       intro="Type a character to see how Japan writes and reads it. For people who read Chinese, the characters that trip you up in Japanese are the ones written differently; the ones to learn first are the hundred in JLPT N5. My own Japanese level is N5 and still studying, and these are the two things I use to review."
     >
       <ToolJsonLd href="/tools/kanji-jp" locale="en" />
       <Tabs
+        syncHash
         label="Japanese kanji"
         panelClassName="[&:not([hidden])]:min-h-[360px]"
         items={[
           { key: "jp", label: "Kanji forms", labelEn: "Kanji forms", panel: <KanjiJp locale="en" /> },
           { key: "n5", label: "N5 daily card", labelEn: "N5 daily card", panel: <KanjiN5 locale="en" /> },
+          { key: "romaji", label: "Romaji", labelEn: "Romaji", panel: <RomajiPanel locale="en" /> },
         ]}
       />
       <ToolFaq href="/tools/kanji-jp" locale="en" />

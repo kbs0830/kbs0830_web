@@ -7,12 +7,14 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import Tabs from "@/components/ui/Tabs";
+import RomajiPanel from "@/components/tools/panels/RomajiPanel";
 
+// 2026-12-02 小工具整併：「羅馬字轉換」（/tools/romaji）再併進來當第三個分頁 #romaji，舊網址在 next.config.ts 轉過來。
 // 日文漢字（2026-11-30 合併，使用者選了「日文漢字合成一個」）：原本「繁體→日文漢字」（TODO J7）跟「N5 漢字卡片」（J8）是兩頁，
 // 都是學日文漢字用。合成一頁兩個分頁；/tools/kanji-n5 轉到這裡的 #n5（next.config.ts）。計算全部在瀏覽器，邏輯在 lib/tools/
 export const metadata: Metadata = withShare({
-  title: "發 日文怎麼寫？台灣跟日本寫法不同的漢字對照（發→発、學→学）",
-  description: "輸入一個字或點常見 100 字，馬上看日文寫法、讀音跟例詞（發→発、學→学、鐵→鉄）；整段繁體中文也能一次換成日文寫法（200 多組）。另有 N5 漢字每日卡片。",
+  title: "發 日文怎麼寫？台灣跟日本寫法不同的漢字對照（發→発、學→学）、N5 漢字、羅馬字轉換",
+  description: "輸入一個字或點常見 100 字，馬上看日文寫法、讀音跟例詞（發→発、學→学、鐵→鉄）；整段繁體中文也能一次換成日文寫法（200 多組）。另有 N5 漢字每日卡片，以及日文姓名假名轉羅馬字（護照式、ヘボン式、訓令式）。",
   alternates: { canonical: "/tools/kanji-jp" },
 });
 
@@ -22,16 +24,18 @@ export default function Page() {
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · Kanji"
-      title={<>日文漢字</>}
-      intro="輸入一個字就知道日文怎麼寫、怎麼唸。台灣人學日文，最容易寫錯的是寫法不一樣的字；最該先背的是 N5 那一百個。我自己的日語程度是 N5 学習中，這兩個都是我拿來複習的。"
+      title={<>日文漢字・羅馬字</>}
+      intro="輸入一個字就知道日文怎麼寫、怎麼唸。台灣人學日文，最容易寫錯的是寫法不一樣的字；最該先背的是 N5 那一百個。我自己的日語程度是 N5 学習中，這兩個都是我拿來複習的；日文名字轉羅馬字（護照英文名）在第三個分頁。"
     >
       <ToolJsonLd href="/tools/kanji-jp" />
       <Tabs
+        syncHash
         label="日文漢字"
         panelClassName="[&:not([hidden])]:min-h-[360px]"
         items={[
           { key: "jp", label: "繁體→日文寫法", labelEn: "Shinjitai", panel: <KanjiJp /> },
           { key: "n5", label: "N5 每日卡片", labelEn: "N5 cards", panel: <KanjiN5 /> },
+          { key: "romaji", label: "羅馬字", labelEn: "Romaji", panel: <RomajiPanel /> },
         ]}
       />
       <ToolFaq href="/tools/kanji-jp" />

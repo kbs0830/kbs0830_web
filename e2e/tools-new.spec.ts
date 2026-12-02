@@ -10,7 +10,7 @@ test("/tools 搜尋：打「畳」只剩坪畳換算；清掉又全部回來", a
     await box.fill("畳");
     await expect(page.getByRole("main").getByRole("link", { name: /日幣換匯比價/ })).toHaveCount(0, { timeout: 1000 });
   }).toPass();
-  await expect(page.getByRole("main").getByRole("link", { name: /坪・畳・㎡ 換算/ })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: /日本換算：坪畳・元號/ })).toBeVisible();
   await box.fill("zzzz不存在");
   await expect(page.getByRole("status")).toContainText("沒有符合");
   await box.fill("");
@@ -31,7 +31,7 @@ test("/tools 收藏：按星號後出現在「我的收藏」，重新整理還�
 });
 
 test("元號換算：令和 8 年 = 西元 2026、民國 115", async ({ page }) => {
-  await page.goto("/tools/era?sys=reiwa&n=8");
+  await page.goto("/tools/area?sys=reiwa&n=8#era");
   await expect(page.getByText("2026 年", { exact: true })).toBeVisible();
   await expect(page.getByText("民國 115 年")).toBeVisible();
   await expect(page.getByText("丙午年・馬")).toBeVisible();
@@ -77,7 +77,7 @@ test("坪畳換算：常用大小按鈕會帶入數字跟單位", async ({ page 
 });
 
 test("元號換算：近年對照點一格就帶入", async ({ page }) => {
-  await page.goto("/tools/era");
+  await page.goto("/tools/area#era");
   await expect(async () => {
     await page.getByRole("button", { name: /^2019/ }).click();
     await expect(page.getByText("令和元年 ／ 平成31年")).toBeVisible({ timeout: 1000 });

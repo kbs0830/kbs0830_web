@@ -39,16 +39,16 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(japan-entry|fukuoka-day-trips|japan-new-year)$/,
   /^\/tools\/sapporo-snow-festival$/, // 2027 札幌雪祭 × 春節（2026-12-02）
   /^\/tools\/water-hardness$/, // 台灣自來水硬度地圖（2026-12-02）
-  /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|csp)$/,
+  /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|csp)$/,
   /^\/tools\/mrt$/, // 捷運：站號、月台、平行轉乘（一頁三分頁，2026-12-02）
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/direct-flights-japan\/(tpe|tsa|khh|rmq|tnn)$/, // 從台灣各機場直飛日本總表（2026-12-02）
   // 2026-12-02 日本機場到市區（總覽＋7 個機場頁）
   /^\/tools\/airport-to-city(\/[^/]+)?$/,
-  /^\/tools\/(era|flight-poster|timestamp|vram)$/,
+  /^\/tools\/(flight-poster|timestamp|vram)$/,
   /^\/tools\/intercity-bus$/, // 國道客運（單一頁面，2026-12-02）
   // 2026-12-02 租屋初期費用、羅馬字、排程工作 XML
-  /^\/tools\/(rent-cost|romaji)$/,
+  /^\/tools\/rent-cost$/,
   // 2026-12-02 日本城市天氣＋每月穿搭（9 城各 1＋12 頁；城市名單跟 lib/travel/weather-cities.ts 一致，weather-cities.test 會擋）
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai)-weather(\/([1-9]|1[0-2]))?$/,
   // 2026-12-02 滑雪場天氣（總覽＋4 個雪場；雪場名單跟 lib/travel/ski-resorts.ts 一致，ski-resorts.test 會擋）

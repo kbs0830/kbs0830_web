@@ -29,7 +29,6 @@ async function leftovers(page: Page) {
 
 const PAIRS: [string, string, string | null][] = [
   ["/tools/rent-cost", "/en/tools/rent-cost", "/ja/tools/rent-cost"],
-  ["/tools/romaji", "/en/tools/romaji", null],
 ];
 
 for (const [zh, en, ja] of PAIRS) {
@@ -54,10 +53,12 @@ for (const [zh, en, ja] of PAIRS) {
 
 test("sitemap 有兩個工具（中英），日文只有租屋（排程 XML 2026-12-02 併進 /tools/csp 的分頁）", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
-  for (const s of ["rent-cost", "romaji"]) {
-    expect(xml).toContain(`https://kbs0830.com/tools/${s}`);
-    expect(xml).toContain(`https://kbs0830.com/en/tools/${s}`);
-  }
+  expect(xml).toContain("https://kbs0830.com/tools/rent-cost");
+  expect(xml).toContain("https://kbs0830.com/en/tools/rent-cost");
+  // 羅馬字併進 /tools/kanji-jp 的分頁、元號併進 /tools/area：舊網址轉址，不在 sitemap
+  expect(xml).not.toContain("kbs0830.com/tools/romaji");
+  expect(xml).not.toContain("kbs0830.com/tools/era");
+  expect(xml).not.toContain("kbs0830.com/tools/contrast");
   expect(xml).toContain("https://kbs0830.com/ja/tools/rent-cost");
   expect(xml).not.toContain("/ja/tools/romaji");
 });
@@ -75,7 +76,7 @@ test("租屋：預設值合計 ¥347,000，仲介 2 個月會標出超過上限"
 });
 
 test("羅馬字：やまだ たろう → YAMADA TARO；漢字會請你輸入讀音", async ({ page }) => {
-  await page.goto("/tools/romaji");
+  await page.goto("/tools/kanji-jp#romaji");
   await expect(page.getByText("YAMADA TARO", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Yamada Tarō", { exact: true })).toBeVisible();
   const box = page.getByRole("textbox");
@@ -105,7 +106,7 @@ test("排程 XML：貼上範例標出 72 小時、英文版也有英文解讀", 
 
 test.describe("手機 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  for (const path of ["/tools/rent-cost", "/en/tools/rent-cost", "/ja/tools/rent-cost", "/tools/romaji"]) {
+  for (const path of ["/tools/rent-cost", "/en/tools/rent-cost", "/ja/tools/rent-cost", "/tools/kanji-jp#romaji"]) {
     test(`${path}：不橫向捲動、輸入欄 ≥16px、按鈕 ≥44px`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle");

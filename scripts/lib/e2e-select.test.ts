@@ -74,10 +74,10 @@ describe("selectSpecs", () => {
     expect(r.specs).toEqual(expect.arrayContaining(["blog-article", "post-feedback", "privacy"]));
   });
   it("Windows 路徑反斜線也認得", () => {
-    expect(pick("src\\app\\(zh)\\tools\\era\\page.tsx").specs).toContain("tools-new");
+    expect(pick("src\\app\\(zh)\\tools\\area\\page.tsx").specs).toContain("tools-new");
   });
   it("理由有記錄", () => {
-    expect(pick("src/app/(zh)/tools/era/page.tsx").reasons["tools-new"]).toEqual(["src/app/(zh)/tools/era/page.tsx"]);
+    expect(pick("src/app/(zh)/tools/area/page.tsx").reasons["tools-new"]).toEqual(["src/app/(zh)/tools/area/page.tsx"]);
   });
 });
 

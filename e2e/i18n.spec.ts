@@ -9,7 +9,7 @@ import { gotoReady } from "./helpers";
 //   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
 // 小工具 A 組（工具頁英文版，2026-12-02）。election-map 不在這裡：還沒翻
 const TOOLS_TRA = ["tra"]; // 台鐵三合一（2026-12-02）
-const TOOLS_A = ["ai-crawlers", "air-travel-stats", "airport-distance", "area", "contrast", "csp", "era", "flight-poster", "timestamp", "vram"];
+const TOOLS_A = ["ai-crawlers", "air-travel-stats", "airport-distance", "area", "csp", "flight-poster", "timestamp", "vram"];
 const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"], ["/blog/chinese-tag-404", "/en/blog/chinese-tag-404"],
   // 第三階段（2026-12-01）
   ["/now", "/en/now"], ["/uses", "/en/uses"], ["/developers", "/en/developers"], ["/colophon", "/en/colophon"],

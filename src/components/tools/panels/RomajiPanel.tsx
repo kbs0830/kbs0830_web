@@ -1,35 +1,19 @@
 import { Suspense } from "react";
-import PageShell from "@/components/layout/PageShell";
-import Phrase from "@/components/ui/Phrase";
 import RomajiTool from "@/components/tools/RomajiTool";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import type { Locale } from "@/lib/i18n/config";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
-// 中英文頁共用的畫面（2026-12-02）
+// 「羅馬字」分頁（2026-12-02 小工具整併：原 /tools/romaji 併進 /tools/kanji-jp 的 #romaji 分頁）。中英文共用
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 const SRC = "https://www.ezairyu.mofa.go.jp/passport/hebon.html";
 
-export default function RomajiView({ locale = "zh-Hant" }: { locale?: Locale }) {
+export default function RomajiPanel({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   return (
-    <PageShell
-      narrow
-      locale={locale}
-      backHref={toolPath(locale, "/tools")}
-      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
-      eyebrow="Tools · Romaji"
-      title={en ? "Japanese Name to Romaji" : <Phrase>羅馬字轉換：護照英文名</Phrase>}
-      intro={en ? "Type a name in hiragana or katakana to get the passport spelling (all caps), standard Hepburn and Kunrei-shiki side by side." : "輸入日文假名，同時看到護照式（全大寫）、標準ヘボン式、訓令式三種拼法，辦護照、訂機票填英文名用。"}
-    >
-      <ToolJsonLd href="/tools/romaji" locale={locale} />
+    <>
       <Suspense fallback={<div className="min-h-[420px] sm:min-h-[360px]" />}>
         <RomajiTool locale={locale} />
       </Suspense>
-      <ToolFaq href="/tools/romaji" locale={locale} />
-      <ToolNote href="/tools/romaji" locale={locale}>
+      <div className="mt-10 pt-6 border-t border-(--border) text-xs text-(--muted) font-light leading-relaxed space-y-2">
         {en ? (
           <>
             <p>
@@ -57,7 +41,7 @@ export default function RomajiView({ locale = "zh-Hant" }: { locale?: Locale }) 
             </p>
           </>
         )}
-      </ToolNote>
-    </PageShell>
+      </div>
+    </>
   );
 }

@@ -262,6 +262,13 @@ const nextConfig: NextConfig = {
       { source: "/en/tools/squawk", destination: "/en/tools/metar#squawk", permanent: true },
       { source: "/tools/yen-card", destination: "/tools/jpy#card", permanent: true },
       { source: "/en/tools/yen-card", destination: "/en/tools/jpy#card", permanent: true },
+      { source: "/tools/era", destination: "/tools/area#era", permanent: true },
+      { source: "/en/tools/era", destination: "/en/tools/area#era", permanent: true },
+      { source: "/tools/romaji", destination: "/tools/kanji-jp#romaji", permanent: true },
+      { source: "/en/tools/romaji", destination: "/en/tools/kanji-jp#romaji", permanent: true },
+      // 色彩對比度檢查（0 瀏覽）移除，舊網址回工具總覽
+      { source: "/tools/contrast", destination: "/tools", permanent: true },
+      { source: "/en/tools/contrast", destination: "/en#home-tools", permanent: true },
       { source: "/tools/tax-free", destination: "/tools/japan-tax#refund", permanent: true },
       { source: "/en/tools/tax-free", destination: "/en/tools/japan-tax#refund", permanent: true },
       { source: "/ja/tools/tax-free", destination: "/ja/tools/japan-tax#refund", permanent: true },

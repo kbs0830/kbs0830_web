@@ -19,7 +19,7 @@ export default function RomajiTool({ locale = "zh-Hant" }: { locale?: Locale }) 
   const en = locale === "en";
   const params = useSearchParams();
   const [kana, setKana] = useState(() => params.get("k")?.slice(0, 60) ?? "やまだ たろう");
-  const sync = (v: string) => history.replaceState(null, "", v ? `?${new URLSearchParams({ k: v })}` : location.pathname);
+  const sync = (v: string) => history.replaceState(null, "", `${v ? `?${new URLSearchParams({ k: v })}` : location.pathname}${location.hash}`);
   const r = toRomaji(kana, en ? "en" : "zh");
   const rows = r.ok
     ? ([

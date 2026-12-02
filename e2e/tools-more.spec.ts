@@ -46,27 +46,3 @@ test("Squawk：按 1200 按鈕顯示 VFR", async ({ page }) => {
   }).toPass();
 });
 
-test("對比度：黑白 21.00、#777 白底不過 AA 且建議色按了會套用", async ({ page }) => {
-  await page.goto("/tools/contrast?fg=000000&bg=ffffff");
-  await expect(page.getByText("21.00 :")).toBeVisible();
-  await page.goto("/tools/contrast?fg=777777&bg=ffffff");
-  await expect(page.getByText("4.47 :")).toBeVisible();
-  // #777 白底 4.478：一般文字 AA、AAA 跟大字 AAA 三項不過（大字 AA 3、介面元件 3 過）
-  await expect(page.getByText("✕ 不過")).toHaveCount(3);
-  await expect(async () => {
-    await page.getByRole("button", { name: /到 AA 4\.5/ }).click();
-    await expect(page.getByText("✕ 不過")).toHaveCount(1, { timeout: 1000 }); // 套用建議色後只剩一般文字 AAA（需要 7）不過
-  }).toPass();
-});
-
-test("對比度：壞顏色有提示、對調鈕會換位置", async ({ page }) => {
-  await page.goto("/tools/contrast?fg=2d5a8e&bg=fafaf8");
-  const fg = page.getByRole("textbox", { name: "文字（前景）色", exact: true });
-  await expect(async () => {
-    await fg.fill("不是顏色");
-    await expect(page.getByText(/看不懂這個顏色/)).toBeVisible({ timeout: 1000 });
-  }).toPass();
-  await fg.fill("#112233");
-  await page.getByRole("button", { name: "對調前景跟背景" }).click();
-  await expect(page.getByRole("textbox", { name: "背景色", exact: true })).toHaveValue("#112233");
-});

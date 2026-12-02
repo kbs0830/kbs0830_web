@@ -19,6 +19,8 @@ const MERGED: Record<string, string> = {
   "/tools/squawk": "/tools/metar",
   "/tools/yen-card": "/tools/jpy",
   "/tools/tax-free": "/tools/japan-tax",
+  "/tools/era": "/tools/area",
+  "/tools/romaji": "/tools/kanji-jp",
   ...Object.fromEntries(JP_WEATHER_CITIES.map((c) => [`/tools/${c.slug}`, "/tools/japan-weather"])),
   "/tools/user-agent": "/tools/ai-crawlers",
   "/tools/kanji-n5": "/tools/kanji-jp",

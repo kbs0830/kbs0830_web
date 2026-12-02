@@ -17,7 +17,7 @@ export default function EraConverter({ locale = "zh-Hant" }: { locale?: Locale }
   const sync = (s: EraSystem, v: string) => {
     setSys(s);
     setN(v);
-    history.replaceState(null, "", `?sys=${s}&n=${v}`);
+    history.replaceState(null, "", `?sys=${s}&n=${v}${location.hash}`);
   };
 
   const year = n ? toWestern(sys, Number(n)) : null;
