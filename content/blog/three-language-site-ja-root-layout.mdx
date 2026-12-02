@@ -1,0 +1,57 @@
+---
+title: "個人網站加第三種語言：日文版只做旅行工具，第三個 root layout 與 hreflang 三向"
+seoTitle: "Next.js 16 三語網站：第三個 root layout、hreflang 中英日三向、x-default、日文頁的繁中獨有字檢查"
+titleEn: "A third language for a personal site: Japanese root layout, three-way hreflang and a Traditional-Chinese-only character check"
+date: "2026-12-02"
+description: "中文是預設、英文有全站，日文先只做『日本人也會搜』的旅行工具。架構沿用英文版的做法再加一個 root layout；這篇記錄 hreflang 怎麼變三向、x-default 怎麼選、e2e 怎麼擋『英文頁不能有漢字』『日文頁不能有繁中獨有字』，以及合併時新機場缺日文名稱讓 build 失敗的那一次。"
+tags: ["Next.js", "Data"]
+commits: ["3d60f7b", "ed1b068", "8c7cca6", "e844085", "db32b86"]
+---
+
+[上一篇](/blog/bilingual-two-root-layouts)用兩個 root layout 把英文版放進 `/en`，中文網址一個都沒動。隔天加了第三種語言：日文。同一套做法，但有三件事不一樣。
+
+## 日文版不做全站
+
+網站作者的日語程度是 N5 學習中，所以日文要靠「寫給日本人看」的自然度，不是翻譯機。決定是：
+
+- 只做**跟日本有關、日本人也會搜**的旅行工具，加一個精簡首頁 `/ja`；
+- 其他頁不做假的日文頁，日文版的導覽連到英文版（沒有就連中文版），並標清楚落在哪種語言；
+- 稅與規定的用詞照國税庁、内閣府的說法；**請母語者看過再擴大範圍**。
+
+第一階段的範圍是 9 個工具、36 個月份天氣頁、35 條「日本→台灣」航線，加 `/ja/tools` 跟 `/ja`。日文 FAQ 有 6 個工具共 23 題。
+
+## 架構：第三個 root layout
+
+跟英文版一樣：`src/app/ja/` 有自己的 root layout（`<html lang="ja">`）、`not-found.tsx`、`error.tsx`。幾個細節：
+
+- `Locale` 型別多了 `"ja"`。原本只有中英兩種的查表（`T[locale]`）立刻型別錯誤，這是好事——全部補齊，或用 `biLocale()` 退回中英兩種。
+- 哪些頁有日文版，用一條正規表現（`HAS_JAPANESE`）決定，跟英文版的 `HAS_ENGLISH` 同做法。sitemap、hreflang、語言切換都從它推出來，新增一頁只要建檔案加一條規則。
+- 字型：`html:lang(ja)` 下，歐文用 Geist、和文用作業系統的日本語ゴシック，標題照舊用 Noto Serif JP；加上 `word-break: auto-phrase`（依文節換行）。`lang="ja"` 也讓「直」「骨」這類字改用日本字形。
+
+## hreflang 從雙向變三向
+
+有哪幾種語言就互相指向哪幾種。麻煩在 `x-default`：
+
+- 有英文版的頁，`x-default` 指英文版；
+- 只有中文＋日文的頁（天氣、`/tools` 總覽），`x-default` 指中文。
+
+語言切換列「自己以外的兩種」（中文頁顯示 English・日本語），沒有日文版的頁連到 `/ja` 並在 `title` 寫清楚。仍然只放在選單跟頁尾，不放頁首。
+
+## 測試怎麼擋「語言混在一起」
+
+兩條規則是對稱的，但方向相反：
+
+- **英文頁不能有漢字**（`i18n.spec.ts` 掃 `/en`）。
+- **日文頁不能有繁中獨有字**。日文本來就有漢字，所以不能套上一條；改成一份清單 `ZH_ONLY_CHARS`（們、這、麼、說、點、與、來、從、對、關、體、讀、變、學、發、國、會、賣、灣、臺、稅、價、數、壓），日文頁出現就失敗。「稅」「價」這類字日文寫成「税」「価」，寫成繁中寫法就是漏掉的轉換。
+
+另外 `i18n-ja.spec.ts` 驗 hreflang 三向互指、`og:locale`、沒翻的頁是 404、sitemap 與 `llms.txt`、320px 不溢出、axe 無障礙；單元測試檢查每張資料表的日文都齊。
+
+## 踩到的坑
+
+1. **舊測試拿錯例子**：`i18n.spec.ts` 原本拿 `/tools` 當「只有中文」的頁，加了日文版後它就不是了，要換成 `/tools/election-map`。
+2. **合併時 build 失敗**：另一個工作同時替機場距離新增了 10 個日本地方機場，日文版的航線頁沒有它們的日文名稱，`/ja` 航線頁 build 失敗。補完日文名稱後又出現一次：地方機場只有桃園線，日文版的「相關航線」產生了不存在的組合（`koj-tpe`）而 build 失敗，改成把不存在的組合濾掉。
+   教訓：日文頁是**靜態產生**，缺一筆資料不會只是少一行字，而是整個 build 停下來——這反而是好事，錯誤不會上線。
+
+## 目前還沒做
+
+日文頁沒有 Markdown 版與 RSS；其他工具的日文 FAQ、作品頁、日文部落格都在第二階段。這篇寫的是第一階段做完的樣子。
