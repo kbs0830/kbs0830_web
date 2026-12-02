@@ -123,6 +123,9 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", isNew: true, href: "/tools/yen-card", zh: "日圓速算卡", en: "Yen Card", desc: "今天最優惠的匯率做成手機桌布：日圓標價換台幣、台幣換日圓對照表，下載 PNG" },
   { kind: "data", isNew: true, href: "/tools/kaohsiung-accidents", zh: "高雄交通事故地圖", en: "Kaohsiung Accidents", desc: "警政署 A1／A2 逐案資料：高雄 2018 起的事故熱點地圖與排行、一天與一週的時段、警方初判肇因、涉入車種（排除座標填錯的事故）" },
   { kind: "data", isNew: true, href: "/tools/air-travel-stats", zh: "台日航空旅客統計", en: "Air Travel Stats", desc: "台灣人去日本有多瘋？訪日台灣旅客逐月（2003 起）跟台灣機場國際線旅客逐年（2016 起），疫情後各自回到哪裡（民航局＋日本政府観光局）" },
+  { kind: "japan", isNew: true, href: "/tools/rent-cost", zh: "日本租屋初期費用", en: "Rent Cost", desc: "日本租屋初期費用試算：敷金、礼金、仲介手数料（含稅，照法定上限檢查）、保証会社、火災保険、鍵交換、前家賃加總，算出要先準備多少日圓（賃貸 初期費用）" },
+  { kind: "japan", isNew: true, href: "/tools/romaji", zh: "羅馬字轉換", en: "Romaji", desc: "日文姓名假名轉羅馬字：護照式（外務省ヘボン式）、標準ヘボン式、訓令式一次看，辦護照、訂機票填英文名（日本人名字 ローマ字 変換）" },
+  { kind: "dev", isNew: true, href: "/tools/task-xml", zh: "排程工作 XML 解讀", en: "Task XML", desc: "貼上 Windows 工作排程器匯出的 XML，翻成白話：觸發時間、執行什麼、以誰的身分，標出 72 小時上限、電池、路徑這類容易踩的設定（schtasks）" },
   { kind: "dev", isNew: true, href: "/tools/timestamp", zh: "時間戳記轉換", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間、ISO 8601、幾小時前" },
 ];
 

@@ -31,7 +31,7 @@ export default function ToolFaq({ href, locale = "zh-Hant", items: given }: { hr
             {it.source && (
               <p className="mt-1 text-xs text-(--muted) font-light">
                 {en ? "Source: " : ja ? "出典：" : "出處："}
-                <a href={it.source.url} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                <a href={it.source.url} lang={/[぀-ヿ]/.test(it.source.label) ? "ja" : undefined} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
                   {it.source.label}
                 </a>
               </p>

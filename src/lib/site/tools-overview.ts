@@ -46,8 +46,10 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
       { href: "/tools/jp-holidays", line: "日本國定假日、黃金週連假，排行程避人潮" },
       { href: "/tools/plug-check", line: "台灣電器帶去日本能用嗎：電壓、插頭、頻率" },
       { href: "/tools/area", line: "日本租屋 6 畳是幾坪：坪・畳・㎡ 換算" },
+      { href: "/tools/rent-cost", line: "日本租屋初期費用：敷金、礼金、仲介費上限" },
       { href: "/tools/era", line: "令和幾年是西元幾年：元號・民國・西元換算" },
       { href: "/tools/kanji-jp", line: "繁體字轉日文漢字寫法，N5 漢字每日一字" },
+      { href: "/tools/romaji", line: "日文名字轉羅馬字：護照式、ヘボン式、訓令式" },
     ],
   },
   {
@@ -88,6 +90,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
       { href: "/tools/encode", line: "Base64、URL 編碼解碼，JWT 解碼看過期" },
       { href: "/tools/cron", line: "Cron 表達式翻成白話＋下 5 次執行時間" },
       { href: "/tools/ps1-encoding", line: "PowerShell .ps1 中文亂碼：檢查、補 BOM" },
+      { href: "/tools/task-xml", line: "Windows 排程工作 XML 翻成白話、標出地雷" },
       { href: "/tools/vram", line: "顯卡跑得動幾 B 模型：本機 LLM 顯存估算" },
     ],
   },

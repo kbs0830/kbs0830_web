@@ -41,6 +41,9 @@ const CEC: FaqSource = { label: "中央選舉委員會", url: "https://www.cec.g
 const JNTO: FaqSource = { label: "日本政府観光局（JNTO）：訪日外客統計", url: "https://www.jnto.go.jp/statistics/data/visitors-statistics/" };
 const CAA: FaqSource = { label: "交通部民用航空局", url: "https://www.caa.gov.tw/" };
 const OPEN_METEO: FaqSource = { label: "Open-Meteo", url: "https://open-meteo.com/" };
+const MLIT_FEE: FaqSource = { label: "国土交通省：宅地建物取引業者が受けることのできる報酬の額（告示）", url: "https://www.mlit.go.jp/notice/noticedata/sgml/1970/26197000/26197000.html" };
+const MOFA_HEBON: FaqSource = { label: "外務省：ヘボン式ローマ字綴方表", url: "https://www.ezairyu.mofa.go.jp/passport/hebon.html" };
+const MS_TASK: FaqSource = { label: "Microsoft Learn：Task Scheduler Schema Elements", url: "https://learn.microsoft.com/en-us/windows/win32/taskschd/task-scheduler-schema" };
 const OURAIRPORTS: FaqSource = { label: "OurAirports", url: "https://ourairports.com/data/" };
 
 export interface FaqEntry {
@@ -727,6 +730,96 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
     {
       q: "資料多久更新？會預測未來嗎？",
       a: "每月整理一次。工具只呈現資料，不做預測。",
+    },
+  ],
+  "rent-cost": [
+    {
+      q: "日本租屋的仲介手續費（仲介手数料）上限是多少？",
+      a: "截至 2026-12，居住用房屋的租賃，仲介向「一方」收的上限是月租 0.5 個月加消費稅（含稅 0.55 個月）；只有事前取得你的承諾，才能向借主多收，而且貸主＋借主合計不能超過月租 1 個月加稅（含稅 1.1 個月）。",
+      qEn: "What is the legal cap on agent fees when renting in Japan?",
+      aEn: "As of December 2026, for residential leases an agent may charge one party at most 0.5 month of rent plus consumption tax (0.55 month with tax). Charging the tenant more requires the tenant's prior consent, and the landlord and tenant fees together may not exceed 1 month of rent plus tax (1.1 months with tax).",
+      qJa: "賃貸の仲介手数料の上限はいくらですか？",
+      aJa: "2026年12月時点で、居住用建物の賃貸借では、依頼者の一方から受け取れる仲介手数料は家賃の0.5か月分＋消費税（税込0.55か月分）までです。依頼を受けるときに借主の承諾を得ていれば、それ以上受け取れますが、貸主と借主の合計は家賃1か月分＋消費税（税込1.1か月分）を超えられません。",
+      source: MLIT_FEE,
+    },
+    {
+      q: "敷金、礼金有上限嗎？",
+      a: "沒有統一的法定上限，由合約與業者決定。敷金（押金）退租時扣掉原狀回復費後退還，礼金（禮金）是給房東的謝禮、不退還。礼金 0 的物件也很常見。",
+      qEn: "Is there a limit on deposit (shikikin) and key money (reikin)?",
+      aEn: "There is no common legal cap; the contract and the agent decide. The deposit is refunded at move-out minus restoration costs, while key money is a gift to the landlord and is not refunded. Listings with zero key money are also common.",
+      qJa: "敷金・礼金に上限はありますか？",
+      aJa: "共通の法定上限はなく、契約と不動産会社によって決まります。敷金は退去時に原状回復費を差し引いて返金され、礼金は大家さんへのお礼で返金されません。礼金ゼロの物件も多くあります。",
+    },
+    {
+      q: "日本租屋初期費用大概是月租的幾倍？",
+      a: "沒有官方統計。工具預設的填法（敷金 1、礼金 1、仲介 1 個月、保証會社 50%、火災保険 1.5 萬、鍵交換 2 萬、當月半個月）算出來約 5.8 倍，但那只是常見的填法；你的合約寫幾個月、哪些項目有，結果就不同。",
+      qEn: "Roughly how many months of rent are the move-in costs in Japan?",
+      aEn: "There is no official statistic. The tool's default entries (deposit 1, key money 1, agent 1 month, guarantor 50%, fire insurance 15,000 yen, lock exchange 20,000 yen, half a month of pro-rated rent) come to about 5.8 months, but those are just commonly seen entries; your contract's terms decide the real number.",
+      qJa: "賃貸の初期費用は、家賃の何か月分くらいですか？",
+      aJa: "公的な統計はありません。このツールの初期値（敷金1・礼金1・仲介手数料1か月・保証会社50%・火災保険1.5万円・鍵交換2万円・入居月は半月分の日割り）で計算すると約5.8か月分ですが、これは一般的な入力例にすぎません。実際は契約内容で変わります。",
+    },
+    {
+      q: "仲介手数料是用月租還是月租＋管理費算？",
+      a: "工具以「月租」算（不含管理費・共益費），一般居住用租賃照這個基準。實際用哪個金額請看業者的重要事項說明書或估價單。",
+      qEn: "Is the agent fee based on rent alone or rent plus the management fee?",
+      aEn: "The tool uses the monthly rent only (not the management fee), the usual basis for ordinary residential leases. Check the agent's explanation of important matters or estimate for the figure they actually used.",
+      qJa: "仲介手数料は、家賃だけで計算しますか？管理費も含みますか？",
+      aJa: "このツールは家賃のみ（管理費・共益費を除く）で計算します。一般的な居住用賃貸の基準です。実際の金額は、不動産会社の重要事項説明書や見積書で確認してください。",
+    },
+  ],
+  romaji: [
+    {
+      q: "護照的日文姓名羅馬字怎麼拼？",
+      a: "截至 2026-12，日本護照用外務省的ヘボン式（Hepburn）：全大寫；長音不寫（伊藤 ITO、大野 ONO）；B、M、P 前面的「ん」寫 M（難波 NAMBA）；促音重複子音、「ち」系前面寫 T（服部 HATTORI、八丁 HATCHO）。想寫 OH 這類拼法要先向旅券窗口申請。",
+      qEn: "How do I spell a Japanese name in romaji for a passport?",
+      aEn: "As of December 2026, Japanese passports use the Ministry of Foreign Affairs' Hepburn style: all capitals; long vowels are not written (ITO, ONO); the syllable n before B, M or P is written M (NAMBA); a doubled consonant repeats the consonant, and T is written before CHI sounds (HATTORI, HATCHO). Spellings such as OH must be requested at the passport office in advance.",
+      source: MOFA_HEBON,
+    },
+    {
+      q: "護照式、標準ヘボン式、訓令式有什麼不同？",
+      a: "護照式不寫長音符號；標準ヘボン式用 macron（Tarō），ん 後面接母音或 y 時加撇號（Kan'ichi）；訓令式把し寫 si、ち寫 ti、つ寫 tu、ふ寫 hu，長音用 ^。申請護照、訂機票用護照式，姓名要跟護照一致。",
+      qEn: "What is the difference between passport, standard Hepburn and Kunrei-shiki?",
+      aEn: "The passport style writes no long-vowel marks; standard Hepburn uses macrons (Tarō) and an apostrophe after n before a vowel or y (Kan'ichi); Kunrei-shiki writes si, ti, tu and hu for し, ち, つ and ふ and uses a circumflex for long vowels. For flights and bookings, use the passport spelling so it matches your passport.",
+    },
+    {
+      q: "可以直接輸入漢字轉羅馬字嗎？",
+      a: "不行。同一個漢字可能有好幾種念法，所以要輸入本人登記的讀音（平假名或片假名），工具再轉成羅馬字。",
+      qEn: "Can I type kanji directly?",
+      aEn: "No. One kanji can be read several ways, so enter the reading registered for the person (hiragana or katakana) and the tool converts that.",
+    },
+    {
+      q: "輸入的姓名會被上傳嗎？",
+      a: "不會，全部在你的瀏覽器裡轉換。",
+      qEn: "Is the name I type uploaded?",
+      aEn: "No. Everything is converted in your browser.",
+    },
+  ],
+  "task-xml": [
+    {
+      q: "Windows 工作排程器的工作為什麼跑 3 天就自己停了？",
+      a: "XML 裡沒有寫 ExecutionTimeLimit 時，預設是 72 小時，到了就會被停止（手動「執行」不受這個限制）。常駐的程式要設成 PT0S（不限時間）。",
+      qEn: "Why does my Task Scheduler task stop by itself after 3 days?",
+      aEn: "When ExecutionTimeLimit is missing from the XML, the default is 72 hours, and the task is stopped when it is reached (running it manually is not subject to the limit). Long-running programs need PT0S (no limit).",
+      source: MS_TASK,
+    },
+    {
+      q: "怎麼取得工作排程器的 XML？",
+      a: "在工作排程器裡對工作按右鍵選「匯出」，或用命令列執行 schtasks /query /tn \"工作名稱\" /xml，把輸出貼進工具。",
+      qEn: "How do I get a task's XML?",
+      aEn: "In Task Scheduler, right-click the task and choose Export, or run schtasks /query /tn \"TaskName\" /xml on the command line, and paste the output into the tool.",
+    },
+    {
+      q: "RestartOnFailure 的 Interval、Count 有什麼範圍？",
+      a: "依微軟文件，Interval 要在 1 分鐘到 31 天之間，Count 是 1 到 255 的整數；超出範圍工具會標成錯誤。",
+      qEn: "What range do RestartOnFailure's Interval and Count accept?",
+      aEn: "According to Microsoft's documentation, Interval must be between 1 minute and 31 days and Count an integer from 1 to 255; the tool flags anything outside that as an error.",
+      source: MS_TASK,
+    },
+    {
+      q: "貼上的 XML 會被上傳嗎？",
+      a: "不會，全部在你的瀏覽器裡解析。工具只做解讀，不會改動你的工作。",
+      qEn: "Is the XML I paste uploaded?",
+      aEn: "No. It is parsed entirely in your browser, and the tool only explains it; it never changes your tasks.",
     },
   ],
 };

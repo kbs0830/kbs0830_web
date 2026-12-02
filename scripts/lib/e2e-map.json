@@ -31,7 +31,7 @@
     "home": ["about-tabs", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
     "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta"],
     "blog": ["blog-article", "blog-features", "post-feedback", "post-translate", "offline"],
-    "tools": ["tools", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "seo-structured"],
+    "tools": ["tools", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "tools-rent-romaji-task", "seo-structured"],
     "admin": ["admin", "admin-search", "admin-wall", "admin-workers", "demo-admin", "reports", "not-me"],
     "api": ["api", "csp", "redirects", "sitemap"]
   },
@@ -57,6 +57,7 @@
     { "match": ["src/app/(zh)/tools/cron/**", "src/app/(zh)/tools/encode/**", "src/app/(zh)/tools/tunnel-config/**", "src/components/tools/CronExplainer.tsx", "src/components/tools/EncodeTool.tsx", "src/components/tools/TunnelCheck.tsx"], "specs": ["tools-dev"] },
     { "match": ["src/app/(zh)/tools/contrast/**", "src/app/(zh)/tools/jp-holidays/**", "src/app/(zh)/tools/squawk/**", "src/components/tools/ContrastChecker.tsx", "src/components/tools/JpHolidays.tsx", "src/components/tools/SquawkDecoder.tsx"], "specs": ["tools-more"] },
     { "match": ["src/app/(zh)/tools/area/**", "src/app/(zh)/tools/era/**", "src/app/(zh)/tools/flight-time/**", "src/app/(zh)/tools/power-cost/**", "src/app/(zh)/tools/timestamp/**", "src/components/tools/AreaConverter.tsx", "src/components/tools/EraConverter.tsx", "src/components/tools/FlightTimeCalc.tsx", "src/components/tools/PowerCost.tsx", "src/components/tools/TimestampConverter.tsx"], "specs": ["tools-new", "overflow-320"] },
+    { "match": ["src/app/(zh)/tools/rent-cost/**", "src/app/(zh)/tools/romaji/**", "src/app/(zh)/tools/task-xml/**", "src/app/ja/tools/rent-cost/**", "src/components/tools/RentCost.tsx", "src/components/tools/RomajiTool.tsx", "src/components/tools/TaskXmlExplainer.tsx", "src/components/tools/CopyText.tsx", "src/components/tools/pages/RentCostView.tsx", "src/components/tools/pages/RomajiView.tsx", "src/components/tools/pages/TaskXmlView.tsx", "src/lib/tools/rent-cost.ts", "src/lib/tools/romaji.ts", "src/lib/tools/task-xml.ts"], "specs": ["tools-rent-romaji-task"] },
     { "match": ["src/app/(zh)/tools/plug-check/**", "src/app/(zh)/tools/tax-free/**", "src/app/(zh)/tools/yen-card/**", "src/components/tools/PlugCheck.tsx", "src/components/tools/TaxFreeCalc.tsx", "src/components/tools/YenCard.tsx"], "specs": ["tools-travel"] },
     { "match": ["src/app/(zh)/tools/csp/**", "src/app/(zh)/tools/jpy/**", "src/app/(zh)/tools/tailwind-v4-vars/**", "src/components/tools/CspAnalyzer.tsx", "src/components/tools/JpyExchange.tsx", "src/components/tools/TailwindVarCheck.tsx"], "specs": ["seo-structured", "tools"] },
     { "match": ["src/app/(zh)/tools/page.tsx", "src/components/tools/overview/**"], "specs": ["tools-overview", "tools", "alignment"] },

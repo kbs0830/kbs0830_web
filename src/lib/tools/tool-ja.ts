@@ -17,6 +17,7 @@ export interface ToolJa {
 export const TOOL_JA: ToolJa[] = [
   { href: "/tools/jpy", group: "money", name: "台湾の銀行 日本円レート比較", desc: "台湾の5行（台湾銀行・玉山・兆豐・永豐・華南）の日本円レート（現金・口座）を台湾ドル（NT$）で比較。90日間の推移つき。" },
   { href: "/tools/japan-tax", group: "money", name: "消費税計算（税込⇄税抜）", desc: "標準税率10%と軽減税率8%（持ち帰りの飲食料品）で、税込・税抜・消費税額を計算。台湾ドルの目安も表示。" },
+  { href: "/tools/rent-cost", group: "money", name: "賃貸の初期費用シミュレーション", desc: "敷金・礼金・仲介手数料（法定上限をチェック）・保証会社・火災保険・鍵交換・日割り家賃を合計して、入居前に用意する金額を計算。" },
   { href: "/tools/tax-free", group: "money", name: "免税（リファンド方式）計算", desc: "2026年11月から始まる免税制度（リファンド方式）の目安。税抜5,000円の基準、還付額の目安、税関への申告期限をまとめて確認。" },
   { href: "/tools/jp-holidays", group: "travel", name: "祝日・連休カレンダー", desc: "国民の祝日・振替休日・ゴールデンウィーク・シルバーウィーク・年末年始の連休を、祝日法のルールで2022〜2099年まで計算。" },
   { href: "/tools/plug-check", group: "travel", name: "海外旅行 家電の電圧・プラグ確認", desc: "日本の家電は台湾で使える？電圧・周波数・プラグの形から、そのまま使えるか、変圧器や変換プラグが要るかを判定。" },

@@ -41,6 +41,8 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/direct-flights-japan\/(tpe|tsa|khh|rmq|tnn)$/, // 從台灣各機場直飛日本總表（2026-12-02）
   /^\/tools\/(encode|era|flight-poster|ps1-encoding|tailwind-v4-vars|timestamp|tunnel-config|vram)$/,
+  // 2026-12-02 租屋初期費用、羅馬字、排程工作 XML
+  /^\/tools\/(rent-cost|romaji|task-xml)$/,
 ];
 
 // 有日文版的中文網址（2026-12-02）：旅行工具＋首頁。跟 HAS_ENGLISH 同一個做法——新增日文頁時在這裡加一條，
@@ -48,6 +50,7 @@ const HAS_ENGLISH: RegExp[] = [
 const HAS_JAPANESE: RegExp[] = [
   /^\/$/,
   /^\/tools\/(jpy|japan-tax|tax-free|jp-holidays|plug-check|taiwan-fukuoka)$/,
+  /^\/tools\/rent-cost$/,
   /^\/tools\/(fukuoka|osaka|tokyo)-weather(\/([1-9]|1[0-2]))?$/,
   // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文
   /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka|sdj|hij|kmj|koj|kmq|okj|tak|hkd|akj|toy)-(tpe|tsa|khh|rmq|tnn)$/,

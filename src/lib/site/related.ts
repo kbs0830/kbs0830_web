@@ -5,7 +5,7 @@ import type { Route } from "next";
 // 只列真的有關的；新增文章或工具時在這裡加一行。key 是文章 slug，value 是工具網址（要在 lib/site/site-map.ts 的 TOOL_PAGES 裡）。
 export const POST_TOOLS: Record<string, Route[]> = {
   "tailwind-v4-bracket-var": ["/tools/tailwind-v4-vars"],
-  "task-scheduler-72-hours": ["/tools/ps1-encoding"],
+  "task-scheduler-72-hours": ["/tools/ps1-encoding", "/tools/task-xml"],
   "visitor-stats-bot-pollution": ["/tools/ai-crawlers"],
   "ci-polluted-stats": ["/tools/ai-crawlers"],
   "tunnel-down-four-days": ["/tools/power-cost", "/tools/tunnel-config"],
