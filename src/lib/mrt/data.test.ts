@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_STATIONS, formatCode, KRTC_STATIONS, lineOf, lookup, neighbors, ordinalOf, TRTC_STATIONS, transferStations } from "./data";
+import { ALL_STATIONS, formatCode, KRTC_STATIONS, lineOf, lookup, neighbors, ordinalOf, sortStations, TRTC_STATIONS, transferStations } from "./data";
 import { CROSS_PLATFORM, transferKind, TRTC_TRANSFERS } from "./platforms";
 import { MRT_CODES_FAQ, MRT_CROSS_FAQ, MRT_PLATFORMS_FAQ } from "./faq";
 
@@ -89,5 +89,23 @@ describe("月台與平行轉乘資料", () => {
       expect(f.qEn).toBeTruthy();
       expect(`${f.qEn} ${f.aEn}`).not.toMatch(HAN);
     }
+  });
+});
+
+describe("排序", () => {
+  const rows = KRTC_STATIONS.filter((s) => s.system === "krtc");
+  it("依站號：R3、R4、R4A、R5…（數字不是字串排序），遞減反過來", () => {
+    const asc = sortStations(rows, "code", "asc", false).map((s) => s.codes[0]);
+    expect(asc.slice(0, 4)).toEqual(["R3", "R4", "R4A", "R5"]);
+    expect(asc.indexOf("R9")).toBeLessThan(asc.indexOf("R10"));
+    expect(sortStations(rows, "code", "desc", false).map((s) => s.codes[0])).toEqual(asc.toReversed());
+  });
+  it("依站名：中文與英文各自排序、不改動原陣列", () => {
+    const copy = [...rows];
+    const zh = sortStations(rows, "name", "asc", false).map((s) => s.zh);
+    expect(zh).toEqual(zh.toSorted((a, b) => a.localeCompare(b, "zh-Hant")));
+    const en = sortStations(rows, "name", "desc", true).map((s) => s.en);
+    expect(en).toEqual(en.toSorted((a, b) => b.localeCompare(a, "en")));
+    expect(rows).toEqual(copy);
   });
 });

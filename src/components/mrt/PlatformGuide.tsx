@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import LineChip from "@/components/mrt/LineChip";
 import { platformEn, structEn } from "@/components/mrt/CodeLookup";
-import { KRTC_STATIONS, lineOf, TRTC_STATIONS, type KrtcStation } from "@/lib/mrt/data";
+import SortBar from "@/components/mrt/SortBar";
+import { KRTC_STATIONS, lineOf, sortStations, TRTC_STATIONS, type KrtcStation, type SortDir, type SortKey } from "@/lib/mrt/data";
 import { CROSS_PLATFORM, PLATFORM_TYPE, TRTC_TRANSFERS, transferWikiUrl } from "@/lib/mrt/platforms";
 import { toolPath } from "@/lib/tools/tool-en";
 import type { Locale } from "@/lib/i18n/config";
@@ -18,6 +20,8 @@ export default function PlatformGuide({ locale = "zh-Hant" }: { locale?: Locale 
   const en = locale === "en";
   const [tab, setTab] = useState<Tab>("trtc");
   const [q, setQ] = useState("");
+  const [sk, setSk] = useState<SortKey>("code");
+  const [sd, setSd] = useState<SortDir>("asc");
   const tabs: { id: Tab; zh: string; en: string }[] = [
     { id: "trtc", zh: "臺北捷運轉乘站", en: "Taipei Metro interchanges" },
     { id: "krtc", zh: "高雄捷運", en: "Kaohsiung MRT" },
@@ -27,12 +31,11 @@ export default function PlatformGuide({ locale = "zh-Hant" }: { locale?: Locale 
   const match = (zh: string, enName: string, codes: string[]) => !lq || zh.includes(q.trim()) || enName.toLowerCase().includes(lq) || codes.some((c) => c.toLowerCase().replace(/^([a-z]+)0+/, "$1") === lq.replace(/\s/g, "").replace(/^([a-z]+)0+/, "$1"));
   return (
     <div className="space-y-6">
-      <div role="tablist" aria-label={en ? "Network" : "路網"} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={en ? "Network" : "路網"} className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button
             key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
+            aria-pressed={tab === t.id}
             type="button"
             onClick={() => setTab(t.id)}
             className={`min-h-11 px-4 text-base border rounded-sm transition-colors ${tab === t.id ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent) hover:border-(--accent)"}`}
@@ -48,10 +51,12 @@ export default function PlatformGuide({ locale = "zh-Hant" }: { locale?: Locale 
         <input id="mrt-plat-q" type="search" value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} autoComplete="off" spellCheck={false} className="w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2.5 text-xl text-(--text) focus:outline-hidden focus:border-(--accent)" />
       </div>
 
-      <div role="tabpanel" className="space-y-4">
+      <SortBar keyValue={sk} dir={sd} en={en} onChange={(k, d) => { setSk(k); setSd(d); }} />
+
+      <div id="mrt-plat-list" className="space-y-4">
         {tab === "trtc" ? (
           <>
-            {TRTC_TRANSFERS.filter((t) => match(t.zh, t.en, t.codes)).map((t) => {
+            {sortStations(TRTC_TRANSFERS.filter((t) => match(t.zh, t.en, t.codes)).map((t) => ({ ...t, system: "trtc" as const })), sk, sd, en).map((t) => {
               const cross = CROSS_PLATFORM.some((c) => c.zh === t.zh);
               const enName = TRTC_STATIONS.find((s) => s.zh === t.zh)?.en ?? t.en;
               return (
@@ -75,7 +80,7 @@ export default function PlatformGuide({ locale = "zh-Hant" }: { locale?: Locale 
                   {cross ? (
                     <p className="text-sm font-light text-(--text)">
                       {en ? "Same-platform interchange: " : "同月台平行轉乘：是。"}
-                      <Link href={toolPath(locale, "/tools/mrt-cross-platform")} className={linkCls}>
+                      <Link href={`${toolPath(locale, "/tools/mrt")}#cross` as Route} className={linkCls}>
                         {en ? "which direction connects to which" : "哪個方向轉哪個方向"}
                       </Link>
                     </p>
@@ -95,15 +100,15 @@ export default function PlatformGuide({ locale = "zh-Hant" }: { locale?: Locale 
             })}
           </>
         ) : (
-          <KrtcList tab={tab} en={en} match={match} />
+          <KrtcList tab={tab} en={en} match={match} sk={sk} sd={sd} />
         )}
       </div>
     </div>
   );
 }
 
-function KrtcList({ tab, en, match }: { tab: "krtc" | "klrt"; en: boolean; match: (zh: string, en: string, codes: string[]) => boolean }) {
-  const rows = KRTC_STATIONS.filter((s) => s.system === tab && match(s.zh, s.en, s.codes));
+function KrtcList({ tab, en, match, sk, sd }: { tab: "krtc" | "klrt"; en: boolean; match: (zh: string, en: string, codes: string[]) => boolean; sk: SortKey; sd: SortDir }) {
+  const rows = sortStations(KRTC_STATIONS.filter((s) => s.system === tab && match(s.zh, s.en, s.codes)), sk, sd, en);
   if (rows.length === 0) return <p className="text-base font-light text-(--muted)">{en ? "No station matches." : "沒有符合的車站。"}</p>;
   return (
     <>

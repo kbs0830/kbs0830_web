@@ -89,3 +89,15 @@ export const MRT_CROSS_FAQ: FaqItem[] = [
     source: s(SRC.krtcStations),
   },
 ];
+
+// 一頁三分頁共用一組問答（規定 3～8 題）：每個分頁挑最常被問的
+export const MRT_FAQ: FaqItem[] = [
+  MRT_CODES_FAQ[0], // 北捷站號
+  MRT_CODES_FAQ[1], // 高捷站號
+  MRT_CODES_FAQ[2], // R10
+  MRT_PLATFORMS_FAQ[0], // 美麗島月台
+  MRT_PLATFORMS_FAQ[2], // 北捷轉乘站月台
+  MRT_CROSS_FAQ[0], // 哪些站同月台
+  MRT_CROSS_FAQ[1], // 古亭
+  MRT_CROSS_FAQ[2], // 東門
+];

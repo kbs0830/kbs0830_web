@@ -128,6 +128,7 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "travel", isNew: true, href: "/tools/airport-to-city", zh: "日本機場到市區", en: "Airport to City", desc: "福岡機場到博多幾分鐘？成田、羽田、關西、中部、新千歲、那霸到市區的地鐵、電車、單軌、巴士大概時間與票價（附官方來源、更新日）" },
   { kind: "japan", isNew: true, href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
   { kind: "dev", isNew: true, href: "/tools/timestamp", zh: "時間戳記・Base64・Cron", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間；Base64、URL 編碼解碼與 JWT 解碼；Cron 表達式翻成白話、列出下 5 次執行時間" },
+  { kind: "travel", isNew: true, href: "/tools/mrt", zh: "捷運：站號・月台・平行轉乘", en: "Metro", desc: "查 BL12、R10 是哪一站（台北＋高雄站號規則）、每站島式或側式月台、台北古亭東門西門同月台怎麼換線，每項附出處" },
 ];
 
 // 9 個城市的天氣穿搭頁（2026-12-02）：不在 TOOL_PAGES（那邊一個工具一筆，總覽、選單、排序統計都吃它），

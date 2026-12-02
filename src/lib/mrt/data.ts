@@ -182,3 +182,22 @@ export function lookup(query: string, limit = 12): CodeHit[] {
 export function transferStations(system: SystemId): Station[] {
   return ALL_STATIONS.filter((s) => s.system === system && s.codes.length > 1);
 }
+
+export type SortKey = "code" | "name" | "line";
+export type SortDir = "asc" | "desc";
+
+/** 排序：依站號（路線字頭、數字）、站名、路線順序；遞增或遞減。同分時照站號。 */
+export function sortStations<T extends { system: SystemId; codes: readonly string[]; zh: string; en: string }>(rows: T[], key: SortKey, dir: SortDir, en: boolean): T[] {
+  const first = (r: T) => {
+    const p = parseCode(r.codes[0]);
+    return { lineIdx: Math.max(0, LINES.findIndex((l) => l.system === r.system && l.prefix === p?.prefix)), n: p?.n ?? 0, suffix: p?.suffix ?? "" };
+  };
+  const byCode = (a: T, b: T) => {
+    const x = first(a);
+    const y = first(b);
+    return x.lineIdx - y.lineIdx || x.n - y.n || x.suffix.localeCompare(y.suffix);
+  };
+  const cmp = (a: T, b: T) => (key === "name" ? (en ? a.en.localeCompare(b.en, "en") : a.zh.localeCompare(b.zh, "zh-Hant")) || byCode(a, b) : byCode(a, b));
+  const sorted = rows.toSorted(cmp);
+  return dir === "asc" ? sorted : sorted.toReversed();
+}

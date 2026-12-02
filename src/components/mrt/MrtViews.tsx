@@ -7,13 +7,13 @@ import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import CodeLookup from "@/components/mrt/CodeLookup";
 import PlatformGuide from "@/components/mrt/PlatformGuide";
 import CrossPlatformTool from "@/components/mrt/CrossPlatformTool";
-import MrtNav from "@/components/mrt/MrtNav";
+import Tabs from "@/components/ui/Tabs";
 import { ALL_STATIONS } from "@/lib/mrt/data";
 import { SRC } from "@/lib/mrt/sources";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
-// 捷運三個小工具的頁面本體（中英共用），路由檔只剩 metadata。2026-12-02
+// 捷運小工具的頁面本體（中英共用）：一個頁面三個分頁（站號、月台、平行轉乘），網址 #codes／#platforms／#cross 直接開某一頁。路由檔只剩 metadata。2026-12-02（使用者：「小工具可以合併的盡量合併」）
 const h2 = "mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
 const ul = "space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5";
 const link = "underline underline-offset-2 hover:text-(--accent)";
@@ -36,21 +36,11 @@ function Sources({ en, ids }: { en: boolean; ids: (keyof typeof SRC)[] }) {
   );
 }
 
-export function MrtCodesView({ locale = "zh-Hant" }: { locale?: Locale }) {
+export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
-  const href = "/tools/mrt-codes";
-  return (
-    <PageShell
-      locale={locale}
-      narrow
-      backHref={toolPath(locale, "/tools")}
-      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
-      eyebrow="Tools · MRT Station Codes"
-      title={en ? "Metro station codes: Taipei and Kaohsiung" : <Phrase>捷運站號查詢：台北、高雄</Phrase>}
-      intro={en ? "Type a code such as BL12 or R10, or a station name, to see which station and line it is, its place on the line, and the rules behind the codes." : "輸入 BL12、R10 這樣的站號，或站名，看是哪一站、哪條線、第幾站，還有站號的編碼規則。"}
-    >
-      <ToolJsonLd href={href} locale={locale} />
-      <MrtNav current={href} locale={locale} />
+  const href = "/tools/mrt";
+  const codesPanel = (
+<>
       <Suspense fallback={fallback}>
         <CodeLookup locale={locale} />
       </Suspense>
@@ -87,35 +77,10 @@ export function MrtCodesView({ locale = "zh-Hant" }: { locale?: Locale }) {
         </>
       )}
 
-      <ToolFaq href={href} locale={locale} />
-      <ToolNote href={href} locale={locale}>
-        <p>{en ? "Sources:" : "資料來源："}</p>
-        <Sources en={en} ids={["trtcList", "krtcStations", "klrtStations", "trtcCodeRule", "trtcLineNumber", "colors"]} />
-        <p>
-          {en
-            ? `${ALL_STATIONS.length} stations in the table (Taipei Metro, Kaohsiung MRT, Kaohsiung Circular LRT). Taipei names and codes were organised on 2026-12-02 from the Wikipedia list; Kaohsiung data was read from the official station pages on the same day. The colour squares use the line colour codes from Wikipedia's template and appear only as small squares. The New Taipei Metro lines (Circular, Danhai LRT, Ankeng LRT) and Taoyuan, Taichung are not included. Station names in English follow the sources; check the station signs for the latest names.`
-            : `表裡共 ${ALL_STATIONS.length} 站（臺北捷運、高雄捷運、高雄環狀輕軌）。北捷站號與站名 2026-12-02 從維基百科列表整理，高捷資料同日從官網逐站頁讀取。色塊的路線色碼來自維基百科模板，只當小色塊用。不含新北捷運（環狀線、淡海輕軌、安坑輕軌）與桃園、台中。站名以來源為準，最新名稱請看站內標示。`}
-        </p>
-      </ToolNote>
-    </PageShell>
+</>
   );
-}
-
-export function MrtPlatformsView({ locale = "zh-Hant" }: { locale?: Locale }) {
-  const en = locale === "en";
-  const href = "/tools/mrt-platforms";
-  return (
-    <PageShell
-      locale={locale}
-      narrow
-      backHref={toolPath(locale, "/tools")}
-      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
-      eyebrow="Tools · MRT Platforms"
-      title={en ? "Metro platforms: island or side, station by station" : <Phrase>捷運月台介紹：島式還是側式</Phrase>}
-      intro={en ? "Platform type at every Taipei Metro interchange and at every Kaohsiung MRT and light rail station. Where no reliable source was found it says to follow the signs in the station." : "臺北捷運每個轉乘站、高雄捷運與輕軌每一站的月台型式。查不到可靠資料的地方，直接寫「請看站內指標」。"}
-    >
-      <ToolJsonLd href={href} locale={locale} />
-      <MrtNav current={href} locale={locale} />
+  const platformsPanel = (
+<>
       <PlatformGuide locale={locale} />
 
       <h2 className={h2}>{en ? "Island or side · Terms" : "島式、側式是什麼 · Terms"}</h2>
@@ -133,35 +98,10 @@ export function MrtPlatformsView({ locale = "zh-Hant" }: { locale?: Locale }) {
         )}
       </ul>
 
-      <ToolFaq href={href} locale={locale} />
-      <ToolNote href={href} locale={locale}>
-        <p>{en ? "Sources:" : "資料來源："}</p>
-        <Sources en={en} ids={["krtcStations", "klrtStations", "crossPlatform"]} />
-        <p>
-          {en
-            ? "Kaohsiung: every station page of the operator's website gives the station type and platform type; this page reproduces them as read on 2026-12-02. Taipei: the platform types come from the Wikipedia article of each station (which cite the Department of Rapid Transit Systems); the operator's own station pages do not state them in a form we could read, so Taipei Main Station is left as “follow the signs” and non-interchange stations are not listed. Platform numbers and layouts change with works: the signs in the station win."
-            : "高雄：高捷官網每個車站頁都寫「站體形式」「月台形式」，本頁照 2026-12-02 讀到的內容列出。臺北：月台型式取自維基百科各站條目（條目引註臺北市政府捷運工程局）；北捷官網的車站頁沒有我們讀得到的月台型式欄位，所以台北車站寫「請看站內指標」，非轉乘站不列。施工會改變月台配置，以站內標示為準。"}
-        </p>
-      </ToolNote>
-    </PageShell>
+</>
   );
-}
-
-export function MrtCrossPlatformView({ locale = "zh-Hant" }: { locale?: Locale }) {
-  const en = locale === "en";
-  const href = "/tools/mrt-cross-platform";
-  return (
-    <PageShell
-      locale={locale}
-      narrow
-      backHref={toolPath(locale, "/tools")}
-      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
-      eyebrow="Tools · Same-platform Transfers"
-      title={en ? "Taipei Metro same-platform transfers" : <Phrase>台北捷運平行轉乘（同月台轉乘）</Phrase>}
-      intro={en ? "At four Taipei stations you change lines by stepping across the same platform. Pick your line and direction to see which transfer is across the platform and which means going up or down a level." : "台北有 4 站可以在同一座月台換線。選你搭的路線與方向，看轉哪一個方向是走到對面就好、哪一個要上下樓。"}
-    >
-      <ToolJsonLd href={href} locale={locale} />
-      <MrtNav current={href} locale={locale} />
+  const crossPanel = (
+<>
       <CrossPlatformTool locale={locale} />
 
       <h2 className={h2}>{en ? "Why these four · Notes" : "為什麼是這 4 站 · Notes"}</h2>
@@ -183,14 +123,35 @@ export function MrtCrossPlatformView({ locale = "zh-Hant" }: { locale?: Locale }
         )}
       </ul>
 
+</>
+  );
+  return (
+    <PageShell
+      locale={locale}
+      narrow
+      backHref={toolPath(locale, "/tools")}
+      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
+      eyebrow="Tools · Metro"
+      title={en ? "Taipei and Kaohsiung metro: station codes, platforms, same-platform transfers" : <Phrase>捷運小工具：站號、月台、平行轉乘</Phrase>}
+      intro={en ? "Look up a station code such as BL12 or R10, see island or side platforms station by station, and find where you can change lines across the same platform. Every fact comes with a source." : "查 BL12、R10 這樣的站號是哪一站，看每站是島式還是側式月台，還有哪些站可以同月台換線。台北、高雄都有，每項資料附出處。"}
+    >
+      <ToolJsonLd href={href} locale={locale} />
+      <Tabs
+        label={en ? "Metro tools" : "捷運工具"}
+        items={[
+          { key: "codes", label: en ? "Station codes" : "站號查詢", labelEn: en ? "Station codes" : "Codes", panel: codesPanel },
+          { key: "platforms", label: en ? "Platforms" : "月台介紹", labelEn: "Platforms", panel: platformsPanel },
+          { key: "cross", label: en ? "Same-platform transfers" : "平行轉乘", labelEn: en ? "Same-platform transfers" : "Transfers", panel: crossPanel },
+        ]}
+      />
       <ToolFaq href={href} locale={locale} />
       <ToolNote href={href} locale={locale}>
         <p>{en ? "Sources:" : "資料來源："}</p>
-        <Sources en={en} ids={["crossPlatform"]} />
+        <Sources en={en} ids={["krtcStations", "klrtStations", "trtcList", "trtcCodeRule", "trtcLineNumber", "crossPlatform", "colors"]} />
         <p>
           {en
-            ? "Platform directions and floors come from the platform tables in the Wikipedia articles on Guting, Chiang Kai-Shek Memorial Hall, Dongmen and Ximen (which cite the Department of Rapid Transit Systems). Read on 2026-12-02. Short-turn services (to Taipower Building) are folded into “Xindian / Taipower Building”. If the operator changes the service pattern, the signs in the station take precedence."
-            : "月台方向與樓層取自維基百科古亭、中正紀念堂、東門、西門各站條目的月台表（條目引註臺北市政府捷運工程局），2026-12-02 讀取。往台電大樓的區間車併在「新店／台電大樓」。營運方式變動時，以站內指標為準。"}
+            ? `${ALL_STATIONS.length} stations in the tables (Taipei Metro, Kaohsiung MRT, Kaohsiung Circular LRT). Taipei codes and names were organised on 2026-12-02 from the Wikipedia list; Kaohsiung data was read from the official station pages the same day. Taipei platform types and directions come from the Wikipedia article of each station (which cite the Department of Rapid Transit Systems); the operator's own Taipei pages do not state them in a form we could read, so Taipei Main Station is left as “follow the signs”, and non-interchange stations are not listed. Colour squares use the line colour codes from Wikipedia's template and appear only as small squares. The New Taipei Metro lines (Circular, Danhai LRT, Ankeng LRT), Taoyuan and Taichung are not included. Platform layouts change with works: the signs in the station win.`
+            : `表裡共 ${ALL_STATIONS.length} 站（臺北捷運、高雄捷運、高雄環狀輕軌）。北捷站號與站名 2026-12-02 從維基百科列表整理，高捷資料同日從官網逐站頁讀取。北捷的月台型式與方向取自維基百科各站條目（條目引註臺北市政府捷運工程局），北捷官網沒有我們讀得到的月台欄位，所以台北車站寫「請看站內指標」、非轉乘站不列。色塊的路線色碼來自維基百科模板，只當小色塊用。不含新北捷運（環狀線、淡海輕軌、安坑輕軌）與桃園、台中。施工會改變月台配置，以站內標示為準。`}
         </p>
       </ToolNote>
     </PageShell>

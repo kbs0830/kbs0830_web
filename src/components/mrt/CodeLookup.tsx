@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import LineChip from "@/components/mrt/LineChip";
-import { formatCode, lineLength, lineOf, lookup, neighbors, ordinalOf, SYSTEMS, type KrtcStation, type Station } from "@/lib/mrt/data";
+import SortBar from "@/components/mrt/SortBar";
+import { formatCode, lineLength, lineOf, lookup, sortStations, neighbors, ordinalOf, SYSTEMS, type CodeHit, type KrtcStation, type SortDir, type SortKey, type Station } from "@/lib/mrt/data";
 import type { Locale } from "@/lib/i18n/config";
 
 // 輸入站號（BL12）或站名，看是哪一站、哪條線、第幾站。全部在瀏覽器算；網址 ?q=BL12 可以分享
@@ -23,7 +24,9 @@ export default function CodeLookup({ locale = "zh-Hant" }: { locale?: Locale }) 
     setQ(t);
     history.replaceState(null, "", t ? `?${new URLSearchParams({ q: t })}` : location.pathname);
   };
-  const hits = lookup(q);
+  const [sk, setSk] = useState<SortKey>("code");
+  const [sd, setSd] = useState<SortDir>("asc");
+  const hits = sortHits(lookup(q), sk, sd, en);
   const samples = [...SAMPLES, ...(en ? SAMPLES_NAME_EN : SAMPLES_NAME_ZH)];
   return (
     <div className="space-y-6">
@@ -50,6 +53,8 @@ export default function CodeLookup({ locale = "zh-Hant" }: { locale?: Locale }) 
           ))}
         </div>
       </div>
+
+      {hits.length > 1 && <SortBar keyValue={sk} dir={sd} en={en} onChange={(k, d) => { setSk(k); setSd(d); }} />}
 
       <div id="mrt-code-out" aria-live="polite" className="space-y-4">
         {q.trim() === "" ? null : hits.length === 0 ? (
@@ -127,4 +132,10 @@ export function platformEn(p: string): string {
 }
 export function structEn(s: string): string {
   return s.replace("地下車站", "underground station").replace("高架車站", "elevated station").replace("平面車站", "at-grade station").replace("地面車站", "at-grade station");
+}
+
+function sortHits(hits: CodeHit[], key: SortKey, dir: SortDir, en: boolean): CodeHit[] {
+  // 站名搜尋會回「站」、站號搜尋回「站號」：先按站排序，再把同站的站號順序留著
+  const order = sortStations(hits.map((h) => ({ ...h.station, hit: h, codes: [h.code] })), key, dir, en);
+  return order.map((o) => o.hit);
 }
