@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = routeInfo((await params).route);
   if (!r) return {};
   return withShare({
-    title: `${r.en.title} · ${r.from.code} ${r.to.code} — PINGWEI LI`,
+    title: `${r.en.title} — PINGWEI LI`,
     description: r.en.description,
     alternates: { canonical: `/en/tools/airport-distance/${r.slug}` },
   });

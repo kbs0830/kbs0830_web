@@ -10,8 +10,8 @@ import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
 // 英文版（2026-12-02，待辦「英文版全部翻譯：工具頁 B 組」）：工具元件跟中文版共用，傳 locale="en"；hreflang 由 withShare 依 canonical 自動產生
 export const metadata: Metadata = withShare({
-  title: "Japan Consumption Tax Calculator: Tax-Included ⇄ Excluded (10% / 8%)",
-  description: "Enter a shelf price to get the tax-included, tax-excluded and tax amounts at 10% or the 8% takeout-food rate, in yen and NT$.",
+  title: "Japan Consumption Tax 10% | Takeout Food 8% | Tax-Free Minimum ¥5,000",
+  description: "Japan's consumption tax is 10%, or 8% on takeout food. Tourists can get a tax refund from ¥5,000 before tax per store per day. Enter a price for tax-included and tax-excluded amounts in yen and NT$.",
   alternates: { canonical: "/en/tools/japan-tax" },
 });
 

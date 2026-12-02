@@ -41,7 +41,7 @@ export const DESTINATIONS: RouteAirport[] = [
   { code: "HND", label: "東京（羽田）", labelEn: "Tokyo (Haneda)", nameEn: "Haneda Airport", name: "羽田機場", city: "東京", lat: 35.55, lon: 139.787, tn: "羽田（東京）", sn: "羽田", snEn: "Haneda", aka: ["東京", "羽田機場"], sib: "NRT", blurb: "東京有成田（NRT）和羽田（HND）兩個主要機場，「飛東京」可能是其中任何一個；這頁是羽田。", blurbEn: "Tokyo has two main airports, Narita (NRT) and Haneda (HND), and flying to Tokyo can mean either; this page is Haneda." },
   { code: "KIX", label: "大阪（關西）", labelEn: "Osaka (Kansai)", nameEn: "Kansai Airport", name: "關西機場", city: "大阪", lat: 34.427, lon: 135.244, tn: "關西（大阪）", sn: "關西", snEn: "Kansai", aka: ["大阪", "關西機場", "關西國際機場"], blurb: "「飛大阪」「飛關西」的國際線大多指關西國際機場（KIX），這頁就是它。", blurbEn: "Flights to Osaka or Kansai from abroad mostly land at Kansai International Airport (KIX), which is this page." },
   { code: "NGO", label: "名古屋", labelEn: "Nagoya", nameEn: "Chubu Centrair Airport", name: "中部國際機場", city: "名古屋", lat: 34.858, lon: 136.805, tn: "名古屋（中部）", sn: "名古屋", snEn: "Nagoya", aka: ["名古屋", "中部機場", "中部國際機場"], blurb: "名古屋的國際機場是中部國際機場（NGO，Centrair），一般簡稱「中部機場」。", blurbEn: "Nagoya's international airport is Chubu Centrair International Airport (NGO), often just called Chubu or Centrair." },
-  { code: "CTS", label: "札幌（新千歲）", labelEn: "Sapporo (New Chitose)", nameEn: "New Chitose Airport", name: "新千歲機場", city: "札幌", lat: 42.775, lon: 141.69, tn: "新千歲（札幌）", sn: "新千歲", snEn: "New Chitose", aka: ["札幌", "北海道", "千歲機場", "新千歲機場"], blurb: "札幌、北海道的主要國際機場是新千歲機場（CTS），「札幌」「北海道」「千歲」常指同一個機場；北海道另有函館（HKD）、旭川（AKJ）機場。", blurbEn: "New Chitose Airport (CTS) is the main airport for Sapporo and Hokkaido, so Sapporo, Hokkaido and Chitose often mean the same airport; Hokkaido also has Hakodate (HKD) and Asahikawa (AKJ)." },
+  { code: "CTS", label: "札幌（新千歲）", labelEn: "Sapporo (New Chitose)", nameEn: "New Chitose Airport", name: "新千歲機場", city: "札幌", lat: 42.775, lon: 141.69, tn: "新千歲（札幌・北海道）", sn: "新千歲", snEn: "New Chitose", aka: ["札幌", "北海道", "千歲機場", "新千歲機場"], blurb: "札幌、北海道的主要國際機場是新千歲機場（CTS），「札幌」「北海道」「千歲」常指同一個機場；北海道另有函館（HKD）、旭川（AKJ）機場。", blurbEn: "New Chitose Airport (CTS) is the main airport for Sapporo and Hokkaido, so Sapporo, Hokkaido and Chitose often mean the same airport; Hokkaido also has Hakodate (HKD) and Asahikawa (AKJ)." },
   { code: "OKA", label: "沖繩（那霸）", labelEn: "Okinawa (Naha)", nameEn: "Naha Airport", name: "那霸機場", city: "沖繩", lat: 26.192, lon: 127.64, tn: "那霸（沖繩）", sn: "那霸", snEn: "Naha", aka: ["沖繩", "那霸機場"], blurb: "沖繩本島的主要機場是那霸機場（OKA），「飛沖繩」「飛那霸」指的都是這裡。", blurbEn: "Naha Airport (OKA) is the main airport of Okinawa's main island, so flying to Okinawa or to Naha means the same airport." },
   { code: "SDJ", label: "仙台", labelEn: "Sendai", nameEn: "Sendai Airport", name: "仙台機場", city: "仙台", lat: 38.14, lon: 140.917, tn: "仙台", sn: "仙台", snEn: "Sendai", aka: ["仙台", "仙台機場"], only: ["TPE"] },
   { code: "HIJ", label: "廣島", labelEn: "Hiroshima", nameEn: "Hiroshima Airport", name: "廣島機場", city: "廣島", lat: 34.436, lon: 132.919, tn: "廣島", sn: "廣島", snEn: "Hiroshima", aka: ["廣島", "廣島機場"], only: ["TPE"] },
@@ -141,9 +141,6 @@ export function routeInfo(slug: string): RouteInfo | null {
   const flightTextEn = flightsEn.length
     ? `Direct flights on record: ${airlineNamesEn.join(", ")} (${flightsEn.map((x) => x.code).join(", ")}).`
     : "This site has no direct-flight data for this route.";
-  const flightText = flights.length
-    ? `${board ? "小港機場看板記錄的直飛班次" : "有直飛班次紀錄"}：${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）${board ? `，列出${inbound ? "抵達" : "起飛"}時間的時刻表` : ""}。`
-    : "本站沒有這條航線的直飛班次資料。";
 
   // 往日本是往東（通常順風、較快），回台灣是往西（通常逆風、較久）。數字是同一套粗估，不編造實測時間
   const windZh = inbound ? "這個方向是往台灣（往西），通常逆風，實際會比反方向久一些" : "這個方向是往日本（往東），通常順風，實際會比回程快一些";
@@ -154,12 +151,12 @@ export function routeInfo(slug: string): RouteInfo | null {
   const jp = inbound ? from : to; // 日本那一端
   const tw = inbound ? to : from;
 
-  const title = `${from.tn}飛${to.tn}多久？${time}｜${kmText} 公里${board ? "・時刻表" : ""}`;
+  // 2026-12-02 流量第二輪：排名已在前 11 名卻沒人點，標題把「距離」放進去（搜「台北東京距離」的人），飛行時間放在說明開頭
+  const title = `${from.tn}飛${to.tn}多久？${time}｜距離 ${kmText} 公里${board ? "・時刻表" : ""}`;
   const h1 = `${from.tn}飛${to.tn}多久？${time}`;
   const description =
-    `${from.tn}飛${to.tn}多久？粗估${time}，直線距離約 ${kmText} 公里（${from.name} ${from.code}→${to.name} ${to.code}）。` +
-    `${windZh}；回程（${to.sn}飛${from.sn}）同樣粗估${time}。${zone}。${flightText}` +
-    `時間用 800 km/h 加 30 分鐘起降粗估，實際依風向與航路不同。`;
+    `${from.tn}飛${to.tn}飛行時間${time}，距離約 ${kmText} 公里（${from.code}→${to.code}）。` +
+    `${airlineNames.length ? `直飛：${airlineNames.slice(0, 3).join("、")}。` : "本站沒有直飛班次資料。"}${board ? `附${inbound ? "抵達" : "起飛"}時刻表。` : ""}日本比台灣快 1 小時，時間為粗估值。`;
 
   // 常見問答：有數字的都由距離算出；沒資料的照實說（不確定的不寫）
   const faq: FaqEntry[] = [
@@ -174,6 +171,13 @@ export function routeInfo(slug: string): RouteInfo | null {
     },
     { q: `${tw.sn}飛${jp.sn}要調時差嗎？`, a: `日本比台灣快 1 小時，兩地都沒有夏令時間：台灣中午 12:00，日本是下午 1:00。` },
   ];
+  // 台南、台中出發：搜「台南 成田」「台中飛福岡多久」的人真正想知道的是有沒有直飛（本站這兩個機場沒有班次資料，照實說）
+  if (tw.code === "TNN" || tw.code === "RMQ") {
+    faq.push({
+      q: `${tw.sn}有直飛日本嗎？`,
+      a: `本站沒有${tw.name}（${tw.code}）出發的日本直飛班次資料，所以不列航空公司（不確定的不寫）。${tw.sn}直飛日本的完整城市清單在「${tw.sn}直飛日本有哪些」總表；有資料的高雄、桃園航線也可以比較。訂票前請以航空公司或機場官網為準。`,
+    });
+  }
   if (jp.blurb) faq.push({ q: `「${jp.aka.slice(0, 2).join("」「")}」是飛哪個機場？`, a: jp.blurb });
   if (tw.blurb) faq.push({ q: "台北有幾個機場？桃園跟松山差在哪？", a: tw.blurb });
 
@@ -189,6 +193,12 @@ export function routeInfo(slug: string): RouteInfo | null {
     },
     { q: `Is there a time difference between Taiwan and Japan?`, a: `Yes: Japan is 1 hour ahead of Taiwan, and neither has daylight saving time, so 12:00 noon in Taiwan is 1:00 pm in Japan.` },
   ];
+  if (tw.code === "TNN" || tw.code === "RMQ") {
+    faqEn.push({
+      q: `Are there direct flights from ${tw.snEn} to Japan?`,
+      a: `This site has no direct-flight data for ${tw.nameEn} (${tw.code}), so no airlines are listed (nothing uncertain is written down). The full city list is on the "direct flights from ${tw.snEn} to Japan" page; routes from Kaohsiung and Taoyuan, which have data, are worth comparing. Check the airline or airport website before booking.`,
+    });
+  }
   if (jp.blurbEn) faqEn.push({ q: `Which airport is "${jp.snEn}" (${jp.code})?`, a: jp.blurbEn });
   if (tw.blurbEn) faqEn.push({ q: `Which Taipei airport should I use, Taoyuan or Songshan?`, a: tw.blurbEn });
 
@@ -211,7 +221,7 @@ export function routeInfo(slug: string): RouteInfo | null {
     ja: { time: `約${hm(hours, "ja")}` },
     faq,
     en: {
-      title: `How long is the flight from ${from.labelEn} to ${to.labelEn}? About ${hmEn}, ${kmText} km`,
+      title: `${from.code} to ${to.code} flight time & distance: about ${hmEn}, ${kmText} km (${from.snEn} to ${to.snEn})`,
       h1: `How long is the flight from ${from.labelEn} to ${to.labelEn}? About ${hmEn}`,
       description: `${answerEn} ${windEn}. ${zoneEn}. ${flightTextEn} Time is estimated at 800 km/h plus 30 minutes for takeoff and landing; real flights vary with wind and routing.`,
       answer: answerEn,

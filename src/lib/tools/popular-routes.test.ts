@@ -44,12 +44,12 @@ describe("熱門航線（V3）", () => {
   it("第一句就是答案：有距離、英里、飛行時間；標題帶搜尋字", () => {
     const r = routeInfo("tpe-fuk")!;
     expect(r.answer).toMatch(/^台北（桃園，TPE）到福岡（FUK）的直線距離約 1,\d{3} 公里（\d{3} 英里），飛行約 \d 小時 \d+ 分。$/);
-    expect(r.title).toBe(`桃園（台北）飛福岡多久？${r.time}｜1,3${r.title.match(/1,3(\d\d) 公里/)![1]} 公里`);
+    expect(r.title).toBe(`桃園（台北）飛福岡多久？${r.time}｜距離 1,3${r.title.match(/1,3(\d\d) 公里/)![1]} 公里`);
     expect(r.h1).toBe(`桃園（台北）飛福岡多久？${r.time}`);
     expect(r.description).toContain("TPE");
-    expect(r.description).toContain("回程");
+    expect(r.description).toContain("飛行時間");
     expect(r.zone).toContain("快 1 小時");
-    expect(r.description).toContain("直線距離約");
+    expect(r.description).toContain("距離約");
     expect(routeSlug("KHH", "CTS")).toBe("khh-cts");
   });
 
@@ -71,16 +71,16 @@ describe("熱門航線（V3）", () => {
     }
     expect(routeInfo("khh-fuk")!.flights.map((f) => f.code)).toEqual(["BR120", "CI138", "IT270"]);
     expect(routeInfo("tnn-nrt")!.flights).toHaveLength(0);
-    expect(routeInfo("tnn-nrt")!.description).toContain("本站沒有這條航線的直飛班次資料");
+    expect(routeInfo("tnn-nrt")!.description).toContain("本站沒有直飛班次資料");
   });
 
   it("小港看板有資料的航線：標題帶「時刻表」、描述寫班次；其他航線標題不帶", () => {
     const go = routeInfo("khh-fuk")!;
     expect(go.board).toBe(true);
-    expect(go.title).toMatch(/^高雄飛福岡多久？約 \d 小時 \d+ 分｜[\d,]+ 公里・時刻表$/);
-    expect(go.description).toContain("小港機場看板記錄的直飛班次");
+    expect(go.title).toMatch(/^高雄飛福岡多久？約 \d 小時 \d+ 分｜距離 [\d,]+ 公里・時刻表$/);
+    expect(go.description).toContain("附起飛時刻表");
     expect(routeInfo("fuk-khh")!.title).toContain("福岡飛高雄多久");
-    expect(routeInfo("fuk-khh")!.description).toContain("抵達時間");
+    expect(routeInfo("fuk-khh")!.description).toContain("附抵達時刻表");
     expect(routeInfo("tpe-fuk")!.title).not.toContain("時刻表");
     expect(routeInfo("tpe-fuk")!.board).toBe(false); // 桃園只有飛行紀錄，沒有看板
     expect(routeInfo("tpe-fuk")!.title).toContain("多久");
@@ -88,13 +88,13 @@ describe("熱門航線（V3）", () => {
 
   it("標題直接給答案；別名、代碼、回程、問答都在（2026-12-02）", () => {
     const r = routeInfo("tpe-nrt")!;
-    expect(r.title).toMatch(/^桃園（台北）飛成田（東京）多久？約 \d 小時 \d+ 分｜[\d,]+ 公里$/);
-    expect(r.description).toContain("桃園機場 TPE→成田機場 NRT");
+    expect(r.title).toMatch(/^桃園（台北）飛成田（東京）多久？約 \d 小時 \d+ 分｜距離 [\d,]+ 公里$/);
+    expect(r.description).toContain("TPE→NRT");
     expect(r.faq.map((f) => f.q)).toEqual(expect.arrayContaining(["桃園飛成田要多久？", "從成田回桃園要多久？", "桃園到成田距離幾公里？", "桃園飛成田有直飛嗎？是哪些航空公司？"]));
     expect(r.faq.some((f) => f.q.includes("東京") && f.a.includes("羽田"))).toBe(true);
     expect(routeInfo("tsa-cts")!.faq.some((f) => f.q.includes("札幌") && f.q.includes("北海道"))).toBe(true);
     expect(routeInfo("tpe-cts")!.faq.some((f) => f.a.includes("函館"))).toBe(true);
-    expect(routeInfo("tpe-nrt")!.en.title).toContain("How long is the flight from Taipei (Taoyuan) to Tokyo (Narita)");
+    expect(routeInfo("tpe-nrt")!.en.title).toContain("TPE to NRT flight time & distance");
     // 沒有直飛資料的航線 FAQ 不編班次
     expect(routeInfo("tnn-nrt")!.faq.find((f) => f.q.includes("直飛"))!.a).toContain("沒有");
     // 問答的數字跟頁面一致

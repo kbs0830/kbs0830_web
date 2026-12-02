@@ -16,7 +16,7 @@ import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, stationEn, visitGuide, visitGui
 import { MONTH_SHORT_EN, OUTFIT_EN } from "@/lib/travel/city-guide-en";
 import { clothingAdviceEn, weatherEn } from "@/lib/travel/climate-en";
 import { sunDay, sunMethodText, type SunDay } from "@/lib/travel/sun-text";
-import { AirportLinks, MonthButtons } from "@/components/tools/CityMonthPage";
+import { AirportLinks, MonthButtons, monthHref } from "@/components/tools/CityMonthPage";
 import SunStrip from "@/components/tools/SunStrip";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { localeHref, type Locale } from "@/lib/i18n/config";
@@ -157,6 +157,15 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
         </p>
       ) : (
         <p className="text-sm text-(--muted) font-light mb-12">現在的天氣暫時讀不到。</p>
+      )}
+
+      {/* 冬季（11～3 月）：首屏答案下面直接接「這個月穿什麼」（流量研究第二輪，2026-12-02） */}
+      {(today.month >= 11 || today.month <= 3) && (
+        <p className="-mt-8 mb-12 text-sm font-light">
+          <Link href={monthHref(id, today.month, locale)} className="inline-block py-2 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+            {en ? `What to wear in ${city.en} in ${MONTH_SHORT_EN[today.month - 1]} →` : ja ? `${nameJa}の${today.month}月は何を着る？ →` : `${city.zh} ${today.month} 月穿什麼 →`}
+          </Link>
+        </p>
       )}
 
       {days && (

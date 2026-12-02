@@ -152,10 +152,15 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
         )}
       </section>
 
-      {!r.inbound && (
+      <p className="text-sm font-light leading-relaxed mb-4">
+        <Link href={toolPath(locale, `/tools/direct-flights-japan/${(r.inbound ? r.to : r.from).code.toLowerCase()}`)} className={link}>
+          {en ? `All direct flights from ${(r.inbound ? r.to : r.from).snEn} to Japan →` : `${(r.inbound ? r.to : r.from).sn}直飛日本有哪些？全部城市與航空公司 →`}
+        </Link>
+      </p>
+      {jp.code === "CTS" && (
         <p className="text-sm font-light leading-relaxed mb-4">
-          <Link href={toolPath(locale, `/tools/direct-flights-japan/${r.from.code.toLowerCase()}`)} className={link}>
-            {en ? `All direct flights from ${r.from.snEn} to Japan →` : `${r.from.sn}直飛日本有哪些？全部城市與航空公司 →`}
+          <Link href={toolPath(locale, "/tools/sapporo-weather/2")} className={link}>
+            {en ? "Sapporo in February: weather and what to wear →" : "北海道・札幌 2 月天氣與穿著（雪祭季）→"}
           </Link>
         </p>
       )}

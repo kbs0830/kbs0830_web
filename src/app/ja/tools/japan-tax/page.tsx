@@ -11,8 +11,8 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 // 日本語版（2026-12-02 日文版第一階段）
 export const metadata: Metadata = withShare({
-  title: `消費税計算（10%・軽減税率8%）税込⇄税抜 — ${OWNER_NAME}`,
-  description: "消費税の計算ツール。価格を入れるだけで、標準税率10%・軽減税率8%（持ち帰りの飲食料品）の税込価格・税抜価格・消費税額がわかります。台湾ドル（NT$）の目安も表示。",
+  title: `消費税 10%｜持ち帰り 8%｜免税の下限 5,000円 — ${OWNER_NAME}`,
+  description: "消費税は標準10%、持ち帰りの飲食料品は軽減税率8%。免税は同じ店・同じ日の税抜合計5,000円から。価格を入れると税込・税抜・消費税額と台湾ドルの目安がわかります。",
   alternates: { canonical: "/ja/tools/japan-tax" },
 });
 

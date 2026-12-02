@@ -9,7 +9,8 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { AIRPORTS } from "@/lib/travel/flights";
-import { destinationsOf, DESTINATIONS, ORIGINS, routeSlug } from "@/lib/tools/popular-routes";
+import { destinationsOf, DESTINATIONS, ORIGINS, routeInfo, routeSlug } from "@/lib/tools/popular-routes";
+import { hm } from "@/lib/tools/flight-calc";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
@@ -20,6 +21,7 @@ import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 const zhNames = Object.fromEntries(Object.entries(AIRPORTS).map(([code, a]) => [code, a.name]));
 // 「幾點到」快速換算用的機場清單：台灣 5 個＋日本 17 個（跟熱門航線頁同一份），台灣 UTC+8、日本 UTC+9
 const quickAirports = [...ORIGINS.map((o) => ({ ...o, utc: 8 as const })), ...DESTINATIONS.map((d) => ({ ...d, utc: 9 as const }))].map(({ code, label, labelEn, lat, lon, utc }) => ({ code, label, labelEn, lat, lon, utc }));
+const nf = new Intl.NumberFormat("en-US");
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
 export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: Locale }) {
@@ -65,6 +67,43 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
         <Suspense fallback={<div className="min-h-[360px]" />}>
           <FlightTimeCalc prefix="t" locale={locale} />
         </Suspense>
+      </section>
+      {/* 台灣各機場 → 日本總表（2026-12-02 流量第二輪）：接「台灣到東京距離」「台灣飛大阪要多久」這種泛指台灣的搜尋。
+          手機一個目的地一張卡、卡裡一個機場一列（不用寬表格），每列連到那條航線頁；數字跟航線頁同一份 routeInfo() */}
+      <section id="taiwan-to-japan" className="mt-16 scroll-mt-24">
+        <h2 className="mb-2 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Taiwan to Japan: distance & flight time" : "台灣飛日本多久・距離 · Taiwan to Japan"}</h2>
+        <p className="mb-6 text-sm font-light text-(--muted) leading-relaxed">
+          {en
+            ? "Straight-line distance and a rough flight time from every Taiwan airport to the seven most popular Japanese airports. Tap a row for that route."
+            : "台灣各機場飛日本 7 個熱門機場的直線距離與粗估飛行時間，點一列看那條航線。「台灣到東京」可能是成田或羽田，兩個都列出來。"}
+        </p>
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {DESTINATIONS.filter((d) => !d.only).map((d) => (
+            <li key={d.code} className="rounded-sm border border-(--border) px-4 py-3">
+              <p className="text-sm font-normal text-(--text)">
+                {en ? d.labelEn : d.label} <span className="font-mono text-xs text-(--muted)">{d.code}</span>
+              </p>
+              <ul className="mt-1 divide-y divide-(--border)">
+                {ORIGINS.map((o) => {
+                  const r = routeInfo(routeSlug(o.code, d.code))!;
+                  return (
+                    <li key={o.code}>
+                      <Link
+                        href={toolPath(locale, `/tools/airport-distance/${r.slug}`) as Route}
+                        className="flex min-h-11 items-baseline justify-between gap-3 py-2.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors"
+                      >
+                        <span>{en ? o.labelEn : o.label}</span>
+                        <span className="shrink-0 font-mono text-xs text-(--muted)">
+                          {nf.format(Math.round(r.km / 10) * 10)} km · {en ? hm(r.hours, "en") : hm(r.hours)}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
       </section>
       {/* 熱門航線（TODO V3）：每條一頁，第一句就是答案；主工具頁列出來讓人（跟 Google）找得到 */}
       <section className="mt-16">
