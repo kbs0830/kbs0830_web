@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { analyzeDay, fmtMin, groupStats, type Dir, type Train } from "@/lib/thsr/overtaking";
 import { DAYS_EN, DAYS_ZH, DIR_LABEL, first, last, STATIONS, TRAINS } from "@/lib/thsr/timetable";
+import SortBar from "@/components/thsr/SortBar";
 import type { Locale } from "@/lib/i18n/config";
 
 // 高鐵待避（2026-12-02）：選星期、方向、車次 → 這班在哪站停等、停多久、被哪幾班超過；下面是當天全線統計。
@@ -25,6 +26,9 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
   const [day, setDay] = useState(DEFAULT_DAY);
   const [dir, setDir] = useState<Dir>("S");
   const [picked, setPicked] = useState<number>(() => defaultNo(DEFAULT_DAY, "S"));
+  // 排序：最常待避的站（次數／站順序）、被超最多次的班次（次數／車次）；預設次數由大到小
+  const [rank, setRank] = useState<{ key: "count" | "station"; desc: boolean }>({ key: "count", desc: true });
+  const [top, setTop] = useState<{ key: "count" | "no"; desc: boolean }>({ key: "count", desc: true });
 
   const a = analyzeDay(TRAINS, day);
   const list = a.results.filter((r) => r.train.dir === dir);
@@ -33,11 +37,18 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
   const label = (t: Train) => `${t.no} · ${fmtMin(first(t)[1])} ${st(first(t)[0])} → ${st(last(t)[0])} · ${en ? `${t.stops.length} stops` : `停 ${t.stops.length} 站`}`;
   const byNo = (no: number) => list.find((r) => r.train.no === no)?.train;
 
-  const stationRank = a.byStation.map((n, i) => ({ i, n })).filter((x) => x.n > 0).toSorted((x, y) => y.n - x.n || x.i - y.i);
-  const maxN = stationRank[0]?.n ?? 1;
+  const stationRank = a.byStation
+    .map((n, i) => ({ i, n }))
+    .filter((x) => x.n > 0)
+    .toSorted((x, y) => (rank.key === "count" ? x.n - y.n || y.i - x.i : x.i - y.i) * (rank.desc ? -1 : 1));
+  const maxN = Math.max(1, ...a.byStation);
   const groups = groupStats(a.results);
   const groupLabel = { few: en ? "5–7 stops" : "停 5～7 站", mid: en ? "8–9 stops" : "停 8～9 站", many: en ? "10–12 stops" : "停 10～12 站" };
-  const topTrains = a.results.filter((r) => r.overtakenCount > 0).toSorted((x, y) => y.overtakenCount - x.overtakenCount || x.train.no - y.train.no).slice(0, 5);
+  const topTrains = a.results
+    .filter((r) => r.overtakenCount > 0)
+    .toSorted((x, y) => y.overtakenCount - x.overtakenCount || x.train.no - y.train.no)
+    .slice(0, 8)
+    .toSorted((x, y) => (top.key === "count" ? x.overtakenCount - y.overtakenCount || x.train.no - y.train.no : x.train.no - y.train.no) * (top.desc ? -1 : 1));
 
   const pickTrain = (t: Train) => {
     setDir(t.dir);
@@ -173,6 +184,17 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
         </h2>
         <div>
           <h3 className="text-sm font-light text-(--text)">{en ? "Stations where trains wait most often" : "最常待避的站"}</h3>
+          <div className="mt-2">
+            <SortBar
+              en={en}
+              options={[{ key: "count", label: en ? "Count" : "次數" }, { key: "station", label: en ? "Station order" : "站順序" }]}
+              sortKey={rank.key}
+              desc={rank.desc}
+              onChange={(key, desc) => setRank({ key, desc })}
+              descLabel={rank.key === "station" ? (en ? "Zuoying first" : "左營在前") : undefined}
+              ascLabel={rank.key === "station" ? (en ? "Nangang first" : "南港在前") : undefined}
+            />
+          </div>
           <ul className="mt-2 space-y-1.5">
             {stationRank.map(({ i, n }) => (
               <li key={i} className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-3 text-sm font-light">
@@ -203,7 +225,16 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
         </div>
         {topTrains.length > 0 && (
           <div>
-            <h3 className="text-sm font-light text-(--text)">{en ? "Trains passed most often" : "被超最多次的班次"}</h3>
+            <h3 className="text-sm font-light text-(--text)">{en ? "Trains passed most often (top 8)" : "被超最多次的班次（前 8 名）"}</h3>
+            <div className="mt-2">
+              <SortBar
+                en={en}
+                options={[{ key: "count", label: en ? "Times passed" : "被超次數" }, { key: "no", label: en ? "Train no." : "車次" }]}
+                sortKey={top.key}
+                desc={top.desc}
+                onChange={(key, desc) => setTop({ key, desc })}
+              />
+            </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {topTrains.map((r) => (
                 <button

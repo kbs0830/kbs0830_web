@@ -40,7 +40,6 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/sapporo-snow-festival$/, // 2027 札幌雪祭 × 春節（2026-12-02）
   /^\/tools\/water-hardness$/, // 台灣自來水硬度地圖（2026-12-02）
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|csp)$/,
-  /^\/tools\/thsr-(overtaking|train-numbers)$/, // 高鐵待避、高鐵車次編號（2026-12-02）
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/direct-flights-japan\/(tpe|tsa|khh|rmq|tnn)$/, // 從台灣各機場直飛日本總表（2026-12-02）
   // 2026-12-02 日本機場到市區（總覽＋7 個機場頁）

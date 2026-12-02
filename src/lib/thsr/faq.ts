@@ -78,3 +78,22 @@ export const THSR_NUMBERS_FAQ: FaqItem[] = [
     source: SRC,
   },
 ];
+
+export const THSR_CROSSING_FAQ: FaqItem[] = [
+  {
+    q: "高鐵上怎麼知道剛剛刷過去的是哪一班車？",
+    a: "在「交會查詢」輸入你搭的車次，會列出沿途跟哪些對向列車交會、約幾點幾分、在哪兩站之間，以及對方的車次、停靠站數和往哪裡。人在車上時，頁面最上面會直接列出接下來 10 分鐘的交會。依表定時刻推算，誤點時會不準，僅供參考。",
+    qEn: "How do I find out which train just flashed past me on the THSR?",
+    aEn: "Enter your train number under Crossings. It lists the oncoming trains you cross along the way, roughly when and between which stations, with their train number, number of stops and destination. While you are on board, the next 10 minutes are shown at the top. It is worked out from scheduled times, so it is inaccurate when trains run late; for reference only.",
+    source: SRC,
+  },
+  {
+    q: "交會的時間和位置是怎麼算的？",
+    a: "用時刻表各站的出發時間，在兩個停靠站之間線性插值出每班車的位置，找兩班對向列車位置相等的時間點。我沒能取得官方各站里程，所以距離用「相鄰兩站最短行駛分鐘」估算，時間因此是約略值，停站時間也沒有建模。",
+    qEn: "How are crossing times and places calculated?",
+    aEn: "Each train's position between two stops is interpolated from the timetable's departure times, and the crossing is where two oncoming trains are at the same position. I could not get the official station mileage, so distance is estimated by the fastest running time between neighbouring stations; times are approximate and stop times are not modelled.",
+    source: SRC,
+  },
+];
+
+export const THSR_FAQ: FaqItem[] = [...THSR_OVERTAKING_FAQ, ...THSR_CROSSING_FAQ, ...THSR_NUMBERS_FAQ];

@@ -93,10 +93,9 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     id: "transport",
     label: "台灣交通",
     en: "Taiwan Transport",
-    note: "高鐵時刻表怎麼讀、慢車在哪站等快車",
+    note: "高鐵時刻表怎麼讀、這班車會跟誰交會",
     tools: [
-      { href: "/tools/thsr-overtaking", line: "高鐵待避：慢車在哪站停等、被幾班超過" },
-      { href: "/tools/thsr-train-numbers", line: "高鐵車次編號：單數南下、百位數代表什麼" },
+      { href: "/tools/thsr", line: "高鐵待避、交會查詢、車次編號" },
     ],
   },
   {

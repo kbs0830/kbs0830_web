@@ -1,0 +1,92 @@
+import PageShell from "@/components/layout/PageShell";
+import Tabs from "@/components/ui/Tabs";
+import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
+import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import OvertakingTool from "@/components/thsr/OvertakingTool";
+import TrainNumberTool from "@/components/thsr/TrainNumberTool";
+import TrainNumberRules from "@/components/thsr/TrainNumberRules";
+import CrossingTool from "@/components/thsr/CrossingTool";
+import type { Locale } from "@/lib/i18n/config";
+import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import { EFFECTIVE, PRINTED, SOURCE, ymdEn, ymdZh } from "@/lib/thsr/timetable";
+
+// 高鐵小工具合在一頁（2026-12-02，使用者：「能合併的盡量合併」）：待避、車次解讀、交會查詢三個分頁，網址 #overtaking／#numbers／#crossing 可直接開某一頁。
+// 資料：scripts/build-thsr-timetable.py → lib/thsr/timetable.json；算法在 lib/thsr/*.ts（有單元測試）。中英共用，路由檔只剩 metadata。
+const link = "underline underline-offset-2 hover:text-(--accent)";
+
+export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const en = locale === "en";
+  const href = "/tools/thsr";
+  const src = (
+    <a href={SOURCE.url} target="_blank" rel="noopener noreferrer" className={link}>
+      {en ? "Taiwan High Speed Rail website" : "台灣高鐵官網「時刻表與票價」頁的時刻表 PDF"}
+    </a>
+  );
+  return (
+    <PageShell
+      locale={locale}
+      narrow
+      backHref={toolPath(locale, "/tools")}
+      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
+      eyebrow="Tools · THSR"
+      title={en ? <>Taiwan High Speed Rail: overtaking, train numbers, crossings</> : <>高鐵：待避、車次編號、交會查詢</>}
+      intro={en ? "Where a slow train waits for a faster one, what a train number tells you, and which trains you will cross on the way. All worked out from the scheduled timetable." : "慢車在哪一站等快車、車次編號的規律、你搭的這班會跟哪些車交會。全部依表定時刻推算，實際以高鐵公告為準。"}
+    >
+      <ToolJsonLd href={href} locale={locale} />
+      <Tabs
+        label={en ? "THSR tools" : "高鐵小工具"}
+        panelClassName="[&:not([hidden])]:min-h-[480px]"
+        items={[
+          { key: "overtaking", label: en ? "Overtaking" : "待避", labelEn: "Overtaking", panel: <OvertakingTool locale={locale} /> },
+          { key: "crossing", label: en ? "Crossings" : "交會查詢", labelEn: "Crossings", panel: <CrossingTool locale={locale} /> },
+          {
+            key: "numbers",
+            label: en ? "Train numbers" : "車次編號",
+            labelEn: "Train numbers",
+            panel: (
+              <>
+                <TrainNumberTool locale={locale} />
+                <TrainNumberRules locale={locale} />
+              </>
+            ),
+          },
+        ]}
+      />
+      <ToolFaq href={href} locale={locale} />
+      <ToolNote>
+        {en ? (
+          <>
+            <p>
+              Timetable data date: <b className="font-medium">effective {ymdEn(EFFECTIVE)}</b> (printed {ymdEn(PRINTED)}), from the timetable PDF on the {src}. The Ministry of Transportation&apos;s TDX timetable API needs an API key, so it is not used. Everything is worked out from scheduled times, with no live positions, so delays make it inaccurate; for reference only.
+            </p>
+            <p>
+              <b className="font-medium">Overtaking:</b> a train is passed when, at two consecutive stations where both have a time, it leaves the first one earlier than the other train but is later at the second. The timetable gives departure times (arrival at the terminus), so waiting minutes are estimates, shown as extra time over the fastest train on the same leg. Stations a train skips have no time and are not compared, so real overtaking may be more than shown.
+            </p>
+            <p>
+              <b className="font-medium">Crossings:</b> I could not get the official station mileage (the data.gov.tw file from the Railway Bureau is blocked from automated download), so distance is estimated by the fastest running time between neighbouring stations, and positions between stops are interpolated from departure times. Times are therefore approximate; stop times are not modelled. Extra holiday trains announced separately are not included.
+            </p>
+            <p>
+              <b className="font-medium">Train numbers:</b> I found no published full numbering rule, so each pattern is something checked train by train against this timetable and re-checked when it is updated. A number not in the timetable can only be read by odd or even.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              時刻表資料日期：<b className="font-medium">{ymdZh(EFFECTIVE)} 起適用</b>（PDF 發行日 {ymdZh(PRINTED)}），來源是{src}。交通部 TDX 的高鐵時刻表 API 需要申請金鑰，所以沒有用。全部依表定時刻推算，沒有即時位置，誤點時會不準，僅供參考。
+            </p>
+            <p>
+              <b className="font-medium">待避：</b>兩班同方向的車，在它們都有時刻的相鄰兩站，如果某班在前一站比另一班早出發、到下一站卻比它晚，就算被超過。時刻表只有出發時間（終點站是抵達時間），所以停等分鐘是推算值，寫成「比同區間最快的班次多花幾分」；一班車不停的站沒有時刻，不納入比較，實際待避可能比表上多。
+            </p>
+            <p>
+              <b className="font-medium">交會：</b>沒有取得官方各站里程（交通部鐵道局放在政府資料開放平臺的「高鐵沿線里程座標」檔案，自動下載會被網站擋掉），所以距離用「相鄰兩站之間最短行駛分鐘」估算，兩個停靠站之間用出發時間線性插值，求兩班車位置相等的時間點。時間因此是「約」，停站時間沒有建模。連假另外公告的加開班次不在資料裡。
+            </p>
+            <p>
+              <b className="font-medium">車次編號：</b>高鐵沒有公開完整的編號規則（查過官網與新聞），所以這裡每一條規律都是我對照這份時刻表逐班驗證過的，時刻表更新後會重新驗證。時刻表裡沒有的車次，只能看奇偶判斷方向。
+            </p>
+          </>
+        )}
+      </ToolNote>
+    </PageShell>
+  );
+}

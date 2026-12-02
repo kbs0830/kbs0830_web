@@ -13,7 +13,7 @@ import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { sakuraFaq } from "@/lib/travel/sakura-faq";
 import { skiOverviewFaq } from "@/lib/travel/ski-faq";
 import { WATER_FAQ } from "@/lib/water/faq";
-import { THSR_NUMBERS_FAQ, THSR_OVERTAKING_FAQ } from "@/lib/thsr/faq";
+import { THSR_FAQ } from "@/lib/thsr/faq";
 
 export interface FaqSource {
   label: string;
@@ -952,8 +952,7 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
     },
   ],
   "water-hardness": WATER_FAQ, // 台灣自來水硬度地圖（lib/water/faq.ts）
-  "thsr-overtaking": THSR_OVERTAKING_FAQ, // 高鐵待避（lib/thsr/faq.ts）
-  "thsr-train-numbers": THSR_NUMBERS_FAQ, // 高鐵車次編號（lib/thsr/faq.ts）
+  thsr: THSR_FAQ, // 高鐵待避、交會、車次編號（lib/thsr/faq.ts）
   "election-map": [
     {
       q: "台灣歷屆選舉結果在哪裡看？",

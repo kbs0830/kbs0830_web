@@ -1,5 +1,6 @@
 import { rules, SERIES } from "@/lib/thsr/numbers";
 import { EFFECTIVE, STATIONS, ymdEn, ymdZh } from "@/lib/thsr/timetable";
+import SeriesList from "@/components/thsr/SeriesList";
 import type { Locale } from "@/lib/i18n/config";
 
 // 車次編號規律（Server Component）：數字全部從時刻表資料算，numbers.test.ts 驗證規律成立
@@ -50,22 +51,10 @@ export default function TrainNumberRules({ locale = "zh-Hant" }: { locale?: Loca
       </ul>
 
       <h2 className={h2}>{en ? "Series in this timetable · Series" : "各系列在這份時刻表的樣子 · Series"}</h2>
-      <ul className="divide-y divide-(--border) border-y border-(--border)">
-        {SERIES.map((s) => (
-          <li key={s.key} className="py-3">
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <span className="w-14 text-lg font-mono text-(--text)">{s.key}</span>
-              <span className="text-sm font-light text-(--text)">
-                {en ? `${s.count} train${s.count > 1 ? "s" : ""} · ${s.minStops === s.maxStops ? `${s.minStops} stops` : `${s.minStops}–${s.maxStops} stops`}` : `${s.count} 班・${s.minStops === s.maxStops ? `停 ${s.minStops} 站` : `停 ${s.minStops}～${s.maxStops} 站`}`}
-              </span>
-            </p>
-            <p className="mt-0.5 text-xs font-light text-(--muted)">
-              {s.routes.map(route).join(en ? ", " : "、")}
-              {s.restricted > 0 ? (en ? " · limited-day trains" : "・限定星期行駛") : ""}
-            </p>
-          </li>
-        ))}
-      </ul>
+      <SeriesList
+        en={en}
+        rows={SERIES.map((s, i) => ({ key: s.key, order: i, count: s.count, minStops: s.minStops, maxStops: s.maxStops, routes: s.routes.map(route).join(en ? ", " : "、"), restricted: s.restricted > 0 }))}
+      />
       <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed">
         {en
           ? "Routes are given as the end stations in either direction. Extra trains announced for holidays are not in this timetable."
