@@ -9,6 +9,15 @@ import { readDetail, taipeiTime, type DayDetail } from "@/lib/stats/visit-detail
 
 /** 已經併進別的工具的舊網址（next.config.ts／route.ts 轉址） */
 const MERGED: Record<string, string> = {
+  "/tools/tailwind-v4-vars": "/tools/csp",
+  "/tools/ps1-encoding": "/tools/csp",
+  "/tools/task-xml": "/tools/csp",
+  "/tools/tunnel-config": "/tools/csp",
+  "/tools/cron": "/tools/timestamp",
+  "/tools/encode": "/tools/timestamp",
+  "/tools/squawk": "/tools/metar",
+  "/tools/yen-card": "/tools/jpy",
+  "/tools/tax-free": "/tools/japan-tax",
   "/tools/user-agent": "/tools/ai-crawlers",
   "/tools/kanji-n5": "/tools/kanji-jp",
   "/tools/flight-time": "/tools/airport-distance",

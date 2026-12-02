@@ -24,7 +24,8 @@ type TabItem = {
 //   - ARIA tabs 規範：←→ / Home / End 換頁、只有目前那個 tab 在 Tab 鍵順序裡
 //   - 底下那條指示線滑到選中的分頁（直接改 style，不 re-render）；列印時全部面板都印出來（globals.css）
 /** panelClassName：每個面板都加上的 class，例如最小高度——各頁高度差很多時，切換分頁下面的內容才不會整塊上下跳（About，TODO P5） */
-export default function Tabs({ items, label, panelClassName = "" }: { items: TabItem[]; label: string; panelClassName?: string }) {
+/** syncHash：點分頁時把 #<key> 寫進網址（查詢參數丟掉）（小工具合併頁用：分享出去的網址、重新整理都停在同一個分頁，計算機也靠 hash 認自己的網址參數） */
+export default function Tabs({ items, label, panelClassName = "", syncHash = false }: { items: TabItem[]; label: string; panelClassName?: string; syncHash?: boolean }) {
   // 網址 #<分頁 key> 直接打開那一頁（2026-11-30）：小工具合併後，舊網址轉址到新頁的指定分頁（/tools/user-agent → /tools/ai-crawlers#ua）。
   // hash 決定「預設」是哪一頁，使用者點過之後以點的為準；只認得 items 裡有的 key，其他 hash（#about 這種錨點）不受影響。
   // 伺服器端沒有 hash，照樣先畫第一頁（useSyncExternalStore 的 server snapshot），水合後才換
@@ -32,6 +33,16 @@ export default function Tabs({ items, label, panelClassName = "" }: { items: Tab
   const [picked, setActive] = useState<string | null>(null);
   const active = picked ?? (items.some((i) => i.key === hash) ? hash : items[0].key);
   const id = useId();
+  // 頁面裡的 <a href="#refund"> 這類連結：使用者已經點過分頁（picked 有值）時，hash 變了也要跟著切（2026-12-02 小工具整併）
+  const keys = items.map((i) => i.key).join("|");
+  useEffect(() => {
+    const onHash = () => {
+      const h = readHash();
+      if (keys.split("|").includes(h)) setActive(h);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [keys]);
   const list = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   const panels = useRef(new Map<string, HTMLDivElement>());
@@ -64,8 +75,13 @@ export default function Tabs({ items, label, panelClassName = "" }: { items: Tab
     return () => cleanups.forEach((c) => c());
   }, [active]);
 
-  const focusTab = (key: string) => {
+  const choose = (key: string) => {
     setActive(key);
+    if (syncHash) history.replaceState(null, "", `${location.pathname}#${key}`); // 查詢參數是前一個分頁的，一起丟掉
+  };
+
+  const focusTab = (key: string) => {
+    choose(key);
     list.current?.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus();
   };
 
@@ -102,7 +118,7 @@ export default function Tabs({ items, label, panelClassName = "" }: { items: Tab
               aria-selected={selected}
               aria-controls={`${id}-panel-${t.key}`}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setActive(t.key)}
+              onClick={() => choose(t.key)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={`group shrink-0 px-3.5 sm:px-6 first:pl-0 py-3 text-left transition-colors ${
                 selected ? "text-(--accent)" : "text-(--muted) hover:text-(--text)"

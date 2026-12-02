@@ -15,8 +15,8 @@ describe("文章 ↔ 工具對應表（V8）", () => {
   });
 
   it("兩個方向查得到彼此", () => {
-    expect(toolsForPost("tailwind-v4-bracket-var")).toEqual(["/tools/tailwind-v4-vars"]);
-    expect(postsForTool("/tools/ps1-encoding")).toEqual(["task-scheduler-72-hours"]);
+    expect(toolsForPost("tailwind-v4-bracket-var")).toEqual(["/tools/csp"]);
+    expect(postsForTool("/tools/csp")).toContain("task-scheduler-72-hours");
     expect(postsForTool("/tools/ai-crawlers").sort()).toEqual(["ci-polluted-stats", "visitor-stats-bot-pollution"]); // 2026-11-30 UA 判斷併進爬蟲檢查
     expect(toolsForPost("no-such-post")).toEqual([]);
   });

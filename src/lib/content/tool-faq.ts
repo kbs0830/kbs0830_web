@@ -104,6 +104,22 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       qEn: "Do I use the bank's buy or sell rate for a trip to Japan?",
       aEn: "When you buy yen with NT$, the bank's \"selling\" rate applies, and that is what the table uses. Changing leftover yen back to NT$ uses the lower \"buying\" rate, so a round trip always costs the spread.",
     },
+    {
+      q: "日圓速算卡的匯率是哪來的？",
+      a: "取台灣銀行、玉山、兆豐、永豐、華南 5 家現金賣出價裡最低的那一家，跟日幣換匯比價是同一份資料。",
+    },
+    {
+      q: "速算卡可以做什麼？",
+      a: "把今天最優惠的匯率做成手機桌布：日圓標價換台幣、台幣換日圓的對照表，下載 PNG，在日本逛街不用一直開計算機。",
+    },
+    {
+      q: "存下來的圖卡匯率會更新嗎？",
+      a: "不會，存下來之後匯率就固定了，出發前一天重新做一張比較準。實際換匯、刷卡的價格以當下為準。",
+    },
+    {
+      q: "圖卡會上傳到伺服器嗎？",
+      a: "不會，圖卡在你的瀏覽器裡畫成 PNG。",
+    },
   ],
   "japan-tax": [
     {
@@ -131,6 +147,51 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       a: "不算。這個工具只做稅抜／稅込換算，免稅門檻跟能退多少請看日本退稅試算。",
       qJa: "外国人旅行者の免税も、このツールで計算できますか？",
       aJa: "できません。このツールは税抜・税込の換算だけです。免税の基準や還付額は、免税（リファンド方式）計算をご利用ください。",
+    },
+    {
+      q: "2026 年 11 月起日本免稅制度怎麼改？",
+      a: "截至 2026-12，依国税庁公告，令和 8 年 11 月 1 日起改成退稅方式（リファンド方式）：先付含稅價，出境時海關確認帶出國後，再退消費稅。一般物品／消耗品的區分與消耗品 50 萬日圓上限同時廢止。",
+      qEn: "How did Japan's tax-free shopping change in November 2026?",
+      aEn: "As of December 2026, per the National Tax Agency, tax-free shopping became a refund method on 1 November 2026: you pay the tax-included price, and the consumption tax is refunded after customs confirms at departure that you took the goods out. The split between general goods and consumables, and the ¥500,000 consumables cap, were abolished.",
+      qJa: "2026年11月から、日本の免税制度はどう変わりますか？",
+      aJa: "2026年12月時点で、国税庁の案内によると、令和8年（2026年）11月1日から免税は「リファンド方式」になります。店頭ではまず税込の金額を支払い、出国時に税関で確認を受けたあと、消費税が戻ります。一般物品と消耗品の区分、消耗品の50万円の上限も廃止されます。",
+      source: NTA_REFUND,
+    },
+    {
+      q: "日本退稅的最低消費門檻是多少？",
+      a: "同一位旅客、同一家店、同一天的稅抜合計要滿 5,000 日圓（截至 2026-12）。新制不再分一般物品與消耗品，合併一起算；用稅抜金額判斷，含稅 5,000 日圓不夠。",
+      qEn: "What is the minimum spend for a tax refund in Japan?",
+      aEn: "One traveler's purchases at one store on one day must total at least ¥5,000 before tax (as of December 2026). The new system no longer splits general goods and consumables; they are added together, and the test uses the pre-tax amount, so a ¥5,000 receipt with tax is not enough.",
+      qJa: "免税になる最低金額はいくらですか？",
+      aJa: "同じ旅行者が、同じ店で、同じ日に買った商品の税抜合計が5,000円以上であることが条件です（2026年12月時点）。新制度では一般物品と消耗品を分けずに合計し、判定は税抜金額で行うため、税込5,000円では足りません。",
+      source: NTA_REFUND,
+    },
+    {
+      q: "日本退稅有期限嗎？",
+      a: "有。購買日的翌日起 90 天內，要從出境的機場或港口讓海關確認（截至 2026-12）。例：11/1 購買，隔年 1/30 截止。",
+      qEn: "Is there a deadline for a tax refund in Japan?",
+      aEn: "Yes. Customs must confirm the goods at the airport or port you leave from within 90 days, counting from the day after purchase (as of December 2026). Bought on 1 November, the deadline is 30 January.",
+      qJa: "免税の手続きに期限はありますか？",
+      aJa: "あります。購入日の翌日から90日以内に、出国する空港や港で税関の確認を受ける必要があります（2026年12月時点）。11月1日に購入した場合の期限は翌年1月30日です。",
+      source: NTA_REFUND,
+    },
+    {
+      q: "新制度要先付稅金嗎？退稅會比舊制麻煩嗎？",
+      a: "要。新制是先付含稅價，出境時在機場的免稅手續端末刷護照（託運行李前先辦），海關確認後由店家或退稅業者退款。怎麼退、手續費誰出法令沒有規定，依店家與退稅業者（截至 2026-12）。",
+      qEn: "Do I pay the tax up front under the new system?",
+      aEn: "Yes. You pay the tax-included price, then scan your passport at the tax-free terminal at the airport before you check your bags. After customs confirms, the store or a refund operator pays you back. The law does not set how refunds are paid or who bears fees; that depends on the store and operator (as of December 2026).",
+      qJa: "新制度では、先に税金を払うのですか？",
+      aJa: "はい。まず税込の金額を支払い、出国する空港で、手荷物を預ける前に免税手続用の端末にパスポートをかざします。税関の確認後に、店舗または返金事業者が返金します。返金の方法や手数料は法令に定めがなく、店舗・返金事業者によります（2026年12月時点）。",
+      source: NTA_QA2,
+    },
+    {
+      q: "別送（寄送）的商品能退稅嗎？",
+      a: "不能。依国税庁 Q&A，別送的商品拿不到退稅，要自己帶出國（截至 2026-12）。店家或退稅業者另收的手續費也會讓實際退回金額變少。",
+      qEn: "Can goods I ship home get a refund?",
+      aEn: "No. Per the National Tax Agency Q&A, goods shipped separately cannot be confirmed and get no refund; you have to carry them out yourself (as of December 2026). Fees charged by the store or refund operator can also reduce what you actually get back.",
+      qJa: "別送した商品は免税になりますか？",
+      aJa: "なりません。国税庁のQ&Aによると、別送した商品は免税の対象外です（2026年12月時点）。また、店舗や還付を扱う事業者が別に手数料を取る場合、実際に戻る金額は少なくなります。",
+      source: NTA_QA1,
     },
   ],
   "japan-entry": [
@@ -227,53 +288,6 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       qEn: "How long is the ride from Fukuoka Airport to Hakata Station?",
       aEn: "The subway from Fukuoka Airport Station to Hakata Station takes about 5 minutes, and to Tenjin about 11 minutes (as of December 2026, per Fukuoka City's tourism site).",
       source: { label: "Fukuoka City tourism: transport guide", url: "https://yokanavi.com/trafficguide" },
-    },
-  ],
-  "tax-free": [
-    {
-      q: "2026 年 11 月起日本免稅制度怎麼改？",
-      a: "截至 2026-12，依国税庁公告，令和 8 年 11 月 1 日起改成退稅方式（リファンド方式）：先付含稅價，出境時海關確認帶出國後，再退消費稅。一般物品／消耗品的區分與消耗品 50 萬日圓上限同時廢止。",
-      qEn: "How did Japan's tax-free shopping change in November 2026?",
-      aEn: "As of December 2026, per the National Tax Agency, tax-free shopping became a refund method on 1 November 2026: you pay the tax-included price, and the consumption tax is refunded after customs confirms at departure that you took the goods out. The split between general goods and consumables, and the ¥500,000 consumables cap, were abolished.",
-      qJa: "2026年11月から、日本の免税制度はどう変わりますか？",
-      aJa: "2026年12月時点で、国税庁の案内によると、令和8年（2026年）11月1日から免税は「リファンド方式」になります。店頭ではまず税込の金額を支払い、出国時に税関で確認を受けたあと、消費税が戻ります。一般物品と消耗品の区分、消耗品の50万円の上限も廃止されます。",
-      source: NTA_REFUND,
-    },
-    {
-      q: "日本退稅的最低消費門檻是多少？",
-      a: "同一位旅客、同一家店、同一天的稅抜合計要滿 5,000 日圓（截至 2026-12）。新制不再分一般物品與消耗品，合併一起算；用稅抜金額判斷，含稅 5,000 日圓不夠。",
-      qEn: "What is the minimum spend for a tax refund in Japan?",
-      aEn: "One traveler's purchases at one store on one day must total at least ¥5,000 before tax (as of December 2026). The new system no longer splits general goods and consumables; they are added together, and the test uses the pre-tax amount, so a ¥5,000 receipt with tax is not enough.",
-      qJa: "免税になる最低金額はいくらですか？",
-      aJa: "同じ旅行者が、同じ店で、同じ日に買った商品の税抜合計が5,000円以上であることが条件です（2026年12月時点）。新制度では一般物品と消耗品を分けずに合計し、判定は税抜金額で行うため、税込5,000円では足りません。",
-      source: NTA_REFUND,
-    },
-    {
-      q: "日本退稅有期限嗎？",
-      a: "有。購買日的翌日起 90 天內，要從出境的機場或港口讓海關確認（截至 2026-12）。例：11/1 購買，隔年 1/30 截止。",
-      qEn: "Is there a deadline for a tax refund in Japan?",
-      aEn: "Yes. Customs must confirm the goods at the airport or port you leave from within 90 days, counting from the day after purchase (as of December 2026). Bought on 1 November, the deadline is 30 January.",
-      qJa: "免税の手続きに期限はありますか？",
-      aJa: "あります。購入日の翌日から90日以内に、出国する空港や港で税関の確認を受ける必要があります（2026年12月時点）。11月1日に購入した場合の期限は翌年1月30日です。",
-      source: NTA_REFUND,
-    },
-    {
-      q: "新制度要先付稅金嗎？退稅會比舊制麻煩嗎？",
-      a: "要。新制是先付含稅價，出境時在機場的免稅手續端末刷護照（託運行李前先辦），海關確認後由店家或退稅業者退款。怎麼退、手續費誰出法令沒有規定，依店家與退稅業者（截至 2026-12）。",
-      qEn: "Do I pay the tax up front under the new system?",
-      aEn: "Yes. You pay the tax-included price, then scan your passport at the tax-free terminal at the airport before you check your bags. After customs confirms, the store or a refund operator pays you back. The law does not set how refunds are paid or who bears fees; that depends on the store and operator (as of December 2026).",
-      qJa: "新制度では、先に税金を払うのですか？",
-      aJa: "はい。まず税込の金額を支払い、出国する空港で、手荷物を預ける前に免税手続用の端末にパスポートをかざします。税関の確認後に、店舗または返金事業者が返金します。返金の方法や手数料は法令に定めがなく、店舗・返金事業者によります（2026年12月時点）。",
-      source: NTA_QA2,
-    },
-    {
-      q: "別送（寄送）的商品能退稅嗎？",
-      a: "不能。依国税庁 Q&A，別送的商品拿不到退稅，要自己帶出國（截至 2026-12）。店家或退稅業者另收的手續費也會讓實際退回金額變少。",
-      qEn: "Can goods I ship home get a refund?",
-      aEn: "No. Per the National Tax Agency Q&A, goods shipped separately cannot be confirmed and get no refund; you have to carry them out yourself (as of December 2026). Fees charged by the store or refund operator can also reduce what you actually get back.",
-      qJa: "別送した商品は免税になりますか？",
-      aJa: "なりません。国税庁のQ&Aによると、別送した商品は免税の対象外です（2026年12月時点）。また、店舗や還付を扱う事業者が別に手数料を取る場合、実際に戻る金額は少なくなります。",
-      source: NTA_QA1,
     },
   ],
   era: [
@@ -453,27 +467,6 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       aJa: "消費電力の大きい電熱機器は、出発前に取扱説明書で確認するか、メーカーに問い合わせてください。このツールは電圧差の経験則で判定するもので、安全規格の認証ではありません。",
     },
   ],
-  squawk: [
-    {
-      q: "轉頻碼 7700 代表什麼？",
-      a: "7700 代表緊急狀況。7500 是劫機、7600 是無線電通訊失效，這三個是 ICAO 標準，全世界通用。",
-      source: FAA_AIM,
-    },
-    {
-      q: "轉頻碼 1200 是什麼意思？",
-      a: "1200 是美國、加拿大目視飛行（VFR）使用的代碼。其他國家的用法不一定相同，請看當地航空資料（AIP）。",
-      source: FAA_AIM,
-    },
-    {
-      q: "轉頻碼 7400 是什麼？",
-      a: "7400 是美國用於失去控制連結的無人機。",
-      source: FAA_AIM,
-    },
-    {
-      q: "飛機雷達上的 4 位數是什麼？",
-      a: "是應答機（transponder）回報給二次雷達的轉頻碼，管制員靠它分辨每一架飛機。每一位只會是 0～7，一共 4,096 個；大多數是臨時指派、本身沒有意義，只有少數代碼有固定用途。",
-    },
-  ],
   contrast: [
     {
       q: "WCAG 的對比度要多少才算通過？",
@@ -496,25 +489,23 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       source: WCAG,
     },
   ],
-  cron: [
+  timestamp: [
     {
-      q: "*/5 * * * * 是什麼意思？",
-      a: "每 5 分鐘執行一次。cron 的 5 個欄位依序是 分、時、日、月、週，貼上表達式，工具會翻成白話並列出接下來 5 次的執行時間。",
+      q: "Unix 時間戳記是什麼？",
+      a: "從 1970-01-01 00:00:00 UTC 起算的秒數；JavaScript 用毫秒。工具可以在時間戳記跟日期之間互換，顯示 UTC、台北、東京時間、ISO 8601 與幾小時前。",
     },
     {
-      q: "Cron 支援哪些寫法？",
-      a: "標準 5 欄：*、*/n、範圍 a-b、清單 a,b、月份與星期的英文縮寫（週日可寫 0 或 7），以及 @yearly、@monthly、@weekly、@daily、@hourly。不支援 6 欄（含秒）或 Quartz 的 L、W、#。",
+      q: "時間戳記是秒還是毫秒，怎麼分？",
+      a: "目前（2026 年）的時間戳記，秒是 10 位數、毫秒是 13 位數。工具兩種都支援。",
     },
     {
-      q: "「日」跟「週」同時設定，是兩個都要符合嗎？",
-      a: "不是。依 Vixie cron 的慣例，兩個欄位都有限制時，任一個符合就會執行。",
+      q: "日期字串沒寫時區，會當哪個時區？",
+      a: "當台北時間（+08:00）。要指定時區請寫成 2026-11-29T08:00:00Z 或 +09:00 這種格式。",
     },
     {
-      q: "Cron 的時間是哪個時區？",
-      a: "排程實際跑在哪個時區，要看那台機器或服務的設定。工具提供台北、東京、UTC 三種時區來換算（這三個都沒有夏令時間），不會連線到任何排程。",
+      q: "輸入的內容會被送出去嗎？",
+      a: "不會，全部在你的瀏覽器裡計算。",
     },
-  ],
-  encode: [
     {
       q: "Base64 解碼中文會亂碼怎麼辦？",
       a: "工具一律把 Base64 當 UTF-8 文字處理，中文不會變亂碼；解出來不是有效 UTF-8（例如圖片的 Base64）會直接告訴你。也支援 URL-safe 的寫法。",
@@ -534,23 +525,21 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       q: "貼上的 JWT 或文字會被上傳嗎？",
       a: "不會，全部在瀏覽器本機運算。不過正式環境的 token 還是用完就換比較保險。",
     },
-  ],
-  timestamp: [
     {
-      q: "Unix 時間戳記是什麼？",
-      a: "從 1970-01-01 00:00:00 UTC 起算的秒數；JavaScript 用毫秒。工具可以在時間戳記跟日期之間互換，顯示 UTC、台北、東京時間、ISO 8601 與幾小時前。",
+      q: "*/5 * * * * 是什麼意思？",
+      a: "每 5 分鐘執行一次。cron 的 5 個欄位依序是 分、時、日、月、週，貼上表達式，工具會翻成白話並列出接下來 5 次的執行時間。",
     },
     {
-      q: "時間戳記是秒還是毫秒，怎麼分？",
-      a: "目前（2026 年）的時間戳記，秒是 10 位數、毫秒是 13 位數。工具兩種都支援。",
+      q: "Cron 支援哪些寫法？",
+      a: "標準 5 欄：*、*/n、範圍 a-b、清單 a,b、月份與星期的英文縮寫（週日可寫 0 或 7），以及 @yearly、@monthly、@weekly、@daily、@hourly。不支援 6 欄（含秒）或 Quartz 的 L、W、#。",
     },
     {
-      q: "日期字串沒寫時區，會當哪個時區？",
-      a: "當台北時間（+08:00）。要指定時區請寫成 2026-11-29T08:00:00Z 或 +09:00 這種格式。",
+      q: "「日」跟「週」同時設定，是兩個都要符合嗎？",
+      a: "不是。依 Vixie cron 的慣例，兩個欄位都有限制時，任一個符合就會執行。",
     },
     {
-      q: "輸入的內容會被送出去嗎？",
-      a: "不會，全部在你的瀏覽器裡計算。",
+      q: "Cron 的時間是哪個時區？",
+      a: "排程實際跑在哪個時區，要看那台機器或服務的設定。工具提供台北、東京、UTC 三種時區來換算（這三個都沒有夏令時間），不會連線到任何排程。",
     },
   ],
   "power-cost": [
@@ -636,24 +625,6 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       aEn: "Only in your browser; nothing is uploaded. The cards list the main readings of common N5 kanji, not every reading.",
     },
   ],
-  "yen-card": [
-    {
-      q: "日圓速算卡的匯率是哪來的？",
-      a: "取台灣銀行、玉山、兆豐、永豐、華南 5 家現金賣出價裡最低的那一家，跟日幣換匯比價是同一份資料。",
-    },
-    {
-      q: "速算卡可以做什麼？",
-      a: "把今天最優惠的匯率做成手機桌布：日圓標價換台幣、台幣換日圓的對照表，下載 PNG，在日本逛街不用一直開計算機。",
-    },
-    {
-      q: "存下來的圖卡匯率會更新嗎？",
-      a: "不會，存下來之後匯率就固定了，出發前一天重新做一張比較準。實際換匯、刷卡的價格以當下為準。",
-    },
-    {
-      q: "圖卡會上傳到伺服器嗎？",
-      a: "不會，圖卡在你的瀏覽器裡畫成 PNG。",
-    },
-  ],
   "ai-crawlers": [
     {
       q: "怎麼知道我的網站有沒有擋 GPTBot、ClaudeBot？",
@@ -672,43 +643,23 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       a: "不會。由網站伺服器去讀你輸入網域的 robots.txt（不收 IP、不連內網），同一個網域 10 分鐘內只抓一次，不記錄誰查了什麼。",
     },
   ],
-  "ps1-encoding": [
+  csp: [
     {
-      q: "PowerShell 腳本的中文變亂碼、出現「字串沒有結束字元」是為什麼？",
-      a: "Windows 內建的 PowerShell 5.1 讀沒有 BOM 的檔案時不會猜 UTF-8，而是用系統語系，繁體中文 Windows 就是 Big5。UTF-8 的中文被當 Big5 讀會拆錯位，引號被吃掉，就出現這類跟程式邏輯無關的錯誤。",
+      q: "CSP 的 unsafe-inline 為什麼有風險？",
+      a: "script-src 加了 'unsafe-inline'，XSS 注入的行內腳本照樣會被放行，CSP 就幾乎擋不到東西。寫成 *、整個 https:，或沒加路徑的公共 CDN，也有同樣的問題。",
     },
     {
-      q: "怎麼修？",
-      a: "把檔案存成「UTF-8 with BOM」：檔案最前面多 3 個 byte（EF BB BF），PowerShell 5.1 看到就知道是 UTF-8。工具可以檢查有沒有 BOM，並一鍵補上。",
+      q: "工具說沒有風險，代表我的 CSP 安全嗎？",
+      a: "不代表。工具只看「寫法」，不會連線檢查網址是否存在，也不知道你的網站實際載入了什麼。",
     },
     {
-      q: "PowerShell 7 也有這個問題嗎？",
-      a: "沒有，PowerShell 7（pwsh）預設就是 UTF-8。但很多排程工作、舊伺服器還是用 5.1 跑。",
+      q: "要怎麼安全地收緊 CSP？",
+      a: "先用 Content-Security-Policy-Report-Only 收違規報告、把誤擋的來源補進去，再切成會真的擋的正式標頭。框架（例如 Next.js 的行內腳本）有時必須先接受某些寫法。",
     },
     {
-      q: "補 BOM 會改動腳本內容嗎？",
-      a: "不會，只是在最前面加 3 個 byte，不改動任何一個字。檔案只在你的瀏覽器裡讀，不會上傳。",
-    },
-  ],
-  "tailwind-v4-vars": [
-    {
-      q: "升級 Tailwind v4 之後顏色不見了，為什麼？",
-      a: "v4 把「方括號裡直接放 CSS 變數」的簡寫拿掉，改成小括號，例如 bg-(--accent)。舊寫法不會報錯，而是編譯成無效的 CSS，瀏覽器直接忽略，元素就像透明。",
-    },
-    {
-      q: "Tailwind v4 的 CSS 變數要怎麼寫？",
-      a: "用小括號：bg-(--accent)、text-(--muted)。方括號留給真正的字面值，例如 w-[1px]、text-[13px]，工具不會動它們。",
-    },
-    {
-      q: "工具怎麼修？",
-      a: "貼上程式碼，找出方括號變數寫法，一鍵改成小括號。",
-    },
-    {
-      q: "貼上的程式碼會上傳嗎？",
+      q: "貼上的 CSP 會被送出去嗎？",
       a: "不會，全部在你的瀏覽器裡比對。",
     },
-  ],
-  "tunnel-config": [
     {
       q: "Cloudflare Tunnel 的 ingress 最後一條要寫什麼？",
       a: "有 ingress 的設定檔必須以 catch-all 規則（沒有 hostname 也沒有 path）收尾，不然 cloudflared 會報錯。",
@@ -729,22 +680,62 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       a: "執行 cloudflared tunnel ingress validate；要看某個網址會比對到第幾條規則，用 cloudflared tunnel ingress rule https://你的網址。",
       source: CF_TUNNEL,
     },
-  ],
-  csp: [
     {
-      q: "CSP 的 unsafe-inline 為什麼有風險？",
-      a: "script-src 加了 'unsafe-inline'，XSS 注入的行內腳本照樣會被放行，CSP 就幾乎擋不到東西。寫成 *、整個 https:，或沒加路徑的公共 CDN，也有同樣的問題。",
+      q: "Windows 工作排程器的工作為什麼跑 3 天就自己停了？",
+      a: "XML 裡沒有寫 ExecutionTimeLimit 時，預設是 72 小時，到了就會被停止（手動「執行」不受這個限制）。常駐的程式要設成 PT0S（不限時間）。",
+      qEn: "Why does my Task Scheduler task stop by itself after 3 days?",
+      aEn: "When ExecutionTimeLimit is missing from the XML, the default is 72 hours, and the task is stopped when it is reached (running it manually is not subject to the limit). Long-running programs need PT0S (no limit).",
+      source: MS_TASK,
     },
     {
-      q: "工具說沒有風險，代表我的 CSP 安全嗎？",
-      a: "不代表。工具只看「寫法」，不會連線檢查網址是否存在，也不知道你的網站實際載入了什麼。",
+      q: "怎麼取得工作排程器的 XML？",
+      a: "在工作排程器裡對工作按右鍵選「匯出」，或用命令列執行 schtasks /query /tn \"工作名稱\" /xml，把輸出貼進工具。",
+      qEn: "How do I get a task's XML?",
+      aEn: "In Task Scheduler, right-click the task and choose Export, or run schtasks /query /tn \"TaskName\" /xml on the command line, and paste the output into the tool.",
     },
     {
-      q: "要怎麼安全地收緊 CSP？",
-      a: "先用 Content-Security-Policy-Report-Only 收違規報告、把誤擋的來源補進去，再切成會真的擋的正式標頭。框架（例如 Next.js 的行內腳本）有時必須先接受某些寫法。",
+      q: "RestartOnFailure 的 Interval、Count 有什麼範圍？",
+      a: "依微軟文件，Interval 要在 1 分鐘到 31 天之間，Count 是 1 到 255 的整數；超出範圍工具會標成錯誤。",
+      qEn: "What range do RestartOnFailure's Interval and Count accept?",
+      aEn: "According to Microsoft's documentation, Interval must be between 1 minute and 31 days and Count an integer from 1 to 255; the tool flags anything outside that as an error.",
+      source: MS_TASK,
     },
     {
-      q: "貼上的 CSP 會被送出去嗎？",
+      q: "貼上的 XML 會被上傳嗎？",
+      a: "不會，全部在你的瀏覽器裡解析。工具只做解讀，不會改動你的工作。",
+      qEn: "Is the XML I paste uploaded?",
+      aEn: "No. It is parsed entirely in your browser, and the tool only explains it; it never changes your tasks.",
+    },
+    {
+      q: "PowerShell 腳本的中文變亂碼、出現「字串沒有結束字元」是為什麼？",
+      a: "Windows 內建的 PowerShell 5.1 讀沒有 BOM 的檔案時不會猜 UTF-8，而是用系統語系，繁體中文 Windows 就是 Big5。UTF-8 的中文被當 Big5 讀會拆錯位，引號被吃掉，就出現這類跟程式邏輯無關的錯誤。",
+    },
+    {
+      q: "怎麼修？",
+      a: "把檔案存成「UTF-8 with BOM」：檔案最前面多 3 個 byte（EF BB BF），PowerShell 5.1 看到就知道是 UTF-8。工具可以檢查有沒有 BOM，並一鍵補上。",
+    },
+    {
+      q: "PowerShell 7 也有這個問題嗎？",
+      a: "沒有，PowerShell 7（pwsh）預設就是 UTF-8。但很多排程工作、舊伺服器還是用 5.1 跑。",
+    },
+    {
+      q: "補 BOM 會改動腳本內容嗎？",
+      a: "不會，只是在最前面加 3 個 byte，不改動任何一個字。檔案只在你的瀏覽器裡讀，不會上傳。",
+    },
+    {
+      q: "升級 Tailwind v4 之後顏色不見了，為什麼？",
+      a: "v4 把「方括號裡直接放 CSS 變數」的簡寫拿掉，改成小括號，例如 bg-(--accent)。舊寫法不會報錯，而是編譯成無效的 CSS，瀏覽器直接忽略，元素就像透明。",
+    },
+    {
+      q: "Tailwind v4 的 CSS 變數要怎麼寫？",
+      a: "用小括號：bg-(--accent)、text-(--muted)。方括號留給真正的字面值，例如 w-[1px]、text-[13px]，工具不會動它們。",
+    },
+    {
+      q: "工具怎麼修？",
+      a: "貼上程式碼，找出方括號變數寫法，一鍵改成小括號。",
+    },
+    {
+      q: "貼上的程式碼會上傳嗎？",
       a: "不會，全部在你的瀏覽器裡比對。",
     },
   ],
@@ -766,6 +757,25 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       q: "解碼用 AI 嗎？資料哪來的？",
       a: "不用 AI，是純規則比對，結果一定跟電報對得上，看不懂的欄位會原樣標出來。「載入」的資料來自 NOAA 航空氣象中心，5 分鐘內只抓一次。",
       source: NOAA_METAR,
+    },
+    {
+      q: "轉頻碼 7700 代表什麼？",
+      a: "7700 代表緊急狀況。7500 是劫機、7600 是無線電通訊失效，這三個是 ICAO 標準，全世界通用。",
+      source: FAA_AIM,
+    },
+    {
+      q: "轉頻碼 1200 是什麼意思？",
+      a: "1200 是美國、加拿大目視飛行（VFR）使用的代碼。其他國家的用法不一定相同，請看當地航空資料（AIP）。",
+      source: FAA_AIM,
+    },
+    {
+      q: "轉頻碼 7400 是什麼？",
+      a: "7400 是美國用於失去控制連結的無人機。",
+      source: FAA_AIM,
+    },
+    {
+      q: "飛機雷達上的 4 位數是什麼？",
+      a: "是應答機（transponder）回報給二次雷達的轉頻碼，管制員靠它分辨每一架飛機。每一位只會是 0～7，一共 4,096 個；大多數是臨時指派、本身沒有意義，只有少數代碼有固定用途。",
     },
   ],
   "airport-to-city": [
@@ -1047,34 +1057,6 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       a: "不會，全部在你的瀏覽器裡轉換。",
       qEn: "Is the name I type uploaded?",
       aEn: "No. Everything is converted in your browser.",
-    },
-  ],
-  "task-xml": [
-    {
-      q: "Windows 工作排程器的工作為什麼跑 3 天就自己停了？",
-      a: "XML 裡沒有寫 ExecutionTimeLimit 時，預設是 72 小時，到了就會被停止（手動「執行」不受這個限制）。常駐的程式要設成 PT0S（不限時間）。",
-      qEn: "Why does my Task Scheduler task stop by itself after 3 days?",
-      aEn: "When ExecutionTimeLimit is missing from the XML, the default is 72 hours, and the task is stopped when it is reached (running it manually is not subject to the limit). Long-running programs need PT0S (no limit).",
-      source: MS_TASK,
-    },
-    {
-      q: "怎麼取得工作排程器的 XML？",
-      a: "在工作排程器裡對工作按右鍵選「匯出」，或用命令列執行 schtasks /query /tn \"工作名稱\" /xml，把輸出貼進工具。",
-      qEn: "How do I get a task's XML?",
-      aEn: "In Task Scheduler, right-click the task and choose Export, or run schtasks /query /tn \"TaskName\" /xml on the command line, and paste the output into the tool.",
-    },
-    {
-      q: "RestartOnFailure 的 Interval、Count 有什麼範圍？",
-      a: "依微軟文件，Interval 要在 1 分鐘到 31 天之間，Count 是 1 到 255 的整數；超出範圍工具會標成錯誤。",
-      qEn: "What range do RestartOnFailure's Interval and Count accept?",
-      aEn: "According to Microsoft's documentation, Interval must be between 1 minute and 31 days and Count an integer from 1 to 255; the tool flags anything outside that as an error.",
-      source: MS_TASK,
-    },
-    {
-      q: "貼上的 XML 會被上傳嗎？",
-      a: "不會，全部在你的瀏覽器裡解析。工具只做解讀，不會改動你的工作。",
-      qEn: "Is the XML I paste uploaded?",
-      aEn: "No. It is parsed entirely in your browser, and the tool only explains it; it never changes your tasks.",
     },
   ],
 };

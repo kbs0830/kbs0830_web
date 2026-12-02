@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/client/tab-params";
 import type { Locale } from "@/lib/i18n/config";
 import { base64Decode, base64Encode, decodeJwt, urlDecode, urlEncode } from "@/lib/tools/encode";
 import { formatIn } from "@/lib/tools/timestamp";
@@ -58,7 +59,7 @@ export default function EncodeTool({ locale = "zh-Hant" }: { locale?: Locale }) 
 
   const pickTab = (t: Tab) => {
     setTab(t);
-    history.replaceState(null, "", `?tab=${t}`);
+    replaceQuery(`?tab=${t}`);
   };
 
   const result =

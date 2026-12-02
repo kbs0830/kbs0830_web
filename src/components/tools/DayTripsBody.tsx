@@ -13,7 +13,7 @@ export default function DayTripsBody({ locale = "zh-Hant" }: { locale?: Locale }
     { href: "/tools/fukuoka-weather", zh: "福岡天氣", en: "Fukuoka weather" },
     { href: "/tools/taiwan-fukuoka", zh: "台灣 ⇄ 福岡航班", en: "Taiwan ⇄ Fukuoka flights" },
     { href: "/tools/jpy", zh: "日幣換匯比價", en: "Yen exchange comparison" },
-    { href: "/tools/tax-free", zh: "日本退稅試算", en: "Tax-free refund calculator" },
+    { href: "/tools/japan-tax#refund", zh: "日本退稅試算", en: "Tax-free refund calculator" },
     { href: "/tools/airport-distance", zh: "機場距離", en: "Airport distance" },
   ].filter((r) => !en || r.href !== "/tools/fukuoka-weather");
   return (

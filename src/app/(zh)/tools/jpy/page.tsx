@@ -7,11 +7,14 @@ import JpyExchange from "@/components/tools/JpyExchange";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import YenCardPanel from "@/components/tools/panels/YenCardPanel";
+import Tabs from "@/components/ui/Tabs";
 
-// 日幣換匯比價（TODO J1，2026-11-24）。頁面本身靜態，牌價由 client 讀 /api/jpy-rate（10 分鐘快取）
+// 日幣換匯比價（TODO J1，2026-11-24）。頁面本身靜態，牌價由 client 讀 /api/jpy-rate（10 分鐘快取）。
+// 2026-12-02 小工具整併：「日圓速算卡」（/tools/yen-card）併進來當第二個分頁 #card，舊網址在 next.config.ts 轉過來
 export const metadata: Metadata = withShare({
-  title: "日幣換台幣｜1000 日幣等於多少台幣？台銀、玉山等 5 家今日牌價",
-  description: "1000 日幣等於多少台幣？常用金額對照表（¥100～¥100,000，可切換台幣換日幣）；日幣換匯哪家划算？比較台銀、玉山、兆豐、永豐、華南今日現鈔牌價，算出各家能換多少日圓。",
+  title: "日幣換台幣｜1000 日幣等於多少台幣？台銀、玉山等 5 家今日牌價與速算卡",
+  description: "1000 日幣等於多少台幣？常用金額對照表（¥100～¥100,000，可切換台幣換日幣）；日幣換匯哪家划算？比較台銀、玉山、兆豐、永豐、華南今日現鈔牌價，算出各家能換多少日圓；也能把今天的匯率做成手機桌布速算卡。",
   alternates: { canonical: "/tools/jpy" },
 });
 
@@ -22,13 +25,27 @@ export default function JpyToolPage() {
       backLabel="返回小工具"
       eyebrow="Tools · JPY"
       title={<>日幣換匯比價</>}
-      intro="先看常用金額（¥1,000、¥10,000…）要多少台幣；再輸入要換的台幣，比較台灣銀行、玉山、兆豐、永豐、華南今天的日幣牌價，最划算的排在最上面。網址會記住金額，可以直接分享。"
+      intro="先看常用金額（¥1,000、¥10,000…）要多少台幣；再輸入要換的台幣，比較台灣銀行、玉山、兆豐、永豐、華南今天的日幣牌價，最划算的排在最上面。網址會記住金額，可以直接分享。逛街想快速換算，到「速算卡」分頁存一張手機桌布。"
     >
       <ToolJsonLd href="/tools/jpy" />
-      {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
-      <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
-        <JpyExchange />
-      </Suspense>
+      <Tabs
+        syncHash
+        label="日幣換匯"
+        items={[
+          {
+            key: "compare",
+            label: "匯率比價",
+            labelEn: "Rate comparison",
+            panel: (
+              /* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */
+              <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
+                <JpyExchange />
+              </Suspense>
+            ),
+          },
+          { key: "card", label: "速算卡", labelEn: "Yen card", panel: <YenCardPanel /> },
+        ]}
+      />
       <ToolFaq href="/tools/jpy" />
       <ToolNote>
         <p>
@@ -45,7 +62,7 @@ export default function JpyToolPage() {
         <p>
           換好日幣之後：標價算不準看{" "}
           <Link href="/tools/japan-tax" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本消費稅計算機</Link>，買多少能退稅看{" "}
-          <Link href="/tools/tax-free" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本退稅試算</Link>。
+          <Link href="/tools/japan-tax#refund" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本退稅試算</Link>。
         </p>
       </ToolNote>
     </PageShell>

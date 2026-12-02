@@ -17,7 +17,7 @@ const WEATHER = ["fukuoka-weather", "osaka-weather", "tokyo-weather", "sapporo-w
 const ROWS: Row[] = [
   { zh: "/", en: "/en", ja: "/ja" },
   { zh: "/tools", en: null, ja: "/ja/tools" },
-  ...["jpy", "japan-tax", "tax-free", "jp-holidays", "plug-check", "taiwan-fukuoka"].map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })),
+  ...["jpy", "japan-tax", "jp-holidays", "plug-check", "taiwan-fukuoka"].map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })),
   ...WEATHER.map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })), // 2026-12-02 天氣頁有英文版了（中・英・日三向）
   { zh: "/tools/fukuoka-weather/3", en: "/en/tools/fukuoka-weather/3", ja: "/ja/tools/fukuoka-weather/3" },
   { zh: "/tools/osaka-weather/12", en: "/en/tools/osaka-weather/12", ja: "/ja/tools/osaka-weather/12" },
@@ -306,7 +306,7 @@ test("日本語の jpy ページ：表の見出し、取得できない場合の
 // ── 品質：横スクロールなし・アクセシビリティ ─────────────────────────────────────
 test.describe("320px・axe", () => {
   test.use({ viewport: { width: 320, height: 700 } });
-  for (const path of ["/ja", "/ja/tools", "/ja/tools/japan-tax", "/ja/tools/tax-free", "/ja/tools/plug-check", "/ja/tools/osaka-weather/3", "/ja/tools/airport-distance/oka-tsa"]) {
+  for (const path of ["/ja", "/ja/tools", "/ja/tools/japan-tax", "/ja/tools/plug-check", "/ja/tools/osaka-weather/3", "/ja/tools/airport-distance/oka-tsa"]) {
     test(`${path}：320px で横にはみ出さない`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
@@ -317,7 +317,7 @@ test.describe("320px・axe", () => {
   }
 });
 
-for (const path of ["/ja", "/ja/tools", "/ja/tools/jp-holidays", "/ja/tools/japan-tax", "/ja/tools/tax-free", "/ja/tools/plug-check"]) {
+for (const path of ["/ja", "/ja/tools", "/ja/tools/jp-holidays", "/ja/tools/japan-tax", "/ja/tools/plug-check"]) {
   for (const theme of ["light", "dark"] as const) {
     test(`a11y ${theme}：${path}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });

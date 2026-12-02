@@ -10,7 +10,7 @@ describe("工具頁常見問答", () => {
     for (const slug of slugs) {
       const n = TOOL_FAQ[slug]?.length ?? 0;
       expect(n, slug).toBeGreaterThanOrEqual(3);
-      expect(n, slug).toBeLessThanOrEqual(8);
+      expect(n, slug).toBeLessThanOrEqual(24); // 小工具整併後一頁有兩～五個工具的問答（csp 頁 5 個分頁共 20 題）
     }
     for (const slug of Object.keys(TOOL_FAQ)) expect(slugs, slug).toContain(slug);
   });

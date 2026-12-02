@@ -30,7 +30,6 @@ async function leftovers(page: Page) {
 const PAIRS: [string, string, string | null][] = [
   ["/tools/rent-cost", "/en/tools/rent-cost", "/ja/tools/rent-cost"],
   ["/tools/romaji", "/en/tools/romaji", null],
-  ["/tools/task-xml", "/en/tools/task-xml", null],
 ];
 
 for (const [zh, en, ja] of PAIRS) {
@@ -53,9 +52,9 @@ for (const [zh, en, ja] of PAIRS) {
   });
 }
 
-test("sitemap 有三個工具（中英），日文只有租屋", async ({ request }) => {
+test("sitemap 有兩個工具（中英），日文只有租屋（排程 XML 2026-12-02 併進 /tools/csp 的分頁）", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
-  for (const s of ["rent-cost", "romaji", "task-xml"]) {
+  for (const s of ["rent-cost", "romaji"]) {
     expect(xml).toContain(`https://kbs0830.com/tools/${s}`);
     expect(xml).toContain(`https://kbs0830.com/en/tools/${s}`);
   }
@@ -106,7 +105,7 @@ test("排程 XML：貼上範例標出 72 小時、英文版也有英文解讀", 
 
 test.describe("手機 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  for (const path of ["/tools/rent-cost", "/en/tools/rent-cost", "/ja/tools/rent-cost", "/tools/romaji", "/tools/task-xml"]) {
+  for (const path of ["/tools/rent-cost", "/en/tools/rent-cost", "/ja/tools/rent-cost", "/tools/romaji"]) {
     test(`${path}：不橫向捲動、輸入欄 ≥16px、按鈕 ≥44px`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle");

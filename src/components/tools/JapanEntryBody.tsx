@@ -17,7 +17,7 @@ export default function JapanEntryBody({ locale = "zh-Hant" }: { locale?: Locale
   }));
   const banned = en ? BANNED_EN : BANNED_ZH;
   const related = [
-    { href: "/tools/tax-free", zh: "日本退稅試算", en: "Tax-free refund calculator" },
+    { href: "/tools/japan-tax#refund", zh: "日本退稅試算", en: "Tax-free refund calculator" },
     { href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Fukuoka day trips" },
     { href: "/tools/fukuoka-weather", zh: "福岡天氣", en: "Fukuoka weather" },
     { href: "/tools/taiwan-fukuoka", zh: "台灣 ⇄ 福岡航班", en: "Taiwan ⇄ Fukuoka flights" },

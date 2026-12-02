@@ -35,13 +35,13 @@ describe("rankOverview", () => {
   });
 
   it("有資料：瀏覽多的排前面（常用、組內、組與組），同票照手動順序", () => {
-    const r = rankOverview({ "/tools/vram": 30, "/tools/cron": 10, "/tools/metar": 10, "/tools/jpy": 1 });
+    const r = rankOverview({ "/tools/vram": 30, "/tools/timestamp": 10, "/tools/metar": 10, "/tools/jpy": 1 });
     expect(r.source).toBe("stats");
     // metar、cron 同票 10：metar 在 MANUAL_ORDER 裡，先
-    expect(r.popular.map((t) => t.href).slice(0, 4)).toEqual(["/tools/vram", "/tools/metar", "/tools/cron", "/tools/jpy"]);
+    expect(r.popular.map((t) => t.href).slice(0, 4)).toEqual(["/tools/vram", "/tools/metar", "/tools/timestamp", "/tools/jpy"]);
     expect(r.popular).toHaveLength(POPULAR_COUNT);
     expect(r.groups[0].id).toBe("dev"); // 40
-    expect(r.groups[0].tools.map((t) => t.href).slice(0, 2)).toEqual(["/tools/vram", "/tools/cron"]);
+    expect(r.groups[0].tools.map((t) => t.href).slice(0, 2)).toEqual(["/tools/vram", "/tools/timestamp"]);
     expect(r.groups[1].id).toBe("flight"); // 10
     // 每組工具數不變，總數＝TOOL_PAGES
     expect(r.groups.flatMap((g) => g.tools)).toHaveLength(TOOL_PAGES.length);

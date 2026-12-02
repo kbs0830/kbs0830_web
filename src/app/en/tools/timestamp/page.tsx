@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
-import TimestampView from "@/components/tools/pages/TimestampView";
+import DevConvertView from "@/components/tools/pages/DevConvertView";
 import { OWNER_NAME } from "@/lib/site/site";
 
+// 2026-12-02 小工具整併：Base64・URL・JWT、Cron 表達式解讀併進來當分頁（#encode、#cron）
 export const metadata: Metadata = withShare({
-  title: `Unix Timestamp Converter: Seconds and Milliseconds to Taipei and Tokyo Time · Timestamp — ${OWNER_NAME}`,
+  title: `Unix Timestamp Converter, Base64 & JWT Decoder, Cron Explainer · Dev Converters — ${OWNER_NAME}`,
   description:
-    'Paste a Unix timestamp (seconds or milliseconds) or a date to get UTC, Taipei and Tokyo time and ISO 8601 at once, plus how long ago it was. Runs in your browser; nothing is uploaded.',
+    "Paste a Unix timestamp (seconds or milliseconds) to get UTC, Taipei and Tokyo time; encode and decode Base64 and URLs and read a JWT (exp shown in Taipei time, expiry check); translate a cron expression into plain English with the next 5 run times. Runs in your browser; nothing is uploaded.",
   alternates: { canonical: "/en/tools/timestamp" },
 });
 
 export default function Page() {
-  return <TimestampView locale="en" />;
+  return <DevConvertView locale="en" />;
 }

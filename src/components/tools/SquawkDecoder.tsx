@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/client/tab-params";
 import Link from "next/link";
 import { SQUAWKS, parseSquawk, type SquawkKind } from "@/lib/tools/squawk";
 import type { Locale } from "@/lib/i18n/config";
@@ -20,7 +21,7 @@ export default function SquawkDecoder({ locale = "zh-Hant" }: { locale?: Locale 
   const set = (v: string) => {
     const c = v.replace(/\D/g, "").slice(0, 4);
     setCode(c);
-    history.replaceState(null, "", `?c=${c}`);
+    replaceQuery(`?c=${c}`);
   };
 
   return (

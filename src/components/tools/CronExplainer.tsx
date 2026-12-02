@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/client/tab-params";
 import type { Locale } from "@/lib/i18n/config";
 import { CRON_PRESETS, ZONE_OFFSETS, describeCron, nextRuns, parseCron } from "@/lib/tools/cron";
 
@@ -34,7 +35,7 @@ export default function CronExplainer({ locale = "zh-Hant" }: { locale?: Locale 
   const [zone, setZone] = useState<(typeof ZONE_OFFSETS)[number]["id"]>(() => ZONE_OFFSETS.find((z) => z.id === params.get("tz"))?.id ?? "Asia/Taipei");
   const now = useSyncExternalStore(noop, nowMs, () => 0);
 
-  const sync = (e: string, tz: string) => history.replaceState(null, "", `?${new URLSearchParams({ e, tz })}`);
+  const sync = (e: string, tz: string) => replaceQuery(`?${new URLSearchParams({ e, tz })}`);
   const offset = ZONE_OFFSETS.find((z) => z.id === zone)!.minutes;
 
   let spec: ReturnType<typeof parseCron> | null = null;

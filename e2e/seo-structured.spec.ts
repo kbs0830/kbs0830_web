@@ -21,7 +21,7 @@ test("工具頁最後列相關記事；文章頁最後列相關工具", async ({
   await main.getByRole("link", { name: /Tailwind v4/ }).last().click();
   await expect(page).toHaveURL(/\/blog\/tailwind-v4-bracket-var$/);
   await expect(main.getByText("相關工具 · Related tools")).toBeVisible();
-  await expect(main.getByRole("link", { name: /Tailwind v4 變數檢查/ })).toBeVisible();
+  await expect(main.getByRole("link", { name: /自架網站檢查/ })).toBeVisible();
 });
 
 test("沒有對應的工具頁不顯示相關記事", async ({ page }) => {

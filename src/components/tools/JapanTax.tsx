@@ -6,6 +6,7 @@ import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { splitTax, type TaxMode, type TaxRate } from "@/lib/tools/japan-tax";
 import type { Locale } from "@/lib/i18n/config";
+import { ownParams, replaceQuery } from "@/lib/client/tab-params";
 
 // 日本消費稅換算（TODO J6，2026-11-24）。全部在瀏覽器算；台幣換算用 /api/jpy-rate 最低的現金賣出（讀不到就不顯示台幣）。
 // 稅額的小數一律無條件捨去（日本店家最常見的做法，實際看店家）。
@@ -19,7 +20,8 @@ const pick = <T extends string | number>(v: string | null, ok: readonly T[], d: 
 export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const ja = locale === "ja";
-  const params = useSearchParams();
+  // 退稅試算（#refund）併進同一頁後也用 yen／mode／rate：各認各的
+  const params = ownParams(useSearchParams(), "tax", true, ["refund"]);
   const [price, setPrice] = useState(() => params.get("yen")?.replace(/[^\d]/g, "") || "1000");
   const [mode, setMode] = useState<TaxMode>(() => pick(params.get("mode"), ["excl", "incl"] as const, "excl"));
   const [rate, setRate] = useState<TaxRate>(() => pick(params.get("rate"), [10, 8] as const, 10));
@@ -32,7 +34,7 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
     setPrice(p);
     setMode(m);
     setRate(r);
-    history.replaceState(null, "", `?yen=${p}&mode=${m}&rate=${r}`);
+    replaceQuery(`?yen=${p}&mode=${m}&rate=${r}`);
   };
 
   const result = splitTax(Number(price), mode, rate);

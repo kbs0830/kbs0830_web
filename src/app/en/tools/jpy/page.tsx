@@ -7,12 +7,14 @@ import JpyExchange from "@/components/tools/JpyExchange";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import YenCardPanel from "@/components/tools/panels/YenCardPanel";
+import Tabs from "@/components/ui/Tabs";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"
 export const metadata: Metadata = withShare({
-  title: "Yen to NT$: How Much Is ¥1,000 in Taiwan Dollars? Compare 5 Banks Today",
-  description: "How much is ¥1,000 in Taiwan dollars? A quick table for ¥100 to ¥100,000 (switchable to NT$ into yen), plus which bank gives the best yen rate? Enter an NT$ amount and compare today's cash rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan.",
+  title: "Yen to NT$: How Much Is ¥1,000 in Taiwan Dollars? Compare 5 Banks Today + Yen Cheat Card",
+  description: "How much is ¥1,000 in Taiwan dollars? A quick table for ¥100 to ¥100,000 (switchable to NT$ into yen), plus which bank gives the best yen rate? Enter an NT$ amount and compare today's cash rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan, or make a phone-wallpaper cheat card from today's best rate.",
   alternates: { canonical: "/en/tools/jpy" },
 });
 
@@ -27,12 +29,26 @@ export default function EnglishJpyPage() {
       backLabel={toolUiEn.backToTools}
       eyebrow="Tools · JPY"
       title={<>Yen Exchange Comparison</>}
-      intro="See what common amounts (¥1,000, ¥10,000 and so on) cost in NT$, then enter the New Taiwan dollars you want to exchange and compare today's yen rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan. The best one is listed first. The amount is kept in the URL, so you can share it."
+      intro="See what common amounts (¥1,000, ¥10,000 and so on) cost in NT$, then enter the New Taiwan dollars you want to exchange and compare today's yen rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan. The best one is listed first. The amount is kept in the URL, so you can share it. For shopping in Japan, the Yen card tab makes a phone wallpaper from today's rate."
     >
       <ToolJsonLd href="/tools/jpy" locale="en" />
-      <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
-        <JpyExchange locale="en" />
-      </Suspense>
+      <Tabs
+        syncHash
+        label="Yen exchange"
+        items={[
+          {
+            key: "compare",
+            label: "Rate comparison",
+            labelEn: "Rate comparison",
+            panel: (
+              <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
+                <JpyExchange locale="en" />
+              </Suspense>
+            ),
+          },
+          { key: "card", label: "Yen card", labelEn: "Yen card", panel: <YenCardPanel locale="en" /> },
+        ]}
+      />
       <ToolFaq href="/tools/jpy" locale="en" />
       <ToolNote locale="en">
         <p>

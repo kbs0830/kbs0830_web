@@ -9,6 +9,7 @@ import { TAX_FREE_MIN_EXCL, isRefundSystem, refundDeadline, taxFreeBasket, type 
 import { bestCashSell } from "@/lib/tools/yen-card";
 import { formatIn } from "@/lib/tools/timestamp";
 import type { Locale } from "@/lib/i18n/config";
+import { ownParams, replaceQuery } from "@/lib/client/tab-params";
 
 // 2026-12-02：改成多筆金額（同一家店同一天，可加減列，每列可選 10%／8%）。網址 ?yen=11000,3000&r=10,8 可分享；舊的單筆網址 ?yen=11000&rate=10 照樣能開。
 // 日本退稅（免稅）試算：2026-11-01 起的「リファンド方式」。全部在瀏覽器算；網址 ?yen=&mode=&rate=&date= 可以分享。
@@ -28,7 +29,8 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
   const en = locale === "en";
   const ja = locale === "ja";
   const uid = useId();
-  const p = useSearchParams();
+  // 併進日本消費稅那頁的 #refund 分頁：只認 #refund 時的參數（跟消費稅分頁的 yen／mode／rate 同名）
+  const p = ownParams(useSearchParams(), "refund", false, ["tax"]);
   const today = useSyncExternalStore(noop, jpToday, () => "");
   const [rows, setRows] = useState<Row[]>(() => {
     const amts = (p.get("yen") ?? "").split(",").map(cleanAmt).slice(0, MAX_ROWS);
@@ -46,7 +48,7 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
   const best = jpy && jpy !== "error" ? bestCashSell(jpy.banks) : null;
 
   const sync = (rs: Row[], m: TaxMode, d: string | null) =>
-    history.replaceState(null, "", `?${new URLSearchParams({ yen: rs.map((x) => x.amt).join(","), r: rs.map((x) => x.rate).join(","), mode: m, ...(d ? { date: d } : {}) })}`);
+    replaceQuery(`?${new URLSearchParams({ yen: rs.map((x) => x.amt).join(","), r: rs.map((x) => x.rate).join(","), mode: m, ...(d ? { date: d } : {}) })}`);
   const update = (rs: Row[]) => {
     setRows(rs);
     sync(rs, mode, dateIn);

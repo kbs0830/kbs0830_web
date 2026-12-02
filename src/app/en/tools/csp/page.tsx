@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
-import CspView from "@/components/tools/pages/CspView";
+import ServerChecksView from "@/components/tools/pages/ServerChecksView";
 import { OWNER_NAME } from "@/lib/site/site";
 
+// 2026-12-02 小工具整併：Tunnel config、排程工作 XML、PowerShell 亂碼、Tailwind v4 變數併進來當分頁
 export const metadata: Metadata = withShare({
-  title: `CSP Header Analyzer: Explain Every Directive, Flag unsafe-inline Risks · CSP Analyzer — ${OWNER_NAME}`,
+  title: `Self-hosting Checks: CSP Headers, Cloudflare Tunnel, Task Scheduler XML, PowerShell Encoding, Tailwind v4 · Self-hosting Checks — ${OWNER_NAME}`,
   description:
-    'Paste a Content-Security-Policy to get every directive explained, risks such as unsafe-inline, unsafe-eval, wildcards and a missing base-uri flagged, and fixes suggested. Runs entirely in your browser.',
+    "Paste a Content-Security-Policy to get every directive explained and unsafe-inline risks flagged; check a Cloudflare Tunnel config.yml, Windows Task Scheduler XML (the 72-hour limit), whether a .ps1 file has a BOM, and Tailwind v4 bracket variables. Runs entirely in your browser.",
   alternates: { canonical: "/en/tools/csp" },
 });
 
 export default function Page() {
-  return <CspView locale="en" />;
+  return <ServerChecksView locale="en" />;
 }

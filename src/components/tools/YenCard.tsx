@@ -11,7 +11,7 @@ import CardDownload from "@/components/live/CardDownload";
 
 // 日圓速算卡：今天最優惠的現金賣出價做一張手機桌布大小的對照表，下載成 PNG。
 // 圖卡是獨立的 SVG（下載時被畫成 PNG，抓不到網頁的 CSS 變數跟字型），所以顏色寫死淺色、字型用系統字。
-// 英文版（2026-12-02）：同一張圖卡換英文字，網址尾巴改 /en/tools/yen-card
+// 英文版（2026-12-02）：同一張圖卡換英文字，網址尾巴改 /en/tools/jpy（速算卡 2026-12-02 併進換匯比價）
 const W = 540;
 const H = 960;
 const FONT = "'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif";
@@ -88,7 +88,7 @@ export default function YenCard({ locale = "zh-Hant" }: { locale?: Locale }) {
         ))}
         <text x="40" y={H - 36} fontFamily={MONO} fontSize="11" fill="#6b6b6b">
           {host}
-          {en ? "/en/tools/yen-card" : "/tools/yen-card"}
+          {en ? "/en/tools/jpy" : "/tools/jpy"}
         </text>
       </svg>
 

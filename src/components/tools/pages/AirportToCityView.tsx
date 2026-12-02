@@ -113,7 +113,7 @@ function Related({ a, en, locale }: { a: CityAirport; en: boolean; locale: Local
     { href: "/tools/jpy", zh: "日幣換匯比價", en: "Yen exchange rates" },
     { href: "/tools/japan-entry", zh: "入境日本懶人包", en: "Japan entry checklist", enChinese: true },
     { href: "/tools/airport-distance", zh: "機場距離、飛行時間", en: "Airport distance and flight time" },
-    { href: "/tools/tax-free", zh: "日本退稅試算", en: "Tax-free refund calculator" },
+    { href: "/tools/japan-tax#refund", zh: "日本退稅試算", en: "Tax-free refund calculator" },
   ];
   return (
     <section className="mb-10">

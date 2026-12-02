@@ -6,7 +6,7 @@ test("退稅試算：2026-11-01 買含稅 ¥11,000 → 達標、退 ¥1,000、�
   await page.goto("/tools/tax-free?yen=11000&mode=incl&rate=10&date=2026-11-01");
   await expect(page.getByText(/達到免稅門檻/)).toBeVisible();
   await expect(page.getByText("2027-01-30")).toBeVisible();
-  await expect(page.getByText("¥1,000", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("¥1,000", { exact: true }).locator("visible=true").first()).toBeVisible();
 });
 
 test("退稅試算：含稅 ¥5,000（稅抜 4,546）還沒達到門檻", async ({ page }) => {

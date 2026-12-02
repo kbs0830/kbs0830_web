@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/client/tab-params";
 import JpyQuickTable from "@/components/tools/JpyQuickTable";
 import { Trend, usableJpyRate } from "@/components/live/JpyRateLive";
 import { useJson } from "@/lib/client/hooks";
@@ -36,7 +37,7 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
   const onChange = (v: string) => {
     const clean = v.replace(/[^\d]/g, "").slice(0, 9);
     setTwd(clean);
-    history.replaceState(null, "", clean ? `?twd=${clean}` : location.pathname);
+    replaceQuery(clean ? `?twd=${clean}` : "");
   };
 
   if (data === "error") {
