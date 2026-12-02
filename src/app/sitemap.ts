@@ -79,6 +79,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...originSlugs().map((s) => page(`/tools/direct-flights-japan/${s}`, "weekly", 0.6)),
     // 日本機場到市區 7 頁（總覽在 TOOL_PAGES 裡）
     ...AIRPORT_SLUGS.map((s) => page(`/tools/airport-to-city/${s}`, "monthly", 0.6)),
+    // 日本天氣穿搭：總覽（/tools/japan-weather）在上面的 TOOL_PAGES 裡；9 個城市頁網址照舊、不在 TOOL_PAGES，這裡補上（2026-12-02 合成一個入口，城市頁不能掉）
+    ...JP_WEATHER_CITIES.map((c) => page(`/tools/${c.slug}`, "weekly", 0.6)),
     // 每月穿搭：福岡 12 頁（TODO V2，/tools/fukuoka-weather/3）＋大阪、東京各 12 頁（2026-12-02），三城共 36 頁
     ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => page(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
     // 滑雪場天氣：總覽在 TOOL_PAGES 裡，這裡是 4 個雪場各一頁（2026-12-02）

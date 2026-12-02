@@ -57,7 +57,7 @@ export function getWeather() {
 }
 
 // ── 福岡這幾天（TODO J4「現在去福岡要穿什麼」，2026-11-24）────────────────
-interface DayForecast {
+export interface DayForecast {
   date: string; // YYYY-MM-DD（日本日期）
   max: number;
   min: number;

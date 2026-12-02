@@ -53,6 +53,7 @@
     { "match": ["src/app/(zh)/tools/flight-poster/**", "src/components/tools/FlightPoster.tsx"], "specs": ["flight-poster"] },
     { "match": ["src/app/(zh)/tools/fukuoka-weather/**", "src/app/(zh)/tools/taiwan-fukuoka/**"], "specs": ["fukuoka-months", "city-months", "weather-cities", "a11y-sitemap"] },
     { "match": ["src/app/(zh)/tools/osaka-weather/**", "src/app/(zh)/tools/tokyo-weather/**", "src/app/(zh)/tools/*-weather/**", "src/app/ja/tools/*-weather/**", "src/lib/travel/**", "src/components/tools/City*.tsx"], "specs": ["city-months", "weather-cities", "weather-new-cities"] },
+    { "match": ["src/app/(zh)/tools/japan-weather/**", "src/app/en/tools/japan-weather/**", "src/app/ja/tools/japan-weather/**", "src/components/tools/JapanWeather*.tsx", "src/components/tools/CityWeatherPage.tsx"], "specs": ["japan-weather", "weather-cities", "city-months", "weather-en", "i18n-ja"] },
     { "match": ["src/app/(zh)/tools/airport-to-city/**", "src/app/en/tools/airport-to-city/**", "src/components/tools/pages/AirportToCityView.tsx", "src/lib/tools/airport-city.ts"], "specs": ["airport-to-city"] },
     { "match": ["src/app/(zh)/tools/kanji-*/**", "src/components/tools/KanjiN5.tsx", "src/components/tools/KanjiJp.tsx"], "specs": ["kanji-n5"] },
     { "match": ["src/app/(zh)/tools/water-hardness/**", "src/app/en/tools/water-hardness/**", "src/components/water/**", "src/lib/water/**"], "specs": ["water-hardness", "election-map"] },

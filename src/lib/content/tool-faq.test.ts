@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 import { faqPageLd } from "@/lib/site/json-ld";
 import { faqMarkdown, markdownPaths, renderMarkdown } from "@/lib/content/markdown";
 
 describe("工具頁常見問答", () => {
   it("每個 /tools/ 工具都有 3～8 題，key 對得到 TOOL_PAGES", () => {
-    const slugs = TOOL_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => t.href.slice("/tools/".length));
+    const slugs = ALL_TOOL_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => t.href.slice("/tools/".length));
     for (const slug of slugs) {
       const n = TOOL_FAQ[slug]?.length ?? 0;
       expect(n, slug).toBeGreaterThanOrEqual(3);

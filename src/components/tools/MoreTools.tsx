@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES, TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
 import { useLocale } from "@/lib/client/use-locale";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_EN, toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -17,7 +17,7 @@ export default function MoreTools() {
   if (locale === "ja") return <MoreToolsJa path={rawPath.replace(/^\/ja/, "")} />;
   // 英文頁：網址去掉 /en 再對照；只列有英文版的工具
   const path = en ? rawPath.replace(/^\/en/, "") : rawPath;
-  const here = TOOL_PAGES.find((t) => path === t.href || path.startsWith(`${t.href}/`));
+  const here = ALL_TOOL_PAGES.find((t) => path === t.href || path.startsWith(`${t.href}/`));
   if (!here) return null;
   const same = TOOL_PAGES.filter((t) => t.kind === here.kind && t.href !== here.href && (!en || (hasEnglish(t.href) && TOOL_EN[t.href])))
     .toSorted((a, b) => Number(!!b.isNew) - Number(!!a.isNew))

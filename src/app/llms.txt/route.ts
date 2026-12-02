@@ -6,7 +6,8 @@ import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
 import { TOOL_PAGES } from "@/lib/site/site-map";
-import { TOOL_JA } from "@/lib/tools/tool-ja";
+import { TOOL_JA, TOOL_JA_CITIES } from "@/lib/tools/tool-ja";
+import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
 // 雙語版（2026-12-01，待辦 A4）：摘要下面加一段英文（使用者：「我主要是被AI查詢比較好被發現」），英文問的 AI 也對得上；
 // 作品有英文頁就連英文頁（englishPath），還沒有就連中文頁。llmstxt.org 慣例只有根目錄一份，不另外開 /en/llms.txt。
@@ -22,7 +23,9 @@ function toolFaqText() {
   return TOOL_PAGES.filter((t) => t.href.slice("/tools/".length) in TOOL_FAQ)
     .map((t) => {
       const qa = toolFaq(t.href).map((i) => `- Q：${i.q}\n  A：${i.a}${i.source ? `（出處：${i.source.label} ${i.source.url}）` : ""}`);
-      return `### [${t.zh}](${SITE_URL}${t.href})\n\n${qa.join("\n")}`;
+      // 日本天氣穿搭：一項總覽＋9 個城市頁清單（2026-12-02 合成一個入口，城市頁網址照舊）
+      const cities = t.href === "/tools/japan-weather" ? `\n\n城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}` : "";
+      return `### [${t.zh}](${SITE_URL}${t.href})\n\n${qa.join("\n")}${cities}`;
     })
     .join("\n\n");
 }
@@ -50,7 +53,7 @@ ${postsEn.length ? `\n### Blog posts in English\n\n${postsEn.map((p) => `- [${p.
 ## 日本語
 
 高雄出身の学生開発者（国立高雄科技大学 智慧商務系）の個人サイトです。日本語版は旅行ツールと自己紹介のみ（${SITE_URL}/ja）。ほかのページは英語版・中国語版です。
-${TOOL_JA.map((t) => `- [${t.name}](${SITE_URL}/ja${t.href}): ${t.desc}`).join("\n")}
+${[...TOOL_JA, ...TOOL_JA_CITIES].map((t) => `- [${t.name}](${SITE_URL}/ja${t.href}): ${t.desc}`).join("\n")}
 - 日本発の航空路線ページ（例：福岡から台北（桃園））: ${SITE_URL}/ja/tools/airport-distance/fuk-tpe
 
 ## 現況
@@ -79,7 +82,7 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [維運狀態](${SITE_URL}/status)：可用率、部署紀錄、事故報告
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
-- [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、福岡穿搭、機場距離（含「高雄／桃園／台中…直飛日本有哪些」總表 ${SITE_URL}/tools/direct-flights-japan/khh）、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、日本櫻花開花時間（9 城平年值）、轉頻碼（Squawk）解讀、色彩對比度檢查、日本租屋初期費用試算（仲介手数料法定上限）、日文姓名羅馬字轉換（護照式）、Windows 排程工作 XML 解讀、日本機場到市區（福岡、成田、羽田、關西、中部、新千歲、那霸）、滑雪場天氣（二世谷、白馬、藏王、輕井澤：山上現在幾度與未來 3 天降雪，網址 ${SITE_URL}/tools/ski-weather）、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
+- [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、日本天氣與穿搭（福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台 9 城，總覽 ${SITE_URL}/tools/japan-weather）、機場距離（含「高雄／桃園／台中…直飛日本有哪些」總表 ${SITE_URL}/tools/direct-flights-japan/khh）、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、日本櫻花開花時間（9 城平年值）、轉頻碼（Squawk）解讀、色彩對比度檢查、日本租屋初期費用試算（仲介手数料法定上限）、日文姓名羅馬字轉換（護照式）、Windows 排程工作 XML 解讀、日本機場到市區（福岡、成田、羽田、關西、中部、新千歲、那霸）、滑雪場天氣（二世谷、白馬、藏王、輕井澤：山上現在幾度與未來 3 天降雪，網址 ${SITE_URL}/tools/ski-weather）、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
 
 ## 工具常見問答
 

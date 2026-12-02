@@ -51,7 +51,8 @@ describe("rankOverview", () => {
 describe("tool-views", () => {
   it("子頁算主工具、併掉的舊網址算新的、不是工具頁不算", () => {
     expect(toolOf("/tools/airport-distance/tpe-fuk", hrefs)).toBe("/tools/airport-distance");
-    expect(toolOf("/tools/fukuoka-weather/7", hrefs)).toBe("/tools/fukuoka-weather");
+    expect(toolOf("/tools/fukuoka-weather/7", hrefs)).toBe("/tools/japan-weather"); // 城市頁網址還在，瀏覽數算進總覽
+    expect(toolOf("/tools/sendai-weather", hrefs)).toBe("/tools/japan-weather");
     expect(toolOf("/tools/user-agent", hrefs)).toBe("/tools/ai-crawlers");
     expect(toolOf("/tools/kanji-n5", hrefs)).toBe("/tools/kanji-jp");
     expect(toolOf("/airports/khh", hrefs)).toBe("/airports/khh"); // 不在 /tools/ 底下的工具
@@ -70,5 +71,21 @@ describe("tool-views", () => {
     };
     expect(countToolViews(daily, hrefs, now)).toEqual({ "/tools/jpy": 8, "/tools/airport-distance": 2 });
     expect(countToolViews({}, hrefs, now)).toEqual({});
+  });
+});
+
+describe("日本天氣穿搭合成一個入口（2026-12-02）", () => {
+  it("清單（TOOL_PAGES、/tools 分組）只有總覽一項，9 個城市頁另放 WEATHER_CITY_PAGES、Ctrl+K 找得到", async () => {
+    const { ALL_TOOL_PAGES, PAGE_ITEMS, WEATHER_CITY_PAGES, matchItems } = await import("@/lib/site/site-map");
+    const { JP_WEATHER_CITIES } = await import("@/lib/travel/weather-cities");
+    expect(hrefs.filter((h) => h.endsWith("-weather") && h !== "/tools/ski-weather" && h !== "/tools/japan-weather")).toEqual([]);
+    expect(hrefs).toContain("/tools/japan-weather");
+    expect(OVERVIEW_GROUPS.flatMap((g) => g.tools.map((t) => t.href)).filter((h) => h.includes("weather")).toSorted()).toEqual(["/tools/japan-weather", "/tools/ski-weather"]);
+    expect(WEATHER_CITY_PAGES.map((p) => p.href)).toEqual(JP_WEATHER_CITIES.map((c) => `/tools/${c.slug}`));
+    for (const c of JP_WEATHER_CITIES) {
+      expect(ALL_TOOL_PAGES.some((p) => p.href === `/tools/${c.slug}`), c.slug).toBe(true);
+      expect(matchItems(PAGE_ITEMS, c.zh).some((i) => i.href === `/tools/${c.slug}`), `Ctrl+K 搜「${c.zh}」`).toBe(true);
+      expect(matchItems(PAGE_ITEMS, c.en).some((i) => i.href === `/tools/${c.slug}`), `Ctrl+K 搜「${c.en}」`).toBe(true);
+    }
   });
 });

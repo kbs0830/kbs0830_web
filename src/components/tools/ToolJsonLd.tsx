@@ -1,6 +1,6 @@
 import JsonLd from "@/components/ui/JsonLd";
 import { breadcrumbLd, webApplicationLd } from "@/lib/site/json-ld";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 import { TOOL_EN, toolPath } from "@/lib/tools/tool-en";
 import { jaToolPath, toolJa } from "@/lib/tools/tool-ja";
 import type { Locale } from "@/lib/i18n/config";
@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n/config";
 // 名稱、說明取自 lib/site/site-map.ts 的 TOOL_PAGES（跟 /tools、Ctrl+K 同一份），所以新增工具只要加進那裡、頁面放這個元件就好。
 // href 一律傳「中文網址」；locale="en" 時名稱、說明取自 lib/tools/tool-en.ts，網址換成 /en 開頭、inLanguage 為 en
 export default function ToolJsonLd({ href, locale = "zh-Hant" }: { href: string; locale?: Locale }) {
-  const tool = TOOL_PAGES.find((t) => t.href === href);
+  const tool = ALL_TOOL_PAGES.find((t) => t.href === href);
   if (!tool) return null;
   if (locale === "ja") {
     const ja = toolJa(href);

@@ -5,7 +5,7 @@ import { getAllPostsEn } from "@/lib/content/blog-en";
 import { EN_POSTS, hasEnglish, type Locale } from "@/lib/i18n/config";
 import { TOOL_EN, toolUiEn } from "@/lib/tools/tool-en";
 import { postsForTool, toolsForPost } from "@/lib/site/related";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 
 // 文章 ↔ 工具互相連結的那一塊（TODO V8，2026-11-27）。對應表在 lib/site/related.ts。沒有對應就什麼都不顯示。
 // 樣式沿用文章頁「下一篇」那種細框卡片，不新增設計。列印不印。
@@ -42,7 +42,7 @@ export function RelatedTools({ slug, locale = "zh-Hant" }: { slug: string; local
     return <Block label="Related tools" items={items} />;
   }
   const items = toolsForPost(slug).flatMap((href) => {
-    const t = TOOL_PAGES.find((p) => p.href === href);
+    const t = ALL_TOOL_PAGES.find((p) => p.href === href);
     return t ? [{ href, title: `${t.zh} · ${t.en}`, sub: t.desc }] : [];
   });
   return <Block label="相關工具 · Related tools" items={items} />;

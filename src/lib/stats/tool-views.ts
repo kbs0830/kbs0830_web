@@ -1,13 +1,14 @@
 import "server-only";
 import { TOOL_PAGES } from "@/lib/site/site-map";
+import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { readDetail, taipeiTime, type DayDetail } from "@/lib/stats/visit-detail";
 
 // /tools 總覽「最常用排前面」用的瀏覽數（2026-12-01 改版）。
 // 資料跟 /stats 同一份：data/visits-detail.json 的 daily[台灣日期].pages（VisitBeacon 送來的真人瀏覽，只有路徑→次數），留 120 天。
-// 子頁算進主工具（/tools/airport-distance/tpe-fuk 算機場距離、/tools/fukuoka-weather/7 算福岡穿搭），
+// 子頁算進主工具（/tools/airport-distance/tpe-fuk 算機場距離、/tools/fukuoka-weather/7 算日本天氣穿搭），
 // 併掉的舊網址算進新的那個（轉址前就記過的瀏覽）。
 
-/** 已經併進別的工具的舊網址（next.config.ts／route.ts 轉址） */
+/** 已經併進別的工具的舊網址（next.config.ts／route.ts 轉址）；日本城市天氣頁網址照舊在，但瀏覽數算進總覽那一項（2026-12-02） */
 const MERGED: Record<string, string> = {
   "/tools/tailwind-v4-vars": "/tools/csp",
   "/tools/ps1-encoding": "/tools/csp",
@@ -18,6 +19,7 @@ const MERGED: Record<string, string> = {
   "/tools/squawk": "/tools/metar",
   "/tools/yen-card": "/tools/jpy",
   "/tools/tax-free": "/tools/japan-tax",
+  ...Object.fromEntries(JP_WEATHER_CITIES.map((c) => [`/tools/${c.slug}`, "/tools/japan-weather"])),
   "/tools/user-agent": "/tools/ai-crawlers",
   "/tools/kanji-n5": "/tools/kanji-jp",
   "/tools/flight-time": "/tools/airport-distance",

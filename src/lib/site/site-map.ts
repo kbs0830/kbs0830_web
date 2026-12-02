@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import { GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL, OWNER_NAME, EMAIL } from "@/lib/site/site";
+import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
 // 全站頁面索引（2026-11-23，「頁面瀏覽方便程度」）：頁尾的頁面清單（SiteFooter）跟 Ctrl+K 快速跳轉（QuickJump）共用這一份。
 // 新增獨立頁面時加進對應的分組，兩邊就都找得到（還是要另外加進 sitemap.ts）。
@@ -93,16 +94,10 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   // 小港機場航班動態（2026-12-01）不在 /tools/ 底下（是 /airports 的子頁），一樣列進小工具讓 /tools、選單、Ctrl+K 找得到；sitemap 另外寫
   { kind: "travel", isNew: true, href: "/airports/khh", zh: "小港機場航班動態", en: "KHH Flights", desc: "高雄小港機場接下來一小時的出發、抵達航班，延誤、取消，今天起降時間與每小時班次、常飛航點、捷運交通（高雄國際機場 KHH 航班查詢）" },
   { kind: "travel", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
-  { kind: "travel", href: "/tools/fukuoka-weather", zh: "福岡穿搭", en: "Weather", desc: "福岡跟高雄現在差幾度、這幾天要帶什麼衣服" },
-  { kind: "travel", isNew: true, href: "/tools/osaka-weather", zh: "大阪天氣穿搭", en: "Osaka Weather", desc: "大阪現在幾度、體感幾度、跟高雄差多少，接下來幾天最高最低溫，現在去大阪要穿什麼" },
-  { kind: "travel", isNew: true, href: "/tools/tokyo-weather", zh: "東京天氣穿搭", en: "Tokyo Weather", desc: "東京現在幾度、體感幾度、跟高雄差多少，接下來幾天最高最低溫，現在去東京要穿什麼" },
-  { kind: "travel", isNew: true, href: "/tools/sapporo-weather", zh: "札幌天氣穿搭", en: "Sapporo Weather", desc: "札幌現在幾度、體感幾度，12 月會多冷、幾月去最好，現在去札幌要穿什麼" },
-  { kind: "travel", isNew: true, href: "/tools/okinawa-weather", zh: "沖繩天氣穿搭", en: "Okinawa Weather", desc: "沖繩現在幾度、體感幾度，每個月的氣溫與雨天、梅雨與颱風，去沖繩要穿什麼" },
-  { kind: "travel", isNew: true, href: "/tools/kyoto-weather", zh: "京都天氣穿搭", en: "Kyoto Weather", desc: "京都現在幾度、體感幾度，每月平均氣溫、楓葉與櫻花季穿什麼" },
-  { kind: "travel", isNew: true, href: "/tools/nagoya-weather", zh: "名古屋天氣穿搭", en: "Nagoya Weather", desc: "名古屋現在幾度、體感幾度，每月平均氣溫、幾月去、穿什麼" },
-  { kind: "travel", isNew: true, href: "/tools/hiroshima-weather", zh: "廣島天氣穿搭", en: "Hiroshima Weather", desc: "廣島現在幾度、體感幾度，每月平均氣溫、幾月去、穿什麼" },
+  // 日本城市天氣穿搭（2026-12-02 合成一個入口：使用者「日本那幾個穿搭把他們合起來」）。9 城各自的頁面網址照舊（福岡天氣是搜尋點擊最多的頁），但不再各佔一項：
+  // 清單、/tools、首頁入口、選單只留這一筆；城市頁放在下面的 WEATHER_CITY_PAGES（Ctrl+K 搜城市名、JSON-LD、頁名查表用）
+  { kind: "travel", isNew: true, href: "/tools/japan-weather", zh: "日本天氣與穿搭", en: "Japan Weather", desc: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台 9 個城市現在幾度、體感幾度、跟高雄差多少，這幾天最高最低溫與穿搭，每月穿什麼、幾月去最好（切換城市、9 城今天溫度一覽）" },
   { kind: "travel", isNew: true, href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Sakura", desc: "2027 日本櫻花什麼時候開？福岡、大阪、東京、京都、札幌、沖繩 9 個城市的開花日與滿開日（氣象廳平年值），建議賞櫻日期、官方預測連結" },
-  { kind: "travel", isNew: true, href: "/tools/sendai-weather", zh: "仙台天氣穿搭", en: "Sendai Weather", desc: "仙台現在幾度、體感幾度，每月平均氣溫、冬天多冷、穿什麼" },
   { kind: "travel", isNew: true, href: "/tools/ski-weather", zh: "滑雪場天氣", en: "Ski Weather", desc: "二世谷、白馬、藏王、輕井澤山上現在幾度、未來 3 天降雪幾公分，滑雪怎麼穿、雪季幾月、藏王樹冰、從台灣怎麼去" },
   { kind: "travel", href: "/tools/airport-distance", zh: "機場距離・抵達時間", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久；起飛當地時間加飛行時間，算降落地幾點到、隔不隔天（時差）" },
   { kind: "travel", href: "/tools/flight-poster", zh: "飛行紀錄海報", en: "Poster", desc: "貼上搭過的航線，畫成一張航線地圖海報，下載 PNG／SVG（資料不上傳）" },
@@ -131,6 +126,20 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", isNew: true, href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
   { kind: "dev", isNew: true, href: "/tools/timestamp", zh: "時間戳記・Base64・Cron", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間；Base64、URL 編碼解碼與 JWT 解碼；Cron 表達式翻成白話、列出下 5 次執行時間" },
 ];
+
+// 9 個城市的天氣穿搭頁（2026-12-02）：不在 TOOL_PAGES（那邊一個工具一筆，總覽、選單、排序統計都吃它），
+// 但 Ctrl+K 搜「福岡」「札幌」要找得到、城市頁的 JSON-LD／頁名／Markdown 版要查得到名稱，所以另放一份。
+// 網址照舊（/tools/fukuoka-weather 等，每月頁 /tools/fukuoka-weather/3 也在），sitemap 另外列。
+export const WEATHER_CITY_PAGES: (SitePage & { kind: ToolKind })[] = JP_WEATHER_CITIES.map((c) => ({
+  kind: "travel",
+  href: `/tools/${c.slug}` as Route,
+  zh: c.id === "fk" ? "福岡穿搭" : `${c.zh}天氣穿搭`,
+  en: `${c.en} Weather`,
+  desc: `${c.zh}現在幾度、體感幾度、跟高雄差多少，接下來幾天最高最低溫，每月平均氣溫與穿搭、幾月去最好，現在去${c.zh}要穿什麼（${c.ja} 天気 服装）`,
+}));
+
+/** 工具頁的網址對照（總覽那一筆＋城市頁）：頁面層級的查表用（JSON-LD、頁名、Markdown 版、同類小工具） */
+export const ALL_TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [...TOOL_PAGES, ...WEATHER_CITY_PAGES];
 
 /** 快速跳轉的一筆結果（頁面、作品、文章共用） */
 export interface JumpItem {
@@ -163,7 +172,7 @@ export const DIRECT_FLIGHT_PAGES: SitePage[] = DIRECT_FLIGHT_ORIGINS.map(([slug,
   desc: `從${zh}機場直飛日本有哪些城市、航空公司、飛多久、距離（${slug.toUpperCase()} 直達 直飛總表 航線）`,
 }));
 
-export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...DIRECT_FLIGHT_PAGES, ...POLICY_PAGES].map(pageItem);
+export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...WEATHER_CITY_PAGES, ...DIRECT_FLIGHT_PAGES, ...POLICY_PAGES].map(pageItem);
 
 /** 多個詞 AND、不分大小寫的「包含」比對；標題開頭符合的排前面 */
 export function matchItems(items: JumpItem[], query: string): JumpItem[] {

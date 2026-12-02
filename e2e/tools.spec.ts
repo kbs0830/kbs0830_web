@@ -6,7 +6,7 @@ test("/tools 總覽列出所有工具", async ({ page }) => {
   await page.goto("/tools");
   // 2026-12-01 改版：最上面「常用」會跟分組重複出現同一個工具，所以只在分組清單（data-tools-list）裡找
   const list = page.getByRole("main").locator("[data-tools-list]");
-  for (const name of ["日幣換匯比價", "台灣⇄福岡直飛", "福岡穿搭", "機場距離・抵達時間", "日本消費稅", "爬蟲檢查", "日文漢字", "Tailwind v4 變數檢查", "PowerShell 亂碼檢查"]) {
+  for (const name of ["日幣換匯比價", "台灣⇄福岡直飛", "日本天氣與穿搭", "機場距離・抵達時間", "日本消費稅", "爬蟲檢查", "日文漢字", "Tailwind v4 變數檢查", "PowerShell 亂碼檢查"]) {
     await expect(list.getByRole("link", { name: new RegExp(name) })).toBeVisible();
   }
 });

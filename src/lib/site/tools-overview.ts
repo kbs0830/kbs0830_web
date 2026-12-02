@@ -7,6 +7,7 @@ import { TOOL_PAGES } from "@/lib/site/site-map";
 // 分得粗（日本 8 個、寫程式 9 個），總覽頁要的是「我現在要做什麼」：換錢、看班機、架站……所以總覽自己分 6 組，選單不動。
 // 一句話照 V1 的精神：用大家真的會搜的字（哪家銀行、税抜、幾坪、7700），一行講完「做什麼」，組名講「給誰用」。
 // 手機 390px 一行約 24 個全形字，句子盡量不超過這個長度。
+// 日本天氣穿搭 9 城合成一項 /tools/japan-weather（2026-12-02），城市頁網址照舊、不在這裡列。
 // 不一定在 /tools/ 底下（小港機場航班動態是 /airports/khh），tool-views 一樣照網址前兩段算。
 // 新增工具：TOOL_PAGES 加一筆後，這裡也要放進某一組（單元測試 tools-overview.test.ts 會擋漏掉的）。
 
@@ -36,15 +37,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     en: "Japan Trip & Life",
     note: "排行程、打包行李、租屋看房、讀日文",
     tools: [
-      { href: "/tools/fukuoka-weather", line: "福岡天氣預報＋穿搭建議，跟高雄差幾度" },
-      { href: "/tools/osaka-weather", line: "大阪現在幾度、體感幾度，這幾天穿什麼" },
-      { href: "/tools/tokyo-weather", line: "東京現在幾度、體感幾度，這幾天穿什麼" },
-      { href: "/tools/sapporo-weather", line: "札幌現在幾度、每月氣溫與穿搭、幾月去最好" },
-      { href: "/tools/okinawa-weather", line: "沖繩現在幾度、每月氣溫與穿搭、幾月去最好" },
-      { href: "/tools/kyoto-weather", line: "京都現在幾度、每月氣溫與穿搭、幾月去最好" },
-      { href: "/tools/nagoya-weather", line: "名古屋現在幾度、每月氣溫與穿搭、幾月去最好" },
-      { href: "/tools/hiroshima-weather", line: "廣島現在幾度、每月氣溫與穿搭、幾月去最好" },
-      { href: "/tools/sendai-weather", line: "仙台現在幾度、每月氣溫與穿搭、幾月去最好" },
+      { href: "/tools/japan-weather", line: "9 城現在幾度、這幾天與每月穿什麼" },
       { href: "/tools/ski-weather", line: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報" },
       { href: "/tools/japan-entry", line: "日本入境懶人包：Visit Japan Web、免稅額度" },
       { href: "/tools/japan-new-year", line: "日本年末年始：銀行、電車、初詣" },
@@ -117,7 +110,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
 export const MANUAL_ORDER: Route[] = [
   "/tools/jpy",
   "/tools/airport-distance",
-  "/tools/fukuoka-weather",
+  "/tools/japan-weather",
   "/tools/taiwan-fukuoka",
   "/tools/japan-tax",
   "/tools/jp-holidays",

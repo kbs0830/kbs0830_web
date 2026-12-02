@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { getAllPosts } from "@/lib/content/blog";
 import { breadcrumbLd, webApplicationLd } from "@/lib/site/json-ld";
 import { POST_TOOLS, postsForTool, toolsForPost } from "@/lib/site/related";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 
 describe("文章 ↔ 工具對應表（V8）", () => {
   it("對應表裡的文章、工具都真的存在（改名、刪掉會在這裡抓到）", () => {
     const slugs = new Set(getAllPosts().map((p) => p.slug));
-    const tools = new Set<string>(TOOL_PAGES.map((t) => t.href));
+    const tools = new Set<string>(ALL_TOOL_PAGES.map((t) => t.href));
     for (const [slug, hrefs] of Object.entries(POST_TOOLS)) {
       expect(slugs.has(slug), `文章 ${slug} 不存在`).toBe(true);
-      for (const h of hrefs) expect(tools.has(h), `工具 ${h} 不在 TOOL_PAGES`).toBe(true);
+      for (const h of hrefs) expect(tools.has(h), `工具 ${h} 不在 TOOL_PAGES／城市頁清單`).toBe(true);
     }
   });
 

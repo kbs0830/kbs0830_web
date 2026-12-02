@@ -1,6 +1,7 @@
 // 日本城市天氣頁的英文名稱與說明（2026-12-02，天氣頁英文版）：key 是中文網址。tool-en.ts 的 TOOL_EN 會把這份展開進去。
 // 城市名單跟 lib/travel/weather-cities.ts 一致（tool-en-weather.test.ts 會擋）。
 export const TOOL_EN_WEATHER: Record<string, { name: string; desc: string }> = {
+  "/tools/japan-weather": { name: "Japan Weather & What to Wear (9 Cities)", desc: "Switch between Fukuoka, Osaka, Tokyo, Sapporo, Okinawa, Kyoto, Nagoya, Hiroshima and Sendai: temperature right now, how it compares with Kaohsiung, the next few days with what to wear, plus month-by-month averages and the best time to visit each city." },
   "/tools/fukuoka-weather": { name: "Fukuoka Weather & What to Wear", desc: "Fukuoka temperature right now and how it compares with Kaohsiung, the next few days' highs and lows with what to wear, sunrise and sunset, average temperatures and rainy days by month, and the best time to visit." },
   "/tools/osaka-weather": { name: "Osaka Weather & What to Wear", desc: "Osaka temperature right now and how it compares with Kaohsiung, the next few days' highs and lows with what to wear, sunrise and sunset, average temperatures and rainy days by month, and the best time to visit." },
   "/tools/tokyo-weather": { name: "Tokyo Weather & What to Wear", desc: "Tokyo temperature right now and how it compares with Kaohsiung, the next few days' highs and lows with what to wear, sunrise and sunset, average temperatures and rainy days by month, and the best time to visit." },

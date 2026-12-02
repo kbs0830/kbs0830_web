@@ -28,6 +28,7 @@ const BFCACHE_PAGES = [
   "/colophon",
   "/en/colophon",
   "/tools/taiwan-fukuoka",
+  "/tools/japan-weather",
   "/tools/fukuoka-weather",
   "/tools/osaka-weather",
   "/tools/tokyo-weather",

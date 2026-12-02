@@ -21,7 +21,7 @@ import { travelPlaces, travelStats } from "@/lib/travel/travel";
 import { TOOLS } from "@/lib/api/mcp";
 import { siteConfig as cfg } from "@/config/site.config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 
 const SITE_DESCRIPTION = cfg.longTagline;
 
@@ -498,7 +498,7 @@ export function faqMarkdown(href: string): string {
 // 工具頁的 Markdown 版（2026-12-02）：名稱、說明（跟 /tools、JSON-LD 同一份 TOOL_PAGES）＋常見問答。只列有問答資料的工具
 function toolPage(slug: string) {
   const href = `/tools/${slug}`;
-  const tool = TOOL_PAGES.find((t) => t.href === href);
+  const tool = ALL_TOOL_PAGES.find((t) => t.href === href);
   if (!tool || !(slug in TOOL_FAQ)) return null;
   return `# ${tool.zh}
 

@@ -1,4 +1,4 @@
-import { POLICY_PAGES, SITE_GROUPS, TOOL_PAGES } from "./site-map";
+import { ALL_TOOL_PAGES, POLICY_PAGES, SITE_GROUPS } from "./site-map";
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { getAllPostsEn } from "@/lib/content/blog-en";
@@ -9,7 +9,7 @@ import { getAllPostsEn } from "@/lib/content/blog-en";
 
 const NAMES = new Map<string, string>([
   ["/", "首頁"],
-  ...[...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...POLICY_PAGES].map((p): [string, string] => [p.href, p.zh]),
+  ...[...SITE_GROUPS.flatMap((g) => g.pages), ...ALL_TOOL_PAGES, ...POLICY_PAGES].map((p): [string, string] => [p.href, p.zh]),
 ]);
 
 export function pageTitle(path: string): string {
@@ -26,7 +26,7 @@ export function pageTitle(path: string): string {
 // 其他（沒翻的文章、中文標籤）顯示路徑本身——英文頁不能露出漢字。
 const NAMES_EN = new Map<string, string>([
   ["/", "Home"],
-  ...[...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...POLICY_PAGES].map((p): [string, string] => [p.href, p.en]),
+  ...[...SITE_GROUPS.flatMap((g) => g.pages), ...ALL_TOOL_PAGES, ...POLICY_PAGES].map((p): [string, string] => [p.href, p.en]),
 ]);
 const plainEn = (s: string) => !/\p{Script=Han}/u.test(s);
 

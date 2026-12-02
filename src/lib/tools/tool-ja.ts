@@ -22,6 +22,12 @@ export const TOOL_JA: ToolJa[] = [
   { href: "/tools/sakura", group: "travel", name: "桜の開花・満開 平年日", desc: "福岡・大阪・東京・京都・札幌・沖縄など9都市の桜の開花日・満開日（気象庁の平年日）と、お花見におすすめの時期、開花予想の確認先。" },
   { href: "/tools/plug-check", group: "travel", name: "海外旅行 家電の電圧・プラグ確認", desc: "日本の家電は台湾で使える？電圧・周波数・プラグの形から、そのまま使えるか、変圧器や変換プラグが要るかを判定。" },
   { href: "/tools/taiwan-fukuoka", group: "travel", name: "台湾⇄福岡 直行便", desc: "台湾の各空港と福岡空港を結ぶ今日の直行便。時刻・航空会社・遅延状況を福岡空港の運航情報から表示。" },
+  { href: "/tools/japan-weather", group: "weather", name: "日本の天気・服装ガイド（9都市）", desc: "福岡・大阪・東京・札幌・沖縄・京都・名古屋・広島・仙台の現在の気温・体感温度、高雄との差、数日分の予報と服装、月別の気温と何月に行くか。都市を切り替えて見られます。" },
+];
+
+// 9 都市それぞれのページ（2026-12-02 一覧は上の「日本の天気・服装ガイド」1件にまとめた。URL は従来どおり残る：
+// 検索流入が多いため）。一覧には出さず、JSON-LD・Ctrl+K・llms.txt・toolJa() の検索だけに使う。
+export const TOOL_JA_CITIES: ToolJa[] = [
   { href: "/tools/fukuoka-weather", group: "weather", name: "福岡の天気・服装ガイド", desc: "福岡の現在の気温と、高雄との気温差。数日分の最高・最低気温と、おすすめの服装。" },
   { href: "/tools/osaka-weather", group: "weather", name: "大阪の天気・服装ガイド", desc: "大阪の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
   { href: "/tools/tokyo-weather", group: "weather", name: "東京の天気・服装ガイド", desc: "東京の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
@@ -40,7 +46,7 @@ export const TOOL_JA_GROUPS: { id: ToolJa["group"]; label: string }[] = [
 ];
 
 /** 日本語ページのある工具を中文網址から引く */
-export const toolJa = (zhHref: string) => TOOL_JA.find((t) => t.href === zhHref);
+export const toolJa = (zhHref: string) => TOOL_JA.find((t) => t.href === zhHref) ?? TOOL_JA_CITIES.find((t) => t.href === zhHref);
 
 /** 日文網址（/ja/tools/xxx） */
 export const jaToolPath = (zhHref: string) => `/ja${zhHref}` as Route;
@@ -56,7 +62,7 @@ export function moreToolsJa(hereZh: string): ToolJa[] {
 export const JA_JUMP_ITEMS: JumpItem[] = [
   { href: "/ja", title: "ホーム", sub: "Home", keywords: "自己紹介 製作物 連絡先 トップ" },
   { href: "/ja/tools", title: "旅行ツール一覧", sub: "Tools", keywords: "ツール 旅行 台湾 福岡" },
-  ...TOOL_JA.map((t) => ({ href: jaToolPath(t.href), title: t.name, sub: "", keywords: `${t.desc} ${t.href}` })),
+  ...[...TOOL_JA, ...TOOL_JA_CITIES].map((t) => ({ href: jaToolPath(t.href), title: t.name, sub: "", keywords: `${t.desc} ${t.href}` })),
   { href: "/en", title: "English", sub: "英語版", keywords: "english" },
   { href: "/", title: "中文（繁體）", sub: "中国語版", keywords: "中文 繁體 chinese" },
 ];
