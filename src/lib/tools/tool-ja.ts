@@ -25,6 +25,12 @@ export const TOOL_JA: ToolJa[] = [
   { href: "/tools/fukuoka-weather", group: "weather", name: "福岡の天気・服装ガイド", desc: "福岡の現在の気温と、高雄との気温差。数日分の最高・最低気温と、おすすめの服装。" },
   { href: "/tools/osaka-weather", group: "weather", name: "大阪の天気・服装ガイド", desc: "大阪の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
   { href: "/tools/tokyo-weather", group: "weather", name: "東京の天気・服装ガイド", desc: "東京の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
+  { href: "/tools/sapporo-weather", group: "weather", name: "札幌の天気・服装ガイド", desc: "札幌のいまの気温・体感温度、月別の気温、何月に行くのがいいか、服装の目安。" },
+  { href: "/tools/okinawa-weather", group: "weather", name: "沖縄の天気・服装ガイド", desc: "沖縄のいまの気温・体感温度、月別の気温、梅雨・台風、何を着るかの目安。" },
+  { href: "/tools/kyoto-weather", group: "weather", name: "京都の天気・服装ガイド", desc: "京都のいまの気温・体感温度、月別の気温、桜・紅葉の時期の服装の目安。" },
+  { href: "/tools/nagoya-weather", group: "weather", name: "名古屋の天気・服装ガイド", desc: "名古屋のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  { href: "/tools/hiroshima-weather", group: "weather", name: "広島の天気・服装ガイド", desc: "広島のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  { href: "/tools/sendai-weather", group: "weather", name: "仙台の天気・服装ガイド", desc: "仙台のいまの気温・体感温度、月別の気温、冬の寒さ、服装の目安。" },
 ];
 
 export const TOOL_JA_GROUPS: { id: ToolJa["group"]; label: string }[] = [

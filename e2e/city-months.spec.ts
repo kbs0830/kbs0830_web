@@ -7,7 +7,7 @@ const CITIES = [
 ];
 
 for (const { slug, zh } of CITIES) {
-  test(`${zh}月份頁：第一句是答案、標題帶搜尋字、有資料來源、三城同月互連`, async ({ page }) => {
+  test(`${zh}月份頁：第一句是答案、標題帶搜尋字、有資料來源、九城同月互連`, async ({ page }) => {
     await page.goto(`/tools/${slug}/1`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${zh} 1 月天氣與穿搭`);
     await expect(page.getByText(new RegExp(`${zh} 1 月平均最低 -?[0-9.]+°C、最高 [0-9.]+°C，穿「冬季重裝」`))).toBeVisible();
@@ -16,7 +16,7 @@ for (const { slug, zh } of CITIES) {
     expect(await page.title()).toContain(`${zh} 1 月天氣與穿搭`);
     expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain(`/tools/${slug}/1`);
     const same = page.getByRole("navigation", { name: "其他城市同月份" }).getByRole("link");
-    await expect(same).toHaveCount(2);
+    await expect(same).toHaveCount(8); // 九城互連：其他 8 個城市
     await expect(page.getByRole("navigation", { name: "其他月份" }).getByRole("link")).toHaveCount(13); // 其他 11 個月＋上一月、下一月
   });
 

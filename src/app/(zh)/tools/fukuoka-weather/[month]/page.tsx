@@ -5,7 +5,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
-import { SameMonthNav } from "@/components/tools/CityMonthPage";
+import { AirportLinks, MonthButtons, MonthHighlights, SameMonthNav } from "@/components/tools/CityMonthPage";
 import { withShare } from "@/lib/site/share-meta";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { MONTHS, monthInfo, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
@@ -98,29 +98,19 @@ export default async function FukuokaMonthPage({ params }: Props) {
         、<Link href={"/tools/airport-distance/tpe-fuk" as Route} className={link}>飛行距離與時間</Link>。
       </p>
 
-      <SameMonthNav id="fk" month={i.month} />
+      <MonthHighlights id="fk" month={i.month} />
 
-      <nav aria-label="其他月份">
+      <AirportLinks id="fk" />
+
+      <nav aria-label="其他月份" className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">其他月份</h2>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {MONTHS.map((m) => (
-            <li key={m}>
-              {m === i.month ? (
-                <span aria-current="page" className="inline-block py-1.5 text-sm text-(--accent)">
-                  {m} 月
-                </span>
-              ) : (
-                <Link href={href(m)} className="inline-block py-1.5 text-sm font-light text-(--muted) hover:text-(--accent) transition-colors">
-                  {m} 月
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
+        <MonthButtons id="fk" current={i.month} />
         <p className="mt-3 text-xs font-light text-(--muted)">
-          <Link href={href(prev)} className={link}>← {prev} 月</Link>　<Link href={href(next)} className={link}>{next} 月 →</Link>
+          <Link href={href(prev)} className={`inline-block py-2 ${link}`}>← {prev} 月</Link>　<Link href={href(next)} className={`inline-block py-2 ${link}`}>{next} 月 →</Link>
         </p>
       </nav>
+
+      <SameMonthNav id="fk" month={i.month} />
 
       <ToolFaq
         href={`/tools/fukuoka-weather/${i.month}`}

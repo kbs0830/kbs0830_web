@@ -1,13 +1,12 @@
 import { clothingAdvice } from "@/lib/live/weather";
-import { cityMonthInfo, MONTHS, type CityMonthInfo } from "@/lib/travel/fukuoka-climate";
-import type { JpCityId } from "@/lib/travel/weather-cities";
+import { cityMonthInfo, MONTHS, rainSeasonsFor, type CityMonthInfo } from "@/lib/travel/fukuoka-climate";
+import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/lib/travel/weather-cities";
 
 // 日本語版の天気・服装（2026-12-02 日文版第一階段）：数字・区間・判定は中文版（fukuoka-climate.ts、lib/live/weather.ts）と同じものを使い、
 // 文章だけを日本語にする。気温の区間を二重に持たないよう、中文の「区分名」「穿著建議の文」をキーにして対応させる
 // （climate-ja.test.ts が、全区分・全文言に日本語があることを確認する）。
 
-export const CITY_JA: Record<JpCityId, string> = { fk: "福岡", osaka: "大阪", tokyo: "東京" };
-const REGION_JA: Record<JpCityId, string> = { fk: "九州", osaka: "関西", tokyo: "関東" };
+export const CITY_JA = Object.fromEntries(JP_WEATHER_CITIES.map((c) => [c.id, c.ja])) as Record<JpCityId, string>;
 
 /** weatherLabel()（中国語の一文字天気）→ 日本語 */
 export const WEATHER_JA: Record<string, string> = { 晴: "晴れ", 多雲: "晴れ時々くもり", 陰: "くもり", 霧: "霧", 雨: "雨", 雪: "雪", 雷雨: "雷雨", "–": "–" };
@@ -58,11 +57,13 @@ export const OUTFIT_JA: Record<string, OutfitJa> = {
   },
 };
 
-/** 雨のひとこと：雨の日が多い、または梅雨（6月〜7月中旬）・台風シーズン（8〜9月）にあたる月 */
-function rainNoteJa(month: number, rainyDays: number, id: JpCityId): string | null {
+/** 雨（雪）のひとこと：雨の日が多い、梅雨・台風シーズンにあたる月、雪の日が多い月（梅雨・台風の時期は fukuoka-climate.ts の rainSeasonsFor と共通） */
+function rainNoteJa(month: number, rainyDays: number, id: JpCityId, snowDays = 0): string | null {
+  const { plum, typhoon } = rainSeasonsFor(id);
   const notes: string[] = [];
-  if (month === 6 || month === 7) notes.push(`${REGION_JA[id]}は6月から7月中旬が梅雨で、一日中どんよりと雨が続く日が多くなります`);
-  if (month === 8 || month === 9) notes.push("8〜9月は台風シーズンなので、出発前に予報を確認してください");
+  if (plum?.months.includes(month)) notes.push(plum.ja);
+  if (typhoon?.months.includes(month)) notes.push(typhoon.ja);
+  if (snowDays >= 3) notes.push(`気象庁の平年値で雪の日は月に約 ${snowDays} 日${snowDays >= 10 ? "あり、路面の積雪・凍結に注意。滑りにくい靴底を" : ""}`);
   if (rainyDays >= 15) notes.push(`1か月に平均 ${rainyDays} 日、雨が降ります（日降水量1mm以上）。折りたたみ傘か軽いレインコートを`);
   else if (rainyDays >= 11) notes.push(`1か月に平均約 ${rainyDays} 日、雨が降るので、バッグに折りたたみ傘を入れておくと安心です`);
   return notes.length ? `${notes.join("。")}。` : null;
@@ -88,9 +89,9 @@ export function cityMonthInfoJa(id: JpCityId, month: number): CityMonthInfoJa | 
   return {
     ...zh,
     outfit,
-    rainNote: rainNoteJa(month, c.rainyDays, id),
+    rainNote: rainNoteJa(month, c.rainyDays, id, c.snowDays),
     title: `${name}の${month}月の天気と服装｜平均 ${c.low}〜${c.high}°C、何を着る？`,
-    description: `${answer}過去10年の平均で、予報ではありません。`,
+    description: jpCity(id).data === "jma" ? `${answer}気象庁の平年値（1991〜2020年）で、予報ではありません。` : `${answer}過去10年の平均で、予報ではありません。`,
     answer,
   };
 }

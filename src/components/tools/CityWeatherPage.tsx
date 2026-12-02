@@ -9,9 +9,11 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { clothingAdvice, getJapanForecast, getWeather } from "@/lib/live/weather";
-import { MONTHS } from "@/lib/travel/fukuoka-climate";
+import { climateSource } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/lib/travel/weather-cities";
-import { CITY_JA, clothingAdviceJa, weatherJa } from "@/lib/travel/climate-ja";
+import { CITY_JA, clothingAdviceJa, OUTFIT_JA, weatherJa } from "@/lib/travel/climate-ja";
+import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, visitGuide, visitGuideJa, visitGuideZh } from "@/lib/travel/city-guide";
+import { AirportLinks, MonthButtons } from "@/components/tools/CityMonthPage";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 
 // 福岡／大阪／東京共用的「現在去○○要穿什麼」頁（福岡 2026-11-24 TODO J4；大阪、東京 2026-12-02 流量待辦）。
@@ -62,6 +64,9 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
   const showFeels = id !== "fk";
   const ja = locale === "ja";
   const nameJa = CITY_JA[id];
+  const src = climateSource(id);
+  const jma = src.kind === "jma" ? src : null;
+  const jmaUrl = jmaNormalsUrl(id);
 
   return (
     <Shell id={id} locale={locale}>
@@ -144,11 +149,26 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
         {ja ? (
           <>
             <p>天気のデータは Open-Meteo（無料のオープンソース気象 API）から取得しています。現在の気温は30分ごと、日ごとの予報は3時間ごとに更新されます。気象庁の発表ではないので、お出かけ前に最新の予報もあわせてご確認ください。</p>
+            {jma && <p>月ごとの平均気温・雨の日数は、気象庁の平年値（{jma.period[0]}〜{jma.period[1]}年、{jma.station}）です。</p>}
             {id === "fk" && <p>私自身が高雄と福岡を行き来していて、出発前にいつも確認している内容です。</p>}
           </>
         ) : (
           <>
             <p>天氣資料來自 Open-Meteo（免費的開源氣象 API）：現在的溫度 30 分鐘更新一次，每日預報 3 小時一次。</p>
+            {jma && (
+              <p>
+                每月平均來自日本氣象廳「平年值」（{jma.period[0]}～{jma.period[1]} 年的 30 年平均，{jma.station}測站
+                {jmaUrl && (
+                  <>
+                    ，
+                    <a href={jmaUrl} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                      氣象廳資料頁
+                    </a>
+                  </>
+                )}
+                ）。
+              </p>
+            )}
             {id === "fk" && <p>我自己在高雄跟福岡兩邊跑，這是每次出發前都會查的東西。</p>}
             {id === "fk" && (
               <p>
@@ -165,6 +185,58 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
   );
 }
 
+/** 「幾月去最好」＋「每個月穿什麼」一覽：數字全是從每月資料算出來的（lib/travel/city-guide.ts）。外殼的一部分，build 時就畫好 */
+function VisitSection({ id, locale }: { id: JpCityId; locale: Locale }) {
+  const ja = locale === "ja";
+  const city = jpCity(id);
+  const g = visitGuide(id);
+  const t = ja ? visitGuideJa(id) : visitGuideZh(id);
+  return (
+    <section className="mt-14" aria-labelledby={`visit-${id}`}>
+      <h2 id={`visit-${id}`} className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">
+        {ja ? `${city.ja}は何月に行く？` : `${city.zh}幾月去最好 · Best time`}
+      </h2>
+      <p className="text-[15px] font-light text-(--text) leading-relaxed text-pretty">{t.lead}</p>
+      <ul className="mt-3 space-y-1.5 text-sm font-light text-(--muted) leading-relaxed">
+        {t.facts.map((f) => (
+          <li key={f}>・{f}</li>
+        ))}
+      </ul>
+      <dl className="mt-5 divide-y divide-(--border) border-y border-(--border) text-sm font-light">
+        {g.tiers.map((x) => (
+          <div key={x.tier} className="flex items-baseline justify-between gap-4 py-2.5">
+            <dt className="text-(--text)">{ja ? OUTFIT_JA[x.tier]?.tier ?? x.tier : x.tier}</dt>
+            <dd className="shrink-0 font-mono text-xs text-(--muted)">{fmtMonths(x.months, ja)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** 福岡自由行幾天（流量待辦）：以景點間的交通時間為基礎的一般建議 */
+function TripDays({ locale }: { locale: Locale }) {
+  const ja = locale === "ja";
+  return (
+    <section className="mt-14" aria-labelledby="fk-days">
+      <h2 id="fk-days" className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">
+        {ja ? "福岡旅行は何日あればいい？" : "福岡自由行要幾天 · How many days"}
+      </h2>
+      <ul className="space-y-3 text-[15px] font-light text-(--text) leading-relaxed">
+        {FUKUOKA_DAYS.map((d) => (
+          <li key={d.days}>
+            <span className="font-normal">{ja ? d.daysJa : d.days}</span>
+            <span className="text-(--muted)">：{ja ? d.ja : d.zh}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
+        {ja ? "景色や食事の好みで変わる一般的な目安です。往復の飛行機は到着日・出発日の半日分を見込んでください。" : "這是依景點之間的交通時間排的一般建議，每個人想逛的東西不同；來回機票的抵達日、離開日各只有半天可以逛。"}
+      </p>
+    </section>
+  );
+}
+
 // 頁首（標題、說明）是 build 時就畫好的外殼；內容讀即時資料，訪客打開時才串流補進來（Cache Components）
 function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNode; locale: Locale }) {
   const city = jpCity(id);
@@ -176,25 +248,22 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
     <PageShell locale={locale} narrow backHref={ja ? "/ja/tools" : "/tools"} backLabel={ja ? "旅行ツール一覧" : "返回小工具"} eyebrow={text.eyebrow} title={<>{text.title}</>} intro={text.intro}>
       <ToolJsonLd href={`/tools/${city.slug}`} locale={locale} />
       {children}
-      {/* 每個月的穿搭（福岡 TODO V2，2026-11-27；大阪、東京 2026-12-02）：三個城市都有近 10 年月平均 */}
+      {/* 每個月的穿搭（福岡 TODO V2，2026-11-27；大阪、東京 2026-12-02；新增六城同日）：手機優先，12 顆按鈕每顆至少 44px 高 */}
       <nav aria-label={ja ? `${CITY_JA[id]}の月別の服装` : `${city.zh}每月穿搭`} className="mt-14">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{ja ? `${CITY_JA[id]}の月別の服装・何月に何を着る？` : `${city.zh}每月穿搭 · 幾月去穿什麼`}</h2>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {MONTHS.map((m) => (
-            <li key={m}>
-              <Link href={path(`/tools/${city.slug}/${m}`)} className="inline-block py-1.5 text-sm font-light text-(--muted) hover:text-(--accent) transition-colors">
-                {ja ? `${m}月` : `${m} 月`}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <MonthButtons id={id} locale={locale} />
       </nav>
-      <nav aria-label={ja ? "ほかの都市の天気と服装" : "其他城市天氣穿搭"} className="mt-14">
+      <VisitSection id={id} locale={locale} />
+      {id === "fk" && <TripDays locale={locale} />}
+      <div className="mt-14">
+        <AirportLinks id={id} locale={locale} />
+      </div>
+      <nav aria-label={ja ? "ほかの都市の天気と服装" : "其他城市天氣穿搭"} className="mt-2">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{ja ? "ほかの都市・いま何を着る？" : "其他城市 · 現在穿什麼"}</h2>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {others.map((c) => (
             <li key={c.id}>
-              <Link href={path(`/tools/${c.slug}`)} className="inline-block py-1.5 text-sm font-light text-(--muted) hover:text-(--accent) transition-colors">
+              <Link href={path(`/tools/${c.slug}`)} className="flex min-h-11 items-center justify-center rounded-sm border border-(--border) px-2 text-center text-sm font-light text-(--text) transition-colors hover:border-(--accent) hover:text-(--accent)">
                 {ja ? `${CITY_JA[c.id]}の天気と服装` : `${c.zh}天氣與穿搭`}
               </Link>
             </li>

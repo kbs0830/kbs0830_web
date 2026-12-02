@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import CityMonthPage from "@/components/tools/CityMonthPage";
+import { withShare } from "@/lib/site/share-meta";
+import { OWNER_NAME } from "@/lib/site/site";
+import { cityMonthInfo, MONTHS, parseMonth } from "@/lib/travel/fukuoka-climate";
+
+// 廣島每月天氣與穿著（流量待辦，2026-12-02）：/tools/hiroshima-weather/3，12 頁靜態產生，頁面本體在 components/tools/CityMonthPage.tsx。
+// 數字是日本氣象廳平年值（1991～2020），不是預報；月份不是 1～12 回 404。
+export const ensureStatic = "navigation";
+
+type Props = { params: Promise<{ month: string }> };
+
+export function generateStaticParams() {
+  return MONTHS.map((m) => ({ month: String(m) }));
+}
+
+const info = async (params: Props["params"]) => {
+  const m = parseMonth((await params).month);
+  return m === null ? null : cityMonthInfo("hiroshima", m);
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const i = await info(params);
+  if (!i) return {};
+  return withShare({
+    title: `${i.title} — ${OWNER_NAME}`,
+    description: i.description,
+    alternates: { canonical: `/tools/hiroshima-weather/${i.month}` },
+  });
+}
+
+export default async function Page({ params }: Props) {
+  const i = await info(params);
+  if (!i) notFound();
+  return <CityMonthPage id="hiroshima" month={i.month} />;
+}

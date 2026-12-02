@@ -53,7 +53,7 @@ const HAS_JAPANESE: RegExp[] = [
   /^\/$/,
   /^\/tools\/(jpy|japan-tax|tax-free|jp-holidays|plug-check|taiwan-fukuoka)$/,
   /^\/tools\/rent-cost$/,
-  /^\/tools\/(fukuoka|osaka|tokyo)-weather(\/([1-9]|1[0-2]))?$/,
+  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 lib/travel/weather-cities.ts 一致（weather-cities.test 會擋）
   // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文
   /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka|sdj|hij|kmj|koj|kmq|okj|tak|hkd|akj|toy)-(tpe|tsa|khh|rmq|tnn)$/,
   /^\/tools$/,

@@ -13,7 +13,7 @@ import { gotoReady } from "./helpers";
 // 手法跟 e2e/i18n.spec.ts、i18n-tools-b.spec.ts 一致。
 
 type Row = { zh: string; en: string | null; ja: string };
-const WEATHER = ["fukuoka-weather", "osaka-weather", "tokyo-weather"];
+const WEATHER = ["fukuoka-weather", "osaka-weather", "tokyo-weather", "sapporo-weather", "okinawa-weather", "kyoto-weather", "nagoya-weather", "hiroshima-weather", "sendai-weather"];
 const ROWS: Row[] = [
   { zh: "/", en: "/en", ja: "/ja" },
   { zh: "/tools", en: null, ja: "/ja/tools" },
@@ -22,6 +22,8 @@ const ROWS: Row[] = [
   { zh: "/tools/fukuoka-weather/3", en: null, ja: "/ja/tools/fukuoka-weather/3" },
   { zh: "/tools/osaka-weather/12", en: null, ja: "/ja/tools/osaka-weather/12" },
   { zh: "/tools/tokyo-weather/7", en: null, ja: "/ja/tools/tokyo-weather/7" },
+  { zh: "/tools/sapporo-weather/12", en: null, ja: "/ja/tools/sapporo-weather/12" },
+  { zh: "/tools/okinawa-weather/6", en: null, ja: "/ja/tools/okinawa-weather/6" },
   ...["fuk-tpe", "nrt-khh", "oka-tsa", "kix-rmq", "cts-tnn", "hnd-tpe", "ngo-khh"].map((r): Row => ({ zh: `/tools/airport-distance/${r}`, en: `/en/tools/airport-distance/${r}`, ja: `/ja/tools/airport-distance/${r}` })),
 ];
 
