@@ -75,7 +75,8 @@ describe("search", () => {
   it("完全不相關的問題回空陣列", () => {
     // 注意：問題裡的字不能出現在任何文章裡（文章例子提過咖哩飯，這裡就不能用）
     expect(search("玫瑰花要怎麼施肥？").length).toBe(0);
-    expect(search("週末的颱風會不會登陸？").length).toBe(0);
+    // 2026-12-02：「颱風」出現在機場延誤那篇文章裡了，換一個網站完全沒寫過的題目
+    expect(search("仙人掌要怎麼換盆？").length).toBe(0);
     expect(search("")).toEqual([]);
   });
 
