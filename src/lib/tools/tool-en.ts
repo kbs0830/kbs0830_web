@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import type { Locale } from "@/lib/i18n/config";
 import { TOOL_EN_B } from "./tool-en-b";
+import { TOOL_EN_WEATHER } from "./tool-en-weather";
 
 // 小工具頁的英文版資料（2026-12-02，待辦「英文版全部翻譯」）：每個有英文版的工具一條，key 是「中文網址」。
 // 用途：工具頁最下面的「同類小工具」（MoreTools）、JSON-LD（ToolJsonLd）、頁框文字。
@@ -31,6 +32,7 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/romaji": { name: "Japanese Name to Romaji", desc: "Convert hiragana or katakana to romaji in passport (MOFA Hepburn), standard Hepburn and Kunrei-shiki spellings, for passports, flight bookings and visa forms." },
   "/tools/task-xml": { name: "Task Scheduler XML Explainer", desc: "Paste a Windows Task Scheduler XML export and get triggers, actions and run-as account in plain English, with pitfalls like the 72-hour default time limit flagged." },
   ...TOOL_EN_B, // B 組（lib/tools/tool-en-b.ts）
+  ...TOOL_EN_WEATHER, // 日本城市天氣（lib/tools/tool-en-weather.ts）
 };
 
 /** 工具頁頁框的英文字串（中文那份直接寫在各元件裡） */

@@ -109,39 +109,40 @@ export interface RainSeason {
   months: number[];
   zh: string;
   ja: string;
+  en: string;
 }
-const DEFAULT_REGION: Record<JpCityId, { zh: string; ja: string }> = {
-  fk: { zh: "九州", ja: "九州" },
-  osaka: { zh: "關西", ja: "関西" },
-  tokyo: { zh: "關東", ja: "関東" },
-  sapporo: { zh: "北海道", ja: "北海道" },
-  naha: { zh: "沖繩", ja: "沖縄" },
-  kyoto: { zh: "關西", ja: "関西" },
-  nagoya: { zh: "東海", ja: "東海" },
-  hiroshima: { zh: "中國地方", ja: "中国地方" },
-  sendai: { zh: "東北", ja: "東北" },
+const DEFAULT_REGION: Record<JpCityId, { zh: string; ja: string; en: string }> = {
+  fk: { zh: "九州", ja: "九州", en: "Kyushu" },
+  osaka: { zh: "關西", ja: "関西", en: "The Kansai region" },
+  tokyo: { zh: "關東", ja: "関東", en: "The Kanto region" },
+  sapporo: { zh: "北海道", ja: "北海道", en: "Hokkaido" },
+  naha: { zh: "沖繩", ja: "沖縄", en: "Okinawa" },
+  kyoto: { zh: "關西", ja: "関西", en: "The Kansai region" },
+  nagoya: { zh: "東海", ja: "東海", en: "The Tokai region" },
+  hiroshima: { zh: "中國地方", ja: "中国地方", en: "The Chugoku region" },
+  sendai: { zh: "東北", ja: "東北", en: "The Tohoku region" },
 };
 export function rainSeasonsFor(id: JpCityId): { plum: RainSeason | null; typhoon: RainSeason | null } {
   const region = DEFAULT_REGION[id];
   if (id === "sapporo") {
     // 北海道沒有明顯的梅雨，颱風也很少直接影響
-    return { plum: { months: [6, 7], zh: "北海道沒有明顯的梅雨季，6、7 月反而是雨少、涼爽的時候", ja: "北海道ははっきりした梅雨がなく、6〜7月は雨が少なくさわやかな時期です" }, typhoon: null };
+    return { plum: { months: [6, 7], zh: "北海道沒有明顯的梅雨季，6、7 月反而是雨少、涼爽的時候", ja: "北海道ははっきりした梅雨がなく、6〜7月は雨が少なくさわやかな時期です", en: "Hokkaido has no distinct rainy season; June and July are actually the dry, cool months" }, typhoon: null };
   }
   if (id === "naha") {
     return {
-      plum: { months: [5, 6], zh: "沖繩的梅雨比本州早，約 5 月上旬到 6 月下旬，常常整天陰雨", ja: "沖縄の梅雨は本州より早く、おおむね5月上旬から6月下旬で、一日中どんよりと雨が続く日が多くなります" },
-      typhoon: { months: [7, 8, 9, 10], zh: "7～10 月是颱風季，班機與船班可能受影響，出發前看一下預報", ja: "7〜10月は台風シーズンで、飛行機や船が欠航することもあるので、出発前に予報を確認してください" },
+      plum: { months: [5, 6], zh: "沖繩的梅雨比本州早，約 5 月上旬到 6 月下旬，常常整天陰雨", ja: "沖縄の梅雨は本州より早く、おおむね5月上旬から6月下旬で、一日中どんよりと雨が続く日が多くなります", en: "Okinawa's rainy season comes earlier than on the main islands, roughly early May to late June, with many gray, rainy days" },
+      typhoon: { months: [7, 8, 9, 10], zh: "7～10 月是颱風季，班機與船班可能受影響，出發前看一下預報", ja: "7〜10月は台風シーズンで、飛行機や船が欠航することもあるので、出発前に予報を確認してください", en: "July to October is typhoon season; flights and ferries can be cancelled, so check the forecast before you go" },
     };
   }
   if (id === "sendai") {
     return {
-      plum: { months: [6, 7], zh: "東北南部的梅雨約 6 月中旬到 7 月下旬，氣溫偏涼", ja: "東北南部の梅雨はおおむね6月中旬から7月下旬で、気温はやや低めです" },
-      typhoon: { months: [8, 9], zh: "8、9 月是颱風季，出發前看一下預報", ja: "8〜9月は台風シーズンなので、出発前に予報を確認してください" },
+      plum: { months: [6, 7], zh: "東北南部的梅雨約 6 月中旬到 7 月下旬，氣溫偏涼", ja: "東北南部の梅雨はおおむね6月中旬から7月下旬で、気温はやや低めです", en: "The rainy season in southern Tohoku runs roughly from mid June to late July, with cooler temperatures" },
+      typhoon: { months: [8, 9], zh: "8、9 月是颱風季，出發前看一下預報", ja: "8〜9月は台風シーズンなので、出発前に予報を確認してください", en: "August and September are typhoon season, so check the forecast before you go" },
     };
   }
   return {
-    plum: { months: [6, 7], zh: `${region.zh} 6 月到 7 月中是梅雨季，常常整天陰雨`, ja: `${region.ja}は6月から7月中旬が梅雨で、一日中どんよりと雨が続く日が多くなります` },
-    typhoon: { months: [8, 9], zh: "8、9 月是颱風季，出發前看一下預報", ja: "8〜9月は台風シーズンなので、出発前に予報を確認してください" },
+    plum: { months: [6, 7], zh: `${region.zh} 6 月到 7 月中是梅雨季，常常整天陰雨`, ja: `${region.ja}は6月から7月中旬が梅雨で、一日中どんよりと雨が続く日が多くなります`, en: `${region.en} has its rainy season from June to mid July, with many gray, rainy days` },
+    typhoon: { months: [8, 9], zh: "8、9 月是颱風季，出發前看一下預報", ja: "8〜9月は台風シーズンなので、出発前に予報を確認してください", en: "August and September are typhoon season, so check the forecast before you go" },
   };
 }
 

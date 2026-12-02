@@ -4,6 +4,7 @@ import { AIRPORT_JA, routeJa } from "@/lib/tools/popular-routes-ja";
 import { cityMonthData, climateSource, MONTHS, outfitFor } from "@/lib/travel/fukuoka-climate";
 import jma from "@/lib/travel/jma-normals.json";
 import { jpCity, type JpCityId } from "@/lib/travel/weather-cities";
+import { MONTH_EN, OUTFIT_EN } from "@/lib/travel/city-guide-en";
 
 // 日本城市的「幾月去、那個月有什麼」（2026-12-02，流量待辦：札幌 十二月 穿著、沖繩 天氣 穿什麼、福岡 幾月去）。
 // 兩種內容：
@@ -11,8 +12,8 @@ import { jpCity, type JpCityId } from "@/lib/travel/weather-cities";
 //  2. 每月的特色（HIGHLIGHTS）：只寫確定、每年固定的活動日期，花期這類會變的一律寫「通常」，並附官方出處；實際日期每年不同
 // 文字中日文一起放這裡（日文頁不能出現繁體中文獨有的字，e2e/i18n-ja.spec.ts）。
 
-export const JMA_SAKURA: FaqSource = { label: "気象庁：生物季節観測（さくら・かえでなど）", url: "https://www.data.jma.go.jp/sakura/data/index.html" };
-export const JMA_BAIU: FaqSource = { label: "気象庁：梅雨入りと梅雨明け（確定値・平年）", url: "https://www.data.jma.go.jp/cpd/baiu/" };
+export const JMA_SAKURA: FaqSource = { label: "気象庁：生物季節観測（さくら・かえでなど）", labelEn: "JMA: phenological observations (cherry blossoms, maples and more)", url: "https://www.data.jma.go.jp/sakura/data/index.html" };
+export const JMA_BAIU: FaqSource = { label: "気象庁：梅雨入りと梅雨明け（確定値・平年）", labelEn: "JMA: start and end of the rainy season (confirmed dates and normals)", url: "https://www.data.jma.go.jp/cpd/baiu/" };
 
 /** 氣象廳「平年値」這個城市測站的頁面 */
 export function jmaNormalsUrl(id: JpCityId): string | null {
@@ -122,13 +123,14 @@ export const HIGHLIGHT_NOTE: Hl = {
 // ── 從每月資料算出的推薦 ──
 
 /** [4,5,10,11] → 「4～5 月、10～11 月」／「4〜5月、10〜11月」 */
-export function fmtMonths(ms: number[], ja = false): string {
+export function fmtMonths(ms: number[], ja = false, en = false): string {
   const runs: [number, number][] = [];
   for (const m of ms) {
     const last = runs.at(-1);
     if (last && last[1] === m - 1) last[1] = m;
     else runs.push([m, m]);
   }
+  if (en) return runs.map(([a, b]) => (a === b ? MONTH_EN[a - 1] : `${MONTH_EN[a - 1]}–${MONTH_EN[b - 1]}`)).join(", ");
   return runs.map(([a, b]) => (ja ? (a === b ? `${a}月` : `${a}〜${b}月`) : a === b ? `${a} 月` : `${a}～${b} 月`)).join(ja ? "、" : "、");
 }
 
@@ -206,6 +208,25 @@ export function visitGuideJa(id: JpCityId): { lead: string; facts: string[] } {
   return { lead, facts };
 }
 
+/** 英文頁用的測站名（氣象廳的測站名是日文漢字）：沖繩是那霸，其他跟城市同名 */
+export const stationEn = (id: JpCityId) => (id === "naha" ? "Naha" : jpCity(id).en);
+
+export function visitGuideEn(id: JpCityId): { lead: string; facts: string[] } {
+  const c = jpCity(id);
+  const g = visitGuide(id);
+  const src = climateSource(id);
+  const srcText = src.kind === "jma" ? `Japan Meteorological Agency normals for ${src.period[0]}–${src.period[1]} (${stationEn(id)} station)` : "Open-Meteo's average of the last 10 years";
+  const lead = g.best.length
+    ? `The most comfortable months in ${c.en} (average high ${COMFORT.highMin}–${COMFORT.highMax}°C, average low at least ${COMFORT.lowMin}°C, no more than ${COMFORT.rainyMax} rainy days a month) are ${fmtMonths(g.best, false, true)}, calculated from ${srcText}.`
+    : `No month in ${c.en} is both neither-hot-nor-cold and low on rain, so pick the month by what you want to do.`;
+  const facts = [
+    `The coldest month is ${MONTH_EN[g.coldest.month - 1]} (average low ${g.coldest.low}°C) and the hottest is ${MONTH_EN[g.hottest.month - 1]} (average high ${g.hottest.high}°C).`,
+    `${MONTH_EN[g.rainiest.month - 1]} has the most rainy days, about ${g.rainiest.days} (days with 1 mm or more of rain).`,
+  ];
+  if (g.snowy.length) facts.push(`${fmtMonths(g.snowy, false, true)} ${g.snowy.length === 1 ? "has" : "have"} 10 or more snow days (JMA normals). Choose these months for snow scenery or skiing, but expect icy pavements and wear shoes with good grip.`);
+  return { lead, facts };
+}
+
 // ── 機場距離頁連結（「桃園飛札幌多久」） ──
 
 export interface AirportLink {
@@ -216,13 +237,17 @@ export interface AirportLink {
 }
 
 /** 台灣出發到這個城市機場的航線頁（桃園、高雄；沒有的不列）。日文頁用日本發（cts-tpe）的頁面 */
-export function airportLinks(id: JpCityId, ja = false): AirportLink[] {
+export function airportLinks(id: JpCityId, ja = false, en = false): AirportLink[] {
   const code = jpCity(id).airport.toLowerCase();
   const out: AirportLink[] = [];
   for (const o of ["tpe", "khh"]) {
-    const slug = ja ? `${code}-${o}` : `${o}-${code}`;
+    const slug = ja ? `${code}-${o}` : `${o}-${code}`; // 英文跟中文一樣是台灣出發的頁面
     const r = routeInfo(slug);
     if (!r) continue;
+    if (en) {
+      out.push({ slug, label: `${r.from.snEn} to ${r.to.snEn}`, time: r.en.time });
+      continue;
+    }
     out.push(ja ? { slug, label: `${AIRPORT_JA[r.from.code].label}から${AIRPORT_JA[r.to.code].label}`, time: routeJa(r).time } : { slug, label: r.h1.replace(/多久？.*/, "多久"), time: r.time });
   }
   return out;
@@ -231,22 +256,28 @@ export function airportLinks(id: JpCityId, ja = false): AirportLink[] {
 // ── 福岡自由行幾天 ──
 
 /** 福岡自由行幾天：以「景點間的交通時間」這類事實為基礎的一般建議，不是行程推銷 */
-export const FUKUOKA_DAYS: { zh: string; ja: string; days: string; daysJa: string }[] = [
+export const FUKUOKA_DAYS: { zh: string; ja: string; en: string; days: string; daysJa: string; daysEn: string }[] = [
   {
     days: "2 天 1 夜",
     daysJa: "1泊2日",
+    daysEn: "2 days, 1 night",
+    en: "Central Fukuoka (Tenjin, Hakata, Nakasu, Ohori Park) is enough; most sights are on the subway or within walking distance. It suits a short weekend trip, but the arrival and departure days are only half days.",
     zh: "只逛福岡市區（天神、博多、中洲、大濠公園）夠用，市區景點大多在地鐵或步行範圍；適合週末短旅，抵達與離開日都只剩半天。",
     ja: "福岡市内（天神・博多・中洲・大濠公園）だけなら十分です。市内の見どころは地下鉄か徒歩圏が中心で、週末の短い旅向き。到着日と出発日は半日ずつになります。",
   },
   {
     days: "3 天 2 夜",
     daysJa: "2泊3日",
+    daysEn: "3 days, 2 nights",
+    en: "The most common length: the city plus Dazaifu (about 30 minutes from Tenjin on the Nishitetsu line), and with time to spare Ohori Park, Fukuoka Castle ruins or Umi-no-Nakamichi.",
     zh: "市區再加太宰府（從天神搭西鐵約半小時）是最常見的長度；有時間再補大濠公園、福岡城跡、海之中道。",
     ja: "市内に加えて太宰府（天神から西鉄で約30分）まで回れる、いちばん一般的な長さ。余裕があれば大濠公園・福岡城跡・海の中道も。",
   },
   {
     days: "4～5 天",
     daysJa: "3〜4泊",
+    daysEn: "4–5 days",
+    en: "Add one trip out of town: Yanagawa (about 50 minutes by Nishitetsu limited express), Itoshima (JR plus bus), or Yufuin or Nagasaki, each nearly 2 hours one way by JR limited express.",
     zh: "再加一個近郊：柳川（西鐵特急約 50 分）、糸島（JR 加巴士），或單程要近 2 小時的由布院、長崎（JR 特急）。",
     ja: "近郊をもう1か所。柳川（西鉄特急で約50分）、糸島（JRとバス）、または片道2時間近くかかる由布院・長崎（JR特急）へ。",
   },
@@ -259,24 +290,30 @@ export function cityFaq(id: JpCityId): FaqItem[] {
   const g = visitGuide(id);
   const zh = visitGuideZh(id);
   const ja = visitGuideJa(id);
+  const en = visitGuideEn(id);
   const src = climateSource(id);
   const jmaUrl = jmaNormalsUrl(id);
-  const source: FaqSource | undefined = jmaUrl ? { label: `気象庁：平年値（${src.station}）`, url: jmaUrl } : undefined;
+  const source: FaqSource | undefined = jmaUrl ? { label: `気象庁：平年値（${src.station}）`, labelEn: `Japan Meteorological Agency: climate normals (${stationEn(id)})`, url: jmaUrl } : undefined;
   const ms = cityMonthData(id);
   const dec = ms[11];
   const outfit = outfitFor(dec.high, dec.low);
+  const outfitEn = OUTFIT_EN[outfit.tier];
   const items: FaqItem[] = [
     {
       q: `${c.zh}現在幾度？要穿什麼？`,
       a: `工具即時顯示${c.zh}現在的氣溫、體感溫度，算出跟高雄的溫差，並依接下來幾天的最高、最低溫給白天與早晚的穿著建議。`,
       qJa: `${c.ja}はいま何度？何を着ればいい？`,
       aJa: `${c.ja}のいまの気温・体感温度、高雄（台湾）との差、これから数日の最高・最低気温に合わせた日中と朝晩の服装の目安を表示します。`,
+      qEn: `What is the weather in ${c.en} right now, and what should I wear?`,
+      aEn: `The tool shows ${c.en}'s current temperature and feels-like temperature, how much colder or warmer it is than Kaohsiung (Taiwan), and what to wear by day and in the evening based on the next few days' highs and lows.`,
     },
     {
       q: `${c.zh}幾月去最好？`,
       a: `${zh.lead}${zh.facts.join("")}`,
       qJa: `${c.ja}は何月に行くのがいい？`,
       aJa: `${ja.lead}${ja.facts.join("")}`,
+      qEn: `When is the best time to visit ${c.en}?`,
+      aEn: `${en.lead} ${en.facts.join(" ")}`,
       ...(source && { source }),
     },
     {
@@ -284,6 +321,8 @@ export function cityFaq(id: JpCityId): FaqItem[] {
       a: `${c.zh} 12 月平均最低 ${dec.low}°C、最高 ${dec.high}°C，建議穿「${outfit.tier}」：${outfit.summary}${g.snowy.includes(12) ? "路面常有積雪，鞋底要防滑。" : ""}每個月的平均與穿著在「${c.zh}每月穿搭」12 頁。`,
       qJa: `${c.ja}の12月は寒い？何を着る？`,
       aJa: `${c.ja}の12月は平均最低 ${dec.low}°C、平均最高 ${dec.high}°C。各月の平均と服装は「${c.ja}の月別の服装」の12ページで確認できます。`,
+      qEn: `Is ${c.en} cold in December? What should I wear?`,
+      aEn: `${c.en} in December averages a low of ${dec.low}°C and a high of ${dec.high}°C. The suggested outfit is "${outfitEn.tier}": ${outfitEn.summary}${g.snowy.includes(12) ? " Pavements are often snowy or icy, so wear shoes with good grip." : ""} Each month's averages and outfit are on the 12 monthly pages for ${c.en}.`,
       ...(source && { source }),
     },
   ];
@@ -293,6 +332,8 @@ export function cityFaq(id: JpCityId): FaqItem[] {
       a: `來自日本氣象廳「平年值」（${src.period[0]}～${src.period[1]} 年的 30 年平均）的${src.station}測站：平均最高溫、平均最低溫、日降水量 1 mm 以上的天數。現在的溫度與預報來自 Open-Meteo。`,
       qJa: `${c.ja}の月ごとの気温はどこのデータ？`,
       aJa: `気象庁の平年値（${src.period[0]}〜${src.period[1]}年の30年平均）の${src.station}観測所の値です。現在の気温と予報は Open-Meteo から取得しています。`,
+      qEn: `Where do the monthly temperatures for ${c.en} come from?`,
+      aEn: `They are the Japan Meteorological Agency's climate normals (the 30-year average for ${src.period[0]}–${src.period[1]}) for the ${stationEn(id)} station: average high, average low and the number of days with 1 mm or more of rain. Current temperatures and forecasts come from Open-Meteo.`,
       ...(source && { source }),
     });
   }
@@ -303,14 +344,17 @@ export function cityFaq(id: JpCityId): FaqItem[] {
 export function fukuokaTripFaq(): FaqItem[] {
   const zh = visitGuideZh("fk");
   const ja = visitGuideJa("fk");
+  const en = visitGuideEn("fk");
   const tpe = routeInfo("tpe-fuk");
   return [
-    { q: "福岡幾月去最好？", a: `${zh.lead}${zh.facts.join("")}`, qJa: "福岡は何月に行くのがいい？", aJa: `${ja.lead}${ja.facts.join("")}` },
+    { q: "福岡幾月去最好？", a: `${zh.lead}${zh.facts.join("")}`, qJa: "福岡は何月に行くのがいい？", aJa: `${ja.lead}${ja.facts.join("")}`, qEn: "When is the best time to visit Fukuoka?", aEn: `${en.lead} ${en.facts.join(" ")}` },
     {
       q: "福岡自由行要幾天？",
       a: `${FUKUOKA_DAYS.map((d) => `${d.days}：${d.zh}`).join("")}${tpe ? `從桃園飛福岡粗估${tpe.time}。` : ""}`,
       qJa: "福岡旅行は何日あればいい？",
       aJa: FUKUOKA_DAYS.map((d) => `${d.daysJa}：${d.ja}`).join(""),
+      qEn: "How many days do I need for a trip to Fukuoka?",
+      aEn: `${FUKUOKA_DAYS.map((d) => `${d.daysEn}: ${d.en}`).join(" ")}${tpe ? ` The flight from Taipei to Fukuoka takes roughly ${tpe.en.time.replace(/^about /, "")}.` : ""}`,
     },
   ];
 }

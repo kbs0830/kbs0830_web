@@ -12,8 +12,13 @@ import { clothingAdvice, getJapanForecast, getWeather } from "@/lib/live/weather
 import { climateSource } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/lib/travel/weather-cities";
 import { CITY_JA, clothingAdviceJa, OUTFIT_JA, weatherJa } from "@/lib/travel/climate-ja";
-import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, visitGuide, visitGuideJa, visitGuideZh } from "@/lib/travel/city-guide";
+import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, stationEn, visitGuide, visitGuideEn, visitGuideJa, visitGuideZh } from "@/lib/travel/city-guide";
+import { MONTH_SHORT_EN, OUTFIT_EN } from "@/lib/travel/city-guide-en";
+import { clothingAdviceEn, weatherEn } from "@/lib/travel/climate-en";
+import { sunDay, sunMethodText, type SunDay } from "@/lib/travel/sun-text";
 import { AirportLinks, MonthButtons } from "@/components/tools/CityMonthPage";
+import SunStrip from "@/components/tools/SunStrip";
+import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 
 // 福岡／大阪／東京共用的「現在去○○要穿什麼」頁（福岡 2026-11-24 TODO J4；大阪、東京 2026-12-02 流量待辦）。
@@ -21,8 +26,20 @@ import { localeHref, type Locale } from "@/lib/i18n/config";
 // 都是伺服器端抓，訪客的瀏覽器不連第三方。穿著建議的規則只有一份：lib/live/weather.ts 的 clothingAdvice。
 
 // 日本中午 12 點＝UTC 凌晨 3 點，同一天，getUTCDay 就是當地星期幾
-const dayLabel = (date: string, ja = false) =>
-  `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}（${(ja ? "日月火水木金土" : "日一二三四五六")[new Date(`${date}T12:00:00+09:00`).getUTCDay()]}）`;
+const dayLabel = (date: string, locale: Locale = "zh-Hant") => {
+  const dow = new Date(`${date}T12:00:00+09:00`).getUTCDay();
+  const m = Number(date.slice(5, 7));
+  const d = Number(date.slice(8, 10));
+  if (locale === "en") return `${MONTH_SHORT_EN[m - 1]} ${d} (${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow]})`;
+  return `${m}/${d}（${(locale === "ja" ? "日月火水木金土" : "日一二三四五六")[dow]}）`;
+};
+
+// 今天（日本時間）的日出日落：Date.now() 不能在元件本體呼叫（Cache Components），所以放在元件外的函式，並且在 connection() 之後才用
+function loadSunToday(id: JpCityId): { month: number; day: number; sun: SunDay } {
+  const d = new Date(Date.now() + 9 * 3600_000);
+  const [y, month, day] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+  return { month, day, sun: sunDay(id, y, month, day) };
+}
 
 export interface CityPageText {
   title: string;
@@ -53,6 +70,16 @@ export function cityPageTextJa(id: JpCityId): CityPageText {
   };
 }
 
+/** English version (2026-12-02): same sentence pattern for every city */
+export function cityPageTextEn(id: JpCityId): CityPageText {
+  const c = jpCity(id);
+  return {
+    title: `${c.en} weather now: temperature & what to wear`,
+    intro: `How warm is ${c.en} right now, how much colder or warmer is it than Kaohsiung (Taiwan), and what should you wear over the next few days? The advice is written from a Taiwanese traveler's sense of cold (on the chilly side).`,
+    eyebrow: `Tools · ${c.en} Weather`,
+  };
+}
+
 async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale }) {
   await connection(); // Cache Components：下面讀的都是即時資料
   const city = jpCity(id);
@@ -63,14 +90,36 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
   // 福岡頁的句子照舊；大阪、東京多一句體感（Open-Meteo 的 apparent_temperature）
   const showFeels = id !== "fk";
   const ja = locale === "ja";
+  const en = locale === "en";
   const nameJa = CITY_JA[id];
   const src = climateSource(id);
   const jma = src.kind === "jma" ? src : null;
   const jmaUrl = jmaNormalsUrl(id);
+  const today = loadSunToday(id);
 
   return (
     <Shell id={id} locale={locale}>
-      {ja ? (
+      {en ? (
+        here ? (
+          <p className="text-lg font-light text-(--text) leading-relaxed mb-12">
+            It is <span className="font-mono text-(--accent)">{here.temp}°C</span> in {city.en} right now ({weatherEn(here.label).toLowerCase()})
+            {showFeels && (
+              <>
+                , and it feels like <span className="font-mono">{here.feels}°C</span>
+              </>
+            )}
+            {diff != null && kh && (
+              <>
+                . Kaohsiung is <span className="font-mono">{kh.temp}°C</span>
+                {diff > 0 ? `, so ${city.en} is ${diff}° colder` : diff < 0 ? `, so ${city.en} is ${-diff}° warmer` : ", so the temperature is the same"}
+              </>
+            )}
+            . If you are heading out now, wear {clothingAdviceEn(here.temp)}.
+          </p>
+        ) : (
+          <p className="text-sm text-(--muted) font-light mb-12">The current weather is temporarily unavailable.</p>
+        )
+      ) : ja ? (
         here ? (
           <p className="text-lg font-light text-(--text) leading-relaxed mb-12">
             {nameJa}はいま <span className="font-mono text-(--accent)">{here.temp}°C</span>（{weatherJa(here.label)}）
@@ -112,29 +161,29 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
 
       {days && (
         <section>
-          <SectionHeading en={ja ? undefined : "Next days"}>{ja ? `${nameJa}のこれから数日` : `${city.zh}這幾天`}</SectionHeading>
+          <SectionHeading en={ja || en ? undefined : "Next days"}>{en ? `${city.en}: the next few days` : ja ? `${nameJa}のこれから数日` : `${city.zh}這幾天`}</SectionHeading>
           <div className="overflow-x-auto">
             <table className="w-full text-sm font-light">
               <thead>
                 <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
-                  <th className="py-2 pr-3 font-normal">{ja ? "日付" : "日期"}</th>
-                  <th className="py-2 pr-3 font-normal whitespace-nowrap">{ja ? "天気" : "天氣"}</th>
-                  <th className="py-2 pr-3 font-normal">{ja ? "最高／最低" : "最高／最低"}</th>
-                  <th className="py-2 font-normal">{ja ? "服装" : "怎麼穿"}</th>
+                  <th className="py-2 pr-3 font-normal">{en ? "Date" : ja ? "日付" : "日期"}</th>
+                  <th className="py-2 pr-3 font-normal whitespace-nowrap">{en ? "Weather" : ja ? "天気" : "天氣"}</th>
+                  <th className="py-2 pr-3 font-normal">{en ? "High / low" : "最高／最低"}</th>
+                  <th className="py-2 font-normal">{en ? "What to wear" : ja ? "服装" : "怎麼穿"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-(--border)">
                 {days.value.map((d) => (
                   <tr key={d.date}>
-                    <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">{dayLabel(d.date, ja)}</td>
+                    <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">{dayLabel(d.date, locale)}</td>
                     {/* nowrap：天氣最多兩個字（晴、多雲、雷雨），手機上表格自動排版會把這欄壓成一個字寬（2026-12-01 掃描：「多／雲」） */}
-                    <td className="py-3 pr-3 text-(--text) whitespace-nowrap">{ja ? weatherJa(d.label) : d.label}</td>
+                    <td className="py-3 pr-3 text-(--text) whitespace-nowrap">{en ? weatherEn(d.label) : ja ? weatherJa(d.label) : d.label}</td>
                     <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">
                       {d.max}° / {d.min}°
                     </td>
                     <td className="py-3 text-(--text)">
-                      {ja ? `日中：${clothingAdviceJa(d.max)}` : <>白天{clothingAdvice(d.max)}</>}
-                      {clothingAdvice(d.min) !== clothingAdvice(d.max) && <span className="block text-xs text-(--muted)">{ja ? `朝晩：${clothingAdviceJa(d.min)}` : `早晚：${clothingAdvice(d.min)}`}</span>}
+                      {en ? `Day: ${clothingAdviceEn(d.max)}` : ja ? `日中：${clothingAdviceJa(d.max)}` : <>白天{clothingAdvice(d.max)}</>}
+                      {clothingAdvice(d.min) !== clothingAdvice(d.max) && <span className="block text-xs text-(--muted)">{en ? `Morning and evening: ${clothingAdviceEn(d.min)}` : ja ? `朝晩：${clothingAdviceJa(d.min)}` : `早晚：${clothingAdvice(d.min)}`}</span>}
                     </td>
                   </tr>
                 ))}
@@ -144,13 +193,43 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
         </section>
       )}
 
+      {/* 今天日出日落（2026-12-02）：放在預報表後面，手機的第一屏留給「現在幾度、怎麼穿」；一排三格就看得懂 */}
+      <section className="mt-10" aria-labelledby="sun-today">
+        <h2 id="sun-today" className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">
+          {en ? `Sunrise & sunset today · ${MONTH_SHORT_EN[today.month - 1]} ${today.day}` : ja ? `今日の日の出・日の入り（${today.month}/${today.day}）` : `今天日出日落 · ${today.month}/${today.day}`}
+        </h2>
+        <SunStrip sun={today.sun} locale={locale} />
+        <p className="mt-2 text-xs font-light text-(--muted)">{en ? "Japan Standard Time (1 hour ahead of Taiwan)." : ja ? "日本標準時（台湾より1時間早い）です。" : "日本時間（比台灣快 1 小時）。"}</p>
+      </section>
+
       <ToolFaq href={`/tools/${jpCity(id).slug}`} locale={locale} />
       <ToolNote locale={locale}>
-        {ja ? (
+        {en ? (
+          <>
+            <p>Weather data comes from Open-Meteo, a free open-source weather API. The current temperature is refreshed every 30 minutes and the daily forecast every 3 hours. It is not an official Japan Meteorological Agency forecast, so check the latest forecast before you go.</p>
+            {jma && (
+              <p>
+                Monthly averages and rainy days are the Japan Meteorological Agency&rsquo;s climate normals ({jma.period[0]}–{jma.period[1]}, {stationEn(id)} station
+                {jmaUrl && (
+                  <>
+                    ,{" "}
+                    <a href={jmaUrl} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                      JMA data page
+                    </a>
+                  </>
+                )}
+                ).
+              </p>
+            )}
+            {id === "fk" && <p>I travel between Kaohsiung and Fukuoka myself, and this is what I check before every trip.</p>}
+            <p>{sunMethodText("en")}</p>
+          </>
+        ) : ja ? (
           <>
             <p>天気のデータは Open-Meteo（無料のオープンソース気象 API）から取得しています。現在の気温は30分ごと、日ごとの予報は3時間ごとに更新されます。気象庁の発表ではないので、お出かけ前に最新の予報もあわせてご確認ください。</p>
             {jma && <p>月ごとの平均気温・雨の日数は、気象庁の平年値（{jma.period[0]}〜{jma.period[1]}年、{jma.station}）です。</p>}
             {id === "fk" && <p>私自身が高雄と福岡を行き来していて、出発前にいつも確認している内容です。</p>}
+            <p>{sunMethodText("ja")}</p>
           </>
         ) : (
           <>
@@ -178,6 +257,7 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
                 <Link href="/tools/jpy" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日幣換匯比價</Link>。
               </p>
             )}
+            <p>{sunMethodText("zh-Hant")}</p>
           </>
         )}
       </ToolNote>
@@ -188,13 +268,14 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
 /** 「幾月去最好」＋「每個月穿什麼」一覽：數字全是從每月資料算出來的（lib/travel/city-guide.ts）。外殼的一部分，build 時就畫好 */
 function VisitSection({ id, locale }: { id: JpCityId; locale: Locale }) {
   const ja = locale === "ja";
+  const en = locale === "en";
   const city = jpCity(id);
   const g = visitGuide(id);
-  const t = ja ? visitGuideJa(id) : visitGuideZh(id);
+  const t = en ? visitGuideEn(id) : ja ? visitGuideJa(id) : visitGuideZh(id);
   return (
     <section className="mt-14" aria-labelledby={`visit-${id}`}>
       <h2 id={`visit-${id}`} className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">
-        {ja ? `${city.ja}は何月に行く？` : `${city.zh}幾月去最好 · Best time`}
+        {en ? `Best time to visit ${city.en}` : ja ? `${city.ja}は何月に行く？` : `${city.zh}幾月去最好 · Best time`}
       </h2>
       <p className="text-[15px] font-light text-(--text) leading-relaxed text-pretty">{t.lead}</p>
       <ul className="mt-3 space-y-1.5 text-sm font-light text-(--muted) leading-relaxed">
@@ -205,8 +286,8 @@ function VisitSection({ id, locale }: { id: JpCityId; locale: Locale }) {
       <dl className="mt-5 divide-y divide-(--border) border-y border-(--border) text-sm font-light">
         {g.tiers.map((x) => (
           <div key={x.tier} className="flex items-baseline justify-between gap-4 py-2.5">
-            <dt className="text-(--text)">{ja ? OUTFIT_JA[x.tier]?.tier ?? x.tier : x.tier}</dt>
-            <dd className="shrink-0 font-mono text-xs text-(--muted)">{fmtMonths(x.months, ja)}</dd>
+            <dt className="text-(--text)">{en ? OUTFIT_EN[x.tier]?.tier ?? x.tier : ja ? OUTFIT_JA[x.tier]?.tier ?? x.tier : x.tier}</dt>
+            <dd className="shrink-0 font-mono text-xs text-(--muted)">{fmtMonths(x.months, ja, en)}</dd>
           </div>
         ))}
       </dl>
@@ -217,21 +298,22 @@ function VisitSection({ id, locale }: { id: JpCityId; locale: Locale }) {
 /** 福岡自由行幾天（流量待辦）：以景點間的交通時間為基礎的一般建議 */
 function TripDays({ locale }: { locale: Locale }) {
   const ja = locale === "ja";
+  const en = locale === "en";
   return (
     <section className="mt-14" aria-labelledby="fk-days">
       <h2 id="fk-days" className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">
-        {ja ? "福岡旅行は何日あればいい？" : "福岡自由行要幾天 · How many days"}
+        {en ? "How many days in Fukuoka?" : ja ? "福岡旅行は何日あればいい？" : "福岡自由行要幾天 · How many days"}
       </h2>
       <ul className="space-y-3 text-[15px] font-light text-(--text) leading-relaxed">
         {FUKUOKA_DAYS.map((d) => (
           <li key={d.days}>
-            <span className="font-normal">{ja ? d.daysJa : d.days}</span>
-            <span className="text-(--muted)">：{ja ? d.ja : d.zh}</span>
+            <span className="font-normal">{en ? d.daysEn : ja ? d.daysJa : d.days}</span>
+            <span className="text-(--muted)">{en ? ": " : "："}{en ? d.en : ja ? d.ja : d.zh}</span>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
-        {ja ? "景色や食事の好みで変わる一般的な目安です。往復の飛行機は到着日・出発日の半日分を見込んでください。" : "這是依景點之間的交通時間排的一般建議，每個人想逛的東西不同；來回機票的抵達日、離開日各只有半天可以逛。"}
+        {en ? "This is a general guide based on travel times between sights; what you want to see will differ. On the arrival and departure days you only get about half a day." : ja ? "景色や食事の好みで変わる一般的な目安です。往復の飛行機は到着日・出発日の半日分を見込んでください。" : "這是依景點之間的交通時間排的一般建議，每個人想逛的東西不同；來回機票的抵達日、離開日各只有半天可以逛。"}
       </p>
     </section>
   );
@@ -241,16 +323,17 @@ function TripDays({ locale }: { locale: Locale }) {
 function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNode; locale: Locale }) {
   const city = jpCity(id);
   const ja = locale === "ja";
-  const text = ja ? cityPageTextJa(id) : cityPageText(id);
+  const en = locale === "en";
+  const text = en ? cityPageTextEn(id) : ja ? cityPageTextJa(id) : cityPageText(id);
   const others = JP_WEATHER_CITIES.filter((c) => c.id !== id);
-  const path = (p: string) => (ja ? localeHref("ja", p as Route) : (p as Route));
+  const path = (p: string) => (locale === "zh-Hant" ? (p as Route) : localeHref(locale, p as Route));
   return (
-    <PageShell locale={locale} narrow backHref={ja ? "/ja/tools" : "/tools"} backLabel={ja ? "旅行ツール一覧" : "返回小工具"} eyebrow={text.eyebrow} title={<>{text.title}</>} intro={text.intro}>
+    <PageShell locale={locale} narrow backHref={ja ? "/ja/tools" : toolPath(locale, "/tools")} backLabel={en ? toolUiEn.backToTools : ja ? "旅行ツール一覧" : "返回小工具"} eyebrow={text.eyebrow} title={<>{text.title}</>} intro={text.intro}>
       <ToolJsonLd href={`/tools/${city.slug}`} locale={locale} />
       {children}
       {/* 每個月的穿搭（福岡 TODO V2，2026-11-27；大阪、東京 2026-12-02；新增六城同日）：手機優先，12 顆按鈕每顆至少 44px 高 */}
-      <nav aria-label={ja ? `${CITY_JA[id]}の月別の服装` : `${city.zh}每月穿搭`} className="mt-14">
-        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{ja ? `${CITY_JA[id]}の月別の服装・何月に何を着る？` : `${city.zh}每月穿搭 · 幾月去穿什麼`}</h2>
+      <nav aria-label={en ? `${city.en} weather by month` : ja ? `${CITY_JA[id]}の月別の服装` : `${city.zh}每月穿搭`} className="mt-14">
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? `${city.en} month by month · what to wear` : ja ? `${CITY_JA[id]}の月別の服装・何月に何を着る？` : `${city.zh}每月穿搭 · 幾月去穿什麼`}</h2>
         <MonthButtons id={id} locale={locale} />
       </nav>
       <VisitSection id={id} locale={locale} />
@@ -258,13 +341,13 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
       <div className="mt-14">
         <AirportLinks id={id} locale={locale} />
       </div>
-      <nav aria-label={ja ? "ほかの都市の天気と服装" : "其他城市天氣穿搭"} className="mt-2">
-        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{ja ? "ほかの都市・いま何を着る？" : "其他城市 · 現在穿什麼"}</h2>
+      <nav aria-label={en ? "Weather in other Japanese cities" : ja ? "ほかの都市の天気と服装" : "其他城市天氣穿搭"} className="mt-2">
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Other cities · what to wear now" : ja ? "ほかの都市・いま何を着る？" : "其他城市 · 現在穿什麼"}</h2>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {others.map((c) => (
             <li key={c.id}>
               <Link href={path(`/tools/${c.slug}`)} className="flex min-h-11 items-center justify-center rounded-sm border border-(--border) px-2 text-center text-sm font-light text-(--text) transition-colors hover:border-(--accent) hover:text-(--accent)">
-                {ja ? `${CITY_JA[c.id]}の天気と服装` : `${c.zh}天氣與穿搭`}
+                {en ? `${c.en} weather` : ja ? `${CITY_JA[c.id]}の天気と服装` : `${c.zh}天氣與穿搭`}
               </Link>
             </li>
           ))}
@@ -276,6 +359,7 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
 
 export default function CityWeatherPage({ id, locale = "zh-Hant" }: { id: JpCityId; locale?: Locale }) {
   const ja = locale === "ja";
+  const en = locale === "en";
   return (
     <Suspense
       fallback={
@@ -283,11 +367,13 @@ export default function CityWeatherPage({ id, locale = "zh-Hant" }: { id: JpCity
           {/* LCP（2026-12-02）：真正的那段（現在幾度、差幾度、怎麼穿）要等即時天氣才串流進來，而且比說明文字大，LCP 原本被它往後推約 1 秒。
               先放一段同字級、行數不少於它的文字，LCP 在外殼就定下來（福岡手機降速 4 倍 LCP 中位數 2404 → 1832ms） */}
           <p className="text-lg font-light text-(--muted) leading-relaxed mb-12">
-            {ja
+            {en
+              ? `How warm is ${jpCity(id).en} right now, how far is that from Kaohsiung, and what should you wear if you head out now? The latest weather is loading; it usually appears within a second or two, along with the table below.`
+              : ja
               ? `${CITY_JA[id]}はいま何度で、高雄（台湾）と何度違うか、いま何を着て出かければいいか。最新の天気を読み込んでいます。たいてい1〜2秒以内に表示され、下の表も一緒に出ます。`
               : `${jpCity(id).zh}現在幾度、跟高雄差幾度、現在出門該穿什麼，正在讀取最新的天氣，通常不到一兩秒就好，下面的表格也會一起出現。`}
           </p>
-          <LoadingBlock label={ja ? "天気を読み込み中…" : "讀取天氣中…"} minHeight={600} />
+          <LoadingBlock label={en ? "Loading the weather…" : ja ? "天気を読み込み中…" : "讀取天氣中…"} minHeight={600} />
         </Shell>
       }
     >

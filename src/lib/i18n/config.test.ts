@@ -87,7 +87,8 @@ describe("日文版的網址規則", () => {
     expect(localeHref("ja", "/#about" as Route)).toBe("/ja#about");
     // 英文頁的規則不變：不會連到日文版
     expect(localeHref("en", "/tools/jpy" as Route)).toBe("/en/tools/jpy");
-    expect(localeHref("en", "/tools/fukuoka-weather" as Route)).toBe("/tools/fukuoka-weather");
+    expect(localeHref("en", "/tools/fukuoka-weather" as Route)).toBe("/en/tools/fukuoka-weather"); // 2026-12-02 天氣頁有英文版了
+    expect(localeHref("en", "/tools" as Route)).toBe("/tools"); // 小工具總覽沒有英文版（只有中文＋日文）
   });
 });
 
@@ -99,11 +100,23 @@ describe("hreflang", () => {
     expect(languageAlternates("/ja/tools/jpy")).toEqual(expected);
   });
 
-  it("只有中文＋日文的頁面（天氣）：x-default 指中文，沒有 en", () => {
-    const expected = { "zh-Hant": "/tools/osaka-weather", ja: "/ja/tools/osaka-weather", "x-default": "/tools/osaka-weather" };
+  it("天氣頁（2026-12-02 起中・英・日三向）：9 城的城市頁與每月 12 頁都互指，x-default 指英文", () => {
+    const expected = { "zh-Hant": "/tools/osaka-weather", en: "/en/tools/osaka-weather", ja: "/ja/tools/osaka-weather", "x-default": "/en/tools/osaka-weather" };
     expect(languageAlternates("/tools/osaka-weather")).toEqual(expected);
+    expect(languageAlternates("/en/tools/osaka-weather")).toEqual(expected);
     expect(languageAlternates("/ja/tools/osaka-weather")).toEqual(expected);
-    expect(ogLocale("/ja/tools/osaka-weather")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW"] });
+    expect(languageAlternates("/en/tools/sapporo-weather/12")).toEqual({ "zh-Hant": "/tools/sapporo-weather/12", en: "/en/tools/sapporo-weather/12", ja: "/ja/tools/sapporo-weather/12", "x-default": "/en/tools/sapporo-weather/12" });
+    expect(hasEnglish("/tools/okinawa-weather/0")).toBe(false);
+    expect(hasEnglish("/tools/okinawa-weather/13")).toBe(false);
+    expect(hasEnglish("/tools/okinawa-weather/03")).toBe(false);
+    expect(ogLocale("/ja/tools/osaka-weather")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW", "en_US"] });
+  });
+
+  it("只有中文＋日文的頁面（小工具總覽）：x-default 指中文，沒有 en", () => {
+    const expected = { "zh-Hant": "/tools", ja: "/ja/tools", "x-default": "/tools" };
+    expect(languageAlternates("/tools")).toEqual(expected);
+    expect(languageAlternates("/ja/tools")).toEqual(expected);
+    expect(ogLocale("/ja/tools")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW"] });
   });
 
   it("中英兩頁產生一樣的對照（雙向），x-default 指英文", () => {

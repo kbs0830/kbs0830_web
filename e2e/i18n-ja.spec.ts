@@ -18,12 +18,12 @@ const ROWS: Row[] = [
   { zh: "/", en: "/en", ja: "/ja" },
   { zh: "/tools", en: null, ja: "/ja/tools" },
   ...["jpy", "japan-tax", "tax-free", "jp-holidays", "plug-check", "taiwan-fukuoka"].map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })),
-  ...WEATHER.map((t): Row => ({ zh: `/tools/${t}`, en: null, ja: `/ja/tools/${t}` })),
-  { zh: "/tools/fukuoka-weather/3", en: null, ja: "/ja/tools/fukuoka-weather/3" },
-  { zh: "/tools/osaka-weather/12", en: null, ja: "/ja/tools/osaka-weather/12" },
-  { zh: "/tools/tokyo-weather/7", en: null, ja: "/ja/tools/tokyo-weather/7" },
-  { zh: "/tools/sapporo-weather/12", en: null, ja: "/ja/tools/sapporo-weather/12" },
-  { zh: "/tools/okinawa-weather/6", en: null, ja: "/ja/tools/okinawa-weather/6" },
+  ...WEATHER.map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })), // 2026-12-02 天氣頁有英文版了（中・英・日三向）
+  { zh: "/tools/fukuoka-weather/3", en: "/en/tools/fukuoka-weather/3", ja: "/ja/tools/fukuoka-weather/3" },
+  { zh: "/tools/osaka-weather/12", en: "/en/tools/osaka-weather/12", ja: "/ja/tools/osaka-weather/12" },
+  { zh: "/tools/tokyo-weather/7", en: "/en/tools/tokyo-weather/7", ja: "/ja/tools/tokyo-weather/7" },
+  { zh: "/tools/sapporo-weather/12", en: "/en/tools/sapporo-weather/12", ja: "/ja/tools/sapporo-weather/12" },
+  { zh: "/tools/okinawa-weather/6", en: "/en/tools/okinawa-weather/6", ja: "/ja/tools/okinawa-weather/6" },
   ...["fuk-tpe", "nrt-khh", "oka-tsa", "kix-rmq", "cts-tnn", "hnd-tpe", "ngo-khh"].map((r): Row => ({ zh: `/tools/airport-distance/${r}`, en: `/en/tools/airport-distance/${r}`, ja: `/ja/tools/airport-distance/${r}` })),
 ];
 
@@ -252,7 +252,7 @@ test("日本語の天気ページ：月別ページの答え・数字・前後�
   await page.goto("/ja/tools/osaka-weather/12");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("大阪の12月の天気と服装");
   await expect(page.getByText(/大阪の12月は、平均気温が最低/)).toBeVisible();
-  await expect(page.locator("dl")).toContainText("平均最高気温");
+  await expect(page.locator("dl").first()).toContainText("平均最高気温"); // 2026-12-02 日の出・日の入りの dl が増えたので先頭のほう
   await expect(page.getByRole("link", { name: "11月", exact: true }).first()).toHaveAttribute("href", "/ja/tools/osaka-weather/11");
   await expect(page.getByRole("link", { name: "東京の12月の天気と服装" })).toHaveAttribute("href", "/ja/tools/tokyo-weather/12");
   await expect(page.locator("main")).toContainText("よくある質問");

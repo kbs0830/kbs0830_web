@@ -45,6 +45,8 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(encode|era|flight-poster|ps1-encoding|tailwind-v4-vars|timestamp|tunnel-config|vram)$/,
   // 2026-12-02 租屋初期費用、羅馬字、排程工作 XML
   /^\/tools\/(rent-cost|romaji|task-xml)$/,
+  // 2026-12-02 日本城市天氣＋每月穿搭（9 城各 1＋12 頁；城市名單跟 lib/travel/weather-cities.ts 一致，weather-cities.test 會擋）
+  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai)-weather(\/([1-9]|1[0-2]))?$/,
 ];
 
 // 有日文版的中文網址（2026-12-02）：旅行工具＋首頁。跟 HAS_ENGLISH 同一個做法——新增日文頁時在這裡加一條，
