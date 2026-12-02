@@ -134,6 +134,7 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
   - **quick**（`test-server.js e2e` 預設；環境變數 `E2E_SCAN_MODE=quick`）：同模板的族（文章、作品、航線、月份；同一個父路徑底下 8 頁以上）每族 3 頁（第一、中間、最後），`/tools`、`/en/tools` 每頁是不同工具所以隔一頁掃一頁，其餘單獨頁面全掃，再加上「這批改到的頁」（`E2E_SCAN_ROUTES`，`scanScope` 看 git diff：`src/app/(zh)/tools/jpy/**` → `/tools/jpy`、`content/blog/foo.mdx` → `/blog/foo`＋`/en/blog/foo`、`src/components/sections/**` → `/`＋`/en`）。458 頁掃 91 頁左右
   - **full**（沒設環境變數的預設，所以直接 `playwright test`、CI 的 e2e.yml、部署後的 overflow-check 都照舊每頁掃；或 `test-server.js e2e --full`）：每一頁。**改到全域樣式／layout／共用元件／i18n／依賴（`e2e-map.json` 的 `scanFull`）會自動改成 full**
   - **每晚完整掃描**：watchdog 掛 `scripts/nightly-scan.ps1`，03:00～06:00 對正式站跑三支的 full，有問題寄信（細節在 kbs-ops `parts/05.md`）。所以平常抽樣漏掉的頁，最晚隔天早上就會被抓到
+  - **只改文件／scripts／.claude／單元測試時不用排 build**：`node scripts/test-server.js start --if-needed`（可加 `--base`）先看這批要不要跑 E2E，沒有就直接結束、不 build、不開站。排隊時每 30 秒本來就會印「前面還有 N 個，大約等 M 分鐘」（依歷史平均）
   - `alignment.spec.ts` 的「同排卡片頂端對齊（靜止）」併進「左緣格線、內距間距、圖示置中」那支（量的是同一個 rows、同範圍同容差，是它的子集），少 44 支、約 90 秒工作量；`a11y.spec.ts` 切分頁後的固定 300 毫秒改成等轉場播完
   `test-server.js e2e` 產生的暫時 config 預設 `trace: "off"`（base config 是 retain-on-failure，每個測試都在錄）——要看失敗細節 `TEST_E2E_TRACE=1`，或單獨重跑那支；`TEST_E2E_WORKERS=<n>` 調 worker 數；`TEST_E2E_REPORTER=line,json`＋`PLAYWRIGHT_JSON_OUTPUT_NAME=<檔>` 量每支 spec 花多久。
   `terminal-mode.spec.ts` 機器忙時逾時：終端機是按 ` 才載入的 chunk，預設 5 秒的等待放寬成 20 秒（等的是特定元素，通過時一樣立刻往下走）

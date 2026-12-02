@@ -1,6 +1,6 @@
 // 手動驗證用的測試 server（port 3200～3299）：build、起站、跑 E2E、關站一個指令搞定，好幾個 Claude session 同時測也不會打架（2026-11-29）。
 //
-//   node scripts/test-server.js start [--port 3207] [--no-build] [--no-cache] [--real-data] [--radar] [--ttl 120]
+//   node scripts/test-server.js start [--if-needed] [--port 3207] [--no-build] [--no-cache] [--real-data] [--radar] [--ttl 120]
 //   node scripts/test-server.js e2e [--port 3207] [e2e/xxx.spec.ts …]   對自己開的 server 跑 Playwright（暫時的 config，跑完刪）
 //   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
 //   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
@@ -236,6 +236,14 @@ function tail(file, n = 30) {
 
 async function start(a) {
   lowerPriority();
+  // --if-needed：只改文件／技能檔／scripts／單元測試時沒有任何 spec 要跑，就不排 build、不開測試站（省掉整段排隊）
+  if (a["if-needed"]) {
+    const c = changedSpecs(a);
+    if (!c.all && c.specs.length === 0) {
+      console.log("不用開測試站：這批改動沒有 E2E 要跑（跑 vitest／tsc／lint 就好）。");
+      return;
+    }
+  }
   const { port, holder } = await pickPort(a.port);
   const base = path.join(registry, String(port));
   const dataDir = path.join(base, "data");
