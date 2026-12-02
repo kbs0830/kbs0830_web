@@ -104,6 +104,66 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       aJa: "できません。このツールは税抜・税込の換算だけです。免税の基準や還付額は、免税（リファンド方式）計算をご利用ください。",
     },
   ],
+  "japan-entry": [
+    {
+      q: "Visit Japan Web 是什麼？",
+      a: "是デジタル庁的網路服務，可以事先登錄入國審查、海關申報與免稅購物需要的資料（截至 2026-12，依官方說明）。",
+      qEn: "What is Visit Japan Web?",
+      aEn: "It is a Digital Agency web service where you can register the information needed for immigration, customs declaration and tax-free shopping in advance (as of December 2026, per the official description).",
+      source: { label: "Digital Agency: Visit Japan Web", url: "https://www.digital.go.jp/policies/visit_japan_web" },
+    },
+    {
+      q: "去日本可以帶幾瓶酒、幾包菸、多少香水免稅？",
+      a: "截至 2026-12，日本海關頁面寫每位成人：酒 3 瓶（每瓶約 760cc）、紙菸 200 支、雪茄 50 支、香水 2 盎司。",
+      qEn: "How much alcohol, tobacco and perfume can I bring into Japan duty-free?",
+      aEn: "As of December 2026, Japan Customs lists per adult: 3 bottles of alcohol (about 760cc each), 200 cigarettes, 50 cigars and 2 ounces of perfume.",
+      source: { label: "Japan Customs: Passengers", url: "https://www.customs.go.jp/english/summary/passenger.htm" },
+    },
+    {
+      q: "帶現金去日本要申報嗎？",
+      a: "截至 2026-12，攜帶現金或其他支付工具超過 100 萬日圓要向海關申報。",
+      qEn: "Do I need to declare cash when going to Japan?",
+      aEn: "As of December 2026, you must declare cash or other means of payment worth more than ¥1,000,000 to Customs.",
+      source: { label: "Japan Customs: Passengers", url: "https://www.customs.go.jp/english/summary/passenger.htm" },
+    },
+    {
+      q: "其他物品免稅額度是多少？",
+      a: "截至 2026-12，酒菸香水以外的物品，海外市價合計要在 20 萬日圓以下（單件低於 1 萬日圓的不計入）。",
+      qEn: "What is the duty-free allowance for other goods?",
+      aEn: "As of December 2026, the total overseas market value of everything other than alcohol, tobacco and perfume must be under ¥200,000 (items under ¥10,000 each are not counted).",
+      source: { label: "Japan Customs: Passengers", url: "https://www.customs.go.jp/english/summary/passenger.htm" },
+    },
+  ],
+  "fukuoka-day-trips": [
+    {
+      q: "從天神到太宰府怎麼去？",
+      a: "搭西鐵特急從西鐵福岡（天神）到西鐵二日市約 13 分鐘，在二日市換乘太宰府線（截至 2026-12，依西鐵官網）。太宰府線那段的時間與票價請查西鐵。",
+      qEn: "How do I get from Tenjin to Dazaifu?",
+      aEn: "Take the Nishitetsu limited express from Nishitetsu Fukuoka (Tenjin) to Nishitetsu Futsukaichi, about 13 minutes, then change to the Dazaifu Line (as of December 2026, per Nishitetsu). Check Nishitetsu for the Dazaifu Line leg's time and fare.",
+      source: { label: "Nishitetsu: Sightseeing", url: "https://www.nishitetsu.jp/en/sightseeing/" },
+    },
+    {
+      q: "從天神到柳川要多久？",
+      a: "西鐵天神大牟田線特急約 45 分鐘到西鐵柳川站（截至 2026-12，依西鐵官網）。",
+      qEn: "How long does it take to get from Tenjin to Yanagawa?",
+      aEn: "The limited express on the Nishitetsu Tenjin Omuta Line takes about 45 minutes to Nishitetsu Yanagawa (as of December 2026, per Nishitetsu).",
+      source: { label: "Nishitetsu: Sightseeing", url: "https://www.nishitetsu.jp/en/sightseeing/" },
+    },
+    {
+      q: "福岡去糸島怎麼去？",
+      a: "昭和巴士有直達的 West Coast Liner：從天神約 50～60 分鐘，從博多巴士總站約 60～70 分鐘（截至 2026-12，依福岡市觀光官網）。",
+      qEn: "How do I get from Fukuoka to Itoshima?",
+      aEn: "Showa Bus runs the direct West Coast Liner: about 50–60 minutes from Tenjin and 60–70 minutes from Hakata Bus Terminal (as of December 2026, per Fukuoka City's tourism site).",
+      source: { label: "Fukuoka City tourism: transport guide", url: "https://yokanavi.com/trafficguide" },
+    },
+    {
+      q: "福岡機場到博多站要多久？",
+      a: "地鐵從福岡空港站到博多站約 5 分鐘、到天神約 11 分鐘（截至 2026-12，依福岡市觀光官網）。",
+      qEn: "How long is the ride from Fukuoka Airport to Hakata Station?",
+      aEn: "The subway from Fukuoka Airport Station to Hakata Station takes about 5 minutes, and to Tenjin about 11 minutes (as of December 2026, per Fukuoka City's tourism site).",
+      source: { label: "Fukuoka City tourism: transport guide", url: "https://yokanavi.com/trafficguide" },
+    },
+  ],
   "tax-free": [
     {
       q: "2026 年 11 月起日本免稅制度怎麼改？",

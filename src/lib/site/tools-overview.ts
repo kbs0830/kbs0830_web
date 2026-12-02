@@ -41,6 +41,8 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
       { href: "/tools/fukuoka-weather", line: "福岡天氣預報＋穿搭建議，跟高雄差幾度" },
       { href: "/tools/osaka-weather", line: "大阪現在幾度、體感幾度，這幾天穿什麼" },
       { href: "/tools/tokyo-weather", line: "東京現在幾度、體感幾度，這幾天穿什麼" },
+      { href: "/tools/japan-entry", line: "日本入境懶人包：Visit Japan Web、免稅額度" },
+      { href: "/tools/fukuoka-day-trips", line: "福岡一日遊交通：太宰府、柳川、門司港怎麼去" },
       { href: "/tools/jp-holidays", line: "日本國定假日、黃金週連假，排行程避人潮" },
       { href: "/tools/plug-check", line: "台灣電器帶去日本能用嗎：電壓、插頭、頻率" },
       { href: "/tools/area", line: "日本租屋 6 畳是幾坪：坪・畳・㎡ 換算" },

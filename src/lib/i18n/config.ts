@@ -35,6 +35,8 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/airports(\/khh)?$/,
   /^\/(radar(\/zukan)?|stats|status)$/,
   // 2026-12-02 小工具英文版（工具頁 A 組；各組自己加一行，不要合併成一行免得衝突）。airport-distance 含 /[route] 子頁（70 頁）
+  // 2026-12-02 旅遊指南（日本入境懶人包、福岡一日遊交通）
+  /^\/tools\/(japan-entry|fukuoka-day-trips)$/,
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|cron|csp)$/,
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/(encode|era|flight-poster|ps1-encoding|tailwind-v4-vars|timestamp|tunnel-config|vram)$/,

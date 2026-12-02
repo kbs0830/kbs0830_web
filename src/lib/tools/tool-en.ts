@@ -18,6 +18,8 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
 // "/tools/election-map": { name: "Taiwan Election Map", desc: "Party maps and turnout for Taiwan's presidential, legislative, mayoral, council and referendum elections, down to townships (Central Election Commission open data)." },
   "/tools/encode": { name: "Base64, URL & JWT", desc: "Base64 (UTF-8, URL-safe) and URL encode/decode, plus JWT decoding with payload, expiry check and exp in Taipei time. Runs locally." },
   "/tools/era": { name: "Japanese Era Converter", desc: "Convert Reiwa, Heisei, Showa, Taisho and Meiji years to Gregorian and Minguo (ROC) years, with the zodiac sign." },
+  "/tools/japan-entry": { name: "Japan Entry Guide", desc: "Checklist before entering Japan: Visit Japan Web, customs declaration, duty-free allowances for alcohol, tobacco, perfume and cash, and items you cannot bring, with official sources." },
+  "/tools/fukuoka-day-trips": { name: "Fukuoka Day Trips", desc: "How to get from Hakata and Tenjin to Dazaifu, Yanagawa, Mojiko and Itoshima: routes, rough travel times and half-day or full-day suggestions, with official links." },
   "/tools/flight-poster": { name: "Flight Log Poster", desc: "Paste the routes you have flown and get a route-map poster to download as PNG or SVG. Nothing is uploaded." },
   "/tools/ps1-encoding": { name: "PowerShell Encoding Check", desc: "Garbled non-ASCII text in a .ps1 under Windows PowerShell 5.1? Check for a BOM and add one in a click." },
   "/tools/tailwind-v4-vars": { name: "Tailwind v4 Variable Check", desc: "Colors vanished after upgrading to Tailwind v4? Find square-bracket variable syntax and convert it to parentheses in one click." },
