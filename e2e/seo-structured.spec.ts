@@ -28,3 +28,47 @@ test("沒有對應的工具頁不顯示相關記事", async ({ page }) => {
   await page.goto("/tools/jpy");
   await expect(page.getByText("相關記事 · Related posts")).toHaveCount(0);
 });
+
+// 開放資料頁的 Dataset 結構化資料＋全站大圖預覽（2026-12-02，流量待辦）
+const datasets = async (page: import("@playwright/test").Page) =>
+  (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)).filter((j) => j["@type"] === "Dataset");
+
+for (const [path, inLanguage] of [
+  ["/tools/kaohsiung-accidents", "zh-Hant"],
+  ["/en/tools/kaohsiung-accidents", "en"],
+  ["/tools/air-travel-stats", "zh-Hant"],
+  ["/en/tools/air-travel-stats", "en"],
+  ["/tools/election-map", "zh-Hant"],
+] as const) {
+  test(`${path} 有 Dataset 結構化資料（授權、來源機關、涵蓋期間）`, async ({ page }) => {
+    await page.goto(path);
+    const [ds, ...rest] = await datasets(page);
+    expect(rest).toHaveLength(0);
+    expect(ds.inLanguage).toBe(inLanguage);
+    expect(ds.name.length).toBeGreaterThan(10);
+    expect(ds.description.length).toBeGreaterThan(50);
+    expect(ds.license).toBe("https://data.gov.tw/license");
+    expect(ds.url).toBe(`https://kbs0830.com${path}`);
+    expect(ds.creator).toBeTruthy();
+    expect(ds.temporalCoverage).toMatch(/^\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}$/);
+    expect(ds.spatialCoverage).toBeTruthy();
+    expect(ds.isBasedOn).toBeTruthy();
+    expect(ds.publisher.name).toBe("PINGWEI LI");
+    // 有放 distribution 的檔案，網址真的要下載得到
+    for (const d of ds.distribution ?? []) {
+      const res = await page.request.get(new URL(d.contentUrl).pathname);
+      expect(res.status(), d.contentUrl).toBe(200);
+    }
+  });
+}
+
+test("全站預設 robots 帶 max-image-preview:large；後台 noindex 不帶", async ({ page }) => {
+  await page.goto("/tools/csp");
+  expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain("max-image-preview:large");
+  await page.goto("/en/tools/csp");
+  expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain("max-image-preview:large");
+  const res = await page.request.get("/login");
+  const html = await res.text();
+  expect(html).toMatch(/<meta name="robots" content="noindex/);
+  expect(html).not.toMatch(/<meta name="robots" content="[^"]*max-image-preview/);
+});

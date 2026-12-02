@@ -3,6 +3,7 @@ import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import Phrase from "@/components/ui/Phrase";
 import { JapanMonthlyChart, RecoveryIndexChart } from "@/components/tools/AviationCharts";
 import { Tiles } from "@/components/ui/StatCharts";
@@ -64,6 +65,7 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
       intro="How many Taiwanese travel to Japan, and how many international passengers pass through Taiwan's airports, and where has each recovered to since the pandemic? Two official data sets side by side. Data only, no forecasts."
     >
       <ToolJsonLd href="/tools/air-travel-stats" locale={locale} />
+      <DatasetJsonLd tool="air-travel-stats" locale={locale} />
 
       <Tiles
         locale={locale}
@@ -204,6 +206,7 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
       intro="台灣人去日本的人數，跟台灣機場整體的國際線旅客，疫情後各自回到哪裡？兩份官方統計並排看。只呈現資料，不預測。"
     >
       <ToolJsonLd href="/tools/air-travel-stats" />
+      <DatasetJsonLd tool="air-travel-stats" />
 
       <Tiles
         idPrefix="air"

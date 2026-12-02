@@ -4,6 +4,7 @@ import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import ElectionApp from "@/components/election/ElectionApp";
 import { OWNER_NAME } from "@/lib/site/site";
 import meta from "../../../../../public/election/meta.json";
@@ -35,6 +36,7 @@ export default function Page() {
       intro="縣市長、總統、立委、議員、村里長與全國性公投的政黨版圖和投票率。點縣市看明細，再點「看鄉鎮」進到鄉鎮市區。只呈現資料，不評論。"
     >
       <ToolJsonLd href="/tools/election-map" />
+      <DatasetJsonLd tool="election-map" />
 
       <ElectionApp />
 

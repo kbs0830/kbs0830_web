@@ -2,6 +2,7 @@ import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import AccidentExplorer from "@/components/tools/AccidentExplorer";
 import { WeekHourHeat, YearlyTable } from "@/components/tools/AccidentCharts";
 import { nf } from "@/lib/format";
@@ -78,6 +79,7 @@ export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale 
       }
     >
       <ToolJsonLd href="/tools/kaohsiung-accidents" locale={locale} />
+      <DatasetJsonLd tool="kaohsiung-accidents" locale={locale} />
 
       <AccidentExplorer locale={locale} />
 

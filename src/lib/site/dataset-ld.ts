@@ -1,0 +1,115 @@
+import { PERSON_ID, SITE_URL } from "@/lib/site/site";
+import type { Locale } from "@/lib/i18n/config";
+import meta from "../../../public/election/meta.json";
+import accidents from "../../../public/accidents/kaohsiung.json";
+import air from "@/lib/travel/aviation-stats.json";
+import { toolPath } from "@/lib/tools/tool-en";
+
+// 開放資料頁的 Dataset 結構化資料（2026-12-02，流量待辦）：讓 Google 資料集搜尋（datasetsearch.research.google.com）收得到。
+// 欄位照 Google 的 Dataset 規格：name、description 必填；license、creator、temporalCoverage、spatialCoverage、distribution、isBasedOn 照實填。
+// 原則：只寫頁面上本來就有寫的事實——授權是政府資料開放授權條款第 1 版、來源機關跟資料集網址都是頁面「資料來源」那段寫的；
+// 整理者（PINGWEI LI）＝這個網站，不寫人名以外的個資。distribution 只放網站真的有公開下載的檔案（public/ 底下的 JSON）。
+// 沒有英文頁的資料集（選舉地圖）只輸出中文版。
+
+const GOV_LICENSE = "https://data.gov.tw/license";
+const org = (name: string, url?: string) => ({ "@type": "Organization", name, ...(url && { url }) });
+const SITE_PUBLISHER = { "@type": "Person", "@id": PERSON_ID, name: "PINGWEI LI", url: SITE_URL };
+
+type DatasetKey = "kaohsiung-accidents" | "air-travel-stats" | "election-map";
+
+const file = (path: string, name: string) => ({
+  "@type": "DataDownload",
+  encodingFormat: "application/json",
+  name,
+  contentUrl: `${SITE_URL}${path}`,
+});
+
+const yearRange = (a: string | number, b: string | number) => `${a}-01-01/${b}-12-31`;
+
+/** period 例 "2026-10" → 該月最後一天 */
+const endOfMonth = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+};
+
+export function datasetLd(key: DatasetKey, locale: Locale = "zh-Hant") {
+  const en = locale === "en";
+  const path = toolPath(locale, `/tools/${key}`);
+  const base = {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    url: `${SITE_URL}${path}`,
+    inLanguage: en ? "en" : "zh-Hant",
+    isAccessibleForFree: true,
+    // 整理者＝這個網站；原始機關放 creator，整理後的版本由 publisher 發布
+    publisher: SITE_PUBLISHER,
+  };
+
+  if (key === "kaohsiung-accidents") {
+    const years = accidents.years as number[];
+    const first = years[0];
+    const last = years.at(-1)!;
+    return {
+      ...base,
+      name: en ? `Kaohsiung traffic accidents ${first}–${last}: A1/A2 hotspots, hours and causes` : `高雄交通事故統計 ${first}–${last}：A1・A2 熱點、時段、肇因`,
+      description: en
+        ? `Fatal (A1) and injury (A2) road crashes in Kaohsiung City, ${first}–${last}, merged from the National Police Agency's person-level open data into crashes and summarized by district, hotspot, hour, weekday, police-assessed cause and vehicle type. Crashes with wrong coordinates are excluded. Statistics only; there are no traffic volumes.`
+        : `高雄市 ${first}–${last} 年的死亡（A1）與受傷（A2）道路交通事故，由警政署逐人開放資料合併成事故，再依行政區、熱點、時段、星期、警方初判肇因、車種彙整；已排除座標填錯的事故。只有統計，沒有車流量。`,
+      keywords: en ? ["traffic accidents", "Kaohsiung", "A1", "A2", "road safety", "open data"] : ["交通事故", "高雄", "A1", "A2", "道路安全", "開放資料"],
+      license: GOV_LICENSE,
+      creator: org(en ? "National Police Agency, Ministry of the Interior" : "內政部警政署", "https://www.npa.gov.tw/"),
+      temporalCoverage: yearRange(first, last),
+      spatialCoverage: { "@type": "Place", name: en ? "Kaohsiung City, Taiwan" : "高雄市，臺灣" },
+      measurementTechnique: en ? "Case-level police records merged into crashes, then counted" : "警政署逐案紀錄合併成事故後計數",
+      isBasedOn: `https://data.gov.tw/dataset/177136`,
+      distribution: [file("/accidents/kaohsiung.json", en ? "Kaohsiung accident summary (JSON)" : "高雄事故彙整檔（JSON）")],
+    };
+  }
+
+  if (key === "air-travel-stats") {
+    return {
+      ...base,
+      name: en ? "Taiwan–Japan air travel statistics: Taiwan airport passengers and Taiwanese visitors to Japan" : "台日航空旅客統計：台灣機場旅客與訪日台灣旅客",
+      description: en
+        ? `International passengers at Taiwan's airports (annual since 2016, monthly) from the Civil Aeronautics Administration, side by side with monthly Taiwanese visitors to Japan since 2003 from the Japan National Tourism Organization (JNTO), indexed to 2019 to show the post-pandemic recovery.`
+        : `民航局各機場營運量（2016 年起逐年、逐月的國際線旅客）與日本政府観光局（JNTO）2003 年起每月的訪日台灣旅客並排，換算成以 2019 年為 100 的指數，看疫情後的復甦。`,
+      keywords: en ? ["air travel", "Taiwan", "Japan", "JNTO", "airport passengers", "open data"] : ["航空旅客", "台灣", "日本", "JNTO", "機場營運量", "開放資料"],
+      license: GOV_LICENSE,
+      creator: [
+        org(en ? "Civil Aeronautics Administration, Ministry of Transportation and Communications (Taiwan)" : "交通部民用航空局", "https://www.caa.gov.tw/"),
+        org(en ? "Japan National Tourism Organization (JNTO)" : "日本政府観光局（JNTO）", "https://www.jnto.go.jp/"),
+      ],
+      temporalCoverage: `2003-01-01/${endOfMonth(air.jnto.through)}`,
+      spatialCoverage: [{ "@type": "Place", name: en ? "Taiwan" : "臺灣" }, { "@type": "Place", name: en ? "Japan" : "日本" }],
+      isBasedOn: ["https://data.gov.tw/dataset/33238", "https://www.jnto.go.jp/statistics/data/visitors-statistics/"],
+      dateModified: air.updated,
+      // 整理後的檔案沒有公開下載（資料在 src/，build 時讀進頁面），所以不放 distribution
+    };
+  }
+
+  // election-map（只有中文版）
+  const spans = Object.values(meta.datasets);
+  const from = Math.min(...spans.map((x) => x.first));
+  const to = Math.max(...spans.map((x) => x.last));
+  return {
+    ...base,
+    name: "台灣選舉資料彙整：縣市長、總統、立委、議員、村里長、公投（鄉鎮市區層級）",
+    description: `${from}–${to} 年台灣縣市長、總統、立委、議員、村里長選舉與全國性公投的得票、政黨版圖與投票率，整理到縣市與鄉鎮市區層級，並對照內政部戶政司的戶籍人口結構（老年人口占比、中位年齡）。`,
+    keywords: ["選舉", "投票率", "政黨得票", "公投", "戶籍人口", "開放資料"],
+    license: GOV_LICENSE,
+    creator: [org("中央選舉委員會", "https://www.cec.gov.tw/"), org("內政部戶政司", "https://www.ris.gov.tw/")],
+    temporalCoverage: yearRange(from, to),
+    spatialCoverage: { "@type": "Place", name: "臺灣（縣市與鄉鎮市區）" },
+    isBasedOn: ["https://db.cec.gov.tw/", "https://data.gov.tw/dataset/77132"],
+    dateModified: meta.generated,
+    distribution: [
+      file("/election/m.json", "縣市長（JSON）"),
+      file("/election/p.json", "總統（JSON）"),
+      file("/election/l.json", "立委（JSON）"),
+      file("/election/c.json", "議員（JSON）"),
+      file("/election/v.json", "村里長（JSON）"),
+      file("/election/ref.json", "公投（JSON）"),
+      file("/election/pop.json", "戶籍人口結構（JSON）"),
+    ],
+  };
+}

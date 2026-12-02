@@ -38,6 +38,8 @@ export function layoutMetadata(locale: Locale): Metadata {
   return {
     metadataBase: new URL(SITE_URL),
     ...rest,
+    // 全站預設：允許搜尋結果、Discover 用大圖（2026-12-02）。頁面自己設 robots（noindex 的後台、tag 頁等）會整個取代這個，不會繼承
+    robots: { index: true, follow: true, "max-image-preview": "large" },
     alternates: { canonical: alternates.canonical, types: alternates.types },
     openGraph: og,
   };
