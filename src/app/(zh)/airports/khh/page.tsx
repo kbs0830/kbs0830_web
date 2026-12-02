@@ -16,9 +16,9 @@ const PATH = "/airports/khh";
 
 export const metadata: Metadata = withShare(
   {
-    title: `高雄小港機場航班動態：今天起降時間、即時航班查詢（出發・抵達・延誤） — ${OWNER_NAME}`,
+    title: `高雄小港機場航班動態：今日航班、起降時間即時查詢（出發・抵達・延誤） — ${OWNER_NAME}`,
     description:
-      "小港機場（高雄國際機場 KHH）航班動態即時查詢：接下來一小時的出發、抵達班機與延誤、取消，今天每小時起降班次、常飛航點、捷運與交通。資料來自高雄國際航空站，每 3 分鐘更新。",
+      "小港機場（高雄國際機場 KHH）航班動態：接下來一小時的出發、抵達班機與延誤、取消，可用航班號或目的地查今日全部航班，每小時起降班次、捷運與交通。資料來自高雄國際航空站，每 3 分鐘更新。",
     alternates: { canonical: PATH },
   },
   { ownImage: true },

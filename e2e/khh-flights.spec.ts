@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 
 test("HTML 本身就有航班答案（不是靠瀏覽器載入），標題帶搜尋字、canonical、Airport 結構化資料", async ({ request }) => {
   const html = await (await request.get("/airports/khh")).text();
-  expect(html).toMatch(/<title>高雄小港機場航班動態：今天起降時間/);
+  expect(html).toMatch(/<title>高雄小港機場航班動態：今日航班、起降時間/);
   expect(html).toContain('<link rel="canonical" href="https://kbs0830.com/airports/khh"');
   expect(html).toContain("出發 · Departures");
   // 串流進來的那段也在同一份 HTML 裡：抓得到機場資料就是今天的摘要，抓不到就是說明
@@ -21,11 +21,12 @@ test("首屏：出發、抵達兩塊，各自是航班表或「都飛走了／�
   await expect(page.getByRole("heading", { level: 1 })).toContainText("小港機場航班動態");
   const main = page.locator("main");
   for (const [name, done] of [["小港機場接下來出發的航班", "出發班機都飛走了"], ["小港機場接下來抵達的航班", "抵達班機都到了"]] as const) {
+    await main.getByRole("tab", { name: name.includes("出發") ? "出發" : "抵達" }).click();
     const region = main.getByRole("region", { name });
     const empty = main.getByText(/航班資料暫時讀不到/);
     if (await empty.count()) continue;
     await expect(region).toBeVisible();
-    await expect(region.getByRole("table").or(region.getByText(done))).toBeVisible();
+    await expect(region.getByRole("list").or(region.getByText(done))).toBeVisible();
   }
   await expect(main.getByRole("heading", { name: /航廈與交通/ })).toBeVisible();
   await expect(main.getByRole("link", { name: /自家雷達/ })).toHaveAttribute("href", "/radar");
@@ -36,4 +37,19 @@ test("從 /airports、/flights、/tools 都連得到", async ({ page }) => {
     await page.goto(path);
     await expect(page.locator(`main a[href="/airports/khh"]`).first()).toBeAttached();
   }
+});
+
+test("常見問答：FAQPage 結構化資料＋搜尋框找得到航班（沒資料時是說明）", async ({ page, request }) => {
+  const html = await (await request.get("/airports/khh")).text();
+  const faq = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d["@type"] === "FAQPage");
+  expect(faq?.mainEntity.length).toBeGreaterThanOrEqual(5);
+  expect(html).toContain("高雄市小港區中山四路 2 號");
+  await page.goto("/airports/khh");
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { name: /常見問答/ })).toBeVisible();
+  if (await main.getByText(/航班資料暫時讀不到/).count()) return;
+  const box = main.getByRole("searchbox", { name: /搜尋航班號/ });
+  await expect(box).toBeVisible();
+  await box.fill("zzzz-不存在");
+  await expect(main.getByText("今天沒有符合的航班")).toBeVisible();
 });

@@ -4,6 +4,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
+import ToolFaq from "@/components/tools/ToolFaq";
+import KhhFlightSearch, { type SearchRow } from "@/components/content/KhhFlightSearch";
+import Tabs from "@/components/ui/Tabs";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PlaceName, { placeKeepClass } from "@/components/ui/PlaceName";
 import BulletList from "@/components/ui/BulletList";
@@ -17,6 +20,7 @@ import { getBoards, type Flight } from "@/lib/travel/airport-board";
 import { noteEn, placeEn, statusEn, zhPlaceToEn } from "@/lib/travel/airport-en";
 import { summarizeDelays } from "@/lib/travel/airport-delays";
 import { readDelays } from "@/lib/travel/airport-delay-recorder";
+import { khhFaq } from "@/lib/travel/khh-faq";
 import { daySummary, hourly, nextHour, routeStats, type Soon } from "@/lib/travel/khh-flights";
 import { data as aviation } from "@/lib/travel/aviation-stats";
 import { dataFile } from "@/lib/data-file";
@@ -70,11 +74,11 @@ const loadRadar = () => summarize(readState(radarFile()), Date.now()) as { confi
 const tone = (f: Flight) =>
   f.kind === "cancelled" || f.kind === "delayed" ? "text-(--warn)" : f.kind === "active" ? "text-(--accent)" : f.kind === "done" ? "text-(--muted)" : "text-(--text)";
 
-function Time({ f }: { f: Flight }) {
+function Time({ f, big = false }: { f: Flight; big?: boolean }) {
   return (
     <span className="font-mono">
-      <span className={f.changed ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}>{f.sched}</span>
-      {f.changed && <span className={`block sm:inline sm:ml-1.5 ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
+      <span className={`${big ? "text-lg leading-6" : ""} ${f.changed ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}`}>{f.sched}</span>
+      {f.changed && <span className={`block ${big ? "text-sm" : "sm:inline sm:ml-1.5"} ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
     </span>
   );
 }
@@ -86,45 +90,55 @@ function SoonTable({ dir, soon, en }: { dir: Flight["dir"]; soon: Soon; en: bool
   const head = en ? (dir === "dep" ? "Departures" : "Arrivals") : dir === "dep" ? "出發 · Departures" : "抵達 · Arrivals";
   return (
     <section aria-label={en ? (dir === "dep" ? "Upcoming departures at Kaohsiung Airport" : "Upcoming arrivals at Kaohsiung Airport") : dir === "dep" ? "小港機場接下來出發的航班" : "小港機場接下來抵達的航班"}>
-      <h2 className="text-xs tracking-[0.2em] text-(--accent) uppercase font-mono font-normal mb-1">{head}</h2>
+      <h2 className="sr-only">{head}</h2>
       <p className="text-[11px] text-(--muted) font-mono mb-3">{(en ? SOON_NOTE_EN : SOON_NOTE)[soon.mode]}</p>
       {soon.mode === "none" ? (
         <p className="text-sm text-(--muted) font-light py-3">{en ? (dir === "dep" ? "All of today's departures have left" : "All of today's arrivals have landed") : `今天的${dir === "dep" ? "出發班機都飛走了" : "抵達班機都到了"}`}</p>
       ) : (
-        <table className="w-full text-sm font-light">
-          <thead>
-            <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
-              <th className="py-2 pr-3 font-normal">{en ? "Time" : "時間"}</th>
-              <th className="py-2 pr-3 font-normal">{en ? "Flight" : "航班"}</th>
-              <th className="py-2 pr-3 font-normal">{en ? (dir === "dep" ? "To" : "From") : dir === "dep" ? "目的地" : "出發地"}</th>
-              <th className="py-2 font-normal">{en ? "Status" : "狀態"}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-(--border)">
-            {soon.flights.map((f) => (
-              <tr key={`${f.code}-${f.sched}`}>
-                <td className="py-2.5 pr-3 whitespace-nowrap">
-                  <Time f={f} />
-                </td>
-                <td className="py-2.5 pr-3 whitespace-nowrap font-mono text-(--text)" title={(en ? [f.aircraft] : [f.airline, f.aircraft]).filter(Boolean).join(" · ")}>
-                  {f.code}
-                </td>
-                <td className={`py-2.5 pr-3 text-(--text) ${placeKeepClass(en ? placeEn(f) : f.place)}`}>
+        <ul className="divide-y divide-(--border) border-y border-(--border)">
+          {soon.flights.map((f) => (
+            <li key={`${f.code}-${f.sched}`} className="grid grid-cols-[4.25rem_1fr] gap-x-3 py-3 min-h-14">
+              <Time f={f} big />
+              <div className="min-w-0">
+                <p className="flex items-baseline justify-between gap-3">
+                  <span className="font-mono text-sm text-(--text)" title={(en ? [f.aircraft] : [f.airline, f.aircraft]).filter(Boolean).join(" · ")}>
+                    {f.code}
+                  </span>
+                  <span className={`text-sm break-keep text-right ${tone(f)}`}>{en ? statusEn(f.status) : f.status}</span>
+                </p>
+                <p className={`text-[15px] font-light text-(--text) ${placeKeepClass(en ? placeEn(f) : f.place)}`}>
                   <PlaceName place={en ? placeEn(f) : f.place} />
-                  {!f.intl && <span className="hidden sm:inline ml-1.5 text-[11px] text-(--muted)">{en ? "Domestic" : "國內"}</span>}
-                </td>
-                <td className={`py-2.5 break-keep ${tone(f)}`}>
-                  {en ? statusEn(f.status) : f.status}
-                  {(en ? noteEn(f.note) : f.note) && <span className="block text-[11px] text-(--muted)">{en ? noteEn(f.note) : f.note}</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  {!f.intl && <span className="ml-1.5 text-[11px] text-(--muted)">{en ? "Domestic" : "國內"}</span>}
+                </p>
+                {(en ? noteEn(f.note) : f.note) && <p className="text-[11px] text-(--muted)">{en ? noteEn(f.note) : f.note}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
 }
+
+
+/** 搜尋表的列：換好中／英文，hay＝可搜尋字串（航班號含聯營、航點中英文與代碼、航空公司） */
+const searchRows = (flights: Flight[], en: boolean): SearchRow[] =>
+  flights
+    .toSorted((a, b) => a.sched.localeCompare(b.sched))
+    .map((f) => ({
+      key: `${f.dir}-${f.code}-${f.sched}`,
+      dir: f.dir,
+      code: f.code,
+      airline: f.airline,
+      place: en ? placeEn(f) : f.place,
+      intl: f.intl,
+      sched: f.sched,
+      changed: f.changed,
+      status: en ? statusEn(f.status) : f.status,
+      note: en ? noteEn(f.note) : f.note,
+      kind: f.kind,
+      hay: [f.code, ...f.codeshares, f.place, f.placeCode, placeEn(f), f.airline].join(" ").toLowerCase().replace(/[\s\-_/]/g, ""),
+    }));
 
 const pad = (h: number) => String(h).padStart(2, "0");
 
@@ -155,9 +169,14 @@ async function LiveFlights({ locale }: { locale: Locale }) {
         {khh.stale && <span className="text-(--warn)">{en ? ` (the airport data could not be refreshed; this was fetched at ${twClock(khh.at)})` : `（機場資料暫時讀不到最新的，這是 ${twClock(khh.at)} 抓到的）`}</span>}
       </p>
 
-      <div className="grid md:grid-cols-2 gap-x-10 gap-y-10 mb-8">
-        <SoonTable en={en} dir="dep" soon={nextHour(flights, nowHm, "dep")} />
-        <SoonTable en={en} dir="arr" soon={nextHour(flights, nowHm, "arr")} />
+      <div className="mb-8 max-w-2xl">
+        <Tabs
+          label={en ? "Kaohsiung Airport departures and arrivals, next hour" : "小港機場接下來一小時的出發與抵達"}
+          items={[
+            { key: "dep", label: en ? "Departures" : "出發", labelEn: "Departures", panel: <SoonTable en={en} dir="dep" soon={nextHour(flights, nowHm, "dep")} /> },
+            { key: "arr", label: en ? "Arrivals" : "抵達", labelEn: "Arrivals", panel: <SoonTable en={en} dir="arr" soon={nextHour(flights, nowHm, "arr")} /> },
+          ]}
+        />
       </div>
 
       <p className="text-[15px] sm:text-sm font-light text-(--text) leading-relaxed mb-3">
@@ -176,6 +195,13 @@ async function LiveFlights({ locale }: { locale: Locale }) {
           {en ? "All of today's flights (with gates, and Fukuoka Airport) →" : "今天全部航班（含登機門、福岡空港）→"}
         </Link>
       </p>
+
+      <section className="mb-14" id="search">
+        <SectionHeading as="h2" en={en ? undefined : "Search"}>
+          {en ? "All of today's flights" : "今天全部航班・查航班號或目的地"}
+        </SectionHeading>
+        <KhhFlightSearch en={en} rows={searchRows(flights, en)} />
+      </section>
 
       <section className="mb-14">
         <SectionHeading as="h2" en={en ? undefined : "Today by hour"}>
@@ -433,6 +459,7 @@ export default function KhhFlightsView({ locale = "zh-Hant" }: { locale?: Locale
           </Link>
         </div>
       </section>
+      <ToolFaq href="/airports/khh" locale={locale} items={khhFaq(locale)} />
     </PageShell>
   );
 }
