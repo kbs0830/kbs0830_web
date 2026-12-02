@@ -108,7 +108,7 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "dev", href: "/tools/csp", zh: "自架網站檢查", en: "CSP", desc: "貼上 Content-Security-Policy 逐條解釋、標出 unsafe-inline 風險；另有 Cloudflare Tunnel config、排程工作 XML（72 小時上限）、PowerShell 亂碼（BOM）、Tailwind v4 變數寫法檢查" },
   { kind: "travel", href: "/tools/metar", zh: "METAR・Squawk 解讀", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）；另有雷達上 4 位數轉頻碼：7500 劫機、7600 通訊失效、7700 緊急、1200 VFR 各代表什麼" },
   // 台鐵小工具（2026-12-02，三合一）
-  { kind: "travel", isNew: true, href: "/tools/tra", zh: "台鐵小工具", en: "Taiwan Railway", desc: "三合一：輸入車次看是自強號、莒光號還是區間車與順逆行；車站注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；辨識普悠瑪、太魯閣、EMU3000、推拉式自強號、區間快車" },
+  { kind: "travel", isNew: true, href: "/tools/tra", zh: "台鐵小工具", en: "Taiwan Railway", desc: "輸入車次看這班車沿途幾點幾分在哪裡跟哪些列車交會、被誰超車（每日時刻表＋官方里程推算）；輸入車次看是自強號、莒光號還是區間車與順逆行；車站注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；辨識普悠瑪、太魯閣、EMU3000、推拉式自強號、區間快車" },
   { kind: "data", href: "/tools/power-cost", zh: "架站電費", en: "Power", desc: "家裡電腦 24 小時開機一年多少電費、跟租 VPS 比划不划算" },
   { kind: "data", href: "/tools/election-map", zh: "台灣選舉地圖", en: "Election Map", desc: "縣市長、總統、立委、議員、村里長、公投的政黨版圖與投票率，點進每個縣市看鄉鎮市區（中選會開放資料）" },
   { kind: "japan", isNew: true, href: "/tools/area", zh: "日本換算：坪畳・元號", en: "Area", desc: "日本租屋 6畳是幾坪？坪、畳、平方公尺、平方呎互相換算，畳可選京間、江戸間，還能算每坪租金；另有令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },

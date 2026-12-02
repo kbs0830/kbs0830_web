@@ -5,16 +5,18 @@ import Tabs from "@/components/ui/Tabs";
 import TraTrainNumbers from "@/components/tools/TraTrainNumbers";
 import TraStationCodes from "@/components/tools/TraStationCodes";
 import TraTrains from "@/components/tools/TraTrains";
+import TraCrossing from "@/components/tools/TraCrossing";
+import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
-// 台鐵小工具（2026-12-02，使用者：「小工具可以合併的盡量合併」）：車次解讀、注音略號、車種辨識合成一頁三個分頁。
-// 資料、出處與判讀規則在 lib/tra/；分頁 key＝numbers／codes／trains（網址 #codes 直接開那一頁）
+// 台鐵小工具（2026-12-02，使用者：「小工具可以合併的盡量合併」）：車次解讀、注音略號、車種辨識合成一頁，再加「交會」查詢，四個分頁。
+// 資料、出處與判讀規則在 lib/tra/；分頁 key＝numbers／codes／trains／crossing（網址 #codes 直接開那一頁）
 export const metadata: Metadata = withShare({
-  title: `台鐵小工具：車次怎麼看、車站注音略號、自強莒光區間車辨識 · Taiwan Railway Guide — ${OWNER_NAME}`,
-  description: "三合一台鐵小工具：輸入車次看是自強號、莒光號還是區間車與順逆行；查車站的注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；回答幾個問題辨識普悠瑪、太魯閣、EMU3000、推拉式自強號與區間快車。附出處。",
+  title: `台鐵小工具：輸入車次看交會的列車、車次怎麼看、注音略號、車種辨識 · Taiwan Railway Guide — ${OWNER_NAME}`,
+  description: "台鐵小工具：輸入車次，看這班車沿途幾點幾分在哪裡跟哪些列車交會、被誰超車（依每日時刻表推算）；輸入車次看是自強號、莒光號還是區間車與順逆行；查車站的注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；回答幾個問題辨識普悠瑪、太魯閣、EMU3000、推拉式自強號與區間快車。附出處。",
   alternates: { canonical: "/tools/tra" },
 });
 
@@ -25,9 +27,10 @@ export default function TraPage() {
       backLabel="返回小工具"
       eyebrow="Tools · TRA"
       title={<>台鐵小工具</>}
-      intro="車次上的數字怎麼看、站名旁的注音是什麼、進站的這班是什麼車：三件台鐵的小事，放在同一頁。"
+      intro="車上被別的列車刷過去，想知道是什麼車；車次上的數字怎麼看、站名旁的注音是什麼、進站的這班是什麼車：四件台鐵的小事，放在同一頁。"
     >
       <ToolJsonLd href="/tools/tra" />
+      <DatasetJsonLd tool="tra-timetable" />
       <Tabs
         label="台鐵小工具"
         panelClassName="[&:not([hidden])]:min-h-[420px]"
@@ -35,10 +38,32 @@ export default function TraPage() {
           { key: "numbers", label: "車次解讀", labelEn: "Numbers", panel: <TraTrainNumbers /> },
           { key: "codes", label: "注音略號", labelEn: "Codes", panel: <TraStationCodes /> },
           { key: "trains", label: "車種辨識", labelEn: "Types", panel: <TraTrains /> },
+          { key: "crossing", label: "交會", labelEn: "Crossings", panel: <TraCrossing /> },
         ]}
       />
       <ToolFaq href="/tools/tra" />
       <ToolNote href="/tools/tra">
+        <p className="text-(--text)">交會</p>
+        <p>
+          班表來自政府資料開放平臺的<a href="https://data.gov.tw/dataset/6138" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">鐵路時刻表</a>（國營臺灣鐵路股份有限公司，政府資料開放授權條款第 1 版，免金鑰）：每天一份 JSON，每班車每站的表定到離站時間與車種代碼，台鐵公布往後約 60 天。
+          我的伺服器去抓、在伺服器算好交會才把結果傳給你（那份檔案約 2 MB，不會送到手機）；抓不到台鐵時用上次成功的那份，並在結果下面寫「資料日期」與台鐵檔案的更新時間。
+          車種代碼對照台鐵〈鐵路時刻表開發手冊〉的 CarClass 代碼表；手冊只寫「自強(太,障)」「自強(普,障)」，「太」是太魯閣、「普」是普悠瑪是我讀簡稱的對應。手冊沒有的代碼（目前有 110K）顯示「代碼 110K」，不亂猜。
+        </p>
+        <p>
+          <strong>里程不是估算</strong>：用<a href="https://data.gov.tw/dataset/6999" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">臺鐵鐵路里程</a>（各路線各站的官方公里數，同一家機關、同一授權），站名與車站代碼來自<a href="https://data.gov.tw/dataset/33425" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">臺鐵車站基本資料集</a>。
+          時刻表只列有停的站，所以停靠站之間的「經過站」時間，是我依里程比例補上的（假設兩個停靠站之間速度固定），這是推算。
+        </p>
+        <p>
+          <strong>涵蓋範圍</strong>：西部幹線（含山線、海線、成追線）、東部幹線（宜蘭線、北迴線、臺東線）、南迴線，以及內灣、六家、平溪、深澳、集集、沙崙、蘇澳新—蘇澳這幾條有客運的支線；貨運、基地側線與舊山線不收。
+          山線與海線用資料裡每班車的「經由山線／海線」欄位區分。
+        </p>
+        <p>
+          <strong>怎麼算</strong>：兩班車在同一段軌道上、方向相反，位置相同的那一刻算交會（兩車同一時間都在某站，也算在那一站交會）；方向相同、相鄰兩站離站順序對調算超車，後車到站時前車還在站就記在那一站（待避），否則記在兩站之間（那是從順序反推的位置，實際一定發生在車站，請當作附近）。
+          單線區間（上面那幾條支線，加上我當成單線處理的南迴線枋寮—臺東，依<a href="https://zh.wikipedia.org/wiki/南迴鐵路雙軌化暨提升為快鐵計畫" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">維基百科〈南迴鐵路雙軌化暨提升為快鐵計畫〉</a>寫的「大部分路段仍是單軌」）只能在車站會車，所以只報車站；花東線其他仍有單線的區間我沒有逐段資料，那裡寫「兩站之間」的交會，實際多半在其中一站。
+        </p>
+        <p>
+          <strong>限制</strong>：依表定時刻推算，誤點、臨時加班車、連假加開（檔案裡沒有的班次）都不會反映；前一天跨午夜的班次，用同一份班表的複本近似，結果會標「用前一天或後一天的班表近似」。要搭哪一班請以台鐵官網為準。
+        </p>
         <p className="text-(--text)">車次</p>
         <p>
           車次規則是 2011 年 9 月 28 日台鐵全面重整車次時的編號原則。我找得到的公開整理有兩類：一是網友在 PTT RailTimes 版轉述的新車次命名原則（2011-08-13，<strong>不是台鐵官方文件</strong>），

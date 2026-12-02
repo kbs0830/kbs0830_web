@@ -1,0 +1,25 @@
+import { NextResponse, connection } from "next/server";
+import { getDay } from "@/lib/tra/timetable-source";
+import { answerCrossing } from "@/lib/tra/crossing-answer";
+import { twStamp } from "@/lib/format";
+
+// 台鐵交會查詢（小工具 /tools/tra 的「交會」分頁）：?train=車次&date=YYYY-MM-DD（沒給＝台灣今天）。
+// 班表抓自政府資料開放平臺（見 lib/tra/timetable-source.ts），伺服器算好交會，回 { date, updated, stale, train, events, compared }。
+// 同步讀快取之外會連外抓檔，所以一開頭 await connection()，不讓 build 時跑一次就凍結。
+const NO_STORE = { "cache-control": "no-store" };
+const err = (error: string, status: number) => NextResponse.json({ error }, { status, headers: NO_STORE });
+
+export async function GET(req: Request) {
+  await connection();
+  const sp = new URL(req.url).searchParams;
+  const no = (sp.get("train") ?? "").trim().replace(/^0+(?=\d)/, "");
+  if (!/^\d{1,4}$/.test(no)) return err("bad-train", 400);
+  const date = sp.get("date") ?? twStamp(Date.now()).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return err("bad-date", 400);
+
+  const hit = await getDay(date).catch(() => null);
+  if (!hit) return err("unavailable", 503);
+  const ans = answerCrossing(hit.data.models, no);
+  if (!ans) return err("no-train", 404);
+  return NextResponse.json({ date, updated: hit.data.day.updated, stale: hit.stale, ...ans }, { headers: NO_STORE });
+}

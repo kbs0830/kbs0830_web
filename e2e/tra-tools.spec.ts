@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// 2026-12-02：台鐵小工具三合一（/tools/tra 三個分頁 numbers／codes／trains，有 /en/tools/tra）。
+// 2026-12-02：台鐵小工具（/tools/tra 四個分頁 numbers／codes／trains／crossing，有 /en/tools/tra）。
+// 交會分頁的計算在 /api/tra/crossing（伺服器抓台鐵開放資料），畫面測試用 page.route 假資料＋page.clock 定時間，免得依賴外部網站；API 本身另有一條直接打的測試。
 // 判讀規則與資料在 src/lib/tra/*.test.ts，這裡看頁面接得對、手機版輸入框在第一屏、英文版沒有漏翻。
 
 const errors: string[] = [];
@@ -99,7 +100,7 @@ test("英文版：標題、hreflang 互指、三個分頁都沒有漏翻的漢�
   expect(zh.toLowerCase()).toContain('hreflang="en" href="https://kbs0830.com/en/tools/tra"');
   expect(en.toLowerCase()).toContain('hreflang="zh-hant" href="https://kbs0830.com/tools/tra"');
   expect(en).toContain('"@type":"FAQPage"');
-  for (const tab of ["numbers", "codes", "trains"]) {
+  for (const tab of ["numbers", "codes", "trains", "crossing"]) {
     await page.goto(`/en/tools/tra#${tab}`, { waitUntil: "networkidle" });
     const leftovers = await page.evaluate(() => {
       const out: string[] = [];
@@ -128,4 +129,122 @@ test("sitemap 與 llms.txt 有台鐵頁（中英）", async ({ request }) => {
   expect(xml).toContain("/tools/tra<");
   expect(xml).toContain("/en/tools/tra<");
   expect(llms).toContain("/tools/tra");
+});
+
+// ── 交會分頁（2026-12-02）──────────────────────────────────────────────────────────────────────────
+const nm = (zh: string, en: string) => ({ zh, en });
+const EMU = { cls: "110G", clsName: nm("自強 EMU3000", "Tze-Chiang EMU3000"), rank: 3, group: "express" };
+const LOCAL = { cls: "1131", clsName: nm("區間車", "Local"), rank: 8, group: "local" };
+const fixture = {
+  date: "2026-12-02",
+  updated: "2026-11-24 13:51:48",
+  stale: false,
+  compared: 906,
+  train: {
+    no: "111", cls: "110G", clsName: nm("自強 EMU3000", "Tze-Chiang EMU3000"), group: "express",
+    origin: nm("七堵", "Qidu"), dest: nm("枋寮", "Fangliao"), start: 443, end: 772,
+    stops: [{ name: nm("七堵", "Qidu"), arr: 443, dep: 443 }, { name: nm("臺北", "Taipei"), arr: 475, dep: 480 }],
+  },
+  events: [
+    { kind: "cross", time: 483.4, at: nm("板橋", "Banqiao"), xStops: false, yStops: true, other: { no: "1128", ...LOCAL, origin: nm("新竹", "Hsinchu"), dest: nm("基隆", "Keelung"), ghost: false } },
+    { kind: "cross", time: 487.2, between: [nm("板橋", "Banqiao"), nm("浮洲", "Fuzhou")], other: { no: "408", ...EMU, origin: nm("樹林", "Shulin"), dest: nm("臺東", "Taitung"), ghost: false } },
+    { kind: "overtakes", time: 520, at: nm("桃園", "Taoyuan"), xStops: false, yStops: true, other: { no: "2153", ...LOCAL, origin: nm("桃園", "Taoyuan"), dest: nm("嘉義", "Chiayi"), ghost: false } },
+    { kind: "cross", time: 600, between: [nm("香山", "Xiangshan"), nm("崎頂", "Qiding")], other: { no: "2514", ...LOCAL, origin: nm("竹南", "Zhunan"), dest: nm("新竹", "Hsinchu"), ghost: true } },
+  ],
+};
+
+async function openCrossing(page: Page, path: string) {
+  await page.clock.install({ time: new Date("2026-12-02T08:00:00+08:00") });
+  await page.route("**/api/tra/crossing**", (route) => {
+    const u = new URL(route.request().url());
+    if (u.searchParams.get("train") === "9999") return route.fulfill({ status: 404, json: { error: "no-train" } });
+    return route.fulfill({ json: fixture });
+  });
+  await page.goto(path, { waitUntil: "networkidle" });
+}
+
+test("交會：輸入車次 → 接下來 10 分鐘＋沿途清單；可篩選、排序；車次輸入框在手機第一屏", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCrossing(page, "/tools/tra#crossing");
+  const input = page.getByLabel("你搭的車次");
+  const box = await input.boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(844);
+  await expect(page.getByText("依表定時刻推算，誤點時會不準，僅供參考")).toBeVisible();
+  await input.fill("111");
+  await page.getByRole("button", { name: "查詢", exact: true }).click();
+  const soon = page.getByRole("heading", { name: /接下來 10 分鐘/ });
+  await expect(soon).toBeVisible();
+  const soonBox = soon.locator("xpath=..");
+  await expect(soonBox).toContainText("1128");
+  await expect(soonBox).toContainText("408");
+  await expect(soonBox).not.toContainText("2153"); // 08:40 超過 10 分鐘
+  await expect(page.getByText("沿途全部（4）")).toBeVisible();
+  const rows = page.locator("main [role=tabpanel]:visible ul.border-y > li");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first()).toContainText("板橋站");
+  await expect(rows.first()).toContainText("你這班通過・對方有停");
+  await expect(rows.nth(1)).toContainText("板橋 ～ 浮洲 之間");
+  await expect(rows.last()).toContainText("用前一天或後一天的班表近似");
+  // 篩選
+  await page.getByRole("button", { name: /超車・待避/ }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("2153");
+  await page.getByRole("button", { name: /^全部/ }).click();
+  // 排序：車種（快車優先）→ 第一個是 EMU3000；晚到早 → 第一個是最晚的
+  await page.getByRole("button", { name: "車種", exact: true }).click();
+  await expect(rows.first()).toContainText("408");
+  await page.getByRole("button", { name: "時間", exact: true }).click();
+  await page.getByRole("button", { name: "早到晚 ↑" }).click();
+  await expect(rows.first()).toContainText("2514");
+  await expect(page.getByText("資料日期 2026-12-02")).toBeVisible();
+  for (const b of await page.locator("main [role=tabpanel]:visible button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await noOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("交會：查不到的車次、車次格式不對都有說明", async ({ page }) => {
+  await openCrossing(page, "/tools/tra#crossing");
+  const input = page.getByLabel("你搭的車次");
+  await input.fill("9999");
+  await page.getByRole("button", { name: "查詢", exact: true }).click();
+  await expect(page.getByText("這一天的時刻表裡沒有這班車")).toBeVisible();
+  await input.fill("");
+  await page.getByRole("button", { name: "查詢", exact: true }).click();
+  await expect(page.getByText("車次要 1～4 位數字")).toBeVisible();
+  expect(errors.filter((e) => !/404/.test(e))).toEqual([]);
+});
+
+test("交會：英文版用英文站名與車種，頁面上沒有漢字", async ({ page }) => {
+  await openCrossing(page, "/en/tools/tra#crossing");
+  await page.getByLabel("The train you are on").fill("111");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /Next 10 minutes/ })).toBeVisible();
+  await expect(page.getByText("between Banqiao and Fuzhou").first()).toBeVisible();
+  await expect(page.getByText("Tze-Chiang EMU3000").first()).toBeVisible();
+  const leftovers = await page.evaluate(() => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!el || el.closest("script, style, [lang='ja'], [lang='zh-Hant'], [hidden], dialog:not([open])")) continue;
+      if (!el.checkVisibility() && !el.closest(".sr-only")) continue;
+      if (/\p{Script=Han}/u.test(n.nodeValue ?? "")) out.push((n.nodeValue ?? "").trim().slice(0, 40));
+    }
+    return out;
+  });
+  expect(leftovers).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("交會 API：格式錯誤回 400；抓得到台鐵資料時 111 次有事件、站名與車種齊全", async ({ request }) => {
+  expect((await request.get("/api/tra/crossing?train=abc")).status()).toBe(400);
+  expect((await request.get("/api/tra/crossing?train=111&date=nope")).status()).toBe(400);
+  const r = await request.get("/api/tra/crossing?train=111");
+  test.skip(r.status() === 503, "測試環境連不上台鐵開放資料");
+  expect(r.status()).toBe(200);
+  const j = await r.json();
+  expect(j.train.no).toBe("111");
+  expect(j.events.length).toBeGreaterThan(10);
+  expect(j.events[0].other.clsName.zh).toBeTruthy();
+  expect(j.events[0].at?.zh ?? j.events[0].between[0].zh).toBeTruthy();
 });

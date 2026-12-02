@@ -6,6 +6,9 @@ const WIKI_QUJIAN: FaqSource = { label: "中文維基百科：臺鐵區間車", 
 const WIKI_GUOYIN: FaqSource = { label: "中文維基百科：國音電報", labelEn: "Chinese Wikipedia: Guoyin telegraph code", url: "https://zh.wikipedia.org/wiki/國音電報" };
 const WIKIVERSITY: FaqSource = { label: "維基學院：台灣鐵路車站代碼對照表", labelEn: "Wikiversity: Taiwan railway station code table", url: "https://zh.wikiversity.org/wiki/台灣鐵路車站代碼對照表" };
 
+const ODS_TIMETABLE: FaqSource = { label: "政府資料開放平臺：鐵路時刻表（國營臺灣鐵路股份有限公司）", labelEn: "data.gov.tw: TRA railway timetable (Taiwan Railway Corporation)", url: "https://data.gov.tw/dataset/6138" };
+const ODS_MILEAGE: FaqSource = { label: "政府資料開放平臺：臺鐵鐵路里程", labelEn: "data.gov.tw: TRA railway mileage", url: "https://data.gov.tw/dataset/6999" };
+
 export const TRA_NUMBERS_FAQ: FaqItem[] = [
   {
     q: "台鐵車次是奇數還是偶數代表什麼？",
@@ -113,5 +116,22 @@ export const TRA_TRAINS_FAQ: FaqItem[] = [
     a: "它是問答式的辨識參考：依條目寫的外觀、座位與停靠特性，加上車次規則。塗裝會因改色、彩繪活動而不同，要確定車種請看車票上的車種欄或台鐵時刻表。",
     qEn: "How accurate is the guide?",
     aEn: "It is a question-and-answer aid based on the looks, seating and stopping patterns described in the cited articles, plus the numbering rules. Liveries change, so confirm the type from the train class on your ticket or the TRA timetable.",
+  },
+];
+
+export const TRA_CROSSING_FAQ: FaqItem[] = [
+  {
+    q: "在台鐵車上被別的列車刷過去，怎麼知道是什麼車？",
+    a: "到「交會」分頁輸入你搭的車次（車票上有），選日期，會列出這班車沿途幾點幾分、在哪一站或哪兩站之間跟哪些列車交會、被誰超車，附對方的車次、車種與開往哪裡。車在跑的時候最上面會多一塊「接下來 10 分鐘」。時間是依表定時刻推算，誤點時會不準。",
+    qEn: "How do I find out which train just passed mine on Taiwan Railway?",
+    aEn: "Open the Crossings tab, type your train number (it is on your ticket) and pick the date. It lists when and where your train crosses or is overtaken by other trains, with their number, class and destination. While your train is running, a box at the top shows the next 10 minutes. Times are worked out from the scheduled timetable, so delays make them inaccurate.",
+    source: ODS_TIMETABLE,
+  },
+  {
+    q: "交會的時間跟地點是怎麼算出來的？單線區間呢？",
+    a: "用台鐵公布的每日時刻表（每站表定到離站時間）加上官方各站里程：停靠站之間依里程比例推出經過站的時間，兩班車在同一段軌道上位置相同的時間點就是交會；超車看相鄰兩站離站順序有沒有對調。單線區間（內灣、六家、平溪、深澳、集集、沙崙、蘇澳新—蘇澳，以及我當成單線處理的南迴線枋寮—臺東）列車只能在車站會車，所以只報車站、不報「兩站之間」。",
+    qEn: "How are the crossing times and places worked out? What about single-track sections?",
+    aEn: "From TRA's daily timetable (scheduled arrival and departure at every stop) plus the official station mileage: between stops, the times at stations a train passes are interpolated by mileage, and two trains cross when they are at the same point on the same stretch of track; an overtake is a swap in departure order at two neighbouring stations. On single-track sections (the Neiwan, Liujia, Pingxi, Shen'ao, Jiji and Shalun branches, Suaoxin–Su'ao, and Fangliao–Taitung on the South-link Line, which I treat as single track) trains can only meet at stations, so only stations are reported.",
+    source: ODS_MILEAGE,
   },
 ];

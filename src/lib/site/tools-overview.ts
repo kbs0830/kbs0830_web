@@ -93,7 +93,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     note: "高鐵、台鐵、捷運、國道客運：班次、交會、站號、票價",
     tools: [
       { href: "/tools/thsr", line: "高鐵待避、交會查詢、車次編號" },
-      { href: "/tools/tra", line: "台鐵車次、注音略號、車種辨識" },
+      { href: "/tools/tra", line: "台鐵交會查詢、車次、注音略號、車種辨識" },
       { href: "/tools/mrt", line: "捷運站號、月台、同月台轉乘" },
       { href: "/tools/intercity-bus", line: "國道客運：六都＋桃機路線、班次、多久、票價" },
     ],

@@ -17,7 +17,7 @@ const GOV_LICENSE = "https://data.gov.tw/license";
 const org = (name: string, url?: string) => ({ "@type": "Organization", name, ...(url && { url }) });
 const SITE_PUBLISHER = { "@type": "Person", "@id": PERSON_ID, name: "PINGWEI LI", url: SITE_URL };
 
-type DatasetKey = "kaohsiung-accidents" | "air-travel-stats" | "election-map" | "water-hardness" | "intercity-bus";
+type DatasetKey = "kaohsiung-accidents" | "air-travel-stats" | "election-map" | "water-hardness" | "intercity-bus" | "tra-timetable";
 
 const file = (path: string, name: string) => ({
   "@type": "DataDownload",
@@ -122,6 +122,22 @@ export function datasetLd(key: DatasetKey, locale: Locale = "zh-Hant") {
       isBasedOn: [BUS_SOURCE.url],
       dateModified: DATA_UPDATED,
       distribution: [file(DATA_FILE, en ? "Highway coach routes, departures and fares (JSON)" : "國道客運路線班次票價（JSON）")],
+    };
+  }
+
+  if (key === "tra-timetable") {
+    // 台鐵交會查詢（2026-12-02）：資料是台鐵每日時刻表＋官方各站里程，網站只算結果、沒有公開下載檔，所以沒有 distribution、也沒有固定的涵蓋期間（每天往後 60 天滾動）
+    return {
+      ...base,
+      name: en ? "Taiwan Railway daily timetable and station mileage, used to find where trains cross" : "台鐵每日時刻表與車站里程（交會查詢的資料來源）",
+      description: en
+        ? "The Taiwan Railway daily timetable (about 900 trains a day, scheduled arrival and departure at every stop, train class code, published about 60 days ahead) and the official station mileage of each line, combined to estimate when and where a given train crosses or is overtaken by other trains. Scheduled times only, so delays make it inaccurate. The site publishes the computed results on the page, not the raw files."
+        : "國營臺灣鐵路股份有限公司的每日時刻表（每天約 900 班、每站表定到離站時間與車種代碼，公布往後約 60 天）與各路線官方車站里程，合起來推算某一班車沿途幾點幾分、在哪裡跟哪些列車交會或被超車。只有表定時間，誤點時會不準；網站在頁面上提供算好的結果，不提供原始檔下載。",
+      keywords: en ? ["Taiwan Railway", "TRA", "timetable", "train crossing", "station mileage", "open data"] : ["台鐵", "時刻表", "交會", "車站里程", "車次", "開放資料"],
+      license: GOV_LICENSE,
+      creator: org(en ? "Taiwan Railway Corporation" : "國營臺灣鐵路股份有限公司", "https://www.railway.gov.tw/"),
+      spatialCoverage: { "@type": "Place", name: en ? "Taiwan (TRA trunk and branch lines)" : "臺灣（台鐵幹線與主要支線）" },
+      isBasedOn: ["https://data.gov.tw/dataset/6138", "https://data.gov.tw/dataset/6999", "https://data.gov.tw/dataset/33425"],
     };
   }
 

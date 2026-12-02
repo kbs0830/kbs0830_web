@@ -5,16 +5,18 @@ import Tabs from "@/components/ui/Tabs";
 import TraTrainNumbers from "@/components/tools/TraTrainNumbers";
 import TraStationCodes from "@/components/tools/TraStationCodes";
 import TraTrains from "@/components/tools/TraTrains";
+import TraCrossing from "@/components/tools/TraCrossing";
+import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { OWNER_NAME } from "@/lib/site/site";
 
-// 英文版（2026-12-02）：三個分頁跟中文版共用元件，傳 locale="en"。站名是中文資料，元件裡標 lang="zh-Hant"
+// 英文版（2026-12-02）：四個分頁跟中文版共用元件，傳 locale="en"。站名是中文資料，元件裡標 lang="zh-Hant"
 export const metadata: Metadata = withShare({
-  title: `Taiwan Railway Guide: Train Numbers, Station Codes and Train Types — ${OWNER_NAME}`,
-  description: "Three Taiwan Railway (TRA) tools in one: read a train number (Tze-Chiang, Chu-Kuang, Local, direction type), look up stations' Bopomofo telegraph codes, and tell Puyuma, Taroko, EMU3000, push-pull and Local trains apart. With sources.",
+  title: `Taiwan Railway Guide: Where Your Train Crosses Others, Train Numbers, Station Codes, Train Types — ${OWNER_NAME}`,
+  description: "Taiwan Railway (TRA) tools in one: enter a train number to see when and where it crosses or is overtaken by other trains (from the daily timetable), read a train number (Tze-Chiang, Chu-Kuang, Local, direction type), look up stations' Bopomofo telegraph codes, and tell Puyuma, Taroko, EMU3000, push-pull and Local trains apart. With sources.",
   alternates: { canonical: "/en/tools/tra" },
 });
 
@@ -27,9 +29,10 @@ export default function EnglishTraPage() {
       backLabel={toolUiEn.backToTools}
       eyebrow="Tools · TRA"
       title={<>Taiwan Railway Guide</>}
-      intro="What the digits in a train number mean, what the Bopomofo next to a station name is, and what kind of train just pulled in: three small TRA questions on one page."
+      intro="Which train just whooshed past you, what the digits in a train number mean, what the Bopomofo next to a station name is, and what kind of train just pulled in: four small TRA questions on one page."
     >
       <ToolJsonLd href="/tools/tra" locale="en" />
+      <DatasetJsonLd tool="tra-timetable" locale="en" />
       <Tabs
         label="Taiwan Railway Guide"
         panelClassName="[&:not([hidden])]:min-h-[420px]"
@@ -37,10 +40,31 @@ export default function EnglishTraPage() {
           { key: "numbers", label: "Numbers", labelEn: "Numbers", panel: <TraTrainNumbers locale="en" /> },
           { key: "codes", label: "Codes", labelEn: "Codes", panel: <TraStationCodes locale="en" /> },
           { key: "trains", label: "Types", labelEn: "Types", panel: <TraTrains locale="en" /> },
+          { key: "crossing", label: "Crossings", labelEn: "Crossings", panel: <TraCrossing locale="en" /> },
         ]}
       />
       <ToolFaq href="/tools/tra" locale="en" />
       <ToolNote href="/tools/tra" locale="en">
+        <p className="text-(--text)">Crossings</p>
+        <p>
+          The timetable is the <a href="https://data.gov.tw/dataset/6138" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">TRA railway timetable</a> on data.gov.tw (Taiwan Railway Corporation, Open Government Data License v1.0, no API key): one JSON file a day with the scheduled arrival and departure of every train at every stop plus its class code, published about 60 days ahead.
+          My server fetches it and works out the crossings there, so only the result reaches your phone (the file is about 2 MB). If TRA cannot be reached, the last successful copy is used, and the result shows the timetable date and the file’s update time.
+          Class codes follow the CarClass table in TRA’s timetable developer manual. The manual only writes abbreviations such as <span lang="zh-Hant">“自強(太,障)”</span> and <span lang="zh-Hant">“自強(普,障)”</span>; reading <span lang="zh-Hant">太</span> as Taroko and <span lang="zh-Hant">普</span> as Puyuma is my own interpretation. Codes the manual lacks (currently 110K) are shown as “Code 110K” rather than guessed.
+        </p>
+        <p>
+          <strong>Mileage is not estimated.</strong> It comes from <a href="https://data.gov.tw/dataset/6999" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">TRA railway mileage</a> (official kilometre figures for each station on each line, same agency and licence); station names and codes come from the <a href="https://data.gov.tw/dataset/33425" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">TRA station basic data set</a>.
+          The timetable only lists stops, so the time a train passes a station in between is my interpolation by mileage (assuming constant speed between two stops).
+        </p>
+        <p>
+          <strong>Coverage:</strong> the Western Trunk (including the Mountain Line, Coast Line and Chengzhui Line), the Eastern Trunk (Yilan, North-link and Taitung lines), the South-link Line, and the passenger branches Neiwan, Liujia, Pingxi, Shen’ao, Jiji, Shalun and Suaoxin–Su’ao. Freight, depot sidings and the old Mountain Line are not included. The Mountain and Coast lines are told apart with each train’s “via” field in the data.
+        </p>
+        <p>
+          <strong>How it works:</strong> two opposite-direction trains cross when they are at the same point on the same stretch of track (being at the same station at the same time also counts as crossing there). Same-direction trains overtake when their departure order at two neighbouring stations swaps; if the front train is still in the station when the rear one arrives it is recorded at that station, otherwise between the two stations (an inference from the order, since a real overtake happens at a station, so read it as “nearby”).
+          On single track (the branches above, plus Fangliao–Taitung on the South-link Line, which I treat as single track because the <a href="https://zh.wikipedia.org/wiki/南迴鐵路雙軌化暨提升為快鐵計畫" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">Chinese Wikipedia article on the South-link double-tracking plan</a> says most of it is still single) trains can only meet at stations, so only stations are reported. I have no section-by-section data for the remaining single-track stretches of the east coast lines, so a crossing shown “between” two stations there most likely happens at one of them.
+        </p>
+        <p>
+          <strong>Limits:</strong> everything is worked out from the scheduled times, so delays, extra trains and holiday extras that are not in the file are not reflected. Trains that run past midnight from the previous day are approximated with a copy of the same timetable and marked as such. For your trip, use the TRA website.
+        </p>
         <p className="text-(--text)">Train numbers</p>
         <p>
           The rules are the numbering principles for the renumbering of 28 September 2011. I found two kinds of public sources: a compilation posted on PTT RailTimes in August 2011 (a forum post, <strong>not an official TRA document</strong>) and Wikipedia articles on <a href="https://zh.wikipedia.org/wiki/自強號列車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">Tze-Chiang</a> and <a href="https://zh.wikipedia.org/wiki/莒光號列車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">Chu-Kuang</a> (regular trains have 3 digits, irregular ones 4 digits with a leading 5) plus the <a href="https://taiwanrailwiki.miraheze.org/wiki/附件:臺鐵區間車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">Taiwan Railway Wiki</a> (local trains are numbered by region; a train crossing regions takes the region it covers more of). The articles’ real examples (Nos. 1006, 1038 and 3005 are Fast Local; 3132 is Local) agree with the rules. The sources are in Chinese.
