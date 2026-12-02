@@ -60,6 +60,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     tools: [
       { href: "/tools/taiwan-fukuoka", line: "今天台灣飛福岡的直飛班機、時間、延誤" },
       { href: "/airports/khh", line: "高雄小港機場即時出發、抵達航班與延誤" },
+      { href: "/tools/airport-to-city", line: "日本機場到市區要多久：福岡、成田、羽田、關西" },
       { href: "/tools/airport-distance", line: "兩個機場距離多遠、飛多久、當地幾點到" },
       { href: "/tools/metar", line: "METAR 機場天氣電報翻成白話，VFR／IFR" },
       { href: "/tools/squawk", line: "Squawk 轉頻碼 7500、7600、7700 是什麼" },

@@ -5,6 +5,7 @@ import { HIRE_ENABLED, SITE_URL } from "@/lib/site/site";
 import { POLICY_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
 import { allRouteSlugs } from "@/lib/tools/popular-routes";
 import { originSlugs } from "@/lib/tools/direct-flights-japan";
+import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { englishPath, japanesePath } from "@/lib/i18n/config";
@@ -75,6 +76,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...allRouteSlugs().map((s) => page(`/tools/airport-distance/${s}`, "monthly", 0.5)),
     // 從台灣各機場直飛日本總表 5 頁（2026-12-02，/tools/direct-flights-japan/khh）
     ...originSlugs().map((s) => page(`/tools/direct-flights-japan/${s}`, "weekly", 0.6)),
+    // 日本機場到市區 7 頁（總覽在 TOOL_PAGES 裡）
+    ...AIRPORT_SLUGS.map((s) => page(`/tools/airport-to-city/${s}`, "monthly", 0.6)),
     // 每月穿搭：福岡 12 頁（TODO V2，/tools/fukuoka-weather/3）＋大阪、東京各 12 頁（2026-12-02），三城共 36 頁
     ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => page(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
     ...projects.map((p) => page(`/projects/${p.slug}`, "monthly", 0.7)),

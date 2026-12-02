@@ -40,6 +40,8 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|cron|csp)$/,
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/direct-flights-japan\/(tpe|tsa|khh|rmq|tnn)$/, // 從台灣各機場直飛日本總表（2026-12-02）
+  // 2026-12-02 日本機場到市區（總覽＋7 個機場頁）
+  /^\/tools\/airport-to-city(\/[^/]+)?$/,
   /^\/tools\/(encode|era|flight-poster|ps1-encoding|tailwind-v4-vars|timestamp|tunnel-config|vram)$/,
   // 2026-12-02 租屋初期費用、羅馬字、排程工作 XML
   /^\/tools\/(rent-cost|romaji|task-xml)$/,
