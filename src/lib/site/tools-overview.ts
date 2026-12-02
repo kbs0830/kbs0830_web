@@ -54,13 +54,6 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     ],
   },
   {
-    id: "mrt",
-    label: "捷運",
-    en: "Metro",
-    note: "台北、高雄捷運：站號、月台、同月台換線",
-    tools: [{ href: "/tools/mrt", line: "捷運站號、月台、同月台轉乘" }],
-  },
-  {
     id: "flight",
     label: "飛機・航班",
     en: "Flights",
@@ -72,15 +65,6 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
       { href: "/tools/airport-distance", line: "兩個機場距離多遠、飛多久、當地幾點到" },
       { href: "/tools/metar", line: "METAR 天氣電報、Squawk 7700 翻成白話" },
       { href: "/tools/flight-poster", line: "把搭過的航線畫成地圖海報，下載 PNG" },
-    ],
-  },
-  {
-    id: "tra",
-    label: "台鐵",
-    en: "Taiwan Railway",
-    note: "車次、車種、注音略號：看懂台鐵",
-    tools: [
-      { href: "/tools/tra", line: "台鐵車次、注音略號、車種辨識" },
     ],
   },
   {
@@ -109,9 +93,12 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     id: "transport",
     label: "台灣交通",
     en: "Taiwan Transport",
-    note: "高鐵時刻表怎麼讀、這班車會跟誰交會",
+    note: "高鐵、台鐵、捷運、國道客運：班次、交會、站號、票價",
     tools: [
       { href: "/tools/thsr", line: "高鐵待避、交會查詢、車次編號" },
+      { href: "/tools/tra", line: "台鐵車次、注音略號、車種辨識" },
+      { href: "/tools/mrt", line: "捷運站號、月台、同月台轉乘" },
+      { href: "/tools/intercity-bus", line: "國道客運：六都＋桃機路線、班次、多久、票價" },
     ],
   },
   {
