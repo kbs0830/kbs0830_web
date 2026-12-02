@@ -19,7 +19,7 @@ function targets(path: string): Target[] {
   const ja = japanesePath(zh);
   const all: Target[] = [
     { locale: "zh-Hant", label: "中文", htmlLang: "zh-Hant", href: zh },
-    { locale: "en", label: "English", htmlLang: "en", href: en ?? "/en", title: en ? "English version of this page" : "This page is only in Chinese — go to the English home page" },
+    { locale: "en", label: "English", htmlLang: "en", href: en ?? "/en", title: en ? "English version of this page" : here === "ja" || ja ? "This page has no English version — go to the English home page" : "This page is only in Chinese — go to the English home page" },
     { locale: "ja", label: "日本語", htmlLang: "ja", href: ja ?? "/ja", title: ja ? "このページの日本語版" : "このページは日本語版がありません — 日本語のホームへ" },
   ];
   return all.filter((t) => t.locale !== here);

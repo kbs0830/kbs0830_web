@@ -97,7 +97,7 @@ test("語言切換在頁尾跟選單、頁首沒有；點了切到另一種語�
 });
 
 test("只有中文的頁面：頁尾的 English 連到英文首頁", async ({ page }) => {
-  await page.goto("/tools");
+  await page.goto("/tools/election-map");
   const link = page.locator("footer").getByRole("link", { name: "English", exact: true });
   await expect(link).toHaveAttribute("href", "/en");
   await expect(link).toHaveAttribute("title", /only in Chinese/);

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ZH_ONLY_CHARS } from "../src/lib/i18n/zh-only-chars";
+import { ZH_ONLY_CHARS, zhOnlyChar } from "../src/lib/i18n/zh-only-chars";
 import { gotoReady } from "./helpers";
 
 // 日文版第一階段（2026-12-02，待辦「日文版（先做旅行工具）」）：/ja 首頁＋旅行工具。這支擋住：
@@ -53,9 +53,14 @@ for (const { zh, en, ja } of ROWS) {
     }
     expect(attr(jaHtml, /<meta property="og:locale" content="([^"]+)"/)).toBe("ja_JP");
     expect(jaHtml).toMatch(/<meta property="og:locale:alternate" content="zh_TW"/);
-    // <title> 是日文（至少有一個假名）、description 也是
-    expect(attr(jaHtml, /<title>([^<]+)<\/title>/)).toMatch(/[぀-ヿ]/);
-    expect(attr(jaHtml, /<meta name="description" content="([^"]+)"/)).toMatch(/[぀-ヿ]/);
+    // <title>、description 是日文：沒有繁體中文獨有的字；首頁以外一定有假名（首頁的標題「学生開発者 · Portfolio」本來就沒有假名）
+    const title = attr(jaHtml, /<title>([^<]+)<\/title>/)!;
+    const desc = attr(jaHtml, /<meta name="description" content="([^"]+)"/)!;
+    expect(zhOnlyChar(title), title).toBeNull();
+    expect(zhOnlyChar(desc), desc).toBeNull();
+    expect(title).not.toContain("李秉威");
+    if (ja !== "/ja") expect(title).toMatch(/[぀-ヿ]/);
+    expect(desc).toMatch(/[぀-ヿ]/);
   });
 }
 
@@ -150,9 +155,10 @@ test("英文頁的語言切換也有日本語；沒有日文版的頁面連到�
   // 日文頁看不到「這頁沒有日文版」的連結：沒翻的頁在日文選單裡連到英文／中文版並標語言
   await page.goto("/ja/tools/jpy");
   await page.getByRole("button", { name: "メニュー" }).first().click();
-  const english = page.locator("header, main").getByRole("link", { name: "English", exact: true }).first();
-  await expect(english).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("link", { name: "中文（繁體）" }).first()).toHaveAttribute("lang", "zh-Hant");
+  const panel = page.locator("a[lang='en'][href='/en']").first();
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveText("English");
+  await expect(page.locator("a[lang='zh-Hant'][href='/']").filter({ hasText: "中文（繁體）" }).first()).toBeVisible();
 });
 
 test("/ja/tools：日文工具一覧と、英語版・中国語版への案内（言語を明記、偽の日文頁なし）", async ({ page }) => {
@@ -258,7 +264,7 @@ test("日本発の航路ページ：福岡から台北（桃園）、日本語�
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/福岡から台北（桃園）までの飛行時間と距離/);
   await expect(page.getByText(/直線距離は約 [\d,]+ km/)).toBeVisible();
   await expect(page.getByText("日本は台湾より1時間早い時刻です", { exact: false }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: /台湾⇄福岡 直行便/ })).toHaveAttribute("href", "/ja/tools/taiwan-fukuoka");
+  await expect(page.locator("main").getByRole("link", { name: /台湾⇄福岡 直行便/ })).toHaveAttribute("href", "/ja/tools/taiwan-fukuoka");
   // 反対方向（台湾発）は日本語版がないので英語版へ、言語を明記
   const reverse = page.getByRole("link", { name: /Taipei \(Taoyuan\) to Fukuoka/ });
   await expect(reverse).toHaveAttribute("href", "/en/tools/airport-distance/tpe-fuk");
@@ -274,7 +280,8 @@ test("日本発の航路ページ：福岡から台北（桃園）、日本語�
 test("台湾⇄福岡の直行便ページ：日本語の見出し、本日の便または取得エラーの日本語文言", async ({ page }) => {
   await page.goto("/ja/tools/taiwan-fukuoka");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("台湾 ⇄ 福岡 直行便");
-  await expect(page.locator("main")).toContainText(/本日は全部で|福岡空港の運航情報を取得できませんでした/);
+  // 即時資料（福岡空港の看板）は Suspense で串流される：外部サイトに繋がらない環境では取得失敗の文言になるまで少しかかる
+  await expect(page.locator("main")).toContainText(/本日は全部で|福岡空港の運航情報を取得できませんでした/, { timeout: 30_000 });
 });
 
 test("日本語の jpy ページ：表の見出し、取得できない場合の日本語文言、URL の金額が入力に反映される", async ({ page }) => {
