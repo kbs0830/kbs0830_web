@@ -32,6 +32,8 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
   const ja = locale === "ja";
   const params = useSearchParams();
   const [twd, setTwd] = useState(() => params.get("twd")?.replace(/[^\d]/g, "") || DEFAULT_TWD);
+  // 排序切換（2026-12-02）：預設換到最多的在前，也能反過來看最少的
+  const [asc, setAsc] = useState(false);
   const data = usableJpyRate(useJson<JpyRate>("/api/jpy-rate"));
 
   const onChange = (v: string) => {
@@ -58,6 +60,7 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
       spot: b.spotSell && amount > 0 ? amount / b.spotSell : null,
     }))
     .toSorted((a, b) => (b.cash ?? -1) - (a.cash ?? -1) || (b.spot ?? -1) - (a.spot ?? -1));
+  if (asc) rows.reverse();
   const bestCash = Math.max(0, ...rows.map((r) => r.cash ?? 0));
   const bestSpot = Math.max(0, ...rows.map((r) => r.spot ?? 0));
   const pct = data ? cheaperThanPct(data.trend) : null;
@@ -80,7 +83,20 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
         />
       </label>
 
-      <div className="overflow-x-auto mt-8">
+      <div className="mt-8 flex flex-wrap items-center gap-2" role="group" aria-label={ja ? "並び順" : en ? "Sort order" : "排序"}>
+        {([false, true] as const).map((a) => (
+          <button
+            key={String(a)}
+            type="button"
+            aria-pressed={asc === a}
+            onClick={() => setAsc(a)}
+            className={`px-3 min-h-11 text-xs font-mono border transition-colors ${asc === a ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`}
+          >
+            {a ? (ja ? "少ない順 ↑" : en ? "Least yen first ↑" : "換到最少 ↑") : ja ? "多い順 ↓" : en ? "Most yen first ↓" : "換到最多 ↓"}
+          </button>
+        ))}
+      </div>
+      <div className="overflow-x-auto mt-2">
         <table className="w-full text-sm font-light">
           <thead>
             <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
