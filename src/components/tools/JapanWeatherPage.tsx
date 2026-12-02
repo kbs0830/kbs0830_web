@@ -8,6 +8,7 @@ import LoadingBlock from "@/components/ui/LoadingBlock";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import JapanTodayTable from "@/components/tools/JapanTodayTable";
 import JapanWeatherSwitcher from "@/components/tools/JapanWeatherSwitcher";
 import { ForecastTable, NowSentence } from "@/components/tools/CityWeatherPage";
 import { MonthButtons, monthHref } from "@/components/tools/CityMonthPage";
@@ -121,46 +122,33 @@ async function JapanWeatherContent({ locale }: { locale: Locale }) {
         <h2 id="jp-today" className={h2}>
           {en ? "Today in 9 cities" : ja ? "9都市の今日の気温" : "9 城今天溫度一覽"}
         </h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm font-light">
-            <thead>
-              <tr className="border-b border-(--border) text-left font-mono text-[11px] tracking-wide text-(--muted)">
-                <th className="py-2 pr-3 font-normal">{en ? "City" : ja ? "都市" : "城市"}</th>
-                <th className="py-2 pr-3 font-normal whitespace-nowrap">{en ? "Now" : ja ? "いま" : "現在"}</th>
-                <th className="py-2 pr-3 font-normal whitespace-nowrap">{en ? "Today H / L" : ja ? "今日 最高／最低" : "今天 高／低"}</th>
-                <th className="py-2 font-normal whitespace-nowrap">{en ? "vs Kaohsiung" : ja ? "高雄との差" : "比高雄"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-(--border)">
-              {JP_WEATHER_CITIES.map((c) => {
-                const here = now?.value.find((w) => w.id === c.id);
-                const today = forecast.get(c.id)?.[0];
-                const diff = kh && here ? here.temp - kh.temp : null;
-                return (
-                  <tr key={c.id}>
-                    <td className="pr-3">
-                      <Link href={cityHref(c, locale)} className="inline-flex min-h-11 items-center text-(--text) hover:text-(--accent) transition-colors">
-                        {cityName(c, locale)}
-                      </Link>
-                    </td>
-                    <td className="py-2 pr-3 font-mono whitespace-nowrap text-(--text)">
-                      {here ? (
-                        <>
-                          {here.temp}°
-                          <span className="ml-1 font-sans text-xs text-(--muted)">{en ? weatherEn(here.label) : ja ? weatherJa(here.label) : here.label}</span>
-                        </>
-                      ) : (
-                        "–"
-                      )}
-                    </td>
-                    <td className="py-2 pr-3 font-mono whitespace-nowrap text-(--text)">{today ? `${today.max}° / ${today.min}°` : "–"}</td>
-                    <td className="py-2 font-mono whitespace-nowrap text-(--muted)">{diff == null ? "–" : diff > 0 ? `+${diff}°` : diff < 0 ? `−${-diff}°` : "±0°"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <JapanTodayTable
+          rows={JP_WEATHER_CITIES.map((c) => {
+            const here = now?.value.find((w) => w.id === c.id);
+            const today = forecast.get(c.id)?.[0];
+            return {
+              id: c.id,
+              name: cityName(c, locale),
+              href: cityHref(c, locale),
+              lat: c.lat,
+              temp: here?.temp ?? null,
+              label: here ? (en ? weatherEn(here.label) : ja ? weatherJa(here.label) : here.label) : "",
+              hi: today?.max ?? null,
+              lo: today?.min ?? null,
+              diff: kh && here ? here.temp - kh.temp : null,
+            };
+          })}
+          text={{
+            city: en ? "City" : ja ? "都市" : "城市",
+            now: en ? "Now" : ja ? "いま" : "現在",
+            hl: en ? "Today H / L" : ja ? "今日 最高／最低" : "今天 高／低",
+            vs: en ? "vs Kaohsiung" : ja ? "高雄との差" : "比高雄",
+            sortLabel: en ? "Sort cities" : ja ? "並べ替え" : "排序",
+            north: en ? "North → south" : ja ? "北 → 南" : "北 → 南",
+            hot: en ? "Warmest first" : ja ? "暖かい順" : "溫度高 → 低",
+            cold: en ? "Coldest first" : ja ? "寒い順" : "溫度低 → 高",
+          }}
+        />
         <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed text-pretty">
           {en
             ? "Today's high and low are Japan time; the last column is the current temperature minus Kaohsiung's. Tap a city for its own page."

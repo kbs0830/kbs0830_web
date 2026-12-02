@@ -90,9 +90,29 @@ test.describe("手機 390px", () => {
 
   test("城市頁的切換城市列在手機上可橫向捲動、每顆 ≥44px", async ({ page }) => {
     await page.goto("/tools/osaka-weather");
-    const heights = await page.getByRole("navigation", { name: "切換城市" }).evaluate((nav) => [...nav.children].map((e) => e.getBoundingClientRect().height));
-    expect(heights).toHaveLength(10); // 總覽＋9 城（目前這個是 span）
-    for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
+    const nav = page.getByRole("navigation", { name: "切換城市" });
+    await expect(nav.getByRole("link").first()).toBeVisible();
+    // 總覽＋9 城（目前這個是 span）；版面穩定前高度可能是 0，用 poll 等
+    await expect.poll(async () => (await nav.evaluate((n) => [...n.children].map((e) => e.getBoundingClientRect().height))).filter((h) => h >= 44).length).toBe(10);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   });
+});
+
+test("9 城一覽可排序：北→南、溫度高→低、低→高；sitemap 有總覽（中英日）", async ({ page, request }) => {
+  await page.goto("/tools/japan-weather");
+  const rows = page.getByRole("region", { name: "9 城今天溫度一覽" }).locator("tbody tr");
+  await expect(rows.first()).toContainText("札幌"); // 預設北→南
+  await expect(rows.last()).toContainText("沖繩");
+  const temps = async () => (await rows.locator("td:nth-child(2)").allInnerTexts()).map((t) => parseInt(t, 10));
+  await expect(async () => {
+    await page.getByRole("button", { name: "溫度高 → 低" }).click();
+    await expect(page.getByRole("button", { name: "溫度高 → 低" })).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+  }).toPass();
+  const desc = await temps();
+  if (desc.every((n) => !Number.isNaN(n))) expect(desc).toEqual(desc.toSorted((a, b) => b - a));
+  await page.getByRole("button", { name: "溫度低 → 高" }).click();
+  const asc = await temps();
+  if (asc.every((n) => !Number.isNaN(n))) expect(asc).toEqual(asc.toSorted((a, b) => a - b));
+  const xml = await (await request.get("/sitemap.xml")).text();
+  for (const p of ["/tools/japan-weather", "/en/tools/japan-weather", "/ja/tools/japan-weather"]) expect(xml).toContain(`<loc>https://kbs0830.com${p}</loc>`);
 });
