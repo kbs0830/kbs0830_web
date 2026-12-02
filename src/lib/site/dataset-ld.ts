@@ -5,6 +5,7 @@ import accidents from "../../../public/accidents/kaohsiung.json";
 import air from "@/lib/travel/aviation-stats.json";
 import { toolPath } from "@/lib/tools/tool-en";
 import water from "@/lib/water/hardness.json";
+import { DATA_FILE, DATA_UPDATED, SOURCE as BUS_SOURCE } from "@/lib/tools/intercity-bus";
 
 // 開放資料頁的 Dataset 結構化資料（2026-12-02，流量待辦）：讓 Google 資料集搜尋（datasetsearch.research.google.com）收得到。
 // 欄位照 Google 的 Dataset 規格：name、description 必填；license、creator、temporalCoverage、spatialCoverage、distribution、isBasedOn 照實填。
@@ -16,7 +17,7 @@ const GOV_LICENSE = "https://data.gov.tw/license";
 const org = (name: string, url?: string) => ({ "@type": "Organization", name, ...(url && { url }) });
 const SITE_PUBLISHER = { "@type": "Person", "@id": PERSON_ID, name: "PINGWEI LI", url: SITE_URL };
 
-type DatasetKey = "kaohsiung-accidents" | "air-travel-stats" | "election-map" | "water-hardness";
+type DatasetKey = "kaohsiung-accidents" | "air-travel-stats" | "election-map" | "water-hardness" | "intercity-bus";
 
 const file = (path: string, name: string) => ({
   "@type": "DataDownload",
@@ -103,6 +104,24 @@ export function datasetLd(key: DatasetKey, locale: Locale = "zh-Hant") {
       measurementTechnique: en ? "Published total-hardness values per township, classified by the USGS scale" : "公布的各鄉鎮總硬度，依 USGS 分級",
       isBasedOn: ["https://data.gov.tw/dataset/36605", "https://data.gov.tw/dataset/139258"],
       dateModified: water.generated,
+    };
+  }
+
+  if (key === "intercity-bus") {
+    return {
+      ...base,
+      name: en ? "Taiwan western-corridor highway coach timetables between eight main cities" : "台灣西部幹線國道客運班次：台北、桃園、機場、新竹、台中、嘉義、台南、高雄",
+      description: en
+        ? `Scheduled highway-coach departures between eight points on Taiwan's western corridor (Taipei, Taoyuan, Taoyuan Airport, Hsinchu, Taichung, Chiayi, Tainan, Kaohsiung), derived from the Ministry of Transportation and Communications' intercity bus routes, stop sequences and timetables. For each city pair and direction: weekday and Sunday departures, departure times, scheduled travel time and operators. Scheduled times only; no fares, holiday extra runs or live arrivals. Source data dated ${DATA_UPDATED}.`
+        : `把交通部公路客運開放資料的路線、站序與時刻表，整理成西部幹線八個點（台北、桃園、桃園機場、新竹、台中、嘉義、台南、高雄）之間的國道客運班次：每個城市對、每個方向的平日與假日班次、發車時間、表定行車時間與業者。只有表定時間，沒有票價、連假加班車與即時到站。來源資料日期 ${DATA_UPDATED}。`,
+      keywords: en ? ["highway bus", "intercity bus", "Taiwan", "timetable", "Taipei", "Taichung", "Kaohsiung", "open data"] : ["國道客運", "公路客運", "班次", "時刻表", "台北", "台中", "高雄", "開放資料"],
+      license: GOV_LICENSE,
+      creator: org(en ? "Ministry of Transportation and Communications (TDX Transport Data eXchange)" : "交通部（TDX 運輸資料流通服務）", BUS_SOURCE.url),
+      temporalCoverage: DATA_UPDATED,
+      spatialCoverage: { "@type": "Place", name: en ? "Western Taiwan (Taipei to Kaohsiung)" : "臺灣西部（台北到高雄）" },
+      isBasedOn: [BUS_SOURCE.url],
+      dateModified: DATA_UPDATED,
+      distribution: [file(DATA_FILE, en ? "Highway coach departures by city pair (JSON)" : "國道客運城市對班次（JSON）")],
     };
   }
 

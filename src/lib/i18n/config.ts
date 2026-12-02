@@ -46,6 +46,7 @@ const HAS_ENGLISH: RegExp[] = [
   // 2026-12-02 日本機場到市區（總覽＋7 個機場頁）
   /^\/tools\/airport-to-city(\/[^/]+)?$/,
   /^\/tools\/(era|flight-poster|timestamp|vram)$/,
+  /^\/tools\/intercity-bus(\/[^/]+)?$/, // 西部國道客運（總覽＋城市對頁，2026-12-02）
   // 2026-12-02 租屋初期費用、羅馬字、排程工作 XML
   /^\/tools\/(rent-cost|romaji)$/,
   // 2026-12-02 日本城市天氣＋每月穿搭（9 城各 1＋12 頁；城市名單跟 lib/travel/weather-cities.ts 一致，weather-cities.test 會擋）

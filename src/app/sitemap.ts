@@ -6,6 +6,7 @@ import { POLICY_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
 import { allRouteSlugs } from "@/lib/tools/popular-routes";
 import { originSlugs } from "@/lib/tools/direct-flights-japan";
 import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
+import { PAIR_SLUGS as BUS_PAIR_SLUGS } from "@/lib/tools/intercity-bus";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { SKI_RESORT_IDS } from "@/lib/travel/ski-resorts";
@@ -81,6 +82,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...AIRPORT_SLUGS.map((s) => page(`/tools/airport-to-city/${s}`, "monthly", 0.6)),
     // 日本天氣穿搭：總覽（/tools/japan-weather）在上面的 TOOL_PAGES 裡；9 個城市頁網址照舊、不在 TOOL_PAGES，這裡補上（2026-12-02 合成一個入口，城市頁不能掉）
     ...JP_WEATHER_CITIES.map((c) => page(`/tools/${c.slug}`, "weekly", 0.6)),
+    // 西部國道客運城市對頁（總覽在 TOOL_PAGES 裡）
+    ...BUS_PAIR_SLUGS.map((s) => page(`/tools/intercity-bus/${s}`, "weekly", 0.6)),
     // 每月穿搭：福岡 12 頁（TODO V2，/tools/fukuoka-weather/3）＋大阪、東京各 12 頁（2026-12-02），三城共 36 頁
     ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => page(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
     // 滑雪場天氣：總覽在 TOOL_PAGES 裡，這裡是 4 個雪場各一頁（2026-12-02）

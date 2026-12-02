@@ -16,6 +16,7 @@ import { WATER_FAQ } from "@/lib/water/faq";
 import { THSR_FAQ } from "@/lib/thsr/faq";
 import { TRA_CODES_FAQ, TRA_NUMBERS_FAQ, TRA_TRAINS_FAQ } from "@/lib/tra/faq";
 import { MRT_FAQ } from "@/lib/mrt/faq";
+import { HUB_FAQ as INTERCITY_BUS_FAQ } from "@/lib/tools/intercity-bus";
 
 export interface FaqSource {
   label: string;
@@ -953,6 +954,7 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       source: OURAIRPORTS,
     },
   ],
+  "intercity-bus": INTERCITY_BUS_FAQ, // 西部國道客運（lib/tools/intercity-bus.ts，數字由資料算出）
   "water-hardness": WATER_FAQ, // 台灣自來水硬度地圖（lib/water/faq.ts）
   thsr: THSR_FAQ, // 高鐵待避、交會、車次編號（lib/thsr/faq.ts）
   tra: [...TRA_NUMBERS_FAQ.filter((_, i) => [0, 1, 4].includes(i)), ...TRA_CODES_FAQ.filter((_, i) => [0, 1, 4].includes(i)), ...TRA_TRAINS_FAQ.slice(0, 2)], // 台鐵小工具三個分頁各挑幾題（共 8，上限；lib/tra/faq.ts，2026-12-02）
