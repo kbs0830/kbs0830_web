@@ -21,7 +21,8 @@ const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume
   ["/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/tpe-fuk"], ["/tools/airport-distance/nrt-khh", "/en/tools/airport-distance/nrt-khh"]];
 // 部落格列表有英文版了（待辦 A5）；沒翻的文章還是只有中文
 // 文章的英文版全翻完了（2026-12-02），只有中文的頁面改用小工具（未翻的）、站長圖卡、私有問答當例子
-const ZH_ONLY = ["/tools", "/radar/cards", "/ask/private"];
+// 2026-12-02 日文版加入後 /tools 有日文版（hreflang 中・日），改用沒翻的選舉地圖當例子
+const ZH_ONLY = ["/tools/election-map", "/radar/cards", "/ask/private"];
 
 const head = async (page: Page, path: string) => {
   const res = await page.request.get(path);

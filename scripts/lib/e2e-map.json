@@ -37,7 +37,8 @@
     { "match": ["src/app/globals.css", "src/app/layout.tsx", "src/app/(zh)/layout.tsx", "src/app/en/layout.tsx", "next.config.ts", "src/proxy.ts", "src/middleware.ts"], "groups": ["shared", "api"] },
     { "match": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "postcss.config.mjs"], "groups": ["shared"] },
     { "match": ["src/app/en/tools/**"], "specs": ["i18n-tools-b", "i18n", "privacy"] },
-    { "match": ["src/lib/i18n/**", "src/app/en/**"], "specs": ["i18n", "privacy", "blog-article", "alignment"] },
+    { "match": ["src/app/ja/**", "src/components/sections/JaHome.tsx", "src/lib/tools/tool-ja.ts", "src/lib/tools/popular-routes-ja.ts", "src/lib/travel/climate-ja.ts", "src/lib/travel/board-ja.ts"], "specs": ["i18n-ja", "i18n", "privacy"] },
+    { "match": ["src/lib/i18n/**", "src/app/en/**"], "specs": ["i18n", "i18n-ja", "privacy", "blog-article", "alignment"] },
 
     { "match": ["src/app/(zh)/tools/airport-distance/**", "src/components/tools/AirportDistance.tsx", "src/lib/tools/airport-distance*/**"], "specs": ["popular-routes", "tools", "a11y-sitemap"] },
     { "match": ["src/app/(zh)/tools/air-travel-stats/**", "src/components/tools/AviationCharts.tsx"], "specs": ["air-travel-stats"] },
