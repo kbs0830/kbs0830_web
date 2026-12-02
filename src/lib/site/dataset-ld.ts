@@ -110,18 +110,18 @@ export function datasetLd(key: DatasetKey, locale: Locale = "zh-Hant") {
   if (key === "intercity-bus") {
     return {
       ...base,
-      name: en ? "Taiwan western-corridor highway coach timetables between eight main cities" : "台灣西部幹線國道客運班次：台北、桃園、機場、新竹、台中、嘉義、台南、高雄",
+      name: en ? "Taiwan highway coach routes, timetables and fares between the six big cities and Taoyuan Airport" : "台灣六都與桃園機場之間的國道客運路線、班次與票價",
       description: en
-        ? `Scheduled highway-coach departures between eight points on Taiwan's western corridor (Taipei, Taoyuan, Taoyuan Airport, Hsinchu, Taichung, Chiayi, Tainan, Kaohsiung), derived from the Ministry of Transportation and Communications' intercity bus routes, stop sequences and timetables. For each city pair and direction: weekday and Sunday departures, departure times, scheduled travel time and operators. Scheduled times only; no fares, holiday extra runs or live arrivals. Source data dated ${DATA_UPDATED}.`
-        : `把交通部公路客運開放資料的路線、站序與時刻表，整理成西部幹線八個點（台北、桃園、桃園機場、新竹、台中、嘉義、台南、高雄）之間的國道客運班次：每個城市對、每個方向的平日與假日班次、發車時間、表定行車時間與業者。只有表定時間，沒有票價、連假加班車與即時到站。來源資料日期 ${DATA_UPDATED}。`,
-      keywords: en ? ["highway bus", "intercity bus", "Taiwan", "timetable", "Taipei", "Taichung", "Kaohsiung", "open data"] : ["國道客運", "公路客運", "班次", "時刻表", "台北", "台中", "高雄", "開放資料"],
+        ? `Scheduled highway-coach departures between the six special municipalities and Taoyuan Airport (Taipei, New Taipei, Taoyuan, Taichung, Tainan, Kaohsiung), derived from the Ministry of Transportation and Communications' intercity bus routes, stop sequences and timetables. For each direction: routes, operators, start and end stops, weekday and Sunday departures, first and last bus, scheduled travel time and filed fares. Scheduled times and fares only; no holiday extra runs or live arrivals. Source data dated ${DATA_UPDATED}.`
+        : `把交通部公路客運開放資料的路線、站序與時刻表，整理成六都與桃園機場（台北、新北、桃園、台中、台南、高雄）之間的國道客運：每個方向的路線、業者、起訖站、平日與假日班次、首末班、表定行車時間與申報票價。只有表定時間與票價，沒有連假加班車與即時到站。來源資料日期 ${DATA_UPDATED}。`,
+      keywords: en ? ["highway bus", "intercity bus", "Taiwan", "timetable", "Taipei", "Taichung", "Kaohsiung", "open data"] : ["國道客運", "公路客運", "班次", "票價", "時刻表", "台北", "新北", "高雄", "開放資料"],
       license: GOV_LICENSE,
       creator: org(en ? "Ministry of Transportation and Communications (TDX Transport Data eXchange)" : "交通部（TDX 運輸資料流通服務）", BUS_SOURCE.url),
       temporalCoverage: DATA_UPDATED,
-      spatialCoverage: { "@type": "Place", name: en ? "Western Taiwan (Taipei to Kaohsiung)" : "臺灣西部（台北到高雄）" },
+      spatialCoverage: { "@type": "Place", name: en ? "Taiwan (six special municipalities and Taoyuan Airport)" : "臺灣（六都與桃園機場）" },
       isBasedOn: [BUS_SOURCE.url],
       dateModified: DATA_UPDATED,
-      distribution: [file(DATA_FILE, en ? "Highway coach departures by city pair (JSON)" : "國道客運城市對班次（JSON）")],
+      distribution: [file(DATA_FILE, en ? "Highway coach routes, departures and fares (JSON)" : "國道客運路線班次票價（JSON）")],
     };
   }
 

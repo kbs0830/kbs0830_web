@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
-import { IntercityBusHubView } from "@/components/tools/pages/IntercityBusView";
+import { IntercityBusView } from "@/components/tools/pages/IntercityBusView";
 import { OWNER_NAME } from "@/lib/site/site";
 
 export const metadata: Metadata = withShare({
-  title: `Taiwan Highway Bus Schedules: Taipei, Taichung, Kaohsiung and More · Intercity Bus — ${OWNER_NAME}`,
-  description: "Pick two cities on Taiwan's western corridor and see the scheduled highway-coach travel time, departures per day, first and last bus, busiest hours and which operators run it. From the government's open timetable data, with the data date.",
+  title: `Taiwan Highway Bus Routes, Times and Fares Between Big Cities · Intercity Bus — ${OWNER_NAME}`,
+  description: "Pick two of Taiwan's six big cities or Taoyuan Airport and see every scheduled highway-coach route: operator, stops, departures per day, first and last bus, travel time and fares, sortable. Government open timetable data, with the data date.",
   alternates: { canonical: "/en/tools/intercity-bus" },
 });
 
 export default function Page() {
-  return <IntercityBusHubView locale="en" />;
+  return <IntercityBusView locale="en" />;
 }
