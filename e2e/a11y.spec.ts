@@ -42,8 +42,19 @@ for (const path of PAGES) {
         for (let i = 1; i < (await tabs.count()); i++) {
           await tabs.nth(i).click();
           await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true");
-          // 等切換的轉場播完再掃（以前固定等 300 毫秒）
-          await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+          // 等切換的轉場播完再掃（以前固定等 300 毫秒）；無限循環的動畫（直播紅點、流星這類）finished 永遠不會 resolve，要排除
+          await page.evaluate(() =>
+            Promise.race([new Promise((r) => setTimeout(r, 1500)), Promise.all(
+              document
+                .getAnimations()
+                // 只等跟著時間走的有限動畫：捲動驅動（ScrollTimeline）跟暫停中的動畫 finished 也不會 resolve
+                .filter((a) => a.timeline === document.timeline && a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity)
+                .map((a) => a.finished.catch(() => {})),
+            )]).then(
+              () => undefined,
+              () => undefined,
+            ),
+          );
           problems.push(...(await scan(`/ 分頁 ${i + 1}`)));
         }
       }
