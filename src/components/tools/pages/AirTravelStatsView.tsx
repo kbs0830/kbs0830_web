@@ -4,6 +4,8 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
+import SortableTable from "@/components/ui/SortableTable";
+import type { SortOption } from "@/components/ui/SortControl";
 import Phrase from "@/components/ui/Phrase";
 import { JapanMonthlyChart, RecoveryIndexChart } from "@/components/tools/AviationCharts";
 import { Tiles } from "@/components/ui/StatCharts";
@@ -23,6 +25,20 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 const wan = (v: number) => `${nf.format(Math.round(v / 10000))} 萬`;
 const pct = (v: number, digits = 1) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(digits)}%`;
 
+
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）：年表預設由舊到新，機場表預設合計由大到小
+type YearSort = "year" | "airports" | "japan";
+type AirportSort = "total" | "intl" | "domestic";
+const yearOptions = (en: boolean): SortOption<YearSort>[] => [
+  { key: "year", label: en ? "Year" : "年份", asc: en ? "Oldest first" : "舊 → 新", desc: en ? "Newest first" : "新 → 舊" },
+  { key: "airports", label: en ? "Airport passengers" : "機場旅客", asc: en ? "Low → high" : "少 → 多", desc: en ? "High → low" : "多 → 少" },
+  { key: "japan", label: en ? "Visitors to Japan" : "訪日人次", asc: en ? "Low → high" : "少 → 多", desc: en ? "High → low" : "多 → 少" },
+];
+const airportOptions = (en: boolean): SortOption<AirportSort>[] => [
+  { key: "total", label: en ? "Total" : "合計", asc: en ? "Low → high" : "少 → 多", desc: en ? "High → low" : "多 → 少" },
+  { key: "intl", label: en ? "Intl + cross-strait" : "國際＋兩岸", asc: en ? "Low → high" : "少 → 多", desc: en ? "High → low" : "多 → 少" },
+  { key: "domestic", label: en ? "Domestic" : "國內", asc: en ? "Low → high" : "少 → 多", desc: en ? "High → low" : "多 → 少" },
+];
 
 const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -96,66 +112,78 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
       </p>
 
       <h2 className={h2}>Year by year</h2>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Year-by-year table, scrolls horizontally">
-        <table className="w-full text-sm font-light">
-          <thead>
-            <tr className="border-b border-(--border)">
-              <th className={th}>Year</th>
-              <th className={`${th} text-right`}>Airports</th>
-              <th className={`${th} text-right`}>To Japan</th>
-              <th className={`${th} text-right hidden sm:table-cell`}>Airport index</th>
-              <th className={`${th} text-right hidden sm:table-cell`}>Japan index</th>
+      <SortableTable
+        id="sortyear"
+        locale={locale}
+        regionLabel="Year-by-year table, scrolls horizontally"
+        options={yearOptions(true)}
+        defaultSort={{ key: "year", dir: "asc" }}
+        head={
+          <tr className="border-b border-(--border)">
+          <th className={th}>Year</th>
+          <th className={`${th} text-right`}>Airports</th>
+          <th className={`${th} text-right`}>To Japan</th>
+          <th className={`${th} text-right hidden sm:table-cell`}>Airport index</th>
+          <th className={`${th} text-right hidden sm:table-cell`}>Japan index</th>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-(--border) font-mono">
-            {idx.map((p) => {
-              const a = data.taiwanAnnual[String(p.year)];
-              return (
-                <tr key={p.year}>
-                  <td className="py-2 pr-3 text-(--text)">{p.year}</td>
-                  <td className="py-2 pr-3 text-right text-(--text)">{a ? nf.format(intlPax(a)) : "—"}</td>
-                  <td className="py-2 pr-3 text-right text-(--text)">{nf.format(sumMonths(data.japan.taiwan, p.year) ?? 0)}</td>
-                  <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.taiwan === null ? "—" : p.taiwan.toFixed(0)}</td>
-                  <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.japan === null ? "—" : p.japan.toFixed(0)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+        }
+        rows={idx.map((p) => {
+          const a = data.taiwanAnnual[String(p.year)];
+          return {
+            id: String(p.year),
+            values: { year: p.year, airports: a ? intlPax(a) : null, japan: sumMonths(data.japan.taiwan, p.year) ?? 0 },
+            cells: (
+              <>
+                <td className="py-2 pr-3 text-(--text)">{p.year}</td>
+                <td className="py-2 pr-3 text-right text-(--text)">{a ? nf.format(intlPax(a)) : "—"}</td>
+                <td className="py-2 pr-3 text-right text-(--text)">{nf.format(sumMonths(data.japan.taiwan, p.year) ?? 0)}</td>
+                <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.taiwan === null ? "—" : p.taiwan.toFixed(0)}</td>
+                <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.japan === null ? "—" : p.japan.toFixed(0)}</td>
+              </>
+            ),
+          };
+        })}
+      />
       <p className="mt-2 text-[11px] text-(--muted) font-mono">Unit: passenger trips. Airports = international + cross-strait passengers (CAA); To Japan = Taiwanese nationals entering Japan (JNTO); index with 2019 = 100.</p>
 
       <h2 className={h2}>Airports, {ymLabelEn(period)}</h2>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Passengers by airport, scrolls horizontally">
-        <table className="w-full text-sm font-light">
-          <thead>
-            <tr className="border-b border-(--border)">
-              <th className={th}>Airport</th>
-              <th className={`${th} text-right`}>Intl + cross-strait</th>
-              <th className={`${th} text-right`}>Domestic</th>
-              <th className={`${th} text-right`}>Total</th>
+      <SortableTable
+        id="sortairport"
+        locale={locale}
+        regionLabel="Passengers by airport, scrolls horizontally"
+        options={airportOptions(true)}
+        defaultSort={{ key: "total", dir: "desc" }}
+        head={
+          <tr className="border-b border-(--border)">
+          <th className={th}>Airport</th>
+          <th className={`${th} text-right`}>Intl + cross-strait</th>
+          <th className={`${th} text-right`}>Domestic</th>
+          <th className={`${th} text-right`}>Total</th>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-(--border) font-mono">
-            {topAirports.map((a) => (
-              <tr key={a.name}>
-                <td className="py-2 pr-3 text-(--text) font-sans text-balance">{AIRPORT_NAME_EN[a.name] ?? "Other airport"}</td>
-                <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.intl + a.cross)}</td>
-                <td className="py-2 pr-3 text-right text-(--muted)">{nf.format(a.domestic)}</td>
-                <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.total)}</td>
-              </tr>
-            ))}
-            {restTotal > 0 && (
+        }
+        rows={topAirports.map((a) => ({
+          id: a.name,
+          values: { total: a.total, intl: a.intl + a.cross, domestic: a.domestic },
+          cells: (
+            <>
+              <td className="py-2 pr-3 text-(--text) font-sans text-balance">{AIRPORT_NAME_EN[a.name] ?? "Other airport"}</td>
+              <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.intl + a.cross)}</td>
+              <td className="py-2 pr-3 text-right text-(--muted)">{nf.format(a.domestic)}</td>
+              <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.total)}</td>
+            </>
+          ),
+        }))}
+          foot={
+            restTotal > 0 ? (
               <tr>
                 <td className="py-2 pr-3 text-(--muted) font-sans">Other {airports.length - topAirports.length} airports</td>
                 <td className="py-2 pr-3 text-right text-(--muted)">—</td>
                 <td className="py-2 pr-3 text-right text-(--muted)">—</td>
                 <td className="py-2 pr-3 text-right text-(--muted)">{nf.format(restTotal)}</td>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            ) : undefined
+          }
+      />
       <p className="mt-3 text-sm text-(--muted) font-light leading-relaxed">
         The total includes transit passengers, so it doesn&apos;t always equal the first two columns added together. For today&apos;s flights at Kaohsiung and Fukuoka, see{" "}
         <Link href="/airports" className={link}>
@@ -236,71 +264,80 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
       </p>
 
       <h2 className={h2}>逐年數字 · By year</h2>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="逐年數字表格，可左右捲動">
-        <table className="w-full text-sm font-light">
-          <thead>
-            <tr className="border-b border-(--border)">
-              <th className={th}>年</th>
-              <th className={`${th} text-right`}>機場</th>
-              <th className={`${th} text-right`}>訪日台灣</th>
-              <th className={`${th} text-right hidden sm:table-cell`}>機場指數</th>
-              <th className={`${th} text-right hidden sm:table-cell`}>訪日指數</th>
+      <SortableTable
+        id="sortyear"
+        locale={locale}
+        regionLabel="逐年數字表格，可左右捲動"
+        options={yearOptions(false)}
+        defaultSort={{ key: "year", dir: "asc" }}
+        head={
+          <tr className="border-b border-(--border)">
+          <th className={th}>年</th>
+          <th className={`${th} text-right`}>機場</th>
+          <th className={`${th} text-right`}>訪日台灣</th>
+          <th className={`${th} text-right hidden sm:table-cell`}>機場指數</th>
+          <th className={`${th} text-right hidden sm:table-cell`}>訪日指數</th>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-(--border) font-mono">
-            {idx.map((p) => {
-              const a = data.taiwanAnnual[String(p.year)];
-              return (
-                <tr key={p.year}>
-                  <td className="py-2 pr-3 text-(--text)">{p.year}</td>
-                  <td className="py-2 pr-3 text-right text-(--text)">{a ? nf.format(intlPax(a)) : "—"}</td>
-                  <td className="py-2 pr-3 text-right text-(--text)">{nf.format(sumMonths(data.japan.taiwan, p.year) ?? 0)}</td>
-                  <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.taiwan === null ? "—" : p.taiwan.toFixed(0)}</td>
-                  <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.japan === null ? "—" : p.japan.toFixed(0)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+        }
+        rows={idx.map((p) => {
+          const a = data.taiwanAnnual[String(p.year)];
+          return {
+            id: String(p.year),
+            values: { year: p.year, airports: a ? intlPax(a) : null, japan: sumMonths(data.japan.taiwan, p.year) ?? 0 },
+            cells: (
+              <>
+                <td className="py-2 pr-3 text-(--text)">{p.year}</td>
+                <td className="py-2 pr-3 text-right text-(--text)">{a ? nf.format(intlPax(a)) : "—"}</td>
+                <td className="py-2 pr-3 text-right text-(--text)">{nf.format(sumMonths(data.japan.taiwan, p.year) ?? 0)}</td>
+                <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.taiwan === null ? "—" : p.taiwan.toFixed(0)}</td>
+                <td className="py-2 pr-3 text-right text-(--muted) hidden sm:table-cell">{p.japan === null ? "—" : p.japan.toFixed(0)}</td>
+              </>
+            ),
+          };
+        })}
+      />
       <p className="mt-2 text-[11px] text-(--muted) font-mono">單位：人次。機場＝國際＋兩岸航線旅客（民航局）；訪日＝台灣國籍入境日本（JNTO）；指數以 2019 年為 100。</p>
 
       <h2 className={h2}>
         {ymLabel(period)}各機場 · Airports
       </h2>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="各機場旅客數表格，可左右捲動">
-        <table className="w-full text-sm font-light">
-          <thead>
-            <tr className="border-b border-(--border)">
-              <th className={th}>機場</th>
-              <th className={`${th} text-right`}>國際＋兩岸</th>
-              <th className={`${th} text-right`}>國內</th>
-              <th className={`${th} text-right`}>合計</th>
+      <SortableTable
+        id="sortairport"
+        locale={locale}
+        regionLabel="各機場旅客數表格，可左右捲動"
+        options={airportOptions(false)}
+        defaultSort={{ key: "total", dir: "desc" }}
+        head={
+          <tr className="border-b border-(--border)">
+          <th className={th}>機場</th>
+          <th className={`${th} text-right`}>國際＋兩岸</th>
+          <th className={`${th} text-right`}>國內</th>
+          <th className={`${th} text-right`}>合計</th>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-(--border) font-mono">
-            {topAirports.map((a) => (
-              <tr key={a.name}>
-                {/* 機場全名在手機上會折成「臺灣桃園國際機／場」：Phrase 只在詞之間換行、balance 讓兩行一樣長 →「臺灣桃園／國際機場」 */}
-                <td className="py-2 pr-3 text-(--text) font-sans text-balance">
-                  <Phrase>{a.name}</Phrase>
-                </td>
-                <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.intl + a.cross)}</td>
-                <td className="py-2 pr-3 text-right text-(--muted)">{nf.format(a.domestic)}</td>
-                <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.total)}</td>
-              </tr>
-            ))}
-            {restTotal > 0 && (
+        }
+        rows={topAirports.map((a) => ({
+          id: a.name,
+          values: { total: a.total, intl: a.intl + a.cross, domestic: a.domestic },
+          cells: (
+            <>
+              <td className="py-2 pr-3 text-(--text) font-sans text-balance"><Phrase>{a.name}</Phrase></td>
+              <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.intl + a.cross)}</td>
+              <td className="py-2 pr-3 text-right text-(--muted)">{nf.format(a.domestic)}</td>
+              <td className="py-2 pr-3 text-right text-(--text)">{nf.format(a.total)}</td>
+            </>
+          ),
+        }))}
+          foot={
+            restTotal > 0 ? (
               <tr>
                 <td className="py-2 pr-3 text-(--muted) font-sans">其他 {airports.length - topAirports.length} 座機場</td>
                 <td className="py-2 pr-3 text-right text-(--muted)">—</td>
                 <td className="py-2 pr-3 text-right text-(--muted)">—</td>
                 <td className="py-2 pr-3 text-right text-(--muted)">{nf.format(restTotal)}</td>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            ) : undefined
+          }
+      />
       <p className="mt-3 text-sm text-(--muted) font-light leading-relaxed">
         合計欄含過境旅客，所以不一定等於前兩欄相加。想看今天高雄、福岡的班機動態，到{" "}
         <Link href="/airports" className={link}>

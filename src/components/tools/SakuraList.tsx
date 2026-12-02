@@ -3,6 +3,8 @@ import type { Route } from "next";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 import { airportLinks } from "@/lib/travel/city-guide";
 import { bloomToFull, dayOfYear, fmtMD, SAKURA_FORECASTS, SAKURA_NORMALS, viewingWindow, type SakuraNormal } from "@/lib/travel/sakura";
+import SortableList from "@/components/ui/SortableList";
+import type { SortOption } from "@/components/ui/SortControl";
 import { jpCity } from "@/lib/travel/weather-cities";
 
 // 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：一城一列、手機優先（390px 不放寬表格）。
@@ -71,7 +73,7 @@ function Row({ n, locale }: { n: SakuraNormal; locale: Locale }) {
   const airports = airportLinks(n.id, locale === "ja", locale === "en");
   const lang = locale === "ja" ? "ja" : undefined;
   return (
-    <li className="py-6">
+    <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 lang={lang} className="font-serif text-2xl font-light text-(--text)">
           {cityName(n, locale)}
@@ -122,20 +124,41 @@ function Row({ n, locale }: { n: SakuraNormal; locale: Locale }) {
           </li>
         ))}
       </ul>
-    </li>
+    </>
   );
 }
 
-/** 一城一列的總覽（依開花平年由早到晚） */
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）：預設開花由早到晚（南 → 北）
+type SortKey = "bloom" | "full" | "window";
+const SORT_OPTIONS: Record<Locale, SortOption<SortKey>[]> = {
+  "zh-Hant": [
+    { key: "bloom", label: "開花日", asc: "早 → 晚", desc: "晚 → 早" },
+    { key: "full", label: "滿開日", asc: "早 → 晚", desc: "晚 → 早" },
+    { key: "window", label: "開花到滿開天數", asc: "短 → 長", desc: "長 → 短" },
+  ],
+  en: [
+    { key: "bloom", label: "First bloom", asc: "Earliest first", desc: "Latest first" },
+    { key: "full", label: "Full bloom", asc: "Earliest first", desc: "Latest first" },
+    { key: "window", label: "Days to full bloom", asc: "Shortest first", desc: "Longest first" },
+  ],
+  ja: [
+    { key: "bloom", label: "開花日", asc: "早い順", desc: "遅い順" },
+    { key: "full", label: "満開日", asc: "早い順", desc: "遅い順" },
+    { key: "window", label: "開花から満開までの日数", asc: "短い順", desc: "長い順" },
+  ],
+};
+
+/** 一城一列的總覽（預設依開花平年由早到晚，可切換欄位與方向） */
 export default function SakuraList({ locale = "zh-Hant" }: { locale?: Locale }) {
   const rows = SAKURA_NORMALS.toSorted((a, b) => dayOfYear(a.bloom) - dayOfYear(b.bloom));
+  const items = rows.map((n) => ({
+    id: n.id,
+    values: { bloom: dayOfYear(n.bloom), full: dayOfYear(n.full), window: dayOfYear(n.full) - dayOfYear(n.bloom) },
+    node: <Row n={n} locale={locale} />,
+  }));
   return (
     <section aria-label={T[locale].listLabel}>
-      <ul className="divide-y divide-(--border) border-y border-(--border)">
-        {rows.map((n) => (
-          <Row key={n.id} n={n} locale={locale} />
-        ))}
-      </ul>
+      <SortableList locale={locale} options={SORT_OPTIONS[locale]} defaultSort={{ key: "bloom", dir: "asc" }} items={items} itemClassName="py-6" />
     </section>
   );
 }

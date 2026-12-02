@@ -3,11 +3,29 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { RENT_DEFAULTS, calcRent, type FlagCode, type RentInput, type RentLine } from "@/lib/tools/rent-cost";
+import SortableList from "@/components/ui/SortableList";
+import type { SortOption } from "@/components/ui/SortControl";
 import CopyText from "@/components/tools/CopyText";
 import type { Locale } from "@/lib/i18n/config";
 
 // 日本租屋初期費用試算（2026-12-02）。全部在瀏覽器算；網址 ?rent=60000&fee=3000… 可以分享。
 // 只有仲介手数料有法定上限（calcRent 檢查），其他項目是使用者輸入加總，不是標準。
+// 費用明細排序（2026-12-02，使用者要求所有排名清單都能切換方向）：預設是付款順序，可改依金額
+type LineSort = "rec" | "amount";
+const sortOptions: Record<Locale, SortOption<LineSort>[]> = {
+  "zh-Hant": [
+    { key: "rec", label: "預設順序", asc: "預設在前", desc: "反過來" },
+    { key: "amount", label: "金額", asc: "低 → 高", desc: "高 → 低" },
+  ],
+  en: [
+    { key: "rec", label: "Default order", asc: "Default", desc: "Reversed" },
+    { key: "amount", label: "Amount", asc: "Smallest first", desc: "Largest first" },
+  ],
+  ja: [
+    { key: "rec", label: "標準の順", asc: "標準", desc: "逆順" },
+    { key: "amount", label: "金額", asc: "少ない順", desc: "多い順" },
+  ],
+};
 type Key = keyof RentInput;
 type Lang = "zh-Hant" | "en" | "ja";
 const FIELDS: { k: Key; max: number }[] = [
@@ -191,17 +209,27 @@ export default function RentCost({ locale = "zh-Hant" }: { locale?: Locale }) {
             {t.monthly(yen(r.monthly))}
           </p>
         </div>
-        <ul className="divide-y divide-(--border) border-y border-(--border)">
-          {r.lines.map((l) => (
-            <li key={l.id} className="flex items-baseline justify-between gap-4 py-3">
-              <div className="min-w-0">
-                <p className="text-base font-light text-(--text)">{t.lines[l.id][0]}</p>
-                <p className="text-sm font-light text-(--muted)">{t.lines[l.id][1]}</p>
-              </div>
-              <p className="shrink-0 text-lg font-mono text-(--text)">{yen(l.amount)}</p>
-            </li>
-          ))}
-        </ul>
+        <SortableList
+          id="sort"
+          locale={locale}
+          options={sortOptions[locale]}
+          defaultSort={{ key: "rec", dir: "asc" }}
+          className="divide-y divide-(--border) border-y border-(--border)"
+          itemClassName="flex items-baseline justify-between gap-4 py-3"
+          items={r.lines.map((l, i) => ({
+            id: l.id,
+            values: { rec: i, amount: l.amount },
+            node: (
+              <>
+                <div className="min-w-0">
+                  <p className="text-base font-light text-(--text)">{t.lines[l.id][0]}</p>
+                  <p className="text-sm font-light text-(--muted)">{t.lines[l.id][1]}</p>
+                </div>
+                <p className="shrink-0 text-lg font-mono text-(--text)">{yen(l.amount)}</p>
+              </>
+            ),
+          }))}
+        />
         <CopyText text={summary} locale={locale} label={t.copyLabel} />
         <ul className="space-y-3">
           {r.flags.map((f) => (

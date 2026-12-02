@@ -1,5 +1,7 @@
 "use client";
 
+import SortControl, { type SortOption } from "@/components/ui/SortControl";
+import { compareBy, useSortState } from "@/lib/client/use-sort";
 import { DS_LABEL, dsDef, indepOf, isRefDs, metricOf, pvOf, refView, villageOf, winnerOf, type TableLast, type TableLead } from "@/lib/election/model";
 import { partyColor, partyShort } from "@/lib/election/palette";
 import type { Rec } from "@/lib/election/types";
@@ -23,8 +25,12 @@ const LAST: Record<TableLast, (r: Rec) => string> = {
   },
 };
 
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）：預設是資料原本的順序，另可依各數字欄排
+type SortKey = "rec" | "c1" | "c2";
+const SORT_KEYS: readonly SortKey[] = ["rec", "c1", "c2"];
+
 export default function ElectionTable({ s, data, onPick }: { s: State; data: Data; onPick: (k: string) => void }) {
-  const units = sortedUnits(data, s.county);
+  const baseUnits = sortedUnits(data, s.county);
   const ref = isRefDs(s.ds);
   const ds = data.ds;
   const prev = prevCycle(ds, s);
@@ -43,8 +49,35 @@ export default function ElectionTable({ s, data, onPick }: { s: State; data: Dat
         t?.last.head ?? "投票率",
       ];
 
+  // 各單位的排序用數字：公投＝同意率／投票率；選舉＝領先／最後一欄（算法跟畫面上的數字一致）
+  const numeric = (k: string): { c1: number | null; c2: number | null } => {
+    if (ref) {
+      const rr = data.ref ? refAt(data.ref, s.kase, s.county, k) : undefined;
+      if (!rr) return { c1: null, c2: null };
+      const v = refView(rr);
+      return { c1: v.ag, c2: v.to };
+    }
+    const r = data.ds ? recAt(data.ds, s.cyc, s.county, k) : undefined;
+    if (!r) return { c1: null, c2: null };
+    const pv = metricOf(s.ds, s.metric)?.kind === "pv" ? pvOf(r) : null;
+    const leadKey = t?.lead.value ?? "pt";
+    const lastKey = t?.last.value ?? "turnout";
+    const c1 = leadKey === "villages" ? villageOf(r)[0] : (pv ? pv[1] : null) ?? r[1];
+    const c2 = lastKey === "indep" ? indepOf(r) : lastKey === "affilFemale" ? 100 - indepOf(r) : r[2];
+    return { c1, c2 };
+  };
+  const sortOptions: SortOption<SortKey>[] = [
+    { key: "rec", label: "預設順序", asc: "預設在前", desc: "反過來" },
+    { key: "c1", label: ref ? head[1] : head[2], asc: "低 → 高", desc: "高 → 低" },
+    { key: "c2", label: head[ref ? 2 : 3], asc: "低 → 高", desc: "高 → 低" },
+  ];
+  const [sort, setSort] = useSortState<SortKey>("sort", SORT_KEYS, { key: "rec", dir: "asc" });
+  const nums = new Map(baseUnits.map((u) => [u.k, numeric(u.k)]));
+  const units = baseUnits.map((u, i) => ({ u, i })).toSorted(compareBy(({ u, i }) => (sort.key === "rec" ? i : nums.get(u.k)?.[sort.key]), sort.dir)).map((x) => x.u);
+
   return (
     <div className="elx-tblwrap">
+      <SortControl options={sortOptions} value={sort} onChange={setSort} className="mb-2" />
       <table className="elx-list">
         <caption>
           {s.county ? `${s.county} 各鄉鎮市區` : "各縣市"} · {title}

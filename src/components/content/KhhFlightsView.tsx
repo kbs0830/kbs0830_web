@@ -7,6 +7,8 @@ import PageShell from "@/components/layout/PageShell";
 import ToolFaq from "@/components/tools/ToolFaq";
 import { TodaySummary, WeatherNow } from "@/components/content/KhhToday";
 import KhhFlightSearch, { type SearchRow } from "@/components/content/KhhFlightSearch";
+import SortableList from "@/components/ui/SortableList";
+import type { SortOption } from "@/components/ui/SortControl";
 import Tabs from "@/components/ui/Tabs";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PlaceName, { placeKeepClass } from "@/components/ui/PlaceName";
@@ -87,6 +89,11 @@ function Time({ f, big = false }: { f: Flight; big?: boolean }) {
 const SOON_NOTE: Record<Soon["mode"], string> = { hour: "接下來 1 小時", later: "1 小時內沒有，之後最近的", none: "" };
 const SOON_NOTE_EN: Record<Soon["mode"], string> = { hour: "Next hour", later: "None within an hour; the nearest after that", none: "" };
 
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）
+const SOON_SORT = (en: boolean): SortOption<"time">[] => [{ key: "time", label: en ? "Scheduled time" : "表定時間", asc: en ? "Earliest first" : "早 → 晚", desc: en ? "Latest first" : "晚 → 早" }];
+type RouteSort = "perDay";
+const ROUTE_SORT = (en: boolean): SortOption<RouteSort>[] => [{ key: "perDay", label: en ? "Flights per day" : "班數", asc: en ? "Fewest first" : "少 → 多", desc: en ? "Most first" : "多 → 少" }];
+
 function SoonTable({ dir, soon, en }: { dir: Flight["dir"]; soon: Soon; en: boolean }) {
   const head = en ? (dir === "dep" ? "Departures" : "Arrivals") : dir === "dep" ? "出發 · Departures" : "抵達 · Arrivals";
   return (
@@ -96,26 +103,36 @@ function SoonTable({ dir, soon, en }: { dir: Flight["dir"]; soon: Soon; en: bool
       {soon.mode === "none" ? (
         <p className="text-sm text-(--muted) font-light py-3">{en ? (dir === "dep" ? "All of today's departures have left" : "All of today's arrivals have landed") : `今天的${dir === "dep" ? "出發班機都飛走了" : "抵達班機都到了"}`}</p>
       ) : (
-        <ul className="divide-y divide-(--border) border-y border-(--border)">
-          {soon.flights.map((f) => (
-            <li key={`${f.code}-${f.sched}`} className="grid grid-cols-[4.25rem_1fr] gap-x-3 py-3 min-h-14">
-              <Time f={f} big />
-              <div className="min-w-0">
-                <p className="flex items-baseline justify-between gap-3">
-                  <span className="font-mono text-sm text-(--text)" title={(en ? [f.aircraft] : [f.airline, f.aircraft]).filter(Boolean).join(" · ")}>
-                    {f.code}
-                  </span>
-                  <span className={`text-sm break-keep text-right ${tone(f)}`}>{en ? statusEn(f.status) : f.status}</span>
-                </p>
-                <p className={`text-[15px] font-light text-(--text) ${placeKeepClass(en ? placeEn(f) : f.place)}`}>
-                  <PlaceName place={en ? placeEn(f) : f.place} />
-                  {!f.intl && <span className="ml-1.5 text-[11px] text-(--muted)">{en ? "Domestic" : "國內"}</span>}
-                </p>
-                {(en ? noteEn(f.note) : f.note) && <p className="text-[11px] text-(--muted)">{en ? noteEn(f.note) : f.note}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <SortableList
+          id={`sort-${dir}`}
+          locale={en ? "en" : "zh-Hant"}
+          options={SOON_SORT(en)}
+          defaultSort={{ key: "time", dir: "asc" }}
+          className="divide-y divide-(--border) border-y border-(--border)"
+          itemClassName="grid grid-cols-[4.25rem_1fr] gap-x-3 py-3 min-h-14"
+          items={soon.flights.map((f) => ({
+            id: `${f.code}-${f.sched}`,
+            values: { time: f.sched },
+            node: (
+              <>
+                <Time f={f} big />
+                <div className="min-w-0">
+                  <p className="flex items-baseline justify-between gap-3">
+                    <span className="font-mono text-sm text-(--text)" title={(en ? [f.aircraft] : [f.airline, f.aircraft]).filter(Boolean).join(" · ")}>
+                      {f.code}
+                    </span>
+                    <span className={`text-sm break-keep text-right ${tone(f)}`}>{en ? statusEn(f.status) : f.status}</span>
+                  </p>
+                  <p className={`text-[15px] font-light text-(--text) ${placeKeepClass(en ? placeEn(f) : f.place)}`}>
+                    <PlaceName place={en ? placeEn(f) : f.place} />
+                    {!f.intl && <span className="ml-1.5 text-[11px] text-(--muted)">{en ? "Domestic" : "國內"}</span>}
+                  </p>
+                  {(en ? noteEn(f.note) : f.note) && <p className="text-[11px] text-(--muted)">{en ? noteEn(f.note) : f.note}</p>}
+                </div>
+              </>
+            ),
+          }))}
+        />
       )}
     </section>
   );
@@ -232,16 +249,27 @@ async function LiveFlights({ locale }: { locale: Locale }) {
               ? `${routes.basis.kind === "days" ? `Average departures per day from Kaohsiung over the last ${routes.basis.days} days` : "Departures from Kaohsiung today"}, ${routes.places} destinations in all; the top ${routes.rows.length}:`
               : `${routes.basis.kind === "days" ? `近 ${routes.basis.days} 天平均每天從小港出發幾班` : "今天從小港出發幾班"}，共 ${routes.places} 個航點；前 ${routes.rows.length} 名：`}
           </p>
-          <ol className="grid sm:grid-cols-2 gap-x-10 border-t border-(--border)">
-            {routes.rows.map((r, i) => (
-              <li key={r.place} className="flex items-baseline gap-3 py-2.5 border-b border-(--border) text-sm font-light">
-                <span className="w-5 text-[11px] text-(--muted) font-mono">{i + 1}</span>
-                <span className="text-(--text)">{en ? placeOf(r.place) : r.place}</span>
-                {r.intl === false && <span className="text-[11px] text-(--muted)">{en ? "Domestic" : "國內"}</span>}
-                <span className="ml-auto font-mono text-(--text)">{en ? (routes.basis.kind === "days" ? `${r.perDay} / day` : `${r.perDay} flights`) : routes.basis.kind === "days" ? `每天 ${r.perDay} 班` : `${r.perDay} 班`}</span>
-              </li>
-            ))}
-          </ol>
+          <SortableList
+            ordered
+            id="sortroutes"
+            locale={en ? "en" : "zh-Hant"}
+            options={ROUTE_SORT(en)}
+            defaultSort={{ key: "perDay", dir: "desc" }}
+            className="grid sm:grid-cols-2 gap-x-10 border-t border-(--border)"
+            itemClassName="flex items-baseline gap-3 py-2.5 border-b border-(--border) text-sm font-light"
+            items={routes.rows.map((r, i) => ({
+              id: r.place,
+              values: { perDay: r.perDay },
+              node: (
+                <>
+                  <span className="w-5 text-[11px] text-(--muted) font-mono">{i + 1}</span>
+                  <span className="text-(--text)">{en ? placeOf(r.place) : r.place}</span>
+                  {r.intl === false && <span className="text-[11px] text-(--muted)">{en ? "Domestic" : "國內"}</span>}
+                  <span className="ml-auto font-mono text-(--text)">{en ? (routes.basis.kind === "days" ? `${r.perDay} / day` : `${r.perDay} flights`) : routes.basis.kind === "days" ? `每天 ${r.perDay} 班` : `${r.perDay} 班`}</span>
+                </>
+              ),
+            }))}
+          />
           <p className="mt-3 text-xs text-(--muted) font-light">{en ? "The airport website only shows today's board; the averages are calculated from what this site recorded itself every 20 minutes; codeshares (the same flight under different codes) are not counted twice." : "機場網站只給今天的看板，平均是這個網站每 20 分鐘自己記下來算的；聯營（同一班不同代碼）不重複算。"}</p>
         </section>
       )}

@@ -4,6 +4,8 @@ import Phrase from "@/components/ui/Phrase";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
+import SortableList, { type SortableItem } from "@/components/ui/SortableList";
+import type { SortOption } from "@/components/ui/SortControl";
 import ToolFaq from "@/components/tools/ToolFaq";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { BOARD_PERIOD, BOARD_PERIOD_EN } from "@/lib/tools/route-flights";
@@ -20,7 +22,7 @@ const sectionH = "mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] upp
 function Row({ r, en, locale, direct }: { r: DirectRow; en: boolean; locale: Locale; direct: boolean }) {
   const airlines = (en ? r.airlinesEn : r.airlines).join(en ? ", " : "、");
   return (
-    <li>
+    <>
       <Link
         href={toolPath(locale, `/tools/airport-distance/${r.slug}`) as Route}
         className="flex min-h-14 items-center justify-between gap-4 py-3 transition-colors hover:text-(--accent)"
@@ -36,9 +38,22 @@ function Row({ r, en, locale, direct }: { r: DirectRow; en: boolean; locale: Loc
           <span className="block font-mono text-[11px] text-(--muted)">{direct ? `${r.codes.length} ${en ? "flights" : "個班號"}` : r.dest.code}</span>
         </span>
       </Link>
-    </li>
+    </>
   );
 }
+
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）：飛行時間跟距離同向，合成一個選項；預設近 → 遠
+type SortKey = "km" | "flights";
+const sortOptions = (en: boolean, direct: boolean): SortOption<SortKey>[] => [
+  { key: "km", label: en ? "Distance / flight time" : "距離／飛行時間", asc: en ? "Short → long" : "短 → 長", desc: en ? "Long → short" : "長 → 短" },
+  ...(direct ? [{ key: "flights" as const, label: en ? "Number of flights" : "班號數", asc: en ? "Fewest first" : "少 → 多", desc: en ? "Most first" : "多 → 少" }] : []),
+];
+const toItems = (rows: DirectRow[], en: boolean, locale: Locale, direct: boolean): SortableItem<SortKey>[] =>
+  rows.map((r) => ({
+    id: r.slug,
+    values: { km: r.km, flights: r.codes.length },
+    node: <Row r={r} en={en} locale={locale} direct={direct} />,
+  }));
 
 export default function DirectFlightsJapanView({ s, locale = "zh-Hant" }: { s: OriginSummary; locale?: Locale }) {
   const en = locale === "en";
@@ -74,11 +89,7 @@ export default function DirectFlightsJapanView({ s, locale = "zh-Hant" }: { s: O
       {n > 0 && (
         <section className="mb-10">
           <h2 className={sectionH}>{en ? `Direct flights on record (${n})` : `有直飛紀錄 · ${n} 個城市`}</h2>
-          <ul className="divide-y divide-(--border) border-y border-(--border)">
-            {s.withFlights.map((r) => (
-              <Row key={r.slug} r={r} en={en} locale={locale} direct />
-            ))}
-          </ul>
+          <SortableList id="sort" locale={locale} options={sortOptions(en, true)} defaultSort={{ key: "km", dir: "asc" }} items={toItems(s.withFlights, en, locale, true)} />
           <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
             {s.source === "board"
               ? en
@@ -112,11 +123,7 @@ export default function DirectFlightsJapanView({ s, locale = "zh-Hant" }: { s: O
       {s.others.length > 0 && (
         <section className="mb-10">
           <h2 className={sectionH}>{n > 0 ? (en ? "Other Japanese airports (distance and time only)" : "其他日本機場 · 只有距離與時間") : en ? "Japanese airports: distance and time" : "日本各機場 · 距離與時間"}</h2>
-          <ul className="divide-y divide-(--border) border-y border-(--border)">
-            {s.others.map((r) => (
-              <Row key={r.slug} r={r} en={en} locale={locale} direct={false} />
-            ))}
-          </ul>
+          <SortableList id="sort2" locale={locale} options={sortOptions(en, false)} defaultSort={{ key: "km", dir: "asc" }} items={toItems(s.others, en, locale, false)} />
           <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
             {en ? "Listing here does not mean there is no direct flight; this site simply has no flight data for these routes." : "列在這裡不代表沒有直飛，只是本站沒有這些航線的班次資料。"}
           </p>

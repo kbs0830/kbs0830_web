@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { MAX_YEAR, MIN_YEAR, WEEKDAY_EN, WEEKDAY_JA, WEEKDAY_ZH, holidayNameEn, holidayNameJa, holidaysOfYear, longWeekends, monthDayEn, monthDayJa, nextHoliday, supportedYear, weekdayOf } from "@/lib/tools/jp-holidays";
 import type { Locale } from "@/lib/i18n/config";
 import { formatIn } from "@/lib/tools/timestamp";
+import SortableList from "@/components/ui/SortableList";
+import type { SortOption } from "@/components/ui/SortControl";
 import TwJpCompare from "@/components/tools/TwJpCompare";
 
 // 日本祝日・連假：選年份，列出國定假日跟連假。全部在瀏覽器算（lib/tools/jp-holidays.ts），網址 ?y=2027 可以分享
@@ -13,6 +15,12 @@ const jpToday = () => formatIn(new Date(), "Asia/Tokyo").slice(0, 10);
 const mdZh = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const wdZh = (d: string) => `週${WEEKDAY_ZH[weekdayOf(d)]}`;
 const btn = "size-10 border border-(--border) rounded-sm text-lg text-(--muted) hover:text-(--accent) hover:border-(--accent) disabled:opacity-30 disabled:hover:text-(--muted) disabled:hover:border-(--border) transition-colors";
+
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）：預設依日期由早到晚；連假可改依天數
+const sortOpts = (locale: Locale, withDays: boolean): SortOption<"date" | "days">[] => {
+  const t = locale === "ja" ? { d: "日付", n: "連休の日数", a: "早い順", z: "遅い順", s: "短い順", l: "長い順" } : locale === "en" ? { d: "Date", n: "Length", a: "Earliest first", z: "Latest first", s: "Shortest first", l: "Longest first" } : { d: "日期", n: "連假天數", a: "早 → 晚", z: "晚 → 早", s: "短 → 長", l: "長 → 短" };
+  return [{ key: "date", label: t.d, asc: t.a, desc: t.z }, ...(withDays ? [{ key: "days" as const, label: t.n, asc: t.s, desc: t.l }] : [])];
+};
 
 export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
@@ -90,18 +98,28 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
         <h2 id="jh-long" className="text-[11px] text-(--muted) font-mono tracking-wide">
           {ja ? `${year}年の連休（3日以上続くもの）` : en ? `Long weekends in ${year} (3 or more days in a row)` : `${year} 年的連假（連續 3 天以上）`}
         </h2>
-        <ul className="divide-y divide-(--border) border-y border-(--border)">
-          {long.map((l) => (
-            <li key={l.start} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3">
+        <SortableList
+          id="sortlong"
+          locale={locale}
+          options={sortOpts(locale, true)}
+          defaultSort={{ key: "date", dir: "asc" }}
+          className="divide-y divide-(--border) border-y border-(--border)"
+          itemClassName="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3"
+          items={long.map((l) => ({
+            id: l.start,
+            values: { date: l.start, days: l.days },
+            node: (
+              <>
               <span className="w-8 text-2xl font-light text-(--accent) font-mono">{l.days}</span>
-              <span className="text-sm font-mono text-(--text)">
-                {en ? `${md(l.start)} (${wd(l.start)}) → ${md(l.end)} (${wd(l.end)})` : `${md(l.start)}（${wd(l.start)}）→ ${md(l.end)}（${wd(l.end)}）`}
-                {l.end.slice(0, 4) !== l.start.slice(0, 4) && <span className="text-(--muted)">{ja ? "　年をまたぐ" : en ? "  into next year" : "　跨年"}</span>}
-              </span>
-              <span className="text-sm font-light text-(--muted)">{ja ? l.names.map(holidayNameJa).join("、") : en ? l.names.map(holidayNameEn).join(", ") : l.names.join("、")}</span>
-            </li>
-          ))}
-        </ul>
+                <span className="text-sm font-mono text-(--text)">
+                  {en ? `${md(l.start)} (${wd(l.start)}) → ${md(l.end)} (${wd(l.end)})` : `${md(l.start)}（${wd(l.start)}）→ ${md(l.end)}（${wd(l.end)}）`}
+                  {l.end.slice(0, 4) !== l.start.slice(0, 4) && <span className="text-(--muted)">{ja ? "　年をまたぐ" : en ? "  into next year" : "　跨年"}</span>}
+                </span>
+                <span className="text-sm font-light text-(--muted)">{ja ? l.names.map(holidayNameJa).join("、") : en ? l.names.map(holidayNameEn).join(", ") : l.names.join("、")}</span>
+              </>
+            ),
+          }))}
+        />
         <p className="text-xs font-light text-(--muted) leading-relaxed">
           {ja
             ? "連休とは、土曜・日曜・祝日（振替休日と国民の休日を含む）がつながった日数です。年末年始（12/29〜1/3）は国民の祝日ではありませんが、官公庁が休みで多くの会社もそれに合わせるため、連休に数えています。お盆休み（8/13〜16ごろ）は会社ごとに違うので数えていません。"
@@ -115,28 +133,38 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
         <h2 id="jh-list" className="text-[11px] text-(--muted) font-mono tracking-wide">
           {ja ? `${year}年の休日（${list.length}日）` : en ? `Days off in ${year} (${list.length})` : `${year} 年的休假日（${list.length} 天）`}
         </h2>
-        <ul className="grid sm:grid-cols-2 sm:gap-x-10 border-t border-(--border)">
-          {list.map((h) => (
-            <li key={h.date} className="flex items-baseline gap-4 py-2.5 border-b border-(--border)">
+        <SortableList
+          id="sortlist"
+          locale={locale}
+          options={sortOpts(locale, false)}
+          defaultSort={{ key: "date", dir: "asc" }}
+          className="grid sm:grid-cols-2 sm:gap-x-10 border-t border-(--border)"
+          itemClassName="flex items-baseline gap-4 py-2.5 border-b border-(--border)"
+          items={list.map((h) => ({
+            id: h.date,
+            values: { date: h.date },
+            node: (
+              <>
               <span className={`${en ? "w-32" : ja ? "w-28" : "w-24"} shrink-0 text-sm font-mono text-(--text)`}>
-                {en ? `${md(h.date)} (${wd(h.date)})` : `${md(h.date)}（${wd(h.date)}）`}
-              </span>
-              <span className="text-sm font-light text-(--text)">
-                {en ? (
-                  <>
-                    {holidayNameEn(h.name)}{" "}
-                    <span lang="ja" className="text-[11px] text-(--muted)">
-                      {h.name}
-                    </span>
-                  </>
-                ) : (
-                  h.name
-                )}
-                {h.kind === "bridge" && <span className="ml-2 text-[11px] text-(--muted) font-mono">{ja ? "前後が祝日" : en ? "between two holidays" : "前後都是祝日"}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
+                  {en ? `${md(h.date)} (${wd(h.date)})` : `${md(h.date)}（${wd(h.date)}）`}
+                </span>
+                <span className="text-sm font-light text-(--text)">
+                  {en ? (
+                    <>
+                      {holidayNameEn(h.name)}{" "}
+                      <span lang="ja" className="text-[11px] text-(--muted)">
+                        {h.name}
+                      </span>
+                    </>
+                  ) : (
+                    h.name
+                  )}
+                  {h.kind === "bridge" && <span className="ml-2 text-[11px] text-(--muted) font-mono">{ja ? "前後が祝日" : en ? "between two holidays" : "前後都是祝日"}</span>}
+                </span>
+              </>
+            ),
+          }))}
+        />
       </section>
     </div>
   );

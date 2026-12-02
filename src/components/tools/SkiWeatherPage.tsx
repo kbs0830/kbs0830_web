@@ -6,6 +6,9 @@ import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Phrase from "@/components/ui/Phrase";
 import LoadingBlock from "@/components/ui/LoadingBlock";
+import SortableList from "@/components/ui/SortableList";
+import SortableTable from "@/components/ui/SortableTable";
+import type { SortOption } from "@/components/ui/SortControl";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
@@ -144,6 +147,21 @@ function DataNote({ locale, resort }: { locale: Locale; resort?: SkiResort }) {
   );
 }
 
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）
+type ResortSort = "rec" | "temp" | "snow" | "elev";
+const resortSortOptions = (en: boolean): SortOption<ResortSort>[] => [
+  { key: "rec", label: en ? "Suggested order" : "預設順序", asc: en ? "Default" : "預設在前", desc: en ? "Reversed" : "反過來" },
+  { key: "temp", label: en ? "Temperature now" : "現在氣溫", asc: en ? "Coldest first" : "低 → 高", desc: en ? "Warmest first" : "高 → 低" },
+  { key: "snow", label: en ? "3-day snowfall" : "3 天降雪", asc: en ? "Least first" : "少 → 多", desc: en ? "Most first" : "多 → 少" },
+  { key: "elev", label: en ? "Elevation" : "海拔", asc: en ? "Lowest first" : "低 → 高", desc: en ? "Highest first" : "高 → 低" },
+];
+type DaySort = "date" | "max" | "snow";
+const daySortOptions = (en: boolean): SortOption<DaySort>[] => [
+  { key: "date", label: en ? "Date" : "日期", asc: en ? "Earliest first" : "早 → 晚", desc: en ? "Latest first" : "晚 → 早" },
+  { key: "max", label: en ? "High temperature" : "最高溫", asc: en ? "Coldest first" : "低 → 高", desc: en ? "Warmest first" : "高 → 低" },
+  { key: "snow", label: en ? "Snowfall" : "降雪", asc: en ? "Least first" : "少 → 多", desc: en ? "Most first" : "多 → 少" },
+];
+
 // ── 總覽 ──
 async function OverviewContent({ locale }: { locale: Locale }) {
   await connection(); // Cache Components：下面讀的都是即時資料
@@ -152,11 +170,18 @@ async function OverviewContent({ locale }: { locale: Locale }) {
   return (
     <Shell locale={locale}>
       {all ? (
-        <ul className="space-y-3">
-          {SKI_RESORTS.map((r) => {
+        <SortableList
+          id="sort"
+          locale={locale}
+          options={resortSortOptions(en)}
+          defaultSort={{ key: "rec", dir: "asc" }}
+          className="space-y-3"
+          items={SKI_RESORTS.map((r, i) => {
             const w = all.value[r.id];
-            return (
-              <li key={r.id}>
+            return {
+              id: r.id,
+              values: { rec: i, temp: w.now.temp, snow: snow3(w), elev: r.elev },
+              node: (
                 <Link href={path(locale, skiPath(r.id))} className="block rounded-sm border border-(--border) px-4 py-3.5 transition-colors hover:border-(--accent)">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-base font-normal text-(--text)">{name(r, en)}</span>
@@ -174,10 +199,10 @@ async function OverviewContent({ locale }: { locale: Locale }) {
                   </div>
                   <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed">{en ? r.place.en : r.place.zh}</p>
                 </Link>
-              </li>
-            );
+              ),
+            };
           })}
-        </ul>
+        />
       ) : (
         <p className="text-sm text-(--muted) font-light">{en ? "The current weather is temporarily unavailable." : "現在的天氣暫時讀不到。"}</p>
       )}
@@ -284,33 +309,40 @@ async function ResortContent({ id, locale }: { id: SkiResortId; locale: Locale }
           </p>
           <section>
             <SectionHeading en={en ? undefined : "Next days"}>{en ? `${r.en}: the next few days` : `${r.zh}這幾天`}</SectionHeading>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm font-light">
-                <thead>
-                  <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
-                    <th className="py-2 pr-3 font-normal">{en ? "Date" : "日期"}</th>
-                    <th className="py-2 pr-3 font-normal whitespace-nowrap">{en ? "Weather" : "天氣"}</th>
-                    <th className="py-2 pr-3 font-normal">{en ? "High / low" : "最高／最低"}</th>
-                    <th className="py-2 font-normal whitespace-nowrap">{en ? "Snow" : "降雪"}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-(--border)">
-                  {w.value.days.map((d) => (
-                    <tr key={d.date}>
-                      <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">{dayLabel(d.date, en)}</td>
-                      <td className="py-3 pr-3 text-(--text) whitespace-nowrap">{en ? weatherEn(d.label) : d.label}</td>
-                      <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">
-                        {d.max}° / {d.min}°
-                      </td>
-                      <td className="py-3 font-mono text-(--text) whitespace-nowrap">
-                        {d.snow} cm
-                        {d.rain > 0 && <span className="block text-xs font-sans text-(--muted)">{en ? `rain ${d.rain} mm` : `也有雨 ${d.rain} mm`}</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <SortableTable
+              id="sortdays"
+              locale={locale}
+              regionLabel={en ? "Daily forecast table, scrolls horizontally" : "每日預報表格，可左右捲動"}
+              tableClassName="w-full text-sm font-light"
+              bodyClassName="divide-y divide-(--border)"
+              options={daySortOptions(en)}
+              defaultSort={{ key: "date", dir: "asc" }}
+              head={
+                <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
+                  <th className="py-2 pr-3 font-normal">{en ? "Date" : "日期"}</th>
+                  <th className="py-2 pr-3 font-normal whitespace-nowrap">{en ? "Weather" : "天氣"}</th>
+                  <th className="py-2 pr-3 font-normal">{en ? "High / low" : "最高／最低"}</th>
+                  <th className="py-2 font-normal whitespace-nowrap">{en ? "Snow" : "降雪"}</th>
+                </tr>
+              }
+              rows={w.value.days.map((d) => ({
+                id: d.date,
+                values: { date: d.date, max: d.max, snow: d.snow },
+                cells: (
+                  <>
+                    <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">{dayLabel(d.date, en)}</td>
+                    <td className="py-3 pr-3 text-(--text) whitespace-nowrap">{en ? weatherEn(d.label) : d.label}</td>
+                    <td className="py-3 pr-3 font-mono text-(--text) whitespace-nowrap">
+                      {d.max}° / {d.min}°
+                    </td>
+                    <td className="py-3 font-mono text-(--text) whitespace-nowrap">
+                      {d.snow} cm
+                      {d.rain > 0 && <span className="block text-xs font-sans text-(--muted)">{en ? `rain ${d.rain} mm` : `也有雨 ${d.rain} mm`}</span>}
+                    </td>
+                  </>
+                ),
+              }))}
+            />
             <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed">
               {en ? `Point: ${r.point.en}. Forecast-model values, not the snow depth on the ground.` : `取樣點：${r.point.zh}。預報模式的數字，不是現場積雪深度。`}
             </p>

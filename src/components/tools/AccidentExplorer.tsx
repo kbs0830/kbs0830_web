@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { BarChart, Tiles } from "@/components/ui/StatCharts";
+import SortControl, { type SortOption } from "@/components/ui/SortControl";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { nf } from "@/lib/format";
+import { compareBy, useSortState } from "@/lib/client/use-sort";
 import { loadAccidents } from "@/lib/accidents/loader";
 import { AGE_EN, CAUSE_EN, KIND_EN, TOWN_EN, hasHan, splitSpot } from "@/lib/accidents/labels-en";
 import type { Locale } from "@/lib/i18n/config";
@@ -14,6 +16,13 @@ import { cellValue, coreBox, hotspotKey, hourSeries, mergeBy, periodIdx, periodT
 
 const chip =
   "inline-flex items-center min-h-9 px-3.5 text-sm font-light rounded-full border border-(--border) text-(--text) cursor-pointer whitespace-nowrap transition-colors hover:border-(--accent) aria-pressed:bg-(--text) aria-pressed:border-(--text) aria-pressed:text-(--bg)";
+type SpotSort = "n" | "inj" | "a1";
+const SPOT_SORT_KEYS: readonly SpotSort[] = ["n", "inj", "a1"];
+const spotSortOptions = (en: boolean): SortOption<SpotSort>[] => [
+  { key: "n", label: en ? "Crash count" : "事故件數", asc: en ? "Fewest first" : "少 → 多", desc: en ? "Most first" : "多 → 少" },
+  { key: "inj", label: en ? "People injured" : "受傷人數", asc: en ? "Fewest first" : "少 → 多", desc: en ? "Most first" : "多 → 少" },
+  { key: "a1", label: en ? "Fatal crashes" : "死亡事故", asc: en ? "Fewest first" : "少 → 多", desc: en ? "Most first" : "多 → 少" },
+];
 const h3 = "mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
 /** 排行條：標籤欄夠寬、可以換行（共用的 ShareList 標籤欄只有 7rem 會截斷，「未保持行車安全距離／間隔」兩個會變成同一個樣子） */
 function RankList({ rows, total, en = false }: { rows: [string, number][]; total: number; en?: boolean }) {
@@ -50,6 +59,8 @@ export default function AccidentExplorer({ locale = "zh-Hant" }: { locale?: Loca
   const [sev, setSev] = useState<Sev>("all");
   const [core, setCore] = useState(true);
   const [sel, setSel] = useState<number | null>(null);
+  // 熱點排序（2026-12-02，使用者要求所有排名清單都能切換方向）：預設事故件數多 → 少；名次數字永遠是件數排名，selected 用原始索引
+  const [spotSort, setSpotSort] = useSortState<SpotSort>("sort", SPOT_SORT_KEYS, { key: "n", dir: "desc" });
 
   useEffect(() => {
     let live = true;
@@ -220,8 +231,9 @@ export default function AccidentExplorer({ locale = "zh-Hant" }: { locale?: Loca
           <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">
             {en ? `Hotspot ranking · ${periodLabel} · ${sevLabel}` : `熱點排行 · ${periodLabel} · ${sevLabel}`}
           </p>
+          <SortControl options={spotSortOptions(en)} value={spotSort} onChange={setSpotSort} locale={en ? "en" : "zh-Hant"} className="mb-2" />
           <ol className="divide-y divide-(--border) border-y border-(--border)">
-            {spots.map((s, i) => (
+            {spots.map((s, oi) => ({ s, i: oi })).toSorted(compareBy(({ s }) => s[spotSort.key], spotSort.dir)).map(({ s, i }) => (
               <li key={`${s.name}-${i}`}>
                 <button
                   type="button"

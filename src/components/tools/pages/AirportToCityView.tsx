@@ -2,6 +2,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
+import SortableList, { type SortableItem } from "@/components/ui/SortableList";
+import type { SortOption } from "@/components/ui/SortControl";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
@@ -27,7 +29,7 @@ const KIND: Record<ModeKind, { zh: string; en: string }> = {
 function ModeCard({ m, en }: { m: Mode; en: boolean }) {
   const fare = fareText(m, en);
   return (
-    <li className="rounded-sm border border-(--border) bg-(--surface) px-4 py-4">
+    <div className="rounded-sm border border-(--border) bg-(--surface) px-4 py-4">
       <p className="text-[11px] tracking-[0.2em] uppercase text-(--muted) font-mono">{en ? KIND[m.kind].en : KIND[m.kind].zh}</p>
       <h3 className="mt-1 text-sm font-normal text-(--text) leading-snug text-pretty">{en ? m.name.en : m.name.zh}</h3>
       <p className="mt-0.5 text-sm font-light text-(--muted) leading-snug text-pretty">→ {en ? m.to.en : m.to.zh}</p>
@@ -42,9 +44,19 @@ function ModeCard({ m, en }: { m: Mode; en: boolean }) {
         {en ? "Official source: " : "官方來源："}
         {srcLabel(m.src, en)}
       </a>
-    </li>
+    </div>
   );
 }
+
+// 排序（2026-12-02，使用者要求所有排名清單都能切換方向）：預設是資料檔的推薦順序；沒有票價數字的排最後
+type ModeSort = "rec" | "time" | "fare";
+const modeSortOptions = (en: boolean): SortOption<ModeSort>[] => [
+  { key: "rec", label: en ? "Suggested order" : "推薦順序", asc: en ? "Suggested first" : "推薦在前", desc: en ? "Reversed" : "反過來" },
+  { key: "time", label: en ? "Travel time" : "所需時間", asc: en ? "Shortest first" : "短 → 長", desc: en ? "Longest first" : "長 → 短" },
+  { key: "fare", label: en ? "Fare" : "票價", asc: en ? "Cheapest first" : "低 → 高", desc: en ? "Priciest first" : "高 → 低" },
+];
+type HubSort = "time";
+const hubSortOptions = (en: boolean): SortOption<HubSort>[] => [{ key: "time", label: en ? "Fastest ride into the city" : "最快到市區的時間", asc: en ? "Shortest first" : "短 → 長", desc: en ? "Longest first" : "長 → 短" }];
 
 function SectionTitle({ children }: { children: string }) {
   return <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{children}</h2>;
@@ -176,11 +188,14 @@ export function AirportCityView({ a, locale = "zh-Hant" }: { a: CityAirport; loc
 
       <section className="mb-10">
         <SectionTitle>{en ? `${a.name.en} to ${a.city.en}` : `${a.name.zh}到${a.city.zh}`}</SectionTitle>
-        <ul className="grid gap-3">
-          {a.modes.map((m) => (
-            <ModeCard key={m.id} m={m} en={en} />
-          ))}
-        </ul>
+        <SortableList
+          id="sort"
+          locale={locale}
+          options={modeSortOptions(en)}
+          defaultSort={{ key: "rec", dir: "asc" }}
+          className="grid gap-3"
+          items={a.modes.map<SortableItem<ModeSort>>((m, i) => ({ id: m.id, values: { rec: i, time: m.min, fare: m.fare ? m.fare.min : null }, node: <ModeCard m={m} en={en} /> }))}
+        />
         <p className="mt-3 text-xs font-light text-(--muted)">{en ? `Data last updated ${AS_OF}. Approximate; the official source on each card decides.` : `資料更新日 ${AS_OF}。時間票價為概算，以每張卡片上的官方來源為準。`}</p>
       </section>
 
@@ -241,29 +256,36 @@ export function AirportCityHubView({ locale = "zh-Hant" }: { locale?: Locale }) 
       }
     >
       <ToolJsonLd href="/tools/airport-to-city" locale={locale} />
-      <ul className="grid gap-3 mb-10">
-        {AIRPORTS.map((a) => {
-          const fastest = a.modes.filter((m) => m.kind !== "free").toSorted((x, y) => x.min - y.min)[0];
-          return (
-            <li key={a.slug}>
-              <Link
-                href={toolPath(locale, `/tools/airport-to-city/${a.slug}`)}
-                className="group block min-h-11 rounded-sm border border-(--border) bg-(--surface) px-4 py-4 hover:border-(--accent) transition-colors"
-              >
-                <p className="text-[11px] tracking-[0.2em] uppercase text-(--muted) font-mono">{a.code}</p>
-                <p className="mt-1 text-base font-normal text-(--text)">{en ? a.name.en : a.name.zh}</p>
-                <p className="mt-0.5 text-sm font-light text-(--muted)">
-                  {en ? `to ${fastest.to.en}` : `到${fastest.to.zh}`}
-                </p>
-                <p className="mt-2 text-2xl font-light text-(--text) font-mono tabular-nums group-hover:text-(--accent) transition-colors">
-                  {minutesText(fastest, en)}
-                  <span className="ml-2 text-xs text-(--muted) font-sans">{en ? fastest.name.en : fastest.name.zh}</span>
-                </p>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="mb-10">
+        <SortableList
+          id="sort"
+          locale={locale}
+          options={hubSortOptions(en)}
+          defaultSort={{ key: "time", dir: "asc" }}
+          className="grid gap-3"
+          items={AIRPORTS.map<SortableItem<HubSort>>((a) => {
+            const fastest = a.modes.filter((m) => m.kind !== "free").toSorted((x, y) => x.min - y.min)[0];
+            return {
+              id: a.slug,
+              values: { time: fastest.min },
+              node: (
+                <Link
+                  href={toolPath(locale, `/tools/airport-to-city/${a.slug}`)}
+                  className="group block min-h-11 rounded-sm border border-(--border) bg-(--surface) px-4 py-4 hover:border-(--accent) transition-colors"
+                >
+                  <p className="text-[11px] tracking-[0.2em] uppercase text-(--muted) font-mono">{a.code}</p>
+                  <p className="mt-1 text-base font-normal text-(--text)">{en ? a.name.en : a.name.zh}</p>
+                  <p className="mt-0.5 text-sm font-light text-(--muted)">{en ? `to ${fastest.to.en}` : `到${fastest.to.zh}`}</p>
+                  <p className="mt-2 text-2xl font-light text-(--text) font-mono tabular-nums group-hover:text-(--accent) transition-colors">
+                    {minutesText(fastest, en)}
+                    <span className="ml-2 text-xs text-(--muted) font-sans">{en ? fastest.name.en : fastest.name.zh}</span>
+                  </p>
+                </Link>
+              ),
+            };
+          })}
+        />
+      </div>
       <EntrySection en={en} />
       <ToolFaq href="/tools/airport-to-city" locale={locale} />
       <SourcesNote sources={sources} en={en} />

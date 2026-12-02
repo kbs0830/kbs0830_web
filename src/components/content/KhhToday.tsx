@@ -7,6 +7,8 @@ import { describeKhhWeather, type Impact } from "@/lib/travel/khh-weather";
 import { getMetarRaw } from "@/lib/live/metar";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 import { nf, twClock } from "@/lib/format";
+import SortableList from "@/components/ui/SortableList";
+import type { SortOption } from "@/components/ui/SortControl";
 import { Ext } from "@/components/layout/PolicyPage";
 
 // /airports/khh 首屏的「今天到目前為止」準點／延誤摘要，加上小港機場現在的天氣白話（流量待辦 #14、#15，2026-12-02）。
@@ -49,7 +51,7 @@ function ProblemRow({ f, minutes, state, en }: { f: Flight; minutes: number | nu
   const place = en ? placeEn(f) : f.place;
   const note = en ? noteEn(f.note) : f.note;
   return (
-    <li className="py-3 min-h-14 grid grid-cols-[4.25rem_1fr] gap-x-3">
+    <>
       <span className="font-mono">
         <span className={f.changed || cancelled ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}>{f.sched}</span>
         {f.changed && !cancelled && <span className="block text-sm text-(--warn)">{f.changed}</span>}
@@ -67,9 +69,16 @@ function ProblemRow({ f, minutes, state, en }: { f: Flight; minutes: number | nu
         </span>
         {note && <span className="block text-[11px] text-(--muted)">{note}</span>}
       </span>
-    </li>
+    </>
   );
 }
+
+// 延誤清單的排序（2026-12-02，使用者要求所有排名清單都能切換方向）：預設晚最多的在前；取消的班次沒有分鐘數，永遠排最後
+type ProblemSort = "late" | "time";
+const problemSortOptions = (en: boolean): SortOption<ProblemSort>[] => [
+  { key: "late", label: en ? "Minutes late" : "延誤分鐘", asc: en ? "Shortest first" : "少 → 多", desc: en ? "Longest first" : "多 → 少" },
+  { key: "time", label: en ? "Scheduled time" : "表定時間", asc: en ? "Earliest first" : "早 → 晚", desc: en ? "Latest first" : "晚 → 早" },
+];
 
 /** 今天到目前為止：出發／抵達各一塊＋展開看延誤與取消的班次＋口徑說明 */
 export function TodaySummary({ flights, at, locale }: { flights: Flight[]; at: number; locale: Locale }) {
@@ -94,14 +103,28 @@ export function TodaySummary({ flights, at, locale }: { flights: Flight[]; at: n
             <span>{en ? `Delayed and cancelled flights (${count})` : `看延誤與取消的班次（${count} 班）`}</span>
             <span aria-hidden className="transition-transform group-open:rotate-180">⌄</span>
           </summary>
-          <ul className="divide-y divide-(--border) border-t border-(--border)">
-            {rows.map((r) => (
-              <ProblemRow key={`${r.flight.dir}-${r.flight.code}-${r.flight.sched}`} f={r.flight} minutes={r.minutes} state={r.state} en={en} />
-            ))}
-            {cancelled.map((f) => (
-              <ProblemRow key={`${f.dir}-${f.code}-${f.sched}`} f={f} minutes={null} en={en} />
-            ))}
-          </ul>
+          <div className="border-t border-(--border) pt-3">
+            <SortableList
+              id="sort"
+              locale={locale}
+              options={problemSortOptions(en)}
+              defaultSort={{ key: "late", dir: "desc" }}
+              className="divide-y divide-(--border) border-t border-(--border)"
+              itemClassName="py-3 min-h-14 grid grid-cols-[4.25rem_1fr] gap-x-3"
+              items={[
+                ...rows.map((r) => ({
+                  id: `${r.flight.dir}-${r.flight.code}-${r.flight.sched}`,
+                  values: { late: r.minutes ?? 0, time: r.flight.sched },
+                  node: <ProblemRow f={r.flight} minutes={r.minutes} state={r.state} en={en} />,
+                })),
+                ...cancelled.map((f) => ({
+                  id: `${f.dir}-${f.code}-${f.sched}`,
+                  values: { late: null, time: f.sched },
+                  node: <ProblemRow f={f} minutes={null} en={en} />,
+                })),
+              ]}
+            />
+          </div>
         </details>
       ) : (
         <p className="mt-4 text-sm font-light text-(--muted)">{en ? "No delayed or cancelled flights on the board so far today." : "到目前為止，看板上沒有延誤或取消的班次。"}</p>
