@@ -21,7 +21,7 @@ export function faqPageLd(items: { q: string; a: string }[], locale: Locale = "z
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    inLanguage: locale === "en" ? "en" : "zh-Hant",
+    inLanguage: locale === "en" ? "en" : locale === "ja" ? "ja" : "zh-Hant",
     mainEntity: items.map((it) => ({ "@type": "Question", name: it.q, acceptedAnswer: { "@type": "Answer", text: it.a } })),
   };
 }
@@ -51,6 +51,7 @@ export function webApplicationLd(tool: { name: string; description: string; path
  */
 export function siteJsonLd(locale: Locale) {
   const en = locale === "en";
+  const ja = locale === "ja";
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -63,7 +64,7 @@ export function siteJsonLd(locale: Locale) {
         image: `${SITE_URL}${encodeURI(cfg.image)}`,
         email: EMAIL,
         jobTitle: cfg.jobTitle,
-        description: en ? cfg.personDescriptionEn : cfg.personDescription,
+        description: ja ? cfg.personDescriptionJa : en ? cfg.personDescriptionEn : cfg.personDescription,
         address: {
           "@type": "PostalAddress",
           addressLocality: cfg.address.locality,
@@ -71,7 +72,7 @@ export function siteJsonLd(locale: Locale) {
         },
         alumniOf: cfg.schools.map((x) => ({
           "@type": x.kind === "college" ? "CollegeOrUniversity" : "HighSchool",
-          name: en ? x.nameEn : x.name,
+          name: ja ? x.nameJa : en ? x.nameEn : x.name,
           alternateName: en ? x.name : x.nameEn,
         })),
         knowsLanguage: cfg.languages,
@@ -85,7 +86,7 @@ export function siteJsonLd(locale: Locale) {
         url: SITE_URL,
         name: cfg.name,
         // 網站有中英兩種語言（英文在 /en），兩個 root layout 輸出同一個 WebSite 節點
-        inLanguage: ["zh-Hant", "en"],
+        inLanguage: ["zh-Hant", "en", "ja"],
         author: { "@id": PERSON_ID },
       },
     ],

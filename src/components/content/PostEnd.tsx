@@ -3,7 +3,7 @@ import Link from "next/link";
 import Phrase from "@/components/ui/Phrase";
 import { siteConfig } from "@/config/site.config";
 import { OWNER_NAME } from "@/lib/site/site";
-import type { Locale } from "@/lib/i18n/config";
+import { biLocale, type Locale } from "@/lib/i18n/config";
 
 // 文章最後那幾塊（2026-12-01 改版，中英文章頁共用）：作者、上一篇／下一篇、相關文章。
 // 原本三塊各用一種標題樣式（相關文章是 accent 色的 SectionHeading、上下篇是 12px、相關工具是 10px 字距大的），
@@ -25,7 +25,7 @@ const title = (text: string, locale: Locale) => (locale === "en" ? text : <Phras
 
 /** 作者：名字＋一句介紹（site.config.ts 的 tagline）＋兩個連結。列印只印名字跟介紹 */
 export function PostAuthor({ locale }: { locale: Locale }) {
-  const t = T[locale];
+  const t = T[biLocale(locale)];
   const en = locale === "en";
   const links: { href: Route; label: string }[] = [
     { href: (en ? "/en#about" : "/#about") as Route, label: t.about },
@@ -50,7 +50,7 @@ export function PostAuthor({ locale }: { locale: Locale }) {
 /** 上一篇（比較舊）／下一篇（比較新）。帶 transitionTypes：文章頁的 <ViewTransition> 依方向左右淡入（TODO O3） */
 export function PostNav({ older, newer, base, locale }: { older?: PostRef; newer?: PostRef; base: "/blog" | "/en/blog"; locale: Locale }) {
   if (!older && !newer) return null;
-  const t = T[locale];
+  const t = T[biLocale(locale)];
   const item = (p: PostRef, label: string, direction: "nav-back" | "nav-forward", className = "") => (
     <Link href={`${base}/${p.slug}` as Route} transitionTypes={[direction]} className={`group block ${className}`}>
       <span className={`block ${END_LABEL} mb-2`}>{label}</span>
@@ -71,7 +71,7 @@ export function RelatedPosts({ posts, base, locale }: { posts: (PostRef & { meta
   if (posts.length === 0) return null;
   return (
     <section className="mt-12 print:hidden">
-      <h2 className={`${END_LABEL} mb-4`}>{T[locale].related}</h2>
+      <h2 className={`${END_LABEL} mb-4`}>{T[biLocale(locale)].related}</h2>
       <ul className="space-y-4">
         {posts.map((p) => (
           <li key={p.slug}>

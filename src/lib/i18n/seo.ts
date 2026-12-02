@@ -1,24 +1,32 @@
 import { SITE_URL } from "@/lib/site/site";
-import { chinesePath, englishPath, LOCALE_INFO, localeOf, type Locale } from "./config";
+import { chinesePath, englishPath, japanesePath, LOCALE_INFO, localeOf, type Locale } from "./config";
 
-// 雙語版的 SEO 小工具（2026-12-01，待辦 A4）：hreflang（alternates.languages）跟 og:locale 都從這裡產生，
-// 有英文版的頁面兩種語言互相指向對方——hreflang 一定要雙向，只有一邊寫 Google 會整組忽略（e2e/i18n.spec.ts 會擋）。
-// x-default 指英文：給語言都對不上的人（例如日、韓）看英文比繁中好懂；不影響 / 預設顯示中文（使用者：「預設中文沒問題」）。
+// 多語版的 SEO 小工具（2026-12-01 雙語版，待辦 A4；2026-12-02 加日文）：hreflang（alternates.languages）跟 og:locale 都從這裡產生，
+// 同一頁的每個語言版本互相指向（含自己）——hreflang 一定要雙向，只有一邊寫 Google 會整組忽略（e2e/i18n.spec.ts、i18n-ja.spec.ts 會擋）。
+// x-default 指英文：給語言都對不上的人（例如韓）看英文比繁中好懂；沒有英文版的頁面（日文＋中文）x-default 指中文。
+// 不影響 / 預設顯示中文（使用者：「預設中文沒問題」）。
 
-/** 某一頁（任一語言的網址）的 hreflang 對照；那一頁沒有英文版回 undefined（只有中文的頁面不寫 hreflang） */
+/** 某一頁（任一語言的網址）的 hreflang 對照；那一頁只有中文時回 undefined（只有中文的頁面不寫 hreflang） */
 export function languageAlternates(path: string): Record<string, string> | undefined {
-  const zh = localeOf(path) === "en" ? chinesePath(path) : path;
+  const zh = localeOf(path) === "zh-Hant" ? path : chinesePath(path);
   const en = englishPath(zh);
-  if (!en) return undefined;
-  return { [LOCALE_INFO["zh-Hant"].hreflang]: zh, [LOCALE_INFO.en.hreflang]: en, "x-default": en };
+  const ja = japanesePath(zh);
+  if (!en && !ja) return undefined;
+  return {
+    [LOCALE_INFO["zh-Hant"].hreflang]: zh,
+    ...(en && { [LOCALE_INFO.en.hreflang]: en }),
+    ...(ja && { [LOCALE_INFO.ja.hreflang]: ja }),
+    "x-default": en ?? zh,
+  };
 }
 
-/** og:locale＋有另一種語言時的 og:locale:alternate */
+/** og:locale＋有其他語言時的 og:locale:alternate */
 export function ogLocale(path: string, locale: Locale = localeOf(path)) {
-  const other: Locale = locale === "en" ? "zh-Hant" : "en";
+  const langs = languageAlternates(path);
+  const others = (["zh-Hant", "en", "ja"] as const).filter((l) => l !== locale && langs?.[LOCALE_INFO[l].hreflang]);
   return {
     locale: LOCALE_INFO[locale].ogLocale,
-    ...(languageAlternates(path) && { alternateLocale: [LOCALE_INFO[other].ogLocale] }),
+    ...(others.length > 0 && { alternateLocale: others.map((l) => LOCALE_INFO[l].ogLocale) }),
   };
 }
 

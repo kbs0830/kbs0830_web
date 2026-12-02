@@ -6,6 +6,7 @@ import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
 import { TOOL_PAGES } from "@/lib/site/site-map";
+import { TOOL_JA } from "@/lib/tools/tool-ja";
 
 // 雙語版（2026-12-01，待辦 A4）：摘要下面加一段英文（使用者：「我主要是被AI查詢比較好被發現」），英文問的 AI 也對得上；
 // 作品有英文頁就連英文頁（englishPath），還沒有就連中文頁。llmstxt.org 慣例只有根目錄一份，不另外開 /en/llms.txt。
@@ -46,6 +47,12 @@ Most English pages also have a Markdown version: add \`.md\` (the home page is $
 
 ${projects.map((p) => `- [${p.title}](${enUrl(`/projects/${p.slug}`)}): ${p.description}${p.highlight ? ` (${p.highlight})` : ""}`).join("\n")}
 ${postsEn.length ? `\n### Blog posts in English\n\n${postsEn.map((p) => `- [${p.title}](${SITE_URL}/en/blog/${p.slug}): ${p.description}`).join("\n")}\n` : ""}
+## 日本語
+
+高雄出身の学生開発者（国立高雄科技大学 智慧商務系）の個人サイトです。日本語版は旅行ツールと自己紹介のみ（${SITE_URL}/ja）。ほかのページは英語版・中国語版です。
+${TOOL_JA.map((t) => `- [${t.name}](${SITE_URL}/ja${t.href}): ${t.desc}`).join("\n")}
+- 日本発の航空路線ページ（例：福岡から台北（桃園））: ${SITE_URL}/ja/tools/airport-distance/fuk-tpe
+
 ## 現況
 
 ${statusLines.map((line) => `- ${line}`).join("\n")}

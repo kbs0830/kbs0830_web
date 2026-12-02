@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 const interest = (id: string) => ({ interestfor: id }) as Record<string, string>;
 
 // lang="en"：英文頁（2026-12-01 雙語版）的按鈕念「About: …」
-export default function Hint({ id, label, children, lang }: { id: string; label: string; children: ReactNode; lang?: "en" }) {
+export default function Hint({ id, label, children, lang }: { id: string; label: string; children: ReactNode; lang?: "en" | "ja" }) {
   const popId = `hint-${id}`;
   return (
     <>
@@ -20,7 +20,7 @@ export default function Hint({ id, label, children, lang }: { id: string; label:
         type="button"
         popoverTarget={popId}
         {...interest(popId)}
-        aria-label={lang === "en" ? `About: ${label}` : `說明：${label}`}
+        aria-label={lang === "en" ? `About: ${label}` : lang === "ja" ? `説明：${label}` : `說明：${label}`}
         className="hint-trigger relative inline-grid place-items-center size-3.5 ml-1 align-[-1px] rounded-full border border-(--border) text-[9px] leading-none text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors cursor-help before:absolute before:-inset-1.5 before:content-['']"
       >
         ?

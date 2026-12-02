@@ -21,6 +21,7 @@ const seg = (on: boolean) => `px-3 py-1.5 text-xs border transition-colors ${on 
 
 export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
+  const ja = locale === "ja";
   const p = useSearchParams();
   const today = useSyncExternalStore(noop, jpToday, () => "");
   const [price, setPrice] = useState(() => p.get("yen")?.replace(/\D/g, "").slice(0, 9) || "11000");
@@ -41,7 +42,7 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
     <div className="space-y-8 min-h-[420px]">
       <div className="flex flex-wrap items-end gap-6">
         <label className={lbl}>
-          {en ? "Amount bought at one store on one day (JPY)" : "同一家店、同一天買的金額（日圓）"}
+          {ja ? "同じ店で同じ日に買った金額（円）" : en ? "Amount bought at one store on one day (JPY)" : "同一家店、同一天買的金額（日圓）"}
           <input
             inputMode="numeric"
             value={price}
@@ -54,29 +55,29 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
           />
         </label>
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "The amount is" : "金額是"}</legend>
+          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{ja ? "金額は" : en ? "The amount is" : "金額是"}</legend>
           <div className="flex">
             <button type="button" aria-pressed={mode === "incl"} className={`${seg(mode === "incl")} rounded-l-sm`} onClick={() => { setMode("incl"); sync({ mode: "incl" }); }}>
-              {en ? "Tax included (receipt total)" : "含稅（收據總額）"}
+              {ja ? "税込（レシートの合計）" : en ? "Tax included (receipt total)" : "含稅（收據總額）"}
             </button>
             <button type="button" aria-pressed={mode === "excl"} className={`${seg(mode === "excl")} rounded-r-sm -ml-px`} onClick={() => { setMode("excl"); sync({ mode: "excl" }); }}>
-              {en ? "Before tax (zeinuki)" : "未稅（税抜）"}
+              {ja ? "税抜" : en ? "Before tax (zeinuki)" : "未稅（税抜）"}
             </button>
           </div>
         </fieldset>
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "Tax rate" : "稅率"}</legend>
+          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{ja ? "税率" : en ? "Tax rate" : "稅率"}</legend>
           <div className="flex">
             <button type="button" aria-pressed={rate === 10} className={`${seg(rate === 10)} rounded-l-sm`} onClick={() => { setRate(10); sync({ rate: "10" }); }}>
               10%
             </button>
             <button type="button" aria-pressed={rate === 8} className={`${seg(rate === 8)} rounded-r-sm -ml-px`} onClick={() => { setRate(8); sync({ rate: "8" }); }}>
-              {en ? "8% (food)" : "8%（食品）"}
+              {ja ? "8%（飲食料品）" : en ? "8% (food)" : "8%（食品）"}
             </button>
           </div>
         </fieldset>
         <label className={lbl}>
-          {en ? "Purchase date" : "購買日"}
+          {ja ? "購入日" : en ? "Purchase date" : "購買日"}
           <input
             type="date"
             value={date}
@@ -93,7 +94,11 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
       {r ? (
         <div className="space-y-6" aria-live="polite">
           <p className={`text-lg font-light ${r.eligible ? "text-(--accent)" : "text-(--text)"}`}>
-            {en
+            {ja
+              ? r.eligible
+                ? `免税の基準を満たしています：還付の目安 ${yen(r.refund)}${twd(r.refund)}`
+                : `免税の基準に届いていません：税抜合計 ${yen(TAX_FREE_MIN_EXCL)} が必要です。現在 ${yen(r.excl)}、あと ${yen(r.shortBy)} です`
+              : en
               ? r.eligible
                 ? `Meets the tax-free threshold: estimated refund ${yen(r.refund)}${twd(r.refund)}`
                 : `Below the tax-free threshold: you need ${yen(TAX_FREE_MIN_EXCL)} before tax; you have ${yen(r.excl)}, ${yen(r.shortBy)} short`
@@ -103,10 +108,10 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
           </p>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
             {[
-              [yen(r.incl), en ? "Paid at the store (tax included)" : "店頭付的錢（含稅）"],
-              [yen(r.excl), en ? "Amount before tax (for the threshold)" : "稅抜金額（判斷門檻用）"],
-              [yen(r.refund), en ? "Estimated consumption tax refund" : "預計退回消費稅"],
-              [yen(r.net), en ? "Actual cost after refund" : "退稅後實際花費"],
+              [yen(r.incl), ja ? "店頭で支払う金額（税込）" : en ? "Paid at the store (tax included)" : "店頭付的錢（含稅）"],
+              [yen(r.excl), ja ? "税抜金額（基準の判定に使う）" : en ? "Amount before tax (for the threshold)" : "稅抜金額（判斷門檻用）"],
+              [yen(r.refund), ja ? "還付される消費税の目安" : en ? "Estimated consumption tax refund" : "預計退回消費稅"],
+              [yen(r.net), ja ? "還付後の実質負担" : en ? "Actual cost after refund" : "退稅後實際花費"],
             ].map(([v, l]) => (
               <div key={l} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
                 <dt className="text-[11px] text-(--muted) font-mono tracking-wide">{l}</dt>
@@ -116,12 +121,16 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
           </dl>
           {date && !isRefundSystem(date) && (
             <p className="text-sm font-light text-(--warn)">
-              {en ? "Purchases before 2026-11-01 fall under the old system (tax waived at the register), so the process and deadline on this page do not apply." : "購買日早於 2026-11-01：那時是舊制（店頭當場免稅），這頁的流程跟期限不適用。"}
+              {ja ? "2026-11-01 より前の購入は旧制度（店頭でその場で免税）にあたるため、このページの手続きと期限は当てはまりません。" : en ? "Purchases before 2026-11-01 fall under the old system (tax waived at the register), so the process and deadline on this page do not apply." : "購買日早於 2026-11-01：那時是舊制（店頭當場免稅），這頁的流程跟期限不適用。"}
             </p>
           )}
           {date && isRefundSystem(date) && deadline && (
             <p className="text-sm font-light text-(--text)">
-              {en ? (
+              {ja ? (
+                <>
+                  税関での確認期限：<span className="font-mono text-(--accent)">{deadline}</span>（購入日の翌日から90日以内。出国する空港・港で手続きします）。
+                </>
+              ) : en ? (
                 <>
                   Customs confirmation deadline: <span className="font-mono text-(--accent)">{deadline}</span> (within 90 days from the day after purchase, done at the airport or port you leave from).
                 </>
@@ -134,14 +143,28 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
           )}
         </div>
       ) : (
-        <p className="text-sm font-light text-(--muted)">{en ? "Enter an amount to calculate." : "輸入金額就會算。"}</p>
+        <p className="text-sm font-light text-(--muted)">{ja ? "金額を入力すると計算します。" : en ? "Enter an amount to calculate." : "輸入金額就會算。"}</p>
       )}
 
       <section aria-labelledby="tf-steps" className="space-y-3 pt-2">
         <h2 id="tf-steps" className="text-[11px] text-(--muted) font-mono tracking-wide">
-          {en ? "How it works from November 2026 (the refund method)" : "2026-11 起的流程（リファンド方式）"}
+          {ja ? "2026年11月からの流れ（リファンド方式）" : en ? "How it works from November 2026 (the refund method)" : "2026-11 起的流程（リファンド方式）"}
         </h2>
-        {en ? (
+        {ja ? (
+          <>
+            <ol className="list-decimal pl-5 space-y-1.5 text-sm font-light text-(--text) leading-relaxed">
+              <li>
+                免税店でパスポートを提示し、<strong className="font-normal">まず税込の金額を支払います</strong>（その場では税が引かれなくなります）。
+              </li>
+              <li>
+                同じ店・同じ日の買い物が税抜で合計 {yen(TAX_FREE_MIN_EXCL)} 以上であること。商品は<strong className="font-normal">日本から持ち出す</strong>必要があり、別送（自宅などへ送る）の商品は対象外です。
+              </li>
+              <li>購入日の翌日から90日以内に、出国する空港の免税手続き端末にパスポートをかざします。税関の検査が必要かどうかは、システムが判定します。</li>
+              <li>確認が済むと、店舗または還付を扱う事業者が、それぞれの方法で消費税を返します。</li>
+            </ol>
+            <p className="text-xs font-light text-(--muted) leading-relaxed">1回の購入記録のうち、1点でも手元になければ、その記録全体が確認できません。</p>
+          </>
+        ) : en ? (
           <>
             <ol className="list-decimal pl-5 space-y-1.5 text-sm font-light text-(--text) leading-relaxed">
               <li>

@@ -7,6 +7,7 @@ import SiteIndex from "@/components/layout/SiteIndex";
 import LanguageLink from "@/components/layout/LanguageLink";
 import { useMenuDismiss } from "@/lib/client/menu-dismiss";
 import { useLocale } from "@/lib/client/use-locale";
+import { homeHref } from "@/lib/i18n/config";
 import { ui } from "@/lib/i18n/ui";
 
 // 子頁面（PageShell）的手機選單（2026-11-24，使用者：「手機版多利用右上角選單做收納」）。
@@ -57,7 +58,7 @@ export default function PageMenu({
           <div ref={panel} className="px-5 py-4 sm:px-7 sm:py-6 max-h-[70svh] sm:max-h-[calc(100svh-6rem)] overflow-y-auto overscroll-contain">
             {/* 最上面一行：首頁＋語言切換（2026-12-01 雙語版；使用者：切換只放選單和頁尾，頁首不動） */}
             <div className="flex items-baseline justify-between gap-4 mb-2">
-              <Link href={locale === "en" ? "/en" : "/"} onClick={close} className="inline-block py-2 text-[15px] font-light text-(--text) hover:text-(--accent) transition-colors">
+              <Link href={homeHref(locale)} onClick={close} className="inline-block py-2 text-[15px] font-light text-(--text) hover:text-(--accent) transition-colors">
                 {t.home} {t.homeSub && <span className="text-[11px] sm:text-[10px] tracking-wider text-(--muted) font-mono">{t.homeSub}</span>}
               </Link>
               <LanguageLink onNavigate={close} className="inline-block py-2 text-sm font-light tracking-wide text-(--muted) hover:text-(--accent) transition-colors" />

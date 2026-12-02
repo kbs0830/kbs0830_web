@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { withShare } from "@/lib/site/share-meta";
+import PageShell from "@/components/layout/PageShell";
+import JapanTax from "@/components/tools/JapanTax";
+import ToolNote from "@/components/tools/ToolNote";
+import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import ToolFaq from "@/components/tools/ToolFaq";
+import { OWNER_NAME } from "@/lib/site/site";
+
+// 日本語版（2026-12-02 日文版第一階段）
+export const metadata: Metadata = withShare({
+  title: `消費税計算（10%・軽減税率8%）税込⇄税抜 — ${OWNER_NAME}`,
+  description: "消費税の計算ツール。価格を入れるだけで、標準税率10%・軽減税率8%（持ち帰りの飲食料品）の税込価格・税抜価格・消費税額がわかります。台湾ドル（NT$）の目安も表示。",
+  alternates: { canonical: "/ja/tools/japan-tax" },
+});
+
+const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
+
+export default function JapaneseJapanTaxPage() {
+  return (
+    <PageShell
+      locale="ja"
+      narrow
+      backHref="/ja/tools"
+      backLabel="旅行ツール一覧"
+      eyebrow="Tools · 消費税"
+      title={<>消費税計算</>}
+      intro="日本の店頭では、税抜の値札（外税表示）をよく見かけます。表示されている価格を入れると、実際に支払う税込の金額がわかります。台湾ドルでいくらかの目安も出ます。"
+    >
+      <ToolJsonLd href="/tools/japan-tax" locale="ja" />
+      <Suspense fallback={<div className="min-h-[316px] sm:min-h-[175px]" />}>
+        <JapanTax locale="ja" />
+      </Suspense>
+      <ToolFaq href="/tools/japan-tax" locale="ja" />
+      <ToolNote locale="ja">
+        <p>
+          消費税（国税の消費税と地方消費税の合計）の標準税率は10%です。酒類・外食（イートインを含む）を除く飲食料品と、定期購読の新聞には軽減税率8%が適用されます。同じ食べ物でも、店内で食べると10%、持ち帰りなら8%です。
+          1円未満の端数はここでは切り捨てで計算しています。実際のお店では切り上げや四捨五入のこともあり、1円違うことがあります。
+          訪日外国人向けの免税（輸出物品販売場制度）は別の仕組みなので、このページでは計算しません（
+          <Link href="/ja/tools/tax-free" className={link}>
+            免税の計算
+          </Link>
+          をご利用ください）。
+        </p>
+        <p>
+          台湾ドルの金額は、このサイトが取得している台湾の銀行のうち、日本円の現金売りレートがもっとも低いものを使った目安です。銀行ごとの比較は
+          <Link href="/ja/tools/jpy" className={link}>
+            日本円レート比較
+          </Link>
+          をご覧ください。
+        </p>
+      </ToolNote>
+    </PageShell>
+  );
+}

@@ -1,0 +1,156 @@
+import type { Route } from "next";
+import Link from "next/link";
+import JsonLd from "@/components/ui/JsonLd";
+import PageShell from "@/components/layout/PageShell";
+import ToolNote from "@/components/tools/ToolNote";
+import RouteTimetable from "@/components/tools/RouteTimetable";
+import { breadcrumbLd } from "@/lib/site/json-ld";
+import { DESTINATIONS, ORIGINS, routeInfo, routeSlug, type RouteInfo } from "@/lib/tools/popular-routes";
+import { AIRPORT_JA, routeJa, withCodeJa } from "@/lib/tools/popular-routes-ja";
+import { BOARD_PERIOD_JA } from "@/lib/tools/route-flights";
+import { hm } from "@/lib/tools/flight-calc";
+
+// 熱門航線頁の日本語版（2026-12-02 日文版第一階段）：日本の空港から台湾の空港へ向かう35路線（/ja/tools/airport-distance/fuk-tpe など）。
+// 中文・英文版の AirportRouteView と同じ構成（答え → 時刻表 → 数字 → 直行便 → ほかの路線 → 説明）で、文章だけ日本語。
+// 往路（台湾発）の日本語版はないので、「反対方向」のリンクは英語版へ（言語を明記）。
+const nf = new Intl.NumberFormat("en-US");
+const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
+const href = (slug: string) => `/ja/tools/airport-distance/${slug}` as Route;
+
+export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
+  const ja = routeJa(r);
+  const flights = ja.flights;
+  const from = AIRPORT_JA[r.from.code];
+  const to = AIRPORT_JA[r.to.code];
+  // 日本発（回程）だけ日本語版がある：同じ出発地の台湾の別空港、同じ到着地への日本の別空港
+  const sameOrigin = ORIGINS.filter((o) => o.code !== r.to.code).map((o) => routeInfo(routeSlug(r.from.code, o.code))!);
+  const sameDest = DESTINATIONS.filter((d) => d.code !== r.from.code).map((d) => routeInfo(routeSlug(d.code, r.to.code))!);
+  const reverse = routeInfo(routeSlug(r.to.code, r.from.code))!;
+  const airlines = [...new Set(flights.map((x) => x.airline).filter(Boolean))].join("、");
+  const title = r.board ? `${from.label}から${to.label}の直行便 時刻表・飛行時間と距離` : `${from.label}から${to.label}までの飛行時間と距離`;
+
+  return (
+    <PageShell
+      locale="ja"
+      backHref="/ja/tools"
+      backLabel="旅行ツール一覧"
+      eyebrow={`Tools · ${r.from.code} → ${r.to.code}`}
+      title={title}
+    >
+      <JsonLd
+        data={breadcrumbLd([
+          { name: "ホーム", path: "/ja" },
+          { name: "旅行ツール", path: "/ja/tools" },
+          { name: `${from.label}から${to.label}`, path: `/ja/tools/airport-distance/${r.slug}` },
+        ])}
+      />
+      <p className="text-lg font-light text-(--text) leading-relaxed mb-10">
+        {ja.answer}
+        {ja.zone}。
+        {flights.length > 0 ? `直行便：${airlines}（便名は下にあります）。` : "このサイトにはこの路線の直行便のデータがありません（下の説明をご覧ください）。"}
+      </p>
+
+      {r.board && <RouteTimetable r={r} locale="ja" />}
+
+      <dl className="grid grid-cols-2 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
+        {[
+          ["直線距離", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
+          ["飛行時間の目安", hm(r.hours, "ja"), "離着陸・地上走行を含む"],
+          ["時差", "日本 +1 時間", "日本のほうが台湾より早い"],
+          ["直行便", flights.length ? `${flights.length} 便名` : "データなし", flights.length ? "下をご覧ください" : "このサイトに記録なし"],
+          ["出発", from.name, r.from.code],
+          ["到着", to.name, r.to.code],
+        ].map(([term, value, sub]) => (
+          <div key={term} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
+            <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
+              {term}
+              <span className="block mt-0.5">{sub}</span>
+            </dt>
+            <dd className="text-xl font-light text-(--text) font-mono mb-1">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className="mb-10">
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">直行便の航空会社と便名</h2>
+        {flights.length > 0 ? (
+          <>
+            <ul className="mb-3 divide-y divide-(--border) border-y border-(--border)">
+              {flights.map((f) => (
+                <li key={f.code} className="flex items-baseline justify-between gap-4 py-2 text-sm font-light">
+                  <span className="text-(--text)">{f.airline ?? "（航空会社の対応表にありません）"}</span>
+                  <span className="font-mono text-(--muted)">{f.code}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs font-light text-(--muted) leading-relaxed">
+              {flights.every((f) => f.src === "board")
+                ? `出典：高雄（小港）空港の運航情報（台湾政府のオープンデータ）に、${BOARD_PERIOD_JA}の間に実際に載った便名です。`
+                : "出典：このサイトの飛行記録（中国語のページ）に出てきた便名です。この路線が飛んだことがあるという意味で、完全な時刻表ではなく、今日も運航しているとは限りません。"}
+              ダイヤは季節で変わりますので、ご予約の前に航空会社や空港の公式サイトでご確認ください。
+            </p>
+          </>
+        ) : (
+          <p className="text-sm font-light text-(--muted) leading-relaxed">
+            このサイトには{withCodeJa(r.from.code)}から{withCodeJa(r.to.code)}への直行便のデータがないため、航空会社と便名は載せていません（不確かなことは書かない方針です）。直行便があるか、どの会社が飛ばしているかは、航空会社や空港の公式サイトでご確認ください。
+          </p>
+        )}
+      </section>
+
+      <p className="text-sm font-light text-(--muted) leading-relaxed mb-10">
+        反対方向（台湾発）：
+        <Link href={`/en/tools/airport-distance/${reverse.slug}` as Route} className={link} lang="en" hrefLang="en">
+          {reverse.from.labelEn} to {reverse.to.labelEn}（英語）
+        </Link>
+        。ほかの路線は、空港コードを2つ入れて距離と時間を計算できる
+        <Link href={`/en/tools/airport-distance?from=${r.from.code}&to=${r.to.code}` as Route} className={`ml-1 ${link}`} lang="en" hrefLang="en">
+          Airport Distance（英語）
+        </Link>
+        をご利用ください（世界の約3,200空港に対応）。
+        {r.from.code === "FUK" && (
+          <>
+            {" "}今日の台湾⇄福岡の直行便は
+            <Link href="/ja/tools/taiwan-fukuoka" className={`mx-1 ${link}`}>
+              台湾⇄福岡 直行便
+            </Link>
+            で確認できます。
+          </>
+        )}
+      </p>
+
+      <section className="mb-10">
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{from.label}から台湾のほかの空港へ</h2>
+        <ul className="flex flex-wrap gap-x-6 gap-y-1">
+          {sameOrigin.map((x) => (
+            <li key={x.slug}>
+              <Link href={href(x.slug)} className="inline-block py-1.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+                {AIRPORT_JA[x.to.code].label} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">日本のほかの空港から{to.label}へ</h2>
+        <ul className="flex flex-wrap gap-x-6 gap-y-1">
+          {sameDest.map((x) => (
+            <li key={x.slug}>
+              <Link href={href(x.slug)} className="inline-block py-1.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+                {AIRPORT_JA[x.from.code].label} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <ToolNote locale="ja">
+        <p>
+          {withCodeJa(r.from.code)}から{withCodeJa(r.to.code)}：距離は、2つの空港の座標のあいだの大圏距離（地球の表面を通る最短経路、球面での近似）です。座標は OurAirports（パブリックドメインのオープンデータ）によります。
+          飛行時間は時速800kmに離着陸の30分を足した概算で、実際は風向き・航路・機材でかなり変わります（東向きに飛ぶほうがふつうは速くなります）。
+        </p>
+        <p>距離・時間・時差はプログラムで計算した値です。航空会社と便名は出典を確認できたものだけを載せています（出典は「直行便の航空会社と便名」の欄に書いてあります）。データのない路線は、記憶で補わず何も載せません。</p>
+      </ToolNote>
+    </PageShell>
+  );
+}

@@ -54,6 +54,11 @@ const NAME_EN: Record<string, string> = {
   国民の休日: "Citizens' holiday",
   "年末年始（官廳休息）": "New Year break (government offices closed)",
 };
+export const WEEKDAY_JA = ["日", "月", "火", "水", "木", "金", "土"];
+/** YYYY-MM-DD → "1月1日"（日文版畫面用） */
+export const monthDayJa = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
+/** 祝日名稱（日文原名）→ 日文版畫面用：中文字串「年末年始（官廳休息）」だけ日本語に直す（祝日名はもともと日本語） */
+export const holidayNameJa = (name: string) => (name === "年末年始（官廳休息）" ? "年末年始（官公庁は休み）" : name);
 export const holidayNameEn = (name: string) => NAME_EN[name] ?? name;
 export const addDays = (date: string, n: number) => fromMs(toMs(date) + n * DAY);
 

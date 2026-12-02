@@ -51,7 +51,7 @@ export default function LocalClock() {
   // 英文頁（2026-12-01 雙語版）只放溫度：天氣描述是中文（API 回的）
   const locale = useLocale();
   const t = ui(locale);
-  const w = (id: string) => (weather[id] ? (locale === "en" ? ` ${weather[id].temp}°C` : ` ${weather[id].label} ${weather[id].temp}°`) : "");
+  const w = (id: string) => (weather[id] ? (locale !== "zh-Hant" ? ` ${weather[id].temp}°C` : ` ${weather[id].label} ${weather[id].temp}°`) : "");
 
   return (
     // 兩個城市各自一列（頁尾外框在手機直排、桌機橫排），不再用「・」接在同一行——窄螢幕會懸在行尾

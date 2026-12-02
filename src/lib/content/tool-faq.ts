@@ -17,6 +17,9 @@ export interface FaqItem {
   a: string;
   qEn?: string;
   aEn?: string;
+  /** 日文版（2026-12-02，日文版第一階段）：兩個都有才會在 /ja 的工具頁顯示 */
+  qJa?: string;
+  aJa?: string;
   /** 官方出處（稅率、規定這類一定要附） */
   source?: FaqSource;
 }
@@ -602,9 +605,10 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
 };
 
 /** 這個工具網址（/tools/xxx）的問答；沒有資料回空陣列。locale 是 en 時只回兩個英文欄位都有的 */
-export function toolFaq(href: string, locale: "zh-Hant" | "en" = "zh-Hant"): FaqEntry[] {
-  const slug = href.replace(/^(\/en)?\/tools\//, "");
+export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant"): FaqEntry[] {
+  const slug = href.replace(/^(\/(?:en|ja))?\/tools\//, "");
   const items = TOOL_FAQ[slug] ?? [];
+  if (locale === "ja") return items.flatMap((i) => (i.qJa && i.aJa ? [{ q: i.qJa, a: i.aJa, source: i.source }] : []));
   if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source }] : []));
   return items.map(({ q, a, source }) => ({ q, a, source }));
 }

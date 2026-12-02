@@ -5,13 +5,16 @@ import type { Route } from "next";
 // 沒用 i18n 套件：只有兩種語言、幾乎沒有複數，而且刻意不依瀏覽器語言轉址（Googlebot 不帶 Accept-Language，轉址會讓中文頁從索引消失）。
 // 這支 client 也會 import（選單、頁尾的語言切換），不要在這裡 import projects.ts 這類大檔。
 
-export const LOCALES = ["zh-Hant", "en"] as const;
+// 2026-12-02 日文版第一階段（/ja，待辦「日文版（先做旅行工具）」）：第三種語言。日文只做跟日本有關、日本人也會搜的旅行工具＋精簡首頁，
+// 其他頁沒有日文版（導覽連到英文或中文版並標清楚語言，不做假的日文頁）。
+export const LOCALES = ["zh-Hant", "en", "ja"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "zh-Hant";
 
 export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; ogLocale: string; label: string }> = {
   "zh-Hant": { htmlLang: "zh-Hant", hreflang: "zh-Hant", ogLocale: "zh_TW", label: "中文" },
   en: { htmlLang: "en", hreflang: "en", ogLocale: "en_US", label: "English" },
+  ja: { htmlLang: "ja", hreflang: "ja", ogLocale: "ja_JP", label: "日本語" },
 };
 
 // 有英文版的中文網址。作品頁全部都有（lib/content/en/projects.ts 的型別保證每個作品都翻了），所以用規則判斷、不列清單；
@@ -35,6 +38,17 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|cron|csp)$/,
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/(encode|era|flight-poster|ps1-encoding|tailwind-v4-vars|timestamp|tunnel-config|vram)$/,
+];
+
+// 有日文版的中文網址（2026-12-02）：旅行工具＋首頁。跟 HAS_ENGLISH 同一個做法——新增日文頁時在這裡加一條，
+// sitemap、hreflang、選單與頁尾的語言切換、`localeHref` 都跟著這份。每月天氣頁的月份是 1～12。
+const HAS_JAPANESE: RegExp[] = [
+  /^\/$/,
+  /^\/tools\/(jpy|japan-tax|tax-free|jp-holidays|plug-check|taiwan-fukuoka)$/,
+  /^\/tools\/(fukuoka|osaka|tokyo)-weather(\/([1-9]|1[0-2]))?$/,
+  // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文
+  /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka)-(tpe|tsa|khh|rmq|tnn)$/,
+  /^\/tools$/,
 ];
 
 // 有英文版的文章（2026-12-01，待辦 A5）：只挑幾篇翻，所以是清單不是規則。內容在 content/blog-en/<slug>.mdx（slug 跟中文那篇一樣）。
@@ -107,6 +121,9 @@ export const EN_POSTS: readonly string[] = [
   "worktree-deploy-aftermath",
 ];
 
+/** 只有中英兩種文案的舊元件（尚未做日文）查表用：日文頁一律當英文版以外的退回中文——這些元件不會放在日文頁上 */
+export const biLocale = (l: Locale): "zh-Hant" | "en" => (l === "en" ? "en" : "zh-Hant");
+
 /** 這個中文網址有沒有英文版 */
 export function hasEnglish(zhPath: string): boolean {
   if (zhPath === "/blog") return EN_POSTS.length > 0;
@@ -115,27 +132,55 @@ export function hasEnglish(zhPath: string): boolean {
   return HAS_ENGLISH.some((re) => re.test(zhPath));
 }
 
+/** 這個中文網址有沒有日文版（/tools 只有日文版的旅行工具一覽，中文那頁本來就有） */
+export function hasJapanese(zhPath: string): boolean {
+  return HAS_JAPANESE.some((re) => re.test(zhPath));
+}
+
 /** 中文網址 → 英文網址（沒有英文版回 null） */
 export function englishPath(zhPath: string): Route | null {
   if (!hasEnglish(zhPath)) return null;
   return (zhPath === "/" ? "/en" : `/en${zhPath}`) as Route;
 }
 
-/** 英文網址 → 中文網址（英文頁一定有對應的中文頁） */
-export function chinesePath(enPath: string): Route {
-  const rest = enPath.replace(/^\/en(?=\/|$)/, "");
+/** 中文網址 → 日文網址（沒有日文版回 null） */
+export function japanesePath(zhPath: string): Route | null {
+  if (!hasJapanese(zhPath)) return null;
+  return (zhPath === "/" ? "/ja" : `/ja${zhPath}`) as Route;
+}
+
+/** 英文或日文網址 → 中文網址（有英文／日文頁一定有對應的中文頁） */
+export function chinesePath(path: string): Route {
+  const rest = path.replace(/^\/(?:en|ja)(?=\/|$)/, "");
   return (rest || "/") as Route;
 }
 
 /** 從網址判斷語言 */
 export function localeOf(path: string): Locale {
-  return /^\/en(\/|$)/.test(path) ? "en" : "zh-Hant";
+  if (/^\/en(\/|$)/.test(path)) return "en";
+  if (/^\/ja(\/|$)/.test(path)) return "ja";
+  return "zh-Hant";
 }
 
-/** 站內連結：英文頁裡、目標有英文版就連英文版，沒有就連中文頁（呼叫端可以用 hasEnglish 決定要不要標「中文」） */
+/** 各語言的首頁網址 */
+export const homeHref = (locale: Locale): Route => (locale === "en" ? "/en" : locale === "ja" ? "/ja" : "/") as Route;
+
+/** 站內連結：英文頁裡、目標有英文版就連英文版，沒有就連中文頁；日文頁先找日文版、再找英文版、最後中文頁
+ *  （呼叫端可以用 {@link landingLocale} 知道連到哪種語言，決定要不要標「中文」「English」） */
 export function localeHref(locale: Locale, zhPath: Route): Route {
-  if (locale !== "en") return zhPath;
+  if (locale === "zh-Hant") return zhPath;
   const [path, hash = ""] = zhPath.split("#");
+  const tail = hash ? `#${hash}` : "";
+  const ja = locale === "ja" ? japanesePath(path || "/") : null;
+  if (ja) return `${ja}${tail}` as Route;
   const en = englishPath(path || "/");
-  return en ? (`${en}${hash ? `#${hash}` : ""}` as Route) : zhPath;
+  return en ? (`${en}${tail}` as Route) : zhPath;
+}
+
+/** localeHref 實際會落在哪種語言 */
+export function landingLocale(locale: Locale, zhPath: string): Locale {
+  const path = zhPath.split("#")[0] || "/";
+  if (locale === "ja" && hasJapanese(path)) return "ja";
+  if (locale !== "zh-Hant" && hasEnglish(path)) return "en";
+  return "zh-Hant";
 }

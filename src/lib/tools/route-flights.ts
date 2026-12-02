@@ -35,7 +35,21 @@ const AIRLINES_EN: Record<string, string> = {
   UA: "United Airlines",
 };
 
-export const airlineOf = (code: string, lang: "zh" | "en" = "zh"): string | null => (lang === "en" ? AIRLINES_EN : AIRLINES)[code.slice(0, 2)] ?? null;
+// 日文版（2026-12-02）
+const AIRLINES_JA: Record<string, string> = {
+  AK: "エアアジア",
+  BR: "エバー航空",
+  CI: "チャイナエアライン",
+  FD: "タイ・エアアジア",
+  GK: "ジェットスター・ジャパン",
+  IT: "タイガーエア台湾",
+  MM: "ピーチ・アビエーション",
+  SL: "タイ・ライオン・エア",
+  TR: "スクート",
+  UA: "ユナイテッド航空",
+};
+
+export const airlineOf = (code: string, lang: "zh" | "en" | "ja" = "zh"): string | null => (lang === "ja" ? AIRLINES_JA : lang === "en" ? AIRLINES_EN : AIRLINES)[code.slice(0, 2)] ?? null;
 
 const b = (...codes: string[]): RouteFlight[] => codes.map((code) => ({ code, src: "board" }));
 const l = (...codes: string[]): RouteFlight[] => codes.map((code) => ({ code, src: "log" }));
@@ -66,3 +80,4 @@ export const ROUTE_FLIGHTS: Record<string, RouteFlight[]> = {
 /** 「小港看板」那 7 天的區間，寫在頁面上 */
 export const BOARD_PERIOD = "2026 年 11 月 25 日至 12 月 1 日";
 export const BOARD_PERIOD_EN = "November 25 to December 1, 2026";
+export const BOARD_PERIOD_JA = "2026年11月25日〜12月1日";

@@ -89,7 +89,7 @@ export function PresenceCount() {
       <span aria-hidden className="inline-block size-1.5 rounded-full bg-(--accent) mr-2 align-middle -translate-y-px" />
       {t.online(n === null ? "–" : String(n))}
       {/* 原本是 title（手機看不到），改 Hint：滑過去／長按／點一下都看得到（TODO Q7） */}
-      <Hint id="presence" label={t.online("N")} lang={locale === "en" ? "en" : undefined}>
+      <Hint id="presence" label={t.online("N")} lang={locale === "zh-Hant" ? undefined : locale}>
         {t.onlineHint}
       </Hint>
     </p>

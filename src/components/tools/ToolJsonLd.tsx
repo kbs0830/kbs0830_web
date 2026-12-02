@@ -2,6 +2,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import { breadcrumbLd, webApplicationLd } from "@/lib/site/json-ld";
 import { TOOL_PAGES } from "@/lib/site/site-map";
 import { TOOL_EN, toolPath } from "@/lib/tools/tool-en";
+import { jaToolPath, toolJa } from "@/lib/tools/tool-ja";
 import type { Locale } from "@/lib/i18n/config";
 
 // 工具頁的結構化資料（TODO V7，2026-11-27）：WebApplication＋麵包屑（首頁 › 小工具 › 這個工具）。
@@ -10,6 +11,23 @@ import type { Locale } from "@/lib/i18n/config";
 export default function ToolJsonLd({ href, locale = "zh-Hant" }: { href: string; locale?: Locale }) {
   const tool = TOOL_PAGES.find((t) => t.href === href);
   if (!tool) return null;
+  if (locale === "ja") {
+    const ja = toolJa(href);
+    if (!ja) return null;
+    const path = jaToolPath(href);
+    return (
+      <>
+        <JsonLd data={webApplicationLd({ name: ja.name, description: ja.desc, path, inLanguage: "ja" })} />
+        <JsonLd
+          data={breadcrumbLd([
+            { name: "ホーム", path: "/ja" },
+            { name: "旅行ツール", path: "/ja/tools" },
+            { name: ja.name, path },
+          ])}
+        />
+      </>
+    );
+  }
   const en = locale === "en";
   const enInfo = TOOL_EN[href];
   if (en && !enInfo) return null;

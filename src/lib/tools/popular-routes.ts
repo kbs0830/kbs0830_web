@@ -49,6 +49,8 @@ export type RouteInfo = {
   board: boolean;
   /** 英文版（2026-12-02）：同一條航線的英文文案，航空公司名也是英文；中文版欄位不動 */
   en: { title: string; description: string; answer: string; zone: string; time: string; flights: { code: string; airline: string | null; src: RouteFlight["src"] }[] };
+  /** 日文版（2026-12-02）：日本發の路線頁だけ使う。文案は popular-routes-ja.ts の routeJa() */
+  ja: { time: string };
 };
 
 const nf = new Intl.NumberFormat("en-US");
@@ -116,6 +118,7 @@ export function routeInfo(slug: string): RouteInfo | null {
     zone,
     flights,
     board,
+    ja: { time: `約${hm(hours, "ja")}` },
     en: {
       title: `How long is the flight from ${from.labelEn} to ${to.labelEn}? About ${kmText} km, ${timeEn}${flights.length ? ", direct airlines" : ""}`,
       description: `${answerEn} ${zoneEn}. ${flightTextEn} Time is estimated at 800 km/h plus 30 minutes for takeoff and landing; real flights vary with wind and routing.`,

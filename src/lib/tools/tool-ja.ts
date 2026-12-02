@@ -1,0 +1,62 @@
+import type { Route } from "next";
+import type { JumpItem } from "@/lib/site/site-map";
+
+// 日文版（/ja）の小工具一覧（2026-12-02，待辦「日文版（先做旅行工具）」）。key は「中文網址」。
+// 用途：/ja/tools の一覧、日文頁の選單（SiteIndex）・Ctrl+K・「ほかのツール」（MoreTools）・JSON-LD・sitemap。
+// 日本人が検索する言葉で書く（逐語訳ではなく、日本の公式な言い方：消費税、免税、輸出物品販売場、祝日 など）。
+// ここに載せた工具だけが /ja 側にページを持つ（lib/i18n/config.ts の HAS_JAPANESE と一致、tool-ja.test.ts が確認）。
+export interface ToolJa {
+  name: string;
+  desc: string;
+  /** 一覧のグループ */
+  group: "money" | "travel" | "weather";
+  /** 中文網址（HAS_JAPANESE の正規表現に合うもの） */
+  href: string;
+}
+
+export const TOOL_JA: ToolJa[] = [
+  { href: "/tools/jpy", group: "money", name: "台湾の銀行 日本円レート比較", desc: "台湾の5行（台湾銀行・玉山・兆豐・永豐・華南）の日本円レート（現金・口座）を台湾ドル（NT$）で比較。90日間の推移つき。" },
+  { href: "/tools/japan-tax", group: "money", name: "消費税計算（税込⇄税抜）", desc: "標準税率10%と軽減税率8%（持ち帰りの飲食料品）で、税込・税抜・消費税額を計算。台湾ドルの目安も表示。" },
+  { href: "/tools/tax-free", group: "money", name: "免税（リファンド方式）計算", desc: "2026年11月から始まる免税制度（リファンド方式）の目安。税抜5,000円の基準、還付額の目安、税関への申告期限をまとめて確認。" },
+  { href: "/tools/jp-holidays", group: "travel", name: "祝日・連休カレンダー", desc: "国民の祝日・振替休日・ゴールデンウィーク・シルバーウィーク・年末年始の連休を、祝日法のルールで2022〜2099年まで計算。" },
+  { href: "/tools/plug-check", group: "travel", name: "海外旅行 家電の電圧・プラグ確認", desc: "日本の家電は台湾で使える？電圧・周波数・プラグの形から、そのまま使えるか、変圧器や変換プラグが要るかを判定。" },
+  { href: "/tools/taiwan-fukuoka", group: "travel", name: "台湾⇄福岡 直行便", desc: "台湾の各空港と福岡空港を結ぶ今日の直行便。時刻・航空会社・遅延状況を福岡空港の運航情報から表示。" },
+  { href: "/tools/fukuoka-weather", group: "weather", name: "福岡の天気・服装ガイド", desc: "福岡の現在の気温と、高雄との気温差。数日分の最高・最低気温と、おすすめの服装。" },
+  { href: "/tools/osaka-weather", group: "weather", name: "大阪の天気・服装ガイド", desc: "大阪の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
+  { href: "/tools/tokyo-weather", group: "weather", name: "東京の天気・服装ガイド", desc: "東京の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
+];
+
+export const TOOL_JA_GROUPS: { id: ToolJa["group"]; label: string }[] = [
+  { id: "money", label: "お金・買い物" },
+  { id: "travel", label: "旅行・移動" },
+  { id: "weather", label: "天気・服装" },
+];
+
+/** 日本語ページのある工具を中文網址から引く */
+export const toolJa = (zhHref: string) => TOOL_JA.find((t) => t.href === zhHref);
+
+/** 日文網址（/ja/tools/xxx） */
+export const jaToolPath = (zhHref: string) => `/ja${zhHref}` as Route;
+
+/** 日文頁の下に並べる「ほかのツール」：同じグループから最大4件 */
+export function moreToolsJa(hereZh: string): ToolJa[] {
+  const here = toolJa(hereZh);
+  if (!here) return [];
+  return TOOL_JA.filter((t) => t.group === here.group && t.href !== here.href).slice(0, 4);
+}
+
+/** 日文頁の Ctrl+K（クイック移動）に出す項目：日本語のページ＋他言語版への入口 */
+export const JA_JUMP_ITEMS: JumpItem[] = [
+  { href: "/ja", title: "ホーム", sub: "Home", keywords: "自己紹介 製作物 連絡先 トップ" },
+  { href: "/ja/tools", title: "旅行ツール一覧", sub: "Tools", keywords: "ツール 旅行 台湾 福岡" },
+  ...TOOL_JA.map((t) => ({ href: jaToolPath(t.href), title: t.name, sub: "", keywords: `${t.desc} ${t.href}` })),
+  { href: "/en", title: "English", sub: "英語版", keywords: "english" },
+  { href: "/", title: "中文（繁體）", sub: "中国語版", keywords: "中文 繁體 chinese" },
+];
+
+/** 銀行名稱（/api/jpy-rate は中国語で返す）→ 日本語表記。「（只有即期）」は note に分ける */
+const BANKS_JA: Record<string, string> = { 台灣銀行: "台湾銀行", 玉山銀行: "玉山銀行", 兆豐銀行: "兆豊銀行", 永豐銀行: "永豊銀行", 華南銀行: "華南銀行" };
+export function bankJa(name: string): { name: string; note: string | null } {
+  const base = name.split("（")[0];
+  return { name: BANKS_JA[base] ?? base, note: name.includes("（只有即期）") ? "即期のみ" : null };
+}

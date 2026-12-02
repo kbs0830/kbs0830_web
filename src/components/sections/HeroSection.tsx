@@ -29,6 +29,7 @@ const SUBTITLE_TEXT_EN = "Student Developer  ·  AI × Web";
 // 英文版：h1（PINGWEI LI，LCP 元素）完全一樣；標語只留英文一行，按鈕、地點換英文。直書片假名是裝飾，照舊
 export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
+  const ja = locale === "ja"; // 日文首頁（/ja，2026-12-02）：標語・ボタンだけ日本語。SUBTITLE_TEXT はもともと日本語なので共通
   const subtitle = en ? SUBTITLE_TEXT_EN : SUBTITLE_TEXT;
   return (
     <section id="top" className="relative min-h-svh flex flex-col justify-center overflow-hidden">
@@ -50,7 +51,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
           リー ビンウェイ
         </span>
         <p className="enter-up text-xs 3xl:text-sm tracking-[0.2em] sm:tracking-[0.35em] sm:pl-[0.35em] text-(--muted) mb-6 3xl:mb-8 uppercase font-mono max-sm:[word-spacing:-0.55em]" style={enter(0.1)}>
-          {en ? "Kaohsiung · Fukuoka" : <>高雄・福岡 &nbsp;/&nbsp; Kaohsiung · Fukuoka</>}
+          {en ? "Kaohsiung · Fukuoka" : ja ? "高雄・福岡" : <>高雄・福岡 &nbsp;/&nbsp; Kaohsiung · Fukuoka</>}
         </p>
 
         {/* LCP（TODO Q3，2026-11-29）：名字不延遲進場——原本 0.25s 延遲＋0.8s 淡入，瀏覽器要等它「看得見」才算 LCP，手機實測白白多約 1 秒；而且 LCP 要等淡入跑完才記，所以淡入也縮成 0.3 秒（其他行維持 0.8 秒） */}
@@ -79,9 +80,9 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         <span aria-hidden className="enter-up sm:hidden block w-8 h-px bg-(--accent) mb-6" style={enter(0.4)} />
 
         {/* 手機 pr-6：右側有直書片假名，標語剛好一行會貼上去；break-keep 讓中文只在標點換行（balance 會斷在「從／畫面」中間） */}
-        {en ? (
+        {en || ja ? (
           <p className="enter-up text-lg sm:text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg 3xl:max-w-2xl sm:mx-auto leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.45)}>
-            Small, complete systems — from the screen down to the server.
+            {ja ? "小さくても完結したシステムを、画面からサーバーまで。" : "Small, complete systems — from the screen down to the server."}
           </p>
         ) : (
           <>
@@ -100,10 +101,10 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         <div className="enter-up sm:hidden mt-10" style={enter(0.6)}>
           <div className="grid grid-cols-2 gap-3">
           <a href="#portfolio" className="flex items-center justify-center h-12 rounded-sm bg-(--accent) text-(--bg) text-[15px] font-light tracking-wide">
-            {en ? "View work" : "查看作品"}
+            {ja ? "作品を見る" : en ? "View work" : "查看作品"}
           </a>
           <a href="#contact" className="flex items-center justify-center h-12 rounded-sm border border-(--border) bg-(--bg) text-(--text) text-[15px] font-light tracking-wide">
-            {en ? "Contact" : "聯絡我"}
+            {ja ? "連絡する" : en ? "Contact" : "聯絡我"}
           </a>
           </div>
         </div>
@@ -111,13 +112,13 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         <div className="enter-up hidden sm:flex flex-row gap-10 items-center justify-center" style={enter(0.6)}>
           <Magnetic>
             <a href="#portfolio" className={`${underlineLinkClass} 3xl:text-base text-(--text)`}>
-              {en ? "View Work" : "查看作品 · View Work"}
+              {ja ? "作品を見る" : en ? "View Work" : "查看作品 · View Work"}
               <Underline />
             </a>
           </Magnetic>
           <Magnetic>
             <a href="#contact" className={`${underlineLinkClass} 3xl:text-base text-(--muted) hover:text-(--text)`}>
-              {en ? "Contact" : "聯絡我 · Contact"}
+              {ja ? "連絡する" : en ? "Contact" : "聯絡我 · Contact"}
               <Underline />
             </a>
           </Magnetic>

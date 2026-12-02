@@ -30,9 +30,20 @@ const shortcutsEn = [
   { key: "?", desc: "Show / hide this help" },
 ];
 
+// 日文首頁（/ja，2026-12-02）
+const shortcutsJa = [
+  { key: "Ctrl K", desc: "クイック移動：ページを検索（どのページでも使えます）" },
+  { key: "1 / 2 / 3", desc: "自己紹介 / 製作物 / 連絡先へ移動" },
+  { key: "G", desc: "GitHub を開く" },
+  { key: "E", desc: "メールを送る" },
+  { key: "?", desc: "このヘルプの表示／非表示" },
+];
+
 export default function KeyboardShortcuts() {
   const [showHelp, setShowHelp] = useState(false);
-  const en = useLocale() === "en";
+  const locale = useLocale();
+  const en = locale === "en";
+  const ja = locale === "ja";
 
   // Esc 關閉由 <dialog> 原生處理
   useEffect(() => {
@@ -54,13 +65,13 @@ export default function KeyboardShortcuts() {
   }, []);
 
   return (
-    <Modal open={showHelp} onClose={() => setShowHelp(false)} label={en ? "Keyboard shortcuts" : "鍵盤快捷鍵"} className="w-[calc(100%-3rem)] max-w-sm">
+    <Modal open={showHelp} onClose={() => setShowHelp(false)} label={ja ? "キーボードショートカット" : en ? "Keyboard shortcuts" : "鍵盤快捷鍵"} className="w-[calc(100%-3rem)] max-w-sm">
       <div className="p-6 border border-(--border) rounded-sm bg-(--surface)">
         <p className="text-xs tracking-[0.25em] text-(--accent) uppercase mb-5 font-mono">
           Keyboard Shortcuts
         </p>
         <div className="space-y-3">
-          {(en ? shortcutsEn : shortcuts).map((s) => (
+          {(ja ? shortcutsJa : en ? shortcutsEn : shortcuts).map((s) => (
             <div key={s.key} className="flex items-center gap-4">
               <kbd className="shrink-0 min-w-[2.5rem] text-center px-2 py-1 text-[11px] text-(--accent) border border-(--accent-lt) bg-(--accent-lt) rounded-sm font-mono">
                 {s.key}

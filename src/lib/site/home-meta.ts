@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/site/site";
 import { siteConfig as cfg } from "@/config/site.config";
 import { DEFAULT_IMAGE } from "@/lib/site/share-meta";
 import { languageAlternates, ogLocale } from "@/lib/i18n/seo";
-import type { Locale } from "@/lib/i18n/config";
+import { homeHref, type Locale } from "@/lib/i18n/config";
 
 // 首頁的 metadata（中文 / 跟英文 /en，2026-12-01 雙語版）。兩個 root layout 拿它當全站預設，首頁的 page.tsx 再補 hreflang。
 // layout 的 alternates 只放 canonical：子頁面自己宣告 alternates 會整個蓋掉，但萬一哪頁忘了寫，也不會繼承到指向首頁的 hreflang。
@@ -11,19 +11,21 @@ import type { Locale } from "@/lib/i18n/config";
 
 export function homeMetadata(locale: Locale): Metadata & { alternates: NonNullable<Metadata["alternates"]> } {
   const en = locale === "en";
-  const path = en ? "/en" : "/";
+  const ja = locale === "ja";
+  const path = homeHref(locale);
+  // 日文版の headline は中文版と同じ（もともと日本語：「学生開発者 · Portfolio」）
   const title = `${cfg.name} — ${en ? cfg.headlineEn : cfg.headline}`;
-  const tagline = en ? cfg.taglineEn : cfg.tagline;
+  const tagline = ja ? cfg.taglineJa : en ? cfg.taglineEn : cfg.tagline;
   const images = [DEFAULT_IMAGE]; // app/opengraph-image.tsx 本來就全是英文，中英文共用
   return {
     title,
-    description: en ? cfg.longTaglineEn : cfg.longTagline,
+    description: ja ? cfg.longTaglineJa : en ? cfg.longTaglineEn : cfg.longTagline,
     alternates: {
       canonical: path,
       languages: languageAlternates(path),
-      types: { "text/markdown": en ? "/en/index.md" : "/index.md", "application/rss+xml": "/feed.xml" },
+      types: { ...(ja ? {} : { "text/markdown": en ? "/en/index.md" : "/index.md" }), "application/rss+xml": "/feed.xml" },
     },
-    openGraph: { title: `${cfg.name} — Portfolio`, description: tagline, url: en ? `${SITE_URL}/en` : SITE_URL, type: "website", ...ogLocale(path, locale), images },
+    openGraph: { title: `${cfg.name} — Portfolio`, description: tagline, url: en ? `${SITE_URL}/en` : ja ? `${SITE_URL}/ja` : SITE_URL, type: "website", ...ogLocale(path, locale), images },
     twitter: { card: "summary_large_image", title, description: tagline, images },
   };
 }

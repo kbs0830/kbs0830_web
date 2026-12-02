@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import { MAX_YEAR, MIN_YEAR, WEEKDAY_EN, WEEKDAY_ZH, holidayNameEn, holidaysOfYear, longWeekends, monthDayEn, nextHoliday, supportedYear, weekdayOf } from "@/lib/tools/jp-holidays";
+import { MAX_YEAR, MIN_YEAR, WEEKDAY_EN, WEEKDAY_JA, WEEKDAY_ZH, holidayNameEn, holidayNameJa, holidaysOfYear, longWeekends, monthDayEn, monthDayJa, nextHoliday, supportedYear, weekdayOf } from "@/lib/tools/jp-holidays";
 import type { Locale } from "@/lib/i18n/config";
 import { formatIn } from "@/lib/tools/timestamp";
 
@@ -15,8 +15,9 @@ const btn = "size-10 border border-(--border) rounded-sm text-lg text-(--muted) 
 
 export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
-  const md = en ? monthDayEn : mdZh;
-  const wd = en ? (d: string) => WEEKDAY_EN[weekdayOf(d)] : wdZh;
+  const ja = locale === "ja";
+  const md = ja ? monthDayJa : en ? monthDayEn : mdZh;
+  const wd = ja ? (d: string) => WEEKDAY_JA[weekdayOf(d)] : en ? (d: string) => WEEKDAY_EN[weekdayOf(d)] : wdZh;
   const params = useSearchParams();
   const today = useSyncExternalStore(noop, jpToday, () => "");
   const [pick, setPick] = useState<number | null>(() => {
@@ -38,32 +39,37 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
   return (
     <div className="space-y-10 min-h-[480px]">
       <div className="flex items-center gap-3">
-        <button type="button" className={btn} aria-label={en ? "Previous year" : "前一年"} disabled={year <= MIN_YEAR} onClick={() => go(year - 1)}>
+        <button type="button" className={btn} aria-label={ja ? "前の年" : en ? "Previous year" : "前一年"} disabled={year <= MIN_YEAR} onClick={() => go(year - 1)}>
           ‹
         </button>
         <label className="flex items-baseline gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
-          {en ? "Year" : "年"}
+          {ja ? "年" : en ? "Year" : "年"}
           <input
             inputMode="numeric"
             value={year}
             onChange={(e) => go(Number(e.target.value.replace(/\D/g, "").slice(0, 4)))}
-            aria-label={en ? "Year" : "年份"}
+            aria-label={ja ? "西暦の年" : en ? "Year" : "年份"}
             className="w-24 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-2xl text-(--text) font-mono focus:outline-none focus:border-(--accent)"
           />
         </label>
-        <button type="button" className={btn} aria-label={en ? "Next year" : "後一年"} disabled={year >= MAX_YEAR} onClick={() => go(year + 1)}>
+        <button type="button" className={btn} aria-label={ja ? "次の年" : en ? "Next year" : "後一年"} disabled={year >= MAX_YEAR} onClick={() => go(year + 1)}>
           ›
         </button>
         {thisYear > 0 && year !== thisYear && supportedYear(thisYear) && (
           <button type="button" className="text-xs text-(--muted) hover:text-(--accent) font-mono transition-colors" onClick={() => go(thisYear)}>
-            {en ? "Back to this year" : "回今年"}
+            {ja ? "今年に戻る" : en ? "Back to this year" : "回今年"}
           </button>
         )}
       </div>
 
       {next && (
         <p className="text-sm font-light text-(--text)" aria-live="polite">
-          {en ? (
+          {ja ? (
+            <>
+              次の休日：<span className="text-(--accent)">{md(next.holiday.date)}（{wd(next.holiday.date)}）{next.holiday.name}</span>
+              {next.daysAway === 0 ? "。今日です。" : next.daysAway === 1 ? "。明日です。" : `。あと ${next.daysAway} 日です。`}
+            </>
+          ) : en ? (
             <>
               Next day off: <span className="text-(--accent)">{md(next.holiday.date)} ({wd(next.holiday.date)}), {holidayNameEn(next.holiday.name)}</span>
               {next.daysAway === 0 ? ", which is today." : next.daysAway === 1 ? ", in 1 day." : `, in ${next.daysAway} days.`}
@@ -79,7 +85,7 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
 
       <section aria-labelledby="jh-long" className="space-y-3">
         <h2 id="jh-long" className="text-[11px] text-(--muted) font-mono tracking-wide">
-          {en ? `Long weekends in ${year} (3 or more days in a row)` : `${year} 年的連假（連續 3 天以上）`}
+          {ja ? `${year}年の連休（3日以上続くもの）` : en ? `Long weekends in ${year} (3 or more days in a row)` : `${year} 年的連假（連續 3 天以上）`}
         </h2>
         <ul className="divide-y divide-(--border) border-y border-(--border)">
           {long.map((l) => (
@@ -87,14 +93,16 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
               <span className="w-8 text-2xl font-light text-(--accent) font-mono">{l.days}</span>
               <span className="text-sm font-mono text-(--text)">
                 {en ? `${md(l.start)} (${wd(l.start)}) → ${md(l.end)} (${wd(l.end)})` : `${md(l.start)}（${wd(l.start)}）→ ${md(l.end)}（${wd(l.end)}）`}
-                {l.end.slice(0, 4) !== l.start.slice(0, 4) && <span className="text-(--muted)">{en ? "  into next year" : "　跨年"}</span>}
+                {l.end.slice(0, 4) !== l.start.slice(0, 4) && <span className="text-(--muted)">{ja ? "　年をまたぐ" : en ? "  into next year" : "　跨年"}</span>}
               </span>
-              <span className="text-sm font-light text-(--muted)">{en ? l.names.map(holidayNameEn).join(", ") : l.names.join("、")}</span>
+              <span className="text-sm font-light text-(--muted)">{ja ? l.names.map(holidayNameJa).join("、") : en ? l.names.map(holidayNameEn).join(", ") : l.names.join("、")}</span>
             </li>
           ))}
         </ul>
         <p className="text-xs font-light text-(--muted) leading-relaxed">
-          {en
+          {ja
+            ? "連休とは、土曜・日曜・祝日（振替休日と国民の休日を含む）がつながった日数です。年末年始（12/29〜1/3）は国民の祝日ではありませんが、官公庁が休みで多くの会社もそれに合わせるため、連休に数えています。お盆休み（8/13〜16ごろ）は会社ごとに違うので数えていません。"
+            : en
             ? "A long weekend is a run of Saturdays, Sundays and public holidays (including substitute holidays and citizens' holidays). The New Year break (Dec 29 to Jan 3) is not a national holiday, but government offices close and most companies follow, so it is counted. The Obon break (around Aug 13–16) is up to each company and is not counted."
             : "連假＝星期六日、祝日（含振替休日、國民の休日）連起來的天數。年末年始（12/29～1/3）不是國定假日，但官廳休息、多數公司跟著放，所以也算進去。盂蘭盆（お盆，約 8/13～16）是各公司自己放，沒有算。"}
         </p>
@@ -102,12 +110,12 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
 
       <section aria-labelledby="jh-list" className="space-y-3">
         <h2 id="jh-list" className="text-[11px] text-(--muted) font-mono tracking-wide">
-          {en ? `Days off in ${year} (${list.length})` : `${year} 年的休假日（${list.length} 天）`}
+          {ja ? `${year}年の休日（${list.length}日）` : en ? `Days off in ${year} (${list.length})` : `${year} 年的休假日（${list.length} 天）`}
         </h2>
         <ul className="grid sm:grid-cols-2 sm:gap-x-10 border-t border-(--border)">
           {list.map((h) => (
             <li key={h.date} className="flex items-baseline gap-4 py-2.5 border-b border-(--border)">
-              <span className={`${en ? "w-32" : "w-24"} shrink-0 text-sm font-mono text-(--text)`}>
+              <span className={`${en ? "w-32" : ja ? "w-28" : "w-24"} shrink-0 text-sm font-mono text-(--text)`}>
                 {en ? `${md(h.date)} (${wd(h.date)})` : `${md(h.date)}（${wd(h.date)}）`}
               </span>
               <span className="text-sm font-light text-(--text)">
@@ -121,7 +129,7 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
                 ) : (
                   h.name
                 )}
-                {h.kind === "bridge" && <span className="ml-2 text-[11px] text-(--muted) font-mono">{en ? "between two holidays" : "前後都是祝日"}</span>}
+                {h.kind === "bridge" && <span className="ml-2 text-[11px] text-(--muted) font-mono">{ja ? "前後が祝日" : en ? "between two holidays" : "前後都是祝日"}</span>}
               </span>
             </li>
           ))}

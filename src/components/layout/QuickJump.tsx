@@ -8,6 +8,7 @@ import { SearchIcon } from "@/components/ui/icons";
 import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, matchItems, type JumpItem } from "@/lib/site/site-map";
 import { useLocale } from "@/lib/client/use-locale";
 import { localeHref } from "@/lib/i18n/config";
+import { JA_JUMP_ITEMS } from "@/lib/tools/tool-ja";
 
 type Index = { projects: JumpItem[]; posts: JumpItem[]; postsEn?: JumpItem[] };
 
@@ -65,24 +66,26 @@ export default function QuickJump() {
 
   // 英文頁（2026-12-01 雙語版）：介面字換英文、頁名英文在前（有英文版的頁面連英文版）；作品連英文作品頁、標題用英文；
   // 文章先列有英文版的（postsEn），中文文章另外一組、標明 in Chinese
-  const en = useLocale() === "en";
-  const pageItems = en ? PAGE_ITEMS.map((p) => ({ ...p, title: p.sub || p.title, sub: p.title, href: localeHref("en", p.href as Route) })) : PAGE_ITEMS;
+  const locale = useLocale();
+  const en = locale === "en";
+  const ja = locale === "ja";
+  const pageItems = ja ? JA_JUMP_ITEMS : en ? PAGE_ITEMS.map((p) => ({ ...p, title: p.sub || p.title, sub: p.title, href: localeHref("en", p.href as Route) })) : PAGE_ITEMS;
   // 比對跟清單吃「晚一拍的字」（2026-12-02，A2）：輸入框先更新、先畫，幾十個 <Link> 的清單在可中斷的背景渲染裡換，打快時中間的字直接跳過
   const dq = useDeferredValue(query);
   const searching = dq.trim().length > 0;
   const pages = matchItems(pageItems, dq);
   // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
-  const projectItems = index ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
+  const projectItems = index && !ja ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
   const projects = searching ? matchItems(projectItems, dq) : [];
   const postsEn = en && searching && index ? matchItems(index.postsEn ?? [], dq) : [];
-  const posts = searching && index ? matchItems(index.posts, dq) : [];
+  const posts = searching && index && !ja ? matchItems(index.posts, dq) : [];
   const literal = pages.length + projects.length + postsEn.length + posts.length;
   const term = dq.trim();
 
   // 語意搜尋（TODO H5）：字面比對找不到幾個結果時，停下打字 0.5 秒後問本機 AI 的 embedding（/api/search）。
   // 結果連同它回答的字一起存，字改了舊結果就不顯示（不用在 effect 裡同步清空 state）
   const [semantic, setSemantic] = useState<{ q: string; items: JumpItem[] } | null>(null);
-  const wantSemantic = open && term.length >= 2 && literal < 3 && (index !== null || failed);
+  const wantSemantic = !ja && open && term.length >= 2 && literal < 3 && (index !== null || failed);
   useEffect(() => {
     if (!wantSemantic) return;
     const ctrl = new AbortController();
@@ -103,7 +106,7 @@ export default function QuickJump() {
   const related = wantSemantic && semantic?.q === term ? semantic.items.filter((i) => !shown.has(i.href)) : [];
 
   const groups = [
-    { label: en ? "Pages" : "頁面 · Pages", items: pages },
+    { label: ja ? "ページ" : en ? "Pages" : "頁面 · Pages", items: pages },
     // 沒輸入時只列頁面，清單不會一打開就很長
     { label: en ? "Work" : "作品 · Work", items: projects },
     { label: "Posts", items: postsEn },
@@ -141,7 +144,11 @@ export default function QuickJump() {
     linkAt(next)?.scrollIntoView({ block: "nearest" });
   };
 
-  const status = en
+  const status = ja
+    ? searching
+      ? total === 0 ? "該当するページがありません" : `${total} 件`
+      : "ページ名やキーワードを入力"
+    : en
     ? failed && searching
       ? "Couldn't load projects and posts — searching pages only"
       : searching && !index
@@ -163,7 +170,7 @@ export default function QuickJump() {
       onClose={close}
       onOpen={show}
       id={QUICK_JUMP_ID}
-      label={en ? "Quick jump" : "快速跳轉"}
+      label={ja ? "クイック移動" : en ? "Quick jump" : "快速跳轉"}
       className="quick-jump w-[calc(100%-2rem)] max-w-lg mt-[12svh]"
     >
       <div className="border border-(--border) rounded-sm bg-(--surface) overflow-hidden">
@@ -180,8 +187,8 @@ export default function QuickJump() {
                 setActive(0);
               }}
               onKeyDown={onInputKeyDown}
-              aria-label={en ? "Search pages, projects and posts" : "搜尋頁面、作品、文章"}
-              placeholder={en ? "Where to? Pages, projects, posts…" : "要去哪裡？頁面、作品、文章…"}
+              aria-label={ja ? "ページを検索" : en ? "Search pages, projects and posts" : "搜尋頁面、作品、文章"}
+              placeholder={ja ? "どこへ移動しますか？ページ名・キーワード…" : en ? "Where to? Pages, projects, posts…" : "要去哪裡？頁面、作品、文章…"}
               autoComplete="off"
               enterKeyHint="go"
               style={{ outline: "none" }}
@@ -229,7 +236,7 @@ export default function QuickJump() {
 
         <div className="flex items-center justify-between gap-4 px-4 py-2.5 border-t border-(--border) text-[11px] text-(--muted) font-mono">
           <p aria-live="polite">{status}</p>
-          <p className="hidden pointer-fine:block shrink-0">{en ? "↑↓ select · Enter go" : "↑↓ 選擇 · Enter 前往"}</p>
+          <p className="hidden pointer-fine:block shrink-0">{ja ? "↑↓ 選択 · Enter 移動" : en ? "↑↓ select · Enter go" : "↑↓ 選擇 · Enter 前往"}</p>
         </div>
       </div>
     </Modal>

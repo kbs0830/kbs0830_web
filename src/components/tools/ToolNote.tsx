@@ -9,7 +9,7 @@ export default function ToolNote({ children, href, locale = "zh-Hant" }: { child
   return (
     <>
       <div className="mt-16 pt-6 border-t border-(--border) text-xs text-(--muted) font-light leading-relaxed space-y-2">{children}</div>
-      {href && <RelatedPostsForTool href={href} locale={locale} />}
+      {href && locale !== "ja" && <RelatedPostsForTool href={href} locale={locale} />}
       <MoreTools />
     </>
   );

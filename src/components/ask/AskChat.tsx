@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import type { Locale } from "@/lib/i18n/config";
+import { biLocale, type Locale } from "@/lib/i18n/config";
 
 // 「問我」AI 助理（TODO H1，2026-11-27）：POST /api/chat（本機 Ollama gemma3:4b）→ 純文字串流，來源連結在 x-sources 標頭。
 // 對話只放在這個頁面的記憶體裡（重新整理就沒了），伺服器不存。
@@ -57,7 +57,7 @@ const SLOW_MS = 6000;
 const MAX_CHARS = 800;
 
 export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
-  const t = T[locale];
+  const t = T[biLocale(locale)];
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);

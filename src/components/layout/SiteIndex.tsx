@@ -1,6 +1,8 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { CONTACT_LINKS, SITE_GROUPS, TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
 import { localeHref, type Locale } from "@/lib/i18n/config";
+import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/lib/tools/tool-ja";
 
 // 全站頁面目錄（右上角選單用）：每組「小標＋連結」，點擊高度約 40px。
 // 2026-11-24 使用者：「手機版多利用右上角選單做收納，重點顯示，剩下收起來」——
@@ -34,8 +36,79 @@ function ToolGroups({ onNavigate, en }: { onNavigate?: () => void; en: boolean }
   );
 }
 
+// 日文頁（2026-12-02）：日本語のページだけを並べ、ない頁は英語版（なければ中国語版）へ。言語は必ず表示する
+function JaIndex({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <p className="text-xs font-light text-(--muted)">日本語のページは旅行ツールと自己紹介です。ほかのページは英語版・中国語版でご覧いただけます。</p>
+      <div className="space-y-4 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-x-8">
+        <div>
+          <p className={label}>サイト</p>
+          <ul className="flex flex-wrap gap-x-5 sm:flex-col">
+            {([
+              ["/ja", "ホーム"],
+              ["/ja#about", "自己紹介"],
+              ["/ja#portfolio", "製作物"],
+              ["/ja#contact", "連絡先"],
+              ["/ja/tools", "旅行ツール一覧"],
+            ] as const).map(([href, text]) => (
+              <li key={href}>
+                <Link href={href as Route} onClick={onNavigate} className={link}>
+                  {text}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {TOOL_JA_GROUPS.map((g) => (
+          <div key={g.id}>
+            <p className={label}>{g.label}</p>
+            <ul className="flex flex-wrap gap-x-5 sm:flex-col">
+              {TOOL_JA.filter((t) => t.group === g.id).map((t) => (
+                <li key={t.href}>
+                  <Link href={jaToolPath(t.href)} onClick={onNavigate} className={link}>
+                    {t.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="sm:pt-5 sm:border-t sm:border-(--border) sm:flex sm:items-baseline sm:gap-6">
+        <p className={label}>他の言語</p>
+        <ul className="flex flex-wrap gap-x-5">
+          <li>
+            <Link href="/en" onClick={onNavigate} lang="en" className={link}>
+              English
+            </Link>
+          </li>
+          <li>
+            <Link href="/" onClick={onNavigate} lang="zh-Hant" className={link}>
+              中文（繁體）
+            </Link>
+          </li>
+        </ul>
+      </div>
+      <div className="sm:pt-5 sm:border-t sm:border-(--border) sm:flex sm:items-baseline sm:gap-6">
+        <p className={label}>連絡先</p>
+        <ul className="flex flex-wrap gap-x-5">
+          {CONTACT_LINKS.filter((c) => !c.href.startsWith("/")).map((c) => (
+            <li key={c.label}>
+              <a href={c.href} {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={link}>
+                {c.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNavigate?: () => void; locale?: Locale }) {
   const en = locale === "en";
+  if (locale === "ja") return <JaIndex onNavigate={onNavigate} />;
   return (
     <div className="space-y-4 sm:space-y-6">
       {en && <p className="text-xs font-light text-(--muted)">Most pages are in Chinese for now — this site&apos;s English version is growing.</p>}

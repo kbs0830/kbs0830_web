@@ -6,7 +6,7 @@ import { POLICY_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
 import { allRouteSlugs } from "@/lib/tools/popular-routes";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
-import { englishPath } from "@/lib/i18n/config";
+import { englishPath, japanesePath } from "@/lib/i18n/config";
 import { sitemapLanguages } from "@/lib/i18n/seo";
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -28,6 +28,14 @@ const englishVersions = (entries: Entry[]): Entry[] =>
     const zh = e.url.slice(SITE_URL.length) || "/";
     const en = englishPath(zh);
     return en ? [{ ...e, url: `${SITE_URL}${en}` }] : [];
+  });
+
+/** 有日文版的中文頁面 → 日文那一筆（2026-12-02 日文版第一階段；優先度、更新頻率跟中文一樣） */
+const japaneseVersions = (entries: Entry[]): Entry[] =>
+  entries.flatMap((e) => {
+    const zh = e.url.slice(SITE_URL.length) || "/";
+    const ja = japanesePath(zh);
+    return ja ? [{ ...e, url: `${SITE_URL}${ja}` }] : [];
   });
 
 // lastModified 只給有真實日期的頁面（blog 文章的 frontmatter date）。
@@ -70,5 +78,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getAllPosts().map((post) => page(`/blog/${post.slug}`, "monthly", 0.6, new Date(post.date))),
     // tag 頁 noindex（2026-11-12，見 app/blog/tags/[tag]/page.tsx），不列
   ];
-  return [...zh, ...englishVersions(zh)];
+  return [...zh, ...englishVersions(zh), ...japaneseVersions(zh)];
 }

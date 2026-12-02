@@ -120,6 +120,7 @@ export default function JpyRateLive() {
 
 export function Trend({ points, locale = "zh-Hant" }: { points: { date: string; rate: number }[]; locale?: Locale }) {
   const en = locale === "en";
+  const ja = locale === "ja";
   const W = 600;
   const H = 120;
   const rates = points.map((p) => p.rate);
@@ -135,13 +136,13 @@ export function Trend({ points, locale = "zh-Hant" }: { points: { date: string; 
   return (
     <figure className="mt-10">
       <figcaption className="text-xs tracking-[0.2em] text-(--accent) uppercase font-mono mb-4">
-        {en ? "90-day trend" : <>近 90 天走勢 <span className="text-(--muted) normal-case tracking-normal">· 90-day trend</span></>}
+        {ja ? "90日間の推移" : en ? "90-day trend" : <>近 90 天走勢 <span className="text-(--muted) normal-case tracking-normal">· 90-day trend</span></>}
       </figcaption>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto"
         role="img"
-        aria-label={en ? `Yen rate over the last 90 days: low ${lo.rate} (${md(lo.date)}), high ${hi.rate} (${md(hi.date)}), latest ${last.rate}` : `近 90 天日圓匯率：最低 ${lo.rate}（${md(lo.date)}），最高 ${hi.rate}（${md(hi.date)}），最新 ${last.rate}`}
+        aria-label={ja ? `過去90日の円レート：最安 ${lo.rate}（${md(lo.date)}）、最高 ${hi.rate}（${md(hi.date)}）、最新 ${last.rate}` : en ? `Yen rate over the last 90 days: low ${lo.rate} (${md(lo.date)}), high ${hi.rate} (${md(hi.date)}), latest ${last.rate}` : `近 90 天日圓匯率：最低 ${lo.rate}（${md(lo.date)}），最高 ${hi.rate}（${md(hi.date)}），最新 ${last.rate}`}
       >
         <path d={d} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         <circle cx={x(points.length - 1)} cy={y(last.rate)} r={3} style={{ fill: "var(--accent)" }} />
@@ -149,7 +150,9 @@ export function Trend({ points, locale = "zh-Hant" }: { points: { date: string; 
       <div className="flex justify-between text-[11px] text-(--muted) font-mono mt-2">
         <span>{md(points[0].date)}</span>
         <span>
-          {en
+          {ja
+            ? `最安 ${lo.rate.toFixed(4)}（${md(lo.date)}）· 最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）· 最新 ${last.rate.toFixed(4)}`
+            : en
             ? `Low ${lo.rate.toFixed(4)} (${md(lo.date)}) · High ${hi.rate.toFixed(4)} (${md(hi.date)}) · Latest ${last.rate.toFixed(4)}`
             : `最低 ${lo.rate.toFixed(4)}（${md(lo.date)}）· 最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）· 最新 ${last.rate.toFixed(4)}`}
         </span>

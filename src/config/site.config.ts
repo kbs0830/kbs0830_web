@@ -23,6 +23,9 @@ export const siteConfig = {
   headlineEn: "Student Developer · Portfolio",
   taglineEn: "Student developer from Kaohsiung, Taiwan, building AI tools and web apps.",
   longTaglineEn: "Student developer from Kaohsiung, Taiwan, working where AI meets the web. Studies Intelligent Commerce at NKUST and builds AI × Web projects with Claude and Gemini.",
+  /** 日文版（/ja，2026-12-02）：同じ三項。headline はもともと日本語なので中文版と共通 */
+  taglineJa: "高雄出身の学生開発者。AI ツールの活用と Web 開発に取り組んでいます。",
+  longTaglineJa: "高雄出身の学生開発者。AI ツールの活用と Web 開発が専門です。国立高雄科技大学 智慧商務系（インテリジェント・コマース学科）で学びながら、Claude と Gemini で AI × Web のプロジェクトを作っています。",
   /** 頭像（public/ 底下的路徑） */
   image: "/image/大頭貼.jpg",
   address: { locality: "Kaohsiung", country: "TW" },
@@ -30,11 +33,12 @@ export const siteConfig = {
   knowsAbout: ["Python", "FastAPI", "YOLOv8", "Next.js", "React", "TypeScript", "Machine Learning"],
   /** 學歷（JSON-LD alumniOf）：kind 決定 schema.org 的類型 */
   schools: [
-    { kind: "college", name: "國立高雄科技大學", nameEn: "National Kaohsiung University of Science and Technology" },
-    { kind: "highschool", name: "高雄市立中正高級工業職業學校", nameEn: "Kaohsiung Municipal Chung-Cheng Industrial High School" },
+    { kind: "college", name: "國立高雄科技大學", nameEn: "National Kaohsiung University of Science and Technology", nameJa: "国立高雄科技大学" },
+    { kind: "highschool", name: "高雄市立中正高級工業職業學校", nameEn: "Kaohsiung Municipal Chung-Cheng Industrial High School", nameJa: "高雄市立中正高級工業職業学校" },
   ],
   /** JSON-LD 的人物簡介（比 tagline 多一句學校） */
   personDescription: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系。",
+  personDescriptionJa: "高雄出身の学生開発者。AI の活用と Web 開発が専門。国立高雄科技大学 智慧商務系に在学中。",
   personDescriptionEn: "Student developer from Kaohsiung, Taiwan, focused on applied AI and web development. Studies Intelligent Commerce at National Kaohsiung University of Science and Technology.",
 
   /**

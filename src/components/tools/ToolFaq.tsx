@@ -11,11 +11,12 @@ export default function ToolFaq({ href, locale = "zh-Hant", items: given }: { hr
   const items = given ?? toolFaq(href, locale);
   if (items.length === 0) return null;
   const en = locale === "en";
+  const ja = locale === "ja";
   return (
     <section aria-labelledby="tool-faq-title" className="mt-16">
       <JsonLd data={faqPageLd(items, locale)} />
       <h2 id="tool-faq-title" className="text-sm font-normal text-(--text) tracking-wide">
-        {en ? "FAQ" : "常見問答 · FAQ"}
+        {en ? "FAQ" : ja ? "よくある質問" : "常見問答 · FAQ"}
       </h2>
       <div className="mt-3 divide-y divide-(--border) border-y border-(--border)">
         {items.map((it, i) => (
@@ -29,7 +30,7 @@ export default function ToolFaq({ href, locale = "zh-Hant", items: given }: { hr
             <p className="mt-2 text-xs text-(--muted) font-light leading-relaxed text-pretty">{it.a}</p>
             {it.source && (
               <p className="mt-1 text-xs text-(--muted) font-light">
-                {en ? "Source: " : "出處："}
+                {en ? "Source: " : ja ? "出典：" : "出處："}
                 <a href={it.source.url} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
                   {it.source.label}
                 </a>

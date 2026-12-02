@@ -6,6 +6,7 @@ import { TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
 import { useLocale } from "@/lib/client/use-locale";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_EN, toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import { jaToolPath, moreToolsJa, TOOL_JA } from "@/lib/tools/tool-ja";
 
 // 每個工具頁最下面的「同類小工具」（2026-11-29，讓小工具好找）：從這頁的分類挑最多 4 個別的工具，優先放新的。
 // 用 usePathname 判斷是哪一頁（ToolNote 是 server 元件、不是每頁都有傳 href；/tools/airport-distance/[route] 這種子頁也算）。列印不印。
@@ -13,6 +14,7 @@ export default function MoreTools() {
   const rawPath = usePathname();
   const locale = useLocale();
   const en = locale === "en";
+  if (locale === "ja") return <MoreToolsJa path={rawPath.replace(/^\/ja/, "")} />;
   // 英文頁：網址去掉 /en 再對照；只列有英文版的工具
   const path = en ? rawPath.replace(/^\/en/, "") : rawPath;
   const here = TOOL_PAGES.find((t) => path === t.href || path.startsWith(`${t.href}/`));
@@ -41,6 +43,33 @@ export default function MoreTools() {
                 {t.isNew && <span className="ml-2 text-[11px] sm:text-[10px] text-(--accent) font-mono">{en ? "New" : "新"}</span>}
               </span>
               <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed line-clamp-2 text-pretty">{en ? TOOL_EN[t.href].desc : t.desc}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
+// 日文頁（2026-12-02）：同じグループの日本語ツールを最大4件
+function MoreToolsJa({ path }: { path: string }) {
+  const here = TOOL_JA.find((t) => path === t.href || path.startsWith(`${t.href}/`));
+  const same = here ? moreToolsJa(here.href) : [];
+  if (same.length === 0) return null;
+  return (
+    <aside className="mt-12 print:hidden" aria-label="ほかのツール">
+      <p className="mb-3 text-[11px] sm:text-[10px] tracking-[0.1em] text-(--muted) font-mono">
+        ほかのツール
+        <Link href="/ja/tools" className="inline-block py-1 -my-1 ml-3 hover:text-(--accent) transition-colors">
+          {`すべて ${TOOL_JA.length} 件 →`}
+        </Link>
+      </p>
+      <ul className="grid sm:grid-cols-2 gap-2">
+        {same.map((t) => (
+          <li key={t.href}>
+            <Link href={jaToolPath(t.href)} className="group block h-full border border-(--border) rounded-sm bg-(--surface) px-4 py-3 hover:border-(--accent) transition-colors">
+              <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors">{t.name}</span>
+              <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed line-clamp-2 text-pretty">{t.desc}</span>
             </Link>
           </li>
         ))}

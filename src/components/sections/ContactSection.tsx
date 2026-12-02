@@ -34,13 +34,16 @@ const links: { href: string; label: string; icon: ReactNode; download?: boolean 
 // 英文首頁（/en，2026-12-01 雙語版）：標題、說明只放英文；信箱照舊只有 otemon（EMAIL）
 export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
+  const ja = locale === "ja"; // 日文首頁（/ja，2026-12-02）
   return (
     <section id="contact" className="contact-stage relative min-h-svh flex bg-(--bg) text-(--text)">
       <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-28 pb-24 flex flex-col`}>
         <div className="flex-1 flex flex-col justify-center">
           <Eyebrow className="mb-6 sm:mb-8">03 — Contact</Eyebrow>
           <h2 className="contact-title font-serif font-light leading-[1.1] text-[clamp(2.75rem,11vw,6rem)] tracking-[0.01em] mb-8 sm:mb-10">
-            {en ? (
+            {ja ? (
+              <span className="block sm:inline">連絡先</span>
+            ) : en ? (
               <span className="block sm:inline">Get in Touch</span>
             ) : (
               <>
@@ -50,7 +53,11 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
               </>
             )}
           </h2>
-          {en ? (
+          {ja ? (
+            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-12 sm:mb-16">
+              共同制作や技術の話、あるいは AI・Web・飛行機の雑談まで、お気軽にメールをください。
+            </p>
+          ) : en ? (
             <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-12 sm:mb-16">
               Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
             </p>

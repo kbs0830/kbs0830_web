@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Route } from "next";
-import { chinesePath, englishPath, hasEnglish, localeHref, localeOf } from "./config";
+import { chinesePath, englishPath, hasEnglish, hasJapanese, japanesePath, landingLocale, localeHref, localeOf } from "./config";
 import { languageAlternates, ogLocale, sitemapLanguages } from "./seo";
 import { UI } from "./ui";
+import { zhOnlyChar } from "./zh-only-chars";
 
 // 雙語版的網址規則（2026-12-01，待辦 A4）：中文沒有前綴、英文 /en；只有翻好的頁面有英文版
 describe("網址轉換", () => {
@@ -43,11 +44,74 @@ describe("網址轉換", () => {
   });
 });
 
+// 日文版第一階段（2026-12-02）：旅行工具＋首頁；沒翻的頁面不能有日文網址
+describe("日文版的網址規則", () => {
+  it("中文 → 日文：首頁是 /ja，有翻的工具有日文網址、沒翻的是 null", () => {
+    expect(japanesePath("/")).toBe("/ja");
+    expect(japanesePath("/tools")).toBe("/ja/tools");
+    expect(japanesePath("/tools/jpy")).toBe("/ja/tools/jpy");
+    expect(japanesePath("/tools/fukuoka-weather/12")).toBe("/ja/tools/fukuoka-weather/12");
+    expect(hasJapanese("/tools/fukuoka-weather/0")).toBe(false);
+    expect(hasJapanese("/tools/fukuoka-weather/13")).toBe(false);
+    expect(hasJapanese("/tools/tokyo-weather/3")).toBe(true);
+    expect(hasJapanese("/tools/vram")).toBe(false);
+    expect(hasJapanese("/blog")).toBe(false);
+    expect(hasJapanese("/projects/kbs0830-web")).toBe(false);
+  });
+
+  it("機場距離：只有日本出發→台灣的路線有日文版", () => {
+    expect(hasJapanese("/tools/airport-distance/fuk-tpe")).toBe(true);
+    expect(hasJapanese("/tools/airport-distance/oka-khh")).toBe(true);
+    expect(hasJapanese("/tools/airport-distance/tpe-fuk")).toBe(false);
+    expect(hasJapanese("/tools/airport-distance")).toBe(false);
+  });
+
+  it("日文 → 中文、語言判斷", () => {
+    expect(chinesePath("/ja")).toBe("/");
+    expect(chinesePath("/ja/tools/jpy")).toBe("/tools/jpy");
+    expect(chinesePath("/en/tools/jpy")).toBe("/tools/jpy");
+    expect(localeOf("/ja")).toBe("ja");
+    expect(localeOf("/ja/tools/jpy")).toBe("ja");
+    expect(localeOf("/jam")).toBe("zh-Hant");
+    expect(localeOf("/jaz/tools")).toBe("zh-Hant");
+  });
+
+  it("localeHref：日文頁先找日文版、再找英文版、最後中文頁，並告訴你會落在哪種語言", () => {
+    expect(localeHref("ja", "/tools/jpy" as Route)).toBe("/ja/tools/jpy");
+    expect(landingLocale("ja", "/tools/jpy")).toBe("ja");
+    expect(localeHref("ja", "/resume" as Route)).toBe("/en/resume"); // 沒有日文版、有英文版
+    expect(landingLocale("ja", "/resume")).toBe("en");
+    expect(localeHref("ja", "/tools/vram" as Route)).toBe("/en/tools/vram");
+    expect(localeHref("ja", "/radar/cards" as Route)).toBe("/radar/cards"); // 都沒有 → 中文
+    expect(landingLocale("ja", "/radar/cards")).toBe("zh-Hant");
+    expect(localeHref("ja", "/#about" as Route)).toBe("/ja#about");
+    // 英文頁的規則不變：不會連到日文版
+    expect(localeHref("en", "/tools/jpy" as Route)).toBe("/en/tools/jpy");
+    expect(localeHref("en", "/tools/fukuoka-weather" as Route)).toBe("/tools/fukuoka-weather");
+  });
+});
+
 describe("hreflang", () => {
+  it("三種語言都有的頁面：中・英・日互指（雙向），x-default 指英文", () => {
+    const expected = { "zh-Hant": "/tools/jpy", en: "/en/tools/jpy", ja: "/ja/tools/jpy", "x-default": "/en/tools/jpy" };
+    expect(languageAlternates("/tools/jpy")).toEqual(expected);
+    expect(languageAlternates("/en/tools/jpy")).toEqual(expected);
+    expect(languageAlternates("/ja/tools/jpy")).toEqual(expected);
+  });
+
+  it("只有中文＋日文的頁面（天氣）：x-default 指中文，沒有 en", () => {
+    const expected = { "zh-Hant": "/tools/osaka-weather", ja: "/ja/tools/osaka-weather", "x-default": "/tools/osaka-weather" };
+    expect(languageAlternates("/tools/osaka-weather")).toEqual(expected);
+    expect(languageAlternates("/ja/tools/osaka-weather")).toEqual(expected);
+    expect(ogLocale("/ja/tools/osaka-weather")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW"] });
+  });
+
   it("中英兩頁產生一樣的對照（雙向），x-default 指英文", () => {
-    const expected = { "zh-Hant": "/", en: "/en", "x-default": "/en" };
+    // 2026-12-02 日文版加入後，首頁是中・英・日三向
+    const expected = { "zh-Hant": "/", en: "/en", ja: "/ja", "x-default": "/en" };
     expect(languageAlternates("/")).toEqual(expected);
     expect(languageAlternates("/en")).toEqual(expected);
+    expect(languageAlternates("/ja")).toEqual(expected);
   });
 
   it("只有中文的頁面沒有 hreflang、沒有 og:locale:alternate", () => {
@@ -56,12 +120,21 @@ describe("hreflang", () => {
   });
 
   it("og:locale 跟著語言、sitemap 用絕對網址（首頁不帶結尾斜線）", () => {
-    expect(ogLocale("/en")).toEqual({ locale: "en_US", alternateLocale: ["zh_TW"] });
-    expect(sitemapLanguages("/")).toEqual({ "zh-Hant": "https://kbs0830.com", en: "https://kbs0830.com/en", "x-default": "https://kbs0830.com/en" });
+    expect(ogLocale("/en")).toEqual({ locale: "en_US", alternateLocale: ["zh_TW", "ja_JP"] });
+    expect(ogLocale("/ja")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW", "en_US"] });
+    expect(sitemapLanguages("/")).toEqual({ "zh-Hant": "https://kbs0830.com", en: "https://kbs0830.com/en", ja: "https://kbs0830.com/ja", "x-default": "https://kbs0830.com/en" });
   });
 });
 
 describe("介面字串", () => {
+  it("日文字典跟中文一樣多條、沒有繁體中文獨有的字（日文可以有漢字）", () => {
+    expect(Object.keys(UI.ja).sort()).toEqual(Object.keys(UI["zh-Hant"]).sort());
+    for (const [key, value] of Object.entries(UI.ja)) {
+      const text = typeof value === "function" ? (value as (...a: unknown[]) => string)(1, 2) : value;
+      expect(zhOnlyChar(text), key).toBeNull();
+    }
+  });
+
   it("英文字典跟中文一樣多條、英文沒有漢字（字典的型別擋缺漏，這裡再擋漏翻）", () => {
     expect(Object.keys(UI.en).sort()).toEqual(Object.keys(UI["zh-Hant"]).sort());
     for (const [key, value] of Object.entries(UI.en)) {

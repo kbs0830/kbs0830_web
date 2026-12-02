@@ -37,7 +37,7 @@ export default function NavBar() {
   const drawerOpen = menuOpen && !isDesktop;
   const locale = useLocale();
   const t = ui(locale);
-  const en = locale === "en";
+  const zhOnlyNav = locale === "zh-Hant"; // ブログ（記事）は中文版のみ。英文・日文のホームには置かない
 
   useEffect(() => {
     const observers = links.flatMap(({ id }) => {
@@ -93,7 +93,7 @@ export default function NavBar() {
             </li>
           ))}
           {/* F12（2026-11-26 使用者選「先做」）：從首頁直接到部落格。英文首頁先不放（文章還沒有英文版） */}
-          {!en && (
+          {zhOnlyNav && (
             <li>
               <Link href="/blog" className="text-sm font-light tracking-wide text-(--muted) hover:text-(--accent) transition-colors">
                 {t.navBlog}
@@ -153,7 +153,7 @@ export default function NavBar() {
                 </a>
               </li>
             ))}
-            {!en && (
+            {zhOnlyNav && (
               <li>
                 <Link href="/blog" onClick={() => setMenuOpen(false)} className="block py-2 text-[15px] font-light tracking-wide text-(--muted)">
                   {t.navBlog}

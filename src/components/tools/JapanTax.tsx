@@ -17,6 +17,7 @@ const pick = <T extends string | number>(v: string | null, ok: readonly T[], d: 
 
 export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
+  const ja = locale === "ja";
   const params = useSearchParams();
   const [price, setPrice] = useState(() => params.get("yen")?.replace(/[^\d]/g, "") || "1000");
   const [mode, setMode] = useState<TaxMode>(() => pick(params.get("mode"), ["excl", "incl"] as const, "excl"));
@@ -44,7 +45,7 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
     <div>
       <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6">
         <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
-          {en ? "Price shown (JPY)" : "標價（日圓）"}
+          {ja ? "表示価格（円）" : en ? "Price shown (JPY)" : "標價（日圓）"}
           <input
             inputMode="numeric"
             value={price}
@@ -53,24 +54,24 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
           />
         </label>
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "The price is" : "標價是"}</legend>
+          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{ja ? "表示価格は" : en ? "The price is" : "標價是"}</legend>
           <div className="flex">
             <button type="button" aria-pressed={mode === "excl"} className={`${seg(mode === "excl")} rounded-l-sm`} onClick={() => sync(price, "excl", rate)}>
-              {en ? "Before tax (zeinuki)" : "未稅（税抜）"}
+              {ja ? "税抜（外税）" : en ? "Before tax (zeinuki)" : "未稅（税抜）"}
             </button>
             <button type="button" aria-pressed={mode === "incl"} className={`${seg(mode === "incl")} rounded-r-sm -ml-px`} onClick={() => sync(price, "incl", rate)}>
-              {en ? "Tax included (zeikomi)" : "含稅（税込）"}
+              {ja ? "税込（内税）" : en ? "Tax included (zeikomi)" : "含稅（税込）"}
             </button>
           </div>
         </fieldset>
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "Tax rate" : "稅率"}</legend>
+          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{ja ? "税率" : en ? "Tax rate" : "稅率"}</legend>
           <div className="flex">
             <button type="button" aria-pressed={rate === 10} className={`${seg(rate === 10)} rounded-l-sm`} onClick={() => sync(price, mode, 10)}>
               10%
             </button>
             <button type="button" aria-pressed={rate === 8} className={`${seg(rate === 8)} rounded-r-sm -ml-px`} onClick={() => sync(price, mode, 8)}>
-              {en ? "8% (takeout food)" : "8%（外帶食品）"}
+              {ja ? "8%（持ち帰りの飲食料品）" : en ? "8% (takeout food)" : "8%（外帶食品）"}
             </button>
           </div>
         </fieldset>
@@ -82,9 +83,9 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
           <dl className="grid grid-cols-3 gap-4 sm:gap-6">
             {(
               [
-                [en ? "Tax included (you pay)" : "含稅（要付的錢）", result.incl],
-                [en ? "Before tax" : "未稅", result.excl],
-                [en ? `Consumption tax ${rate}%` : `消費稅 ${rate}%`, result.tax],
+                [ja ? "税込（支払う金額）" : en ? "Tax included (you pay)" : "含稅（要付的錢）", result.incl],
+                [ja ? "税抜" : en ? "Before tax" : "未稅", result.excl],
+                [ja ? `消費税 ${rate}%` : en ? `Consumption tax ${rate}%` : `消費稅 ${rate}%`, result.tax],
               ] as const
             ).map(([term, v], i) => (
               <div key={term}>
@@ -95,7 +96,7 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
             ))}
           </dl>
         ) : (
-          <p className="text-sm text-(--muted) font-light">{en ? "Enter a price" : "輸入標價"}</p>
+          <p className="text-sm text-(--muted) font-light">{ja ? "価格を入力してください" : en ? "Enter a price" : "輸入標價"}</p>
         )}
       </div>
     </div>

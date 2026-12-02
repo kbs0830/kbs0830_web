@@ -10,7 +10,7 @@ import BackToTop from "@/components/layout/BackToTop";
 import PageMenu from "@/components/layout/PageMenu";
 import PageTopBar from "@/components/layout/PageTopBar";
 import { ui } from "@/lib/i18n/ui";
-import type { Locale } from "@/lib/i18n/config";
+import { homeHref, type Locale } from "@/lib/i18n/config";
 
 // 首頁以外的獨立頁面（/now、/uses、/blog、/resume、作品詳細頁、404）共用的外框：
 // 置中的窄欄 + 左上角「← 返回」小連結。原本 7 個頁面逐字複製同一段。
@@ -23,7 +23,7 @@ import type { Locale } from "@/lib/i18n/config";
 // 2026-12-01 雙語版：locale="en" 的頁面（/en/...）返回連結回英文首頁、頁尾換英文字
 export default function PageShell({
   locale = "zh-Hant",
-  backHref = locale === "en" ? "/en" : "/",
+  backHref = homeHref(locale),
   backLabel = ui(locale).backHome,
   printable = false,
   compact = false,

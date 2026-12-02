@@ -190,6 +190,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 日本語ページ（<html lang="ja">、2026-12-02 日文版）：Geist には日本語の字がないので、欧文は Geist、和文は OS の日本語ゴシックを明示する
+   （lang が ja なので「直」「骨」などの字形も日本の字形になる）。見出しは今までどおり Noto Serif JP（--font-serif）。
+   word-break: auto-phrase は文節単位の改行（Chrome 119+、非対応ブラウザは今までどおり）、line-break: strict は小さい「ゃ」「っ」「ー」を行頭に置かない */
+html:lang(ja) {
+  font-family: var(--font-geist-sans), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", sans-serif;
+}
+html:lang(ja) :is(h1, h2, h3, p, li, dt, dd, td, th, summary, label, figcaption) {
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
 /* 首頁 NavBar 的半透明底（TODO F7，2026-11-26）：底色、模糊、細線畫在 ::before，跟著捲動（0～60px）慢慢出現。
    支援 animation-timeline: scroll() 的瀏覽器純 CSS（不用 JS 逐次判斷捲動位置，跟頁頂的捲動進度條同一套）；
    不支援的瀏覽器退回 NavBar 的 useScrolledPast（捲過 60px 加 .is-solid），0.5 秒淡入。 */

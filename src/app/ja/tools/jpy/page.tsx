@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { withShare } from "@/lib/site/share-meta";
+import PageShell from "@/components/layout/PageShell";
+import JpyExchange from "@/components/tools/JpyExchange";
+import ToolNote from "@/components/tools/ToolNote";
+import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import ToolFaq from "@/components/tools/ToolFaq";
+import { OWNER_NAME } from "@/lib/site/site";
+
+// 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）。hreflang は withShare が canonical から自動で出す
+export const metadata: Metadata = withShare({
+  title: `台湾で日本円に両替するなら？銀行5行のレート比較・90日推移 — ${OWNER_NAME}`,
+  description: "台湾ドル（NT$）で日本円を買うとき、どの銀行がお得？台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レート（現金・口座）を比べ、受け取れる円の金額と90日間の推移を表示します。",
+  alternates: { canonical: "/ja/tools/jpy" },
+});
+
+const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
+
+export default function JapaneseJpyPage() {
+  return (
+    <PageShell
+      locale="ja"
+      narrow
+      backHref="/ja/tools"
+      backLabel="旅行ツール一覧"
+      eyebrow="Tools · 日本円レート"
+      title={<>台湾の銀行 日本円レート比較</>}
+      intro="両替したい台湾ドルを入力すると、台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レートを比べて、いちばん多く円を受け取れる銀行が一番上に並びます。入力した金額は URL に残るので、そのまま共有できます。"
+    >
+      <ToolJsonLd href="/tools/jpy" locale="ja" />
+      <Suspense fallback={<div className="min-h-[701px] sm:min-h-[742px]" />}>
+        <JpyExchange locale="ja" />
+      </Suspense>
+      <ToolFaq href="/tools/jpy" locale="ja" />
+      <ToolNote locale="ja">
+        <p>
+          表示しているのは各銀行が公表している「売りレート」（銀行から円を買うときのレート）で、10分ごとに更新されます。推移グラフは Yahoo Finance の市場の仲値で、いまが円安か円高かを見る目安です（銀行のレートではありません）。
+          実際に受け取れる金額は、その時点の窓口やネットバンキングのレートで決まります。兆豊・永豊・華南のデータは、各行のレート表示ページが使っている取得先（利用規約の公開なし）から10分ごとに取得していて、取得できなかった銀行は表示から外しています。
+        </p>
+        <p>
+          このツールは「台湾ドルで円を買う」方向です。日本から台湾へ来て円を台湾ドルに替える場合は、銀行が円を買い取るレート（買いレート）が適用されるため、ここの数字とは異なります。
+        </p>
+        <p>
+          授業プロジェクト「円相場分析システム」（
+          <Link href="/en/projects/yen-rate-analyzer" className={link} lang="en" hrefLang="en">
+            Yen Rate Analyzer（英語）
+          </Link>
+          ）のWeb版です。元のシステムは6行をスクレイピングしていましたが、Web版は安定して取得できる5行に絞っています：台湾銀行（公式CSV）、玉山、兆豊、永豊、華南（即期レートのみで現金レートはありません）。国泰・中信・台新・富邦はレートを JavaScript で計算していたり、スクレイピングを遮断していたりして、安定した取得先が見つからなかったため含めていません。
+        </p>
+      </ToolNote>
+    </PageShell>
+  );
+}

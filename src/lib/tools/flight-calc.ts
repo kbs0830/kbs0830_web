@@ -18,9 +18,9 @@ export function greatCircleKm(a: { lat: number; lon: number }, b: { lat: number;
 export const flightHours = (km: number) => km / CRUISE_KMH + TAXI_H;
 
 /** 2.1667 小時 → 「2 小時 10 分」 */
-export const hm = (h: number, lang: "zh" | "en" = "zh") => {
+export const hm = (h: number, lang: "zh" | "en" | "ja" = "zh") => {
   const total = Math.round(h * 60);
-  return lang === "en" ? `${Math.floor(total / 60)} h ${total % 60} min` : `${Math.floor(total / 60)} 小時 ${total % 60} 分`;
+  return lang === "en" ? `${Math.floor(total / 60)} h ${total % 60} min` : lang === "ja" ? `${Math.floor(total / 60)}時間${total % 60}分` : `${Math.floor(total / 60)} 小時 ${total % 60} 分`;
 };
 
 export const kmToMiles = (km: number) => km / KM_PER_MILE;

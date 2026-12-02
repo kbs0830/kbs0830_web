@@ -5,7 +5,7 @@ import { POLICY_PAGES } from "@/lib/site/site-map";
 import { OWNER_NAME } from "@/lib/site/site";
 import LanguageLink from "@/components/layout/LanguageLink";
 import { ui } from "@/lib/i18n/ui";
-import type { Locale } from "@/lib/i18n/config";
+import { homeHref, localeHref, type Locale } from "@/lib/i18n/config";
 
 const small = "text-xs text-(--muted) font-light font-mono";
 // 點擊範圍往上下各擴 4px、外觀不變：手機實測這幾個連結只有 16px 高（WCAG 2.2 最小 24px，TODO M12）
@@ -42,7 +42,7 @@ export default function SiteFooter({
   locale?: Locale;
 }) {
   const t = ui(locale);
-  const en = locale === "en";
+  const en = locale !== "zh-Hant"; // 説明頁の名前は英文版・日文版とも英語表記（日文版は英文版の頁へ連結）
   const box = inset === "inner" ? `${width} mx-auto px-6` : `${width} mx-auto`;
   return (
     <footer className={`border-t border-(--border) print:hidden ${inset === "outer" ? "px-6" : ""} ${className}`}>
@@ -59,7 +59,7 @@ export default function SiteFooter({
           <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
             <p className={`${small} tracking-[0.2em]`}>
               © {years} {OWNER_NAME} ·{" "}
-              <Link href={en ? "/en" : "/"} className="inline-block py-1 -my-1 hover:text-(--accent) transition-colors">kbs0830</Link>
+              <Link href={homeHref(locale)} className="inline-block py-1 -my-1 hover:text-(--accent) transition-colors">kbs0830</Link>
             </p>
             <BuildInfo locale={locale} className={`${small} ${tap} tracking-[0.1em] hover:text-(--accent) transition-colors`} />
             {/* 落款「自架於高雄」2026-11-26 拿掉（TODO M15 使用者備註：「自架於高雄拿掉」）；/colophon 還在頁面索引「本站」欄 */}
@@ -73,7 +73,7 @@ export default function SiteFooter({
               </li>
               {POLICY_PAGES.map((p) => (
                 <li key={p.href}>
-                  <Link href={p.href} className={`${small} ${tap} inline-block tracking-[0.1em] hover:text-(--accent) transition-colors`}>
+                  <Link href={locale === "ja" ? localeHref(locale, p.href) : p.href} className={`${small} ${tap} inline-block tracking-[0.1em] hover:text-(--accent) transition-colors`}>
                     {en ? p.en : p.short}
                   </Link>
                 </li>

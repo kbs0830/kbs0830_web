@@ -65,12 +65,13 @@ export function durationTextEn(seconds: number): string {
 
 const regionNames = new Intl.DisplayNames(["zh-TW"], { type: "region" });
 const regionNamesEn = new Intl.DisplayNames(["en"], { type: "region" });
+const regionNamesJa = new Intl.DisplayNames(["ja"], { type: "region" });
 /** 國碼 → 中文國名（"TW" → "台灣"）。不是兩個大寫英文字母、或 Intl 不認得就回原字串——
  *  Intl.DisplayNames.of() 遇到格式不對的代碼會丟 RangeError，整頁就掛了（2026-11-25 安全檢查） */
-export function regionName(code: string, locale: "zh-Hant" | "en" = "zh-Hant"): string {
+export function regionName(code: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant"): string {
   if (!/^[A-Z]{2}$/.test(code)) return code;
   try {
-    return (locale === "en" ? regionNamesEn : regionNames).of(code) ?? code;
+    return (locale === "en" ? regionNamesEn : locale === "ja" ? regionNamesJa : regionNames).of(code) ?? code;
   } catch {
     return code;
   }

@@ -14,10 +14,11 @@ const sha = (process.env.BUILD_COMMIT_SHA || "").slice(0, 7);
 export default function BuildInfo({ className = "", locale = "zh-Hant" }: { className?: string; locale?: Locale }) {
   if (!time) return null;
   const en = locale === "en";
+  const ja = locale === "ja";
   return (
-    <Link href="/changelog" className={className} title={en ? "Changelog (in Chinese)" : "更新紀錄 · Changelog"}>
-      {en ? "Updated" : "最後更新"} <time dateTime={time}>{twStamp(time)}</time>
-      {en && " TWT"}
+    <Link href="/changelog" className={className} title={ja ? "更新履歴（中国語）" : en ? "Changelog (in Chinese)" : "更新紀錄 · Changelog"}>
+      {ja ? "最終更新" : en ? "Updated" : "最後更新"} <time dateTime={time}>{twStamp(time)}</time>
+      {en && " TWT"}{ja && "（台湾時間）"}
       {/* commit 代號只在 640px 以上顯示：手機頁尾右邊要讓位給 ↑ 按鈕，360px 會被擠成兩行（2026-11-26） */}
       {sha && <span className="hidden sm:inline ml-2">· {sha}</span>}
     </Link>

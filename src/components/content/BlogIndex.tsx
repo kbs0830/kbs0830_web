@@ -6,7 +6,7 @@ import { ViewTransition } from "react";
 import Phrase from "@/components/ui/Phrase";
 import { BLOG_TOPICS } from "@/lib/content/blog-topics";
 import { readingMinutes, tagSlug, type BlogPost } from "@/lib/content/blog";
-import type { Locale } from "@/lib/i18n/config";
+import { biLocale, type Locale } from "@/lib/i18n/config";
 
 // 記事列表頁（/blog、/blog/tags/<主題>、/en/blog）共用的零件（2026-12-01 改版，待辦「改版：記事列表頁」）。
 // 全部是 Server Component：主題篩選是連結（/blog/tags/<slug>，原本就有的靜態頁），歸檔是頁內錨點，沒有一行 client JS。
@@ -128,7 +128,7 @@ export function TopicNav({ posts, active }: { posts: BlogPost[]; active?: string
 // ── 歸檔（跳到某年某月）──────────────────────────────────────────────────────
 /** 桌機左欄：年 → 月一串直的（手機版的跳轉併在 PostArchive 的年份標題那一行） */
 export function ArchiveNav({ groups, locale = "zh-Hant" }: { groups: YearGroup[]; locale?: Locale }) {
-  const t = TEXT[locale];
+  const t = TEXT[biLocale(locale)];
   return (
     <nav aria-labelledby="blog-archive">
       <h2 id="blog-archive" className={`${label} mb-3`}>
@@ -160,7 +160,7 @@ export function ArchiveNav({ groups, locale = "zh-Hant" }: { groups: YearGroup[]
  * jump：手機（lg 以下，桌機有左欄 ArchiveNav）在年份標題右邊列出這一年的月份，點了跳過去
  */
 export function PostArchive({ groups, locale = "zh-Hant", yearLevel = 3, jump = false }: { groups: YearGroup[]; locale?: Locale; yearLevel?: 2 | 3; jump?: boolean }) {
-  const t = TEXT[locale];
+  const t = TEXT[biLocale(locale)];
   const Y = yearLevel === 2 ? "h2" : "h3";
   const M = yearLevel === 2 ? "h3" : "h4";
   return (
@@ -203,7 +203,7 @@ export function PostArchive({ groups, locale = "zh-Hant", yearLevel = 3, jump = 
 
 /** 一篇一列（格線區塊排法在 globals.css 的 .blog-row） */
 export function PostRow({ post, locale = "zh-Hant" }: { post: ListPost; locale?: Locale }) {
-  const t = TEXT[locale];
+  const t = TEXT[biLocale(locale)];
   const title: ReactNode = locale === "en" ? post.title : <Phrase>{post.title}</Phrase>;
   return (
     <li className="blog-row border-b border-(--border)">

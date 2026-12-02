@@ -10,6 +10,7 @@ import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { getBoards, taiwanFuk, type Flight } from "@/lib/travel/airport-board";
 import { STATUS_EN, TW_AIRPORT_EN } from "@/lib/travel/board-en";
+import { STATUS_JA, TW_AIRPORT_JA } from "@/lib/travel/board-ja";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -24,17 +25,19 @@ const tone = (f: Flight) =>
 const hasHan = (s: string) => /\p{Script=Han}/u.test(s);
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
-function List({ title, flights, en }: { title: string; flights: Flight[]; en: boolean }) {
+function List({ title, flights, locale }: { title: string; flights: Flight[]; locale: Locale }) {
+  const en = locale === "en";
+  const ja = locale === "ja";
   return (
     <div className="border border-(--border) rounded-sm p-5">
       <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-3">{title}</p>
       {flights.length === 0 ? (
-        <p className="text-sm text-(--muted) font-light">{en ? "No flights today" : "今天沒有班機"}</p>
+        <p className="text-sm text-(--muted) font-light">{ja ? "本日の便はありません" : en ? "No flights today" : "今天沒有班機"}</p>
       ) : (
         <ul className="space-y-2.5">
           {flights.map((f) => {
             // 英文版：狀態換成英文；對照表沒有的（看板多出新狀態）原樣顯示並標 lang，避免英文頁出現沒標語言的漢字
-            const status = en ? (STATUS_EN[f.status] ?? f.status) : f.status;
+            const status = ja ? (STATUS_JA[f.status] ?? f.status) : en ? (STATUS_EN[f.status] ?? f.status) : f.status;
             return (
               <li key={f.code + f.sched} className="flex items-baseline gap-3 text-sm font-light flex-wrap">
                 <span className="font-mono">
@@ -42,10 +45,10 @@ function List({ title, flights, en }: { title: string; flights: Flight[]; en: bo
                   {f.changed && <span className={`ml-1.5 ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
                 </span>
                 <span className="font-mono text-(--text)">{f.code}</span>
-                <span className="text-(--muted) text-xs" lang={en && hasHan(f.airline) ? "ja" : undefined}>
+                <span className="text-(--muted) text-xs" lang={(en || ja) && hasHan(f.airline) ? "ja" : undefined}>
                   {f.airline}
                 </span>
-                <span className={`ml-auto ${tone(f)}`} lang={en && hasHan(status) ? "zh-Hant" : undefined}>
+                <span className={`ml-auto ${tone(f)}`} lang={(en || ja) && hasHan(status) && status === f.status ? "zh-Hant" : undefined}>
                   {status}
                 </span>
               </li>
@@ -60,19 +63,25 @@ function List({ title, flights, en }: { title: string; flights: Flight[]; en: bo
 async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
   await connection(); // Cache Components：下面讀的都是即時資料（TODO C13）
   const en = locale === "en";
+  const ja = locale === "ja";
   const { fuk } = await getBoards();
-  const groups = taiwanFuk(fuk?.value ?? null).map((g) => ({ ...g, label: en ? (TW_AIRPORT_EN[g.code] ?? g.name) : g.name }));
+  const groups = taiwanFuk(fuk?.value ?? null).map((g) => ({ ...g, label: ja ? (TW_AIRPORT_JA[g.code] ?? g.name) : en ? (TW_AIRPORT_EN[g.code] ?? g.name) : g.name }));
   const total = groups.reduce((n, g) => n + g.toFuk.length + g.fromFuk.length, 0);
 
   return (
     <Shell locale={locale}>
       <AutoRefresh everyMs={3 * 60_000} />
       {!fuk ? (
-        <p className="text-sm text-(--muted) font-light">{en ? "Fukuoka Airport's flight data cannot be read right now. Please check back later." : "福岡空港的航班資料暫時讀不到，晚點再來看看。"}</p>
+        <p className="text-sm text-(--muted) font-light">{ja ? "福岡空港の運航情報を取得できませんでした。しばらくしてからもう一度ご覧ください。" : en ? "Fukuoka Airport's flight data cannot be read right now. Please check back later." : "福岡空港的航班資料暫時讀不到，晚點再來看看。"}</p>
       ) : (
         <>
           <p className="text-sm font-light text-(--text) mb-10">
-            {en ? (
+            {ja ? (
+              <>
+                本日は全部で <span className="font-mono text-(--accent)">{total}</span> 便：
+                {groups.map((g) => `${g.label} ${g.toFuk.length + g.fromFuk.length}便`).join("、") || "直行便はありません"}
+              </>
+            ) : en ? (
               <>
                 <span className="font-mono text-(--accent)">{total}</span> {total === 1 ? "flight" : "flights"} today:{" "}
                 {groups.map((g) => `${g.label} ${g.toFuk.length + g.fromFuk.length}`).join(", ") || "no direct flights"}
@@ -86,10 +95,10 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
           </p>
           {groups.map((g) => (
             <section key={g.code} className="mb-12">
-              <SectionHeading en={en ? undefined : `${g.code} ⇄ FUK`}>{en ? `${g.label} ⇄ Fukuoka (${g.code} ⇄ FUK)` : `${g.name} ⇄ 福岡`}</SectionHeading>
+              <SectionHeading en={en || ja ? undefined : `${g.code} ⇄ FUK`}>{ja ? `${g.label} ⇄ 福岡（${g.code} ⇄ FUK）` : en ? `${g.label} ⇄ Fukuoka (${g.code} ⇄ FUK)` : `${g.name} ⇄ 福岡`}</SectionHeading>
               <div className="grid sm:grid-cols-2 gap-4">
-                <List en={en} title={en ? `${g.label} → Fukuoka (arrival time)` : `${g.name} → 福岡（抵達時間）`} flights={g.toFuk} />
-                <List en={en} title={en ? `Fukuoka → ${g.label} (departure time)` : `福岡 → ${g.name}（起飛時間）`} flights={g.fromFuk} />
+                <List locale={locale} title={ja ? `${g.label} → 福岡（到着時刻）` : en ? `${g.label} → Fukuoka (arrival time)` : `${g.name} → 福岡（抵達時間）`} flights={g.toFuk} />
+                <List locale={locale} title={ja ? `福岡 → ${g.label}（出発時刻）` : en ? `Fukuoka → ${g.label} (departure time)` : `福岡 → ${g.name}（起飛時間）`} flights={g.fromFuk} />
               </div>
             </section>
           ))}
@@ -97,7 +106,20 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
       )}
       <ToolFaq href="/tools/taiwan-fukuoka" locale={locale} />
       <ToolNote locale={locale}>
-        {en ? (
+        {ja ? (
+          <>
+            <p>
+              データは福岡空港の公式サイトの運航情報から取得していて、3分ごとに更新されます。遅延・欠航は各航空会社の発表が優先されます。共同運航便（同じ便に複数の便名がつくもの）は、運航する便だけを載せています。
+            </p>
+            <p>
+              高雄（小港）空港と福岡空港の全便の運航情報は、中国語のページ{" "}
+              <Link href="/airports" className={link} lang="zh-Hant" hrefLang="zh-Hant">
+                機場時刻表（中国語）
+              </Link>
+              {" "}にあります。
+            </p>
+          </>
+        ) : en ? (
           <>
             <p>
               The data comes from Fukuoka Airport&rsquo;s flight board and refreshes every 3 minutes; delays and cancellations are as announced by the airlines. For codeshare flights (one flight sold under several codes) only the operating flight is listed.
@@ -132,15 +154,18 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
 // 頁首（標題、說明）是 build 時就畫好的外殼；內容讀即時資料，訪客打開時才串流補進來（Cache Components，TODO C13）
 function Shell({ children, locale }: { children: React.ReactNode; locale: Locale }) {
   const en = locale === "en";
+  const ja = locale === "ja";
   return (
     <PageShell
       locale={locale}
-      backHref={en ? toolPath("en", "/tools") : "/tools"}
-      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
+      backHref={ja ? "/ja/tools" : en ? toolPath("en", "/tools") : "/tools"}
+      backLabel={ja ? "旅行ツール一覧" : en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow="Tools · TW ⇄ FUK"
-      title={en ? <>Taiwan ⇄ Fukuoka Direct Flights</> : <>台灣 ⇄ 福岡直飛</>}
+      title={ja ? <>台湾 ⇄ 福岡 直行便</> : en ? <>Taiwan ⇄ Fukuoka Direct Flights</> : <>台灣 ⇄ 福岡直飛</>}
       intro={
-        en
+        ja
+          ? "台湾の各空港と福岡空港を結ぶ、今日の直行便の一覧です。時刻はすべて福岡（日本）時間で、台湾より1時間早い時刻です。このページを開いている間は自動で更新されます。"
+          : en
           ? "Every direct flight today between Taiwan's airports and Fukuoka. All times are Fukuoka (Japan) time, which is 1 hour ahead of Taiwan; the page refreshes itself while it is open."
           : "今天台灣各機場跟福岡之間的全部直飛班機。時間都是福岡（日本）時間，比台灣快 1 小時；開著這頁會自己刷新。"
       }
@@ -156,7 +181,7 @@ export default function TaiwanFukuokaView({ locale = "zh-Hant" }: { locale?: Loc
     <Suspense
       fallback={
         <Shell locale={locale}>
-          <LoadingBlock label={locale === "en" ? "Loading today's flights…" : "讀取今天的班機中…"} minHeight={600} />
+          <LoadingBlock label={locale === "ja" ? "本日の便を読み込み中…" : locale === "en" ? "Loading today's flights…" : "讀取今天的班機中…"} minHeight={600} />
         </Shell>
       }
     >

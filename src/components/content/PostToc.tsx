@@ -1,5 +1,5 @@
 import Phrase from "@/components/ui/Phrase";
-import type { Locale } from "@/lib/i18n/config";
+import { biLocale, type Locale } from "@/lib/i18n/config";
 import { TocSpy, TocToggle } from "@/components/content/PostTocClient";
 
 // 文章目錄（2026-12-01 改版，中英文章頁共用）。h2 有 3 個以上才出現（MIN_TOC_HEADINGS）。
@@ -43,7 +43,7 @@ function TocList({ headings, locale, side }: { headings: Heading[]; locale: Loca
 export function PostTocInline({ headings, locale }: { headings: Heading[]; locale: Locale }) {
   if (headings.length < MIN_TOC_HEADINGS) return null;
   return (
-    <nav aria-label={LABEL[locale]} className="lg:hidden print:hidden">
+    <nav aria-label={LABEL[biLocale(locale)]} className="lg:hidden print:hidden">
       <TocToggle label={locale === "en" ? `${LABEL.en} (${headings.length})` : `${LABEL["zh-Hant"]}（${headings.length}）`}>
         <TocList headings={headings} locale={locale} />
       </TocToggle>
@@ -57,8 +57,8 @@ export function PostTocSide({ headings, locale }: { headings: Heading[]; locale:
   return (
     <aside className="hidden lg:block print:hidden">
       {/* top-24：固定頁首的高度再留一點；太長的目錄自己捲，不會被切掉 */}
-      <nav aria-label={LABEL[locale]} className="sticky top-24 mt-10 max-h-[calc(100svh-8rem)] overflow-y-auto overscroll-contain">
-        <p className="mb-4 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{LABEL[locale]}</p>
+      <nav aria-label={LABEL[biLocale(locale)]} className="sticky top-24 mt-10 max-h-[calc(100svh-8rem)] overflow-y-auto overscroll-contain">
+        <p className="mb-4 text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{LABEL[biLocale(locale)]}</p>
         <TocList headings={headings} locale={locale} side />
       </nav>
       <TocSpy />

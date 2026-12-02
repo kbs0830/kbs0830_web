@@ -25,6 +25,8 @@ const zh = {
   navContact: "連絡先",
   navBlog: "記事",
   chineseOnly: "中文",
+  /** 日文頁連到只有英文版的頁面時，連結旁的語言標示（2026-12-02） */
+  englishOnly: "English",
   // 頁尾的即時資訊（首頁）
   kaohsiung: "高雄",
   fukuoka: "福岡",
@@ -63,6 +65,7 @@ const en: Dict = {
   navContact: "Contact",
   navBlog: "Notes",
   chineseOnly: "in Chinese",
+  englishOnly: "English",
   kaohsiung: "Kaohsiung",
   fukuoka: "Fukuoka",
   online: (n: string) => `${n} online`,
@@ -77,7 +80,44 @@ const en: Dict = {
   copyCodeFailed: "Copy failed",
 };
 
-export const UI: Record<Locale, Dict> = { "zh-Hant": zh, en };
+// 日文版（2026-12-02，待辦「日文版（先做旅行工具）」）：日本の方に向けた自然な表現（逐語訳ではない）。
+// 「連絡先」「自己紹介」「製作物」は中文首頁の日文點綴をそのまま使う。
+const ja: Dict = {
+  skipToContent: "メインコンテンツへ移動",
+  backHome: "ホーム",
+  menu: "メニュー",
+  home: "ホーム",
+  homeSub: "",
+  login: "ログイン",
+  admin: "管理",
+  search: "検索",
+  searchLabel: "クイック移動（ページ・作品・記事を検索）",
+  searchTitle: "クイック移動：ページ・作品・記事を検索",
+  theme: "ライト／ダークモードを切り替え",
+  backToTop: "ページの先頭へ",
+  offline: "オフラインです · 接続が戻ると自動で再開します",
+  policyNav: "ポリシー",
+  navAbout: "自己紹介",
+  navWork: "製作物",
+  navContact: "連絡先",
+  navBlog: "記事",
+  chineseOnly: "中国語",
+  englishOnly: "English",
+  kaohsiung: "高雄",
+  fukuoka: "福岡",
+  online: (n: string) => `現在 ${n} 人`,
+  onlineHint: "いまこのサイトを見ている人数（あなたを含む）です。30 秒ごとに更新されます。",
+  visits: (total: number, countries: number) => `累計 ${total} 回の訪問 · ${countries} か国から`,
+  statusOk: "正常に稼働中",
+  statusDown: (min: number) => `本日 約 ${min} 分間の停止がありました`,
+  statusTitle: "稼働状況",
+  copyCode: "コピー",
+  copyCodeLabel: "コードをコピー",
+  copyCodeDone: "コピーしました",
+  copyCodeFailed: "コピーに失敗しました",
+};
+
+export const UI: Record<Locale, Dict> = { "zh-Hant": zh, en, ja };
 
 export function ui(locale: Locale): Dict {
   return UI[locale];

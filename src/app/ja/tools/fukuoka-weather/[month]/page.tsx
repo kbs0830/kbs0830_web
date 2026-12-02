@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import CityMonthPage from "@/components/tools/CityMonthPage";
+import { withShare } from "@/lib/site/share-meta";
+import { cityMonthInfoJa } from "@/lib/travel/climate-ja";
+import { MONTHS, parseMonth } from "@/lib/travel/fukuoka-climate";
+import { OWNER_NAME } from "@/lib/site/site";
+
+// 福岡の月別の天気と服装・日本語版（2026-12-02 日文版第一階段）：/ja/tools/fukuoka-weather/3。12ページを静的に生成し、最初の一文が答えになる形。
+// 数字は中文版と同じデータ（lib/travel/climate-data.json の過去10年平均）、文章は lib/travel/climate-ja.ts。月が 1〜12 以外なら 404。
+export const ensureStatic = "navigation";
+
+type Props = { params: Promise<{ month: string }> };
+
+export function generateStaticParams() {
+  return MONTHS.map((m) => ({ month: String(m) }));
+}
+
+const info = async (params: Props["params"]) => {
+  const m = parseMonth((await params).month);
+  return m === null ? null : cityMonthInfoJa("fk", m);
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const i = await info(params);
+  if (!i) return {};
+  return withShare({
+    title: `${i.title} — ${OWNER_NAME}`,
+    description: i.description,
+    alternates: { canonical: `/ja/tools/fukuoka-weather/${i.month}` },
+  });
+}
+
+export default async function JapaneseFukuokaMonthPage({ params }: Props) {
+  const m = parseMonth((await params).month);
+  if (m === null) notFound();
+  return <CityMonthPage id="fk" month={m} locale="ja" />;
+}
