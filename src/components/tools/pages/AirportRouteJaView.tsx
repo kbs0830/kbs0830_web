@@ -23,8 +23,9 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
   const from = AIRPORT_JA[r.from.code];
   const to = AIRPORT_JA[r.to.code];
   // 日本発（回程）だけ日本語版がある：同じ出発地の台湾の別空港、同じ到着地への日本の別空港
-  const sameOrigin = ORIGINS.filter((o) => o.code !== r.to.code).map((o) => routeInfo(routeSlug(r.from.code, o.code))!);
-  const sameDest = DESTINATIONS.filter((d) => d.code !== r.from.code).map((d) => routeInfo(routeSlug(d.code, r.to.code))!);
+  // 地方機場只有桃園線（only: ["TPE"]），其他組合沒有頁：routeInfo 回 null 的要濾掉
+  const sameOrigin = ORIGINS.filter((o) => o.code !== r.to.code).map((o) => routeInfo(routeSlug(r.from.code, o.code))).filter((x) => x !== null);
+  const sameDest = DESTINATIONS.filter((d) => d.code !== r.from.code).map((d) => routeInfo(routeSlug(d.code, r.to.code))).filter((x) => x !== null);
   const reverse = routeInfo(routeSlug(r.to.code, r.from.code))!;
   const airlines = [...new Set(flights.map((x) => x.airline).filter(Boolean))].join("、");
   const title = r.board ? `${from.label}から${to.label}の直行便 時刻表・飛行時間と距離` : `${from.label}から${to.label}までの飛行時間と距離`;
