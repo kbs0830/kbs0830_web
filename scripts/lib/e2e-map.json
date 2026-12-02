@@ -62,6 +62,7 @@
     { "match": ["src/app/(zh)/tools/plug-check/**", "src/app/(zh)/tools/kanji-jp/**", "src/app/(zh)/tools/jp-holidays/**", "src/components/tools/PlugAppliances.tsx", "src/components/tools/KanjiLookup.tsx", "src/components/tools/TwJpCompare.tsx", "src/lib/tools/plug-appliances.ts", "src/lib/tools/kanji-common.ts", "src/lib/tools/tw-jp-holidays.ts"], "specs": ["tools-ext-2026-12"] },
     { "match": ["src/app/(zh)/tools/plug-check/**", "src/app/(zh)/tools/tax-free/**", "src/app/(zh)/tools/yen-card/**", "src/components/tools/PlugCheck.tsx", "src/components/tools/TaxFreeCalc.tsx", "src/components/tools/YenCard.tsx"], "specs": ["tools-travel"] },
     { "match": ["src/app/(zh)/tools/csp/**", "src/app/(zh)/tools/jpy/**", "src/app/(zh)/tools/tailwind-v4-vars/**", "src/components/tools/CspAnalyzer.tsx", "src/components/tools/JpyExchange.tsx", "src/components/tools/TailwindVarCheck.tsx"], "specs": ["seo-structured", "tools"] },
+    { "match": ["src/app/(zh)/tools/direct-flights-japan/**", "src/app/en/tools/direct-flights-japan/**", "src/components/tools/pages/DirectFlights*", "src/lib/tools/direct-flights*"], "specs": ["direct-flights-japan"] },
     { "match": ["src/app/(zh)/tools/page.tsx", "src/components/tools/overview/**"], "specs": ["tools-overview", "tools", "alignment"] },
     { "match": ["src/app/(zh)/tools/**", "src/components/tools/**", "src/lib/tools/**", "src/app/api/tools/**"], "specs": ["tools", "tools-overview"] },
 
