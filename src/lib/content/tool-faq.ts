@@ -9,6 +9,8 @@
 
 export interface FaqSource {
   label: string;
+  /** 英文頁用的名稱（來源名稱常是日文漢字，英文頁不能有漢字） */
+  labelEn?: string;
   url: string;
 }
 
@@ -25,7 +27,9 @@ export interface FaqItem {
 }
 
 const NTA_RATE: FaqSource = { label: "国税庁：消費税の軽減税率制度", url: "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/index.htm" };
-const NTA_REFUND: FaqSource = { label: "国税庁：輸出物品販売場制度（リファンド方式）", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/format/002.htm" };
+const NTA_REFUND: FaqSource = { label: "国税庁：輸出物品販売場制度（リファンド方式）", labelEn: "National Tax Agency: tax-free system, refund method", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/format/002.htm" };
+const NTA_QA1: FaqSource = { label: "国税庁：Q&A（リファンド方式・概要編）", labelEn: "National Tax Agency: Q&A (refund method, overview)", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/pdf/0025012-025_02.pdf" };
+const NTA_QA2: FaqSource = { label: "国税庁：Q&A（リファンド方式・詳細編）", labelEn: "National Tax Agency: Q&A (refund method, detailed)", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/pdf/0026006-152_01.pdf" };
 const CAO_HOLIDAY: FaqSource = { label: "内閣府：「国民の祝日」について", url: "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html" };
 const FAA_AIM: FaqSource = { label: "FAA Aeronautical Information Manual 4-1（Transponder）", url: "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html" };
 const WCAG: FaqSource = { label: "W3C：WCAG 2.1 Contrast (Minimum)", url: "https://www.w3.org/TR/WCAG21/#contrast-minimum" };
@@ -103,31 +107,48 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
   "tax-free": [
     {
       q: "2026 年 11 月起日本免稅制度怎麼改？",
-      a: "截至 2026-12，依國稅庁公告，令和 8 年 11 月 1 日起改成退稅方式（リファンド方式）：先付含稅價，出境時再退稅。",
+      a: "截至 2026-12，依国税庁公告，令和 8 年 11 月 1 日起改成退稅方式（リファンド方式）：先付含稅價，出境時海關確認帶出國後，再退消費稅。一般物品／消耗品的區分與消耗品 50 萬日圓上限同時廢止。",
+      qEn: "How did Japan's tax-free shopping change in November 2026?",
+      aEn: "As of December 2026, per the National Tax Agency, tax-free shopping became a refund method on 1 November 2026: you pay the tax-included price, and the consumption tax is refunded after customs confirms at departure that you took the goods out. The split between general goods and consumables, and the ¥500,000 consumables cap, were abolished.",
       qJa: "2026年11月から、日本の免税制度はどう変わりますか？",
-      aJa: "2026年12月時点で、国税庁の案内によると、令和8年（2026年）11月1日から免税は「リファンド方式」になります。店頭ではまず税込の金額を支払い、出国時に税関で確認を受けたあと、消費税が戻ります。",
+      aJa: "2026年12月時点で、国税庁の案内によると、令和8年（2026年）11月1日から免税は「リファンド方式」になります。店頭ではまず税込の金額を支払い、出国時に税関で確認を受けたあと、消費税が戻ります。一般物品と消耗品の区分、消耗品の50万円の上限も廃止されます。",
       source: NTA_REFUND,
     },
     {
       q: "日本退稅的最低消費門檻是多少？",
-      a: "同一位旅客、同一家店、同一天的稅抜合計要滿 5,000 日圓（截至 2026-12）。",
+      a: "同一位旅客、同一家店、同一天的稅抜合計要滿 5,000 日圓（截至 2026-12）。新制不再分一般物品與消耗品，合併一起算；用稅抜金額判斷，含稅 5,000 日圓不夠。",
+      qEn: "What is the minimum spend for a tax refund in Japan?",
+      aEn: "One traveler's purchases at one store on one day must total at least ¥5,000 before tax (as of December 2026). The new system no longer splits general goods and consumables; they are added together, and the test uses the pre-tax amount, so a ¥5,000 receipt with tax is not enough.",
       qJa: "免税になる最低金額はいくらですか？",
-      aJa: "同じ旅行者が、同じ店で、同じ日に買った商品の税抜合計が5,000円以上であることが条件です（2026年12月時点）。",
+      aJa: "同じ旅行者が、同じ店で、同じ日に買った商品の税抜合計が5,000円以上であることが条件です（2026年12月時点）。新制度では一般物品と消耗品を分けずに合計し、判定は税抜金額で行うため、税込5,000円では足りません。",
       source: NTA_REFUND,
     },
     {
       q: "日本退稅有期限嗎？",
-      a: "有。購買日的翌日起 90 天內，要從出境的機場或港口讓海關確認（截至 2026-12）。",
+      a: "有。購買日的翌日起 90 天內，要從出境的機場或港口讓海關確認（截至 2026-12）。例：11/1 購買，隔年 1/30 截止。",
+      qEn: "Is there a deadline for a tax refund in Japan?",
+      aEn: "Yes. Customs must confirm the goods at the airport or port you leave from within 90 days, counting from the day after purchase (as of December 2026). Bought on 1 November, the deadline is 30 January.",
       qJa: "免税の手続きに期限はありますか？",
-      aJa: "あります。購入日の翌日から90日以内に、出国する空港や港で税関の確認を受ける必要があります（2026年12月時点）。",
+      aJa: "あります。購入日の翌日から90日以内に、出国する空港や港で税関の確認を受ける必要があります（2026年12月時点）。11月1日に購入した場合の期限は翌年1月30日です。",
       source: NTA_REFUND,
     },
     {
+      q: "新制度要先付稅金嗎？退稅會比舊制麻煩嗎？",
+      a: "要。新制是先付含稅價，出境時在機場的免稅手續端末刷護照（託運行李前先辦），海關確認後由店家或退稅業者退款。怎麼退、手續費誰出法令沒有規定，依店家與退稅業者（截至 2026-12）。",
+      qEn: "Do I pay the tax up front under the new system?",
+      aEn: "Yes. You pay the tax-included price, then scan your passport at the tax-free terminal at the airport before you check your bags. After customs confirms, the store or a refund operator pays you back. The law does not set how refunds are paid or who bears fees; that depends on the store and operator (as of December 2026).",
+      qJa: "新制度では、先に税金を払うのですか？",
+      aJa: "はい。まず税込の金額を支払い、出国する空港で、手荷物を預ける前に免税手続用の端末にパスポートをかざします。税関の確認後に、店舗または返金事業者が返金します。返金の方法や手数料は法令に定めがなく、店舗・返金事業者によります（2026年12月時点）。",
+      source: NTA_QA2,
+    },
+    {
       q: "別送（寄送）的商品能退稅嗎？",
-      a: "不能。依國稅庁 Q&A，別送的商品拿不到退稅（截至 2026-12）。店家或退稅業者另收的手續費也會讓實際退回金額變少。",
+      a: "不能。依国税庁 Q&A，別送的商品拿不到退稅，要自己帶出國（截至 2026-12）。店家或退稅業者另收的手續費也會讓實際退回金額變少。",
+      qEn: "Can goods I ship home get a refund?",
+      aEn: "No. Per the National Tax Agency Q&A, goods shipped separately cannot be confirmed and get no refund; you have to carry them out yourself (as of December 2026). Fees charged by the store or refund operator can also reduce what you actually get back.",
       qJa: "別送した商品は免税になりますか？",
       aJa: "なりません。国税庁のQ&Aによると、別送した商品は免税の対象外です（2026年12月時点）。また、店舗や還付を扱う事業者が別に手数料を取る場合、実際に戻る金額は少なくなります。",
-      source: NTA_REFUND,
+      source: NTA_QA1,
     },
   ],
   era: [
@@ -655,6 +676,6 @@ export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant
   const slug = href.replace(/^(\/(?:en|ja))?\/tools\//, "");
   const items = TOOL_FAQ[slug] ?? [];
   if (locale === "ja") return items.flatMap((i) => (i.qJa && i.aJa ? [{ q: i.qJa, a: i.aJa, source: i.source }] : []));
-  if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source }] : []));
+  if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source && { label: i.source.labelEn ?? i.source.label, url: i.source.url } }] : []));
   return items.map(({ q, a, source }) => ({ q, a, source }));
 }

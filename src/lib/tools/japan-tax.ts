@@ -16,12 +16,14 @@ export function splitTax(price: number, mode: TaxMode, rate: TaxRate) {
 }
 
 // 免稅制度：2026-11-01 起改成「リファンド方式」（店頭先付含稅價，出境時海關確認帶出國後再退消費稅）。
-// 依據：國稅庁「輸出物品販売場制度のリファンド方式への見直し」與其 Q&A（令和 8 年 7 月版）——
-//   - 同一位旅客、同一家店、同一天的販售金額（稅抜）合計滿 5,000 日圓才能免稅
-//   - 要在購買日的「翌日起算」90 天內，從出境的機場／港口讓海關確認（例：11/1 買 → 隔年 1/30 截止）
-//   - 同一筆購買記錄的商品只要有一件沒帶在身上，整筆都不能確認
-//   - 別送（寄回國）的商品沒有海關確認資料，拿不到退稅
-//   - 舊制的一般物品／消耗品分類、消耗品 50 萬日圓上限與特殊包裝不再有（出處：民間解說，國稅庁 Q&A 沒有逐項確認）
+// 依據（2026-12-02 逐項讀過原文）：
+//   国税庁「輸出物品販売場制度のリファンド方式への見直し」https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/format/002.htm
+//   同頁的 Q&A（リファンド方式・概要編，令和 8 年 11 月改訂）與 Q&A（リファンド方式，令和 8 年 7 月）、旅客向け「免税手続の手順」
+//   - 同一位旅客、同一家店、同一天的販售金額（稅抜）合計滿 5,000 日圓（概要編 問 4 注 3：一般物品／消耗品不再分開判定，仍以稅抜判定）
+//   - 一般物品／消耗品的區分、消耗品 50 萬日圓上限、特殊包裝要件都廢止（概要編 問 4）
+//   - 購買日的「翌日起算」90 天內，出境時刷護照讓海關確認（例：X1.11.1 買 → X2.1.30 截止，概要編 問 19）
+//   - 別送（寄回國）的商品拿不到確認（問 23）；同一筆購買記錄的商品要全部帶在身上
+//   - 怎麼退、誰收手續費：法令沒有規定（詳細編 問 57），由店家／退稅業者決定 → 頁面一律寫「依店家與退稅業者」
 // 制度可能再調整，頁面一律註明「以國稅庁最新公告、店家說明為準」。
 export const TAX_FREE_MIN_EXCL = 5000;
 export const TAX_FREE_DEADLINE_DAYS = 90;
@@ -56,3 +58,35 @@ export function refundDeadline(purchaseDate: string): string | null {
 
 /** 這個購買日是新制（2026-11-01 起）嗎？字串比較就夠（YYYY-MM-DD） */
 export const isRefundSystem = (purchaseDate: string) => purchaseDate >= REFUND_START;
+
+export interface BasketRow {
+  /** 這一筆的金額（日圓，整數） */
+  amount: number;
+  rate: TaxRate;
+}
+
+/**
+ * 同一家店、同一天的多筆購買：逐筆拆稅（8% 食品跟 10% 可以混），合計後才判斷門檻。
+ * 門檻看稅抜合計；退稅是各筆稅額加總。金額 ≤ 0 的筆數略過；全部都空回 null。
+ */
+export function taxFreeBasket(rows: readonly BasketRow[], mode: TaxMode) {
+  const parts = rows.flatMap((r) => {
+    const s = splitTax(r.amount, mode, r.rate);
+    return s ? [s] : [];
+  });
+  if (parts.length === 0) return null;
+  const excl = parts.reduce((a, s) => a + s.excl, 0);
+  const tax = parts.reduce((a, s) => a + s.tax, 0);
+  const incl = parts.reduce((a, s) => a + s.incl, 0);
+  const eligible = excl >= TAX_FREE_MIN_EXCL;
+  return {
+    count: parts.length,
+    excl,
+    tax,
+    incl,
+    eligible,
+    shortBy: eligible ? 0 : TAX_FREE_MIN_EXCL - excl,
+    refund: eligible ? tax : 0,
+    net: eligible ? incl - tax : incl,
+  };
+}

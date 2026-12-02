@@ -1,94 +1,133 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { nf } from "@/lib/format";
-import { TAX_FREE_MIN_EXCL, isRefundSystem, refundDeadline, taxFreeCheck, type TaxMode, type TaxRate } from "@/lib/tools/japan-tax";
+import { TAX_FREE_MIN_EXCL, isRefundSystem, refundDeadline, taxFreeBasket, type TaxMode, type TaxRate } from "@/lib/tools/japan-tax";
 import { bestCashSell } from "@/lib/tools/yen-card";
 import { formatIn } from "@/lib/tools/timestamp";
 import type { Locale } from "@/lib/i18n/config";
 
+// 2026-12-02：改成多筆金額（同一家店同一天，可加減列，每列可選 10%／8%）。網址 ?yen=11000,3000&r=10,8 可分享；舊的單筆網址 ?yen=11000&rate=10 照樣能開。
 // 日本退稅（免稅）試算：2026-11-01 起的「リファンド方式」。全部在瀏覽器算；網址 ?yen=&mode=&rate=&date= 可以分享。
 // 規則依據與限制寫在 lib/tools/japan-tax.ts；這裡只算消費稅本身，退稅業者或店家可能收的手續費不在內。
 const noop = () => () => {};
 const jpToday = () => formatIn(new Date(), "Asia/Tokyo").slice(0, 10);
 const yen = (n: number) => `¥${nf.format(n)}`;
-const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-none focus:border-(--accent)";
+const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 min-h-11 text-base text-(--text) font-mono focus:outline-none focus:border-(--accent)";
 const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
-const seg = (on: boolean) => `px-3 py-1.5 text-xs border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+const seg = (on: boolean) => `px-3 py-1.5 min-h-11 text-sm border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+
+type Row = { id: number; amt: string; rate: TaxRate };
+const MAX_ROWS = 10;
+const cleanAmt = (s: string) => s.replace(/\D/g, "").slice(0, 9);
 
 export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const ja = locale === "ja";
+  const uid = useId();
   const p = useSearchParams();
   const today = useSyncExternalStore(noop, jpToday, () => "");
-  const [price, setPrice] = useState(() => p.get("yen")?.replace(/\D/g, "").slice(0, 9) || "11000");
+  const [rows, setRows] = useState<Row[]>(() => {
+    const amts = (p.get("yen") ?? "").split(",").map(cleanAmt).slice(0, MAX_ROWS);
+    const def: TaxRate = p.get("rate") === "8" ? 8 : 10;
+    const rs = (p.get("r") ?? "").split(",");
+    const list = amts.length && amts.some(Boolean) ? amts : ["11000"];
+    return list.map((amt, i) => ({ id: i, amt, rate: rs[i] === "8" ? 8 : rs[i] === "10" ? 10 : def }));
+  });
+  const [nextId, setNextId] = useState(() => rows.length);
   const [mode, setMode] = useState<TaxMode>(() => (p.get("mode") === "excl" ? "excl" : "incl"));
-  const [rate, setRate] = useState<TaxRate>(() => (p.get("rate") === "8" ? 8 : 10));
   const [dateIn, setDateIn] = useState<string | null>(() => (/^\d{4}-\d{2}-\d{2}$/.test(p.get("date") ?? "") ? p.get("date") : null));
   const date = dateIn ?? today;
 
   const jpy = useJson<JpyRate>("/api/jpy-rate");
   const best = jpy && jpy !== "error" ? bestCashSell(jpy.banks) : null;
 
-  const sync = (n: Record<string, string>) => history.replaceState(null, "", `?${new URLSearchParams({ yen: price, mode, rate: String(rate), ...(dateIn ? { date: dateIn } : {}), ...n })}`);
-  const r = taxFreeCheck(Number(price), mode, rate);
+  const sync = (rs: Row[], m: TaxMode, d: string | null) =>
+    history.replaceState(null, "", `?${new URLSearchParams({ yen: rs.map((x) => x.amt).join(","), r: rs.map((x) => x.rate).join(","), mode: m, ...(d ? { date: d } : {}) })}`);
+  const update = (rs: Row[]) => {
+    setRows(rs);
+    sync(rs, mode, dateIn);
+  };
+  const r = taxFreeBasket(rows.map((x) => ({ amount: Number(x.amt), rate: x.rate })), mode);
   const deadline = date ? refundDeadline(date) : null;
   const twd = (v: number) => (best ? ` ≈ NT$${nf.format(Math.round(v * best.rate))}` : "");
+  const t = (zh: string, e: string, j: string) => (ja ? j : en ? e : zh);
 
   return (
     <div className="space-y-8 min-h-[420px]">
-      <div className="flex flex-wrap items-end gap-6">
-        <label className={lbl}>
-          {ja ? "同じ店で同じ日に買った金額（円）" : en ? "Amount bought at one store on one day (JPY)" : "同一家店、同一天買的金額（日圓）"}
-          <input
-            inputMode="numeric"
-            value={price}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "").slice(0, 9);
-              setPrice(v);
-              sync({ yen: v });
-            }}
-            className={`${field} w-44`}
-          />
-        </label>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{ja ? "金額は" : en ? "The amount is" : "金額是"}</legend>
-          <div className="flex">
-            <button type="button" aria-pressed={mode === "incl"} className={`${seg(mode === "incl")} rounded-l-sm`} onClick={() => { setMode("incl"); sync({ mode: "incl" }); }}>
-              {ja ? "税込（レシートの合計）" : en ? "Tax included (receipt total)" : "含稅（收據總額）"}
+      <div className="space-y-6">
+        <fieldset className="space-y-2 min-w-0">
+          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{t("同一家店、同一天買的每一筆（日圓）", "Each purchase at one store on one day (JPY)", "同じ店・同じ日に買った商品ごとの金額（円）")}</legend>
+          {rows.map((row, i) => (
+            <div key={row.id} className="flex items-center gap-2">
+              <input
+                id={`${uid}-${row.id}`}
+                aria-label={t(`第 ${i + 1} 筆金額`, `Amount ${i + 1}`, `${i + 1}件目の金額`)}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                value={row.amt}
+                onChange={(e) => update(rows.map((x) => (x.id === row.id ? { ...x, amt: cleanAmt(e.target.value) } : x)))}
+                className={`${field} min-w-0 flex-1 sm:flex-none sm:w-44`}
+              />
+              <div className="flex shrink-0" role="group" aria-label={t("稅率", "Tax rate", "税率")}>
+                <button type="button" aria-pressed={row.rate === 10} className={`${seg(row.rate === 10)} rounded-l-sm`} onClick={() => update(rows.map((x) => (x.id === row.id ? { ...x, rate: 10 } : x)))}>
+                  10%
+                </button>
+                <button type="button" aria-pressed={row.rate === 8} aria-label={t("8%（食品）", "8% (food)", "8%（飲食料品）")} className={`${seg(row.rate === 8)} rounded-r-sm -ml-px`} onClick={() => update(rows.map((x) => (x.id === row.id ? { ...x, rate: 8 } : x)))}>
+                  8%
+                </button>
+              </div>
+              {rows.length > 1 && (
+                <button type="button" aria-label={t(`刪除第 ${i + 1} 筆`, `Remove amount ${i + 1}`, `${i + 1}件目を削除`)} className="shrink-0 min-h-11 min-w-11 border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) text-lg" onClick={() => update(rows.filter((x) => x.id !== row.id))}>
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+          {rows.length < MAX_ROWS && (
+            <button
+              type="button"
+              className="min-h-11 px-4 border border-(--border) rounded-sm text-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"
+              onClick={() => {
+                setNextId(nextId + 1);
+                update([...rows, { id: nextId, amt: "", rate: 10 }]);
+              }}
+            >
+              {t("＋ 加一筆", "+ Add an amount", "＋ 1件追加")}
             </button>
-            <button type="button" aria-pressed={mode === "excl"} className={`${seg(mode === "excl")} rounded-r-sm -ml-px`} onClick={() => { setMode("excl"); sync({ mode: "excl" }); }}>
-              {ja ? "税抜" : en ? "Before tax (zeinuki)" : "未稅（税抜）"}
-            </button>
-          </div>
+          )}
+          <p className="text-xs font-light text-(--muted)">{t("8% 只有外帶食品、飲料；其他商品都是 10%。", "8% applies only to takeaway food and drinks; everything else is 10%.", "8%は持ち帰りの飲食料品だけです。ほかの商品は10%です。")}</p>
         </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{ja ? "税率" : en ? "Tax rate" : "稅率"}</legend>
-          <div className="flex">
-            <button type="button" aria-pressed={rate === 10} className={`${seg(rate === 10)} rounded-l-sm`} onClick={() => { setRate(10); sync({ rate: "10" }); }}>
-              10%
-            </button>
-            <button type="button" aria-pressed={rate === 8} className={`${seg(rate === 8)} rounded-r-sm -ml-px`} onClick={() => { setRate(8); sync({ rate: "8" }); }}>
-              {ja ? "8%（飲食料品）" : en ? "8% (food)" : "8%（食品）"}
-            </button>
-          </div>
-        </fieldset>
-        <label className={lbl}>
-          {ja ? "購入日" : en ? "Purchase date" : "購買日"}
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => {
-              if (!e.target.value) return;
-              setDateIn(e.target.value);
-              sync({ date: e.target.value });
-            }}
-            className={`${field} text-base`}
-          />
-        </label>
+        <div className="flex flex-wrap items-end gap-6">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{t("金額是", "The amounts are", "金額は")}</legend>
+            <div className="flex">
+              <button type="button" aria-pressed={mode === "incl"} className={`${seg(mode === "incl")} rounded-l-sm`} onClick={() => { setMode("incl"); sync(rows, "incl", dateIn); }}>
+                {t("含稅（收據總額）", "Tax included (receipt total)", "税込（レシートの合計）")}
+              </button>
+              <button type="button" aria-pressed={mode === "excl"} className={`${seg(mode === "excl")} rounded-r-sm -ml-px`} onClick={() => { setMode("excl"); sync(rows, "excl", dateIn); }}>
+                {t("未稅（税抜）", "Before tax (zeinuki)", "税抜")}
+              </button>
+            </div>
+          </fieldset>
+          <label className={lbl}>
+            {t("購買日", "Purchase date", "購入日")}
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setDateIn(e.target.value);
+                sync(rows, mode, e.target.value);
+              }}
+              className={field}
+            />
+          </label>
+        </div>
       </div>
 
       {r ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TAX_FREE_MIN_EXCL, isRefundSystem, refundDeadline, splitTax, taxFreeCheck } from "@/lib/tools/japan-tax";
+import { TAX_FREE_MIN_EXCL, isRefundSystem, refundDeadline, splitTax, taxFreeBasket, taxFreeCheck } from "@/lib/tools/japan-tax";
 import { DESTINATIONS, checkFrequency, checkPlug, checkVoltage, worst } from "@/lib/tools/plug-check";
 import { bestCashSell, twdToYen, yenToTwd } from "@/lib/tools/yen-card";
 
@@ -24,6 +24,19 @@ describe("japan-tax", () => {
     expect(no.shortBy).toBe(1);
     expect(no.refund).toBe(0);
     expect(no.net).toBe(5498);
+  });
+  it("多筆合計：3,000 + 3,000 含稅 10% 各自不夠、加起來稅抜 5,456 才達標；8% 食品可混", () => {
+    expect(taxFreeCheck(3000, "incl", 10)!.eligible).toBe(false);
+    const b = taxFreeBasket([{ amount: 3000, rate: 10 }, { amount: 3000, rate: 10 }], "incl")!;
+    expect(b.excl).toBe(5456);
+    expect(b.eligible).toBe(true);
+    expect(b.refund).toBe(544);
+    expect(b.incl).toBe(6000);
+    const mix = taxFreeBasket([{ amount: 5000, rate: 10 }, { amount: 1080, rate: 8 }, { amount: 0, rate: 10 }], "incl")!;
+    expect(mix.count).toBe(2);
+    expect(mix.tax).toBe(454 + 80);
+    expect(taxFreeBasket([{ amount: 0, rate: 10 }], "incl")).toBeNull();
+    expect(taxFreeBasket([{ amount: 4999, rate: 10 }], "excl")!.shortBy).toBe(1);
   });
   it("8%（外帶食品）一樣看稅抜金額", () => {
     expect(taxFreeCheck(5400, "incl", 8)!.eligible).toBe(true);

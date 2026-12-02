@@ -14,6 +14,16 @@ test("退稅試算：含稅 ¥5,000（稅抜 4,546）還沒達到門檻", async 
   await expect(page.getByText(/還沒達到免稅門檻/)).toBeVisible();
 });
 
+test("退稅試算：多筆加總——兩筆含稅 ¥3,000 各自不夠、合計達標，可加減列", async ({ page }) => {
+  await page.goto("/tools/tax-free?yen=3000&mode=incl&date=2026-11-01");
+  await expect(page.getByText(/還沒達到免稅門檻/)).toBeVisible();
+  await page.getByRole("button", { name: "＋ 加一筆" }).click();
+  await page.getByRole("textbox", { name: "第 2 筆金額" }).fill("3000");
+  await expect(page.getByText(/達到免稅門檻：預計可退 ¥544/)).toBeVisible();
+  await page.getByRole("button", { name: "刪除第 2 筆" }).click();
+  await expect(page.getByText(/還沒達到免稅門檻/)).toBeVisible();
+});
+
 test("退稅試算：舊制日期會提醒流程不適用", async ({ page }) => {
   await page.goto("/tools/tax-free?yen=11000&date=2026-10-31");
   // 只找結果那句：頁面下方的規則說明也有「舊制」兩字，用 /舊制/ 會找到兩個（strict mode 失敗，2026-11-30）
