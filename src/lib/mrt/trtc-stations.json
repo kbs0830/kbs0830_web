@@ -1,0 +1,612 @@
+[
+{
+"code": "BR01",
+"zh": "動物園",
+"en": "Taipei Zoo"
+},
+{
+"code": "BR02",
+"zh": "木柵",
+"en": "Muzha"
+},
+{
+"code": "BR03",
+"zh": "萬芳社區",
+"en": "Wanfang Community"
+},
+{
+"code": "BR04",
+"zh": "萬芳醫院",
+"en": "Wanfang Hospital"
+},
+{
+"code": "BR05",
+"zh": "辛亥",
+"en": "Xinhai"
+},
+{
+"code": "BR06",
+"zh": "麟光",
+"en": "Linguang"
+},
+{
+"code": "BR07",
+"zh": "六張犁",
+"en": "Liuzhangli"
+},
+{
+"code": "BR08",
+"zh": "科技大樓",
+"en": "Technology Building"
+},
+{
+"code": "BR09",
+"zh": "大安",
+"en": "Daan"
+},
+{
+"code": "BR10",
+"zh": "忠孝復興",
+"en": "Zhongxiao Fuxing"
+},
+{
+"code": "BR11",
+"zh": "南京復興",
+"en": "Nanjing Fuxing"
+},
+{
+"code": "BR12",
+"zh": "中山國中",
+"en": "Zhongshan Junior High School"
+},
+{
+"code": "BR13",
+"zh": "松山機場",
+"en": "Songshan Airport"
+},
+{
+"code": "BR14",
+"zh": "大直",
+"en": "Dazhi"
+},
+{
+"code": "BR15",
+"zh": "劍南路",
+"en": "Jiannan Road"
+},
+{
+"code": "BR16",
+"zh": "西湖",
+"en": "Xihu"
+},
+{
+"code": "BR17",
+"zh": "港墘",
+"en": "Gangqian"
+},
+{
+"code": "BR18",
+"zh": "文德",
+"en": "Wende"
+},
+{
+"code": "BR19",
+"zh": "內湖",
+"en": "Neihu"
+},
+{
+"code": "BR20",
+"zh": "大湖公園",
+"en": "Dahu Park"
+},
+{
+"code": "BR21",
+"zh": "葫洲",
+"en": "Huzhou"
+},
+{
+"code": "BR22",
+"zh": "東湖",
+"en": "Donghu"
+},
+{
+"code": "BR23",
+"zh": "南港軟體園區",
+"en": "Nangang Software Park"
+},
+{
+"code": "BR24",
+"zh": "南港展覽館",
+"en": "Taipei Nangang Exhibition Center"
+},
+{
+"code": "R01",
+"zh": "廣慈/奉天宮",
+"en": "Guangci/Fengtian Temple"
+},
+{
+"code": "R02",
+"zh": "象山",
+"en": "Xiangshan"
+},
+{
+"code": "R03",
+"zh": "台北101/世貿",
+"en": "Taipei 101/World Trade Center"
+},
+{
+"code": "R04",
+"zh": "信義安和",
+"en": "Xinyi Anhe"
+},
+{
+"code": "R05",
+"zh": "大安",
+"en": "Daan"
+},
+{
+"code": "R06",
+"zh": "大安森林公園",
+"en": "Daan Park"
+},
+{
+"code": "R07",
+"zh": "東門",
+"en": "Dongmen"
+},
+{
+"code": "O06",
+"zh": "東門",
+"en": "Dongmen"
+},
+{
+"code": "G10",
+"zh": "中正紀念堂",
+"en": "Chiang Kai-Shek Memorial Hall"
+},
+{
+"code": "R08",
+"zh": "中正紀念堂",
+"en": "Chiang Kai-Shek Memorial Hall"
+},
+{
+"code": "R09",
+"zh": "台大醫院",
+"en": "NTU Hospital"
+},
+{
+"code": "R10",
+"zh": "台北車站",
+"en": "Taipei Main Station"
+},
+{
+"code": "R11",
+"zh": "中山",
+"en": "Zhongshan"
+},
+{
+"code": "R12",
+"zh": "雙連",
+"en": "Shuanglian"
+},
+{
+"code": "R13",
+"zh": "民權西路",
+"en": "Minquan W. Rd."
+},
+{
+"code": "R14",
+"zh": "圓山",
+"en": "Yuanshan"
+},
+{
+"code": "R15",
+"zh": "劍潭",
+"en": "Jiantan"
+},
+{
+"code": "R16",
+"zh": "士林",
+"en": "Shilin"
+},
+{
+"code": "R17",
+"zh": "芝山",
+"en": "Zhishan"
+},
+{
+"code": "R18",
+"zh": "明德",
+"en": "Mingde"
+},
+{
+"code": "R19",
+"zh": "石牌",
+"en": "Shipai"
+},
+{
+"code": "R20",
+"zh": "唭哩岸",
+"en": "Qilian"
+},
+{
+"code": "R21",
+"zh": "奇岩",
+"en": "Qiyan"
+},
+{
+"code": "R22",
+"zh": "北投",
+"en": "Beitou"
+},
+{
+"code": "R22A",
+"zh": "新北投",
+"en": "Xinbeitou"
+},
+{
+"code": "R23",
+"zh": "復興崗",
+"en": "Fuxinggang"
+},
+{
+"code": "R24",
+"zh": "忠義",
+"en": "Zhongyi"
+},
+{
+"code": "R25",
+"zh": "關渡",
+"en": "Guandu"
+},
+{
+"code": "R26",
+"zh": "竹圍",
+"en": "Zhuwei"
+},
+{
+"code": "R27",
+"zh": "紅樹林",
+"en": "Hongshulin"
+},
+{
+"code": "R28",
+"zh": "淡水",
+"en": "Tamsui"
+},
+{
+"code": "G01",
+"zh": "新店",
+"en": "Xindian"
+},
+{
+"code": "G02",
+"zh": "新店區公所",
+"en": "Xindian District Office"
+},
+{
+"code": "G03",
+"zh": "七張",
+"en": "Qizhang"
+},
+{
+"code": "G03A",
+"zh": "小碧潭",
+"en": "Xiaobitan"
+},
+{
+"code": "G04",
+"zh": "大坪林",
+"en": "Dapinglin"
+},
+{
+"code": "G05",
+"zh": "景美",
+"en": "Jingmei"
+},
+{
+"code": "G06",
+"zh": "萬隆",
+"en": "Wanlong"
+},
+{
+"code": "G07",
+"zh": "公館",
+"en": "Gongguan"
+},
+{
+"code": "G08",
+"zh": "台電大樓",
+"en": "Taipower Building"
+},
+{
+"code": "G09",
+"zh": "古亭",
+"en": "Guting"
+},
+{
+"code": "O05",
+"zh": "古亭",
+"en": "Guting"
+},
+{
+"code": "G11",
+"zh": "小南門",
+"en": "Xiaonanmen"
+},
+{
+"code": "BL11",
+"zh": "西門",
+"en": "Ximen"
+},
+{
+"code": "G12",
+"zh": "西門",
+"en": "Ximen"
+},
+{
+"code": "G13",
+"zh": "北門",
+"en": "Beimen"
+},
+{
+"code": "G14",
+"zh": "中山",
+"en": "Zhongshan"
+},
+{
+"code": "G15",
+"zh": "松江南京",
+"en": "Songjiang Nanjing"
+},
+{
+"code": "G16",
+"zh": "南京復興",
+"en": "Nanjing Fuxing"
+},
+{
+"code": "G17",
+"zh": "台北小巨蛋",
+"en": "Taipei Arena"
+},
+{
+"code": "G18",
+"zh": "南京三民",
+"en": "Nanjing Sanmin"
+},
+{
+"code": "G19",
+"zh": "松山",
+"en": "Songshan"
+},
+{
+"code": "O01",
+"zh": "南勢角",
+"en": "Nanshijiao"
+},
+{
+"code": "O02",
+"zh": "景安",
+"en": "Jingan"
+},
+{
+"code": "O03",
+"zh": "永安市場",
+"en": "Yongan Market"
+},
+{
+"code": "O04",
+"zh": "頂溪",
+"en": "Dingxi"
+},
+{
+"code": "O07",
+"zh": "忠孝新生",
+"en": "Zhongxiao Xinsheng"
+},
+{
+"code": "O08",
+"zh": "松江南京",
+"en": "Songjiang Nanjing"
+},
+{
+"code": "O09",
+"zh": "行天宮",
+"en": "Xingtian Temple"
+},
+{
+"code": "O10",
+"zh": "中山國小",
+"en": "Zhongshan Elementary School"
+},
+{
+"code": "O11",
+"zh": "民權西路",
+"en": "Minquan W. Rd."
+},
+{
+"code": "O12",
+"zh": "大橋頭",
+"en": "Daqiaotou"
+},
+{
+"code": "O13",
+"zh": "台北橋",
+"en": "Taipei Bridge"
+},
+{
+"code": "O14",
+"zh": "菜寮",
+"en": "Cailiao"
+},
+{
+"code": "O15",
+"zh": "三重",
+"en": "Sanchong"
+},
+{
+"code": "O16",
+"zh": "先嗇宮",
+"en": "Xianse Temple"
+},
+{
+"code": "O17",
+"zh": "頭前庄",
+"en": "Touqianzhuang"
+},
+{
+"code": "O18",
+"zh": "新莊",
+"en": "Xinzhuang"
+},
+{
+"code": "O19",
+"zh": "輔大",
+"en": "Fu Jen University"
+},
+{
+"code": "O20",
+"zh": "丹鳳",
+"en": "Danfeng"
+},
+{
+"code": "O21",
+"zh": "迴龍",
+"en": "Huilong"
+},
+{
+"code": "O50",
+"zh": "三重國小",
+"en": "Sanchong Elementary School"
+},
+{
+"code": "O51",
+"zh": "三和國中",
+"en": "Sanhe Junior High School"
+},
+{
+"code": "O52",
+"zh": "徐匯中學",
+"en": "St. Ignatius High School"
+},
+{
+"code": "O53",
+"zh": "三民高中",
+"en": "Sanmin Senior High School"
+},
+{
+"code": "O54",
+"zh": "蘆洲",
+"en": "Luzhou"
+},
+{
+"code": "BL01",
+"zh": "頂埔",
+"en": "Dingpu"
+},
+{
+"code": "BL02",
+"zh": "永寧",
+"en": "Yongning"
+},
+{
+"code": "BL03",
+"zh": "土城",
+"en": "Tucheng"
+},
+{
+"code": "BL04",
+"zh": "海山",
+"en": "Haishan"
+},
+{
+"code": "BL05",
+"zh": "亞東醫院",
+"en": "Far Eastern Hospital"
+},
+{
+"code": "BL06",
+"zh": "府中",
+"en": "Fuzhong"
+},
+{
+"code": "BL07",
+"zh": "板橋",
+"en": "Banqiao"
+},
+{
+"code": "BL08",
+"zh": "新埔",
+"en": "Xinpu"
+},
+{
+"code": "BL09",
+"zh": "江子翠",
+"en": "Jiangzicui"
+},
+{
+"code": "BL10",
+"zh": "龍山寺",
+"en": "Longshan Temple"
+},
+{
+"code": "BL12",
+"zh": "台北車站",
+"en": "Taipei Main Station"
+},
+{
+"code": "BL13",
+"zh": "善導寺",
+"en": "Shandao Temple"
+},
+{
+"code": "BL14",
+"zh": "忠孝新生",
+"en": "Zhongxiao Xinsheng"
+},
+{
+"code": "BL15",
+"zh": "忠孝復興",
+"en": "Zhongxiao Fuxing"
+},
+{
+"code": "BL16",
+"zh": "忠孝敦化",
+"en": "Zhongxiao Dunhwa"
+},
+{
+"code": "BL17",
+"zh": "國父紀念館",
+"en": "Sun Yet-Sen Memorial Hall"
+},
+{
+"code": "BL18",
+"zh": "市政府",
+"en": "Taipei City Hall"
+},
+{
+"code": "BL19",
+"zh": "永春",
+"en": "Yongchun"
+},
+{
+"code": "BL20",
+"zh": "後山埤",
+"en": "Houshanpi"
+},
+{
+"code": "BL21",
+"zh": "昆陽",
+"en": "Kunyang"
+},
+{
+"code": "BL22",
+"zh": "南港",
+"en": "Nangang"
+},
+{
+"code": "BL23",
+"zh": "南港展覽館",
+"en": "Taipei Nangang Exhibition Center"
+}
+]

@@ -1,0 +1,915 @@
+[
+{
+"sys": "krtc",
+"codes": [
+"R3"
+],
+"zh": "小港",
+"en": "Siaogang",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=a7fbaf35782945488df98e96c57c212d"
+},
+{
+"sys": "krtc",
+"codes": [
+"R4"
+],
+"zh": "高雄國際機場",
+"en": "Kaohsiung International Airport",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=0a444bb0f2eb4d0a88f451bdaf585fcc"
+},
+{
+"sys": "krtc",
+"codes": [
+"R4A"
+],
+"zh": "草衙",
+"en": "Caoya",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=ec7ca4177bec4b31817bcfc9101f4117"
+},
+{
+"sys": "krtc",
+"codes": [
+"R5"
+],
+"zh": "前鎮高中",
+"en": "Cianjhen Senior High School",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=d5e8606d54124da6a18b8817e8556ed2"
+},
+{
+"sys": "krtc",
+"codes": [
+"R6"
+],
+"zh": "凱旋",
+"en": "Kaisyuan",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=45ac837cbc884c94b2f52e4dee72a57e"
+},
+{
+"sys": "krtc",
+"codes": [
+"R7"
+],
+"zh": "獅甲",
+"en": "Shihjia",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=e21de89ebb0149b59f63a0f0bf627e66"
+},
+{
+"sys": "krtc",
+"codes": [
+"R8"
+],
+"zh": "三多商圈",
+"en": "Sanduo Shopping District",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=9e03f422417345a3855817a39eee448d"
+},
+{
+"sys": "krtc",
+"codes": [
+"R9"
+],
+"zh": "中央公園",
+"en": "Central Park",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=6c807b0d31af47e7ab41191191b0f2d3"
+},
+{
+"sys": "krtc",
+"codes": [
+"R10",
+"O5"
+],
+"zh": "美麗島",
+"en": "Formosa Boulevard",
+"line": "紅線/橘線",
+"struct": "地下車站",
+"plat": "島式月台 / 側式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=6d709285233f48249ff3668e5851e6a0"
+},
+{
+"sys": "krtc",
+"codes": [
+"R11"
+],
+"zh": "高雄車站",
+"en": "Kaohsiung Main Station",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=6da2a00af2ee48d9ac714e85cc23058b"
+},
+{
+"sys": "krtc",
+"codes": [
+"R12"
+],
+"zh": "後驛",
+"en": "Houyi",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=9f021d1d6fad4472b6d20b5a52bb1538"
+},
+{
+"sys": "krtc",
+"codes": [
+"R13"
+],
+"zh": "凹子底",
+"en": "Aozihdi",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=e667c52c74cc4b0db9f7ad4b2ce53cdb"
+},
+{
+"sys": "krtc",
+"codes": [
+"R14"
+],
+"zh": "巨蛋",
+"en": "Kaohsiung Arena",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=bd5435a1ddc7441eb7d2e957ea074eb4"
+},
+{
+"sys": "krtc",
+"codes": [
+"R15"
+],
+"zh": "生態園區",
+"en": "Ecological District",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=3cb5749c2edd4c4d9fa905fdbd56546d"
+},
+{
+"sys": "krtc",
+"codes": [
+"R16"
+],
+"zh": "左營",
+"en": "Zuoying",
+"line": "紅線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=f7552ccdbe89444c9160bf5b29c6e309"
+},
+{
+"sys": "krtc",
+"codes": [
+"R17"
+],
+"zh": "世運",
+"en": "World Games",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=112c15476dac4be99a1326da8ef08e65"
+},
+{
+"sys": "krtc",
+"codes": [
+"R18"
+],
+"zh": "油廠國小",
+"en": "Oil Refinery Elementary School",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=c4a5258931cd4891a8edeeae8c38977d"
+},
+{
+"sys": "krtc",
+"codes": [
+"R19"
+],
+"zh": "楠梓科技園區",
+"en": "Nanzih Technology Industrial Park",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=cdb61170eba846729336001644171244"
+},
+{
+"sys": "krtc",
+"codes": [
+"R20"
+],
+"zh": "後勁",
+"en": "Houjing",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=69a54bd02755422390e55de31b6d4c35"
+},
+{
+"sys": "krtc",
+"codes": [
+"R21"
+],
+"zh": "都會公園",
+"en": "Metropolitan Park",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=303ef6fb7ac44ca6b3c46ac8c1d61f64"
+},
+{
+"sys": "krtc",
+"codes": [
+"R22"
+],
+"zh": "青埔",
+"en": "Cingpu",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=1c822a2ff6fe419aa3bf354a8cca6041"
+},
+{
+"sys": "krtc",
+"codes": [
+"R22A"
+],
+"zh": "橋頭糖廠",
+"en": "Ciaotou Sugar Refinery",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=b56cc8d60d0742f38ab785cbe52fb8ce"
+},
+{
+"sys": "krtc",
+"codes": [
+"R23"
+],
+"zh": "橋頭火車站",
+"en": "Ciaotou Station",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=4cf092140c214246b715d4daf81fc594"
+},
+{
+"sys": "krtc",
+"codes": [
+"R24"
+],
+"zh": "岡山高醫",
+"en": "Kaohsiung Medical University Gangshan Hospital",
+"line": "紅線",
+"struct": "平面車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=44d75f45aaac476daf71b48c524becf6"
+},
+{
+"sys": "krtc",
+"codes": [
+"RK1"
+],
+"zh": "岡山車站",
+"en": "Gangshan Station",
+"line": "紅線",
+"struct": "高架車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=7b54facd2367491493caa8428f34e78a"
+},
+{
+"sys": "krtc",
+"codes": [
+"O1"
+],
+"zh": "哈瑪星",
+"en": "Hamasen",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=71b56722a4654c95ad24e82e35754492"
+},
+{
+"sys": "krtc",
+"codes": [
+"O2"
+],
+"zh": "鹽埕埔",
+"en": "Yanchengpu",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=40fd81626a554c4abde53732ed8ca40b"
+},
+{
+"sys": "krtc",
+"codes": [
+"O4"
+],
+"zh": "前金",
+"en": "Cianjin",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=1267ed46bf4043459fbd9124912ddef5"
+},
+{
+"sys": "krtc",
+"codes": [
+"O6"
+],
+"zh": "信義國小",
+"en": "Sinyi Elementary School",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=20f7228eeb2249559eb7ef4875aa5318"
+},
+{
+"sys": "krtc",
+"codes": [
+"O7"
+],
+"zh": "文化中心",
+"en": "Cultural Center",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=0f0cbc6bd0d745768c328e3be46f5e28"
+},
+{
+"sys": "krtc",
+"codes": [
+"O8"
+],
+"zh": "五塊厝",
+"en": "Wukuaicuo",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=c4fc047556fa4ed996baed12745aff1c"
+},
+{
+"sys": "krtc",
+"codes": [
+"O9"
+],
+"zh": "苓雅運動園區",
+"en": "Lingya Sports Park",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=319a015c438b41c784c046886e7dd1f0"
+},
+{
+"sys": "krtc",
+"codes": [
+"O10"
+],
+"zh": "衛武營",
+"en": "Weiwuying",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=2b62010eea6744f4b5e9c4e4024d1f5a"
+},
+{
+"sys": "krtc",
+"codes": [
+"O11"
+],
+"zh": "鳳山西站(高雄市議會)",
+"en": "Fongshan West (Kaohsiung City Council)",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=32e6c08074b14d809731da21a15a51c8"
+},
+{
+"sys": "krtc",
+"codes": [
+"O12"
+],
+"zh": "鳳山",
+"en": "Fongshan",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=a7006d2d194f40d19ed36792dd9c6d1e"
+},
+{
+"sys": "krtc",
+"codes": [
+"O13"
+],
+"zh": "大東",
+"en": "Dadong",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "側疊式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=d076c8bfb5ba45b7b5307ecc5221413c"
+},
+{
+"sys": "krtc",
+"codes": [
+"O14"
+],
+"zh": "鳳山國中",
+"en": "Fongshan Junior High School",
+"line": "橘線",
+"struct": "地下車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=98d6086a688344d596a48b3d6b2e90f5"
+},
+{
+"sys": "krtc",
+"codes": [
+"OT1"
+],
+"zh": "大寮",
+"en": "Daliao",
+"line": "橘線",
+"struct": "平面車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/Guide/station_info?id=d73f3be9c858420397d995ff2cdfc389"
+},
+{
+"sys": "klrt",
+"codes": [
+"C37"
+],
+"zh": "輕軌機廠",
+"en": "LRT Depot",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=7aced4ef9c1c4c94ac5cc82633d122f6"
+},
+{
+"sys": "klrt",
+"codes": [
+"C36"
+],
+"zh": "凱旋二聖",
+"en": "Kaisyuan Ersheng",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=2377605819134baa988c70ee7dce50b8"
+},
+{
+"sys": "klrt",
+"codes": [
+"C35"
+],
+"zh": "凱旋武昌",
+"en": "Kaisyuan Wuchang",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=bf2389df34b74f93a314a8f02f71a08e"
+},
+{
+"sys": "klrt",
+"codes": [
+"C34"
+],
+"zh": "五權國小",
+"en": "Wucyuan Elementary School",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=93273d765be041e6b57707c7742c27d2"
+},
+{
+"sys": "klrt",
+"codes": [
+"C33"
+],
+"zh": "衛生局",
+"en": "Department of Health",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=c89c67ca0c4a45b2a7dced2409499a1f"
+},
+{
+"sys": "klrt",
+"codes": [
+"C32"
+],
+"zh": "凱旋公園",
+"en": "Kaisyuan Park",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=e5416ee4e9534d94b1aa4c110acb51bf"
+},
+{
+"sys": "klrt",
+"codes": [
+"C31"
+],
+"zh": "聖功醫院(道明中學)",
+"en": "St.Joseph Hospital(St. Dominic Catholic High School)",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=9464564e4f33419abe7f33aa870285b1"
+},
+{
+"sys": "klrt",
+"codes": [
+"C30"
+],
+"zh": "科工館",
+"en": "Science and Technology Museum",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=2a8b8315941f40c79e938fe54b1b1544"
+},
+{
+"sys": "klrt",
+"codes": [
+"C29"
+],
+"zh": "樹德家商",
+"en": "Shu-Te Home-Economics & Commercial High School",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=5a293203519f4f21adebeb50dd39b90b"
+},
+{
+"sys": "klrt",
+"codes": [
+"C28"
+],
+"zh": "高雄高工",
+"en": "Kaohsiung Industrial High School",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=d5d76d3e2bd84ba6928b0525c8d8b89e"
+},
+{
+"sys": "klrt",
+"codes": [
+"C27"
+],
+"zh": "灣仔內(大順鼎山)",
+"en": "Wanzihnei(Dashun Dingshan)",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=c76f258684e34f8da2fdcb2058fbcda0"
+},
+{
+"sys": "klrt",
+"codes": [
+"C26"
+],
+"zh": "大順民族",
+"en": "Dashun Minzu",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=a69bb29ddd8541118cc8896b2b9f4384"
+},
+{
+"sys": "klrt",
+"codes": [
+"C25"
+],
+"zh": "新上國小",
+"en": "Sinshang Elementary School",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=a113dc4b18764322902df8193efe2ba2"
+},
+{
+"sys": "klrt",
+"codes": [
+"C24"
+],
+"zh": "愛河之心",
+"en": "Heart of Love River",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=abad220a344f4b909b0876420426cc5e"
+},
+{
+"sys": "klrt",
+"codes": [
+"C23"
+],
+"zh": "龍華國小",
+"en": "Longhua Elementary School",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=950a1b31c552440a82ff8b5fa2e29476"
+},
+{
+"sys": "klrt",
+"codes": [
+"C22"
+],
+"zh": "聯合醫院",
+"en": "Kaohsiung Municipal United Hospital",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "島式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=fa69de87030744839307db773813b964"
+},
+{
+"sys": "klrt",
+"codes": [
+"C21A"
+],
+"zh": "內惟藝術中心",
+"en": "Neiwei Arts Center",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=6f4a45f8ed3d4ae9a0e25c07b534a609"
+},
+{
+"sys": "klrt",
+"codes": [
+"C21"
+],
+"zh": "美術館",
+"en": "Kaohsiung Museum of Fine Arts",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=cfa16996c14f4e3088c3a2b852b8f5d3"
+},
+{
+"sys": "klrt",
+"codes": [
+"C20"
+],
+"zh": "臺鐵美術館",
+"en": "TRA Museum of Fine Arts",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=d1e59afcc4c34a1aa91fda543873e61c"
+},
+{
+"sys": "klrt",
+"codes": [
+"C19"
+],
+"zh": "馬卡道",
+"en": "Makadao",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=45dec29314dc44dc98b558fd057d6058"
+},
+{
+"sys": "klrt",
+"codes": [
+"C18"
+],
+"zh": "鼓山",
+"en": "Gushan",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=0218e31e84d4422483246e97344fcf5c"
+},
+{
+"sys": "klrt",
+"codes": [
+"C17"
+],
+"zh": "鼓山區公所",
+"en": "Gushan District Office",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=c5c3692f968a48ada37200def7391533"
+},
+{
+"sys": "klrt",
+"codes": [
+"C16"
+],
+"zh": "文武聖殿",
+"en": "Wenwu Temple",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=f0a15e578ec84841a75a0441c1353908"
+},
+{
+"sys": "klrt",
+"codes": [
+"C15"
+],
+"zh": "壽山公園(金馬賓館當代美術館)",
+"en": "Shoushan Park(ALIEN Art Centre)",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=66e1de14c8cf42078b84f91fa8ba84d1"
+},
+{
+"sys": "klrt",
+"codes": [
+"C1"
+],
+"zh": "籬仔內",
+"en": "Lizihnei",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=d0ee5e1d5d2f42c394ec33f4a9e548ea"
+},
+{
+"sys": "klrt",
+"codes": [
+"C2"
+],
+"zh": "凱旋瑞田",
+"en": "Kaisyuan Rueitian",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=6e66fc3fe34c4c61bceb69edc23053f4"
+},
+{
+"sys": "klrt",
+"codes": [
+"C3"
+],
+"zh": "前鎮之星",
+"en": "Cianjhen Star",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=00a0ac1d3ed6422cae32d9b67be729d8"
+},
+{
+"sys": "klrt",
+"codes": [
+"C4"
+],
+"zh": "凱旋中華",
+"en": "Kaisyuan Jhonghua",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=14c35fe1b69546b091d4e207e2967184"
+},
+{
+"sys": "klrt",
+"codes": [
+"C5"
+],
+"zh": "夢時代",
+"en": "Dream Mall",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=9427796b1c254c7bab697a98ae316bf2"
+},
+{
+"sys": "klrt",
+"codes": [
+"C6"
+],
+"zh": "經貿園區",
+"en": "Commerce and Trade Park",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=1f0a536e2c22481d8084c20cbe8391c3"
+},
+{
+"sys": "klrt",
+"codes": [
+"C7"
+],
+"zh": "軟體園區",
+"en": "Software Technology Park",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=59c0c92a437d474a870c5dde2f4ee72b"
+},
+{
+"sys": "klrt",
+"codes": [
+"C8"
+],
+"zh": "高雄展覽館",
+"en": "Kaohsiung Exhibition Center",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=857a214dcdaa4d25922496c19bdbe679"
+},
+{
+"sys": "klrt",
+"codes": [
+"C9"
+],
+"zh": "旅運中心",
+"en": "Cruise Terminal",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=e4aa05eda97e422d84fd9885e78647aa"
+},
+{
+"sys": "klrt",
+"codes": [
+"C10"
+],
+"zh": "光榮碼頭",
+"en": "Glory Pier",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=751d5997f8b041e98c2bf3a0d96cbb3f"
+},
+{
+"sys": "klrt",
+"codes": [
+"C11"
+],
+"zh": "真愛碼頭",
+"en": "Love Pier",
+"line": "高雄環狀輕軌線",
+"struct": "高架車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=6533e051da854811b46afbc7798d8bb3"
+},
+{
+"sys": "klrt",
+"codes": [
+"C12"
+],
+"zh": "駁二大義",
+"en": "Dayi Pier-2",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=3ac107996b40481d9ac874d4e6809121"
+},
+{
+"sys": "klrt",
+"codes": [
+"C13"
+],
+"zh": "駁二蓬萊",
+"en": "Penglai Pier-2",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=6763a7822fc24dd7a4fdd22e441562ca"
+},
+{
+"sys": "klrt",
+"codes": [
+"C14"
+],
+"zh": "哈瑪星",
+"en": "Hamasen",
+"line": "高雄環狀輕軌線",
+"struct": "地面車站",
+"plat": "側式月台",
+"url": "https://www.krtc.com.tw/KLRT/station_info?id=55932552d62b433b91b02437a86f0fd5"
+}
+]
