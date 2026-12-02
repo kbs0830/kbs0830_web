@@ -5,10 +5,11 @@ import ElectionMap from "@/components/election/ElectionMap";
 import "@/components/election/election.css";
 import "./water.css";
 import { loadCountyGeo, loadTownGeo } from "@/lib/election/loader";
-import type { TownGeo, ViewBox } from "@/lib/election/types";
-import { buildWaterMap, CLASS_SOURCE, classFill, CLASSES, classify, COUNTIES, COUNTY_EN, countyRange, DATA, fillFor, LIMIT_MG_L, LIMIT_SOURCE, lookup, summary, townsByName, townsOf } from "@/lib/water/hardness";
+import type { CountyGeo, TownGeo } from "@/lib/election/types";
+import { buildCountyMap, buildWaterMap, CLASS_SOURCE, classFill, CLASSES, classify, COUNTIES, COUNTY_EN, countyStat, type CountyStat, DATA, fillFor, LIMIT_MG_L, LIMIT_SOURCE, lookup, summary, townsByName, townsOf } from "@/lib/water/hardness";
 
 // 台灣自來水硬度地圖（2026-12-02）：第一屏是「選你住的地方 → 軟水或硬水」，地圖在下面。
+// 2026-12-02 改版：地圖預設是全台縣市（顏色＝縣市內鄉鎮的簡單平均），點縣市看摘要（平均、範圍、算法）、「看各鄉鎮」才縮放進去；搜尋與下拉選單仍可直接跳到鄉鎮。
 // 地圖與選舉地圖共用底圖（public/election/geo-town.json）、載入器、<ElectionMap>；數值與分類在 lib/water/hardness.ts。
 // 沒有數值的地方（台北市、金門、連江、台水沒公布的鄉鎮）畫灰色、寫「沒有資料」，不內插。
 
@@ -21,7 +22,18 @@ const T = {
     limit: "法定上限", ofLimit: (p: number) => `約為上限的 ${p}%`, belowLimit: "低於飲用水水質標準的上限",
     src: "資料來源", srcWhat: "台灣自來水公司「用戶水質資訊公開」", updated: "資料集更新於", noDate: "資料沒有附採樣日期，數值是台水公布的該鄉鎮代表值，不是你家水龍頭的實測。",
     prompt: "選一個縣市和鄉鎮市區，看你家的水是軟水還是硬水。",
-    pickInCounty: (c: string, n: number, lo: number, hi: number) => `${c}有 ${n} 個鄉鎮市區有數值，範圍 ${lo}–${hi} mg/L。再選一個鄉鎮市區，看你住的地方。`,
+    pickInCounty: "點地圖上的鄉鎮，或用上面的選單選一個鄉鎮市區，看你住的地方。",
+    natHint: "全台縣市地圖：點一個縣市看平均與範圍，再點「看各鄉鎮」。", natMapLabel: "全台灣縣市自來水總硬度地圖（縣市顏色是鄉鎮簡單平均的分級）",
+    readoutNat: "點地圖上的縣市看平均與範圍；灰色是沒有鄉鎮數值。", natLegendNote: "縣市的顏色是「該縣市有數值的鄉鎮，數值簡單平均」的分級。平均會蓋住差異（例如同一縣市可能從軟水到很硬都有），所以每個縣市都同時寫出最小到最大；要看自己住的地方請點進去看鄉鎮。分級門檻是美國地質調查所（USGS）的通用分級，不是台灣法規。",
+    natCap: "全台各縣市的鄉鎮平均總硬度（由低到高）", hMean: "鄉鎮平均", hRange: "鄉鎮範圍", hN: "鄉鎮數",
+    close: "關閉", seeTowns: "看各鄉鎮 →", seeMap: "看各區地圖 →",
+    meanLabel: "鄉鎮平均", lowest: "最低", highest: "最高",
+    medianLine: (m: number, n: number) => `中位數 ${m}，${n} 個鄉鎮市區有數值`,
+    method: "算法：把這個縣市每個有數值的鄉鎮市區的數值加起來除以個數（簡單平均，每個鄉鎮同權）。資料沒有供水人口、用戶數或採樣筆數，沒辦法加權，所以這不是「住在這個縣市的人平均喝到的水」。",
+    spreadWarn: (a: string, b: string) => `縣市平均蓋住了差異：這個縣市的鄉鎮從${a}到${b}都有，請點進去看你住的鄉鎮。`,
+    spreadSame: "這個縣市的鄉鎮都落在同一個分級，差異不大。",
+    classMix: (parts: string) => `各分級的鄉鎮數：${parts}`,
+    vsCounty: (c: string, m: number, lo: number, hi: number) => `對照：${c}的鄉鎮簡單平均是 ${m} mg/L，範圍 ${lo}–${hi}。`,
     noCounty: (c: string) => `${c}：這份資料沒有涵蓋。台水公布的資料只有 19 個縣市，沒有的地方不猜、不內插。`,
     taipei: "台北市的水由臺北自來水事業處供應，只公布 3 座淨水場的數值，沒有各行政區的對照，所以地圖上 12 區都是灰色。3 座淨水場的清水都屬軟水：",
     plant: "淨水場", plants: { 直潭淨水場: "直潭", 長興淨水場: "長興", 公館淨水場: "公館" } as Record<string, string>,
@@ -30,7 +42,7 @@ const T = {
     quickLabel: "小區塊與離島", mapLabel: "全台灣鄉鎮市區自來水總硬度地圖", countyMapLabel: (c: string) => `${c}各鄉鎮市區自來水總硬度地圖`, loading: "地圖載入中…",
     legend: "圖例", none: "沒有資料", legendNote: "分級門檻是美國地質調查所（USGS）的通用分級，不是台灣法規；顏色由淡到濃＝由軟到硬，每一格旁邊都有文字。",
     readout: (n: string, v: number, c: string) => `${n}：${v} mg/L，${c}`, readoutNone: "點地圖上的鄉鎮看數值；灰色是沒有資料。",
-    listCap: (c: string) => `${c}各鄉鎮市區的總硬度（由低到高）`, hName: "鄉鎮市區", hVal: "mg/L", hCls: "分類", back: "看全台灣",
+    listCap: (c: string) => `${c}各鄉鎮市區的總硬度（由低到高）`, hName: "鄉鎮市區", hVal: "mg/L", hCls: "分類", back: "回到全台",
     error: "地圖載入失敗，上面的查詢仍可使用；請重新整理再試。",
     genNote: "全台只有台水公布的 19 縣市、341 個鄉鎮市區有數值；金門、連江、台北市沒有行政區數值。鄉鎮界是 2010 年版、經過簡化，之後的行政區微調沒有反映。",
   },
@@ -40,7 +52,18 @@ const T = {
     limit: "Legal limit", ofLimit: (p: number) => `about ${p}% of the limit`, belowLimit: "below the limit in Taiwan's drinking water quality standards",
     src: "Source", srcWhat: "Taiwan Water Corporation, “Water Quality Information Disclosure”", updated: "dataset last updated", noDate: "The data has no sampling date. The value is the figure Taiwan Water publishes for that township, not a measurement at your tap.",
     prompt: "Choose a county and a township to see whether your tap water is soft or hard.",
-    pickInCounty: (c: string, n: number, lo: number, hi: number) => `${c} has values for ${n} townships, ranging ${lo}–${hi} mg/L. Now choose a township.`,
+    pickInCounty: "Tap a township on the map, or choose one in the menu above, to see where you live.",
+    natHint: "Whole-Taiwan map: tap a county for its average and range, then “See townships”.", natMapLabel: "Map of tap-water total hardness by county in Taiwan (county colour is the class of its townships' simple average)",
+    readoutNat: "Tap a county on the map for its average and range; grey means no township values.", natLegendNote: "A county's colour is the class of the simple average of its townships' values. An average hides differences (one county can run from soft to very hard), so every county also shows its lowest to highest township; tap in to see your own township. Class thresholds are the general USGS scale, not Taiwanese regulation.",
+    natCap: "Township-average total hardness by county (low to high)", hMean: "Township average", hRange: "Township range", hN: "Townships",
+    close: "Close", seeTowns: "See townships →", seeMap: "See district map →",
+    meanLabel: "Township average", lowest: "lowest", highest: "highest",
+    medianLine: (m: number, n: number) => `median ${m}; ${n} townships have values`,
+    method: "How it is computed: the values of the county's townships that have data are added up and divided by their number (a simple average, every township counts the same). The data has no served population, customer count or sample count, so it cannot be weighted; this is not the water the average resident of the county drinks.",
+    spreadWarn: (a: string, b: string) => `The county average hides differences: townships here range from ${a} to ${b}. Tap in to see your own township.`,
+    spreadSame: "All of this county's townships fall in the same class, so the differences are small.",
+    classMix: (parts: string) => `Townships per class: ${parts}`,
+    vsCounty: (c: string, m: number, lo: number, hi: number) => `For comparison: the simple average of ${c}'s townships is ${m} mg/L, range ${lo}–${hi}.`,
     noCounty: (c: string) => `${c}: not covered by this dataset. Taiwan Water publishes 19 counties and cities only; nothing is guessed or interpolated.`,
     taipei: "Taipei City's water comes from the Taipei Water Department, which publishes values for 3 treatment plants but no district breakdown, so all 12 districts are grey on the map. All three plants' treated water is soft:",
     plant: "Treatment plant", plants: { 直潭淨水場: "Zhitan", 長興淨水場: "Changxing", 公館淨水場: "Gongguan" } as Record<string, string>,
@@ -49,7 +72,7 @@ const T = {
     quickLabel: "Small areas & islands", mapLabel: "Map of tap-water total hardness by township in Taiwan", countyMapLabel: (c: string) => `Map of tap-water total hardness by township in ${c}`, loading: "Loading map…",
     legend: "Legend", none: "No data", legendNote: "Class thresholds are the general USGS scale, not Taiwanese regulation. Lighter to darker = softer to harder, and every swatch has a text label.",
     readout: (n: string, v: number, c: string) => `${n}: ${v} mg/L, ${c}`, readoutNone: "Tap a township on the map; grey means no data.",
-    listCap: (c: string) => `Total hardness by township in ${c} (low to high)`, hName: "Township", hVal: "mg/L", hCls: "Class", back: "Whole Taiwan",
+    listCap: (c: string) => `Total hardness by township in ${c} (low to high)`, hName: "Township", hVal: "mg/L", hCls: "Class", back: "Back to Taiwan",
     error: "The map failed to load; the lookup above still works. Please reload.",
     genNote: "Only the 19 counties and cities Taiwan Water publishes (341 townships) have values; Taipei City, Kinmen and Lienchiang have no district-level values. Township boundaries are the simplified 2010 version.",
   },
@@ -62,13 +85,17 @@ const han = (en: boolean, s: string) => (en ? <span lang="zh-Hant">{s}</span> : 
 export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
   const en = locale === "en";
   const t = T[locale];
+  /** 已點進去的縣市（鄉鎮地圖）；"" ＝ 全台縣市圖 */
   const [county, setCounty] = useState("");
   const [town, setTown] = useState("");
+  /** 全台縣市圖上點到、還沒點進去的縣市（桌機是上方卡片、手機是底部抽屜） */
+  const [peek, setPeek] = useState("");
   const [q, setQ] = useState("");
   const [geo, setGeo] = useState<TownGeo | null>(null);
-  const [natVb, setNatVb] = useState<ViewBox | null>(null);
+  const [cGeo, setCGeo] = useState<CountyGeo | null>(null);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -77,25 +104,49 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         const [g, cg] = await Promise.all([loadTownGeo(), loadCountyGeo()]);
         if (live) {
           setGeo(g);
-          setNatVb(cg.vb);
+          setCGeo(cg);
         }
       } catch {
         if (live) setFailed(true);
       }
+      // 網址帶狀態（?county=高雄市&town=鳳山）：載入時讀一次（不用 useSearchParams，才不用把整個元件包進 Suspense、伺服器端照樣輸出 HTML），之後每次變動用 replaceState 寫回
+      if (!live) return;
+      const p = new URLSearchParams(location.search);
+      const c = (p.get("county") ?? "").replaceAll("臺", "台");
+      if ((COUNTIES as readonly string[]).includes(c)) {
+        setCounty(c);
+        const k = p.get("town") ?? "";
+        if (k && DATA.towns[c]?.[k]) setTown(k);
+      }
+      setReady(true);
     })();
     return () => {
       live = false;
     };
   }, []);
 
-  const cName = (c: string) => (en ? (COUNTY_EN[c] ?? c) : c);
-  const row = county && town ? lookup(county, town) : null;
-  const range = county ? countyRange(county) : null;
-  const sum = useMemo(() => summary(), []);
-  const view = geo ? buildWaterMap(county && DATA.towns[county] ? county : null, geo, locale, DATA, natVb ?? undefined) : null;
-  const sel = county && town ? `${county}/${town}` : null;
+  useEffect(() => {
+    if (!ready) return;
+    const p = new URLSearchParams();
+    if (county) p.set("county", county);
+    if (county && town) p.set("town", town);
+    const s = p.toString();
+    history.replaceState(history.state, "", s ? `?${s}` : location.pathname);
+  }, [ready, county, town]);
 
-  // 搜尋（中文介面）：鄉鎮名包含輸入字的前 8 筆
+  const cName = (c: string) => (en ? (COUNTY_EN[c] ?? c) : c);
+  const drilled = !!county;
+  const hasTowns = !!county && !!DATA.towns[county];
+  const row = county && town ? lookup(county, town) : null;
+  const sum = useMemo(() => summary(), []);
+  const countyStats = useMemo(() => COUNTIES.map((c) => ({ c, st: countyStat(c) })), []);
+  const stOf = (c: string) => countyStats.find((x) => x.c === c)?.st ?? null;
+  const natView = useMemo(() => (cGeo ? buildCountyMap(cGeo, locale) : null), [cGeo, locale]);
+  const townView = geo && hasTowns ? buildWaterMap(county, geo, locale) : null;
+  const view = drilled ? (hasTowns ? townView : null) : natView;
+  const sel = drilled ? (county && town ? `${county}/${town}` : null) : peek || null;
+
+  // 搜尋（中文介面）：鄉鎮名包含輸入字的前 8 筆。知道鄉鎮時一步到位，不用先點縣市
   const hits = useMemo(() => {
     const s = q.trim().replaceAll("臺", "台");
     if (s.length < 1) return [];
@@ -107,14 +158,29 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
   const pick = (c: string, k: string) => {
     setCounty(c);
     setTown(k);
+    setPeek("");
     setQ("");
   };
+  const drillIn = (c: string) => {
+    setCounty(c);
+    setTown("");
+    setPeek("");
+    setHover(null);
+  };
+  const toNation = () => {
+    setCounty("");
+    setTown("");
+    setPeek("");
+    setHover(null);
+  };
   const onMap = (key: string) => {
+    if (!drilled) return setPeek(key);
     const i = key.indexOf("/");
     pick(key.slice(0, i), key.slice(i + 1));
   };
   const hoverUnit = view?.units.find((u) => u.k === (hover ?? sel));
-  const hoverCls = hoverUnit && !hoverUnit.nodata ? hoverUnit.tip : null;
+  const readout = hoverUnit && !hoverUnit.nodata ? hoverUnit.tip : null;
+  const peekSt = peek ? stOf(peek) : null;
 
   return (
     <div className="elx wh">
@@ -137,7 +203,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         <div className="wh-selects">
           <label>
             {t.county}
-            <select value={county} onChange={(e) => { setCounty(e.target.value); setTown(""); }}>
+            <select value={county} onChange={(e) => (e.target.value ? drillIn(e.target.value) : toNation())}>
               <option value="">{t.pickCounty}</option>
               {COUNTIES.map((c) => (
                 <option key={c} value={c}>{cName(c)}</option>
@@ -146,9 +212,9 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
           </label>
           <label>
             {t.town}
-            <select value={town} onChange={(e) => setTown(e.target.value)} disabled={!county || !DATA.towns[county]}>
+            <select value={town} onChange={(e) => setTown(e.target.value)} disabled={!hasTowns}>
               <option value="">{t.pickTown}</option>
-              {county && townsByName(county).map((r) => (
+              {hasTowns && townsByName(county).map((r) => (
                 <option key={r.k} value={r.k} lang={en ? "zh-Hant" : undefined}>{r.name}</option>
               ))}
             </select>
@@ -157,10 +223,18 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
       </div>
 
       <section className="wh-result" aria-live="polite" aria-label={en ? "Result" : "查詢結果"}>
-        {row ? <TownCard county={county} row={row} en={en} t={t} cName={cName} /> : county === "台北市" ? <TaipeiCard en={en} t={t} /> : county && !DATA.towns[county] ? (
-          <p className="wh-meta">{t.noCounty(cName(county))}</p>
-        ) : county && range ? (
-          <p className="wh-meta" style={{ marginTop: 0 }}>{t.pickInCounty(cName(county), range.n, range.min, range.max)}</p>
+        {row ? (
+          <>
+            <TownCard county={county} row={row} en={en} t={t} cName={cName} />
+            {stOf(county) && <p className="wh-meta">{t.vsCounty(cName(county), stOf(county)!.mean, stOf(county)!.min, stOf(county)!.max)}</p>}
+          </>
+        ) : drilled && county === "台北市" ? <TaipeiCard en={en} t={t} /> : drilled && !hasTowns ? (
+          <p className="wh-meta" style={{ marginTop: 0 }}>{t.noCounty(cName(county))}</p>
+        ) : drilled && stOf(county) ? (
+          <>
+            <CountyCard st={stOf(county)!} en={en} t={t} cName={cName} />
+            <p className="wh-meta">{t.pickInCounty}</p>
+          </>
         ) : (
           <>
             <p className="wh-meta" style={{ marginTop: 0 }}>{t.prompt}</p>
@@ -170,19 +244,21 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
       </section>
 
       <div className="elx-crumb" style={{ marginTop: "1.25rem" }}>
-        {county && DATA.towns[county] ? (
+        {drilled ? (
           <>
-            <button type="button" onClick={() => { setCounty(""); setTown(""); }}>{t.back}</button>
+            <button type="button" className="wh-back" onClick={toNation}>{t.back}</button>
             <span aria-hidden="true">›</span>
             <b>{han(en, en ? cName(county) : county)}</b>
           </>
-        ) : null}
+        ) : (
+          <span className="wh-meta" style={{ margin: 0 }}>{t.natHint}</span>
+        )}
       </div>
 
       <div className="wh-quick" aria-label={t.quickLabel}>
         <span>{t.quickLabel}</span>
         {QUICK.map((q) => (
-          <button key={q} type="button" aria-pressed={q === county} onClick={() => { setCounty(q); setTown(""); }}>{en ? (COUNTY_EN[q] ?? q).replace(/ (City|County)$/, "") : q.replace(/[縣市]$/, "")}</button>
+          <button key={q} type="button" aria-pressed={q === county} onClick={() => drillIn(q)}>{en ? (COUNTY_EN[q] ?? q).replace(/ (City|County)$/, "") : q.replace(/[縣市]$/, "")}</button>
         ))}
       </div>
 
@@ -191,14 +267,24 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         <ElectionMap
           view={view}
           sel={sel}
-          county={county && DATA.towns[county] ? county : null}
+          county={hasTowns ? county : null}
           loading={!view && !failed}
           onSelect={onMap}
-          ariaLabel={county && DATA.towns[county] ? t.countyMapLabel(cName(county)) : t.mapLabel}
+          ariaLabel={hasTowns ? t.countyMapLabel(cName(county)) : drilled ? t.mapLabel : t.natMapLabel}
           lang={en ? "zh-Hant" : undefined}
           loadingText={t.loading}
+          hoverSelect={drilled}
+          onHover={setHover}
         />
       </div>
+      {!drilled && peek && (
+        // 縣市摘要放在地圖下面（桌機：點完就在眼前，不用捲回上面；手機：固定在畫面底部的抽屜）
+        <section className="wh-result wh-sheet" aria-live="polite" aria-label={en ? "County summary" : "縣市摘要"}>
+          <button type="button" className="wh-x" onClick={() => setPeek("")} aria-label={t.close}>×</button>
+          {peekSt ? <CountyCard st={peekSt} en={en} t={t} cName={cName} /> : peek === "台北市" ? <TaipeiCard en={en} t={t} /> : <><h2>{cName(peek)}</h2><p className="wh-meta" style={{ marginTop: "0.5rem" }}>{t.noCounty(cName(peek))}</p></>}
+          <button type="button" className="wh-go" onClick={() => drillIn(peek)}>{peekSt ? t.seeTowns : t.seeMap}</button>
+        </section>
+      )}
       <div className="wh-legend" role="list" aria-label={t.legend}>
         {CLASSES.map((c) => (
           <span key={c.id} role="listitem">
@@ -208,10 +294,37 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         ))}
         <span role="listitem"><i className="wh-none" />{t.none}</span>
       </div>
-      <p className="wh-read" aria-live="polite">{hoverCls ? (en ? <span lang="zh-Hant">{hoverCls}</span> : hoverCls) : t.readoutNone}</p>
-      <p className="elx-note">{t.legendNote}</p>
+      <p className="wh-read" aria-live="polite">{readout ? (en ? <span lang="zh-Hant">{readout}</span> : readout) : drilled ? t.readoutNone : t.readoutNat}</p>
+      <p className="elx-note">{drilled ? t.legendNote : t.natLegendNote}</p>
 
-      {county && DATA.towns[county] && (
+      {!drilled && (
+        <div className="elx-tblwrap">
+          <table className="elx-list wh-tbl">
+            <caption>{t.natCap}</caption>
+            <thead>
+              <tr><th scope="col">{t.county}</th><th scope="col">{t.hMean}</th><th scope="col">{t.hRange}</th><th scope="col">{t.hN}</th></tr>
+            </thead>
+            <tbody>
+              {countyStats.toSorted((a, b) => (a.st?.mean ?? Infinity) - (b.st?.mean ?? Infinity)).map(({ c, st }) => (
+                <tr key={c} className={c === peek ? "elx-on" : undefined}>
+                  <th scope="row"><button type="button" aria-pressed={c === peek} onClick={() => setPeek(c)}>{cName(c)}</button></th>
+                  {st ? (
+                    <>
+                      <td><span className="wh-sw" style={{ background: classFill(st.cls) }} /> {st.mean}</td>
+                      <td>{st.min === st.max ? st.min : `${st.min}–${st.max}`}</td>
+                      <td>{st.n}</td>
+                    </>
+                  ) : (
+                    <td colSpan={3} className="wh-na">{t.none}</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {hasTowns && (
         <div className="elx-tblwrap">
           <table className="elx-list wh-tbl">
             <caption>{t.listCap(cName(county))}</caption>
@@ -294,6 +407,31 @@ function TaipeiCard({ en, t }: { en: boolean; t: TT }) {
         </tbody>
       </table>
       <p className="wh-meta">{t.src}{en ? ": " : "："}{t.taipeiSrc}{en ? ", " : "，"}{t.updated} {DATA.sourceUpdated.taipei}{en ? ". " : "。"}{t.taipeiNote}</p>
+    </>
+  );
+}
+
+function CountyCard({ st, en, t, cName }: { st: CountyStat; en: boolean; t: TT; cName: (c: string) => string }) {
+  const cn = en ? st.cls.en : st.cls.zh;
+  const hasNames = (name: string) => (en ? <span lang="zh-Hant">{name}</span> : name);
+  const lo = CLASSES.find((c) => st.byClass[c.id] > 0)!;
+  const hi = CLASSES.findLast((c) => st.byClass[c.id] > 0)!;
+  const parts = CLASSES.filter((c) => st.byClass[c.id] > 0).map((c) => `${en ? c.en : c.zh} ${st.byClass[c.id]}`).join(en ? ", " : "、");
+  return (
+    <>
+      <h2>{cName(st.county)}</h2>
+      <p className="wh-big">
+        <span className="wh-unit">{t.meanLabel}</span>
+        <span className="wh-num">{st.mean}</span>
+        <span className="wh-unit">mg/L</span>
+      </p>
+      <p className="wh-class"><span className="wh-sw" style={{ background: classFill(st.cls) }} />{cn}</p>
+      <p className="wh-meta">
+        {t.lowest} {st.min}{en ? " (" : "（"}{hasNames(st.minTown)}{en ? "), " : "）、"}{t.highest} {st.max}{en ? " (" : "（"}{hasNames(st.maxTown)}{en ? ")" : "）"}
+        {en ? "; " : "；"}{t.medianLine(st.median, st.n)}
+      </p>
+      <p className="wh-meta">{st.spread > 1 ? t.spreadWarn(en ? lo.en : lo.zh, en ? hi.en : hi.zh) : t.spreadSame} {t.classMix(parts)}</p>
+      <p className="wh-meta">{t.method}</p>
     </>
   );
 }

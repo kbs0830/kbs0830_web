@@ -45,3 +45,17 @@
   .wh .elx-map svg { max-height: calc(100svh - 300px); min-height: 320px; }
   .wh-num { font-size: 2.1rem; }
 }
+
+/* 2026-12-02 縣市層級：點縣市先看摘要（桌機是上方卡片、手機是底部抽屜），再「看各鄉鎮」 */
+.wh-result { position: relative; }
+.wh-x { position: absolute; top: 0.25rem; right: 0.25rem; width: 2.75rem; height: 2.75rem; border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--muted); cursor: pointer; }
+.wh-go { margin-top: 0.75rem; min-height: 2.75rem; padding: 0 1.25rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 0.95rem; cursor: pointer; }
+.wh-back { min-height: 2.75rem; padding-inline: 0.25rem; }
+.wh-na { color: var(--muted); }
+.wh-sheet .wh-class + .wh-meta { margin-top: 0.4rem; }
+@media (width < 820px) {
+  .wh-sheet { position: fixed; inset: auto 0 0 0; z-index: 20; margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.14); max-height: 55svh; overflow-y: auto; overscroll-behavior: contain; padding: 0.875rem 1rem calc(12px + env(safe-area-inset-bottom)); }
+  .wh-sheet h2 { padding-right: 2.5rem; }
+  body:has(.wh-sheet) { padding-bottom: calc(35svh + env(safe-area-inset-bottom)); }
+  body:has(.wh-sheet) #back-to-top { display: none; }
+}

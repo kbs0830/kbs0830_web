@@ -30,7 +30,7 @@ export default function WaterView({ locale = "zh-Hant" }: { locale?: Locale }) {
       backLabel={en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow="Tools · Water Hardness"
       title={en ? <>Is my tap water soft or hard?</> : <>台灣自來水硬度地圖</>}
-      intro={en ? "Pick your county and township to see the total hardness Taiwan Water publishes for your area, whether that counts as soft or hard, and how it compares with the legal limit." : "選你住的縣市和鄉鎮市區，看台灣自來水公司公布的總硬度，是軟水還是硬水，離法定上限還有多遠。資料照實呈現，沒有數字的地方不猜。"}
+      intro={en ? "Start from the county map, tap a county to see its average and range, then see its townships. Or pick your township straight away to see the total hardness Taiwan Water publishes, whether that counts as soft or hard, and how it compares with the legal limit." : "先看全台縣市地圖，點縣市看平均與範圍，再點進去看各鄉鎮市區；知道自己住哪也可以直接搜尋或選鄉鎮，看台灣自來水公司公布的總硬度、是軟水還是硬水、離法定上限還有多遠。資料照實呈現，沒有數字的地方不猜。"}
     >
       <ToolJsonLd href={href} locale={locale} />
       <DatasetJsonLd tool="water-hardness" locale={locale} />
@@ -41,7 +41,8 @@ export default function WaterView({ locale = "zh-Hant" }: { locale?: Locale }) {
         <>
           <h2 className={h2}>What it shows · What</h2>
           <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
-            <li>Total hardness (mg/L as calcium carbonate) for {s.n} townships in {s.counties} counties and cities, on a map you can tap, with a legend that also uses words, not just colour.</li>
+            <li>Total hardness (mg/L as calcium carbonate) for {s.n} townships in {s.counties} counties and cities, on a map you can tap, with a legend that also uses words, not just colour. The first map is by county; tap a county, then “See townships”.</li>
+            <li>County colour and number = the <b className="font-medium">simple average of that county&apos;s townships</b> (each township counts the same; the data has no served population or sample counts, so it cannot be weighted). It is not the water the average resident drinks. Every county also shows its lowest to highest township, because an average hides differences.</li>
             <li>Classes follow the general USGS scale: up to 60 soft, 61–120 moderately hard, 121–180 hard, above 180 very hard (<A href={CLASS_SOURCE.url}>USGS</A>). This is not Taiwanese regulation.</li>
             <li>The legal ceiling in Taiwan is {LIMIT_MG_L} mg/L (<A href={LIMIT_SOURCE.url}>Drinking Water Quality Standards, Article 3</A>); every value here is below it.</li>
           </ul>
@@ -57,7 +58,10 @@ export default function WaterView({ locale = "zh-Hant" }: { locale?: Locale }) {
         <>
           <h2 className={h2}>可以看什麼 · What</h2>
           <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
-            <li>{s.counties} 個縣市、<b className="font-medium">{s.n} 個鄉鎮市區</b>的自來水總硬度（毫克／公升，以碳酸鈣計）；可搜尋鄉鎮名、用下拉選單，或直接點地圖。</li>
+            <li>{s.counties} 個縣市、<b className="font-medium">{s.n} 個鄉鎮市區</b>的自來水總硬度（毫克／公升，以碳酸鈣計）；預設先看縣市地圖，點縣市再點「看各鄉鎮」；知道自己鄉鎮時可直接搜尋鄉鎮名或用下拉選單。</li>
+            <li>
+              <b className="font-medium">縣市的數字＝該縣市鄉鎮市區數值的簡單平均</b>（每個鄉鎮同權）。資料沒有供水人口、用戶數或採樣筆數，不能加權，所以這不是「住在這個縣市的人平均喝到的水」；平均會蓋住差異，每個縣市因此同時寫出最低到最高的鄉鎮，要看自己住的地方請點進去。
+            </li>
             <li>
               分類用美國地質調查所（<A href={CLASS_SOURCE.url}>USGS</A>）的通用分級：60 以下<b className="font-medium">軟水</b>、61–120 <b className="font-medium">中等硬度</b>、121–180 <b className="font-medium">硬水</b>、180 以上<b className="font-medium">很硬</b>。這是國際常用分級，<b className="font-medium">不是台灣法規</b>。顏色由淡到濃、圖例每格都有文字，不靠顏色分辨。
             </li>

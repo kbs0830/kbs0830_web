@@ -19,6 +19,8 @@ export default function ElectionMap({
   ariaLabel,
   lang,
   loadingText = "載入中…",
+  hoverSelect = true,
+  onHover,
 }: {
   view: Pick<MapView, "vb" | "units"> | null;
   sel: string | null;
@@ -28,6 +30,9 @@ export default function ElectionMap({
   ariaLabel?: string;
   lang?: string;
   loadingText?: string;
+  /** false＝滑鼠移上去不選取（水硬度全台縣市圖：選取會縮放進縣市，只能點）；onHover 回報滑鼠目前指到的單位 */
+  hoverSelect?: boolean;
+  onHover?: (k: string | null) => void;
 }) {
   if (!view) {
     return (
@@ -63,7 +68,11 @@ export default function ElectionMap({
             style={{ fill: u.fill }}
             onClick={() => !u.nodata && onSelect(u.k)}
             onKeyDown={(e) => !u.nodata && keydown(e, u.k)}
-            onPointerEnter={(e) => e.pointerType === "mouse" && !u.nodata && u.k !== sel && onSelect(u.k)}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== "mouse" || u.nodata) return;
+              onHover?.(u.k);
+              if (hoverSelect && u.k !== sel) onSelect(u.k);
+            }}
           >
             <title>{u.tip}</title>
           </path>

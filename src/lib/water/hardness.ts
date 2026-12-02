@@ -1,6 +1,7 @@
 import raw from "./hardness.json";
+import { countyLabel, NO_LABEL } from "@/lib/election/model";
 import { NO_DATA_FILL } from "@/lib/election/palette";
-import type { TownGeo, ViewBox } from "@/lib/election/types";
+import type { CountyGeo, TownGeo, ViewBox } from "@/lib/election/types";
 
 // 台灣自來水硬度地圖的資料與分類（2026-12-02）。資料檔由 scripts/gen-water-hardness.js 從政府開放資料產生。
 // 純函式、沒有 React：分類、地圖每個單位的顏色與提示文字（輸出的形狀跟選舉地圖的 MapView 一樣，直接餵給 ElectionMap）。
@@ -83,6 +84,46 @@ export const lookup = (county: string, k: string, data: Raw = DATA): TownRow | n
 export function countyRange(county: string, data: Raw = DATA): { min: number; max: number; n: number } | null {
   const v = townsOf(county, data).map((t) => t.value);
   return v.length ? { min: Math.min(...v), max: Math.max(...v), n: v.length } : null;
+}
+
+export interface CountyStat {
+  county: string;
+  /** 有數值的鄉鎮數 */
+  n: number;
+  /** 各鄉鎮數值的簡單平均（每個鄉鎮算一筆，四捨五入到小數 1 位）。資料沒有供水人口或採樣筆數，所以不加權 */
+  mean: number;
+  median: number;
+  min: number;
+  max: number;
+  minTown: string;
+  maxTown: string;
+  /** 平均值的分類 */
+  cls: HardClass;
+  /** 各分級的鄉鎮數（縣市平均會蓋住差異，這個把差異攤開） */
+  byClass: Record<ClassId, number>;
+  /** 鄉鎮橫跨的分級數（≥2 代表縣市平均不能代表每個鄉鎮） */
+  spread: number;
+}
+const round1 = (x: number) => Math.round(x * 10) / 10;
+/**
+ * 縣市的代表值（2026-12-02，使用者：「先平均縣市、點進去才顯示區域」）。
+ * 資料只有「鄉鎮 → 一個數值」，沒有供水人口、用戶數或採樣筆數，所以只能做簡單平均（每個鄉鎮同權），
+ * 不是「住在這個縣市的人平均喝到的水」；同時回傳最小／最大／中位數與各分級鄉鎮數，頁面一併顯示。沒有鄉鎮資料的縣市回 null。
+ */
+export function countyStat(county: string, data: Raw = DATA): CountyStat | null {
+  const rows = townsOf(county, data);
+  if (!rows.length) return null;
+  const v = rows.map((r) => r.value);
+  const mean = round1(v.reduce((a, b) => a + b, 0) / v.length);
+  const mid = Math.floor(v.length / 2);
+  const median = round1(v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2);
+  const byClass: Record<ClassId, number> = { soft: 0, moderate: 0, hard: 0, "very-hard": 0 };
+  for (const x of v) byClass[classify(x).id]++;
+  return {
+    county, n: v.length, mean, median, min: v[0], max: v[v.length - 1],
+    minTown: rows[0].name, maxTown: rows[rows.length - 1].name,
+    cls: classify(mean), byClass, spread: Object.values(byClass).filter(Boolean).length,
+  };
 }
 
 /** 全台有數值的鄉鎮數、最小最大 */
@@ -169,6 +210,39 @@ export function buildWaterMap(county: string | null, geo: TownGeo, locale: "zh-H
     }
   }
   return { vb, units, nodata };
+}
+
+/** 全台縣市地圖（預設畫面）：每個縣市一個單位，顏色＝鄉鎮簡單平均的分級；沒有鄉鎮數值的縣市（台北市、金門、連江）畫灰色但仍可點，點進去看原因 */
+export function buildCountyMap(cg: CountyGeo, locale: "zh-Hant" | "en" = "zh-Hant", data: Raw = DATA): WaterMapView {
+  const en = locale === "en";
+  const units: WaterUnit[] = [];
+  let nodata = 0;
+  for (const [c, g] of Object.entries(cg.county)) {
+    const st = countyStat(c, data);
+    if (!st) nodata++;
+    const name = en ? (COUNTY_EN[c] ?? c) : c;
+    const rng = st ? (st.min === st.max ? `${st.min}` : `${st.min}–${st.max}`) : "";
+    units.push({
+      k: c,
+      name,
+      d: g.d,
+      a: g.a,
+      w: null,
+      fill: st ? classFill(st.cls) : NO_DATA_FILL,
+      weak: !st || st.cls.k < 0.5,
+      nodata: false,
+      flip: false,
+      nominal: false,
+      tip: st
+        ? en
+          ? `${name}: township average ${st.mean} mg/L (${st.cls.en}), townships ${rng}`
+          : `${name}：鄉鎮平均 ${st.mean} mg/L（${st.cls.zh}），鄉鎮範圍 ${rng}`
+        : `${name}：${en ? "no township data" : "沒有鄉鎮數值"}`,
+      showLabel: !NO_LABEL.has(c),
+      label: en ? (countyLabel(c) === c ? name : name.replace(/ (City|County)$/, "")) : countyLabel(c),
+    });
+  }
+  return { vb: cg.vb, units, nodata };
 }
 
 /** 各分級的鄉鎮數（頁面與問答的數字從資料算，不手寫） */

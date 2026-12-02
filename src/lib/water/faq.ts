@@ -17,6 +17,13 @@ export const WATER_FAQ: FaqItem[] = [
     source: CLASS_SOURCE,
   },
   {
+    q: "縣市的硬度平均是怎麼算的？可以代表我住的地方嗎？",
+    a: "縣市的數字是該縣市每個有數值的鄉鎮市區的總硬度做「簡單平均」（加起來除以個數，每個鄉鎮同權）。台水公布的資料沒有供水人口、用戶數或採樣筆數，沒辦法加權，所以它不是「住在這個縣市的人平均喝到的水」。平均會蓋住差異（例如高雄市的鄉鎮從 71.1 到 293 都有），所以每個縣市同時顯示最低到最高、中位數和各分級的鄉鎮數；要看自己住的地方，請點進縣市看鄉鎮，或直接搜尋鄉鎮名。台北市、金門縣、連江縣沒有鄉鎮數值，所以沒有平均。",
+    qEn: "How is the county average computed? Does it represent where I live?",
+    aEn: "A county's figure is the simple average of the total hardness of its townships that have data (sum divided by count, every township counts the same). Taiwan Water's data has no served population, customer count or sample count, so it cannot be weighted and is not the water the average resident of the county drinks. An average hides differences (Kaohsiung's townships run from 71.1 to 293, for example), so each county also shows its lowest and highest township, the median and how many townships fall in each class. To see where you live, open the county and look at the townships, or search for your township. Taipei City, Kinmen and Lienchiang have no township values, so no average.",
+    source: TAIWATER,
+  },
+  {
     q: "台灣自來水的總硬度有法定上限嗎？",
     a: `有。飲用水水質標準第 3 條規定總硬度（以碳酸鈣計）最大限值是 ${LIMIT_MG_L} 毫克／公升。本頁資料裡 ${s.n} 個鄉鎮市區的數值最高為 ${s.max}，都在上限以下。`,
     qEn: "Is there a legal limit for total hardness in Taiwan's tap water?",

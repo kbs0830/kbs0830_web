@@ -57,9 +57,63 @@ test.describe("自來水硬度地圖（中文）", () => {
     await expect(page.locator(".elx-map path").first()).toBeVisible();
     await page.locator('.elx-map path[aria-label*="安平"]').first().click();
     await expect(page.locator(".wh-result h2")).toContainText("安平區");
-    await page.getByRole("button", { name: "看全台灣" }).click();
-    const grey = page.locator('.elx-map path[aria-label*="台北市"][aria-disabled="true"]').first();
-    await expect(grey).toHaveAttribute("aria-label", /沒有資料/);
+    await page.getByRole("button", { name: "回到全台" }).click();
+    await expect(page.locator('.elx-map path[aria-label*="台南市"]')).toHaveAttribute("aria-label", /鄉鎮平均/);
+    await expect(page.locator('.elx-map path[aria-label*="台北市"]')).toHaveAttribute("aria-label", /沒有鄉鎮數值/);
+  });
+
+  test("預設是縣市地圖：點縣市先看平均與範圍（寫明算法），「看各鄉鎮」才縮放進去；網址帶狀態", async ({ page }) => {
+    await expect(page.locator(".elx-map path")).toHaveCount(22);
+    await page.locator('.elx-map path[aria-label^="高雄市"]').click();
+    const card = page.locator(".wh-sheet");
+    await expect(card.locator("h2")).toHaveText("高雄市");
+    await expect(card).toContainText("鄉鎮平均");
+    await expect(card).toContainText("最低 71.1");
+    await expect(card).toContainText("最高 293");
+    await expect(card).toContainText("簡單平均");
+    await expect(card).toContainText("蓋住了差異");
+    expect(page.url()).not.toContain("county=");
+    await page.getByRole("button", { name: "看各鄉鎮" }).click();
+    await expect(page.locator(".elx-map path").nth(5)).toBeVisible();
+    expect(await page.locator(".elx-map path").count()).toBeGreaterThan(30);
+    expect(decodeURIComponent(page.url())).toContain("county=高雄市");
+    await page.locator('.elx-map path[aria-label*="鳳山"]').first().click();
+    await expect(page.locator(".wh-result h2")).toContainText("鳳山區");
+    await expect(page.locator(".wh-result")).toContainText("鄉鎮簡單平均");
+    expect(decodeURIComponent(page.url())).toContain("town=");
+    // 分享網址：重新載入直接回到同一個鄉鎮
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator(".wh-result h2")).toContainText("鳳山區");
+    await page.getByRole("button", { name: "回到全台" }).click();
+    await expect(page.locator(".elx-map path")).toHaveCount(22);
+    expect(page.url()).not.toContain("county=");
+  });
+
+  test("沒有鄉鎮數值的縣市（台北市）：點進去說明原因、不假裝有平均", async ({ page }) => {
+    await page.locator('.elx-map path[aria-label^="台北市"]').click();
+    await expect(page.locator(".wh-sheet")).toContainText("直潭淨水場");
+    await expect(page.locator(".wh-sheet")).not.toContainText("鄉鎮平均");
+  });
+
+  test("?county= 的分享網址直接開鄉鎮地圖", async ({ page }) => {
+    await page.goto("/tools/water-hardness?county=" + encodeURIComponent("台南市") + "&town=" + encodeURIComponent("安平"), { waitUntil: "networkidle" });
+    await expect(page.locator(".wh-result h2")).toContainText("安平區");
+    await expect(page.getByRole("button", { name: "回到全台" })).toBeVisible();
+  });
+
+  test("手機（390px）：點縣市開底部抽屜，按鈕 ≥44px，不橫向捲動", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/tools/water-hardness", { waitUntil: "networkidle" });
+    await page.locator('.elx-map path[aria-label^="台中市"]').click();
+    const sheet = page.locator(".wh-sheet");
+    await expect(sheet).toBeVisible();
+    const pos = await sheet.evaluate((el) => getComputedStyle(el).position);
+    expect(pos).toBe("fixed");
+    const go = await page.getByRole("button", { name: "看各鄉鎮" }).boundingBox();
+    expect(go!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.getByRole("button", { name: "看各鄉鎮" }).click();
+    await expect(page.locator(".wh-sheet")).toHaveCount(0);
   });
 
   test("手機寬度（390px）不橫向捲動、第一屏就有縣市與鄉鎮選單（≥44px）", async ({ page }) => {
@@ -93,6 +147,15 @@ test.describe("自來水硬度地圖（英文）", () => {
       return out;
     });
     expect(bad).toEqual([]);
+  });
+
+  test("英文頁：縣市地圖 → 點縣市看 township average → See townships", async ({ page }) => {
+    await page.goto("/en/tools/water-hardness", { waitUntil: "networkidle" });
+    await page.locator('.elx-map path[aria-label^="Kaohsiung"]').click();
+    await expect(page.locator(".wh-sheet")).toContainText("Township average");
+    await expect(page.locator(".wh-sheet")).toContainText("simple average");
+    await page.getByRole("button", { name: "See townships" }).click();
+    await expect(page.getByRole("button", { name: "Back to Taiwan" })).toBeVisible();
   });
 
   test("中英 hreflang 互相指", async ({ request }) => {

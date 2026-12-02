@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { TownGeo } from "@/lib/election/types";
-import { buildWaterMap, CLASSES, classify, COUNTIES, countyRange, DATA, LIMIT_MG_L, lookup, summary, townsOf, unionViewBox } from "./hardness";
+import type { CountyGeo, TownGeo } from "@/lib/election/types";
+import { buildCountyMap, buildWaterMap, CLASSES, classify, COUNTIES, countyRange, countyStat, DATA, LIMIT_MG_L, lookup, summary, townsOf, unionViewBox } from "./hardness";
 // scripts/*.js 是 CommonJS
 import gen from "../../../scripts/gen-water-hardness.js";
 
 const geo = JSON.parse(readFileSync("public/election/geo-town.json", "utf8")) as TownGeo;
+const cgeo = JSON.parse(readFileSync("public/election/geo-county.json", "utf8")) as CountyGeo;
 
 describe("classify（USGS 分級：≤60 軟、≤120 中等、≤180 硬、其餘很硬）", () => {
   it.each([
@@ -93,5 +94,50 @@ describe("scripts/gen-water-hardness.js build()", () => {
     expect(() => gen.build(TW.replace("總硬度,桃園", "濁度,桃園"), TP, geo)).toThrow(/檢驗項目/);
     expect(() => gen.build(TW.replace("毫克/公升", "度"), TP, geo)).toThrow(/單位/);
     expect(() => gen.build(TW.replace("92.9", "abc"), TP, geo)).toThrow(/數值/);
+  });
+});
+
+describe("countyStat（縣市＝鄉鎮的簡單平均，不加權）", () => {
+  const fake = { ...DATA, towns: { 甲縣: { a: [10, "甲一"], b: [30, "甲二"], c: [200, "甲三"], d: [80, "甲四"] } } } as unknown as typeof DATA;
+  it("平均、中位數、最小最大與出處鄉鎮、各分級數", () => {
+    const s = countyStat("甲縣", fake)!;
+    expect(s.mean).toBe(80); // (10+30+200+80)/4
+    expect(s.median).toBe(55); // 排序後 10,30,80,200 → (30+80)/2
+    expect([s.min, s.max, s.minTown, s.maxTown]).toEqual([10, 200, "甲一", "甲三"]);
+    expect(s.cls.id).toBe("moderate");
+    expect(s.byClass).toEqual({ soft: 2, moderate: 1, hard: 0, "very-hard": 1 });
+    expect(s.spread).toBe(3);
+  });
+  it("平均四捨五入到 1 位、用四捨五入後的值分類", () => {
+    const f = { ...DATA, towns: { 乙縣: { a: [60, "乙一"], b: [60.1, "乙二"], c: [60.2, "乙三"] } } } as unknown as typeof DATA;
+    const s = countyStat("乙縣", f)!;
+    expect(s.mean).toBe(60.1);
+    expect(s.cls.id).toBe("moderate");
+  });
+  it("沒有鄉鎮數值的縣市回 null（台北市、金門、連江）；有資料的 19 縣市平均都落在自己的最小最大之間", () => {
+    for (const c of ["台北市", "金門縣", "連江縣"]) expect(countyStat(c)).toBeNull();
+    const all = COUNTIES.map((c) => countyStat(c)).filter((x) => x !== null);
+    expect(all).toHaveLength(19);
+    for (const s of all) {
+      expect(s.mean).toBeGreaterThanOrEqual(s.min);
+      expect(s.mean).toBeLessThanOrEqual(s.max);
+      expect(Object.values(s.byClass).reduce((a, b) => a + b, 0)).toBe(s.n);
+    }
+    expect(countyStat("高雄市")!.spread).toBeGreaterThan(1); // 高雄 71–293：縣市平均蓋住差異
+  });
+});
+
+describe("buildCountyMap（全台縣市圖）", () => {
+  it("底圖每個縣市一個單位；19 個有顏色、3 個灰色但仍可點；提示含平均與範圍", () => {
+    const v = buildCountyMap(cgeo);
+    expect(v.units).toHaveLength(Object.keys(cgeo.county).length);
+    expect(v.nodata).toBe(3);
+    expect(v.vb).toEqual(cgeo.vb);
+    const kh = v.units.find((u) => u.k === "高雄市")!;
+    expect(kh.tip).toMatch(/高雄市：鄉鎮平均 [\d.]+ mg\/L（.+），鄉鎮範圍 71\.1–293/);
+    const tp = v.units.find((u) => u.k === "台北市")!;
+    expect(tp.nodata).toBe(false);
+    expect(tp.tip).toContain("沒有鄉鎮數值");
+    expect(buildCountyMap(cgeo, "en").units.find((u) => u.k === "高雄市")!.tip).toContain("township average");
   });
 });
