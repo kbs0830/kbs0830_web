@@ -2,8 +2,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { getAllPosts } from "@/lib/content/blog";
 import { getAllPostsEn } from "@/lib/content/blog-en";
-import { EN_POSTS, type Locale } from "@/lib/i18n/config";
-import { toolUiEn } from "@/lib/tools/tool-en";
+import { EN_POSTS, hasEnglish, type Locale } from "@/lib/i18n/config";
+import { TOOL_EN, toolUiEn } from "@/lib/tools/tool-en";
 import { postsForTool, toolsForPost } from "@/lib/site/related";
 import { TOOL_PAGES } from "@/lib/site/site-map";
 
@@ -32,8 +32,15 @@ function Block({ label, items }: { label: string; items: { href: Route; title: s
   );
 }
 
-/** 文章頁：這篇相關的工具 */
-export function RelatedTools({ slug }: { slug: string }) {
+/** 文章頁：這篇相關的工具（英文頁：只列有英文版的工具，連 /en 頁；文章本身有英文版時才會出現在英文頁） */
+export function RelatedTools({ slug, locale = "zh-Hant" }: { slug: string; locale?: Locale }) {
+  if (locale === "en") {
+    const items = toolsForPost(slug).flatMap((href) => {
+      const e = TOOL_EN[href];
+      return e && hasEnglish(href) ? [{ href: `/en${href}` as Route, title: e.name, sub: e.desc }] : [];
+    });
+    return <Block label="Related tools" items={items} />;
+  }
   const items = toolsForPost(slug).flatMap((href) => {
     const t = TOOL_PAGES.find((p) => p.href === href);
     return t ? [{ href, title: `${t.zh} · ${t.en}`, sub: t.desc }] : [];

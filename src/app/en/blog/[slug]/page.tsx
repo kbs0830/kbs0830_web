@@ -11,6 +11,7 @@ import { getHeadings, readingMinutes } from "@/lib/content/blog";
 import { getAdjacentPostsEn, getAllPostsEn, getPostEnBySlug, topicLabelEn } from "@/lib/content/blog-en";
 import { MIN_TOC_HEADINGS, PostTocInline, PostTocSide } from "@/components/content/PostToc";
 import { PostAuthor, PostNav, RelatedPosts } from "@/components/content/PostEnd";
+import { RelatedTools } from "@/components/content/RelatedLinks";
 import { mdxOptionsEn } from "@/lib/content/mdx-options";
 import { withShare } from "@/lib/site/share-meta";
 import { PERSON_ID, REPO_URL, SITE_URL } from "@/lib/site/site";
@@ -161,6 +162,7 @@ export default async function EnglishBlogPostPage({ params }: PostPageProps) {
             )}
 
             <PostAuthor locale="en" />
+            <RelatedTools slug={post.slug} locale="en" />
             <PostNav older={older} newer={newer} base="/en/blog" locale="en" />
             <RelatedPosts posts={related} base="/en/blog" locale="en" />
           </div>

@@ -151,7 +151,23 @@ export const QUICK_JUMP_ID = "quick-jump";
 
 const pageItem = (p: SitePage): JumpItem => ({ href: p.href, title: p.zh, sub: p.en, keywords: `${p.desc} ${p.href}` });
 
-export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...POLICY_PAGES].map(pageItem);
+// 直飛總表（2026-12-02）：每個台灣機場一頁（/tools/direct-flights-japan/khh），不在 TOOL_PAGES（那邊是「一個工具一筆」，
+// 排序統計與 /tools 分組都吃它），所以 Ctrl+K 另外補。英文版的名稱在 jump-index.json（toolsEn），這裡只有中文。
+const DIRECT_FLIGHT_ORIGINS: [slug: string, zh: string, en: string][] = [
+  ["khh", "高雄", "Kaohsiung"],
+  ["tpe", "桃園", "Taoyuan"],
+  ["tsa", "松山", "Songshan"],
+  ["rmq", "台中", "Taichung"],
+  ["tnn", "台南", "Tainan"],
+];
+export const DIRECT_FLIGHT_PAGES: SitePage[] = DIRECT_FLIGHT_ORIGINS.map(([slug, zh, en]) => ({
+  href: `/tools/direct-flights-japan/${slug}` as Route,
+  zh: `${zh}直飛日本總表`,
+  en: `${en} → Japan nonstop`,
+  desc: `從${zh}機場直飛日本有哪些城市、航空公司、飛多久、距離（${slug.toUpperCase()} 直達 直飛總表 航線）`,
+}));
+
+export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...DIRECT_FLIGHT_PAGES, ...POLICY_PAGES].map(pageItem);
 
 /** 多個詞 AND、不分大小寫的「包含」比對；標題開頭符合的排前面 */
 export function matchItems(items: JumpItem[], query: string): JumpItem[] {

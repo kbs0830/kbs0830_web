@@ -1,13 +1,15 @@
 import { getAllPosts } from "@/lib/content/blog";
 import { getAllPostsEn, topicLabelEn } from "@/lib/content/blog-en";
 import { listedProjects as projects } from "@/lib/content/projects";
-import type { JumpItem } from "@/lib/site/site-map";
+import { DIRECT_FLIGHT_PAGES, TOOL_PAGES, type JumpItem } from "@/lib/site/site-map";
+import { hasEnglish, localeHref } from "@/lib/i18n/config";
+import { TOOL_EN } from "@/lib/tools/tool-en";
 
 // Ctrl+K 快速跳轉的作品＋文章清單：build 時產生，第一次打開快速跳轉才下載（頁面清單直接編在 client 裡，不用等這個）。
 // 不放進 layout 的 props：那樣每一頁的 HTML 都會多帶一份，即時頁每次請求還要重讀一次文章。
 
 export function GET() {
-  const index: { projects: JumpItem[]; posts: JumpItem[]; postsEn: JumpItem[] } = {
+  const index: { projects: JumpItem[]; posts: JumpItem[]; postsEn: JumpItem[]; toolsEn: JumpItem[] } = {
     projects: projects.map((p) => ({
       href: `/projects/${p.slug}`,
       title: p.titleZh,
@@ -27,6 +29,20 @@ export function GET() {
       sub: p.date,
       keywords: `${p.description} ${p.tags.map(topicLabelEn).join(" ")}`,
     })),
+    // 英文頁的小工具（2026-12-02）：頁面清單編在 client 裡只有中文說明，英文關鍵字（"airport to city"、"tax free"）搜不到；
+    // 英文名稱＋英文說明放這裡（第一次打開才下載，不增加每頁 bundle）。只列有英文版的工具，連英文頁
+    toolsEn: [
+      ...TOOL_PAGES.flatMap((p) => {
+        const e = TOOL_EN[p.href];
+        return e && hasEnglish(p.href) ? [{ href: localeHref("en", p.href), title: e.name, sub: "", keywords: `${e.desc} ${p.href}` }] : [];
+      }),
+      ...DIRECT_FLIGHT_PAGES.map((p) => ({
+        href: localeHref("en", p.href),
+        title: p.en,
+        sub: "",
+        keywords: `direct flights nonstop Japan airlines flight time distance from airport ${p.href}`,
+      })),
+    ],
   };
   return Response.json(index, { headers: { "Cache-Control": "public, max-age=3600" } });
 }

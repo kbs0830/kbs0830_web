@@ -10,6 +10,7 @@ import HeroSection from "@/components/sections/HeroSection";
 import AboutSection from "@/components/sections/AboutSection";
 import PortfolioSection from "@/components/sections/PortfolioSection";
 import ContactSection from "@/components/sections/ContactSection";
+import HomeTools from "@/components/sections/HomeTools";
 import LatestPosts from "@/components/sections/LatestPosts";
 import { PERSON_ID, SITE_URL } from "@/lib/site/site";
 import JsonLd from "@/components/ui/JsonLd";
@@ -35,6 +36,7 @@ export default function EnglishHome() {
         <HeroSection locale="en" />
         <AboutSection locale="en" />
         <PortfolioSection locale="en" />
+        <HomeTools locale="en" />
         <LatestPosts locale="en" />
         <ContactSection locale="en" />
       </main>

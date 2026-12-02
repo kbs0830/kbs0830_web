@@ -149,6 +149,8 @@ export type RankedOverview = {
   /** stats＝依瀏覽數；manual＝資料不夠，照 MANUAL_ORDER */
   source: "stats" | "manual";
   popular: OverviewTool[];
+  /** 全部工具照同一個排序（首頁「旅行工具」依語言挑有頁面的前幾個，2026-12-02） */
+  ranked: OverviewTool[];
   groups: (Omit<OverviewGroup, "tools"> & { tools: OverviewTool[] })[];
 };
 
@@ -179,5 +181,6 @@ export function rankOverview(views: Record<string, number>): RankedOverview {
     .toSorted((a, b) => b.sum - a.sum || a.order - b.order)
     .map(({ g }) => ({ id: g.id, label: g.label, en: g.en, note: g.note, tools: all.filter((t) => t.group === g.id).toSorted(byRank) }));
 
-  return { source, popular: all.toSorted(byRank).slice(0, POPULAR_COUNT), groups };
+  const ranked = all.toSorted(byRank);
+  return { source, popular: ranked.slice(0, POPULAR_COUNT), ranked, groups };
 }

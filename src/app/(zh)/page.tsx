@@ -12,6 +12,7 @@ import HeroSection from "@/components/sections/HeroSection";
 import AboutSection from "@/components/sections/AboutSection";
 import PortfolioSection from "@/components/sections/PortfolioSection";
 import ContactSection from "@/components/sections/ContactSection";
+import HomeTools from "@/components/sections/HomeTools";
 import LatestPosts from "@/components/sections/LatestPosts";
 import { listedProjects as projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
@@ -43,6 +44,7 @@ export default function Home() {
         <HeroSection />
         <AboutSection />
         <PortfolioSection />
+        <HomeTools />
         <LatestPosts />
         <ContactSection />
       </main>

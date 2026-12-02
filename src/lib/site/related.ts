@@ -10,6 +10,26 @@ export const POST_TOOLS: Record<string, Route[]> = {
   "ci-polluted-stats": ["/tools/ai-crawlers"],
   "tunnel-down-four-days": ["/tools/power-cost", "/tools/tunnel-config"],
   "vscode-locks-next": ["/tools/power-cost"],
+  // 2026-12-02 補齊旅行／日本類（首頁、文章導流到熱門工具）：文章寫「怎麼做出來的」，讀完最自然的下一步是直接用
+  "japan-travel-tools-refund-voltage-card": ["/tools/tax-free", "/tools/plug-check", "/tools/yen-card", "/tools/jpy"],
+  "generated-seo-pages-honest-numbers": ["/tools/airport-distance", "/tools/fukuoka-weather", "/tools/airport-to-city"],
+  "gov-open-data-air-travel-stats": ["/tools/air-travel-stats", "/tools/taiwan-fukuoka"],
+  "great-circle-flight-poster-antimeridian": ["/tools/flight-poster", "/tools/airport-distance"],
+  "holidays-squawk-contrast-tools": ["/tools/jp-holidays", "/tools/squawk", "/tools/contrast"],
+  "tools-search-and-timezone-no-library": ["/tools/airport-distance", "/tools/timestamp"],
+  "cron-jwt-tunnel-config-tools": ["/tools/cron", "/tools/encode", "/tools/tunnel-config"],
+  "kaohsiung-traffic-accidents-bad-coordinates": ["/tools/kaohsiung-accidents"],
+  "radar-live-phone-viewers": ["/airports/khh", "/tools/squawk"],
+  "radar-live-stream-delayed-positions": ["/tools/squawk", "/tools/metar"],
+  "diy-adsb-receiver-raspberry-pi-rtl-sdr": ["/tools/squawk", "/airports/khh"],
+  "axe-opacity-contrast": ["/tools/contrast"],
+  "lighthouse-wcag-contrast": ["/tools/contrast"],
+  "election-map-config-driven": ["/tools/election-map"],
+  "election-map-modular-2028": ["/tools/election-map"],
+  "election-map-open-data-pitfalls": ["/tools/election-map"],
+  "election-map-population-structure": ["/tools/election-map"],
+  "election-map-static-to-react": ["/tools/election-map"],
+  "csp-cloudflare-injected": ["/tools/csp"],
 };
 
 export const toolsForPost = (slug: string): Route[] => POST_TOOLS[slug] ?? [];

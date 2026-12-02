@@ -10,7 +10,7 @@ import { useLocale } from "@/lib/client/use-locale";
 import { localeHref } from "@/lib/i18n/config";
 import { JA_JUMP_ITEMS } from "@/lib/tools/tool-ja";
 
-type Index = { projects: JumpItem[]; posts: JumpItem[]; postsEn?: JumpItem[] };
+type Index = { projects: JumpItem[]; posts: JumpItem[]; postsEn?: JumpItem[]; toolsEn?: JumpItem[] };
 
 // 全站快速跳轉（2026-11-23）：Ctrl+K／⌘K，或 NavBar／PageShell 的搜尋按鈕（送 OPEN_QUICK_JUMP 事件）。
 // 掛在 layout，每一頁都能用。頁面清單編在 client 裡（lib/site/site-map.ts）；作品、文章第一次打開才下載 /jump-index.json。
@@ -69,7 +69,16 @@ export default function QuickJump() {
   const locale = useLocale();
   const en = locale === "en";
   const ja = locale === "ja";
-  const pageItems = ja ? JA_JUMP_ITEMS : en ? PAGE_ITEMS.map((p) => ({ ...p, title: p.sub || p.title, sub: p.title, href: localeHref("en", p.href as Route) })) : PAGE_ITEMS;
+  // 英文頁的小工具：index 下載好之後換成英文名稱＋英文說明（toolsEn，jump-index.json），之前先用中文那份撐著
+  const toolsEn = new Map((en ? (index?.toolsEn ?? []) : []).map((i) => [i.href, i]));
+  const pageItems = ja
+    ? JA_JUMP_ITEMS
+    : en
+      ? PAGE_ITEMS.map((p) => {
+          const href = localeHref("en", p.href as Route);
+          return toolsEn.get(href) ?? { ...p, title: p.sub || p.title, sub: p.title, href };
+        })
+      : PAGE_ITEMS;
   // 比對跟清單吃「晚一拍的字」（2026-12-02，A2）：輸入框先更新、先畫，幾十個 <Link> 的清單在可中斷的背景渲染裡換，打快時中間的字直接跳過
   const dq = useDeferredValue(query);
   const searching = dq.trim().length > 0;

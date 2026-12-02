@@ -7,6 +7,7 @@ import { PresenceCount } from "@/components/live/Presence";
 import KeyboardShortcuts from "@/components/layout/KeyboardShortcuts";
 import HeroSection from "@/components/sections/HeroSection";
 import ContactSection from "@/components/sections/ContactSection";
+import HomeTools from "@/components/sections/HomeTools";
 import { JaAbout, JaPortfolio } from "@/components/sections/JaHome";
 import { PERSON_ID, SITE_URL } from "@/lib/site/site";
 import JsonLd from "@/components/ui/JsonLd";
@@ -30,6 +31,7 @@ export default function JapaneseHome() {
         <HeroSection locale="ja" />
         <JaAbout />
         <JaPortfolio />
+        <HomeTools locale="ja" />
         <ContactSection locale="ja" />
       </main>
       <SiteFooter
