@@ -152,6 +152,13 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
         )}
       </section>
 
+      {!r.inbound && (
+        <p className="text-sm font-light leading-relaxed mb-4">
+          <Link href={toolPath(locale, `/tools/direct-flights-japan/${r.from.code.toLowerCase()}`)} className={link}>
+            {en ? `All direct flights from ${r.from.snEn} to Japan →` : `${r.from.sn}直飛日本有哪些？全部城市與航空公司 →`}
+          </Link>
+        </p>
+      )}
       <p className="text-sm font-light text-(--muted) leading-relaxed mb-10">
         {en ? "Reverse direction: " : "反方向："}
         <Link href={href(reverse.slug)} className={link}>

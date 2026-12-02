@@ -39,6 +39,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(japan-entry|fukuoka-day-trips)$/,
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|cron|csp)$/,
   /^\/tools\/airport-distance\/[^/]+$/,
+  /^\/tools\/direct-flights-japan\/(tpe|tsa|khh|rmq|tnn)$/, // 從台灣各機場直飛日本總表（2026-12-02）
   /^\/tools\/(encode|era|flight-poster|ps1-encoding|tailwind-v4-vars|timestamp|tunnel-config|vram)$/,
 ];
 

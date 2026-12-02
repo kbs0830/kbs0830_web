@@ -74,6 +74,19 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
           ))}
         </div>
       </section>
+      {/* 從台灣各機場直飛日本總表（2026-12-02） */}
+      <section className="mt-16">
+        <h2 className="mb-2 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Direct flights to Japan" : "直飛日本有哪些 · Direct flights"}</h2>
+        <ul className="flex flex-wrap gap-x-5 gap-y-0.5">
+          {ORIGINS.map((o) => (
+            <li key={o.code}>
+              <Link href={toolPath(locale, `/tools/direct-flights-japan/${o.code.toLowerCase()}`) as Route} className="inline-block py-1.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+                {en ? `From ${o.labelEn}` : `${o.label}直飛日本`}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <ToolFaq href="/tools/airport-distance" locale={locale} />
       <ToolNote locale={locale}>
         {en ? (

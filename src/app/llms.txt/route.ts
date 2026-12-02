@@ -42,7 +42,7 @@ Student developer from Kaohsiung, Taiwan (National Kaohsiung University of Scien
 in-browser YOLOv8 / ONNX inference, the Gemini API, FastAPI / Flask back ends and Next.js / React front ends. Also written Li Ping-Wei or Ping-Wei Li; GitHub: kbs0830.
 This site is self-built and self-hosted. The English version starts at ${SITE_URL}/en (résumé: ${SITE_URL}/en/resume); most other pages (tools, most blog posts) are in Traditional Chinese.
 Other English pages: ${SITE_URL}/en/blog (selected posts), ${SITE_URL}/en/now, ${SITE_URL}/en/uses, ${SITE_URL}/en/developers (public API and MCP server), ${SITE_URL}/en/colophon (how the site is self-hosted).
-More English pages: ${SITE_URL}/en/flights, ${SITE_URL}/en/hotels, ${SITE_URL}/en/travel (flight, hotel and travel logs), ${SITE_URL}/en/radar (home ADS-B receiver), ${SITE_URL}/en/airports/khh (Kaohsiung airport flight status), ${SITE_URL}/en/status, ${SITE_URL}/en/stats, ${SITE_URL}/en/changelog, ${SITE_URL}/en/ask, and the policy pages (${SITE_URL}/en/privacy, /en/cookies, /en/terms, /en/accessibility, /en/license, /en/ai, /en/security).
+More English pages: ${SITE_URL}/en/flights, ${SITE_URL}/en/hotels, ${SITE_URL}/en/travel (flight, hotel and travel logs), ${SITE_URL}/en/radar (home ADS-B receiver), ${SITE_URL}/en/airports/khh (Kaohsiung airport flight status), ${SITE_URL}/en/tools/direct-flights-japan/khh (direct flights from Kaohsiung to Japan; also tpe, tsa, rmq, tnn), ${SITE_URL}/en/status, ${SITE_URL}/en/stats, ${SITE_URL}/en/changelog, ${SITE_URL}/en/ask, and the policy pages (${SITE_URL}/en/privacy, /en/cookies, /en/terms, /en/accessibility, /en/license, /en/ai, /en/security).
 Most English pages also have a Markdown version: add \`.md\` (the home page is ${SITE_URL}/en/index.md) or send \`Accept: text/markdown\`.
 
 ${projects.map((p) => `- [${p.title}](${enUrl(`/projects/${p.slug}`)}): ${p.description}${p.highlight ? ` (${p.highlight})` : ""}`).join("\n")}
@@ -79,7 +79,7 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [維運狀態](${SITE_URL}/status)：可用率、部署紀錄、事故報告
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
-- [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、轉頻碼（Squawk）解讀、色彩對比度檢查、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
+- [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、福岡穿搭、機場距離（含「高雄／桃園／台中…直飛日本有哪些」總表 ${SITE_URL}/tools/direct-flights-japan/khh）、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、轉頻碼（Squawk）解讀、色彩對比度檢查、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
 
 ## 工具常見問答
 
