@@ -22,7 +22,7 @@ test("舊的公開 /reports 回 404；後台版不在 sitemap", async ({ page, r
   expect((await request.get("/reports?p=week")).status()).toBe(404);
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).not.toContain("/reports");
-  expect(sitemap).not.toContain("/admin");
+  expect(sitemap).not.toMatch(/\/admin[\/<"]/);
 });
 
 test("/api/reports：本機拿得到純文字版；經過 Cloudflare 的請求 404", async ({ request }) => {

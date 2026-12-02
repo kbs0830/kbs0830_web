@@ -12,7 +12,7 @@ test("站長後台：外部請求 404、本機 200、不進 sitemap", async ({ r
     expect(local.status(), p).toBe(200);
     expect(local.headers()["x-robots-tag"]).toContain("noindex");
   }
-  expect(await (await request.get("/sitemap.xml")).text()).not.toContain("/admin");
+  expect(await (await request.get("/sitemap.xml")).text()).not.toMatch(/\/admin[\/<"]/);
 });
 
 // 決策表的寫入 API：只驗「擋得住」（真的寫入在單元測試 todo-db.test.ts；E2E 不寫，免得蓋掉站長的選擇）

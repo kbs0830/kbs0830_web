@@ -108,7 +108,7 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     const header = page.locator("header");
     await expect(header.getByRole("link", { name: /^機體図鑑/ })).toBeVisible();
-    await expect(header.getByRole("link", { name: "METAR 翻譯機" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "METAR・Squawk 解讀" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeFocused();

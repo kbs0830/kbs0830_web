@@ -26,7 +26,7 @@ test("鍵盤：Tab 到搜尋框打字即時篩選、Esc 清掉、Enter 開第一
   // 常用、分類跳轉、其他組都藏起來，只剩退稅那列
   await expect(page.getByRole("region", { name: /常用/ })).toBeHidden();
   await expect(page.getByRole("navigation", { name: "工具分類" })).toBeHidden();
-  await expect(page.getByRole("main").getByRole("link", { name: "日本退稅試算", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "日本消費稅・退稅", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: /飛機・航班/ })).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(box).toHaveValue("");

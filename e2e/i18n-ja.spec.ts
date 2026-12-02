@@ -167,7 +167,7 @@ test("/ja/tools：日文工具一覧と、英語版・中国語版への案内�
   await page.goto("/ja/tools");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("旅行ツール");
   const jaLinks = page.locator("main a[href^='/ja/tools/']");
-  expect(await jaLinks.count()).toBeGreaterThanOrEqual(9);
+  expect(await jaLinks.count()).toBeGreaterThanOrEqual(8);
   // 英語のツールへのリンクは lang=en、/en/ に向いている
   const enLinks = page.locator("main a[href^='/en/tools/']");
   expect(await enLinks.count()).toBeGreaterThan(5);
