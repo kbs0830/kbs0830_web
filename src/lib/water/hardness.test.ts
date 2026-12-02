@@ -63,6 +63,11 @@ describe("buildWaterMap", () => {
     expect(buildWaterMap("火星市", geo)).toBeNull();
     expect(buildWaterMap("台北市", geo, "en")!.units[0].tip).toContain("no data");
   });
+  it("全台視窗：給了縣市界視窗就用它（不被金門、連江的真實位置拉大）", () => {
+    const vb: [number, number, number, number] = [108.803, -25.6, 2.832, 3.9];
+    expect(buildWaterMap(null, geo, "zh-Hant", DATA, vb)!.vb).toEqual(vb);
+    expect(buildWaterMap("澎湖縣", geo, "zh-Hant", DATA, vb)!.vb).toEqual(geo.town["澎湖縣"].vb);
+  });
   it("全台視窗涵蓋每個縣市的視窗", () => {
     const [x, y, w, h] = unionViewBox(geo);
     for (const c of Object.values(geo.town)) {

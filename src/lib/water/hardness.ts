@@ -1,5 +1,5 @@
 import raw from "./hardness.json";
-import { NO_DATA_FILL, seqFill } from "@/lib/election/palette";
+import { NO_DATA_FILL } from "@/lib/election/palette";
 import type { TownGeo, ViewBox } from "@/lib/election/types";
 
 // 台灣自來水硬度地圖的資料與分類（2026-12-02）。資料檔由 scripts/gen-water-hardness.js 從政府開放資料產生。
@@ -125,17 +125,21 @@ export function unionViewBox(geo: TownGeo): ViewBox {
   return [x0, y0, x1 - x0, y1 - y0];
 }
 
-export const fillFor = (v: number) => seqFill(classify(v).k);
+/** 分級的顏色：強調色混 --surface，最淡一級也要跟「沒有資料」的灰、深色模式的底分得開（選舉地圖的 seqFill 最淡只有 8%，在深色模式幾乎看不出來） */
+export const classFill = (c: HardClass): string => `color-mix(in srgb, var(--accent) ${Math.round(28 + 72 * c.k)}%, var(--surface))`;
+export const fillFor = (v: number) => classFill(classify(v));
 
 /**
  * 全台（county＝null）或單一縣市的鄉鎮地圖。沒有數值的單位畫成灰色，不內插、不猜。
  * 台北市：北水只公布淨水場數值、沒有行政區對照，所以 12 區都是「沒有資料」（頁面另外講清楚）。
  */
-export function buildWaterMap(county: string | null, geo: TownGeo, locale: "zh-Hant" | "en" = "zh-Hant", data: Raw = DATA): WaterMapView | null {
+export function buildWaterMap(county: string | null, geo: TownGeo, locale: "zh-Hant" | "en" = "zh-Hant", data: Raw = DATA, nationalVb?: ViewBox): WaterMapView | null {
   const counties = county ? [county] : Object.keys(geo.town);
   if (county && !geo.town[county]) return null;
   const en = locale === "en";
-  const vb = county ? geo.town[county].vb : unionViewBox(geo);
+  // 全台視窗：選舉地圖縣市界的視窗（本島＋澎湖）。鄉鎮界裡金門、連江、基隆的彭佳嶼是真實位置，聯集會把本島縮得很小；
+  // 沒給就退回聯集。落在視窗外的離島在全台圖上看不到，用縣市選單或「小區塊」按鈕進去看。
+  const vb = county ? geo.town[county].vb : (nationalVb ?? unionViewBox(geo));
   const units: WaterUnit[] = [];
   let nodata = 0;
   for (const c of counties) {
@@ -153,8 +157,8 @@ export function buildWaterMap(county: string | null, geo: TownGeo, locale: "zh-H
         d: t.d,
         a: t.a,
         w: t.w,
-        fill: rec && cls ? seqFill(cls.k) : NO_DATA_FILL,
-        weak: !!cls && cls.k < 0.55,
+        fill: rec && cls ? classFill(cls) : NO_DATA_FILL,
+        weak: !!cls && cls.k < 0.5,
         nodata: none,
         flip: false,
         nominal: false,
