@@ -5,8 +5,9 @@ import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import RouteTimetable from "@/components/tools/RouteTimetable";
+import ToolFaq from "@/components/tools/ToolFaq";
 import { breadcrumbLd } from "@/lib/site/json-ld";
-import { DESTINATIONS, ORIGINS, routeInfo, routeSlug, withCode, withCodeEn, type RouteInfo } from "@/lib/tools/popular-routes";
+import { destinationsOf, originsOf, routeInfo, routeSlug, withCode, withCodeEn, type RouteInfo } from "@/lib/tools/popular-routes";
 import { BOARD_PERIOD, BOARD_PERIOD_EN } from "@/lib/tools/route-flights";
 import { hm } from "@/lib/tools/flight-calc";
 import type { Locale } from "@/lib/i18n/config";
@@ -18,7 +19,7 @@ import { toolPath } from "@/lib/tools/tool-en";
 // 資料與算法在 lib/tools/popular-routes.ts、flight-calc.ts（跟互動工具共用）。沒有的航線 404。
 // 中英文頁共用的畫面（2026-12-02 英文版）：兩個 page.tsx 只剩 metadata 跟 notFound 判斷
 const nf = new Intl.NumberFormat("en-US");
-const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
+const link = "inline-block py-2 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
 export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteInfo; locale?: Locale }) {
   const en = locale === "en";
@@ -26,10 +27,9 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
   const lab = (a: { label: string; labelEn: string }) => (en ? a.labelEn : a.label);
   const flights = en ? r.en.flights : r.flights;
   // 同出發地的其他航點、同目的地的其他出發機場、反方向；回程頁（日本→台灣）兩邊角色對調
-  const fromSide = r.inbound ? DESTINATIONS : ORIGINS;
-  const toSide = r.inbound ? ORIGINS : DESTINATIONS;
-  const sameOrigin = toSide.filter((d) => d.code !== r.to.code).map((d) => routeInfo(routeSlug(r.from.code, d.code))!);
-  const sameDest = fromSide.filter((o) => o.code !== r.from.code).map((o) => routeInfo(routeSlug(o.code, r.to.code))!);
+  // （2026-12-02：日本地方機場只有桃園出發，所以清單用 destinationsOf／originsOf 過濾，不會連到不存在的頁）
+  const sameOrigin = (r.inbound ? originsOf(r.from) : destinationsOf(r.from)).filter((d) => d.code !== r.to.code).map((d) => routeInfo(routeSlug(r.from.code, d.code))!);
+  const sameDest = (r.inbound ? destinationsOf(r.to) : originsOf(r.to)).filter((o) => o.code !== r.from.code).map((o) => routeInfo(routeSlug(o.code, r.to.code))!);
   const reverse = routeInfo(routeSlug(r.to.code, r.from.code))!;
   // 沒有資料、而且出發地是台南／台中：指到同目的地有班次資料的高雄頁
   const khhAlt = !r.inbound && r.flights.length === 0 && (r.from.code === "TNN" || r.from.code === "RMQ") ? routeInfo(routeSlug("KHH", r.to.code))! : null;
@@ -37,9 +37,16 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
   const sideLabel = r.inbound ? "台灣其他機場" : "其他日本城市";
   const sideLabelEn = r.inbound ? "other Taiwan airports" : "other Japanese cities";
   const airlines = [...new Set(flights.map((x) => x.airline).filter(Boolean))].join(en ? ", " : "、");
-  // 小港看板有資料的航線（2026-12-02 main）：標題改「X飛Y時刻表」，首屏加時刻表
-  const zhTitle = r.board ? `${r.from.label}飛${r.to.label}時刻表・飛行時間與距離` : `${r.from.label}飛${r.to.label}多久？距離與飛行時間`;
-  const enTitle = r.board ? `${r.from.labelEn} to ${r.to.labelEn}: flight timetable, time and distance` : `How long is the flight from ${r.from.labelEn} to ${r.to.labelEn}?`;
+  // 同城市的另一個機場（桃園↔松山、成田↔羽田）：同樣的搜尋常常兩個都會點
+  const jp = r.inbound ? r.from : r.to;
+  const sibOrigin = r.from.sib ? routeInfo(routeSlug(r.from.sib, r.to.code)) : null;
+  const sibDest = r.to.sib ? routeInfo(routeSlug(r.from.code, r.to.sib)) : null;
+  const blurbs = [r.from, r.to].flatMap((a) => (en ? (a.blurbEn ? [a.blurbEn] : []) : a.blurb ? [a.blurb] : []));
+  const code = `${r.from.code}→${r.to.code}`;
+  const akaOf = (a: { aka: string[] }) => a.aka.join("、");
+  // 相關工具：福岡 → 台灣⇄福岡直飛班機與福岡天氣；東京、大阪 → 天氣；日幣
+  const wx = jp.code === "FUK" ? "/tools/fukuoka-weather" : jp.code === "NRT" || jp.code === "HND" ? "/tools/tokyo-weather" : jp.code === "KIX" ? "/tools/osaka-weather" : null;
+  const wxName = jp.code === "FUK" ? "福岡" : jp.code === "KIX" ? "大阪" : "東京";
 
   return (
     <PageShell
@@ -47,7 +54,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
       backHref={toolPath(locale, "/tools/airport-distance")}
       backLabel={en ? "Airport Distance" : "返回機場距離計算"}
       eyebrow={`Tools · ${r.from.code} → ${r.to.code}`}
-      title={en ? enTitle : <Phrase>{zhTitle}</Phrase>}
+      title={en ? r.en.h1 : <Phrase>{r.h1}</Phrase>}
     >
       <JsonLd
         data={breadcrumbLd([
@@ -57,21 +64,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           { name: en ? `${r.from.labelEn} to ${r.to.labelEn}` : `${r.from.label}飛${r.to.label}`, path: toolPath(locale, `/tools/airport-distance/${r.slug}`) },
         ])}
       />
-      <p className="text-lg font-light text-(--text) leading-relaxed mb-10">
-        {en ? r.en.answer : r.answer}
-        {en ? ` ${r.en.zone}. ` : `${r.zone}。`}
-        {flights.length > 0
-          ? en
-            ? `Direct flights: ${airlines} (flight numbers below).`
-            : `直飛班次：${airlines}（班號見下方）。`
-          : en
-            ? "This site has no direct-flight data for this route (see below)."
-            : "本站沒有這條航線的直飛班次資料（見下方說明）。"}
-      </p>
-
-      {r.board && <RouteTimetable r={r} locale={locale} />}
-
-      <dl className="grid grid-cols-2 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
+      <dl className="grid grid-cols-2 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
         {(en
           ? [
               ["Straight-line distance", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
@@ -99,6 +92,20 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           </div>
         ))}
       </dl>
+
+      <p className="text-base sm:text-lg font-light text-(--text) leading-relaxed mb-10">
+        {en ? r.en.answer : r.answer}
+        {en ? ` ${r.en.zone}. ` : `${r.zone}。`}
+        {flights.length > 0
+          ? en
+            ? `Direct flights: ${airlines} (flight numbers below).`
+            : `直飛班次：${airlines}（班號見下方）。`
+          : en
+            ? "This site has no direct-flight data for this route (see below)."
+            : "本站沒有這條航線的直飛班次資料（見下方說明）。"}
+      </p>
+
+      {r.board && <RouteTimetable r={r} locale={locale} />}
 
       <section className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Direct flights" : "直飛航空與班號 · Direct flights"}</h2>
@@ -155,16 +162,6 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           {en ? "Airport Distance" : "機場距離計算"}
         </Link>
         {en ? " with any two 3-letter airport codes (about 3,200 worldwide)." : "，輸入任兩個三碼機場代碼（全球約 3,200 個）。"}
-        {!r.inbound && r.to.code === "FUK" && (
-          <>
-            {" "}
-            {en ? "For today's direct Taiwan to Fukuoka flights, see " : "今天台灣飛福岡有哪些直飛班機，看"}{" "}
-            <Link href="/tools/taiwan-fukuoka" className={link}>
-              {en ? "Taiwan ⇄ Fukuoka direct flights (in Chinese)" : "台灣 ⇄ 福岡直飛班機"}
-            </Link>
-            {en ? "." : "。"}
-          </>
-        )}
       </p>
 
       <section className="mb-10">
@@ -174,7 +171,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
         <ul className="flex flex-wrap gap-x-6 gap-y-1">
           {sameOrigin.map((x) => (
             <li key={x.slug}>
-              <Link href={href(x.slug)} className="inline-block py-1.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+              <Link href={href(x.slug)} className="inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
                 {lab(x.to)} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
               </Link>
             </li>
@@ -189,13 +186,71 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
         <ul className="flex flex-wrap gap-x-6 gap-y-1">
           {sameDest.map((x) => (
             <li key={x.slug}>
-              <Link href={href(x.slug)} className="inline-block py-1.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+              <Link href={href(x.slug)} className="inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
                 {lab(x.from)} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
               </Link>
             </li>
           ))}
         </ul>
       </section>
+
+      <section className="mb-10">
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Names and codes" : "別名與代碼 · Names & codes"}</h2>
+        <div className="space-y-2 text-sm font-light text-(--muted) leading-relaxed">
+          <p>
+            {en
+              ? `Code: ${code} (also written ${r.from.code} ${r.to.code} or ${r.from.code}${r.to.code}). ${r.from.nameEn} is ${r.from.code}; ${r.to.nameEn} is ${r.to.code}.`
+              : `代碼：${code}（也寫成 ${r.from.code} ${r.to.code}、${r.from.code}${r.to.code}）。${r.from.name}是 ${r.from.code}，${r.to.name}是 ${r.to.code}。常見叫法：${akaOf(r.from)}＝${r.from.name}；${akaOf(r.to)}＝${r.to.name}。`}
+          </p>
+          {blurbs.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+          {(sibOrigin || sibDest) && (
+            <p>
+              {en ? "Same city, other airport: " : "同城市的另一個機場："}
+              {sibOrigin && (
+                <Link href={href(sibOrigin.slug)} className={link}>
+                  {en ? `${sibOrigin.from.labelEn} to ${sibOrigin.to.labelEn}` : `${sibOrigin.from.label}飛${sibOrigin.to.label}`}
+                </Link>
+              )}
+              {sibOrigin && sibDest && (en ? ", " : "、")}
+              {sibDest && (
+                <Link href={href(sibDest.slug)} className={link}>
+                  {en ? `${sibDest.from.labelEn} to ${sibDest.to.labelEn}` : `${sibDest.from.label}飛${sibDest.to.label}`}
+                </Link>
+              )}
+              {en ? "." : "。"}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="mb-4">
+        <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Related tools" : "相關工具 · Related"}</h2>
+        <ul className="flex flex-wrap gap-x-6 gap-y-1">
+          {jp.code === "FUK" && (
+            <li>
+              <Link href={toolPath(locale, "/tools/taiwan-fukuoka")} className="inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+                {en ? "Taiwan ⇄ Fukuoka direct flights" : "台灣 ⇄ 福岡直飛班機"}
+              </Link>
+            </li>
+          )}
+          {wx && !en && (
+            <li>
+              <Link href={wx as Route} className="inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+                {wxName}天氣與穿著
+              </Link>
+            </li>
+          )}
+          <li>
+            <Link href={toolPath(locale, "/tools/jpy")} className="inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
+              {en ? "JPY exchange rate" : "日幣匯率"}
+            </Link>
+          </li>
+        </ul>
+      </section>
+
+      <ToolFaq href="" locale={locale} items={en ? r.en.faq : r.faq} />
 
       <ToolNote locale={locale}>
         {en ? (

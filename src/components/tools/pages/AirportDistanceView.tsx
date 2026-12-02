@@ -8,7 +8,7 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { AIRPORTS } from "@/lib/travel/flights";
-import { DESTINATIONS, ORIGINS, routeSlug } from "@/lib/tools/popular-routes";
+import { destinationsOf, ORIGINS, routeSlug } from "@/lib/tools/popular-routes";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
@@ -59,7 +59,7 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
             <div key={o.code}>
               <p className="text-sm font-light text-(--text) mb-1">{en ? `${o.labelEn} →` : `${o.label} →`}</p>
               <ul className="flex flex-wrap gap-x-5 gap-y-0.5">
-                {DESTINATIONS.map((d) => (
+                {destinationsOf(o).map((d) => (
                   <li key={d.code}>
                     <Link
                       href={toolPath(locale, `/tools/airport-distance/${routeSlug(o.code, d.code)}`) as Route}

@@ -37,7 +37,7 @@ describe("航線時刻表", () => {
     expect(timetable(store, "札幌", "dep", "2026-11-29")).toBeNull();
     expect(timetable(null, "福岡", "dep", "2026-11-29")).toBeNull();
   });
-  it("七個日本航點都有對照", () => {
-    for (const d of DESTINATIONS) expect(BOARD_PLACES[d.code], d.code).toBeTruthy();
+  it("七個主要日本航點都有對照（地方機場只有桃園出發，不在高雄看板）", () => {
+    for (const d of DESTINATIONS.filter((x) => !x.only)) expect(BOARD_PLACES[d.code], d.code).toBeTruthy();
   });
 });

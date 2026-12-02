@@ -67,11 +67,14 @@ describe("工具英文版：沒有漢字", () => {
     expect(relative(new Date(0), 3 * 3600 * 1000, "en")).toBe("3 hours ago");
   });
 
-  it("熱門航線：70 頁的英文文案都沒有漢字", () => {
+  it("熱門航線：90 頁的英文文案（含問答）都沒有漢字", () => {
     for (const slug of allRouteSlugs()) {
       const r = routeInfo(slug)!;
       for (const s of [r.en.title, r.en.description, r.en.answer, r.en.zone, r.en.time, r.from.labelEn, r.to.labelEn, r.from.nameEn, r.to.nameEn]) noHan(s);
       for (const f of r.en.flights) noHan(f.airline ?? "");
+      noHan(r.en.h1);
+      for (const q of r.en.faq) noHan(q.q + q.a);
+      for (const a of [r.from, r.to]) noHan(`${a.snEn}${a.blurbEn ?? ""}`);
     }
   });
 

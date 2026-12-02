@@ -4,13 +4,29 @@ import { test, expect } from "@playwright/test";
 
 test("航線頁：第一句是答案、有距離跟時間、標題帶搜尋字、有麵包屑", async ({ page }) => {
   await page.goto("/tools/airport-distance/tpe-fuk");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("台北（桃園）飛福岡多久？距離與飛行時間");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^桃園（台北）飛福岡多久？約 \d 小時 \d+ 分$/);
   await expect(page.getByText(/台北（桃園，TPE）到福岡（FUK）的直線距離約 1,\d{3} 公里/)).toBeVisible();
   await expect(page.getByText("粗估飛行時間")).toBeVisible();
   await expect(page.getByText("日本時間比台灣快 1 小時").first()).toBeVisible();
-  expect(await page.title()).toContain("台北（桃園）飛福岡多久");
+  expect(await page.title()).toMatch(/桃園（台北）飛福岡多久？約 \d 小時 \d+ 分｜[\d,]+ 公里/);
+  expect(await page.title()).toContain("TPE FUK");
   const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)["@type"]);
   expect(types).toContain("BreadcrumbList");
+  expect(types).toContain("FAQPage"); // 2026-12-02 常見問答
+  await expect(page.getByRole("heading", { name: "別名與代碼 · Names & codes" })).toBeVisible();
+  await expect(page.getByText("桃園飛福岡要多久？").first()).toBeVisible();
+  await expect(page.getByText("台北有幾個機場？桃園跟松山差在哪？")).toBeVisible();
+});
+
+test("別名與同城市機場：成田頁連到羽田與松山；札幌＝新千歲；地方機場只有桃園出發", async ({ page }) => {
+  await page.goto("/tools/airport-distance/tpe-nrt");
+  await expect(page.getByRole("link", { name: "台北（桃園）飛東京（羽田）" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "台北（松山）飛東京（成田）" })).toBeVisible();
+  await page.goto("/tools/airport-distance/tpe-cts");
+  await expect(page.getByText(/「札幌」「北海道」「千歲」常指同一個機場/).first()).toBeVisible();
+  await page.goto("/tools/airport-distance/tpe-sdj");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^桃園（台北）飛仙台多久？/);
+  expect((await page.goto("/tools/airport-distance/khh-sdj"))?.status()).toBe(404);
 });
 
 test("航線頁互相連結：同出發地其他城市、同目的地其他機場；福岡那頁連到今天的直飛班機", async ({ page }) => {
@@ -31,26 +47,26 @@ test("沒有班次資料的航線照實說；反方向互相連結", async ({ pa
   await expect(page.getByRole("link", { name: "高雄到東京（成田）" })).toBeVisible();
   await page.getByRole("link", { name: "東京（成田）飛台南" }).click();
   await expect(page).toHaveURL(/\/tools\/airport-distance\/nrt-tnn$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("東京（成田）飛台南多久？距離與飛行時間");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^成田（東京）飛台南多久？約 \d 小時 \d+ 分$/);
 });
 
-test("不存在的航線 404；主工具頁列出熱門航線；sitemap 有 70 頁（含那霸、回程）", async ({ page, request }) => {
+test("不存在的航線 404；主工具頁列出熱門航線；sitemap 有 90 頁（含那霸、地方機場、回程）", async ({ page, request }) => {
   expect((await page.goto("/tools/airport-distance/tpe-khh"))?.status()).toBe(404);
   expect((await request.get("/tools/airport-distance/xxx-yyy")).status()).toBe(404);
   await page.goto("/tools/airport-distance");
   await expect(page.getByText("熱門航線 · Popular routes")).toBeVisible();
   expect(await page.locator('a[href^="/tools/airport-distance/"]').count()).toBeGreaterThanOrEqual(30);
   const xml = await (await request.get("/sitemap.xml")).text();
-  // 中文 70 頁＋英文版 70 頁（2026-12-02）
-  expect((xml.match(/\.com\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(70);
-  expect((xml.match(/\.com\/en\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(70);
+  // 中文 90 頁＋英文版 90 頁（2026-12-02）
+  expect((xml.match(/\.com\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(90);
+  expect((xml.match(/\.com\/en\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(90);
 });
 
 // 2026-12-02 航線時刻表：小港看板有資料的航線首屏有時刻表（use cache、每 30 分鐘重讀記錄檔）。沒有記錄檔的環境整塊不顯示，所以先看有沒有再驗內容
 test("高雄飛福岡：標題是時刻表搜尋字、時刻表有班號與出處；桃園那頁沒有時刻表", async ({ page }) => {
   await page.goto("/tools/airport-distance/khh-fuk");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("高雄飛福岡時刻表・飛行時間與距離");
-  expect(await page.title()).toContain("高雄飛福岡時刻表與飛行時間");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^高雄飛福岡多久？約 \d 小時 \d+ 分$/);
+  expect(await page.title()).toMatch(/高雄飛福岡多久.*時刻表/);
   const tt = page.getByRole("heading", { name: /時刻表 · Timetable/ });
   if (await tt.count()) {
     await expect(page.getByText(/小港機場看板整理/)).toBeVisible();
