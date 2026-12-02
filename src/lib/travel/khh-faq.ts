@@ -30,6 +30,20 @@ const ZH: FaqEntry[] = [
     source: FIDS,
   },
   {
+    q: "小港機場今天有延誤嗎？延誤是怎麼算的？",
+    a: "最上面的「今日延誤・準點」是用機場看板即時算的：實際或預計時間比表定晚超過 15 分鐘算延誤，準點率只算已經飛走或已經到的班次，取消整天都算。展開可以看是哪幾班、晚幾分鐘。這是看板資料的整理，不是官方統計；延誤原因與補償以航空公司、機場公告為準。",
+    source: FIDS,
+  },
+  {
+    q: "小港機場現在天氣會影響起降嗎？",
+    a: "頁面會把機場最新的 METAR 天氣電報翻成白話（風向風速、能見度、雲、降雨或霧），並用保守的說法提醒：例如側風偏大、能見度低、有雷暴時「可能延誤」。這只是提醒，不是起降許可，也不保證能飛或不能飛；各航空公司、機型的限制不同，一切以航空公司與機場公告為準。",
+  },
+  {
+    q: "颱風天小港機場的飛機能飛嗎？",
+    a: "不能只看天氣電報判斷：METAR 不會寫颱風，而且颱風期間是否停飛由航空公司與機場決定。這頁會在風很強、雨很大時用警示色標出「可能明顯影響起降」，但要確認航班請看航空公司公告、中央氣象署的颱風消息，以及上面這張當天的延誤與取消清單。",
+    source: { label: "中央氣象署", url: "https://www.cwa.gov.tw/" },
+  },
+  {
     q: "這頁的小港機場航班資料多久更新一次？",
     a: "伺服器每 3 分鐘向高雄國際航空站的政府開放資料抓一次，頁面開著會自己刷新；時間都是台灣時間。機場網站暫時讀不到時，會顯示上一次抓到的資料，並標明資料更新的時間。",
     source: FIDS,
@@ -40,8 +54,8 @@ const ZH: FaqEntry[] = [
     source: FAC,
   },
   {
-    q: "這頁有桃園、松山、台中機場的航班嗎？",
-    a: "目前沒有，只有小港（高雄）和福岡兩座機場。小港用的是高雄國際航空站公開的資料，其他機場沒有同樣能穩定取用的公開資料，與其放不準的資料，這頁先不放。",
+    q: "桃園機場今天有延誤嗎？這頁有桃園、松山、台中機場的航班嗎？",
+    a: "這頁目前沒有，只有小港（高雄）和福岡兩座機場，所以也不提供桃園的延誤統計。小港用的是高雄國際航空站公開的資料，其他機場沒有同樣能穩定取用的公開資料，與其放不準的資料，這頁先不放。",
   },
 ];
 
@@ -62,6 +76,20 @@ const EN: FaqEntry[] = [
     source: FIDS_EN,
   },
   {
+    q: "Is Kaohsiung Airport running late today, and how is a delay counted?",
+    a: "The \"Today so far\" block at the top is calculated live from the airport's board: a flight counts as delayed when its actual or estimated time is more than 15 minutes after the schedule; the on-time rate covers only flights that have already left or landed; cancellations count for the whole day. Expand it to see which flights and by how many minutes. It is a tally of the board, not an official statistic; for reasons and compensation rely on your airline and the airport.",
+    source: FIDS_EN,
+  },
+  {
+    q: "Will the weather at Kaohsiung Airport affect flights right now?",
+    a: "The page turns the airport's latest METAR weather report into plain words (wind, visibility, clouds, rain or fog) with a cautious note, for example that a strong crosswind, low visibility or thunderstorms may cause delays. It is a reminder only, not an operating clearance, and it does not promise that flights will or will not operate; limits differ by airline and aircraft, so rely on your airline's and the airport's notices.",
+  },
+  {
+    q: "Can planes fly into or out of Kaohsiung during a typhoon?",
+    a: "You cannot tell from a weather report alone: a METAR does not mention typhoons, and whether flights are suspended is decided by the airlines and the airport. This page flags very strong wind or heavy rain as \"may affect operations\", but to confirm a flight check your airline's notice, the Central Weather Administration's typhoon news, and today's delay and cancellation list above.",
+    source: { label: "Central Weather Administration (in Chinese)", url: "https://www.cwa.gov.tw/" },
+  },
+  {
     q: "How often is this flight data updated?",
     a: "The server fetches Kaohsiung International Airport's open data every 3 minutes, and the page refreshes itself while open. All times are Taiwan time. If the airport site cannot be read, the last data fetched is shown with its update time.",
     source: FIDS_EN,
@@ -72,8 +100,8 @@ const EN: FaqEntry[] = [
     source: FAC_EN,
   },
   {
-    q: "Does this page cover Taoyuan, Songshan or Taichung airports?",
-    a: "Not at the moment: only Kaohsiung and Fukuoka. Kaohsiung uses data published by Kaohsiung International Airport; the other Taiwan airports do not have equally reliable public data that this site can use, so they are left out rather than shown inaccurately.",
+    q: "Is Taoyuan Airport delayed today? Does this page cover Taoyuan, Songshan or Taichung?",
+    a: "Not at the moment: only Kaohsiung and Fukuoka, so there is no Taoyuan delay tally here. Kaohsiung uses data published by Kaohsiung International Airport; the other Taiwan airports do not have equally reliable public data that this site can use, so they are left out rather than shown inaccurately.",
   },
 ];
 

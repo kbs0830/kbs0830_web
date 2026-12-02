@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import ToolFaq from "@/components/tools/ToolFaq";
+import { TodaySummary, WeatherNow } from "@/components/content/KhhToday";
 import KhhFlightSearch, { type SearchRow } from "@/components/content/KhhFlightSearch";
 import Tabs from "@/components/ui/Tabs";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -169,6 +170,11 @@ async function LiveFlights({ locale }: { locale: Locale }) {
         {khh.stale && <span className="text-(--warn)">{en ? ` (the airport data could not be refreshed; this was fetched at ${twClock(khh.at)})` : `（機場資料暫時讀不到最新的，這是 ${twClock(khh.at)} 抓到的）`}</span>}
       </p>
 
+      <TodaySummary flights={flights} at={khh.at} locale={locale} />
+      <Suspense fallback={null}>
+        <WeatherNow locale={locale} />
+      </Suspense>
+
       <div className="mb-8 max-w-2xl">
         <Tabs
           label={en ? "Kaohsiung Airport departures and arrivals, next hour" : "小港機場接下來一小時的出發與抵達"}
@@ -184,11 +190,7 @@ async function LiveFlights({ locale }: { locale: Locale }) {
         <span className="font-mono">{s.dep}</span>
         {en ? " scheduled departures and " : " 班、抵達 "}
         <span className="font-mono">{s.arr}</span>
-        {en ? ` arrivals (${s.intl} international, ${s.dom} domestic); currently ` : ` 班（國際線 ${s.intl}、國內線 ${s.dom}），目前延誤 `}
-        <span className={`font-mono ${s.delayed ? "text-(--warn)" : ""}`}>{s.delayed}</span>
-        {en ? " delayed and " : " 班、取消 "}
-        <span className={`font-mono ${s.cancelled ? "text-(--warn)" : ""}`}>{s.cancelled}</span>
-        {en ? ` cancelled. First departure ${place(s.firstDep)}, last departure ${place(s.lastDep)}.` : ` 班。第一班出發 ${place(s.firstDep)}，最後一班 ${place(s.lastDep)}。`}
+        {en ? ` arrivals (${s.intl} international, ${s.dom} domestic). First departure ${place(s.firstDep)}, last departure ${place(s.lastDep)}.` : ` 班（國際線 ${s.intl}、國內線 ${s.dom}）。第一班出發 ${place(s.firstDep)}，最後一班 ${place(s.lastDep)}。`}
       </p>
       <p className="mb-14">
         <Link href={localeHref(locale, "/airports")} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
@@ -309,8 +311,8 @@ export default function KhhFlightsView({ locale = "zh-Hant" }: { locale?: Locale
       title={en ? "Kaohsiung Airport (KHH) flight status" : <DotList items={["小港機場航班動態", "KHH Flights"]} />}
       intro={
         en
-          ? "Today's takeoffs and landings at Kaohsiung International Airport (KHH / RCKH): which flights depart and arrive in the next hour, and whether any are delayed or cancelled. The data is open data from Kaohsiung International Airport, updated every 3 minutes, and the page refreshes itself while open."
-          : "高雄國際機場（小港機場，KHH／RCKH）今天的起降時間：接下來一小時有哪些班機出發、抵達，有沒有延誤或取消。資料來自高雄國際航空站的開放資料，每 3 分鐘更新，開著會自己刷新。"
+          ? "Kaohsiung International Airport (KHH / RCKH) today: how many flights were on time, delayed or cancelled so far, the next hour of departures and arrivals, and whether the weather may affect them. Updated every 3 minutes."
+          : "高雄國際機場（小港機場，KHH／RCKH）今天準點、延誤、取消各幾班，接下來一小時的出發與抵達，以及現在的天氣會不會影響起降。每 3 分鐘更新。"
       }
     >
       <JsonLd data={en ? { ...AIRPORT_LD, name: "Kaohsiung Airport (KHH) flight status", url: `${SITE_URL}/en${PATH}`, inLanguage: "en", about: { ...AIRPORT_LD.about, address: { "@type": "PostalAddress", addressLocality: "Xiaogang District, Kaohsiung", addressCountry: "TW" } } } : AIRPORT_LD} />

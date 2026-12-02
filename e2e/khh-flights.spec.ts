@@ -5,11 +5,13 @@ import { test, expect } from "@playwright/test";
 
 test("HTML 本身就有航班答案（不是靠瀏覽器載入），標題帶搜尋字、canonical、Airport 結構化資料", async ({ request }) => {
   const html = await (await request.get("/airports/khh")).text();
-  expect(html).toMatch(/<title>高雄小港機場航班動態：今日航班、起降時間/);
+  expect(html).toMatch(/<title>高雄小港機場航班動態：今日延誤、準點/);
   expect(html).toContain('<link rel="canonical" href="https://kbs0830.com/airports/khh"');
   expect(html).toContain("出發 · Departures");
   // 串流進來的那段也在同一份 HTML 裡：抓得到機場資料就是今天的摘要，抓不到就是說明
   expect(html).toMatch(/今天小港機場表定出發|航班資料暫時讀不到/);
+  // 今日延誤／準點摘要跟口徑說明一起在 HTML 裡（沒資料時整段不會出現）
+  if (html.includes("今天小港機場表定出發")) expect(html).toMatch(/今日延誤・準點[\s\S]*延誤＝實際或預計時間比表定晚超過 15 分鐘/);
   const lds = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map((m) => JSON.parse(m[1]));
   const page = lds.find((d) => d["@type"] === "WebPage");
   expect(page?.about).toMatchObject({ "@type": "Airport", iataCode: "KHH", icaoCode: "RCKH" });
