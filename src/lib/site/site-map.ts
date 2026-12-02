@@ -107,6 +107,10 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "data", href: "/tools/vram", zh: "顯存計算機", en: "VRAM", desc: "顯卡跑得動幾 B 模型？選顯存、量化、context 估算本機 LLM 要多少 VRAM" },
   { kind: "dev", href: "/tools/csp", zh: "自架網站檢查", en: "CSP", desc: "貼上 Content-Security-Policy 逐條解釋、標出 unsafe-inline 風險；另有 Cloudflare Tunnel config、排程工作 XML（72 小時上限）、PowerShell 亂碼（BOM）、Tailwind v4 變數寫法檢查" },
   { kind: "travel", href: "/tools/metar", zh: "METAR・Squawk 解讀", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）；另有雷達上 4 位數轉頻碼：7500 劫機、7600 通訊失效、7700 緊急、1200 VFR 各代表什麼" },
+  // 台鐵小工具三件（2026-12-02）
+  { kind: "travel", isNew: true, href: "/tools/tra-train-numbers", zh: "台鐵車次秘密", en: "TRA Numbers", desc: "輸入台鐵車次，看是自強號、莒光號、區間車還是區間快車，順行還是逆行、跑哪個區域；2011 年車次規則總覽與出處" },
+  { kind: "travel", isNew: true, href: "/tools/tra-station-codes", zh: "認識台鐵注音符號", en: "TRA Codes", desc: "台鐵車站的注音電報略號（國音電碼）：臺北ㄊㄞ、臺中ㄊㄓ；輸入站名查略號、輸入注音反查，全部車站依路線列出" },
+  { kind: "travel", isNew: true, href: "/tools/tra-trains", zh: "台鐵列車辨識", en: "TRA Trains", desc: "回答幾個問題判斷台鐵是哪一種車：自強號（EMU3000、普悠瑪、太魯閣、推拉式）、莒光號、區間車、區間快車、觀光列車，附外觀座位停靠總表" },
   { kind: "data", href: "/tools/power-cost", zh: "架站電費", en: "Power", desc: "家裡電腦 24 小時開機一年多少電費、跟租 VPS 比划不划算" },
   { kind: "data", href: "/tools/election-map", zh: "台灣選舉地圖", en: "Election Map", desc: "縣市長、總統、立委、議員、村里長、公投的政黨版圖與投票率，點進每個縣市看鄉鎮市區（中選會開放資料）" },
   { kind: "japan", isNew: true, href: "/tools/era", zh: "元號・民國・西元換算", en: "Era", desc: "令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },

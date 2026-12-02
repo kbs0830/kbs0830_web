@@ -2,6 +2,7 @@ import type { Route } from "next";
 import type { Locale } from "@/lib/i18n/config";
 import { TOOL_EN_B } from "./tool-en-b";
 import { TOOL_EN_WEATHER } from "./tool-en-weather";
+import { TOOL_EN_TRA } from "./tool-en-tra";
 
 // 小工具頁的英文版資料（2026-12-02，待辦「英文版全部翻譯」）：每個有英文版的工具一條，key 是「中文網址」。
 // 用途：工具頁最下面的「同類小工具」（MoreTools）、JSON-LD（ToolJsonLd）、頁框文字。
@@ -32,6 +33,7 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/sakura": { name: "Japan Cherry Blossom Dates", desc: "When do cherry blossoms bloom in Japan in 2027? First-bloom and full-bloom normal dates for 9 cities from the Japan Meteorological Agency, suggested viewing dates, and links to the official forecasts." },
   ...TOOL_EN_B, // B 組（lib/tools/tool-en-b.ts）
   ...TOOL_EN_WEATHER, // 日本城市天氣（lib/tools/tool-en-weather.ts）
+  ...TOOL_EN_TRA, // 台鐵三件（lib/tools/tool-en-tra.ts）
 };
 
 /** 工具頁頁框的英文字串（中文那份直接寫在各元件裡） */

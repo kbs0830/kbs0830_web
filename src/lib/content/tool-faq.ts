@@ -14,6 +14,7 @@ import { sakuraFaq } from "@/lib/travel/sakura-faq";
 import { skiOverviewFaq } from "@/lib/travel/ski-faq";
 import { WATER_FAQ } from "@/lib/water/faq";
 import { THSR_FAQ } from "@/lib/thsr/faq";
+import { TRA_CODES_FAQ, TRA_NUMBERS_FAQ, TRA_TRAINS_FAQ } from "@/lib/tra/faq";
 
 export interface FaqSource {
   label: string;
@@ -953,6 +954,9 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
   ],
   "water-hardness": WATER_FAQ, // 台灣自來水硬度地圖（lib/water/faq.ts）
   thsr: THSR_FAQ, // 高鐵待避、交會、車次編號（lib/thsr/faq.ts）
+  "tra-train-numbers": TRA_NUMBERS_FAQ, // 台鐵三個小工具（lib/tra/faq.ts，2026-12-02）
+  "tra-station-codes": TRA_CODES_FAQ,
+  "tra-trains": TRA_TRAINS_FAQ,
   "election-map": [
     {
       q: "台灣歷屆選舉結果在哪裡看？",

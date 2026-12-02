@@ -51,7 +51,10 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai)-weather(\/([1-9]|1[0-2]))?$/,
   // 2026-12-02 滑雪場天氣（總覽＋4 個雪場；雪場名單跟 lib/travel/ski-resorts.ts 一致，ski-resorts.test 會擋）
   /^\/tools\/ski-weather(\/(niseko|hakuba|zao|karuizawa))?$/,
+  /^\/tools\/thsr$/, // 高鐵待避、交會查詢、車次編號（2026-12-02）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02，9 城合成一個入口）
+  // 2026-12-02 台鐵小工具三件
+  /^\/tools\/(tra-train-numbers|tra-station-codes|tra-trains)$/,
 ];
 
 // 有日文版的中文網址（2026-12-02）：旅行工具＋首頁。跟 HAS_ENGLISH 同一個做法——新增日文頁時在這裡加一條，
