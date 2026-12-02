@@ -117,6 +117,8 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", isNew: true, href: "/tools/japan-new-year", zh: "日本年末年始", en: "New Year", desc: "12/29–1/3 日本跨年店家有開嗎：官廳、銀行、郵局、電車、百貨超商、神社初詣，逐日卡片，法令與官方公告標出處、標資料查證日" },
   { kind: "japan", isNew: true, href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Day Trips", desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結" },
   { kind: "travel", isNew: true, href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },
+  { kind: "travel", isNew: true, href: "/tools/thsr-overtaking", zh: "高鐵待避", en: "THSR Overtaking", desc: "高鐵慢車在哪一站停等快車、被幾班超過？選車次看待避站、比最快班次多花幾分，全線最常待避的站（依高鐵表定時刻推算，標時刻表日期）" },
+  { kind: "travel", isNew: true, href: "/tools/thsr-train-numbers", zh: "高鐵車次編號", en: "THSR Train Numbers", desc: "高鐵車次編號的秘密：單數南下雙數北上、百位數代表什麼、四位數是什麼班次？輸入車次看方向與停靠站（對照時刻表驗證，標明依哪一版）" },
   { kind: "data", isNew: true, href: "/tools/water-hardness", zh: "台灣自來水硬度地圖", en: "Water Hardness", desc: "我家的水是軟水還是硬水？選縣市鄉鎮看台水公布的自來水總硬度、分類與法定上限（300 mg/L），341 個鄉鎮市區，沒有資料的地方不猜" },
   { kind: "data", isNew: true, href: "/tools/kaohsiung-accidents", zh: "高雄交通事故地圖", en: "Kaohsiung Accidents", desc: "警政署 A1／A2 逐案資料：高雄 2018 起的事故熱點地圖與排行、一天與一週的時段、警方初判肇因、涉入車種（排除座標填錯的事故）" },
   { kind: "data", isNew: true, href: "/tools/air-travel-stats", zh: "台日航空旅客統計", en: "Air Travel Stats", desc: "台灣人去日本有多瘋？訪日台灣旅客逐月（2003 起）跟台灣機場國際線旅客逐年（2016 起），疫情後各自回到哪裡（民航局＋日本政府観光局）" },

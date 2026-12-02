@@ -56,6 +56,7 @@
     { "match": ["src/app/(zh)/tools/japan-weather/**", "src/app/en/tools/japan-weather/**", "src/app/ja/tools/japan-weather/**", "src/components/tools/JapanWeather*.tsx", "src/components/tools/CityWeatherPage.tsx"], "specs": ["japan-weather", "weather-cities", "city-months", "weather-en", "i18n-ja"] },
     { "match": ["src/app/(zh)/tools/airport-to-city/**", "src/app/en/tools/airport-to-city/**", "src/components/tools/pages/AirportToCityView.tsx", "src/lib/tools/airport-city.ts"], "specs": ["airport-to-city"] },
     { "match": ["src/app/(zh)/tools/kanji-*/**", "src/components/tools/KanjiN5.tsx", "src/components/tools/KanjiJp.tsx"], "specs": ["kanji-n5"] },
+    { "match": ["src/app/(zh)/tools/thsr-*/**", "src/app/en/tools/thsr-*/**", "src/components/thsr/**", "src/lib/thsr/**"], "specs": ["thsr"] },
     { "match": ["src/app/(zh)/tools/water-hardness/**", "src/app/en/tools/water-hardness/**", "src/components/water/**", "src/lib/water/**"], "specs": ["water-hardness", "election-map"] },
     { "match": ["src/app/(zh)/tools/kaohsiung-accidents/**", "src/components/tools/Accident*.tsx", "src/lib/accidents/**"], "specs": ["kaohsiung-accidents"] },
     { "match": ["src/components/tools/pages/DevConvertView.tsx", "src/components/tools/pages/ServerChecksView.tsx", "src/components/ui/Tabs.tsx", "src/lib/client/tab-params.ts", "src/components/tools/CronExplainer.tsx", "src/components/tools/EncodeTool.tsx", "src/components/tools/TunnelCheck.tsx"], "specs": ["tools-dev", "tools-merge"] },
