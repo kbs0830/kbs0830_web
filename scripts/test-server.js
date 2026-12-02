@@ -302,6 +302,25 @@ async function start(a) {
         console.error(`build 失敗（exit ${status}）：\n${tail(buildLog)}`);
         return false;
       }
+      // 型別檢查（2026-12-02）：next.config.ts 的測試／部署 build 略過 Next 內建的檢查（TS 6 要 88 秒），改在 build 後用 TS 7 跑（約 2～6 秒），跟 deploy.ps1 同一步
+      let tscBin;
+      for (const [pkg, rel] of [["@typescript/native", ["bin", "tsc"]], ["typescript", ["bin", "tsc"]]]) {
+        try {
+          tscBin = path.join(resolveFrom(pkg), ...rel);
+          if (fs.existsSync(tscBin)) break;
+        } catch {}
+        tscBin = undefined;
+      }
+      if (tscBin) {
+        const tscLog = path.join(base, "tsc.log");
+        const tout = fs.openSync(tscLog, "w");
+        const tscStatus = await runChild([tscBin, "--noEmit", "-p", "tsconfig.deploy.json", "--incremental", "false"], { cwd: repo, env, stdio: ["ignore", tout, tout] });
+        fs.closeSync(tout);
+        if (tscStatus !== 0) {
+          console.error(`型別檢查失敗（tsc exit ${tscStatus}），build 有成功、但不開 server，先修掉型別錯誤：\n${tail(tscLog)}`);
+          return false;
+        }
+      }
       console.log(`build 完成（${Math.round((Date.now() - t) / 1000)} 秒）`);
       return true;
     });

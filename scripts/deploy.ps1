@@ -338,6 +338,17 @@ try {
     }
     Remove-Item Env:NEXT_DIST_DIR, Env:DATA_DIR, Env:LOGS_DIR, Env:BLOG_DRAFTS_DIR
     if ($buildExit -ne 0) { throw "Build failed (exit $buildExit)，線上沒動、還是 $activeSlot" }
+    # 型別檢查（2026-12-02）：next.config.ts 的部署 build 設了 ignoreBuildErrors（Next 內建的檢查走 TS 6 要 88 秒），改在這裡用 TS 7 跑，約 6 秒。
+    # 放在 build 之後：這時 <slot>/types 的路由型別才是這次的；失敗跟 build 失敗一樣中止（線上沒動）。有人 --no-verify 繞過 pre-commit 也上不了線
+    $tscBin = Join-Path $repo "node_modules\@typescript\native\bin\tsc"
+    if (-not (Test-Path $tscBin)) { $tscBin = Join-Path $repo "node_modules\typescript\bin\tsc" }
+    Push-Location $live
+    try {
+        node $tscBin --noEmit -p tsconfig.deploy.json --incremental false 2>&1 | ForEach-Object { Log "  $_" }
+        $tscExit = $LASTEXITCODE
+    } finally { Pop-Location }
+    if ($tscExit -ne 0) { throw "TypeScript 型別檢查失敗（exit $tscExit），線上沒動、還是 $activeSlot" }
+    Log "TypeScript 型別檢查通過"
     # 這一槽是哪個 commit build 的（2026-12-01）：frontdoor-ctl.js code 拿它跟前門跑的程式比（watchdog 的「前門落後」告警），deploy.log 也看得到兩邊各是哪一版
     try {
         [IO.File]::WriteAllText((Join-Path $targetPath "kbs-commit.txt"), (git -C $live rev-parse HEAD).Trim())
