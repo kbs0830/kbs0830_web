@@ -231,6 +231,9 @@ const sections: PolicySection[] = [
           ]}
         />
         <p>想看、更正或刪除跟你有關的資料，或對這份聲明有任何問題，寫信到 {mail}。</p>
+        <p>
+          本網站不針對兒童，沒有會員註冊，不會刻意收集兒童的個人資料；如果你是家長，認為孩子在「問我」裡留下了個人資料，寫信到 {mail}，我找到就刪。
+        </p>
       </>
     ),
   },
@@ -253,7 +256,7 @@ export default function PrivacyPage() {
       eyebrow="Privacy"
       title={<DotList items={["隱私權聲明", "Privacy"]} />}
       intro="這是個人網站，不賣東西、不放廣告、不追蹤你。下面每一項都是照網站實際的程式寫的：收了什麼、存多久、誰看得到。"
-      updated="2026-11-30"
+      updated="2026-12-02"
       summary={[
         "網站自己不設 cookie，也沒有廣告或跨站追蹤。",
         "訪客統計只存「分類 → 次數」，不存 IP、不存一筆一筆的瀏覽紀錄。",

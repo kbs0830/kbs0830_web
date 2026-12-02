@@ -110,6 +110,7 @@ const sections: PolicySection[] = [
             <>Aircraft received by the radar: the ADS-B receiver the owner built himself; aircraft type lookup uses <Ext href="https://www.adsbdb.com/">adsbdb</Ext>.</>,
             "GitHub contribution graph: the public profile data from GitHub.",
             "\u201cNow playing\u201d: Spotify; the copyright of album covers belongs to the record labels and artists.",
+            <>Live stream (<Code>/radar/live</Code>) background music: tracks from the YouTube Audio Library that are marked as not requiring attribution; the title and artist of the track playing are still shown at the bottom left of the stream.</>,
           ]}
         />
         <p>The accuracy of this data is the responsibility of each source; for what to keep in mind when using it, see the <In href="/terms">Terms of Use</In>.</p>
@@ -150,7 +151,7 @@ export default function EnglishLicensePage() {
       eyebrow="License"
       title="License & Copyright"
       intro="Whether you may use the articles and photos, what you can do with the code, and the fonts, libraries and public data this site uses."
-      updated="2026-11-30"
+      updated="2026-12-02"
       summary={[
         "Quoting a short passage with a link: no need to ask. Reposting a whole article or commercial use: email first.",
         "Code snippets in posts: free to use, including commercially.",

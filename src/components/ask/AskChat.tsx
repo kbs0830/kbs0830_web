@@ -33,6 +33,8 @@ const T = {
     stop: "停止",
     down: "小助理暫時不能用，晚點再來試試看。",
     tryThese: "或者試試看：",
+    privacyNote: "你的問題會被記錄 90 天（先遮掉 email、電話），用來改進回答；請不要輸入個人資料。",
+    privacyLink: "隱私權聲明",
   },
   en: {
     failed: (status: number) => (status === 429 ? "You are asking too fast. Please wait a moment and try again." : `Request failed (${status})`),
@@ -51,6 +53,8 @@ const T = {
     stop: "Stop",
     down: "The assistant is unavailable right now. Please try again later.",
     tryThese: "Or try:",
+    privacyNote: "Your questions are logged for 90 days (emails and phone numbers masked first) to improve the answers. Please don’t enter personal data.",
+    privacyLink: "Privacy policy",
   },
 } as const;
 const SLOW_MS = 6000;
@@ -165,6 +169,15 @@ export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
           className="w-full resize-y bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans font-light tracking-normal focus:border-(--accent) focus:ring-1 focus:ring-(--accent)"
         />
       </label>
+      <p className="text-xs text-(--muted) font-light leading-relaxed">
+        {t.privacyNote}{" "}
+        <Link
+          href={(locale === "en" ? "/en/privacy" : "/privacy") as Route}
+          className="underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) hover:text-(--accent)"
+        >
+          {t.privacyLink}
+        </Link>
+      </p>
       <div className="flex items-center gap-4">
         {/* 2026-11-29 美編：送出改成實心強調色（細框按鈕看起來像還不能按）；沒打字時半透明 */}
         <button

@@ -112,6 +112,7 @@ const sections: PolicySection[] = [
             <>雷達收到的飛機：站長自己架的 ADS-B 接收器；機型查詢用 <Ext href="https://www.adsbdb.com/">adsbdb</Ext>。</>,
             "GitHub 貢獻圖：GitHub 公開的個人頁資料。",
             "「正在聽」：Spotify；專輯封面的著作權屬於各唱片公司與藝人。",
+            <>直播（<In href="/radar/live">/radar/live</In>）的背景音樂：來自 YouTube 音效庫（YouTube Audio Library）標示為不需註明出處的曲目；正在播的曲名與作者仍會顯示在直播畫面左下角。</>,
           ]}
         />
         <p>這些資料的正確性由各來源負責，使用時的注意事項見 <In href="/terms">使用條款</In>。</p>
@@ -151,7 +152,7 @@ export default function LicensePage() {
       eyebrow="License"
       title={<DotList items={["授權與版權", "License"]} />}
       intro="文章跟照片能不能用、程式碼可以拿去做什麼，還有這個網站用到的字型、程式庫、公開資料。"
-      updated="2026-11-30"
+      updated="2026-12-02"
       summary={[
         "引用一小段文章、附上連結：不用問。整篇轉載、商業使用：先寫信。",
         "文章裡的程式碼片段：自由使用，商業用途也可以。",

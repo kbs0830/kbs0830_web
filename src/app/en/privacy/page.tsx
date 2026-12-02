@@ -227,6 +227,9 @@ const sections: PolicySection[] = [
           ]}
         />
         <p>To see, correct or delete data about you, or if you have any question about this policy, email {mail}.</p>
+        <p>
+          This site is not directed at children, has no member accounts, and does not knowingly collect children’s personal data. If you are a parent and think your child left personal data in Ask, email {mail} and I will delete it once I find it.
+        </p>
       </>
     ),
   },
@@ -250,7 +253,7 @@ export default function EnglishPrivacyPage() {
       eyebrow="Privacy"
       title="Privacy Policy"
       intro="This is a personal website: it sells nothing, shows no ads and does not track you. Every item below is written to match what the site's code actually does: what is collected, how long it is kept, and who can see it."
-      updated="2026-11-30"
+      updated="2026-12-02"
       summary={[
         "The site sets no cookies itself, and has no ads or cross-site tracking.",
         "Visitor statistics store only \u201ccategory → count\u201d, never IP addresses or individual page-view records.",
