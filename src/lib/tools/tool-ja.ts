@@ -20,6 +20,7 @@ export const TOOL_JA: ToolJa[] = [
   { href: "/tools/rent-cost", group: "money", name: "賃貸の初期費用シミュレーション", desc: "敷金・礼金・仲介手数料（法定上限をチェック）・保証会社・火災保険・鍵交換・日割り家賃を合計して、入居前に用意する金額を計算。" },
   { href: "/tools/tax-free", group: "money", name: "免税（リファンド方式）計算", desc: "2026年11月から始まる免税制度（リファンド方式）の目安。税抜5,000円の基準、還付額の目安、税関への申告期限をまとめて確認。" },
   { href: "/tools/jp-holidays", group: "travel", name: "祝日・連休カレンダー", desc: "国民の祝日・振替休日・ゴールデンウィーク・シルバーウィーク・年末年始の連休を、祝日法のルールで2022〜2099年まで計算。" },
+  { href: "/tools/sakura", group: "travel", name: "桜の開花・満開 平年日", desc: "福岡・大阪・東京・京都・札幌・沖縄など9都市の桜の開花日・満開日（気象庁の平年日）と、お花見におすすめの時期、開花予想の確認先。" },
   { href: "/tools/plug-check", group: "travel", name: "海外旅行 家電の電圧・プラグ確認", desc: "日本の家電は台湾で使える？電圧・周波数・プラグの形から、そのまま使えるか、変圧器や変換プラグが要るかを判定。" },
   { href: "/tools/taiwan-fukuoka", group: "travel", name: "台湾⇄福岡 直行便", desc: "台湾の各空港と福岡空港を結ぶ今日の直行便。時刻・航空会社・遅延状況を福岡空港の運航情報から表示。" },
   { href: "/tools/fukuoka-weather", group: "weather", name: "福岡の天気・服装ガイド", desc: "福岡の現在の気温と、高雄との気温差。数日分の最高・最低気温と、おすすめの服装。" },

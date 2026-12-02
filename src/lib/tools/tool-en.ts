@@ -32,6 +32,7 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/vram": { name: "VRAM Calculator", desc: "Which LLM sizes fit on your GPU? Estimate VRAM from model size, quantization and context length." },
   "/tools/rent-cost": { name: "Japan Rental Move-in Cost", desc: "Estimate what to pay up front when renting in Japan: deposit (shikikin), key money (reikin), agent fee checked against the legal cap, guarantor, fire insurance, lock exchange and pro-rated rent." },
   "/tools/romaji": { name: "Japanese Name to Romaji", desc: "Convert hiragana or katakana to romaji in passport (MOFA Hepburn), standard Hepburn and Kunrei-shiki spellings, for passports, flight bookings and visa forms." },
+  "/tools/sakura": { name: "Japan Cherry Blossom Dates", desc: "When do cherry blossoms bloom in Japan in 2027? First-bloom and full-bloom normal dates for 9 cities from the Japan Meteorological Agency, suggested viewing dates, and links to the official forecasts." },
   "/tools/task-xml": { name: "Task Scheduler XML Explainer", desc: "Paste a Windows Task Scheduler XML export and get triggers, actions and run-as account in plain English, with pitfalls like the 72-hour default time limit flagged." },
   ...TOOL_EN_B, // B 組（lib/tools/tool-en-b.ts）
   ...TOOL_EN_WEATHER, // 日本城市天氣（lib/tools/tool-en-weather.ts）

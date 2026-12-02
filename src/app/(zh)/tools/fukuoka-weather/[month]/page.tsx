@@ -5,7 +5,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
-import { AirportLinks, MonthButtons, MonthHighlights, SameMonthNav } from "@/components/tools/CityMonthPage";
+import { AirportLinks, MonthButtons, MonthHighlights, SakuraLine, SameMonthNav } from "@/components/tools/CityMonthPage";
 import { withShare } from "@/lib/site/share-meta";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { MONTHS, monthInfo, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
@@ -99,6 +99,7 @@ export default async function FukuokaMonthPage({ params }: Props) {
       </p>
 
       <MonthHighlights id="fk" month={i.month} />
+      <SakuraLine id="fk" month={i.month} />
 
       <AirportLinks id="fk" />
 

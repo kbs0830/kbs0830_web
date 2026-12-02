@@ -27,7 +27,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/projects\/[^/]+$/,
   /^\/(now|uses|developers|colophon)$/,
   // 2026-12-02 小工具 B 組（工具 A 組、其他頁各自在下面加一條）
-  /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|power-cost|squawk|taiwan-fukuoka|tax-free|yen-card)$/,
+  /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|power-cost|sakura|squawk|taiwan-fukuoka|tax-free|yen-card)$/,
   // 2026-12-02 其他公開頁：說明頁、年度回顧、接案、問我、更新紀錄、旅行紀錄、機場、雷達、訪客分析、維運狀態
   // （/radar/cards 是站長用圖卡工具、noindex、圖是中文社群圖卡，不做英文）
   /^\/(privacy|cookies|terms|accessibility|license|ai|security)$/,
@@ -54,7 +54,7 @@ const HAS_ENGLISH: RegExp[] = [
 // sitemap、hreflang、選單與頁尾的語言切換、`localeHref` 都跟著這份。每月天氣頁的月份是 1～12。
 const HAS_JAPANESE: RegExp[] = [
   /^\/$/,
-  /^\/tools\/(jpy|japan-tax|tax-free|jp-holidays|plug-check|taiwan-fukuoka)$/,
+  /^\/tools\/(jpy|japan-tax|tax-free|jp-holidays|plug-check|taiwan-fukuoka|sakura)$/,
   /^\/tools\/rent-cost$/,
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 lib/travel/weather-cities.ts 一致（weather-cities.test 會擋）
   // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文

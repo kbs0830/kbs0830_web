@@ -101,6 +101,7 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "travel", isNew: true, href: "/tools/kyoto-weather", zh: "京都天氣穿搭", en: "Kyoto Weather", desc: "京都現在幾度、體感幾度，每月平均氣溫、楓葉與櫻花季穿什麼" },
   { kind: "travel", isNew: true, href: "/tools/nagoya-weather", zh: "名古屋天氣穿搭", en: "Nagoya Weather", desc: "名古屋現在幾度、體感幾度，每月平均氣溫、幾月去、穿什麼" },
   { kind: "travel", isNew: true, href: "/tools/hiroshima-weather", zh: "廣島天氣穿搭", en: "Hiroshima Weather", desc: "廣島現在幾度、體感幾度，每月平均氣溫、幾月去、穿什麼" },
+  { kind: "travel", isNew: true, href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Sakura", desc: "2027 日本櫻花什麼時候開？福岡、大阪、東京、京都、札幌、沖繩 9 個城市的開花日與滿開日（氣象廳平年值），建議賞櫻日期、官方預測連結" },
   { kind: "travel", isNew: true, href: "/tools/sendai-weather", zh: "仙台天氣穿搭", en: "Sendai Weather", desc: "仙台現在幾度、體感幾度，每月平均氣溫、冬天多冷、穿什麼" },
   { kind: "travel", href: "/tools/airport-distance", zh: "機場距離・抵達時間", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久；起飛當地時間加飛行時間，算降落地幾點到、隔不隔天（時差）" },
   { kind: "travel", href: "/tools/flight-poster", zh: "飛行紀錄海報", en: "Poster", desc: "貼上搭過的航線，畫成一張航線地圖海報，下載 PNG／SVG（資料不上傳）" },

@@ -15,6 +15,7 @@ import { toolPath } from "@/lib/tools/tool-en";
 import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/lib/travel/weather-cities";
 import { CITY_JA, cityMonthInfoJa } from "@/lib/travel/climate-ja";
 import { localeHref, type Locale } from "@/lib/i18n/config";
+import { dayOfYear, fmtMD, SAKURA_NORMALS } from "@/lib/travel/sakura";
 
 // 大阪、東京每月天氣與穿搭（流量待辦，2026-12-02）：/tools/osaka-weather/3、/tools/tokyo-weather/12，各 12 頁。
 // 照福岡每月頁（app/(zh)/tools/fukuoka-weather/[month]/page.tsx）的做法：第一句就是答案，數字來自 climate-data.json（Open-Meteo 近 10 年平均，不是預報）。
@@ -45,6 +46,29 @@ export function MonthButtons({ id, locale = "zh-Hant", current }: { id: JpCityId
         </li>
       ))}
     </ul>
+  );
+}
+
+/** 櫻花季（平年開花到滿開後一週所在的月份）加上 3、4 月，一行連到櫻花總覽頁（2026-12-02，流量第二輪③）。其他月份什麼都不畫 */
+export function SakuraLine({ id, month, locale = "zh-Hant" }: { id: JpCityId; month: number; locale?: Locale }) {
+  const n = SAKURA_NORMALS.find((x) => x.id === id);
+  if (!n) return null;
+  const end = dayOfYear(n.full) + 7;
+  const inSeason = month >= n.bloom[0] && dayOfYear([month, 1]) <= end;
+  if (!inSeason && month !== 3 && month !== 4) return null; // 3、4 月每個城市都連（賞櫻的人最常查的月份），沖繩多連 1、2 月、札幌多連 5 月
+  const en = locale === "en";
+  const ja = locale === "ja";
+  const c = jpCity(id);
+  const href = localeHref(locale, "/tools/sakura");
+  const b = fmtMD(n.bloom, locale);
+  const f = fmtMD(n.full, locale);
+  return (
+    <p className="mb-10 text-sm font-light text-(--text) leading-relaxed text-pretty">
+      {en ? `${c.en} cherry blossoms normally open on ${b} and peak on ${f}. ` : ja ? `${c.ja}の桜は、平年だと${b}に開花、${f}に満開です。` : `${c.zh}櫻花平年 ${b} 開花、${f} 滿開。`}
+      <Link href={href} className={link}>
+        {en ? "All 9 cities: cherry blossom dates →" : ja ? "9都市の桜の開花日はこちら →" : "9 個城市的櫻花開花時間 →"}
+      </Link>
+    </p>
   );
 }
 
@@ -214,6 +238,7 @@ export default function CityMonthPage({ id, month, locale = "zh-Hant" }: { id: J
       </p>
 
       <MonthHighlights id={id} month={month} />
+      <SakuraLine id={id} month={month} />
 
       <AirportLinks id={id} />
 
@@ -337,6 +362,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
       </p>
 
       <MonthHighlights id={id} month={month} locale="ja" />
+      <SakuraLine id={id} month={month} locale="ja" />
 
       <AirportLinks id={id} locale="ja" />
 
@@ -466,6 +492,7 @@ function CityMonthPageEn({ id, month }: { id: JpCityId; month: number }) {
       </p>
 
       <MonthHighlights id={id} month={month} locale="en" />
+      <SakuraLine id={id} month={month} locale="en" />
 
       <AirportLinks id={id} locale="en" />
 
