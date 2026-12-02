@@ -249,6 +249,16 @@ export function ReportsBody({
             </div>
           )}
           {r.go && <Shares label="外部連結點擊（/go/ 代號，真人）" entries={r.go} />}
+          {r.siteSearch && (
+            <div className="space-y-4">
+              <Shares
+                label={`站內搜尋前 20（Ctrl+K，共 ${N(r.siteSearch.total)} 次；括號是搜了沒結果的次數；匿名，只存字串與次數）`}
+                entries={r.siteSearch.top.map(([t, n, miss]): Entry => [miss ? `${t}（沒結果 ${miss}）` : t, n])}
+              />
+              <Shares label="搜了沒結果的字（可以補內容的線索）" entries={r.siteSearch.misses} />
+              <Shares label="搜尋後點了哪一頁" entries={r.siteSearch.clicks} />
+            </div>
+          )}
           {r.hero && <Shares label="首頁 3D 背景拿到哪一版（分頁）" entries={r.hero} />}
           {[
             { label: "首頁 Web Vitals p75（最近的樣本，不分期間；2026-11-27 前沒分手機桌機）", rows: r.vitals },

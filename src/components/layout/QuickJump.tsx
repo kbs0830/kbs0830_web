@@ -23,12 +23,14 @@ export default function QuickJump() {
   const [failed, setFailed] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const loading = useRef<AbortController | null>(null);
+  const [sent, setSent] = useState(""); // 這一次打開已經送過紀錄的字
 
   // 打開：清空輸入、第一次打開時下載作品／文章清單。Ctrl+K、OPEN_QUICK_JUMP 事件、搜尋鈕（command="show-modal"，
   // 瀏覽器原生打開後 <Modal> 呼叫 onOpen）都走這裡
   const show = () => {
     setQuery("");
     setActive(0);
+    setSent("");
     setOpen(true);
     if (loading.current) return;
     const ctrl = new AbortController();
@@ -131,6 +133,38 @@ export default function QuickJump() {
   const current = Math.min(active, Math.max(total - 1, 0));
 
   const close = () => setOpen(false);
+
+  // 搜尋字紀錄（2026-12-02，流量第二輪⑤）：只記「停下打字 1.5 秒」的那個字＋有沒有結果，同一個字同一次打開只送一次；
+  // 點了結果再送「字＋點了哪一頁」。匿名（沒有 cookie、IP 不存；字串先在伺服器端過濾 email、網址、長數字），站長自己逛後台不送。
+  // 搜尋結果要等作品、文章清單載入（或失敗）才算數，不然會把「還沒載入」當成沒結果。細節見 lib/stats/site-search.ts
+  const logOk = () => open && (index !== null || failed) && !location.pathname.startsWith("/admin");
+  const sendLog = (payload: { q: string; hit?: boolean; href?: string }) => {
+    try {
+      navigator.sendBeacon?.("/api/site-search", JSON.stringify(payload));
+    } catch {
+      // 紀錄失敗不影響搜尋
+    }
+  };
+  const logSearch = useEffectEvent((q: string) => {
+    if (!logOk() || sent === q) return;
+    setSent(q);
+    sendLog({ q, hit: total > 0 });
+  });
+  const loggable = open && term.length >= 2 && dq === query && (index !== null || failed);
+  useEffect(() => {
+    if (!loggable) return;
+    const timer = setTimeout(() => logSearch(term), 1500);
+    return () => clearTimeout(timer);
+  }, [loggable, term]);
+  const logClick = (href: string) => {
+    if (!logOk() || term.length < 2) return;
+    // 1.5 秒內就點了結果：先補送這個字的搜尋，再送點擊
+    if (sent !== term) {
+      setSent(term);
+      sendLog({ q: term, hit: total > 0 });
+    }
+    sendLog({ q: term, href });
+  };
   // 清單只在打開時才畫，而且晚一拍（2026-11-30，Galaxy A21s 實測）：原本對話框關著時也畫了全部頁面（57～72 個 <Link>），
   // 每一頁的 HTML 都帶著、每一頁都要水合；按搜尋鈕時整串重畫，script 189ms、回應 400～600ms，關掉時再重畫一次。
   // 現在先畫對話框跟輸入框（馬上出現、可以打字），清單用 useDeferredValue 在下一輪（可中斷的背景渲染）才掛上
@@ -225,7 +259,10 @@ export default function QuickJump() {
                           <Link
                             href={item.href as Route}
                             data-index={i}
-                            onClick={close}
+                            onClick={() => {
+                              logClick(item.href);
+                              close();
+                            }}
                             onMouseMove={() => setActive(i)}
                             className={`flex items-baseline justify-between gap-4 px-4 py-2.5 transition-colors ${
                               i === current ? "bg-(--accent-lt) text-(--accent)" : "text-(--text)"

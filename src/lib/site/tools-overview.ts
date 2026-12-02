@@ -48,6 +48,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
       { href: "/tools/hiroshima-weather", line: "廣島現在幾度、每月氣溫與穿搭、幾月去最好" },
       { href: "/tools/sendai-weather", line: "仙台現在幾度、每月氣溫與穿搭、幾月去最好" },
       { href: "/tools/japan-entry", line: "日本入境懶人包：Visit Japan Web、免稅額度" },
+      { href: "/tools/japan-new-year", line: "日本年末年始：銀行、電車、初詣" },
       { href: "/tools/fukuoka-day-trips", line: "福岡一日遊交通：太宰府、柳川、門司港怎麼去" },
       { href: "/tools/jp-holidays", line: "日本國定假日、黃金週連假，排行程避人潮" },
       { href: "/tools/plug-check", line: "台灣電器帶去日本能用嗎：電壓、插頭、頻率" },

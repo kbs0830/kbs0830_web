@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import PageShell from "@/components/layout/PageShell";
+import JapanNewYearBody from "@/components/tools/JapanNewYearBody";
+import ToolNote from "@/components/tools/ToolNote";
+import ToolFaq from "@/components/tools/ToolFaq";
+import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import { withShare } from "@/lib/site/share-meta";
+import { OWNER_NAME } from "@/lib/site/site";
+
+// 英文版（2026-12-02）：內容與中文版共用 lib/tools/japan-new-year.ts
+export const metadata: Metadata = withShare({
+  title: `Japan New Year Holidays 2026–27: Shops, Trains, Banks, Hatsumode (29 Dec–3 Jan) — ${OWNER_NAME}`,
+  description: "What is open in Japan from 29 Dec to 3 Jan: government offices, banks, post offices, trains, stores and shrine visits. Day-by-day cards, law and official notices with sources, and clear flags for what is not announced yet.",
+  alternates: { canonical: "/en/tools/japan-new-year" },
+});
+
+export default function EnglishJapanNewYearPage() {
+  return (
+    <PageShell locale="en" narrow backHref={toolPath("en", "/tools")} backLabel={toolUiEn.backToTools} eyebrow="Tools · Japan New Year" title={<>Japan New Year Holidays</>} intro="Is anything open in Japan between 29 Dec and 3 Jan? How do trains run, and when do banks and post offices close? One card per day, each line with its source and whether it is this year's notice.">
+      <ToolJsonLd href="/tools/japan-new-year" locale="en" />
+      <JapanNewYearBody locale="en" />
+      <ToolFaq href="/tools/japan-new-year" locale="en" />
+      <ToolNote locale="en">
+        <p>This page only states what I read in the law text and on official pages: government and bank holidays come from the laws, and Dazaifu Tenmangu and Fukuoka City Subway come from their own notices. Items tagged &quot;last year&apos;s notice&quot; describe 2025–26 and are only a reference; items tagged &quot;check official&quot; are ones where I could not read this year&apos;s notice, and I did not fill the gap with guesses. Railways, post offices and stores usually publish in mid-December, so check the official pages again before you go.</p>
+      </ToolNote>
+    </PageShell>
+  );
+}

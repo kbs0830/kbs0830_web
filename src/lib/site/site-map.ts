@@ -123,6 +123,7 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "dev", isNew: true, href: "/tools/encode", zh: "Base64・URL・JWT", en: "Encode", desc: "Base64（中文 UTF-8、URL-safe）、URL 編碼解碼，JWT 解碼看 payload、exp 轉台北時間、判斷過期（本機運算不上傳）" },
   { kind: "dev", isNew: true, href: "/tools/tunnel-config", zh: "Tunnel 設定檢查", en: "Tunnel Config", desc: "貼上 Cloudflare Tunnel config.yml，檢查 ingress、catch-all、萬用字元、重複與被蓋掉的規則，列出路由順序" },
   { kind: "japan", isNew: true, href: "/tools/japan-entry", zh: "日本入境懶人包", en: "Japan Entry", desc: "Visit Japan Web 出發前清單（可勾選）、海關申報、酒菸香水與現金的免稅額度、不能帶的東西，每項附日本官方來源與更新日" },
+  { kind: "japan", isNew: true, href: "/tools/japan-new-year", zh: "日本年末年始", en: "New Year", desc: "12/29–1/3 日本跨年店家有開嗎：官廳、銀行、郵局、電車、百貨超商、神社初詣，逐日卡片，法令與官方公告標出處、標資料查證日" },
   { kind: "japan", isNew: true, href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Day Trips", desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結" },
   { kind: "japan", isNew: true, href: "/tools/tax-free", zh: "日本退稅試算", en: "Tax Free", desc: "2026 年 11 月新制免稅：稅抜 5,000 日圓門檻、預計退多少、出境時海關確認的 90 天期限（先付含稅、出境再退）" },
   { kind: "travel", isNew: true, href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },

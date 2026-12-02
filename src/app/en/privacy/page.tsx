@@ -134,6 +134,10 @@ const sections: PolicySection[] = [
             Outbound links: some links to other sites pass through <Code>/go/name</Code> first and are then redirected; only “which name, which day, how many times” is recorded, kept for 120 days; no IP address, no record of which page you clicked from, no cookies.
             It only redirects to URLs listed in advance, and cannot be used to redirect to an arbitrary site.
           </>,
+          <>
+            Site search (the <kbd>Ctrl</kbd>+<kbd>K</kbd> quick jump): about 1.5 seconds after you stop typing, one anonymous entry is recorded: the search words, whether anything matched, and which page you opened afterwards. They are summed up per day as counts, kept for 90 days and visible only to the site owner in the admin area, to learn what visitors look for and what the site is missing.
+            No IP address, no cookies, no timestamps and no record of who searched; words typed halfway are not sent; anything that looks like an email address, a URL or a long number is dropped and never stored.
+          </>,
         ]}
       />
     ),

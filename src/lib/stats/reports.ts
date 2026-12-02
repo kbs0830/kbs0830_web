@@ -10,6 +10,7 @@ import { getAllPosts } from "@/lib/content/blog";
 import { readDelays } from "@/lib/travel/airport-delay-recorder";
 import { summarizeDelaysRange, type DelaySummary } from "@/lib/travel/airport-delays";
 import { readGoClicks } from "@/lib/stats/go-clicks";
+import { readSearchSummary, type SearchSummary } from "@/lib/stats/site-search";
 import { readSearchIndex } from "@/lib/stats/search-index";
 import { readHeroStats, VARIANT_NAMES, type HeroVariant } from "@/lib/stats/hero-stats";
 import { AIRLINE_NAMES, TYPE_NAMES, readState as readRadar } from "../../../scripts/lib/radar.js";
@@ -153,6 +154,8 @@ export interface Report {
   hero: Entry[] | null;
   /** /go/<代號> 的點擊（E10）：站內推薦連結、外部連結有沒有人點 */
   go: Entry[] | null;
+  /** Ctrl+K 站內搜尋字（匿名、只有字串與次數；lib/stats/site-search.ts） */
+  siteSearch: SearchSummary | null;
   vitals: { metric: string; p75: number; n: number }[] | null;
   /** 同上，只有手機的樣本（2026-11-27 起才分，樣本還少；TODO R2） */
   vitalsMobile: { metric: string; p75: number; n: number }[] | null;
@@ -328,6 +331,7 @@ export function buildReport(range: Range, now = new Date()): Report {
     : null;
 
   const go = readGoClicks(from, end);
+  const siteSearch = readSearchSummary(from, end);
 
   const minFlights = range.period === "day" ? 1 : range.period === "week" ? 2 : 4;
 
@@ -368,6 +372,7 @@ export function buildReport(range: Range, now = new Date()): Report {
     delays: summarizeDelaysRange(readDelays(), from, end, 8, minFlights),
     hero,
     go,
+    siteSearch,
     vitals: webVitals(),
     vitalsMobile: webVitals("/|m"),
     vitalsTargets: vitalsTargets(),

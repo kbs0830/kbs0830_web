@@ -67,6 +67,7 @@ export const demoReport: Report = {
   delays: { days: 7, flights: 310, onTimePct: 82, cancelled: 3, worst: [{ code: "XX123", dir: "dep", place: "範例城市", n: 6, avgDelay: 28, lateCount: 4 }] },
   hero: [["WebGPU", 31], ["WebGL", 74], ["精簡版", 12]],
   go: [["example-link", 9], ["another-link", 3]],
+  siteSearch: { top: [["example search", 5, 1], ["another word", 2, 2]], misses: [["another word", 2]], clicks: [["example search → /tools/example", 3]], total: 7 },
   vitals: [{ metric: "LCP", p75: 1650, n: 140 }, { metric: "INP", p75: 64, n: 140 }, { metric: "CLS", p75: 0, n: 140 }, { metric: "FCP", p75: 1100, n: 140 }, { metric: "TTFB", p75: 600, n: 140 }],
   vitalsMobile: [{ metric: "LCP", p75: 2300, n: 14 }, { metric: "INP", p75: 72, n: 14 }, { metric: "CLS", p75: 0, n: 14 }],
   vitalsTargets: [
