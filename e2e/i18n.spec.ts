@@ -8,7 +8,7 @@ import { gotoReady } from "./helpers";
 //   - 語言切換在選單跟頁尾（使用者：「只放在選單和頁尾」），頁首不放
 //   - 英文頁看得到的地方不能漏中文介面字（日文點綴要標 lang="ja"、「中文」連結標 lang="zh-Hant"）
 // 小工具 A 組（工具頁英文版，2026-12-02）。election-map 不在這裡：還沒翻
-const TOOLS_TRA = ["tra-train-numbers", "tra-station-codes", "tra-trains"]; // 台鐵三件（2026-12-02）
+const TOOLS_TRA = ["tra"]; // 台鐵三合一（2026-12-02）
 const TOOLS_A = ["ai-crawlers", "air-travel-stats", "airport-distance", "area", "contrast", "cron", "csp", "encode", "era", "flight-poster", "ps1-encoding", "tailwind-v4-vars", "timestamp", "tunnel-config", "vram"];
 const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume"], ["/projects/kbs0830-web", "/en/projects/kbs0830-web"], ["/projects/school", "/en/projects/school"], ["/blog", "/en/blog"], ["/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var"], ["/blog/chinese-tag-404", "/en/blog/chinese-tag-404"],
   // 第三階段（2026-12-01）

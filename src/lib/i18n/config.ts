@@ -53,8 +53,8 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/ski-weather(\/(niseko|hakuba|zao|karuizawa))?$/,
   /^\/tools\/thsr$/, // 高鐵待避、交會查詢、車次編號（2026-12-02）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02，9 城合成一個入口）
-  // 2026-12-02 台鐵小工具三件
-  /^\/tools\/(tra-train-numbers|tra-station-codes|tra-trains)$/,
+  // 2026-12-02 台鐵小工具（三合一）
+  /^\/tools\/tra$/,
 ];
 
 // 有日文版的中文網址（2026-12-02）：旅行工具＋首頁。跟 HAS_ENGLISH 同一個做法——新增日文頁時在這裡加一條，

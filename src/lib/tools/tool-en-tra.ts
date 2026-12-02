@@ -1,6 +1,4 @@
-// 台鐵三個小工具的英文名稱與說明（2026-12-02）：key 是中文網址。tool-en.ts 的 TOOL_EN 會把這份展開進去。
+// 台鐵小工具（三合一）的英文名稱與說明（2026-12-02）：key 是中文網址。tool-en.ts 的 TOOL_EN 會把這份展開進去。
 export const TOOL_EN_TRA: Record<string, { name: string; desc: string }> = {
-  "/tools/tra-train-numbers": { name: "TRA Train Numbers", desc: "Enter a Taiwan Railway train number to see whether it is Tze-Chiang, Chu-Kuang, Local or Fast Local, its direction type and region, with the 2011 numbering rules and sources." },
-  "/tools/tra-station-codes": { name: "TRA Station Codes", desc: "Taiwan Railway's Bopomofo telegraph codes for stations: look up a code by station name or a station by its code, with every station listed by line and the data sources." },
-  "/tools/tra-trains": { name: "TRA Train Types", desc: "Answer a few questions to tell Tze-Chiang (EMU3000, Puyuma, Taroko, push-pull), Chu-Kuang, Local, Fast Local and tourist trains apart, with a table of looks, seats, stops and numbers." },
+  "/tools/tra": { name: "Taiwan Railway Guide", desc: "Three TRA tools in one: read a train number (Tze-Chiang, Chu-Kuang, Local, direction type), look up stations' Bopomofo telegraph codes, and tell Puyuma, Taroko, EMU3000, push-pull and Local trains apart." },
 };

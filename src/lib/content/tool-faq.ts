@@ -954,9 +954,7 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
   ],
   "water-hardness": WATER_FAQ, // 台灣自來水硬度地圖（lib/water/faq.ts）
   thsr: THSR_FAQ, // 高鐵待避、交會、車次編號（lib/thsr/faq.ts）
-  "tra-train-numbers": TRA_NUMBERS_FAQ, // 台鐵三個小工具（lib/tra/faq.ts，2026-12-02）
-  "tra-station-codes": TRA_CODES_FAQ,
-  "tra-trains": TRA_TRAINS_FAQ,
+  tra: [...TRA_NUMBERS_FAQ.filter((_, i) => [0, 1, 4].includes(i)), ...TRA_CODES_FAQ.filter((_, i) => [0, 1, 4].includes(i)), ...TRA_TRAINS_FAQ.slice(0, 2)], // 台鐵小工具三個分頁各挑幾題（共 8，上限；lib/tra/faq.ts，2026-12-02）
   "election-map": [
     {
       q: "台灣歷屆選舉結果在哪裡看？",

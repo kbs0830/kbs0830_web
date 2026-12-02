@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import TraSortBar from "@/components/tools/TraSortBar";
 import { readTrainNumber, TRAIN_NUMBER_RULES } from "@/lib/tra/train-numbers";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -22,6 +23,7 @@ const CLS_TONE: Record<string, string> = {
 export default function TraTrainNumbers({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const [q, setQ] = useState("111");
+  const [desc, setDesc] = useState(false);
   const r = readTrainNumber(q, en);
   const err = "error" in r ? r.error : null;
 
@@ -73,8 +75,9 @@ export default function TraTrainNumbers({ locale = "zh-Hant" }: { locale?: Local
           ? "These are the numbering principles for the 28 September 2011 renumbering, as compiled publicly (see the note below). Real trains can break the pattern, and numbers are reassigned at timetable changes, so check the TRA timetable for the train you are actually taking."
           : "這是 2011 年 9 月 28 日台鐵全面重整車次時的編號原則（公開整理，出處在下方說明）。實際班次可能有例外，改點時也會調整，要搭哪一班請以台鐵時刻表為準。"}
       </p>
+      <TraSortBar en={en} options={[{ key: "n", zh: "車次號", en: "Number" }]} value="n" desc={desc} onChange={(_, d) => setDesc(d)} ascLabel={["小到大 ↑", "Low to high ↑"]} descLabel={["大到小 ↓", "High to low ↓"]} />
       <div className="mt-3 divide-y divide-(--border) border-y border-(--border)">
-        {TRAIN_NUMBER_RULES.map((row) => (
+        {(desc ? TRAIN_NUMBER_RULES.toReversed() : TRAIN_NUMBER_RULES).map((row) => (
           <div key={row.range} className="flex gap-4 py-3">
             <span className="w-24 shrink-0 font-mono text-sm text-(--accent)">{row.range}</span>
             <span className="text-[15px] sm:text-sm font-light text-(--text) leading-relaxed text-pretty">{en ? row.en : row.zh}</span>

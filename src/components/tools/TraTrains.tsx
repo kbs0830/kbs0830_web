@@ -1,13 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
+import TraSortBar from "@/components/tools/TraSortBar";
 import { QUIZ, TRAIN_TYPES, type TrainType } from "@/lib/tra/train-types";
 import type { Locale } from "@/lib/i18n/config";
 
 // 台鐵列車辨識（2026-12-02）：回答幾個問題 → 判斷車種，加車種總表。資料與出處在 lib/tra/train-types.ts。
 // 沒有放照片（沒有自己有權使用的），用文字描述外觀。
+
+type TypeSort = "default" | "reserved" | "name";
+const TYPE_SORTS = [
+  { key: "default" as const, zh: "常見度", en: "Most common first" },
+  { key: "reserved" as const, zh: "對號與否", en: "Reserved or not" },
+  { key: "name" as const, zh: "名稱", en: "Name" },
+];
+const RES_RANK = { yes: 0, tour: 1, no: 2 } as const;
+function sortTypes(sort: TypeSort, desc: boolean, en: boolean): TrainType[] {
+  const dir = desc ? -1 : 1;
+  const coll = new Intl.Collator(en ? "en" : "zh-Hant-u-co-zhuyin");
+  const base = TRAIN_TYPES.map((t, i) => ({ t, i }));
+  return base.toSorted((a, b) => {
+    const c = sort === "reserved" ? RES_RANK[a.t.reserved] - RES_RANK[b.t.reserved] : sort === "name" ? coll.compare(en ? a.t.en : a.t.zh, en ? b.t.en : b.t.zh) : a.i - b.i;
+    return (c || a.i - b.i) * dir;
+  }).map((x) => x.t);
+}
 
 const RESERVED = {
   yes: { zh: "對號", en: "Reserved" },
@@ -48,8 +64,10 @@ export default function TraTrains({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const [path, setPath] = useState<string[]>(["start"]);
   const [result, setResult] = useState<TrainType | null>(null);
+  const [sort, setSort] = useState<TypeSort>("default");
+  const [desc, setDesc] = useState(false);
   const node = QUIZ[path[path.length - 1]];
-  const numbersHref = (en ? "/en/tools/tra-train-numbers" : "/tools/tra-train-numbers") as Route;
+  const numbersHref = en ? "/en/tools/tra#numbers" : "/tools/tra#numbers"; // 同頁換分頁：用原生 <a>，hashchange 才會觸發 Tabs
 
   const pick = (o: (typeof node.options)[number]) => {
     if (o.result) setResult(TRAIN_TYPES.find((t) => t.id === o.result) ?? null);
@@ -77,9 +95,9 @@ export default function TraTrains({ locale = "zh-Hant" }: { locale?: Locale }) {
             </div>
             <p className="mt-3 text-xs text-(--muted) font-light text-pretty">
               {en ? "Paint schemes change with special liveries and refits, so treat this as a guide. " : "塗裝會因改色、彩繪活動而不同，這只是參考。"}
-              <Link href={numbersHref} className="text-(--accent) underline underline-offset-4 decoration-(--border)">
+              <a href={numbersHref} className="text-(--accent) underline underline-offset-4 decoration-(--border)">
                 {en ? "Check the train number →" : "再用車次確認 →"}
-              </Link>
+              </a>
             </p>
           </>
         ) : (
@@ -104,8 +122,9 @@ export default function TraTrains({ locale = "zh-Hant" }: { locale?: Locale }) {
       </section>
 
       <h2 className="mt-12 text-sm font-normal text-(--text) tracking-wide">{en ? "All train types" : "車種總表 · All types"}</h2>
+      <TraSortBar en={en} options={TYPE_SORTS} value={sort} desc={desc} onChange={(k, d) => { setSort(k); setDesc(d); }} />
       <div className="mt-3 space-y-2">
-        {TRAIN_TYPES.map((t) => (
+        {sortTypes(sort, desc, en).map((t) => (
           <TypeCard key={t.id} t={t} en={en} />
         ))}
       </div>

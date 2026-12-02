@@ -73,9 +73,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     en: "Taiwan Railway",
     note: "車次、車種、注音略號：看懂台鐵",
     tools: [
-      { href: "/tools/tra-train-numbers", line: "台鐵車次秘密：車種、順逆行" },
-      { href: "/tools/tra-trains", line: "台鐵列車辨識：自強、莒光、區間" },
-      { href: "/tools/tra-station-codes", line: "台鐵車站注音電報略號查詢" },
+      { href: "/tools/tra", line: "台鐵車次、注音略號、車種辨識" },
     ],
   },
   {
