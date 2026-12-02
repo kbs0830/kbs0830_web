@@ -37,6 +37,7 @@ const HAS_ENGLISH: RegExp[] = [
   // 2026-12-02 小工具英文版（工具頁 A 組；各組自己加一行，不要合併成一行免得衝突）。airport-distance 含 /[route] 子頁（70 頁）
   // 2026-12-02 旅遊指南（日本入境懶人包、福岡一日遊交通）
   /^\/tools\/(japan-entry|fukuoka-day-trips|japan-new-year)$/,
+  /^\/tools\/sapporo-snow-festival$/, // 2027 札幌雪祭 × 春節（2026-12-02）
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|cron|csp)$/,
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/direct-flights-japan\/(tpe|tsa|khh|rmq|tnn)$/, // 從台灣各機場直飛日本總表（2026-12-02）

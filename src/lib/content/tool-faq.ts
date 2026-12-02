@@ -8,6 +8,7 @@
 // Markdown 版在 lib/content/markdown.ts（tools/<slug>）。
 
 import { cityFaq, fukuokaTripFaq } from "@/lib/travel/city-guide";
+import { SNOW_FAQ } from "@/lib/tools/sapporo-snow-festival";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
 export interface FaqSource {
@@ -1077,6 +1078,7 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
 // 2026-12-02 日本城市天氣頁（札幌、沖繩、京都、名古屋、廣島、仙台）的問答由每月資料算出（lib/travel/city-guide.ts）；福岡多兩題「幾月去」「幾天」
 for (const c of JP_WEATHER_CITIES) if (c.data === "jma") TOOL_FAQ[c.slug] = cityFaq(c.id);
 TOOL_FAQ["fukuoka-weather"].push(...fukuokaTripFaq());
+TOOL_FAQ["sapporo-snow-festival"] = SNOW_FAQ; // 2027 札幌雪祭 × 春節（2026-12-02）
 
 /** 這個工具網址（/tools/xxx）的問答；沒有資料回空陣列。locale 是 en 時只回兩個英文欄位都有的 */
 export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant"): FaqEntry[] {

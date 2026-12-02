@@ -134,6 +134,7 @@ export const TOOL_PAGES: (SitePage & { kind: ToolKind; isNew?: boolean })[] = [
   { kind: "japan", isNew: true, href: "/tools/romaji", zh: "羅馬字轉換", en: "Romaji", desc: "日文姓名假名轉羅馬字：護照式（外務省ヘボン式）、標準ヘボン式、訓令式一次看，辦護照、訂機票填英文名（日本人名字 ローマ字 変換）" },
   { kind: "dev", isNew: true, href: "/tools/task-xml", zh: "排程工作 XML 解讀", en: "Task XML", desc: "貼上 Windows 工作排程器匯出的 XML，翻成白話：觸發時間、執行什麼、以誰的身分，標出 72 小時上限、電池、路徑這類容易踩的設定（schtasks）" },
   { kind: "travel", isNew: true, href: "/tools/airport-to-city", zh: "日本機場到市區", en: "Airport to City", desc: "福岡機場到博多幾分鐘？成田、羽田、關西、中部、新千歲、那霸到市區的地鐵、電車、單軌、巴士大概時間與票價（附官方來源、更新日）" },
+  { kind: "japan", isNew: true, href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
   { kind: "dev", isNew: true, href: "/tools/timestamp", zh: "時間戳記轉換", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間、ISO 8601、幾小時前" },
 ];
 

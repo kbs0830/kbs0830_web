@@ -50,6 +50,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
       { href: "/tools/japan-entry", line: "日本入境懶人包：Visit Japan Web、免稅額度" },
       { href: "/tools/japan-new-year", line: "日本年末年始：銀行、電車、初詣" },
       { href: "/tools/fukuoka-day-trips", line: "福岡一日遊交通：太宰府、柳川、門司港怎麼去" },
+      { href: "/tools/sapporo-snow-festival", line: "札幌雪祭×春節：日期重疊與穿著" },
       { href: "/tools/jp-holidays", line: "日本國定假日、黃金週連假，排行程避人潮" },
       { href: "/tools/plug-check", line: "台灣電器帶去日本能用嗎：電壓、插頭、頻率" },
       { href: "/tools/area", line: "日本租屋 6 畳是幾坪：坪・畳・㎡ 換算" },
