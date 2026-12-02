@@ -89,6 +89,21 @@ test.describe("自來水硬度地圖（中文）", () => {
     expect(page.url()).not.toContain("county=");
   });
 
+  test("縣市表與鄉鎮表可切換排序：預設硬度高→低、低→高、名稱；按鈕 ≥44px", async ({ page }) => {
+    const first = () => page.locator(".wh-tbl tbody tr").first().locator("th");
+    await expect(first()).toHaveText("高雄市"); // 平均最高
+    await page.getByRole("button", { name: "硬度低→高" }).click();
+    await expect(first()).toHaveText("基隆市");
+    await page.getByRole("button", { name: "名稱" }).click();
+    await expect(first()).toHaveText("台北市");
+    expect((await page.getByRole("button", { name: "硬度低→高" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.getByRole("button", { name: "硬度高→低" }).click();
+    await countySel(page).selectOption("高雄市");
+    await expect(first()).toContainText("旗山");
+    await page.getByRole("button", { name: "硬度低→高" }).click();
+    await expect(first()).not.toContainText("旗山");
+  });
+
   test("沒有鄉鎮數值的縣市（台北市）：點進去說明原因、不假裝有平均", async ({ page }) => {
     await page.locator('.elx-map path[aria-label^="台北市"]').click();
     await expect(page.locator(".wh-sheet")).toContainText("直潭淨水場");

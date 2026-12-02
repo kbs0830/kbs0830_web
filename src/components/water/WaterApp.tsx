@@ -25,7 +25,8 @@ const T = {
     pickInCounty: "點地圖上的鄉鎮，或用上面的選單選一個鄉鎮市區，看你住的地方。",
     natHint: "全台縣市地圖：點一個縣市看平均與範圍，再點「看各鄉鎮」。", natMapLabel: "全台灣縣市自來水總硬度地圖（縣市顏色是鄉鎮簡單平均的分級）",
     readoutNat: "點地圖上的縣市看平均與範圍；灰色是沒有鄉鎮數值。", natLegendNote: "縣市的顏色是「該縣市有數值的鄉鎮，數值簡單平均」的分級。平均會蓋住差異（例如同一縣市可能從軟水到很硬都有），所以每個縣市都同時寫出最小到最大；要看自己住的地方請點進去看鄉鎮。分級門檻是美國地質調查所（USGS）的通用分級，不是台灣法規。",
-    natCap: "全台各縣市的鄉鎮平均總硬度（由低到高）", hMean: "鄉鎮平均", hRange: "鄉鎮範圍", hN: "鄉鎮數",
+    natCap: "全台各縣市的鄉鎮平均總硬度", hMean: "鄉鎮平均", hRange: "鄉鎮範圍", hN: "鄉鎮數",
+    sortLabel: "排序", sortOpt: { desc: "硬度高→低", asc: "硬度低→高", name: "名稱" },
     close: "關閉", seeTowns: "看各鄉鎮 →", seeMap: "看各區地圖 →",
     meanLabel: "鄉鎮平均", lowest: "最低", highest: "最高",
     medianLine: (m: number, n: number) => `中位數 ${m}，${n} 個鄉鎮市區有數值`,
@@ -42,7 +43,7 @@ const T = {
     quickLabel: "小區塊與離島", mapLabel: "全台灣鄉鎮市區自來水總硬度地圖", countyMapLabel: (c: string) => `${c}各鄉鎮市區自來水總硬度地圖`, loading: "地圖載入中…",
     legend: "圖例", none: "沒有資料", legendNote: "分級門檻是美國地質調查所（USGS）的通用分級，不是台灣法規；顏色由淡到濃＝由軟到硬，每一格旁邊都有文字。",
     readout: (n: string, v: number, c: string) => `${n}：${v} mg/L，${c}`, readoutNone: "點地圖上的鄉鎮看數值；灰色是沒有資料。",
-    listCap: (c: string) => `${c}各鄉鎮市區的總硬度（由低到高）`, hName: "鄉鎮市區", hVal: "mg/L", hCls: "分類", back: "回到全台",
+    listCap: (c: string) => `${c}各鄉鎮市區的總硬度`, hName: "鄉鎮市區", hVal: "mg/L", hCls: "分類", back: "回到全台",
     error: "地圖載入失敗，上面的查詢仍可使用；請重新整理再試。",
     genNote: "全台只有台水公布的 19 縣市、341 個鄉鎮市區有數值；金門、連江、台北市沒有行政區數值。鄉鎮界是 2010 年版、經過簡化，之後的行政區微調沒有反映。",
   },
@@ -55,7 +56,8 @@ const T = {
     pickInCounty: "Tap a township on the map, or choose one in the menu above, to see where you live.",
     natHint: "Whole-Taiwan map: tap a county for its average and range, then “See townships”.", natMapLabel: "Map of tap-water total hardness by county in Taiwan (county colour is the class of its townships' simple average)",
     readoutNat: "Tap a county on the map for its average and range; grey means no township values.", natLegendNote: "A county's colour is the class of the simple average of its townships' values. An average hides differences (one county can run from soft to very hard), so every county also shows its lowest to highest township; tap in to see your own township. Class thresholds are the general USGS scale, not Taiwanese regulation.",
-    natCap: "Township-average total hardness by county (low to high)", hMean: "Township average", hRange: "Township range", hN: "Townships",
+    natCap: "Township-average total hardness by county", hMean: "Township average", hRange: "Township range", hN: "Townships",
+    sortLabel: "Sort", sortOpt: { desc: "Hardest first", asc: "Softest first", name: "Name" },
     close: "Close", seeTowns: "See townships →", seeMap: "See district map →",
     meanLabel: "Township average", lowest: "lowest", highest: "highest",
     medianLine: (m: number, n: number) => `median ${m}; ${n} townships have values`,
@@ -72,7 +74,7 @@ const T = {
     quickLabel: "Small areas & islands", mapLabel: "Map of tap-water total hardness by township in Taiwan", countyMapLabel: (c: string) => `Map of tap-water total hardness by township in ${c}`, loading: "Loading map…",
     legend: "Legend", none: "No data", legendNote: "Class thresholds are the general USGS scale, not Taiwanese regulation. Lighter to darker = softer to harder, and every swatch has a text label.",
     readout: (n: string, v: number, c: string) => `${n}: ${v} mg/L, ${c}`, readoutNone: "Tap a township on the map; grey means no data.",
-    listCap: (c: string) => `Total hardness by township in ${c} (low to high)`, hName: "Township", hVal: "mg/L", hCls: "Class", back: "Back to Taiwan",
+    listCap: (c: string) => `Total hardness by township in ${c}`, hName: "Township", hVal: "mg/L", hCls: "Class", back: "Back to Taiwan",
     error: "The map failed to load; the lookup above still works. Please reload.",
     genNote: "Only the 19 counties and cities Taiwan Water publishes (341 townships) have values; Taipei City, Kinmen and Lienchiang have no district-level values. Township boundaries are the simplified 2010 version.",
   },
@@ -96,6 +98,8 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  /** 列表排序（縣市表、鄉鎮表共用）：硬度高→低（預設）、低→高、名稱 */
+  const [sort, setSort] = useState<"desc" | "asc" | "name">("desc");
 
   useEffect(() => {
     let live = true;
@@ -178,6 +182,21 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
     const i = key.indexOf("/");
     pick(key.slice(0, i), key.slice(i + 1));
   };
+  const sortBar = (
+    <div className="wh-sort" role="group" aria-label={t.sortLabel}>
+      <span>{t.sortLabel}</span>
+      {(["desc", "asc", "name"] as const).map((m) => (
+        <button key={m} type="button" aria-pressed={sort === m} onClick={() => setSort(m)}>{t.sortOpt[m]}</button>
+      ))}
+    </div>
+  );
+  const sortedCounties = countyStats.toSorted((a, b) => {
+    if (sort === "name") return 0; // COUNTIES 本身是北到南
+    // 沒有數值的縣市一律排最後
+    if (!a.st || !b.st) return a.st ? -1 : b.st ? 1 : 0;
+    return sort === "desc" ? b.st.mean - a.st.mean : a.st.mean - b.st.mean;
+  });
+  const sortedTowns = hasTowns ? (sort === "name" ? townsByName(county) : sort === "asc" ? townsOf(county) : townsOf(county).toReversed()) : [];
   const hoverUnit = view?.units.find((u) => u.k === (hover ?? sel));
   const readout = hoverUnit && !hoverUnit.nodata ? hoverUnit.tip : null;
   const peekSt = peek ? stOf(peek) : null;
@@ -299,13 +318,14 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
 
       {!drilled && (
         <div className="elx-tblwrap">
+          {sortBar}
           <table className="elx-list wh-tbl">
             <caption>{t.natCap}</caption>
             <thead>
               <tr><th scope="col">{t.county}</th><th scope="col">{t.hMean}</th><th scope="col">{t.hRange}</th><th scope="col">{t.hN}</th></tr>
             </thead>
             <tbody>
-              {countyStats.toSorted((a, b) => (a.st?.mean ?? Infinity) - (b.st?.mean ?? Infinity)).map(({ c, st }) => (
+              {sortedCounties.map(({ c, st }) => (
                 <tr key={c} className={c === peek ? "elx-on" : undefined}>
                   <th scope="row"><button type="button" aria-pressed={c === peek} onClick={() => setPeek(c)}>{cName(c)}</button></th>
                   {st ? (
@@ -326,13 +346,14 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
 
       {hasTowns && (
         <div className="elx-tblwrap">
+          {sortBar}
           <table className="elx-list wh-tbl">
             <caption>{t.listCap(cName(county))}</caption>
             <thead>
               <tr><th scope="col">{t.hName}</th><th scope="col">{t.hVal}</th><th scope="col">{t.hCls}</th></tr>
             </thead>
             <tbody>
-              {townsOf(county).map((r) => (
+              {sortedTowns.map((r) => (
                 <tr key={r.k} className={r.k === town ? "elx-on" : undefined}>
                   <th scope="row"><button type="button" aria-pressed={r.k === town} onClick={() => setTown(r.k)}>{han(en, r.name)}</button></th>
                   <td>{r.value}</td>
