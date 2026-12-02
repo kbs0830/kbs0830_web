@@ -7,12 +7,11 @@ import JapanTax from "@/components/tools/JapanTax";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { OWNER_NAME } from "@/lib/site/site";
 
 // 英文版（2026-12-02，待辦「英文版全部翻譯：工具頁 B 組」）：工具元件跟中文版共用，傳 locale="en"；hreflang 由 withShare 依 canonical 自動產生
 export const metadata: Metadata = withShare({
-  title: `Japan Consumption Tax Calculator: Tax-Included ⇄ Tax-Excluded Prices, in NT$ — ${OWNER_NAME}`,
-  description: "Japan consumption tax calculator: enter a shelf price to get the tax-included, tax-excluded and tax amounts at the standard 10% or the 8% takeout-food rate, converted to NT$ at today's rate.",
+  title: "Japan Consumption Tax Calculator: Tax-Included ⇄ Excluded (10% / 8%)",
+  description: "Enter a shelf price to get the tax-included, tax-excluded and tax amounts at 10% or the 8% takeout-food rate, in yen and NT$.",
   alternates: { canonical: "/en/tools/japan-tax" },
 });
 

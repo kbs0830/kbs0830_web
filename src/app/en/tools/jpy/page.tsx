@@ -7,12 +7,11 @@ import JpyExchange from "@/components/tools/JpyExchange";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { OWNER_NAME } from "@/lib/site/site";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"
 export const metadata: Metadata = withShare({
-  title: `Yen Exchange Rates Compared: Today's Rates at 5 Taiwanese Banks — ${OWNER_NAME}`,
-  description: "Where is the best place to buy yen in Taiwan? Enter an NT$ amount and compare today's yen rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan (cash and account), see how many yen each gives you, and check the 90-day trend.",
+  title: "Yen Exchange Rates: Compare 5 Taiwanese Banks Today",
+  description: "Which bank gives the best yen rate? Enter an NT$ amount and compare today's cash rates at Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan.",
   alternates: { canonical: "/en/tools/jpy" },
 });
 

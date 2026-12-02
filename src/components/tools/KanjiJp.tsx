@@ -10,6 +10,16 @@ export default function KanjiJp({ locale = "zh-Hant" }: { locale?: Locale }) {
   const [text, setText] = useState("學習發展・國際機場・鐵道");
   const chars = toJapaneseKanji(text.slice(0, 500));
   const changed = chars.filter((c) => c.changed);
+  const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(chars.map((c) => c.jp).join(""));
+      setCopied("ok");
+    } catch {
+      setCopied("fail"); // 非 https、被瀏覽器擋
+    }
+    setTimeout(() => setCopied("idle"), 1600);
+  };
   const unique = [...new Map(changed.map((c) => [c.ch, c.jp])).entries()];
 
   return (
@@ -20,12 +30,22 @@ export default function KanjiJp({ locale = "zh-Hant" }: { locale?: Locale }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={3}
+          onFocus={(e) => e.currentTarget.select()}
           lang="zh-Hant"
           className="bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)"
         />
       </label>
       <div>
-        <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "Japanese forms (highlighted characters are different)" : "日文寫法（標色的是不一樣的字）"}</p>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="text-[11px] text-(--muted) font-mono tracking-wide">{en ? "Japanese forms (highlighted characters are different)" : "日文寫法（標色的是不一樣的字）"}</p>
+          <button
+            type="button"
+            onClick={() => void copy()}
+            className="shrink-0 px-3 py-1 min-h-11 sm:min-h-0 text-[11px] font-mono rounded-sm border border-(--border) text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"
+          >
+            <span aria-live="polite">{copied === "ok" ? (en ? "Copied" : "已複製") : copied === "fail" ? (en ? "Copy failed" : "複製失敗") : en ? "Copy" : "複製"}</span>
+          </button>
+        </div>
         <p lang="ja" className="text-2xl font-serif leading-relaxed break-all">
           {chars.map((c, i) =>
             c.changed ? (

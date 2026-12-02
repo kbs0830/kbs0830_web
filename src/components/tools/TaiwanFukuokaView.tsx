@@ -93,8 +93,23 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
               </>
             )}
           </p>
+          {/* 依出發機場跳轉（2026-12-02）：班次多的時候不用一路捲；純錨點、不需要 JS */}
+          {groups.length > 1 && (
+            <nav aria-label={ja ? "空港を選ぶ" : en ? "Jump to airport" : "選機場"} className="-mt-5 mb-10 flex flex-wrap gap-2">
+              {groups.map((g) => (
+                <a
+                  key={g.code}
+                  href={`#${g.code.toLowerCase()}`}
+                  className="inline-flex items-center px-3 py-1 min-h-11 sm:min-h-0 text-xs rounded-sm border border-(--border) text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors"
+                >
+                  {g.label}
+                  <span className="ml-1.5 font-mono">{g.toFuk.length + g.fromFuk.length}</span>
+                </a>
+              ))}
+            </nav>
+          )}
           {groups.map((g) => (
-            <section key={g.code} className="mb-12">
+            <section key={g.code} id={g.code.toLowerCase()} className="mb-12 scroll-mt-24">
               <SectionHeading en={en || ja ? undefined : `${g.code} ⇄ FUK`}>{ja ? `${g.label} ⇄ 福岡（${g.code} ⇄ FUK）` : en ? `${g.label} ⇄ Fukuoka (${g.code} ⇄ FUK)` : `${g.name} ⇄ 福岡`}</SectionHeading>
               <div className="grid sm:grid-cols-2 gap-4">
                 <List locale={locale} title={ja ? `${g.label} → 福岡（到着時刻）` : en ? `${g.label} → Fukuoka (arrival time)` : `${g.name} → 福岡（抵達時間）`} flights={g.toFuk} />
@@ -138,7 +153,15 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
               資料來自福岡空港官網的航班看板，每 3 分鐘更新；延誤、取消以航空公司公告為準。聯營航班（同一班不同代碼）只列主航班。
             </p>
             <p>
-              高雄小港、福岡兩個機場的完整看板在{" "}
+              出發前看{" "}
+              <Link href="/tools/fukuoka-weather" className={link}>
+                福岡現在天氣與穿搭
+              </Link>
+              ，日幣換匯看{" "}
+              <Link href="/tools/jpy" className={link}>
+                日幣比價
+              </Link>
+              。高雄小港、福岡兩個機場的完整看板在{" "}
               <Link href="/airports" className={link}>
                 機場時刻表
               </Link>

@@ -13,6 +13,7 @@ import type { Locale } from "@/lib/i18n/config";
 // splitTax 在 lib/tools/japan-tax.ts（2026-11-30 搬出去，跟日本退稅試算共用）
 
 const yen = (n: number) => `¥${n.toLocaleString("en-US")}`;
+const QUICK = [500, 1000, 3000, 5000, 10000, 30000] as const;
 const pick = <T extends string | number>(v: string | null, ok: readonly T[], d: T): T => (ok.find((x) => String(x) === v) ?? d);
 
 export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
@@ -36,7 +37,7 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
 
   const result = splitTax(Number(price), mode, rate);
   const seg = (on: boolean) =>
-    `px-3 py-1.5 text-xs font-mono border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+    `px-3 py-1.5 min-h-11 sm:min-h-0 text-xs font-mono border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
 
   return (
     // 2026-12-01（A21s 全站掃描）：原本外層固定 min-h-[360px]，實際內容桌機 176px、A21s 251px，結果下面空一大段。
@@ -75,6 +76,21 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
             </button>
           </div>
         </fieldset>
+      </div>
+
+      {/* 常見金額快速鍵（2026-12-02）：手機不用叫出鍵盤就能試；選中的金額反白 */}
+      <div className="mt-4 flex flex-wrap gap-x-2 gap-y-1" role="group" aria-label={en ? "Quick amounts" : "常見金額"}>
+        {QUICK.map((q) => (
+          <button
+            key={q}
+            type="button"
+            aria-pressed={price === String(q)}
+            onClick={() => sync(String(q), mode, rate)}
+            className={`px-3 py-1 min-h-11 sm:min-h-0 text-xs font-mono rounded-sm border transition-colors ${price === String(q) ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`}
+          >
+            ¥{q.toLocaleString("en-US")}
+          </button>
+        ))}
       </div>
 
       {/* min-h：清空標價時結果換成一行「輸入標價」，下面的說明不要跟著往上跳 */}

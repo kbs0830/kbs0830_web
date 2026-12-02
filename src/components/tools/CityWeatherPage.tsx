@@ -150,6 +150,14 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
           <>
             <p>天氣資料來自 Open-Meteo（免費的開源氣象 API）：現在的溫度 30 分鐘更新一次，每日預報 3 小時一次。</p>
             {id === "fk" && <p>我自己在高雄跟福岡兩邊跑，這是每次出發前都會查的東西。</p>}
+            {id === "fk" && (
+              <p>
+                還沒訂機票：看今天{" "}
+                <Link href="/tools/taiwan-fukuoka" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">台灣⇄福岡的直飛班機</Link>
+                ；到了要付錢：{" "}
+                <Link href="/tools/jpy" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日幣換匯比價</Link>。
+              </p>
+            )}
           </>
         )}
       </ToolNote>

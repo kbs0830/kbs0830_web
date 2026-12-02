@@ -7,14 +7,13 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import Tabs from "@/components/ui/Tabs";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { OWNER_NAME } from "@/lib/site/site";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"。
 // 這個工具本身就是在處理漢字：輸入框預設的繁體字、轉換結果、N5 卡片的漢字都是內容，不是介面——
 // 全部標了 lang="zh-Hant"／lang="ja"（e2e/i18n.spec.ts 的漢字檢查跳過這兩種），畫面上的說明文字都是英文。
 export const metadata: Metadata = withShare({
-  title: `Traditional Chinese to Japanese Kanji Converter, plus JLPT N5 Kanji Cards — ${OWNER_NAME}`,
-  description: "Type Traditional Chinese and see which characters are written differently in Japanese (學→学, 發→発, 鐵→鉄; 200+ pairs). Also a daily JLPT N5 kanji card with on'yomi, kun'yomi and English meanings, plus a 10-question quiz.",
+  title: "Traditional Chinese to Japanese Kanji Converter (學→学, 發→発)",
+  description: "Type Traditional Chinese and see which characters are written differently in Japanese (200+ pairs); copy the result in one click. Plus daily JLPT N5 kanji cards.",
   alternates: { canonical: "/en/tools/kanji-jp" },
 });
 

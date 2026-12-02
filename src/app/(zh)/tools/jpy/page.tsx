@@ -7,12 +7,11 @@ import JpyExchange from "@/components/tools/JpyExchange";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
 
 // 日幣換匯比價（TODO J1，2026-11-24）。頁面本身靜態，牌價由 client 讀 /api/jpy-rate（10 分鐘快取）
 export const metadata: Metadata = withShare({
-  title: `日幣匯率比較：台銀、玉山等 5 家銀行今日牌價 — ${OWNER_NAME}`,
-  description: "日幣換匯哪家划算？輸入台幣金額，比較台灣銀行、玉山、兆豐、永豐、華南今日日幣牌價（現鈔／帳戶），算出各家能換到多少日圓，並看近 90 天匯率高低。",
+  title: "日幣匯率比較｜台銀、玉山等 5 家銀行今日牌價",
+  description: "日幣換匯哪家划算？輸入台幣金額，比較台銀、玉山、兆豐、永豐、華南今日現鈔牌價，算出各家能換多少日圓。",
   alternates: { canonical: "/tools/jpy" },
 });
 
@@ -42,6 +41,11 @@ export default function JpyToolPage() {
             日圓匯率分析系統
           </Link>
           」的線上版：原作品爬 6 家銀行，網站版放現在抓得到的 5 家：台銀（官方 CSV）、玉山、兆豐、永豐、華南（華南只有即期牌價，沒有現鈔）。國泰、中信、台新、富邦的牌價是網頁用 JS 算出來的或有防爬，我沒找到穩定的資料來源，所以沒放。
+        </p>
+        <p>
+          換好日幣之後：標價算不準看{" "}
+          <Link href="/tools/japan-tax" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本消費稅計算機</Link>，買多少能退稅看{" "}
+          <Link href="/tools/tax-free" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本退稅試算</Link>。
         </p>
       </ToolNote>
     </PageShell>
