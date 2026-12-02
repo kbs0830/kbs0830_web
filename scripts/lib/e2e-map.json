@@ -55,6 +55,7 @@
     { "match": ["src/app/(zh)/tools/osaka-weather/**", "src/app/(zh)/tools/tokyo-weather/**", "src/app/(zh)/tools/*-weather/**", "src/app/ja/tools/*-weather/**", "src/lib/travel/**", "src/components/tools/City*.tsx"], "specs": ["city-months", "weather-cities", "weather-new-cities"] },
     { "match": ["src/app/(zh)/tools/airport-to-city/**", "src/app/en/tools/airport-to-city/**", "src/components/tools/pages/AirportToCityView.tsx", "src/lib/tools/airport-city.ts"], "specs": ["airport-to-city"] },
     { "match": ["src/app/(zh)/tools/kanji-*/**", "src/components/tools/KanjiN5.tsx", "src/components/tools/KanjiJp.tsx"], "specs": ["kanji-n5"] },
+    { "match": ["src/app/(zh)/tools/water-hardness/**", "src/app/en/tools/water-hardness/**", "src/components/water/**", "src/lib/water/**"], "specs": ["water-hardness", "election-map"] },
     { "match": ["src/app/(zh)/tools/kaohsiung-accidents/**", "src/components/tools/Accident*.tsx", "src/lib/accidents/**"], "specs": ["kaohsiung-accidents"] },
     { "match": ["src/app/(zh)/tools/cron/**", "src/app/(zh)/tools/encode/**", "src/app/(zh)/tools/tunnel-config/**", "src/components/tools/CronExplainer.tsx", "src/components/tools/EncodeTool.tsx", "src/components/tools/TunnelCheck.tsx"], "specs": ["tools-dev"] },
     { "match": ["src/app/(zh)/tools/sakura/**", "src/app/en/tools/sakura/**", "src/app/ja/tools/sakura/**", "src/components/tools/SakuraList.tsx", "src/components/tools/CityMonthPage.tsx", "src/lib/travel/sakura*.ts"], "specs": ["sakura"] },

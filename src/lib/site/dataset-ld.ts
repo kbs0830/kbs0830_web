@@ -4,6 +4,7 @@ import meta from "../../../public/election/meta.json";
 import accidents from "../../../public/accidents/kaohsiung.json";
 import air from "@/lib/travel/aviation-stats.json";
 import { toolPath } from "@/lib/tools/tool-en";
+import water from "@/lib/water/hardness.json";
 
 // 開放資料頁的 Dataset 結構化資料（2026-12-02，流量待辦）：讓 Google 資料集搜尋（datasetsearch.research.google.com）收得到。
 // 欄位照 Google 的 Dataset 規格：name、description 必填；license、creator、temporalCoverage、spatialCoverage、distribution、isBasedOn 照實填。
@@ -15,7 +16,7 @@ const GOV_LICENSE = "https://data.gov.tw/license";
 const org = (name: string, url?: string) => ({ "@type": "Organization", name, ...(url && { url }) });
 const SITE_PUBLISHER = { "@type": "Person", "@id": PERSON_ID, name: "PINGWEI LI", url: SITE_URL };
 
-type DatasetKey = "kaohsiung-accidents" | "air-travel-stats" | "election-map";
+type DatasetKey = "kaohsiung-accidents" | "air-travel-stats" | "election-map" | "water-hardness";
 
 const file = (path: string, name: string) => ({
   "@type": "DataDownload",
@@ -84,6 +85,24 @@ export function datasetLd(key: DatasetKey, locale: Locale = "zh-Hant") {
       isBasedOn: ["https://data.gov.tw/dataset/33238", "https://www.jnto.go.jp/statistics/data/visitors-statistics/"],
       dateModified: air.updated,
       // 整理後的檔案沒有公開下載（資料在 src/，build 時讀進頁面），所以不放 distribution
+    };
+  }
+
+  if (key === "water-hardness") {
+    const nTown = Object.values(water.towns).reduce((a, c) => a + Object.keys(c).length, 0);
+    return {
+      ...base,
+      name: en ? "Taiwan tap-water total hardness by township (Taiwan Water Corporation)" : "台灣自來水總硬度：鄉鎮市區層級（台灣自來水公司）",
+      description: en
+        ? `Total hardness (mg/L as calcium carbonate) of tap water for ${nTown} townships in 19 Taiwanese counties and cities, from Taiwan Water Corporation's open data, matched to township boundaries and classed soft / moderately hard / hard / very hard on the USGS scale, plus the treated-water values of Taipei Water Department's three plants. Townships without published values (Taipei districts, Kinmen, Lienchiang and a few others) are left empty, not interpolated. The source has no sampling date.`
+        : `台灣自來水公司開放資料「用戶水質資訊公開」：19 個縣市 ${nTown} 個鄉鎮市區的自來水總硬度（毫克／公升，以碳酸鈣計），對到鄉鎮底圖並依 USGS 通用分級分成軟水、中等硬度、硬水、很硬；另附臺北自來水事業處 3 座淨水場的清水數值。沒有公布數值的地方（台北市各區、金門、連江與少數鄉鎮）留空，不內插。來源資料沒有附採樣日期。`,
+      keywords: en ? ["water hardness", "tap water", "total hardness", "Taiwan", "Taiwan Water", "open data"] : ["水質硬度", "自來水", "總硬度", "台灣自來水公司", "軟水", "開放資料"],
+      license: GOV_LICENSE,
+      creator: [org(en ? "Taiwan Water Corporation" : "台灣自來水股份有限公司", "https://www.water.gov.tw/"), org(en ? "Taipei Water Department" : "臺北自來水事業處", "https://www.water.gov.taipei/")],
+      spatialCoverage: { "@type": "Place", name: en ? "Taiwan (townships in 19 counties and cities)" : "臺灣（19 個縣市的鄉鎮市區）" },
+      measurementTechnique: en ? "Published total-hardness values per township, classified by the USGS scale" : "公布的各鄉鎮總硬度，依 USGS 分級",
+      isBasedOn: ["https://data.gov.tw/dataset/36605", "https://data.gov.tw/dataset/139258"],
+      dateModified: water.generated,
     };
   }
 

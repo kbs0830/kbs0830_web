@@ -38,6 +38,7 @@ const HAS_ENGLISH: RegExp[] = [
   // 2026-12-02 旅遊指南（日本入境懶人包、福岡一日遊交通）
   /^\/tools\/(japan-entry|fukuoka-day-trips|japan-new-year)$/,
   /^\/tools\/sapporo-snow-festival$/, // 2027 札幌雪祭 × 春節（2026-12-02）
+  /^\/tools\/water-hardness$/, // 台灣自來水硬度地圖（2026-12-02）
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|contrast|cron|csp)$/,
   /^\/tools\/airport-distance\/[^/]+$/,
   /^\/tools\/direct-flights-japan\/(tpe|tsa|khh|rmq|tnn)$/, // 從台灣各機場直飛日本總表（2026-12-02）

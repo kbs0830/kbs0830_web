@@ -3,6 +3,8 @@
 import type { KeyboardEvent } from "react";
 import type { MapView } from "@/lib/election/view";
 
+// 水質硬度地圖（components/water/）也用這張圖：只要 vb 與 units，所以 view 收 Pick<MapView, "vb" | "units">；ariaLabel／lang／loadingText 是它用的選項。
+
 // SVG 地圖。每個單位是一個 path（role=button，鍵盤 Enter／空白鍵選取），被選到的畫在最上層。
 // 兩個踩過的坑（e2e/election-map.spec.ts 有回歸測試）：
 //  1. 多邊形的「洞」要一起存＋fill-rule: evenodd，不然被選中疊到最上層的新北市會把裡面的台北市整個蓋住。
@@ -14,17 +16,23 @@ export default function ElectionMap({
   county,
   loading,
   onSelect,
+  ariaLabel,
+  lang,
+  loadingText = "載入中…",
 }: {
-  view: MapView | null;
+  view: Pick<MapView, "vb" | "units"> | null;
   sel: string | null;
   county: string | null;
   loading: boolean;
   onSelect: (k: string) => void;
+  ariaLabel?: string;
+  lang?: string;
+  loadingText?: string;
 }) {
   if (!view) {
     return (
       <div className="elx-map elx-loading" aria-busy={loading}>
-        {loading ? "載入中…" : ""}
+        {loading ? loadingText : ""}
       </div>
     );
   }
@@ -40,8 +48,8 @@ export default function ElectionMap({
   };
 
   return (
-    <div className="elx-map">
-      <svg viewBox={view.vb.join(" ")} role="group" aria-label={county ? `${county}各鄉鎮市區地圖` : "全台灣縣市地圖"}>
+    <div className="elx-map" lang={lang}>
+      <svg viewBox={view.vb.join(" ")} role="group" aria-label={ariaLabel ?? (county ? `${county}各鄉鎮市區地圖` : "全台灣縣市地圖")}>
         {ordered.map((u) => (
           <path
             key={u.k}

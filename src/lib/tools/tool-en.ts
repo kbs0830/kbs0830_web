@@ -18,6 +18,7 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/csp": { name: "CSP Header Analyzer", desc: "Paste a Content-Security-Policy to get each directive explained and risks like unsafe-inline flagged, with fix suggestions." },
 // 選舉地圖（/tools/election-map）的英文條目留給翻選舉地圖的 session 補：
 // "/tools/election-map": { name: "Taiwan Election Map", desc: "Party maps and turnout for Taiwan's presidential, legislative, mayoral, council and referendum elections, down to townships (Central Election Commission open data)." },
+  "/tools/water-hardness": { name: "Taiwan Water Hardness Map", desc: "Is my tap water soft or hard? Total hardness by township from Taiwan Water open data, classed on the USGS scale and compared with the 300 mg/L legal limit; no data is guessed." },
   "/tools/encode": { name: "Base64, URL & JWT", desc: "Base64 (UTF-8, URL-safe) and URL encode/decode, plus JWT decoding with payload, expiry check and exp in Taipei time. Runs locally." },
   "/tools/era": { name: "Japanese Era Converter", desc: "Convert Reiwa, Heisei, Showa, Taisho and Meiji years to Gregorian and Minguo (ROC) years, with the zodiac sign." },
   "/tools/japan-entry": { name: "Japan Entry Guide", desc: "Checklist before entering Japan: Visit Japan Web, customs declaration, duty-free allowances for alcohol, tobacco, perfume and cash, and items you cannot bring, with official sources." },

@@ -112,6 +112,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     note: "政府開放資料做成的地圖與統計",
     tools: [
       { href: "/tools/election-map", line: "台灣選舉地圖：縣市、鄉鎮政黨版圖與投票率" },
+      { href: "/tools/water-hardness", line: "自來水硬度地圖：軟水還是硬水" },
       { href: "/tools/kaohsiung-accidents", line: "高雄交通事故熱點地圖、時段與肇因統計" },
       { href: "/tools/air-travel-stats", line: "台灣人去日本有多瘋：訪日旅客逐月統計" },
     ],

@@ -12,6 +12,7 @@ import { SNOW_FAQ } from "@/lib/tools/sapporo-snow-festival";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { sakuraFaq } from "@/lib/travel/sakura-faq";
 import { skiOverviewFaq } from "@/lib/travel/ski-faq";
+import { WATER_FAQ } from "@/lib/water/faq";
 
 export interface FaqSource {
   label: string;
@@ -939,6 +940,7 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
       source: OURAIRPORTS,
     },
   ],
+  "water-hardness": WATER_FAQ, // 台灣自來水硬度地圖（lib/water/faq.ts）
   "election-map": [
     {
       q: "台灣歷屆選舉結果在哪裡看？",

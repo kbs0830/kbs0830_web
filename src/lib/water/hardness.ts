@@ -1,0 +1,175 @@
+import raw from "./hardness.json";
+import { NO_DATA_FILL, seqFill } from "@/lib/election/palette";
+import type { TownGeo, ViewBox } from "@/lib/election/types";
+
+// 台灣自來水硬度地圖的資料與分類（2026-12-02）。資料檔由 scripts/gen-water-hardness.js 從政府開放資料產生。
+// 純函式、沒有 React：分類、地圖每個單位的顏色與提示文字（輸出的形狀跟選舉地圖的 MapView 一樣，直接餵給 ElectionMap）。
+
+/** 分類門檻出處：USGS Water Science School〈Hardness of Water〉（mg/L，以 CaCO3 計）。這是一般通用的分級，不是台灣法規。 */
+export const CLASS_SOURCE = {
+  label: "USGS Water Science School: Hardness of Water",
+  url: "https://www.usgs.gov/special-topics/water-science-school/science/hardness-water",
+};
+/** 飲用水水質標準第 3 條：總硬度（以 CaCO3 計）最大限值 300 mg/L（全國法規資料庫，感官性狀）。環境部主管。 */
+export const LIMIT_MG_L = 300;
+export const LIMIT_SOURCE = { label: "飲用水水質標準（全國法規資料庫）", labelEn: "Drinking Water Quality Standards (Laws & Regulations Database of Taiwan)", url: "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=O0040019" };
+export const WHO_SOURCE = {
+  label: "WHO: Hardness in drinking-water (background document)",
+  url: "https://cdn.who.int/media/docs/default-source/wash-documents/wash-chemicals/hardness-bd.pdf",
+};
+
+export type ClassId = "soft" | "moderate" | "hard" | "very-hard";
+export interface HardClass {
+  id: ClassId;
+  /** 上界（含），mg/L */
+  max: number;
+  zh: string;
+  en: string;
+  /** 色階位置 0–1（單色、由淡到濃：色盲友善，也不靠顏色以外的資訊——旁邊都有文字） */
+  k: number;
+  /** 圖例上的範圍字 */
+  range: string;
+}
+export const CLASSES: readonly HardClass[] = [
+  { id: "soft", max: 60, zh: "軟水", en: "Soft", k: 0.12, range: "≤ 60" },
+  { id: "moderate", max: 120, zh: "中等硬度", en: "Moderately hard", k: 0.42, range: "61–120" },
+  { id: "hard", max: 180, zh: "硬水", en: "Hard", k: 0.72, range: "121–180" },
+  { id: "very-hard", max: Infinity, zh: "很硬", en: "Very hard", k: 1, range: "> 180" },
+];
+
+/** 數值 → 分類：≤60 軟、≤120 中等、≤180 硬、其餘很硬（小數照數值比，60.4 算中等） */
+export function classify(v: number): HardClass {
+  return CLASSES.find((c) => v <= c.max) ?? CLASSES[CLASSES.length - 1];
+}
+
+type Rec = readonly [value: number, name: string];
+interface Raw {
+  generated: string;
+  sourceUpdated: { taiwater: string; taipei: string };
+  taipei: { plants: { name: string; value: number }[]; limit: number };
+  towns: Record<string, Record<string, Rec>>;
+}
+export const DATA = raw as unknown as Raw;
+
+/** 全台縣市（北到南、離島在後）。鍵跟底圖一致（用「台」不是「臺」） */
+export const COUNTIES = ["台北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣", "澎湖縣", "金門縣", "連江縣"] as const;
+
+export const COUNTY_EN: Record<string, string> = {
+  台北市: "Taipei City", 新北市: "New Taipei City", 基隆市: "Keelung City", 桃園市: "Taoyuan City", 新竹市: "Hsinchu City", 新竹縣: "Hsinchu County", 苗栗縣: "Miaoli County", 台中市: "Taichung City", 彰化縣: "Changhua County", 南投縣: "Nantou County", 雲林縣: "Yunlin County", 嘉義市: "Chiayi City", 嘉義縣: "Chiayi County", 台南市: "Tainan City", 高雄市: "Kaohsiung City", 屏東縣: "Pingtung County", 宜蘭縣: "Yilan County", 花蓮縣: "Hualien County", 台東縣: "Taitung County", 澎湖縣: "Penghu County", 金門縣: "Kinmen County", 連江縣: "Lienchiang County",
+};
+
+export interface TownRow {
+  /** 底圖鍵 */
+  k: string;
+  /** 政府資料裡的名稱（例：桃園區） */
+  name: string;
+  value: number;
+}
+/** 這個縣市有數值的鄉鎮，依數值由低到高（同值依名稱） */
+export function townsOf(county: string, data: Raw = DATA): TownRow[] {
+  return Object.entries(data.towns[county] ?? {})
+    .map(([k, [value, name]]) => ({ k, name, value }))
+    .toSorted((a, b) => a.value - b.value || a.name.localeCompare(b.name, "zh-Hant"));
+}
+/** 依名稱排序（下拉選單用） */
+export const townsByName = (county: string, data: Raw = DATA): TownRow[] => townsOf(county, data).toSorted((a, b) => a.k.localeCompare(b.k, "zh-Hant"));
+
+export const lookup = (county: string, k: string, data: Raw = DATA): TownRow | null => {
+  const r = data.towns[county]?.[k];
+  return r ? { k, name: r[1], value: r[0] } : null;
+};
+
+/** 縣市的最小與最大（沒有資料回 null） */
+export function countyRange(county: string, data: Raw = DATA): { min: number; max: number; n: number } | null {
+  const v = townsOf(county, data).map((t) => t.value);
+  return v.length ? { min: Math.min(...v), max: Math.max(...v), n: v.length } : null;
+}
+
+/** 全台有數值的鄉鎮數、最小最大 */
+export function summary(data: Raw = DATA) {
+  const v = Object.values(data.towns).flatMap((c) => Object.values(c).map((x) => x[0]));
+  return { n: v.length, min: Math.min(...v), max: Math.max(...v), counties: Object.keys(data.towns).length };
+}
+
+// ── 地圖 ────────────────────────────────────────────────────────────────
+
+export interface WaterUnit {
+  /** "縣市/鄉鎮鍵" */
+  k: string;
+  name: string;
+  d: string;
+  a: [number, number];
+  w: number | null;
+  fill: string;
+  weak: boolean;
+  nodata: boolean;
+  flip: false;
+  nominal: false;
+  tip: string;
+  showLabel: boolean;
+  label: string;
+}
+export interface WaterMapView {
+  vb: ViewBox;
+  units: WaterUnit[];
+  nodata: number;
+}
+
+/** 所有縣市界框的聯集（全台地圖的視窗） */
+export function unionViewBox(geo: TownGeo): ViewBox {
+  const boxes = Object.values(geo.town).map((c) => c.vb);
+  const x0 = Math.min(...boxes.map((b) => b[0]));
+  const y0 = Math.min(...boxes.map((b) => b[1]));
+  const x1 = Math.max(...boxes.map((b) => b[0] + b[2]));
+  const y1 = Math.max(...boxes.map((b) => b[1] + b[3]));
+  return [x0, y0, x1 - x0, y1 - y0];
+}
+
+export const fillFor = (v: number) => seqFill(classify(v).k);
+
+/**
+ * 全台（county＝null）或單一縣市的鄉鎮地圖。沒有數值的單位畫成灰色，不內插、不猜。
+ * 台北市：北水只公布淨水場數值、沒有行政區對照，所以 12 區都是「沒有資料」（頁面另外講清楚）。
+ */
+export function buildWaterMap(county: string | null, geo: TownGeo, locale: "zh-Hant" | "en" = "zh-Hant", data: Raw = DATA): WaterMapView | null {
+  const counties = county ? [county] : Object.keys(geo.town);
+  if (county && !geo.town[county]) return null;
+  const en = locale === "en";
+  const vb = county ? geo.town[county].vb : unionViewBox(geo);
+  const units: WaterUnit[] = [];
+  let nodata = 0;
+  for (const c of counties) {
+    const g = geo.town[c];
+    for (const [k, t] of Object.entries(g.t)) {
+      const rec = data.towns[c]?.[k];
+      const name = rec?.[1] ?? t.n;
+      const none = !rec;
+      if (none) nodata++;
+      const cls = rec ? classify(rec[0]) : null;
+      const label = en ? `${COUNTY_EN[c] ?? c} ${name}` : `${c}${name}`;
+      units.push({
+        k: `${c}/${k}`,
+        name,
+        d: t.d,
+        a: t.a,
+        w: t.w,
+        fill: rec && cls ? seqFill(cls.k) : NO_DATA_FILL,
+        weak: !!cls && cls.k < 0.55,
+        nodata: none,
+        flip: false,
+        nominal: false,
+        tip: rec && cls ? `${label}：${rec[0]} mg/L（${en ? cls.en : cls.zh}）` : `${label}：${en ? "no data" : "沒有資料"}`,
+        showLabel: !!county && !none && t.w > vb[2] * 0.07,
+        label: name,
+      });
+    }
+  }
+  return { vb, units, nodata };
+}
+
+/** 各分級的鄉鎮數（頁面與問答的數字從資料算，不手寫） */
+export function classCounts(data: Raw = DATA): Record<ClassId, number> {
+  const out: Record<ClassId, number> = { soft: 0, moderate: 0, hard: 0, "very-hard": 0 };
+  for (const c of Object.values(data.towns)) for (const [v] of Object.values(c)) out[classify(v).id]++;
+  return out;
+}
