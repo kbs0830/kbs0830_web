@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Route } from "next";
 import { Suspense } from "react";
 import PageShell from "@/components/layout/PageShell";
 import Phrase from "@/components/ui/Phrase";
@@ -20,7 +21,7 @@ export default function RentCostView({ locale = "zh-Hant" }: { locale?: Locale }
     <PageShell
       narrow
       locale={locale}
-      backHref={ja ? "/ja/tools" : toolPath(locale, "/tools")}
+      backHref={(ja ? "/ja/tools" : (toolPath(locale, "/tools") as string)) as Route}
       backLabel={ja ? "旅行ツール一覧" : en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow={ja ? "Tools · 賃貸の初期費用" : "Tools · Rent Cost"}
       title={ja ? "賃貸の初期費用シミュレーション" : en ? "Japan Rental Move-in Cost" : <Phrase>日本租屋初期費用試算</Phrase>}

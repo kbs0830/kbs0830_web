@@ -13,6 +13,7 @@ import { STATUS_EN, TW_AIRPORT_EN } from "@/lib/travel/board-en";
 import { STATUS_JA, TW_AIRPORT_JA } from "@/lib/travel/board-ja";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import type { Locale } from "@/lib/i18n/config";
+import type { Route } from "next";
 
 // 台灣 ⇄ 福岡直飛（TODO J2，2026-11-24，使用者把「高雄 ⇄ 福岡」改成「台灣各機場」）。
 // 福岡空港的看板（/airports 已經在抓、3 分鐘快取）本來就有每班的出發／抵達機場，篩出台灣的就是全部直飛，不用另外接桃園機場。
@@ -181,7 +182,7 @@ function Shell({ children, locale }: { children: React.ReactNode; locale: Locale
   return (
     <PageShell
       locale={locale}
-      backHref={ja ? "/ja/tools" : en ? toolPath("en", "/tools") : "/tools"}
+      backHref={(ja ? "/ja/tools" : en ? (toolPath("en", "/tools") as string) : "/tools") as Route}
       backLabel={ja ? "旅行ツール一覧" : en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow="Tools · TW ⇄ FUK"
       title={ja ? <>台湾 ⇄ 福岡 直行便</> : en ? <>Taiwan ⇄ Fukuoka Direct Flights</> : <>台灣 ⇄ 福岡直飛</>}

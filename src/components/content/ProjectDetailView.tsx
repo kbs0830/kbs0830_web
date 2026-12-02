@@ -38,7 +38,7 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
   const hasToc = !!project.detail && needsToc(project.detail, parts);
 
   return (
-    <PageShell locale={locale} backHref={en ? ("/en#portfolio" as Route) : "/#portfolio"} backLabel={en ? "Back to work" : "返回作品集"}>
+    <PageShell locale={locale} backHref={(en ? "/en#portfolio" : "/#portfolio") as Route} backLabel={en ? "Back to work" : "返回作品集"}>
       <JsonLd
         data={{
           "@context": "https://schema.org",

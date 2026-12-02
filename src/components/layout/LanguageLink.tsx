@@ -15,12 +15,13 @@ type Target = { locale: Locale; label: string; htmlLang: string; href: string; t
 function targets(path: string): Target[] {
   const here = localeOf(path);
   const zh = here === "zh-Hant" ? path : chinesePath(path);
-  const en = englishPath(zh);
-  const ja = japanesePath(zh);
+  // Route 是很大的聯集，三元／?? 會對它做子型別化簡（頁數多了 TS2590 too complex）：中間值先當 string，最後才轉 Route
+  const en = englishPath(zh) as string | null;
+  const ja = japanesePath(zh) as string | null;
   const all: Target[] = [
     { locale: "zh-Hant", label: "中文", htmlLang: "zh-Hant", href: zh },
-    { locale: "en", label: "English", htmlLang: "en", href: en ?? "/en", title: en ? "English version of this page" : here === "ja" || ja ? "This page has no English version — go to the English home page" : "This page is only in Chinese — go to the English home page" },
-    { locale: "ja", label: "日本語", htmlLang: "ja", href: ja ?? "/ja", title: ja ? "このページの日本語版" : "このページは日本語版がありません — 日本語のホームへ" },
+    { locale: "en", label: "English", htmlLang: "en", href: (en ?? "/en") as Route, title: en ? "English version of this page" : here === "ja" || ja ? "This page has no English version — go to the English home page" : "This page is only in Chinese — go to the English home page" },
+    { locale: "ja", label: "日本語", htmlLang: "ja", href: (ja ?? "/ja") as Route, title: ja ? "このページの日本語版" : "このページは日本語版がありません — 日本語のホームへ" },
   ];
   return all.filter((t) => t.locale !== here);
 }

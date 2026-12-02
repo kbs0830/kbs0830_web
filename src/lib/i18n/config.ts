@@ -183,12 +183,16 @@ export const homeHref = (locale: Locale): Route => (locale === "en" ? "/en" : lo
  *  （呼叫端可以用 {@link landingLocale} 知道連到哪種語言，決定要不要標「中文」「English」） */
 export function localeHref(locale: Locale, zhPath: Route): Route {
   if (locale === "zh-Hant") return zhPath;
-  const [path, hash = ""] = zhPath.split("#");
+  // 中間值一律當 string：Route 聯集很大，三元會做子型別化簡，頁數一多 TS2590（2026-12-02 部署型別檢查抓到）
+  const [path, hash = ""] = (zhPath as string).split("#");
   const tail = hash ? `#${hash}` : "";
-  const ja = locale === "ja" ? japanesePath(path || "/") : null;
-  if (ja) return `${ja}${tail}` as Route;
-  const en = englishPath(path || "/");
-  return en ? (`${en}${tail}` as Route) : zhPath;
+  if (locale === "ja") {
+    const ja = japanesePath(path || "/") as string | null;
+    if (ja) return (ja + tail) as Route;
+  }
+  const en = englishPath(path || "/") as string | null;
+  if (en) return (en + tail) as Route;
+  return zhPath;
 }
 
 /** localeHref 實際會落在哪種語言 */

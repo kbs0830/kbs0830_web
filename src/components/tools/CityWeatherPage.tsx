@@ -335,9 +335,9 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
   const en = locale === "en";
   const text = en ? cityPageTextEn(id) : ja ? cityPageTextJa(id) : cityPageText(id);
   const others = JP_WEATHER_CITIES.filter((c) => c.id !== id);
-  const path = (p: string) => (locale === "zh-Hant" ? (p as Route) : localeHref(locale, p as Route));
+  const path = (p: string): Route => (locale === "zh-Hant" ? p : (localeHref(locale, p as Route) as string)) as Route;
   return (
-    <PageShell locale={locale} narrow backHref={ja ? "/ja/tools" : toolPath(locale, "/tools")} backLabel={en ? toolUiEn.backToTools : ja ? "旅行ツール一覧" : "返回小工具"} eyebrow={text.eyebrow} title={<>{text.title}</>} intro={text.intro}>
+    <PageShell locale={locale} narrow backHref={(ja ? "/ja/tools" : (toolPath(locale, "/tools") as string)) as Route} backLabel={en ? toolUiEn.backToTools : ja ? "旅行ツール一覧" : "返回小工具"} eyebrow={text.eyebrow} title={<>{text.title}</>} intro={text.intro}>
       <ToolJsonLd href={`/tools/${city.slug}`} locale={locale} />
       {children}
       {/* 每個月的穿搭（福岡 TODO V2，2026-11-27；大阪、東京 2026-12-02；新增六城同日）：手機優先，12 顆按鈕每顆至少 44px 高 */}

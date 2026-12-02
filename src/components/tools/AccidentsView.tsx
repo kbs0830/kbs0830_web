@@ -11,6 +11,7 @@ import { argMax, changePct, hourSeries, mergeBy, periodTotals, range, rank, sumA
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import type { Locale } from "@/lib/i18n/config";
 import raw from "../../../public/accidents/kaohsiung.json";
+import type { Route } from "next";
 
 // 高雄交通事故地圖的頁面本體（2026-11-30 做在 (zh)/tools/kaohsiung-accidents/page.tsx，2026-12-02 搬出來中英共用，傳 locale）。
 // 警政署 A1／A2 逐案資料（107～114 年）彙整成高雄市的熱點、時段、肇因（scripts/build-kaohsiung-accidents.py）。
@@ -68,7 +69,7 @@ export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale 
   return (
     <PageShell
       locale={locale}
-      backHref={en ? toolPath("en", "/tools") : "/tools"}
+      backHref={(en ? (toolPath("en", "/tools") as string) : "/tools") as Route}
       backLabel={en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow="Tools · Kaohsiung Traffic Accidents"
       title={en ? <>Kaohsiung Traffic Accident Map</> : <>高雄交通事故地圖</>}

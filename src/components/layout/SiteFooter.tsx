@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Route } from "next";
 import BuildInfo from "@/components/live/BuildInfo";
 import Link from "next/link";
 import { POLICY_PAGES } from "@/lib/site/site-map";
@@ -73,7 +74,7 @@ export default function SiteFooter({
               </li>
               {POLICY_PAGES.map((p) => (
                 <li key={p.href}>
-                  <Link href={locale === "ja" ? localeHref(locale, p.href) : p.href} lang={locale === "ja" ? "en" : undefined} className={`${small} ${tap} inline-block tracking-[0.1em] hover:text-(--accent) transition-colors`}>
+                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} lang={locale === "ja" ? "en" : undefined} className={`${small} ${tap} inline-block tracking-[0.1em] hover:text-(--accent) transition-colors`}>
                     {en ? p.en : p.short}
                   </Link>
                 </li>

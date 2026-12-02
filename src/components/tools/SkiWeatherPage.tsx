@@ -35,7 +35,7 @@ const dayLabel = (date: string, en: boolean) => {
   return en ? `${MONTH_SHORT_EN[m - 1]} ${d} (${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow]})` : `${m}/${d}（${"日一二三四五六"[dow]}）`;
 };
 
-const path = (locale: Locale, p: string) => (locale === "en" ? localeHref(locale, p as Route) : (p as Route));
+const path = (locale: Locale, p: string): Route => (locale === "en" ? (localeHref(locale, p as Route) as string) : p) as Route;
 const name = (r: SkiResort, en: boolean) => (en ? r.en : r.zh);
 
 /** 4 個雪場共用：頁尾的「其他雪場」＋ 回總覽 */
