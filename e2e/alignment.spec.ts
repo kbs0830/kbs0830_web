@@ -4,7 +4,7 @@ import { ALIGN_EXCLUDE, alignScan, probeRevealRows, settle, viewportFor } from "
 // 同一排的卡片頂端要對齊（2026-12-02，使用者：「對齊看起來真的很重要」）。
 // 起因：12/02 正式站首頁作品區 1440px，同一排「雷達站」「選舉地圖」兩張卡頂端差約 7px——<Reveal> 從下往上滑進來，
 // 同一排每張的 delay 不同（index × 0.1 秒），播放期間一高一低。靜止的畫面量不到，所以每個寬度量兩次：
-//   1. 靜止：整頁捲過一遍、動畫播完，同排卡片（grid／橫向 flex 的同層子元素）頂端差 < 2px
+//   1. 靜止（跟左緣格線、內距間距、圖示置中同一支測試）：整頁捲過一遍、動畫播完，同排卡片（grid／橫向 flex 的同層子元素）頂端差 < 2px
 //   2. 動畫中：重新載入，把每一排捲到畫面 75% 的位置，接下來 1.5 秒每一幀量一次，最大差 < 2px
 // 量法、刻意排除的區塊（Hero、畫布、地圖、程式碼）在 scripts/lib/align.mjs，全站報告用 `node scripts/align-check.mjs --base <測試站>`。
 // 範圍（2026-12-02 第二段）：首頁作品區與最新記事、記事列表、工具總覽、作品頁（三個代表）、工具子頁（四個代表）；
@@ -41,17 +41,8 @@ for (const width of WIDTHS) {
     test.use({ ...viewportFor(width), colorScheme: "light", serviceWorkers: "block" });
 
     for (const t of TARGETS) {
-      test(`${t.name}：同排卡片頂端對齊（靜止）`, async ({ page }) => {
-        const why = t.fixme?.(width, "靜止");
-        test.fixme(!!why, why || "");
-        await open(page, t.path);
-        await settle(page);
-        const found = await page.evaluate(alignScan, { only: ["rows"], scope: t.scope, exclude: ALIGN_EXCLUDE.map(([s]) => s), tol: TOL });
-        const tops = found.filter((f) => f.kind === "同排卡片頂端不齊").map((f) => `${f.px}px：${f.sig}`);
-        expect(tops, `${t.path} ${width}px`).toEqual([]);
-      });
-
-      test(`${t.name}：左緣格線、內距間距、圖示置中`, async ({ page }) => {
+      // 同排頂端（靜止）原本是獨立一支測試，但它量的 rows 是下面這支 only 清單的子集（同範圍、同排除、同容差），每個頁面多開一次、全套多 44 支（約 90 秒的工作量）：合併，檢查沒少
+      test(`${t.name}：同排頂端（靜止）、左緣格線、內距間距、圖示置中`, async ({ page }) => {
         const why = t.fixme?.(width, "靜止");
         test.fixme(!!why, why || "");
         await open(page, t.path);

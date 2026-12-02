@@ -366,6 +366,10 @@ try { & (Join-Path $PSScriptRoot "restore-drill.ps1") -IfOlderThanDays 90 | Out-
 # --- 每月外部連結檢查（超過 30 天沒檢查才真的跑；有壞連結才寄信，沒壞就只記 logs\link-check.log）---
 try { & (Join-Path $PSScriptRoot "link-check.ps1") -IfOlderThanDays 30 | Out-Null } catch { Log "[WARN] link-check.ps1 失敗：$($_.Exception.Message)" }
 
+# --- 每晚全站掃描（03:00～06:00、每天一次；csp／a11y-sitemap／overflow-320 對正式站每一頁完整掃，平常合併只掃抽樣。丟到背景就回來，有問題寄信，結果 logs
+ightly-scan.log）---
+try { & (Join-Path $PSScriptRoot "nightly-scan.ps1") -IfDue | Out-Null } catch { Log "[WARN] nightly-scan.ps1 失敗：$($_.Exception.Message)" }
+
 # --- Search Console 搜尋成效快取（後台報表用；超過 24 小時沒更新才抓，失敗只記 logs\search-console.log）---
 try { & (Join-Path $PSScriptRoot "search-console-cache.ps1") -IfOlderThanHours 24 | Out-Null } catch { Log "[WARN] search-console-cache.ps1 失敗：$($_.Exception.Message)" }
 

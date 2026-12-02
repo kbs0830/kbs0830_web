@@ -71,7 +71,7 @@ function selectSpecs(files, map, available) {
   // 有任何非文件的改動就加固定的 smoke；只有文件（或什麼都沒改）就一個都不跑
   if (needSmoke || all) for (const s of map.smoke ?? []) add(s, "smoke");
 
-  let specs = [...picked].toSorted();
+  let specs = [...picked].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   if (available) {
     const set = new Set(available);
     specs = specs.filter((s) => set.has(s));
@@ -86,7 +86,7 @@ function selectSpecs(files, map, available) {
 }
 
 function listSpecs(repo) {
-  return fs.readdirSync(path.join(repo, "e2e")).filter((f) => f.endsWith(".spec.ts")).map((f) => f.slice(0, -".spec.ts".length)).toSorted();
+  return fs.readdirSync(path.join(repo, "e2e")).filter((f) => f.endsWith(".spec.ts")).map((f) => f.slice(0, -".spec.ts".length)).toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 const git = (repo, args) => execFileSync("git", args, { cwd: repo, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 }).split(/\r?\n/).filter(Boolean);
@@ -103,7 +103,40 @@ function changedFiles(repo, base) {
   if (ref) for (const f of git(repo, ["diff", "--name-only", `${ref}...HEAD`])) out.add(f);
   for (const f of git(repo, ["diff", "--name-only", "HEAD"])) out.add(f);
   for (const f of git(repo, ["ls-files", "--others", "--exclude-standard"])) out.add(f);
-  return [...out].toSorted();
+  return [...out].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-module.exports = { globToRegExp, loadMap, selectSpecs, listSpecs, changedFiles, MAP_FILE };
+/**
+ * 掃整份 sitemap 的三支 spec（csp、a11y-sitemap、overflow-320）這次要掃多少（2026-12-02，細節在 e2e/sitemap-scan.ts）：
+ * - full：改到會影響每一頁的東西（全域樣式、layout、共用元件、i18n、依賴…，清單在 e2e-map.json 的 scanFull）→ 每頁都掃
+ * - 否則 quick＋routes：只掃抽樣，再加上這批「改到的頁」。src/app/(zh)/blog/[slug]/page.tsx → /blog、src/app/en/tools/jpy/** → /en/tools/jpy、
+ *   content/blog/foo.mdx → /blog/foo＋/en/blog/foo、首頁區塊（src/components/sections/**）→ / 跟 /en。/ 跟 /en 只算那一頁本身，不含底下的頁
+ */
+function scanScope(files, map) {
+  const full = compile(map.scanFull ?? []);
+  const routes = new Set();
+  for (const raw of files) {
+    const file = raw.replaceAll("\\", "/");
+    if (hit(full, file)) return { full: true, routes: [], why: file };
+    let m;
+    if ((m = /^src\/app\/(?:\(zh\)\/)?(en\/)?(.*)$/.exec(file)) && !file.startsWith("src/app/api/")) {
+      const segs = m[2].split("/");
+      const dirs = segs.slice(0, -1).filter((x) => !/^\(.*\)$/.test(x));
+      const stop = dirs.findIndex((x) => x.startsWith("["));
+      const keep = stop < 0 ? dirs : dirs.slice(0, stop);
+      // src/app/(zh)/page.tsx → /；src/app/en/page.tsx → /en。en 前綴只在「en/ 底下」才加（zh 路由群組沒有前綴）
+      const base = (m[1] ? ["en", ...keep] : keep).join("/");
+      if (!file.startsWith("src/app/(zh)/") && !m[1] && keep.length === 0 && segs.length === 1) continue; // src/app/layout.tsx 之類：scanFull 已處理
+      routes.add(`/${base}`);
+    } else if ((m = /^content\/blog\/(.+?)(?:\.en)?\.mdx$/.exec(file))) {
+      routes.add(`/blog/${m[1]}`);
+      routes.add(`/en/blog/${m[1]}`);
+    } else if (file.startsWith("src/components/sections/")) {
+      routes.add("/");
+      routes.add("/en");
+    }
+  }
+  return { full: false, routes: [...routes].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)), why: "" };
+}
+
+module.exports = { globToRegExp, loadMap, selectSpecs, listSpecs, changedFiles, scanScope, MAP_FILE };

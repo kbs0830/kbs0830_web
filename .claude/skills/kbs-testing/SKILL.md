@@ -129,6 +129,12 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
   **固定再加 smoke**（privacy、i18n、a11y 只掃首頁＋一篇文章、theme）；只改文件／技能檔／scripts／單元測試＝一個都不跑；沒有規則涵蓋的 `src/` 檔也是 smoke；改 `e2e/helpers.ts` 或 `playwright.config.ts` 跑整套。印出每支 spec 為什麼被挑到。
   **對照規則是資料不是程式**：新增頁面或 spec 時改 `e2e-map.json`（`scripts/lib/e2e-select.test.ts` 會擋「提到的 spec 不存在」「有 spec 沒被任何規則用到」）。**工人只跑 `--changed`，整套由總機每批合併後跑一次**（見 kbs-dispatch）
 - **E2E 本身**：`csp`、`a11y-sitemap` 原本各是「一個測試走完整個 sitemap」（3、5 分鐘），拆成 4 份平行跑（跟 `overflow-320` 同一招，頁面一個不少）；
+- **全站掃描平常只抽樣、每晚全掃（2026-12-02，使用者：「還能再加速嗎？」）**：量過整套（607 支、9.1 分）：`csp`（616 秒）、`a11y-sitemap`（615 秒）、`overflow-320`（550 秒）各自逐頁開 458 頁，三支佔全部工作量的 72%；
+  其次 `alignment`（266 秒）、`a11y`（109 秒），其餘 50 支加起來不到 10%。所以三支掃全站的改成兩種模式（`e2e/sitemap-scan.ts` 的 `pickScanPaths`），**檢查一頁都沒拿掉**：
+  - **quick**（`test-server.js e2e` 預設；環境變數 `E2E_SCAN_MODE=quick`）：同模板的族（文章、作品、航線、月份；同一個父路徑底下 8 頁以上）每族 3 頁（第一、中間、最後），`/tools`、`/en/tools` 每頁是不同工具所以隔一頁掃一頁，其餘單獨頁面全掃，再加上「這批改到的頁」（`E2E_SCAN_ROUTES`，`scanScope` 看 git diff：`src/app/(zh)/tools/jpy/**` → `/tools/jpy`、`content/blog/foo.mdx` → `/blog/foo`＋`/en/blog/foo`、`src/components/sections/**` → `/`＋`/en`）。458 頁掃 91 頁左右
+  - **full**（沒設環境變數的預設，所以直接 `playwright test`、CI 的 e2e.yml、部署後的 overflow-check 都照舊每頁掃；或 `test-server.js e2e --full`）：每一頁。**改到全域樣式／layout／共用元件／i18n／依賴（`e2e-map.json` 的 `scanFull`）會自動改成 full**
+  - **每晚完整掃描**：watchdog 掛 `scripts/nightly-scan.ps1`，03:00～06:00 對正式站跑三支的 full，有問題寄信（細節在 kbs-ops `parts/05.md`）。所以平常抽樣漏掉的頁，最晚隔天早上就會被抓到
+  - `alignment.spec.ts` 的「同排卡片頂端對齊（靜止）」併進「左緣格線、內距間距、圖示置中」那支（量的是同一個 rows、同範圍同容差，是它的子集），少 44 支、約 90 秒工作量；`a11y.spec.ts` 切分頁後的固定 300 毫秒改成等轉場播完
   `test-server.js e2e` 產生的暫時 config 預設 `trace: "off"`（base config 是 retain-on-failure，每個測試都在錄）——要看失敗細節 `TEST_E2E_TRACE=1`，或單獨重跑那支；`TEST_E2E_WORKERS=<n>` 調 worker 數；`TEST_E2E_REPORTER=line,json`＋`PLAYWRIGHT_JSON_OUTPUT_NAME=<檔>` 量每支 spec 花多久。
   `terminal-mode.spec.ts` 機器忙時逾時：終端機是按 ` 才載入的 chunk，預設 5 秒的等待放寬成 20 秒（等的是特定元素，通過時一樣立刻往下走）
 

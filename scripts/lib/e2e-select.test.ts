@@ -1,8 +1,9 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { pickScanPaths } from "../../e2e/sitemap-scan";
 
 const require = createRequire(import.meta.url);
-const { globToRegExp, loadMap, selectSpecs, listSpecs } = require("./e2e-select.js") as typeof import("./e2e-select.js");
+const { globToRegExp, loadMap, selectSpecs, listSpecs, scanScope } = require("./e2e-select.js") as typeof import("./e2e-select.js");
 const repo = new URL("../..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 
 const map = loadMap();
@@ -66,7 +67,7 @@ describe("selectSpecs", () => {
   });
   it("規則沒涵蓋的 src 檔：保守跑 smoke", () => {
     const r = pick("src/lib/totally-new/thing.ts");
-    expect(r.specs).toEqual([...map.smoke].toSorted());
+    expect(r.specs).toEqual([...map.smoke].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   });
   it("文章：blog 組＋smoke", () => {
     const r = pick("content/blog/foo.mdx");
@@ -77,5 +78,50 @@ describe("selectSpecs", () => {
   });
   it("理由有記錄", () => {
     expect(pick("src/app/(zh)/tools/era/page.tsx").reasons["tools-new"]).toEqual(["src/app/(zh)/tools/era/page.tsx"]);
+  });
+});
+
+describe("scanScope（全站掃描 csp／a11y-sitemap／overflow-320 的範圍）", () => {
+  it("全域樣式、layout、共用元件、依賴有改：每頁都掃", () => {
+    for (const f of ["src/app/globals.css", "src/app/layout.tsx", "src/components/ui/Modal.tsx", "src/components/layout/NavBar.tsx", "src/lib/i18n/ui.ts", "pnpm-lock.yaml", "e2e/sitemap-scan.ts"]) {
+      expect(scanScope([f], map).full, f).toBe(true);
+    }
+  });
+  it("改到某一頁：只加那一頁的路由", () => {
+    expect(scanScope(["src/app/(zh)/tools/jpy/page.tsx"], map)).toMatchObject({ full: false, routes: ["/tools/jpy"] });
+    expect(scanScope(["src/app/en/tools/jpy/page.tsx"], map).routes).toEqual(["/en/tools/jpy"]);
+    expect(scanScope(["src/app/(zh)/blog/[slug]/page.tsx"], map).routes).toEqual(["/blog"]);
+    expect(scanScope(["src/app/(zh)/page.tsx", "src/app/en/page.tsx"], map).routes).toEqual(["/", "/en"]);
+    expect(scanScope(["content/blog/foo.en.mdx"], map).routes).toEqual(["/blog/foo", "/en/blog/foo"]);
+    expect(scanScope(["src/components/sections/Hero.tsx"], map).routes).toEqual(["/", "/en"]);
+  });
+  it("API、lib、文件：沒有要加的頁", () => {
+    expect(scanScope(["src/app/api/x/route.ts", "src/lib/foo.ts", "README.md"], map)).toMatchObject({ full: false, routes: [] });
+  });
+});
+
+describe("pickScanPaths（掃哪些頁）", () => {
+  const all = [
+    "/", "/en", "/uses", "/en/uses",
+    ...Array.from({ length: 30 }, (_, i) => `/blog/post-${String(i).padStart(2, "0")}`),
+    ...Array.from({ length: 10 }, (_, i) => `/tools/tool-${i}`),
+    ...Array.from({ length: 20 }, (_, i) => `/tools/airport-distance/r${i}`),
+  ];
+  it("full（預設）一頁都不少", () => {
+    expect(pickScanPaths(all, { mode: "full" })).toEqual(all);
+  });
+  it("quick：同模板每族 3 頁（第一、中間、最後）、/tools 隔一頁、單獨頁面全留", () => {
+    const q = pickScanPaths(all, { mode: "quick", routes: [] });
+    expect(q.filter((p) => p.startsWith("/blog/"))).toEqual(["/blog/post-00", "/blog/post-15", "/blog/post-29"]);
+    expect(q.filter((p) => p.startsWith("/tools/airport-distance/"))).toHaveLength(3);
+    expect(q.filter((p) => /^\/tools\/tool-/.test(p))).toHaveLength(5);
+    expect(q).toEqual(expect.arrayContaining(["/", "/en", "/uses", "/en/uses"]));
+  });
+  it("quick：改到的頁一定在（路由前綴含底下的頁；/ 與 /en 只算本頁）", () => {
+    const q = pickScanPaths(all, { mode: "quick", routes: ["/blog/post-07", "/tools/airport-distance", "/tools/tool-1"] });
+    expect(q).toContain("/blog/post-07");
+    expect(q).toContain("/tools/tool-1");
+    expect(q.filter((p) => p.startsWith("/tools/airport-distance/"))).toHaveLength(20);
+    expect(pickScanPaths(all, { mode: "quick", routes: ["/"] }).length).toBe(pickScanPaths(all, { mode: "quick", routes: [] }).length);
   });
 });

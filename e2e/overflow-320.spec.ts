@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickScanPaths, sitemapPaths } from "./sitemap-scan";
 
 // 窄螢幕橫向溢出（2026-11-30，使用者：「修 320px 的橫向溢出」→「好，加測試」）：
 // sitemap 每一頁在 320px 寬（iPhone SE 1 代、小螢幕 Android）都不能比視窗寬，不然整頁可以左右滑。
@@ -16,10 +17,10 @@ test.use({ viewport: { width: WIDTH, height: 700 }, serviceWorkers: "block" });
 for (let shard = 0; shard < SHARDS; shard++) {
   test(`sitemap 每一頁在 ${WIDTH}px 寬都不會左右滑（${shard + 1}/${SHARDS}）`, async ({ page, request }) => {
     test.setTimeout(600_000);
-    const xml = await (await request.get("/sitemap.xml")).text();
-    const all = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    // 平常合併只掃抽樣＋這批改到的頁；完整掃描每晚跑、每次部署後也跑（e2e/sitemap-scan.ts）
+    const all = await sitemapPaths(request);
     expect(all.length).toBeGreaterThan(10);
-    const paths = all.filter((_, i) => i % SHARDS === shard);
+    const paths = pickScanPaths(all).filter((_, i) => i % SHARDS === shard);
     await page.emulateMedia({ reducedMotion: "reduce" });
     // ⚠️ 不要加 page.route（2026-11-30 實測）：網站有 Speculation Rules（滑過連結就在背景整頁載好），捲動時滑鼠剛好停在連結上就會觸發；
     // 下一個 goto 剛好是那一頁時 Chrome 直接換上預先載好的分頁，那個分頁的請求 Playwright 的 route 接不到、一直卡著，

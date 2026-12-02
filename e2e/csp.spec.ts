@@ -1,18 +1,19 @@
 import { expect, test } from "@playwright/test";
+import { pickScanPaths, sitemapPaths } from "./sitemap-scan";
 
 // CSP 正式開（2026-11-09）之後，任何頁面有東西被擋就失敗。被擋的資源瀏覽器會發 securitypolicyviolation 事件，
 // 在頁面一開始就掛監聽收集起來。每頁捲到底，讓延遲載入的圖片（GitHub 熱力圖、作品截圖）也載到。
 // 新增外部資源忘了加進 next.config.ts 的 CSP，這支會擋下來。
+// 掃哪些頁（2026-12-02）：平常合併只掃抽樣＋這批改到的頁，每頁一個都不少的完整掃描每晚跑（e2e/sitemap-scan.ts）。
 // 拆 4 份平行跑（2026-12-02）：原本一個測試走完整個 sitemap（約 3 分鐘），是整套 E2E 最長的單一測試；每份各看 sitemap 的 1/4（跟 overflow-320 同一招）
 const SHARDS = 4;
 for (let shard = 0; shard < SHARDS; shard++) {
   test(`sitemap 每一頁都沒有 CSP 違規（${shard + 1}/${SHARDS}）`, async ({ page, request }) => {
     // 2026-11-27：sitemap 頁數從約 30 長到 60 多（文章、工具、/ask…），CI 的 `next dev` 每頁還要即時編譯，240 秒不夠（CI 兩次都在這逾時）
     test.setTimeout(600_000);
-    const xml = await (await request.get("/sitemap.xml")).text();
-    const all = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    const all = await sitemapPaths(request);
     expect(all.length).toBeGreaterThan(SHARDS);
-    const paths = all.filter((_, i) => i % SHARDS === shard);
+    const paths = pickScanPaths(all).filter((_, i) => i % SHARDS === shard);
 
     await page.addInitScript(() => {
       (window as unknown as { __csp: string[] }).__csp = [];

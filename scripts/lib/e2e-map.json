@@ -19,6 +19,12 @@
     ".github/**",
     "*.bat"
   ],
+  "scanFull": [
+    "src/app/globals.css", "src/app/layout.tsx", "src/app/(zh)/layout.tsx", "src/app/en/layout.tsx", "next.config.ts", "src/proxy.ts", "src/middleware.ts",
+    "src/components/layout/**", "src/components/ui/**", "src/components/canvas/**", "src/lib/i18n/**", "src/lib/site/**",
+    "package.json", "pnpm-lock.yaml", "e2e/helpers.ts", "e2e/sitemap-scan.ts", "e2e/csp.spec.ts", "e2e/a11y-sitemap.spec.ts", "e2e/overflow-320.spec.ts", "playwright.config.ts"
+  ],
+  "_scanFull": "csp／a11y-sitemap／overflow-320 掃全站的範圍：平常只掃抽樣＋改到的頁；改到這些會影響每一頁的檔案就掃全部（scanScope，e2e/sitemap-scan.ts）。全站完整掃描每晚也會跑一次（scripts/nightly-scan.ps1）",
   "smoke": ["privacy", "i18n", "a11y", "theme"],
   "smokeEnv": { "a11y": { "E2E_A11Y_SMOKE": "1" } },
   "groups": {

@@ -2,6 +2,7 @@
 //
 //   node scripts/test-server.js start [--port 3207] [--no-build] [--no-cache] [--real-data] [--radar] [--ttl 120]
 //   node scripts/test-server.js e2e [--port 3207] [e2e/xxx.spec.ts …]   對自己開的 server 跑 Playwright（暫時的 config，跑完刪）
+//   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
 //   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
 //   node scripts/test-server.js stop [--port 3207] [--keep-build]       沒給 port＝停掉「這個資料夾」開的全部
 //   node scripts/test-server.js list                                    列出所有 session 開著的測試 server
@@ -35,7 +36,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
 const { sampleCpuPct, pickWorkers } = require("./lib/cpu-load.js");
-const { loadMap, selectSpecs, listSpecs, changedFiles } = require("./lib/e2e-select.js");
+const { loadMap, selectSpecs, listSpecs, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
 // 在 .claude/worktrees/<名字> 裡跑時，正式站資料夾在上三層（部署鎖在那邊的 data/）
@@ -383,6 +384,15 @@ async function e2e(a) {
       extraEnv = c.env;
     }
     if (a.list) return;
+  }
+  // 掃整份 sitemap 的 spec 平常只掃抽樣＋這批改到的頁（e2e/sitemap-scan.ts）；全域樣式／layout／共用元件有改、或 --full 就每頁都掃
+  const scan = scanScope(changedFiles(repo, typeof a.base === "string" ? a.base : undefined), loadMap());
+  if (a.full || scan.full) {
+    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：每一頁都掃（${a.full ? "--full" : `改到 ${scan.why}，影響每一頁`}）`);
+    extraEnv = { ...extraEnv, E2E_SCAN_MODE: "full" };
+  } else {
+    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：抽樣＋這批改到的頁${scan.routes.length ? `（${scan.routes.join("、")}）` : ""}；完整掃描每晚跑，要現在全掃加 --full`);
+    extraEnv = { ...extraEnv, E2E_SCAN_MODE: "quick", E2E_SCAN_ROUTES: scan.routes.join(",") };
   }
   const [s] = mine(a);
   if (!s || !alive(s.pid)) throw new Error("找不到自己開著的測試 server：先 node scripts/test-server.js start");

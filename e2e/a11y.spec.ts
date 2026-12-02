@@ -42,7 +42,8 @@ for (const path of PAGES) {
         for (let i = 1; i < (await tabs.count()); i++) {
           await tabs.nth(i).click();
           await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true");
-          await page.waitForTimeout(300);
+          // 等切換的轉場播完再掃（以前固定等 300 毫秒）
+          await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
           problems.push(...(await scan(`/ 分頁 ${i + 1}`)));
         }
       }
