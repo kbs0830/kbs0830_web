@@ -23,6 +23,9 @@ describe("搜尋字清理（site-search-term）", () => {
     }
     expect(cleanSearchTerm("2027 連假")).toBe("2027 連假");
   });
+  it("會動到原型的字不收", () => {
+    for (const bad of ["__proto__", "constructor", "prototype"]) expect(cleanSearchTerm(bad), bad).toBeNull();
+  });
   it("點擊目標只收站內路徑", () => {
     expect(isClickTarget("/tools/japan-new-year")).toBe(true);
     expect(isClickTarget("/en/blog/some-post")).toBe(true);
@@ -81,5 +84,17 @@ describe("站內搜尋字紀錄（site-search）", () => {
   it("只留近 90 天", () => {
     for (let i = 0; i < 95; i++) recordSearch("日本入境", true, Date.UTC(2026, 0, 1 + i, 6));
     expect(Object.keys(JSON.parse(fs.readFileSync(file, "utf8")).days)).toHaveLength(90);
+  });
+});
+
+describe("原型污染", () => {
+  it("搜 __proto__ 不會動到 Object.prototype", () => {
+    const file = path.join(os.tmpdir(), `site-searches-proto-${process.pid}.json`);
+    vi.stubEnv("SITE_SEARCHES_FILE", file);
+    expect(recordSearch("__proto__", true)).toBe(false);
+    expect(recordSearchClick("__proto__", "/tools/x")).toBe(false);
+    expect(({} as { n?: number }).n).toBeUndefined();
+    vi.unstubAllEnvs();
+    fs.rmSync(file, { force: true });
   });
 });

@@ -11,6 +11,8 @@ export function cleanSearchTerm(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const t = raw.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
   if (t.length < MIN_TERM || t.length > MAX_TERM) return null;
+  // 當物件 key 用，不能是會動到原型的名字（site-search.ts 的 rows[term]）
+  if (t === "__proto__" || t === "constructor" || t === "prototype") return null;
   if (/[@＠]/.test(t) || /https?:|www\.|\.(com|net|org|jp|tw)\b/.test(t)) return null;
   if (/\d[\d\s-]{5,}\d/.test(t)) return null;
   // 控制字元、只有符號的

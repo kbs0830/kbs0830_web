@@ -33,8 +33,8 @@ export function recordSearch(rawTerm: unknown, hit: boolean, now = Date.now()): 
   if (!term) return false;
   let saved = false;
   mutate(now, (rows) => {
-    if (!rows[term] && Object.keys(rows).length >= MAX_TERMS_PER_DAY) return;
-    const r = (rows[term] ??= { n: 0, miss: 0 });
+    if (!Object.hasOwn(rows, term) && Object.keys(rows).length >= MAX_TERMS_PER_DAY) return;
+    const r = Object.hasOwn(rows, term) ? rows[term] : (rows[term] = { n: 0, miss: 0 });
     r.n += 1;
     if (!hit) r.miss += 1;
     saved = true;
@@ -48,11 +48,11 @@ export function recordSearchClick(rawTerm: unknown, href: unknown, now = Date.no
   if (!term || !isClickTarget(href)) return false;
   let saved = false;
   mutate(now, (rows) => {
+    if (!Object.hasOwn(rows, term)) return;
     const r = rows[term];
-    if (!r) return;
     const clicks = (r.clicks ??= {});
-    if (!clicks[href] && Object.keys(clicks).length >= MAX_CLICK_TARGETS) return;
-    clicks[href] = (clicks[href] ?? 0) + 1;
+    if (!Object.hasOwn(clicks, href) && Object.keys(clicks).length >= MAX_CLICK_TARGETS) return;
+    clicks[href] = (Object.hasOwn(clicks, href) ? clicks[href] : 0) + 1;
     saved = true;
   });
   return saved;
