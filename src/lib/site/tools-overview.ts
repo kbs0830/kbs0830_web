@@ -47,6 +47,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
       { href: "/tools/nagoya-weather", line: "名古屋現在幾度、每月氣溫與穿搭、幾月去最好" },
       { href: "/tools/hiroshima-weather", line: "廣島現在幾度、每月氣溫與穿搭、幾月去最好" },
       { href: "/tools/sendai-weather", line: "仙台現在幾度、每月氣溫與穿搭、幾月去最好" },
+      { href: "/tools/ski-weather", line: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報" },
       { href: "/tools/japan-entry", line: "日本入境懶人包：Visit Japan Web、免稅額度" },
       { href: "/tools/japan-new-year", line: "日本年末年始：銀行、電車、初詣" },
       { href: "/tools/fukuoka-day-trips", line: "福岡一日遊交通：太宰府、柳川、門司港怎麼去" },

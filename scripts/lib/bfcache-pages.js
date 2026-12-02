@@ -37,6 +37,7 @@ const BFCACHE_PAGES = [
   "/tools/nagoya-weather",
   "/tools/hiroshima-weather",
   "/tools/sendai-weather",
+  "/tools/ski-weather",
 ];
 
 /** 刻意維持 no-store 的即時頁（前綴）：後台 */

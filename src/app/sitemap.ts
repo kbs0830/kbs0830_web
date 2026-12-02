@@ -8,6 +8,7 @@ import { originSlugs } from "@/lib/tools/direct-flights-japan";
 import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
+import { SKI_RESORT_IDS } from "@/lib/travel/ski-resorts";
 import { englishPath, japanesePath } from "@/lib/i18n/config";
 import { sitemapLanguages } from "@/lib/i18n/seo";
 
@@ -80,6 +81,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...AIRPORT_SLUGS.map((s) => page(`/tools/airport-to-city/${s}`, "monthly", 0.6)),
     // 每月穿搭：福岡 12 頁（TODO V2，/tools/fukuoka-weather/3）＋大阪、東京各 12 頁（2026-12-02），三城共 36 頁
     ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => page(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
+    // 滑雪場天氣：總覽在 TOOL_PAGES 裡，這裡是 4 個雪場各一頁（2026-12-02）
+    ...SKI_RESORT_IDS.map((id) => page(`/tools/ski-weather/${id}`, "weekly", 0.6)),
     ...projects.map((p) => page(`/projects/${p.slug}`, "monthly", 0.7)),
     ...getAllPosts().map((post) => page(`/blog/${post.slug}`, "monthly", 0.6, new Date(post.date))),
     // tag 頁 noindex（2026-11-12，見 app/blog/tags/[tag]/page.tsx），不列

@@ -11,6 +11,7 @@ import { cityFaq, fukuokaTripFaq } from "@/lib/travel/city-guide";
 import { SNOW_FAQ } from "@/lib/tools/sapporo-snow-festival";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { sakuraFaq } from "@/lib/travel/sakura-faq";
+import { skiOverviewFaq } from "@/lib/travel/ski-faq";
 
 export interface FaqSource {
   label: string;
@@ -1082,6 +1083,7 @@ TOOL_FAQ["fukuoka-weather"].push(...fukuokaTripFaq());
 TOOL_FAQ["sapporo-snow-festival"] = SNOW_FAQ; // 2027 札幌雪祭 × 春節（2026-12-02）
 // 2026-12-02 櫻花開花時間總覽：問答由氣象廳平年值算出（lib/travel/sakura-faq.ts）
 TOOL_FAQ.sakura = sakuraFaq();
+TOOL_FAQ["ski-weather"] = skiOverviewFaq();
 
 /** 這個工具網址（/tools/xxx）的問答；沒有資料回空陣列。locale 是 en 時只回兩個英文欄位都有的 */
 export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant"): FaqEntry[] {
