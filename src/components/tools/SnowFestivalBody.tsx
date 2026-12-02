@@ -93,8 +93,8 @@ export default function SnowFestivalBody({ locale = "zh-Hant" }: { locale?: Loca
         </p>
         <ul className="mt-4 grid gap-4">
           {[...WINTER_MONTHS].sort((a, b) => (a.month === 12 ? -1 : b.month === 12 ? 1 : a.month - b.month)).map((m) => (
-            <li key={m.month} className={card}>
-              <div className="flex items-baseline justify-between gap-3">
+            <li key={m.month} className={`${card} min-w-0 break-words`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h3 className="text-base font-normal text-(--text)">{en ? MONTH_EN[m.month - 1] : `${m.month} 月`}{m.month === 2 && <span className="ml-2 text-xs text-(--accent)">{en ? "festival month" : "雪祭"}</span>}</h3>
                 <span className="font-mono text-sm text-(--text)">{m.low}～{m.high}°C</span>
               </div>

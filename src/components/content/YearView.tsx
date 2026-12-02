@@ -34,7 +34,7 @@ export default function YearView({ locale = "zh-Hant" }: { locale?: Locale }) {
   return (
     <Shell locale={locale}>
       {/* minHeight：載入中頁尾不要出現在第一屏（2026-12-01 A21s 深色全站 CLS 0.205：240px 的佔位讓頁尾露出來，資料一到被推到最下面） */}
-      <Suspense fallback={<LoadingBlock minHeight={1000} />}>
+      <Suspense fallback={<LoadingBlock minHeight={1000} label={locale === "en" ? "Loading…" : undefined} />}>
         <Content locale={locale} />
       </Suspense>
     </Shell>

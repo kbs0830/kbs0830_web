@@ -55,7 +55,8 @@ test("手機 390px：城市頁 12 顆月份按鈕每顆 ≥ 44px 高、不橫向
 test("札幌 2 月有雪祭、沖繩 6 月有梅雨、京都 7 月有祇園祭；沒資料的月份不畫特色那段", async ({ page }) => {
   await page.goto("/tools/sapporo-weather/2");
   await expect(page.getByRole("heading", { name: /這個月的特色/ })).toBeVisible();
-  await expect(page.getByText(/札幌雪祭/)).toBeVisible();
+  // 頁尾也有連到雪祭頁的連結（12/02 加的）：只抓月份特色那一行
+  await expect(page.getByText(/札幌雪祭（大通公園/)).toBeVisible();
   await page.goto("/tools/okinawa-weather/6");
   await expect(page.getByText(/梅雨/).first()).toBeVisible();
   await page.goto("/tools/kyoto-weather/7");
