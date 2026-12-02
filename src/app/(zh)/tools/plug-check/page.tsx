@@ -11,14 +11,14 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 // 2026-11-30：出國電器相容檢查，判斷邏輯在 lib/tools/plug-check.ts（有單元測試）
 export const metadata: Metadata = withShare({
-  title: `台灣電器能帶去日本用嗎？電壓、頻率、插頭相容檢查 · Plug Check — ${OWNER_NAME}`,
-  description: "出國前檢查電器能不能用：選要去的地方（日本東西日本頻率不同）、電器標示的電壓跟頻率、插頭型號，馬上告訴你要不要變壓器或轉接頭，吹風機這類電熱器具功率會變多少。",
+  title: `吹風機、筆電、電鍋能帶去日本用嗎？台灣電器電壓插頭檢查 · Plug Check — ${OWNER_NAME}`,
+  description: "台灣電器帶去日本能用嗎？吹風機、離子夾、筆電、手機快充、電動牙刷、電鍋等常見電器點一下就看答案。也能選要去的地方（日本東西日本頻率不同）、電器標示的電壓跟頻率、插頭型號，馬上告訴你要不要變壓器或轉接頭，吹風機這類電熱器具功率會變多少。",
   alternates: { canonical: "/tools/plug-check" },
 });
 
 export default function Page() {
   return (
-    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Plug Check" title={<>出國電器相容檢查</>} intro="吹風機、筆電、電鍋能不能帶去？電壓、頻率、插頭三項分開看，不行的告訴你要準備什麼。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Plug Check" title={<>出國電器相容檢查</>} intro="日本是 100V，台灣是 110V。吹風機、筆電、電鍋能不能帶去？先點電器看答案，再用標示詳細判斷。">
       <ToolJsonLd href="/tools/plug-check" />
       {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[420px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
       <Suspense fallback={<div className="min-h-[900px] sm:min-h-[886px]" />}>

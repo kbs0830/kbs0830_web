@@ -30,6 +30,9 @@ const NTA_RATE: FaqSource = { label: "国税庁：消費税の軽減税率制度
 const NTA_REFUND: FaqSource = { label: "国税庁：輸出物品販売場制度（リファンド方式）", labelEn: "National Tax Agency: tax-free system, refund method", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/format/002.htm" };
 const NTA_QA1: FaqSource = { label: "国税庁：Q&A（リファンド方式・概要編）", labelEn: "National Tax Agency: Q&A (refund method, overview)", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/pdf/0025012-025_02.pdf" };
 const NTA_QA2: FaqSource = { label: "国税庁：Q&A（リファンド方式・詳細編）", labelEn: "National Tax Agency: Q&A (refund method, detailed)", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/pdf/0026006-152_01.pdf" };
+const DGPA: FaqSource = { label: "行政院人事行政總處：政府行政機關辦公日曆表", labelEn: "Taiwan DGPA: government office calendar", url: "https://www.dgpa.gov.tw/" };
+const BUNKA_JOYO: FaqSource = { label: "文化庁：常用漢字表（2010年内閣告示）", labelEn: "Agency for Cultural Affairs: Joyo kanji list (2010)", url: "https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/kanji/index.html" };
+const METI_FREQ: FaqSource = { label: "資源エネルギー庁：電気の周波数（東日本50Hz・西日本60Hz）", labelEn: "Agency for Natural Resources and Energy: grid frequency (50 Hz east, 60 Hz west)", url: "https://energy-kyoiku.meti.go.jp/assets/114/m_energy_p48-51.pdf" };
 const CAO_HOLIDAY: FaqSource = { label: "内閣府：「国民の祝日」について", url: "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html" };
 const FAA_AIM: FaqSource = { label: "FAA Aeronautical Information Manual 4-1（Transponder）", url: "https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html" };
 const WCAG: FaqSource = { label: "W3C：WCAG 2.1 Contrast (Minimum)", url: "https://www.w3.org/TR/WCAG21/#contrast-minimum" };
@@ -252,8 +255,45 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
   ],
   "jp-holidays": [
     {
+      q: "幾月去日本人比較少？",
+      a: "用假日資料推，2027 年連假最少的是 6 月和 11 月（日本、台灣都沒有 3 天以上的連假），其次是 7 月、9 月（只有日本的海の日、敬老の日連休）。最擠的是 2 月（台灣春節 7 天加上 228 連假）；台日兩邊同時放假的有 1 月、5 月、10 月、12 月。6 月是日本多數地區的梅雨季，11 月是紅葉季，人潮還是會受這些影響。",
+      qEn: "Which month is the least crowded to visit Japan?",
+      aEn: "Going by holiday data, the quietest months in 2027 are June and November (neither Japan nor Taiwan has a 3-day-plus long weekend), then July and September (only Japan's Marine Day and Respect for the Aged Day weekends). The tightest is February (Taiwan's 7-day Lunar New Year plus the 228 weekend); both sides are off at the same time in January, May, October and December. June is the rainy season in most of Japan and November is foliage season, which also affect crowds.",
+      qJa: "いつ行くと日本は空いていますか？",
+      aJa: "祝日データで見ると、2027年に連休が最も少ないのは6月と11月（日本も台湾も3日以上の連休なし）、次いで7月・9月（日本の海の日・敬老の日の連休のみ）です。最も混みやすいのは2月（台湾の旧正月7連休と和平記念日の連休）で、台湾と日本の休みが重なるのは1月・5月・10月・12月です。6月は多くの地域で梅雨、11月は紅葉シーズンなので、その影響も加わります。",
+      source: CAO_HOLIDAY,
+    },
+    {
+      q: "日本黃金週跟台灣連假重疊嗎？2027 年呢？",
+      a: "2027 年重疊 2 天：日本黃金週是 5/1（六）～5/5（三）共 5 天，台灣勞動節連假是 4/30（五）～5/2（日），只有 5/1～5/2 重疊。同年日本 4/29 昭和の日是單獨一天（星期四）。另外 10/9～10/11 台灣國慶連假跟日本スポーツの日連休完全重疊。台灣 2027 年的日期取自人事行政總處公布的辦公日曆。",
+      qEn: "Does Japan's Golden Week overlap with Taiwan's long weekends? What about 2027?",
+      aEn: "In 2027 they overlap by 2 days: Japan's Golden Week runs Sat May 1 to Wed May 5 (5 days), while Taiwan's Labor Day weekend is Fri Apr 30 to Sun May 2, so only May 1–2 coincide. Showa Day (Apr 29, Thursday) stands alone. Separately, Taiwan's National Day weekend (Oct 9–11) fully overlaps Japan's Sports Day weekend. Taiwan's 2027 dates come from the calendar published by the Directorate-General of Personnel Administration.",
+      qJa: "ゴールデンウィークは台湾の連休と重なりますか？（2027年）",
+      aJa: "2027年は2日重なります。日本のゴールデンウィークは5/1（土）〜5/5（水）の5連休、台湾の労働節の連休は4/30（金）〜5/2（日）で、5/1〜5/2だけが重なります。昭和の日（4/29・木）は単独の休みです。また、10/9〜10/11は台湾の国慶節の連休と日本のスポーツの日の連休が完全に重なります。台湾の日付は人事行政総処が公表した執務カレンダーにもとづきます。",
+      source: DGPA,
+    },
+    {
+      q: "2027 年日本盂蘭盆（お盆）是哪幾天？",
+      a: "お盆是各公司的慣例休假，不是法定假日，約 8/13～16。2027 年 8/13 是星期五，所以約 8/13（五）～8/16（一）連休 4 天；實際放幾天各公司不同。",
+      qEn: "When is Obon in Japan in 2027?",
+      aEn: "Obon is a company custom, not a statutory holiday, usually around Aug 13–16. In 2027 Aug 13 is a Friday, so it makes a roughly 4-day break from Fri Aug 13 to Mon Aug 16; the actual days off vary by company.",
+      qJa: "2027年のお盆休みはいつですか？",
+      aJa: "お盆休みは法律で決まった祝日ではなく、会社ごとの慣習で、8/13〜16ごろです。2027年は8/13が金曜日なので、8/13（金）〜8/16（月）の4連休になる会社が多いと考えられます。実際の休みは会社によって違います。",
+    },
+    {
+      q: "台灣 2027 年有幾個 3 天以上的連假？",
+      a: "9 個：開國紀念日（1/1～1/3）、春節（2/4～2/10，7 天）、和平紀念日（2/27～3/1）、兒童節＋清明（4/3～4/6，4 天）、勞動節（4/30～5/2）、國慶日（10/9～10/11）、光復節（10/23～10/25）、行憲紀念日（12/24～12/26）、跨年（12/31～2028/1/2）。端午（6/9）、中秋（9/15）、教師節落在平日，沒有連假。日期取自人事行政總處 2026-05-21 公布的辦公日曆，請以官方為準。",
+      qEn: "How many long weekends does Taiwan have in 2027?",
+      aEn: "Nine of three days or more: Founding Day (Jan 1–3), Lunar New Year (Feb 4–10, 7 days), Peace Memorial Day (Feb 27 – Mar 1), Children's Day + Tomb Sweeping Day (Apr 3–6, 4 days), Labor Day (Apr 30 – May 2), National Day (Oct 9–11), Retrocession Day (Oct 23–25), Constitution Day (Dec 24–26) and the New Year weekend (Dec 31 – Jan 2, 2028). Dragon Boat (Jun 9), Mid-Autumn (Sep 15) and Teachers' Day fall midweek, so there is no long weekend. The dates come from the calendar published on 21 May 2026; confirm against the official notice.",
+      qJa: "台湾の2027年の連休はいつですか？",
+      aJa: "3日以上の連休は9回です：開国記念日（1/1〜1/3）、旧正月（2/4〜2/10の7連休）、和平記念日（2/27〜3/1）、児童節＋清明節（4/3〜4/6の4連休）、労働節（4/30〜5/2）、国慶節（10/9〜10/11）、光復節（10/23〜10/25）、行憲記念日（12/24〜12/26）、年またぎ（12/31〜2028/1/2）。端午節（6/9）・中秋節（9/15）・教師節は平日のため連休になりません。日付は2026年5月21日に公表された執務カレンダーにもとづきます。",
+      source: DGPA,
+    },
+    {
       q: "日本黃金週是哪幾天？",
       a: "4/29 昭和の日、5/3 憲法記念日、5/4 みどりの日、5/5 こどもの日，這四個是祝日法規定的固定日期（截至 2026-12）。放幾天連假要看這幾天落在星期幾，選年份就能看到。",
+      qEn: "Which days make up Golden Week in Japan?",
+      aEn: "Apr 29 (Showa Day), May 3 (Constitution Memorial Day), May 4 (Greenery Day) and May 5 (Children's Day) are fixed by the holiday law (as of Dec 2026). How long the break lasts depends on which weekdays they fall on; pick a year to see it.",
       qJa: "ゴールデンウィークは何日から何日までですか？",
       aJa: "4月29日（昭和の日）、5月3日（憲法記念日）、5月4日（みどりの日）、5月5日（こどもの日）は、祝日法で日付が決まっています（2026年12月時点）。何連休になるかは、これらが何曜日にあたるかで変わります。年を選ぶと確認できます。",
       source: CAO_HOLIDAY,
@@ -261,6 +301,8 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
     {
       q: "振替休日是什麼？",
       a: "祝日剛好是星期日時，往後最近一個不是祝日的日子補放假，就是振替休日。前後都是祝日的平日也會變成「國民の休日」（依祝日法，截至 2026-12）。",
+      qEn: "What is a substitute holiday (furikae kyujitsu)?",
+      aEn: "When a national holiday falls on a Sunday, the next day that is not a holiday becomes a day off. A weekday between two holidays also becomes a Citizens' Holiday (Act on National Holidays, as of Dec 2026).",
       qJa: "振替休日とは何ですか？",
       aJa: "祝日が日曜日にあたるとき、その後の最初の祝日でない日が休みになる制度です。また、前日と翌日がどちらも祝日の平日は「国民の休日」になります（祝日法、2026年12月時点）。",
       source: CAO_HOLIDAY,
@@ -268,12 +310,16 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
     {
       q: "年末年始、盂蘭盆算法定假日嗎？",
       a: "不算。年末年始（12/29～1/3）是官廳的慣例休假，盂蘭盆（約 8/13～16）是各公司的慣例，都不是法定祝日；商店、景點的休息日各家不同，請看官網。",
+      qEn: "Are the New Year break and Obon statutory holidays?",
+      aEn: "No. The New Year break (Dec 29 – Jan 3) is a government-office custom and Obon (around Aug 13–16) is a company custom. Neither is a national holiday; shop and attraction closing days vary, so check their official sites.",
       qJa: "年末年始やお盆は、法律で決まった休みですか？",
       aJa: "いいえ。年末年始（12/29〜1/3）は官公庁の慣例の休みで、お盆（8/13〜16ごろ）は会社ごとの慣例です。どちらも国民の祝日ではありません。お店や観光施設の休業日はそれぞれ違うので、公式サイトでご確認ください。",
     },
     {
       q: "春分、秋分是哪一天？",
       a: "祝日法只寫「春分日」「秋分日」，實際日期每年由官方公布。工具用 1980–2099 年有效的近似公式算，2026、2027 年已對照內閣府公布的日期，支援 2022–2099 年。",
+      qEn: "When are the vernal and autumnal equinox holidays?",
+      aEn: "The law only says \"vernal equinox\" and \"autumnal equinox\"; the dates are officially announced each year. The tool uses an approximation valid for 1980–2099 and the 2026 and 2027 dates were checked against the Cabinet Office list; it supports 2022–2099.",
       qJa: "春分の日・秋分の日はいつですか？",
       aJa: "祝日法には「春分日」「秋分日」としか書かれておらず、実際の日付は毎年、国立天文台の発表をもとに決まります。このツールは1980〜2099年で使える近似式で計算していて、2026年と2027年は内閣府が公表した日付と照合済みです（対応は2022〜2099年）。",
       source: CAO_HOLIDAY,
@@ -281,26 +327,69 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
   ],
   "plug-check": [
     {
+      q: "吹風機可以帶去日本用嗎？",
+      a: "可以用，但會比較弱：台灣 110V 的吹風機插日本 100V，功率剩約 83%（1,200W 變約 1,000W），風力與熱度略低。標 220–240V 的不要直接插。三孔插頭要帶轉接頭，因為日本插座多是兩孔。",
+      qEn: "Can I take a hair dryer to Japan?",
+      aEn: "Yes, but it will be weaker: a 110V dryer on Japan's 100V runs at about 83% power (1,200W becomes roughly 1,000W). Do not plug in one rated for 220–240V. A three-pin plug needs an adapter because most Japanese sockets have two holes.",
+      qJa: "日本のドライヤーは台湾で使えますか？",
+      aJa: "使えますが熱くなりやすいです。100V用を台湾の110Vで使うと出力が約121%（1,200Wなら約1,450W）になります。「海外対応」「100–240V」表示のものが安心です。",
+      source: METI_FREQ,
+    },
+    {
+      q: "電鍋、電子鍋可以帶去日本嗎？",
+      a: "110V 的電鍋可以用，但功率剩約 83%，煮得比較久、水量要自己抓；插頭多半是三孔，需要轉接頭。日本一般插座標示 15A（約 1,500W），不要同時插其他大功率電器。",
+      qEn: "Can I take a rice cooker to Japan?",
+      aEn: "A 110V cooker works but runs at about 83% power, so it cooks slower and you will need to judge the water yourself; most have a three-pin plug and need an adapter. A Japanese outlet is usually rated 15A (about 1,500W), so avoid running other high-power appliances on it.",
+      qJa: "日本の炊飯器は台湾で使えますか？",
+      aJa: "電圧が約10%高くなり、出力は約121%になります。IH式などマイコン制御の炊飯器は電圧の違いで誤作動・故障することがあるため、「海外対応」モデルをおすすめします。",
+      source: METI_FREQ,
+    },
+    {
+      q: "日本插座是幾孔？台灣的三孔插頭可以插嗎？",
+      a: "日本的插座多是兩孔扁插（A 型），台灣的兩孔扁插頭可以直接插；三孔（有圓形接地腳的 B 型）插頭插不進兩孔插座，要帶三轉二轉接頭。",
+      qEn: "What sockets does Japan use? Will my three-pin plug fit?",
+      aEn: "Most Japanese sockets are two flat holes (type A), so a Taiwanese two-flat-pin plug fits directly. A three-pin plug with a round ground pin (type B) will not go into a two-hole socket; bring a 3-to-2 adapter.",
+      qJa: "台湾のコンセントの形は日本と同じですか？",
+      aJa: "台湾のコンセントは日本と同じ平行2ピン（A型）で、日本のプラグはそのまま差せます。アース付きの3本足（B型）のコンセントもあるため、アース付きプラグも使えます。",
+    },
+    {
+      q: "日本的電壓是多少？",
+      a: "日本一般家庭是 100V，頻率東日本（東京、仙台）50Hz、西日本（大阪、福岡）60Hz，台灣是 110V／60Hz。",
+      qEn: "What is the voltage in Japan?",
+      aEn: "Japanese homes run on 100V, at 50Hz in eastern Japan (Tokyo, Sendai) and 60Hz in western Japan (Osaka, Fukuoka). Taiwan is 110V/60Hz.",
+      qJa: "台湾の電圧は何ボルトですか？",
+      aJa: "台湾の家庭用は110V・60Hzです（日本は100V・東日本50Hz／西日本60Hz）。",
+      source: METI_FREQ,
+    },
+    {
       q: "台灣的電器可以在日本用嗎？",
       a: "台灣是 110V／60Hz，日本是 100V（東日本 50Hz、西日本 60Hz）。電壓差 5% 內正常，10% 內可用，但電熱器具的功率跟電壓平方成正比，110V 電器插日本 100V 大約只剩 83% 的功率。",
+      qEn: "Can Taiwanese appliances be used in Japan?",
+      aEn: "Taiwan is 110V/60Hz and Japan is 100V (50Hz in the east, 60Hz in the west). A voltage difference within 5% is normal and within 10% is usable, but a heating appliance's power scales with the square of the voltage: a 110V appliance on Japan's 100V gets about 83% of its power.",
       qJa: "日本の家電は台湾で使えますか？",
       aJa: "台湾は110V・60Hz、日本は100V（東日本50Hz・西日本60Hz）で、日本のプラグ（A型）はそのまま差せます。日本の100V用の家電を台湾の110Vで使うと電圧は約10%高くなり、ドライヤーなどの電熱機器は出力が約121%になります。スマホやノートPCの充電器のように100〜240V対応のものは、そのまま使えます。",
     },
     {
       q: "日本的電源頻率是 50Hz 還是 60Hz？",
       a: "兩種都有：東日本 50Hz、西日本 60Hz，大致以新潟縣糸魚川到靜岡縣一帶為界。",
+      qEn: "Is Japan's power 50Hz or 60Hz?",
+      aEn: "Both: 50Hz in eastern Japan and 60Hz in western Japan, with the dividing line running roughly from Itoigawa in Niigata Prefecture to the Shizuoka area.",
       qJa: "日本の電源の周波数は50Hzと60Hzのどちらですか？",
       aJa: "両方あります。東日本は50Hz、西日本は60Hzで、おおよそ新潟県の糸魚川から静岡県のあたりが境です。",
     },
     {
       q: "手機、筆電的充電器去日本要帶變壓器嗎？",
       a: "多半不用。這類充電器常標 100–240V，只要插頭插得進去就能用，最好看一下充電器上的標示。",
+      qEn: "Do phone and laptop chargers need a transformer in Japan?",
+      aEn: "Usually not. These chargers are often marked 100–240V, so they work as long as the plug fits; check the label on the charger.",
       qJa: "スマホやノートPCの充電器は、変圧器が必要ですか？",
       aJa: "たいていは不要です。こうした充電器は「100–240V」と表示されていることが多く、プラグの形が合えばそのまま使えます。充電器の表示を確認してください。",
     },
     {
       q: "吹風機、電棒夾能帶去日本嗎？",
       a: "高瓦數電熱器具出國前請看說明書或問廠商。工具用的是電壓差的經驗法則，不是安規認證。",
+      qEn: "Can I take a hair dryer or curling iron to Japan?",
+      aEn: "For high-wattage heating appliances, read the manual or ask the manufacturer before you travel. The tool uses a voltage-difference rule of thumb, not a safety certification.",
       qJa: "ドライヤーやヘアアイロンは持っていけますか？",
       aJa: "消費電力の大きい電熱機器は、出発前に取扱説明書で確認するか、メーカーに問い合わせてください。このツールは電圧差の経験則で判定するもので、安全規格の認証ではありません。",
     },
@@ -443,20 +532,49 @@ export const TOOL_FAQ: Record<string, FaqItem[]> = {
   ],
   "kanji-jp": [
     {
+      q: "「發」的日文漢字怎麼寫？怎麼唸？",
+      a: "寫成「発」，音讀ハツ・ホツ，例詞「出発（しゅっぱつ）」是「出發」。「發」是台灣繁體字形，「発」是日本常用漢字表的新字體。",
+      qEn: "How is 發 written and read in Japanese?",
+      aEn: "It is written 発 and read ハツ or ホツ (on'yomi); for example 出発 (しゅっぱつ) means departure. 發 is the Traditional Chinese form and 発 is the simplified form in Japan's Jōyō Kanji List.",
+      source: BUNKA_JOYO,
+    },
+    {
+      q: "台灣跟日本寫法不同的漢字有哪些？",
+      a: "常見的有：學→学、國→国、會→会、體→体、鐵→鉄、點→点、變→変、讀→読、驛→駅、號→号、臺→台、灣→湾、圓→円。工具收了 200 多組，其中常見 100 字可以點選看讀音跟例詞。",
+      qEn: "Which characters are written differently in Taiwan and Japan?",
+      aEn: "Common ones include 學→学, 國→国, 會→会, 體→体, 鐵→鉄, 點→点, 變→変, 讀→読, 驛→駅, 號→号, 臺→台, 灣→湾 and 圓→円. The tool covers 200+ pairs, and 100 common ones can be tapped to see readings and example words.",
+      source: BUNKA_JOYO,
+    },
+    {
+      q: "為什麼日本的漢字跟繁體中文寫法不一樣？",
+      a: "戰後日本公布當用漢字（1946）與字體表（1949），把一部分字形簡化，後來改為常用漢字表（1981，2010 年修訂）；台灣則維持傳統字形，所以像「學／学」、「發／発」會不一樣。簡體中文又是另一套簡化，例如「发」，跟日本的「発」也不同。",
+      qEn: "Why are Japanese kanji different from Traditional Chinese?",
+      aEn: "After the war Japan announced the Tōyō Kanji list (1946) and its character forms (1949), simplifying some shapes; this became the Jōyō Kanji List (1981, revised 2010). Taiwan kept the traditional forms, so pairs like 學/学 and 發/発 differ. Simplified Chinese is a separate simplification (for example 发), different from Japan's 発.",
+      source: BUNKA_JOYO,
+    },
+    {
       q: "「學」的日文漢字怎麼寫？",
       a: "寫成「学」。同類的還有「發→発」。工具收的是台灣繁體跟日本常用漢字寫法不同的字，200 多組，貼上文字就會換。",
+      qEn: "How is 學 written in Japanese?",
+      aEn: "It is written 学, like 發→発. The tool holds 200+ pairs of Taiwan Traditional forms that differ from Japan's standard kanji; paste text and it converts.",
     },
     {
       q: "為什麼有些字沒有被換？",
       a: "一個字在日文有好幾種對應、要看意思的（例如「著／着」「預／予」），為了避免換錯就不收。",
+      qEn: "Why are some characters not converted?",
+      aEn: "Characters with several Japanese equivalents that depend on meaning (for example 著/着 or 預/予) are left out to avoid wrong swaps.",
     },
     {
       q: "把中文換成日文漢字，就是翻譯了嗎？",
       a: "不是，這只是字形對照：「車站」換完還是「車站」，日文會說「駅」。",
+      qEn: "Does converting to Japanese kanji translate the text?",
+      aEn: "No, it only compares character shapes: 車站 stays 車站, while the Japanese word is 駅.",
     },
     {
       q: "N5 漢字卡片的學習進度存在哪？",
       a: "只存在你的瀏覽器裡，不會上傳。卡片收的是 N5 範圍常見漢字的主要讀法，不是全部讀法。",
+      qEn: "Where is my N5 card progress stored?",
+      aEn: "Only in your browser; nothing is uploaded. The cards list the main readings of common N5 kanji, not every reading.",
     },
   ],
   "yen-card": [

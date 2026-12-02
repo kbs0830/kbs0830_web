@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toJapaneseKanji } from "@/lib/tools/kanji-jp";
 import type { Locale } from "@/lib/i18n/config";
+import KanjiLookup from "@/components/tools/KanjiLookup";
 
 // 繁體字 → 日文漢字對照（TODO J7）。全部在瀏覽器算
 export default function KanjiJp({ locale = "zh-Hant" }: { locale?: Locale }) {
@@ -23,7 +24,9 @@ export default function KanjiJp({ locale = "zh-Hant" }: { locale?: Locale }) {
   const unique = [...new Map(changed.map((c) => [c.ch, c.jp])).entries()];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
+      <KanjiLookup locale={locale} />
+      <h2 className="text-base font-normal text-(--text) tracking-wide">{en ? "Convert a whole passage" : "整段文字一次換"}</h2>
       <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
         {en ? "Enter Traditional Chinese (up to 500 characters)" : "輸入繁體中文（最多 500 字）"}
         <textarea

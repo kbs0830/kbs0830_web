@@ -5,12 +5,12 @@ import { faqPageLd } from "@/lib/site/json-ld";
 import { faqMarkdown, markdownPaths, renderMarkdown } from "@/lib/content/markdown";
 
 describe("工具頁常見問答", () => {
-  it("每個 /tools/ 工具都有 3～5 題，key 對得到 TOOL_PAGES", () => {
+  it("每個 /tools/ 工具都有 3～8 題，key 對得到 TOOL_PAGES", () => {
     const slugs = TOOL_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => t.href.slice("/tools/".length));
     for (const slug of slugs) {
       const n = TOOL_FAQ[slug]?.length ?? 0;
       expect(n, slug).toBeGreaterThanOrEqual(3);
-      expect(n, slug).toBeLessThanOrEqual(5);
+      expect(n, slug).toBeLessThanOrEqual(8);
     }
     for (const slug of Object.keys(TOOL_FAQ)) expect(slugs, slug).toContain(slug);
   });

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { MAX_YEAR, MIN_YEAR, WEEKDAY_EN, WEEKDAY_JA, WEEKDAY_ZH, holidayNameEn, holidayNameJa, holidaysOfYear, longWeekends, monthDayEn, monthDayJa, nextHoliday, supportedYear, weekdayOf } from "@/lib/tools/jp-holidays";
 import type { Locale } from "@/lib/i18n/config";
 import { formatIn } from "@/lib/tools/timestamp";
+import TwJpCompare from "@/components/tools/TwJpCompare";
 
 // 日本祝日・連假：選年份，列出國定假日跟連假。全部在瀏覽器算（lib/tools/jp-holidays.ts），網址 ?y=2027 可以分享
 const noop = () => () => {};
@@ -82,6 +83,8 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
           )}
         </p>
       )}
+
+      <TwJpCompare year={year} locale={locale} onYear={go} />
 
       <section aria-labelledby="jh-long" className="space-y-3">
         <h2 id="jh-long" className="text-[11px] text-(--muted) font-mono tracking-wide">

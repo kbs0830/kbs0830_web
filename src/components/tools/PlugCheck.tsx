@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DESTINATIONS, VOLT_LABELS, checkFrequency, checkPlug, checkVoltage, destShort, worst, type HzLabel, type Level, type Plug, type VoltLabelId } from "@/lib/tools/plug-check";
 import type { Locale } from "@/lib/i18n/config";
+import PlugAppliances from "@/components/tools/PlugAppliances";
 
 // 出國電器相容檢查：電壓、頻率、插頭三項分開看。全部在瀏覽器算；網址 ?to=&v=&hz=&plug= 可以分享
 const PLUGS: { id: Plug; label: string; en: string; ja: string }[] = [
@@ -52,7 +53,11 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
     : { ok: "三項都可以，直接帶去用。", warn: "能用，但有要注意的地方（看下面）。", no: "有一項不行，要另外準備變壓器或轉接頭。" })[overall];
 
   return (
-    <div className="space-y-8 min-h-[420px]">
+    <div className="space-y-10 min-h-[420px]">
+      <PlugAppliances locale={locale} />
+      <h2 className="text-base font-normal text-(--text) tracking-wide">
+        {ja ? "自分の機器で詳しく判定する" : en ? "Check your own appliance in detail" : "用你的電器標示詳細判斷"}
+      </h2>
       <div className="grid sm:grid-cols-2 gap-6">
         <label className={lbl}>
           {ja ? "行き先（コンセントのある場所）" : en ? "Going to (where the socket is)" : "要去（插座在）"}

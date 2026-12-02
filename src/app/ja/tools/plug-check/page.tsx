@@ -25,7 +25,7 @@ export default function JapanesePlugCheckPage() {
       backLabel="旅行ツール一覧"
       eyebrow="Tools · 家電チェック"
       title={<>海外旅行の家電チェック</>}
-      intro="持っていく家電が現地のコンセントで使えるかを、電圧・周波数・プラグの3つに分けて確認します。台湾では電圧が110V・周波数が60Hz、プラグは日本と同じ形（A型・B型）です。"
+      intro="まず家電を選んで、台湾で使えるかを確認。続けて、電圧・周波数・プラグの3つに分けて詳しく判定できます。台湾では電圧が110V・周波数が60Hz、プラグは日本と同じ形（A型・B型）です。"
     >
       <ToolJsonLd href="/tools/plug-check" locale="ja" />
       <Suspense fallback={<div className="min-h-[420px]" />}>

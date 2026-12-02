@@ -11,8 +11,8 @@ import Tabs from "@/components/ui/Tabs";
 // 日文漢字（2026-11-30 合併，使用者選了「日文漢字合成一個」）：原本「繁體→日文漢字」（TODO J7）跟「N5 漢字卡片」（J8）是兩頁，
 // 都是學日文漢字用。合成一頁兩個分頁；/tools/kanji-n5 轉到這裡的 #n5（next.config.ts）。計算全部在瀏覽器，邏輯在 lib/tools/
 export const metadata: Metadata = withShare({
-  title: "日文漢字對照｜台灣漢字轉日本漢字（學→学、發→発）",
-  description: "輸入繁體中文，馬上標出日文寫法不同的字（學→学、發→発、鐵→鉄，200 多組），結果可一鍵複製；另有 N5 漢字每日卡片。",
+  title: "發 日文怎麼寫？台灣跟日本寫法不同的漢字對照（發→発、學→学）",
+  description: "輸入一個字或點常見 100 字，馬上看日文寫法、讀音跟例詞（發→発、學→学、鐵→鉄）；整段繁體中文也能一次換成日文寫法（200 多組）。另有 N5 漢字每日卡片。",
   alternates: { canonical: "/tools/kanji-jp" },
 });
 
@@ -23,7 +23,7 @@ export default function Page() {
       backLabel="返回小工具"
       eyebrow="Tools · Kanji"
       title={<>日文漢字</>}
-      intro="台灣人學日文，最容易寫錯的是寫法不一樣的字；最該先背的是 N5 那一百個。我自己的日語程度是 N5 学習中，這兩個都是我拿來複習的。"
+      intro="輸入一個字就知道日文怎麼寫、怎麼唸。台灣人學日文，最容易寫錯的是寫法不一樣的字；最該先背的是 N5 那一百個。我自己的日語程度是 N5 学習中，這兩個都是我拿來複習的。"
     >
       <ToolJsonLd href="/tools/kanji-jp" />
       <Tabs
@@ -37,7 +37,7 @@ export default function Page() {
       <ToolFaq href="/tools/kanji-jp" />
       <ToolNote>
         <p>
-          <strong className="font-normal text-(--text)">繁體→日文寫法：</strong>只收台灣繁體跟日本常用漢字寫法不同的字（200 多組）。一個字在日文有好幾種對應、要看意思的（例如「著／着」「預／予」）不收，避免換錯。
+          <strong className="font-normal text-(--text)">繁體→日文寫法：</strong>上方「常見 100 字」依文化庁「常用漢字表」（2010）對照台灣教育部標準字體的繁體字形，讀音只列常用的音讀、訓讀，例詞挑日常看板與地名；下方整段轉換只收台灣繁體跟日本常用漢字寫法不同的字（200 多組）。一個字在日文有好幾種對應、要看意思的（例如「著／着」「預／予」）不收，避免換錯。
           這是字形對照，不是翻譯：「車站」換完還是「車站」，日文會說「駅」。
         </p>
         <p>
