@@ -23,3 +23,4 @@ description: kbs0830_web 第三方整合與 SEO 全文：本地 AI 聊天 API（
 | SEO：metadata、canonical、sitemap、JSON-LD、llms.txt、OG 圖、Search Console 報表 | `parts/11.md` | SEO |
 | 本地 AI：/api/chat、/ask、知識庫、提問紀錄、雷達 AI 日報、/hire | `parts/12.md` | Ollama |
 | 交通部 TDX（用戶端、每分鐘 5 次額度、高鐵、客運票價） | `parts/13.md` | TDX |
+| 匿名使用數據（捲動深度、`data-track` 互動、前端錯誤、停留時間、交通熱門起訖、`/api/events`、`/admin/usage`） | `parts/14.md` | 不用 cookie 的使用分析 |

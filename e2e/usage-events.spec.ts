@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoReady } from "./helpers";
 
 // 匿名使用數據（2026-12-04）：UsageTracker 在瀏覽器閒下來之後載入，捲動／點 data-track／離開頁面時用 sendBeacon 送到 /api/events。
 // 這裡攔下 /api/events（不讓請求打到伺服器；本機沒有 cf-ipcountry，伺服器本來也不記），只看「瀏覽器送了什麼」跟「有沒有寫 cookie」。
@@ -15,6 +14,9 @@ async function collect(page: Page) {
   return { all: () => batches.flatMap((b) => b.e), batches };
 }
 
+// data-hydrated 只有首頁有（KeyboardShortcuts 掛在首頁），其他頁用 load 就夠：追蹤程式本身會在每一輪 poll 裡等
+const open = (page: Page, path: string) => page.goto(path, { waitUntil: "load" });
+
 // 模擬「分頁變成背景」：追蹤程式這時把還沒送的整批送出（真的切分頁的行為，不用等 pagehide）
 const hideTab = (page: Page) =>
   page.evaluate(() => {
@@ -29,7 +31,7 @@ const showTab = (page: Page) =>
 
 test("開頁、捲到底、點 data-track 的星號 → 送出正確格式的批次，而且沒寫任何 cookie", async ({ page, context }) => {
   const sent = await collect(page);
-  await gotoReady(page, "/blog/tailwind-v4-bracket-var");
+  await open(page, "/blog/tailwind-v4-bracket-var");
 
   // 追蹤程式要等瀏覽器閒下來才載入：捲動直到收到捲動事件（沒載入前的捲動會被當成沒發生，所以每輪都從頂端重捲一次）
   await expect
@@ -48,6 +50,11 @@ test("開頁、捲到底、點 data-track 的星號 → 送出正確格式的批
     )
     .toBe(true);
 
+  // 追蹤程式一載入就會依目前位置記一次（頂端大約 25%）：確定載入後再捲到底、離開，這樣 50／75／100 都會在
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(300);
+  await hideTab(page);
+  await showTab(page);
   const events = sent.all();
   // 捲到底：25／50／75／100 每個門檻各一次（每次瀏覽只算一次）
   const steps = events.filter((e) => e[0] === "s").map((e) => e[2]);
@@ -59,7 +66,7 @@ test("開頁、捲到底、點 data-track 的星號 → 送出正確格式的批
   expect([0, 1, 2, 3, 4]).toContain(dwell![2]);
 
   // 點有 data-track 的元素：工具總覽的收藏星號
-  await gotoReady(page, "/tools");
+  await open(page, "/tools");
   const star = page.locator('[data-track="tool-fav"]').first();
   await expect(star).toBeVisible();
   await expect
@@ -93,7 +100,7 @@ test("開頁、捲到底、點 data-track 的星號 → 送出正確格式的批
 test("站長標了「不計入」（kbs-not-me）的瀏覽器完全不送", async ({ page }) => {
   const sent = await collect(page);
   await page.addInitScript(() => localStorage.setItem("kbs-not-me", "1"));
-  await gotoReady(page, "/blog/tailwind-v4-bracket-var");
+  await open(page, "/blog/tailwind-v4-bracket-var");
   await page.evaluate(() => new Promise((r) => requestIdleCallback(() => r(1), { timeout: 5000 })));
   await page.waitForTimeout(500);
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
@@ -105,7 +112,7 @@ test("站長標了「不計入」（kbs-not-me）的瀏覽器完全不送", asyn
 
 test("瀏覽器端程式錯誤：路徑、訊息、檔名、瀏覽器家族；訊息裡網址的 ? 參數去掉", async ({ page }) => {
   const sent = await collect(page);
-  await gotoReady(page, "/now");
+  await open(page, "/now");
   await expect
     .poll(
       async () => {
@@ -153,5 +160,12 @@ test("/admin/usage：五個區塊、近 7／30 天切換", async ({ page }) => {
   await d30.click();
   await expect(d30).toHaveAttribute("aria-pressed", "true");
   await expect(d7).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByText("這段時間還沒有互動資料。")).toBeVisible();
+  // 沒資料：每個區塊寫「還沒有…」；有資料（手動塞過假資料的測試 server）：清單可以高到低／低到高切換
+  const sort = page.getByRole("button", { name: /^↓ 高到低$/ }).first();
+  if (await sort.count()) {
+    await sort.click();
+    await expect(page.getByRole("button", { name: /^↑ 低到高$/ }).first()).toBeVisible();
+  } else {
+    await expect(page.getByText("這段時間還沒有互動資料。")).toBeVisible();
+  }
 });
