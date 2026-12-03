@@ -201,3 +201,16 @@ export function sortStations<T extends { system: SystemId; codes: readonly strin
   const sorted = rows.toSorted(cmp);
   return dir === "asc" ? sorted : sorted.toReversed();
 }
+
+export interface LineStation {
+  code: string;
+  station: Station;
+}
+
+/** 一條線的主線車站（依站號排序）；北捷支線站（字尾 A、O50 以上）不在內，所以支線站查不到自己的線（回空陣列）。給路線站點條用。 */
+export function lineStations(system: SystemId, prefix: string): LineStation[] {
+  return (groups.get(`${system}:${prefix}`) ?? []).map((x) => ({ code: x.code, station: x.station }));
+}
+
+/** 這個站號在不在主線上（北捷支線站不在） */
+export const onMainLine = (system: SystemId, code: string) => groupKey(system, code) !== null;

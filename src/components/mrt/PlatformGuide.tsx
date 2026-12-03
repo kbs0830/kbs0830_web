@@ -1,137 +1,253 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
 import LineChip from "@/components/mrt/LineChip";
-import { platformEn, structEn } from "@/components/mrt/CodeLookup";
-import SortBar from "@/components/mrt/SortBar";
-import { KRTC_STATIONS, lineOf, sortStations, TRTC_STATIONS, type KrtcStation, type SortDir, type SortKey } from "@/lib/mrt/data";
-import { CROSS_PLATFORM, PLATFORM_TYPE, TRTC_TRANSFERS, transferWikiUrl } from "@/lib/mrt/platforms";
-import { toolPath } from "@/lib/tools/tool-en";
+import LinkButton from "@/components/mrt/LinkButton";
+import PlatformDiagram, { type DiagramLevel } from "@/components/mrt/PlatformDiagram";
+import AnswerLead from "@/components/transport/AnswerLead";
+import ChartFigure from "@/components/transport/ChartFigure";
+import ChoiceGroup from "@/components/transport/ChoiceGroup";
+import QueryLayout from "@/components/transport/QueryLayout";
+import ResultList from "@/components/transport/ResultList";
+import SortBar from "@/components/transport/SortBar";
+import StationPicker, { type PickStation } from "@/components/transport/StationPicker";
+import TermHint from "@/components/transport/TermHint";
+import { goToHash, useHashSync, writeHash } from "@/components/transport/hash";
+import { KIND_LABEL, krtcKinds, krtcPlatformAnswer, structEn, trtcPlatformAnswer, type PlatformKind } from "@/lib/mrt/answers";
+import { formatCode, KRTC_STATIONS, lineOf, lineStations, sortStations, TRTC_STATIONS, type KrtcStation, type SystemId } from "@/lib/mrt/data";
+import { CROSS_PLATFORM, TRTC_TRANSFERS, transferWikiUrl, type TrtcTransfer } from "@/lib/mrt/platforms";
 import type { Locale } from "@/lib/i18n/config";
 
-// 月台介紹：北捷 13 個轉乘站（維基百科各站條目）、高捷全部車站（高捷官網逐站頁）。查不到的寫「請看站內指標」。
-type Tab = "trtc" | "krtc" | "klrt";
-const label = "text-[13px] text-(--muted) font-mono tracking-wide";
-const linkCls = "underline underline-offset-2 hover:text-(--accent)";
+// 月台介紹（2026-12-02；12-03 改交通共用版型）：北捷 13 個轉乘站（維基百科各站條目）、高捷全部車站（高捷官網逐站頁）。查不到的寫「請看站內指標」。
+// 選路網＋站 → 一句結論、島式／側式示意圖（每條軌道標往哪個方向）、全部車站清單（收在「全部 N 站」裡，可排序）。網址 #platforms/<trtc|krtc|klrt>/<站號>。
+type Net = "trtc" | "krtc" | "klrt";
+type Row = { system: SystemId; codes: string[]; zh: string; en: string; platform?: string; struct?: string; trtc?: TrtcTransfer; krtc?: KrtcStation };
+const NETS: Net[] = ["trtc", "krtc", "klrt"];
+const DEFAULT_ST: Record<Net, string> = { trtc: "G09", krtc: "R10", klrt: "C1" };
+
+const rowsOf = (net: Net): Row[] =>
+  net === "trtc"
+    ? TRTC_TRANSFERS.map((t) => ({ system: "trtc", codes: t.codes, zh: t.zh, en: TRTC_STATIONS.find((s) => s.zh === t.zh)?.en ?? t.en, trtc: t }))
+    : KRTC_STATIONS.filter((s) => s.system === net).map((s) => ({ system: s.system, codes: s.codes, zh: s.zh, en: s.en, platform: s.platform, struct: s.struct, krtc: s }));
+
+/** 一條線的兩端（軌道標籤用）；環狀輕軌沒有終點站 */
+function ends(system: SystemId, code: string, en: boolean): [string, string] {
+  const l = lineOf(system, code);
+  if (!l || system === "klrt") return en ? ["one direction", "the other direction"] : ["其中一個行駛方向", "另一個行駛方向"];
+  const ls = lineStations(system, l.prefix);
+  const f = ls[0]?.station;
+  const t = ls.at(-1)?.station;
+  if (!f || !t) return en ? ["one direction", "the other direction"] : ["其中一個行駛方向", "另一個行駛方向"];
+  return en ? [`Trains to ${f.en}`, `Trains to ${t.en}`] : [`往 ${f.zh} 的列車`, `往 ${t.zh} 的列車`];
+}
+
+interface Fig {
+  key: string;
+  title?: string;
+  kind: PlatformKind;
+  levels: DiagramLevel[];
+  label: string;
+}
+
+function figuresOf(r: Row, en: boolean): { figs: Fig[]; unknown: string[] } {
+  const figs: Fig[] = [];
+  const unknown: string[] = [];
+  if (r.trtc) {
+    const t = r.trtc;
+    const cp = CROSS_PLATFORM.find((c) => c.zh === t.zh);
+    if (cp) {
+      const lineName = (prefix: string) => {
+        const ln = lineOf("trtc", cp.codes.find((c) => lineOf("trtc", c)?.prefix === prefix) ?? cp.codes[0]);
+        return (en ? ln?.en : ln?.zh) ?? prefix;
+      };
+      const lv = (level: "upper" | "lower"): DiagramLevel => {
+        const [a, b] = cp.stops.filter((s) => s.level === level);
+        const lab = (s: typeof a) => `${lineName(s.line)} ${en ? "to" : "往"} ${en ? s.toEn : s.toZh}`;
+        return { title: level === "upper" ? (en ? `Upper level (${a.floorEn})` : `上層（${a.floorZh}）`) : en ? `Lower level (${a.floorEn})` : `下層（${a.floorZh}）`, shape: "island", a: lab(a), b: lab(b) };
+      };
+      figs.push({ key: "stacked", kind: "island-stacked", levels: [lv("upper"), lv("lower")], label: en ? `${t.en}: two stacked island platforms` : `${t.zh}：上下兩層島式月台` });
+    } else {
+      t.lines.forEach((l, i) => {
+        const code = t.codes[i];
+        const ln = lineOf("trtc", code);
+        const name = `${ln?.prefix ?? l.prefix} ${en ? ln?.en : ln?.zh}`;
+        if (!l.type) return void unknown.push(name);
+        const kind: PlatformKind = l.type === "island-stacked" ? "island-stacked" : l.type;
+        const [a, b] = ends("trtc", code, en);
+        figs.push({ key: code, title: name, kind, levels: [{ shape: kind === "island" ? "island" : "side", a, b }], label: en ? `${name}: ${KIND_LABEL[kind].en}` : `${name}：${KIND_LABEL[kind].zh}` });
+      });
+    }
+  } else if (r.krtc) {
+    const kinds = krtcKinds(r.platform ?? "");
+    r.codes.forEach((code, i) => {
+      const kind = kinds[i] ?? kinds[0];
+      const ln = lineOf(r.system, code);
+      const name = `${formatCode(r.system, code)} ${en ? ln?.en : ln?.zh}`;
+      const [a, b] = ends(r.system, code, en);
+      const levels: DiagramLevel[] =
+        kind === "island" ? [{ shape: "island", a, b }] : kind === "side" ? [{ shape: "side", a, b }] : [{ title: en ? "Upper level" : "上層", shape: "single", a }, { title: en ? "Lower level" : "下層", shape: "single", a: b }];
+      figs.push({ key: code, title: r.codes.length > 1 ? name : undefined, kind, levels, label: en ? `${r.en}, ${name}: ${KIND_LABEL[kind].en}` : `${r.zh} ${name}：${KIND_LABEL[kind].zh}` });
+    });
+  }
+  return { figs, unknown };
+}
+
+const CAPTION: Record<PlatformKind, { zh: string; en: string }> = {
+  island: { zh: "島式月台：一座月台夾在兩條軌道中間，兩個方向的列車停在月台兩側，站在中間就能搭兩個方向。", en: "Island platform: one platform between the two tracks, so trains for both directions stop on either side of it." },
+  side: { zh: "側式月台：兩座月台各在軌道外側，上車前要先確定站對邊。", en: "Side platforms: one platform outside each track, so you must be on the right side before the train comes." },
+  "side-stacked": { zh: "側疊式月台：兩座側式月台上下兩層疊在一起，每層一個方向。", en: "Stacked side platforms: two side platforms on two levels, one direction on each." },
+  "island-stacked": { zh: "島式疊式月台：上下兩層各一座島式月台，同一座月台的兩側停不同路線——這就是同月台轉乘。", en: "Stacked island platforms: one island platform on each of two levels, with a different line on each side of the island. That is what makes the same-platform interchange." },
+};
 
 export default function PlatformGuide({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
-  const [tab, setTab] = useState<Tab>("trtc");
-  const [q, setQ] = useState("");
-  const [sk, setSk] = useState<SortKey>("code");
-  const [sd, setSd] = useState<SortDir>("asc");
-  const tabs: { id: Tab; zh: string; en: string }[] = [
-    { id: "trtc", zh: "臺北捷運轉乘站", en: "Taipei Metro interchanges" },
-    { id: "krtc", zh: "高雄捷運", en: "Kaohsiung MRT" },
-    { id: "klrt", zh: "高雄環狀輕軌", en: "Kaohsiung LRT" },
-  ];
-  const lq = q.trim().toLowerCase();
-  const match = (zh: string, enName: string, codes: string[]) => !lq || zh.includes(q.trim()) || enName.toLowerCase().includes(lq) || codes.some((c) => c.toLowerCase().replace(/^([a-z]+)0+/, "$1") === lq.replace(/\s/g, "").replace(/^([a-z]+)0+/, "$1"));
-  return (
-    <div className="space-y-6">
-      <div role="group" aria-label={en ? "Network" : "路網"} className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            aria-pressed={tab === t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`min-h-11 px-4 text-base border rounded-sm transition-colors ${tab === t.id ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent) hover:border-(--accent)"}`}
-          >
-            {en ? t.en : t.zh}
-          </button>
-        ))}
-      </div>
-      <div className="space-y-2">
-        <label htmlFor="mrt-plat-q" className={label}>
-          {en ? "Filter by station name or code" : "用站名或站號篩選"}
-        </label>
-        <input id="mrt-plat-q" type="search" value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} autoComplete="off" spellCheck={false} className="w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2.5 text-xl text-(--text) focus:outline-hidden focus:border-(--accent)" />
-      </div>
+  const [net, setNet] = useState<Net>("trtc");
+  const [code, setCode] = useState(DEFAULT_ST.trtc);
+  const [sort, setSort] = useState<{ key: "code" | "name"; desc: boolean }>({ key: "code", desc: false });
 
-      <SortBar keyValue={sk} dir={sd} en={en} onChange={(k, d) => { setSk(k); setSd(d); }} />
+  useHashSync("platforms", ([n, c]) => {
+    if (!NETS.includes(n as Net)) return;
+    const rows = rowsOf(n as Net);
+    setNet(n as Net);
+    setCode(rows.some((r) => r.codes[0] === c) ? c : DEFAULT_ST[n as Net]);
+  });
 
-      <div id="mrt-plat-list" className="space-y-4">
-        {tab === "trtc" ? (
-          <>
-            {sortStations(TRTC_TRANSFERS.filter((t) => match(t.zh, t.en, t.codes)).map((t) => ({ ...t, system: "trtc" as const })), sk, sd, en).map((t) => {
-              const cross = CROSS_PLATFORM.some((c) => c.zh === t.zh);
-              const enName = TRTC_STATIONS.find((s) => s.zh === t.zh)?.en ?? t.en;
-              return (
-                <section key={t.zh} className="border border-(--border) rounded-sm bg-(--surface) px-4 py-4 space-y-3">
-                  <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                    <h3 className="text-2xl font-light text-(--text)">{en ? enName : t.zh}</h3>
-                    {!en && <span className="text-sm text-(--muted) font-light">{enName}</span>}
-                  </div>
-                  <ul className="space-y-1.5">
-                    {t.lines.map((l, i) => {
-                      const ln = lineOf("trtc", t.codes[i]);
-                      return (
-                        <li key={l.prefix} className="text-base font-light text-(--text) flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <LineChip system="trtc" code={t.codes[i]} />
-                          <span className="text-(--muted)">{en ? ln?.en : ln?.zh}</span>
-                          <span>{l.type ? (en ? PLATFORM_TYPE[l.type].en : PLATFORM_TYPE[l.type].zh) : en ? "Not confirmed here: follow the signs in the station" : "請看站內指標（這裡沒有查到可靠資料）"}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {cross ? (
-                    <p className="text-sm font-light text-(--text)">
-                      {en ? "Same-platform interchange: " : "同月台平行轉乘：是。"}
-                      <Link href={`${toolPath(locale, "/tools/mrt")}#cross` as Route} className={linkCls}>
-                        {en ? "which direction connects to which" : "哪個方向轉哪個方向"}
-                      </Link>
-                    </p>
-                  ) : t.cross ? (
-                    <p className="text-sm font-light text-(--muted)">{en ? "The two lines cross one above the other; you change between platforms by going up or down inside the station, without leaving the fare gates (not a same-platform interchange)." : "兩條線十字交岔、月台上下交疊，不用出站就能在月台間上下樓轉乘；不是同月台轉乘。"}</p>
-                  ) : (
-                    <p className="text-sm font-light text-(--muted)">{en ? "Not listed as a same-platform interchange: you change platforms by stairs, escalators or a passage." : "不在「同月台轉乘」4 站之內：要換月台，走樓梯、電扶梯或通道。"}</p>
-                  )}
-                  <p className="text-sm font-light text-(--muted)">
-                    {en ? "Source: " : "出處："}
-                    <a href={transferWikiUrl(t)} target="_blank" rel="noopener noreferrer" className={linkCls}>
-                      {en ? "Wikipedia article on the station (in Chinese)" : `維基百科「${t.wiki}」條目`}
-                    </a>
-                  </p>
-                </section>
-              );
-            })}
-          </>
-        ) : (
-          <KrtcList tab={tab} en={en} match={match} sk={sk} sd={sd} />
-        )}
-      </div>
-    </div>
+  const rows = rowsOf(net);
+  const row = rows.find((r) => r.codes[0] === code) ?? rows[0];
+  const pickList: PickStation[] = rows.map((r, i) => ({ value: i, name: en ? r.en : r.zh, sub: `${r.codes.map((c) => formatCode(r.system, c)).join(" / ")}${en ? "" : `・${r.en}`}`, keys: [...r.codes.map((c) => formatCode(r.system, c)), r.zh, r.en] }));
+  const choose = (n: Net, c: string) => {
+    setNet(n);
+    setCode(c);
+    writeHash("platforms", [n, c]);
+  };
+  const { figs, unknown } = figuresOf(row, en);
+  const answer = row.trtc ? trtcPlatformAnswer(en, row.trtc) : krtcPlatformAnswer(en, row.krtc!);
+  const cross = row.trtc ? CROSS_PLATFORM.some((c) => c.zh === row.trtc!.zh) : false;
+  const kinds = [...new Set(figs.map((f) => f.kind))];
+  const sorted = sortStations(rows, "code", "asc", en);
+  const list = sort.key === "code" ? (sort.desc ? sorted.toReversed() : sorted) : sortStations(rows, "name", sort.desc ? "desc" : "asc", en);
+  const platText = (r: Row) =>
+    r.trtc
+      ? r.trtc.lines.map((l) => (l.type ? (en ? KIND_LABEL[l.type === "island-stacked" ? "island-stacked" : l.type].en : KIND_LABEL[l.type === "island-stacked" ? "island-stacked" : l.type].zh) : en ? "see station signs" : "看站內指標")).join(" / ")
+      : krtcKinds(r.platform ?? "").map((k) => (en ? KIND_LABEL[k].en : KIND_LABEL[k].zh)).join(" / ");
+  const netLabel = (n: Net) => (en ? { trtc: "Taipei interchanges", krtc: "Kaohsiung MRT", klrt: "Kaohsiung LRT" }[n] : { trtc: "臺北轉乘站", krtc: "高雄捷運", klrt: "高雄輕軌" }[n]);
+  const source = row.trtc ? (
+    <a href={transferWikiUrl(row.trtc)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-(--accent)">
+      {en ? "Wikipedia article on the station (in Chinese)" : `維基百科「${row.trtc.wiki}」條目`}
+    </a>
+  ) : (
+    <a href={row.krtc!.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-(--accent)">
+      {en ? "Kaohsiung Rapid Transit Corporation, station page" : "高雄捷運官網逐站頁"}
+    </a>
   );
-}
 
-function KrtcList({ tab, en, match, sk, sd }: { tab: "krtc" | "klrt"; en: boolean; match: (zh: string, en: string, codes: string[]) => boolean; sk: SortKey; sd: SortDir }) {
-  const rows = sortStations(KRTC_STATIONS.filter((s) => s.system === tab && match(s.zh, s.en, s.codes)), sk, sd, en);
-  if (rows.length === 0) return <p className="text-base font-light text-(--muted)">{en ? "No station matches." : "沒有符合的車站。"}</p>;
-  return (
+  const query = (
     <>
-      <ul className="divide-y divide-(--border) border-y border-(--border)">
-        {rows.map((s: KrtcStation) => (
-          <li key={s.url} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="flex flex-wrap items-center gap-x-3 min-w-24">
-              {s.codes.map((c) => (
-                <LineChip key={c} system={s.system} code={c} />
-              ))}
-            </span>
-            <span className="text-lg font-light text-(--text) flex-1 basis-40">{en ? s.en : s.zh}</span>
-            <span className="text-base font-light text-(--muted)">{en ? `${platformEn(s.platform)}, ${structEn(s.struct)}` : `${s.platform}・${s.struct}`}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm font-light text-(--muted)">
-        {en ? "Source: " : "出處："}
-        <a href={tab === "krtc" ? "https://www.krtc.com.tw/Guide/station_guide" : "https://www.krtc.com.tw/KLRT/station_guide"} target="_blank" rel="noopener noreferrer" className={linkCls}>
-          {en ? "Kaohsiung Rapid Transit Corporation, station information" : "高雄捷運官網「各車站資訊」逐站頁"}
-        </a>
-        {tab === "krtc" ? (en ? ". Formosa Boulevard (R10 / O5) lists an island platform for the Red Line and side platforms for the Orange Line; the official page gives them in the same order as the lines." : "。美麗島（R10／O5）官網並列「島式月台／側式月台」，順序與「紅線／橘線」相同；維基百科美麗島站條目也寫紅線島式、橘線側式。") : ""}
+      <ChoiceGroup id="mrt-net" label={en ? "Network" : "路網"} options={NETS.map((n) => ({ value: n, label: netLabel(n) }))} value={net} onChange={(n) => choose(n, DEFAULT_ST[n])} cols={3} />
+      <StationPicker id="mrt-plat-q" label={en ? "Station name or code" : "站名或站號"} stations={pickList} value={rows.indexOf(row)} onChange={(i) => choose(net, rows[i].codes[0])} en={en} />
+      <p className="flex flex-wrap items-center gap-x-4 text-xs font-light text-(--muted)">
+        <span>{en ? "Terms:" : "名詞："}</span>
+        <TermHint term={en ? "Island platform" : "島式月台"}>{en ? "One platform between the two tracks: trains for both directions stop on its two sides." : "一座月台夾在兩條軌道中間，兩個方向的列車停在月台兩側。"}</TermHint>
+        <TermHint term={en ? "Side platforms" : "側式月台"}>{en ? "Two platforms, one outside each track. Check you are on the side of your direction." : "兩座月台各在軌道外側，要先確定站對邊。"}</TermHint>
       </p>
     </>
+  );
+
+  return (
+    <QueryLayout query={query} requery={en ? row.en : row.zh} requeryLabel={en ? "Change" : "改查詢"}>
+      <div id="mrt-plat-out" aria-live="polite">
+        <AnswerLead sub={en ? `${netLabel(net)} · ${row.codes.map((c) => formatCode(row.system, c)).join(" / ")}` : `${netLabel(net)}・${row.codes.map((c) => formatCode(row.system, c)).join(" / ")}`}>{answer}</AnswerLead>
+
+        {figs.length > 0 ? (
+          <ChartFigure
+            title={en ? "Platform layout (schematic)" : "月台長什麼樣子（示意圖）"}
+            caption={
+              <>
+                {kinds.map((k) => (en ? CAPTION[k].en : CAPTION[k].zh)).join(en ? " " : "")}
+                {en ? " The picture shows how platforms sit next to the tracks, not real sizes or compass directions." : "圖只畫月台和軌道的相對位置，不是實際尺寸或方位。"}
+              </>
+            }
+          >
+            <div className={figs.length > 1 && figs[0].levels.length === 1 ? "grid gap-6 sm:grid-cols-2" : "space-y-6"}>
+              {figs.map((f) => (
+                <div key={f.key}>
+                  {f.title && <p className="mb-2 text-sm font-light text-(--text)">{f.title}</p>}
+                  <PlatformDiagram levels={f.levels} label={f.label} en={en} />
+                </div>
+              ))}
+            </div>
+          </ChartFigure>
+        ) : null}
+        {unknown.length > 0 && (
+          <p className="my-6 rounded-sm border border-(--border) px-3 py-3 text-sm font-light leading-relaxed text-(--text)">
+            {en ? "No reliable platform data was found for this station, so follow the signs in the station." : "這站沒有查到可靠的月台資料，請看站內指標。"}
+          </p>
+        )}
+
+        <p className="mb-6 flex flex-wrap items-center gap-x-4 text-sm font-light text-(--muted)">
+          <span>
+            {en ? "Source: " : "出處："}
+            {source}
+          </span>
+          {row.krtc && <span>{en ? structEn(row.krtc.struct) : row.krtc.struct}</span>}
+          {cross && <LinkButton onClick={() => goToHash("cross", [row.codes[0]])}>{en ? "Which direction connects to which →" : "哪個方向轉哪個方向 →"}</LinkButton>}
+        </p>
+
+        <details className="group border-y border-(--border)">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm text-(--text) [&::-webkit-details-marker]:hidden">
+            <span>
+              {en ? `All ${rows.length} stations: ${netLabel(net)}` : `${netLabel(net)}全部 ${rows.length} 站的月台`}
+              <span className="ml-2 text-xs font-light text-(--muted)">{en ? "sortable" : "可排序"}</span>
+            </span>
+            <span aria-hidden className="font-mono text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">+</span>
+          </summary>
+          <div id="mrt-plat-list" className="pb-6">
+            <SortBar
+              en={en}
+              options={[{ key: "code", label: en ? "Code" : "站號" }, { key: "name", label: en ? "Name" : "站名" }]}
+              sortKey={sort.key}
+              desc={sort.desc}
+              onChange={(key, desc) => setSort({ key, desc })}
+              descLabel={en ? "Z to A / high to low" : "大到小"}
+              ascLabel={en ? "A to Z / low to high" : "小到大"}
+            />
+            <ResultList
+              label={en ? "Platforms by station" : "各站月台"}
+              rows={list}
+              rowKey={(r) => r.codes[0]}
+              initial={8}
+              moreLabel={(n) => (en ? `Show ${n} more` : `再顯示 ${n} 站`)}
+              columns={[
+                {
+                  key: "code",
+                  header: en ? "Code" : "站號",
+                  primary: true,
+                  width: "7rem",
+                  cell: (r) => (
+                    <span className="flex flex-wrap gap-x-2">
+                      {r.codes.map((c) => (
+                        <LineChip key={c} system={r.system} code={c} />
+                      ))}
+                    </span>
+                  ),
+                },
+                {
+                  key: "name",
+                  header: en ? "Station" : "站名",
+                  bare: true,
+                  cell: (r) => (
+                    <LinkButton onClick={() => choose(net, r.codes[0])} className={r === row ? "text-(--accent)" : ""}>
+                      {en ? r.en : r.zh}
+                      <span className="sr-only">{en ? ": show platforms" : "：看這站月台"}</span>
+                    </LinkButton>
+                  ),
+                },
+                { key: "plat", header: en ? "Platform" : "月台", bare: true, break: true, cell: (r) => <span className="text-sm font-light text-(--muted)">{platText(r)}</span> },
+              ]}
+            />
+          </div>
+        </details>
+      </div>
+    </QueryLayout>
   );
 }

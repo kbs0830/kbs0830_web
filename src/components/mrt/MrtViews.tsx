@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import PageShell from "@/components/layout/PageShell";
 import Phrase from "@/components/ui/Phrase";
 import ToolNote from "@/components/tools/ToolNote";
@@ -8,13 +7,30 @@ import CodeLookup from "@/components/mrt/CodeLookup";
 import PlatformGuide from "@/components/mrt/PlatformGuide";
 import CrossPlatformTool from "@/components/mrt/CrossPlatformTool";
 import Tabs from "@/components/ui/Tabs";
+import MethodNote from "@/components/transport/MethodNote";
+import TransportHeader from "@/components/transport/TransportHeader";
 import { ALL_STATIONS } from "@/lib/mrt/data";
 import { SRC } from "@/lib/mrt/sources";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 
 // 捷運小工具的頁面本體（中英共用）：一個頁面三個分頁（站號、月台、平行轉乘），網址 #codes／#platforms／#cross 直接開某一頁。路由檔只剩 metadata。2026-12-02（使用者：「小工具可以合併的盡量合併」）
-const h2 = "mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
+// 規則長文收進 <details>（頁長目標，parts/18.md §10.8）：摘要列寫最重要的那一條，展開才看全文；原生 details 沒有 JS，搜尋引擎照樣讀得到
+function Fold({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <details className="group mt-8 border-y border-(--border)">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm text-(--text) [&::-webkit-details-marker]:hidden">
+        <span>
+          {title}
+          <span className="ml-2 text-xs font-light text-(--muted)">{hint}</span>
+        </span>
+        <span aria-hidden className="font-mono text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">+</span>
+      </summary>
+      <div className="pb-6">{children}</div>
+    </details>
+  );
+}
+const h3 = "mt-6 mb-3 text-xs text-(--muted) font-mono tracking-[0.2em] uppercase first:mt-0";
 const ul = "space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5";
 const link = "underline underline-offset-2 hover:text-(--accent)";
 // block：獨立成一行的連結（資料來源清單）加上下 padding，點擊範圍 ≥ 24px（axe target-size）；句子裡的連結不用
@@ -23,9 +39,6 @@ const A = ({ href, children, block }: { href: string; children: React.ReactNode;
     {children}
   </a>
 );
-// CodeLookup 要等 useSearchParams 才出來；佔位高度＝預設 BL12 載入後的實測高度（390 寬 1105px、桌機 780px），不然後面的標題會被推下去（CLS 0.025）
-const fallback = <div className="min-h-[1105px] min-[700px]:min-h-[780px]" aria-hidden="true" />;
-
 function Sources({ en, ids }: { en: boolean; ids: (keyof typeof SRC)[] }) {
   return (
     <ul className="list-disc pl-5 space-y-1">
@@ -43,19 +56,18 @@ export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const href = "/tools/mrt";
   const codesPanel = (
 <>
-      <Suspense fallback={fallback}>
-        <CodeLookup locale={locale} />
-      </Suspense>
+      <CodeLookup locale={locale} />
 
+      <Fold title={en ? "How station codes are numbered" : "站號是怎麼編的"} hint={en ? "letters = line, digits = order along the line" : "字母是路線、數字是順序"}>
       {en ? (
         <>
-          <h2 className={h2}>Taipei Metro codes · Rules</h2>
+          <h2 className={h3}>Taipei Metro codes · Rules</h2>
           <ul className={ul}>
             <li>A code is the line letters plus two digits: BR (Wenhu), R (Tamsui–Xinyi), G (Songshan–Xindian), O (Zhonghe–Xinlu), BL (Bannan). The letters come from the initial of the line colour in English and the digits run south to north and west to east, so G01 is Xindian and BL01 is Dingpu (<A href={SRC.trtcCodeRule.url}>City Gvm, relaying Taipei Metro</A>, in Chinese).</li>
             <li>Taipei Metro also numbers the lines 1 to 5 in the order they opened: brown, red, green, orange, blue (<A href={SRC.trtcLineNumber.url}>Newtalk, 2014</A>, in Chinese). The two short branches are not numbered separately.</li>
             <li>An interchange has one code per line, for example Taipei Main Station is BL12 and R10. In the station list the branches use an A suffix (R22A, G03A) or numbers from O50.</li>
           </ul>
-          <h2 className={h2}>Kaohsiung codes · Rules</h2>
+          <h2 className={h3}>Kaohsiung codes · Rules</h2>
           <ul className={ul}>
             <li>The Red Line uses R, the Orange Line O and the Circular Light Rail C. Kaohsiung does not pad the number with a zero: it is R3, not R03 (<A href={SRC.krtcStations.url}>official station list</A>). That is why R10 is Taipei Main Station on the Red Line in Taipei and Formosa Boulevard in Kaohsiung: the same code can exist in both cities.</li>
             <li>The official list is not continuous: the Red Line starts at R3 and there is no O3. R4A, R22A and C21A are stations added between two numbers, and Gangshan Station (RK1) and Daliao (OT1) carry their own letter prefixes.</li>
@@ -64,13 +76,13 @@ export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
         </>
       ) : (
         <>
-          <h2 className={h2}>臺北捷運的站號 · Rules</h2>
+          <h2 className={h3}>臺北捷運的站號 · Rules</h2>
           <ul className={ul}>
             <li>站號＝路線字母＋兩位數字：BR 文湖線、R 淡水信義線、G 松山新店線、O 中和新蘆線、BL 板南線。字母取自路線代表色的英文首字母，數字由南往北、由西向東編，所以 G01 是新店、BL01 是頂埔（<A href={SRC.trtcCodeRule.url}>城市學轉述北捷臉書說明</A>）。</li>
             <li>北捷另外用 1～5 替路線編號，依通車順序是棕、紅、綠、橘、藍；兩條單站支線（新北投、小碧潭）不另編（<A href={SRC.trtcLineNumber.url}>Newtalk，2014 年北捷公布</A>）。</li>
             <li>轉乘站一條線一個站號，例如台北車站是 BL12 和 R10。從站號表看得到：支線站用字尾 A（R22A、G03A），或從 O50 起編（蘆洲支線）。</li>
           </ul>
-          <h2 className={h2}>高雄捷運的站號 · Rules</h2>
+          <h2 className={h3}>高雄捷運的站號 · Rules</h2>
           <ul className={ul}>
             <li>紅線 R、橘線 O、環狀輕軌 C，數字<b className="font-medium">不補零</b>：是 R3 不是 R03（<A href={SRC.krtcStations.url}>高捷官網站號表</A>）。所以 R10 在台北是台北車站、在高雄是美麗島，兩個城市都有同一個站號。</li>
             <li>官網站號表不是連續的：紅線從 R3 起、橘線沒有 O3；R4A（草衙）、R22A（橋頭糖廠）、C21A（內惟藝術中心）是插在兩個號碼之間的站；岡山車站 RK1、大寮 OT1 用自己的字母開頭。官網沒有解釋原因，這裡不猜。</li>
@@ -78,14 +90,14 @@ export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
           </ul>
         </>
       )}
-
+      </Fold>
 </>
   );
   const platformsPanel = (
 <>
       <PlatformGuide locale={locale} />
 
-      <h2 className={h2}>{en ? "Island or side · Terms" : "島式、側式是什麼 · Terms"}</h2>
+      <Fold title={en ? "Island or side platforms?" : "島式、側式是什麼"} hint={en ? "stacked island = same-platform change" : "島式疊式＝同月台轉乘"}>
       <ul className={ul}>
         {en ? (
           <>
@@ -99,14 +111,14 @@ export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
           </>
         )}
       </ul>
-
+      </Fold>
 </>
   );
   const crossPanel = (
 <>
       <CrossPlatformTool locale={locale} />
 
-      <h2 className={h2}>{en ? "Why these four · Notes" : "為什麼是這 4 站 · Notes"}</h2>
+      <Fold title={en ? "Why only these four stations" : "為什麼只有這 4 站"} hint={en ? "Dongmen is the exception" : "東門是例外"}>
       <ul className={ul}>
         {en ? (
           <>
@@ -124,22 +136,35 @@ export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
           </>
         )}
       </ul>
-
+      </Fold>
 </>
   );
+  const methodZh = `表裡共 ${ALL_STATIONS.length} 站（臺北捷運、高雄捷運、高雄環狀輕軌）。北捷站號與站名 2026-12-02 從維基百科列表整理，高捷資料同日從官網逐站頁讀取。北捷的月台型式與方向取自維基百科各站條目（條目引註臺北市政府捷運工程局），北捷官網沒有我們讀得到的月台欄位，所以台北車站寫「請看站內指標」、非轉乘站不列。色塊的路線色碼來自維基百科模板，只當小色塊用。不含新北捷運（環狀線、淡海輕軌、安坑輕軌）與桃園、台中。施工會改變月台配置，以站內標示為準。示意圖只畫月台與軌道的相對位置，不是實際尺寸或方位。`;
+  const methodEn = `${ALL_STATIONS.length} stations in the tables (Taipei Metro, Kaohsiung MRT, Kaohsiung Circular LRT). Taipei codes and names were organised on 2026-12-02 from the Wikipedia list; Kaohsiung data was read from the official station pages the same day. Taipei platform types and directions come from the Wikipedia article of each station (which cite the Department of Rapid Transit Systems); the operator's own Taipei pages do not state them in a form we could read, so Taipei Main Station is left as “follow the signs”, and non-interchange stations are not listed. Colour squares use the line colour codes from Wikipedia's template and appear only as small squares. The New Taipei Metro lines (Circular, Danhai LRT, Ankeng LRT), Taoyuan and Taichung are not included. Platform layouts change with works: the signs in the station win. The diagrams show how platforms sit next to the tracks, not real sizes or compass directions.`;
+  const stamp = en ? (
+    <>
+      Data organised <b className="font-medium text-(--text)">2026-12-02</b> · {ALL_STATIONS.length} stations · sources: <A href={SRC.krtcStations.url}>Kaohsiung Rapid Transit</A>, <A href={SRC.trtcList.url}>Wikipedia (Chinese)</A>
+    </>
+  ) : (
+    <>
+      資料 <b className="font-medium text-(--text)">2026-12-02 整理</b>・共 {ALL_STATIONS.length} 站・來源：<A href={SRC.krtcStations.url}>高雄捷運官網</A>、<A href={SRC.trtcList.url}>維基百科</A>
+    </>
+  );
   return (
-    <PageShell
-      locale={locale}
-      narrow
-      backHref={toolPath(locale, "/tools")}
-      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
-      eyebrow="Tools · Metro"
-      title={en ? "Taipei and Kaohsiung metro: station codes, platforms, same-platform transfers" : <Phrase>捷運小工具：站號、月台、平行轉乘</Phrase>}
-      intro={en ? "Look up a station code such as BL12 or R10, see island or side platforms station by station, and find where you can change lines across the same platform. Every fact comes with a source." : "查 BL12、R10 這樣的站號是哪一站，看每站是島式還是側式月台，還有哪些站可以同月台換線。台北、高雄都有，每項資料附出處。"}
-    >
+    <PageShell locale={locale} backHref={toolPath(locale, "/tools")} backLabel={en ? toolUiEn.backToTools : "返回小工具"}>
+      <TransportHeader
+        locale={locale}
+        current="mrt"
+        eyebrow="Tools · Metro"
+        title={en ? <>Metro: station codes, platforms, transfers</> : <Phrase>捷運：站號、月台、平行轉乘</Phrase>}
+        intro={en ? "Which station is BL12 or R10, whether a platform is island or side, and where you can change lines without changing platforms. Taipei and Kaohsiung." : "BL12、R10 是哪一站、月台是島式還是側式、哪些站換線不用換月台。台北、高雄都有。"}
+        stamp={stamp}
+      />
       <ToolJsonLd href={href} locale={locale} />
       <Tabs
         label={en ? "Metro tools" : "捷運工具"}
+        syncHash
+        panelClassName="[&:not([hidden])]:min-h-[480px]"
         items={[
           { key: "codes", label: en ? "Station codes" : "站號查詢", labelEn: en ? "Station codes" : "Codes", panel: codesPanel },
           { key: "platforms", label: en ? "Platforms" : "月台介紹", labelEn: "Platforms", panel: platformsPanel },
@@ -148,13 +173,11 @@ export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
       />
       <ToolFaq href={href} locale={locale} />
       <ToolNote href={href} locale={locale}>
-        <p>{en ? "Sources:" : "資料來源："}</p>
-        <Sources en={en} ids={["krtcStations", "klrtStations", "trtcList", "trtcCodeRule", "trtcLineNumber", "crossPlatform", "colors"]} />
-        <p>
-          {en
-            ? `${ALL_STATIONS.length} stations in the tables (Taipei Metro, Kaohsiung MRT, Kaohsiung Circular LRT). Taipei codes and names were organised on 2026-12-02 from the Wikipedia list; Kaohsiung data was read from the official station pages the same day. Taipei platform types and directions come from the Wikipedia article of each station (which cite the Department of Rapid Transit Systems); the operator's own Taipei pages do not state them in a form we could read, so Taipei Main Station is left as “follow the signs”, and non-interchange stations are not listed. Colour squares use the line colour codes from Wikipedia's template and appear only as small squares. The New Taipei Metro lines (Circular, Danhai LRT, Ankeng LRT), Taoyuan and Taichung are not included. Platform layouts change with works: the signs in the station win.`
-            : `表裡共 ${ALL_STATIONS.length} 站（臺北捷運、高雄捷運、高雄環狀輕軌）。北捷站號與站名 2026-12-02 從維基百科列表整理，高捷資料同日從官網逐站頁讀取。北捷的月台型式與方向取自維基百科各站條目（條目引註臺北市政府捷運工程局），北捷官網沒有我們讀得到的月台欄位，所以台北車站寫「請看站內指標」、非轉乘站不列。色塊的路線色碼來自維基百科模板，只當小色塊用。不含新北捷運（環狀線、淡海輕軌、安坑輕軌）與桃園、台中。施工會改變月台配置，以站內標示為準。`}
-        </p>
+        <MethodNote summary={en ? "How it is worked out · sources · data of 2026-12-02" : "怎麼整理的・資料出處（2026-12-02）"}>
+          <p>{en ? "Sources:" : "資料來源："}</p>
+          <Sources en={en} ids={["krtcStations", "klrtStations", "trtcList", "trtcCodeRule", "trtcLineNumber", "crossPlatform", "colors"]} />
+          <p>{en ? methodEn : methodZh}</p>
+        </MethodNote>
       </ToolNote>
     </PageShell>
   );
