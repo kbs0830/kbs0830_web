@@ -90,7 +90,7 @@ const FAQ_EN: [string, string][] = [
 export default function MetarGuide({ locale = "zh-Hant" }: { locale?: Locale }) {
   if (locale === "en") return <MetarGuideEn />;
   return (
-    <div className="mt-16 space-y-14">
+    <div className="mt-2 space-y-14">
       <section>
         <SectionHeading en="How to read">每個欄位怎麼讀</SectionHeading>
         <p className="mb-4 text-sm text-(--muted) font-light leading-relaxed">
@@ -169,7 +169,7 @@ export default function MetarGuide({ locale = "zh-Hant" }: { locale?: Locale }) 
 
 function MetarGuideEn() {
   return (
-    <div className="mt-16 space-y-14">
+    <div className="mt-2 space-y-14">
       <section>
         <SectionHeading>How to read each field</SectionHeading>
         <p className="mb-4 text-sm text-(--muted) font-light leading-relaxed">

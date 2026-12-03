@@ -24,38 +24,76 @@ async function load(otherCode: string) {
   return { out: timetable(store, place, "dep", today), back: timetable(store, place, "arr", today), updated: at ? twStamp(at) : null };
 }
 
+const mins = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+
+// 一天 24 小時的時間軸：每個班號的主要時間畫一根刻度，一眼看出「早班、午後、晚班」集中在哪。
+// 純 CSS（left＝分鐘／1440），沒有 JS；完整資料在下面的卡片裡，這條只是圖，所以 aria-hidden。
+function DayStrip({ times, label }: { times: string[]; label: string }) {
+  return (
+    <div aria-hidden className="mb-4">
+      <div className="relative h-6 rounded-xs bg-(--surface)">
+        {[6, 12, 18].map((h) => (
+          <span key={h} className="absolute inset-y-0 w-px bg-(--border)" style={{ left: `${(h / 24) * 100}%` }} />
+        ))}
+        {times.map((t, i) => (
+          <span key={`${t}-${i}`} className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-(--accent)" style={{ left: `${(mins(t) / 1440) * 100}%` }} />
+        ))}
+      </div>
+      <div className="relative mt-1 h-4 font-mono text-xs text-(--muted)">
+        {[0, 6, 12, 18, 24].map((h) => (
+          <span key={h} className={`absolute ${h === 0 ? "" : h === 24 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: `${(h / 24) * 100}%` }}>
+            {String(h).padStart(2, "0")}
+          </span>
+        ))}
+      </div>
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+// 班表：每個班號一張小卡（大時間＋班號／航空公司＋「近 N 天出現幾天」的小長條），上面一條一天的時間軸。
+// 91 個航線頁共用（只有高雄有看板資料的 22 頁會顯示）。伺服器端 HTML，沒有 client JS。
 function Table({ title, timeLabel, t, locale }: { title: string; timeLabel: string; t: Timetable; locale: Locale }) {
   const en = locale === "en";
   const ja = locale === "ja";
+  const rows = t.rows.toSorted((x, y) => mins(x.main) - mins(y.main));
+  const dayWord = ja ? "日" : en ? "days" : "天";
   return (
-    <div className="mb-6">
-      <h3 className="mb-2 text-sm font-light text-(--text)">{title}</h3>
-      <table className="w-full text-sm font-light">
-        <caption className="sr-only">{title}</caption>
-        <thead>
-          <tr className="border-y border-(--border) text-left text-[11px] text-(--muted) font-mono tracking-wide">
-            <th scope="col" className="py-2 pr-3 font-normal">{ja ? "便名" : en ? "Flight" : "班號"}</th>
-            <th scope="col" className="py-2 pr-3 font-normal">{ja ? "航空会社" : en ? "Airline" : "航空公司"}</th>
-            <th scope="col" className="py-2 pr-3 font-normal">{timeLabel}</th>
-            <th scope="col" className="py-2 text-right font-normal">{ja ? "確認" : en ? "Seen" : "出現"}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-(--border) border-b border-(--border)">
-          {t.rows.map((x) => (
-            <tr key={x.code}>
-              <th scope="row" className="py-2 pr-3 text-left font-mono font-normal text-(--text)">{x.code}</th>
-              <td className="py-2 pr-3 text-(--muted)">{(ja ? airlineOf(x.code, "ja") : en ? airlineOf(x.code, "en") : x.airline) ?? "—"}</td>
-              <td className="py-2 pr-3 font-mono text-(--text)">
-                {x.main}
-                {x.others.length > 0 && <span className="block text-xs text-(--muted)">{x.others.map((o) => (en ? `${o.t} (${o.n} days)` : ja ? `${o.t}（${o.n}日）` : `${o.t}（${o.n} 天）`)).join(en ? ", " : "、")}</span>}
-              </td>
-              <td className="py-2 text-right font-mono text-xs text-(--muted)">
-                {x.seen}/{t.days} {ja ? "日" : en ? "days" : "天"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="mb-8">
+      <h3 className="mb-3 text-sm font-light text-(--text)">{title}</h3>
+      <DayStrip times={rows.map((x) => x.main)} label={ja ? `${timeLabel}時刻の分布（0〜24時）` : en ? `${timeLabel} times across the day (00–24)` : `${timeLabel}時間在一天裡的分布（0–24 時）`} />
+      <ul className="grid gap-3 sm:grid-cols-2" aria-label={title}>
+        {rows.map((x) => (
+          <li key={x.code} className="rounded-sm border border-(--border) px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="font-mono text-2xl font-light text-(--text)">{x.main}</span>
+              <span className="font-mono text-xs text-(--muted)">{timeLabel}</span>
+            </div>
+            <p className="mt-1 text-sm font-light text-(--text)">
+              <span className="font-mono">{x.code}</span>
+              <span className="ml-2 text-(--muted)">{(ja ? airlineOf(x.code, "ja") : en ? airlineOf(x.code, "en") : x.airline) ?? "—"}</span>
+            </p>
+            {x.others.length > 0 && (
+              <p className="mt-1 text-xs text-(--muted)">
+                {ja ? "他の時刻：" : en ? "Also: " : "也出現過："}
+                {x.others.map((o) => (en ? `${o.t} (${o.n} days)` : ja ? `${o.t}（${o.n}日）` : `${o.t}（${o.n} 天）`)).join(en ? ", " : "、")}
+              </p>
+            )}
+            <div className="mt-2 flex items-center gap-2">
+              <div className="h-1.5 flex-1 rounded-xs bg-(--surface)">
+                <div className="h-full rounded-xs bg-(--accent)" style={{ width: `${Math.min(100, (x.seen / Math.max(1, t.days)) * 100)}%` }} />
+              </div>
+              <span className="font-mono text-xs text-(--muted)">
+                {ja ? "確認 " : en ? "Seen " : "出現 "}
+                {x.seen}/{t.days} {dayWord}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

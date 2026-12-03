@@ -1,5 +1,6 @@
 import { AIRPORTS, routes } from "@/lib/travel/flights";
 import { airportName } from "@/lib/travel/travel-en";
+import RouteMapDots, { type Dot } from "@/components/content/RouteMapDots";
 import type { Locale } from "@/lib/i18n/config";
 
 // /flights 的航線圖：Server Component、build 時算好的靜態 SVG，零 JS。
@@ -44,11 +45,21 @@ const LABELS: Record<string, { text: string; dx: number; dy: number; anchor?: "s
   BKK: { text: "曼谷", dx: 8, dy: 4 },
 };
 
+// 一直標名字的主要機場；其他機場點了才顯示（手機上字放大後標籤會互相蓋住）
+const MAJOR = new Set(["KHH", "TPE", "FUK", "NRT", "KIX", "ICN", "HKG", "BKK", "OKA"]);
+
 export default function RouteMap({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const shown = routes().filter((r) => inMap(r.a) && inMap(r.b));
   const airports = [...new Set(shown.flatMap((r) => [r.a, r.b]))];
   const maxCount = Math.max(...shown.map((r) => r.count));
+  const dots: Dot[] = airports.map((code) => {
+    const { x, y } = project(code);
+    const label = LABELS[code] ?? { text: "", dx: 0, dy: 0 };
+    const n = shown.filter((r) => r.a === code || r.b === code).reduce((s, r) => s + r.count, 0);
+    const name = en ? (LABELS_EN[code] ?? airportName(code, locale)) : (label.text || AIRPORTS[code].name);
+    return { code, x, y, name, major: MAJOR.has(code), dx: label.dx * 1.6, dy: label.dy * 1.6, anchor: label.anchor ?? "start", routes: en ? `, ${n} ${n === 1 ? "flight" : "flights"}` : `，${n} 班` };
+  });
 
   return (
     <svg
@@ -79,27 +90,7 @@ export default function RouteMap({ locale = "zh-Hant" }: { locale?: Locale }) {
           </path>
         );
       })}
-      {airports.map((code) => {
-        const { x, y } = project(code);
-        const label = LABELS[code];
-        return (
-          <g key={code}>
-            {code === "KHH" && <circle cx={x} cy={y} r={5.5} className="fill-none stroke-(--accent)" strokeOpacity={0.5} />}
-            <circle cx={x} cy={y} r={code === "KHH" ? 2.6 : 2} className="fill-(--accent)" />
-            {label && (
-              <text
-                x={x + label.dx}
-                y={y + label.dy}
-                textAnchor={label.anchor ?? "start"}
-                className="fill-(--muted) font-mono"
-                fontSize={10}
-              >
-                {en ? LABELS_EN[code] : label.text}
-              </text>
-            )}
-          </g>
-        );
-      })}
+      <RouteMapDots dots={dots} />
     </svg>
   );
 }

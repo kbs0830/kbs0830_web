@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import PageShell from "@/components/layout/PageShell";
 import AirportDistance from "@/components/tools/AirportDistance";
 import FlightTimeCalc from "@/components/tools/FlightTimeCalc";
+import AdvancedDetails from "@/components/tools/AdvancedDetails";
 import ArrivalQuick from "@/components/tools/ArrivalQuick";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
@@ -41,8 +42,11 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
       }
     >
       <ToolJsonLd href="/tools/airport-distance" locale={locale} />
+      <Suspense fallback={<div className="min-h-[280px]" />}>
+        <AirportDistance zh={en ? {} : zhNames} locale={locale} />
+      </Suspense>
       {/* 幾點到（2026-12-02）：搜「台灣 10 點起飛 日本幾點到」的人第一眼就要看到答案 */}
-      <section id="arrive-quick" className="mb-16 scroll-mt-24">
+      <section id="arrive-quick" className="mt-16 scroll-mt-24">
         <h2 className="mb-2 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "What time do I land?" : "幾點到 · What time do I land?"}</h2>
         <p className="mb-6 text-sm font-light text-(--muted) leading-relaxed">
           {en
@@ -53,12 +57,8 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
           <ArrivalQuick airports={quickAirports} locale={locale} />
         </Suspense>
       </section>
-      <Suspense fallback={<div className="min-h-[360px]" />}>
-        <AirportDistance zh={en ? {} : zhNames} locale={locale} />
-      </Suspense>
-      {/* 抵達時間（原 /tools/flight-time）：機票上都是當地時間，跨時區要自己加減 */}
-      <section id="arrival" className="mt-16 scroll-mt-24">
-        <h2 className="mb-2 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Arrival time" : "抵達時間 · Arrival time"}</h2>
+      {/* 抵達時間（原 /tools/flight-time）：預設收起（包 E，2026-12-03），網址帶 t* 參數或 #arrival 時自動展開 */}
+      <AdvancedDetails id="arrival" title={en ? "Arrival time" : "抵達時間 · Arrival time"} hint={en ? "Advanced: work out arrival time or real flight length from two local times" : "進階：用起降當地時間反推實際飛多久"}>
         <p className="mb-6 text-sm font-light text-(--muted) leading-relaxed">
           {en
             ? "Times on a ticket are all local times: add the flight time to the local departure time to see when and on which day you land, or enter both times to work out how long the flight really was."
@@ -67,7 +67,7 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
         <Suspense fallback={<div className="min-h-[360px]" />}>
           <FlightTimeCalc prefix="t" locale={locale} />
         </Suspense>
-      </section>
+      </AdvancedDetails>
       {/* 台灣各機場 → 日本總表（2026-12-02 流量第二輪）：接「台灣到東京距離」「台灣飛大阪要多久」這種泛指台灣的搜尋。
           手機一個目的地一張卡、卡裡一個機場一列（不用寬表格），每列連到那條航線頁；數字跟航線頁同一份 routeInfo() */}
       <section id="taiwan-to-japan" className="mt-16 scroll-mt-24">

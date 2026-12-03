@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import MetarDecoder from "@/components/tools/MetarDecoder";
+import CollapsePanel from "@/components/ui/CollapsePanel";
 import MetarGuide from "@/components/tools/MetarGuide";
 import MoreTools from "@/components/tools/MoreTools";
 import { RelatedPostsForTool } from "@/components/content/RelatedLinks";
@@ -39,7 +40,9 @@ export default function MetarPage() {
             panel: (
               <>
                 <MetarDecoder />
-                <MetarGuide />
+                <CollapsePanel className="mt-12" title="看懂每個欄位" hint="欄位怎麼讀、飛航天氣分類、常見縮寫、常見問題">
+  <MetarGuide />
+                </CollapsePanel>
                 <div className="mt-16 pt-6 border-t border-(--border) text-xs text-(--muted) font-light leading-relaxed space-y-2">
         <p>
           METAR 是機場的例行天氣電報（通常每半小時一次），全世界用同一套寫法：風、能見度、天氣、雲、氣溫露點、氣壓。

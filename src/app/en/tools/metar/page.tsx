@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import MetarDecoder from "@/components/tools/MetarDecoder";
+import CollapsePanel from "@/components/ui/CollapsePanel";
 import MetarGuide from "@/components/tools/MetarGuide";
 import MoreTools from "@/components/tools/MoreTools";
 import ToolFaq from "@/components/tools/ToolFaq";
@@ -42,7 +43,9 @@ export default function EnglishMetarPage() {
             panel: (
               <>
                 <MetarDecoder locale="en" />
-                <MetarGuide locale="en" />
+                <CollapsePanel className="mt-12" title="How to read a METAR" hint="Fields, flight categories, abbreviations and FAQ">
+  <MetarGuide locale="en" />
+                </CollapsePanel>
                 <div className="mt-16 pt-6 border-t border-(--border) text-xs text-(--muted) font-light leading-relaxed space-y-2">
         <p>
           A METAR is an airport&rsquo;s routine weather report (usually every half hour), written the same way worldwide: wind, visibility, weather, clouds, temperature and dew point, pressure.

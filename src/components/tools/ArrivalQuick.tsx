@@ -10,8 +10,8 @@ import { arrivalClock, flightHours, greatCircleKm, hm } from "@/lib/tools/flight
 // 台灣 UTC+8、日本 UTC+9、都沒有夏令時間，只需要時鐘不需要日期。全部在瀏覽器算；網址記住選擇（a 開頭的參數）可以分享。
 export type ArrivalAirport = { code: string; label: string; labelEn: string; lat: number; lon: number; utc: 8 | 9 };
 
-const field = "w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
-const lbl = "flex flex-col gap-2 text-xs text-(--muted) font-mono tracking-wide";
+const field = "w-full min-w-0 max-w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
+const lbl = "flex min-w-0 flex-col gap-2 text-xs text-(--muted) font-mono tracking-wide";
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export default function ArrivalQuick({ airports, locale = "zh-Hant" }: { airports: ArrivalAirport[]; locale?: Locale }) {

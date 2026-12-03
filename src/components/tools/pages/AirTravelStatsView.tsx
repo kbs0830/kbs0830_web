@@ -6,6 +6,8 @@ import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import SortableTable from "@/components/ui/SortableTable";
 import type { SortOption } from "@/components/ui/SortControl";
+import BarList from "@/components/ui/BarList";
+import CollapsePanel from "@/components/ui/CollapsePanel";
 import Phrase from "@/components/ui/Phrase";
 import { JapanMonthlyChart, RecoveryIndexChart } from "@/components/tools/AviationCharts";
 import { Tiles } from "@/components/ui/StatCharts";
@@ -112,6 +114,22 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
       </p>
 
       <h2 className={h2}>Year by year</h2>
+      <BarList
+        label={"Passengers by year"}
+        rows={idx.map((p) => {
+          const a = data.taiwanAnnual[String(p.year)];
+          const jp = sumMonths(data.japan.taiwan, p.year) ?? 0;
+          return {
+            key: String(p.year),
+            label: String(p.year),
+            bars: [
+              ...(a ? [{ name: "Airport passengers", value: intlPax(a), text: mil(intlPax(a)), tone: "accent" as const }] : []),
+              { name: "To Japan", value: jp, text: mil(jp), tone: "muted" as const },
+            ],
+          };
+        })}
+      />
+      <CollapsePanel className="mt-6" title="Table with all columns" hint="Sortable; includes the 2019 = 100 index">
       <SortableTable
         id="sortyear"
         locale={locale}
@@ -144,9 +162,22 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
           };
         })}
       />
+      </CollapsePanel>
       <p className="mt-2 text-[11px] text-(--muted) font-mono">Unit: passenger trips. Airports = international + cross-strait passengers (CAA); To Japan = Taiwanese nationals entering Japan (JNTO); index with 2019 = 100.</p>
 
       <h2 className={h2}>Airports, {ymLabelEn(period)}</h2>
+      <BarList
+        label={"Top 5 airports"}
+        rows={topAirports.map((a) => ({
+          key: a.name,
+          label: (AIRPORT_NAME_EN[a.name] ?? "Other airport"),
+          bars: [
+            { name: "Intl + cross-strait", value: a.intl + a.cross, text: mil(a.intl + a.cross), tone: "accent" as const },
+            { name: "Domestic", value: a.domestic, text: mil(a.domestic), tone: "muted" as const },
+          ],
+        }))}
+      />
+      <CollapsePanel className="mt-6" title="Table with all columns" hint="Sortable; includes the total and the other airports">
       <SortableTable
         id="sortairport"
         locale={locale}
@@ -184,6 +215,7 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
             ) : undefined
           }
       />
+      </CollapsePanel>
       <p className="mt-3 text-sm text-(--muted) font-light leading-relaxed">
         The total includes transit passengers, so it doesn&apos;t always equal the first two columns added together. For today&apos;s flights at Kaohsiung and Fukuoka, see{" "}
         <Link href="/airports" className={link}>
@@ -264,6 +296,22 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
       </p>
 
       <h2 className={h2}>逐年數字 · By year</h2>
+      <BarList
+        label={"逐年旅客數長條圖"}
+        rows={idx.map((p) => {
+          const a = data.taiwanAnnual[String(p.year)];
+          const jp = sumMonths(data.japan.taiwan, p.year) ?? 0;
+          return {
+            key: String(p.year),
+            label: String(p.year),
+            bars: [
+              ...(a ? [{ name: "機場旅客", value: intlPax(a), text: wan(intlPax(a)), tone: "accent" as const }] : []),
+              { name: "訪日台灣", value: jp, text: wan(jp), tone: "muted" as const },
+            ],
+          };
+        })}
+      />
+      <CollapsePanel className="mt-6" title="看完整表格" hint="可排序，含以 2019 為 100 的指數">
       <SortableTable
         id="sortyear"
         locale={locale}
@@ -296,11 +344,24 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
           };
         })}
       />
+      </CollapsePanel>
       <p className="mt-2 text-[11px] text-(--muted) font-mono">單位：人次。機場＝國際＋兩岸航線旅客（民航局）；訪日＝台灣國籍入境日本（JNTO）；指數以 2019 年為 100。</p>
 
       <h2 className={h2}>
         {ymLabel(period)}各機場 · Airports
       </h2>
+      <BarList
+        label={"前 5 名機場"}
+        rows={topAirports.map((a) => ({
+          key: a.name,
+          label: <Phrase>{a.name}</Phrase>,
+          bars: [
+            { name: "國際＋兩岸", value: a.intl + a.cross, text: wan(a.intl + a.cross), tone: "accent" as const },
+            { name: "國內", value: a.domestic, text: wan(a.domestic), tone: "muted" as const },
+          ],
+        }))}
+      />
+      <CollapsePanel className="mt-6" title="看完整表格" hint="可排序，含合計與其他機場">
       <SortableTable
         id="sortairport"
         locale={locale}
@@ -338,6 +399,7 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
             ) : undefined
           }
       />
+      </CollapsePanel>
       <p className="mt-3 text-sm text-(--muted) font-light leading-relaxed">
         合計欄含過境旅客，所以不一定等於前兩欄相加。想看今天高雄、福岡的班機動態，到{" "}
         <Link href="/airports" className={link}>

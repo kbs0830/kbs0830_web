@@ -25,10 +25,10 @@ function RouteList({ items, locale }: { items: Route[]; locale: Locale }) {
           <span className="text-[15px] sm:text-sm text-(--text) font-light">
             {airportName(r.a, locale)} ↔ {airportName(r.b, locale)}
           </span>
-          <span className="text-[11px] text-(--muted) font-mono">
+          <span className="text-xs text-(--muted) font-mono">
             {r.a}–{r.b} · {nf.format(r.km)} km{r.count > 1 ? ` · ×${r.count}` : ""}
           </span>
-          <DotList items={r.codes.map(formatFlightCode)} className="basis-full text-[11px] text-(--muted) font-mono [--dot-gap:1em] sm:[--dot-gap:1.6em]" />
+          <DotList items={r.codes.map(formatFlightCode)} className="basis-full text-xs text-(--muted) font-mono [--dot-gap:1em] sm:[--dot-gap:1.6em]" />
         </li>
       ))}
     </ul>
@@ -72,7 +72,7 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
           [`${nf.format(stats.km)} km`, en ? `about ${stats.earthLaps.toFixed(1)}× around the Earth` : `約繞地球 ${stats.earthLaps.toFixed(1)} 圈`],
         ].map(([value, label]) => (
           <div key={label} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
-            <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
+            <dt className="text-xs text-(--muted) font-mono tracking-wide">
               <DotList items={label.split(" · ")} />
             </dt>
             <dd className="text-xl font-light text-(--text) font-mono mb-1">{value}</dd>
@@ -137,7 +137,7 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
                 {codes.map((c) => (
                   <span key={c} className="inline-block mr-3">
                     {airportName(c, locale)}
-                    <span className="text-[11px] text-(--muted) font-mono ml-1">{c}</span>
+                    <span className="text-xs text-(--muted) font-mono ml-1">{c}</span>
                   </span>
                 ))}
               </p>
@@ -152,7 +152,7 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
           {stats.airlines.map(([code, n]) => (
             <li key={code} className="flex items-baseline justify-between gap-3 py-2 border-b border-(--border)">
               <span className="text-[15px] sm:text-sm text-(--text) font-light">{airlineName(code, AIRLINES, locale)}</span>
-              <span className="text-[11px] text-(--muted) font-mono shrink-0">{code} · {n}</span>
+              <span className="text-xs text-(--muted) font-mono shrink-0">{code} · {n}</span>
             </li>
           ))}
         </ul>

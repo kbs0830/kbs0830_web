@@ -108,8 +108,10 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
     }
   };
 
-  const field = "w-full bg-transparent border-b border-(--border) focus:border-(--accent) outline-hidden py-2 text-sm font-light text-(--text) placeholder:text-(--muted) transition-colors";
+  const field = "w-full bg-transparent border-b border-(--border) focus:border-(--accent) outline-hidden py-2 text-base font-light text-(--text) placeholder:text-(--muted) transition-colors";
   const btn = "inline-flex items-center min-h-11 px-4 text-sm font-light text-(--accent) border border-(--border) rounded-sm hover:border-(--accent) transition-colors disabled:opacity-40 disabled:hover:border-(--border)";
+  // 主要動作（下載 PNG）：實心按鈕，SVG 是次要（框線）
+  const btnPrimary = "inline-flex items-center min-h-11 px-5 text-sm font-normal text-(--bg) bg-(--accent) border border-(--accent) rounded-sm hover:opacity-90 transition-opacity disabled:opacity-40";
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,20rem)_1fr]">
@@ -124,7 +126,7 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
             onChange={(e) => setText(e.target.value)}
             rows={8}
             spellCheck={false}
-            className="w-full bg-transparent border border-(--border) focus:border-(--accent) outline-hidden rounded-sm p-3 text-sm font-mono text-(--text) transition-colors"
+            className="w-full bg-transparent border border-(--border) focus:border-(--accent) outline-hidden rounded-sm p-3 text-base font-mono text-(--text) transition-colors"
             placeholder={"TPE-NRT\nNRT-LAX"}
           />
           <p className="text-[11px] text-(--muted) font-light mt-1 leading-relaxed">
@@ -151,7 +153,7 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
           </p>
         )}
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={btn} onClick={() => void downloadPng()} disabled={!poster}>
+          <button type="button" className={btnPrimary} onClick={() => void downloadPng()} disabled={!poster}>
             {en ? "Download PNG" : "下載 PNG"}
           </button>
           <button type="button" className={btn} onClick={downloadSvg} disabled={!poster}>

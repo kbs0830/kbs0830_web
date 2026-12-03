@@ -45,21 +45,8 @@ export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record
   const label = (x: Airport) => zh[x.iata] ?? x.city ?? x.name;
 
   return (
-    <div className="min-h-[360px]" aria-busy={db === null}>
-      <div className="flex flex-wrap items-end gap-4">
-        <CodeInput label={en ? "From" : "出發 · From"} value={from} onChange={(v) => update(v, to)} />
-        <button
-          type="button"
-          onClick={() => update(to, from)}
-          className="mb-2 text-(--muted) hover:text-(--accent) transition-colors font-mono"
-          aria-label={en ? "Swap origin and destination" : "交換出發跟抵達"}
-        >
-          ⇄
-        </button>
-        <CodeInput label={en ? "To" : "抵達 · To"} value={to} onChange={(v) => update(from, v)} />
-      </div>
-
-      <div className="mt-10" aria-live="polite">
+    <div className="min-h-[280px]" aria-busy={db === null}>
+      <div aria-live="polite">
         {db === null ? (
           <p className="text-sm text-(--muted) font-light">{en ? "Loading airport data…" : "下載機場資料中…"}</p>
         ) : !a || !b ? (
@@ -84,6 +71,19 @@ export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record
           </>
         )}
       </div>
+      <div className="mt-10 flex flex-wrap items-end gap-4">
+        <CodeInput label={en ? "From" : "出發 · From"} value={from} onChange={(v) => update(v, to)} />
+        <button
+          type="button"
+          onClick={() => update(to, from)}
+          className="mb-1 inline-flex min-h-11 min-w-11 items-center justify-center text-(--muted) hover:text-(--accent) transition-colors font-mono"
+          aria-label={en ? "Swap origin and destination" : "交換出發跟抵達"}
+        >
+          ⇄
+        </button>
+        <CodeInput label={en ? "To" : "抵達 · To"} value={to} onChange={(v) => update(from, v)} />
+      </div>
+
     </div>
   );
 }
@@ -98,7 +98,7 @@ function CodeInput({ label, value, onChange }: { label: string; value: string; o
         autoCapitalize="characters"
         spellCheck={false}
         maxLength={3}
-        className="w-24 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono uppercase focus:outline-hidden focus:border-(--accent)"
+        className="w-24 min-h-11 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono uppercase focus:outline-hidden focus:border-(--accent)"
       />
     </label>
   );

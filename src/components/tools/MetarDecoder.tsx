@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { decodeMetar, METAR_EXAMPLE, METAR_STATIONS, stationName, type FlightCategory } from "@/lib/tools/metar";
 import type { Locale } from "@/lib/i18n/config";
+import CollapsePanel from "@/components/ui/CollapsePanel";
 
 // METAR 翻譯機（2026-11-29，使用者：「做一個 METAR 翻譯機，放在小工具，本地分析」）。解碼在 lib/tools/metar.ts，
 // 這支只有畫面。貼上的電報**只在你的瀏覽器裡解碼**，不會送出去；只有按「載入」才會跟本站要一份原文（再在本機解碼）。
@@ -15,6 +16,22 @@ const CAT_TONE: Record<FlightCategory, string> = {
   LIFR: "text-(--warn) border-(--warn)",
 };
 
+// 最上面一句白話結論（從飛航天氣分類套模板，不寫死天氣；分類的算法在 lib/tools/metar.ts）
+const HEADLINE = {
+  zh: {
+    VFR: "能見度好、雲也高，可以目視飛行。",
+    MVFR: "勉強可以目視飛行，能見度或雲高開始受限。",
+    IFR: "能見度或雲高偏低，要靠儀器飛行。",
+    LIFR: "濃霧或很低的雲，是最難飛的天氣。",
+  },
+  en: {
+    VFR: "Good visibility and high clouds: fine for flying by sight.",
+    MVFR: "Marginal: flyable by sight, but visibility or cloud height is getting limited.",
+    IFR: "Low visibility or low cloud: pilots need instruments.",
+    LIFR: "Dense fog or very low cloud: the hardest conditions to fly in.",
+  },
+} satisfies Record<string, Record<FlightCategory, string>>;
+
 export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const [src, setSrc] = useState(METAR_EXAMPLE);
@@ -22,6 +39,7 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
   const r = decodeMetar(src, locale);
+  const headline = r.category ? HEADLINE[en ? "en" : "zh"][r.category] : null;
 
   async function load() {
     setLoading(true);
@@ -40,41 +58,19 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
   }
 
   return (
-    <div className="min-h-[520px]">
-      <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
-        {en ? "Paste a METAR report (you can include the \"METAR\" prefix and the trailing \"=\")" : "貼上 METAR 電報（可以連「METAR」「=」一起貼）"}
-        <textarea
-          value={src}
-          onChange={(e) => setSrc(e.target.value)}
-          rows={3}
-          spellCheck={false}
-          className="w-full rounded-sm border border-(--border) bg-(--bg) px-3 py-2 text-[13px] text-(--text) font-mono leading-relaxed focus:border-(--accent) outline-hidden"
-        />
-      </label>
-
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm font-light">
-        <label className={`flex max-w-full min-w-0 items-center gap-2 text-(--muted) ${en ? "max-sm:flex-col max-sm:items-start" : ""}`}>
-          {en ? "Load the latest:" : "載入最新："}
-          <select value={icao} onChange={(e) => setIcao(e.target.value)} className="max-w-full min-w-0 rounded-sm border border-(--border) bg-(--bg) px-2 py-1 text-(--text) font-mono text-[13px]">
-            {METAR_STATIONS.map((c) => (
-              <option key={c} value={c}>
-                {c} {stationName(c, locale)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" onClick={() => void load()} disabled={loading} className="rounded-sm border border-(--border) px-3 py-1 hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50">
-          {loading ? (en ? "Loading…" : "載入中…") : en ? "Load" : "載入"}
-        </button>
-        <span className="text-(--muted) text-xs" aria-live="polite">{note}</span>
-      </div>
-
-      <div className="mt-8" aria-live="polite">
+    <div className="min-h-[420px]">
+      <div aria-live="polite">
         {r.empty ? (
           <p className="text-sm font-light text-(--text)">{en ? "Paste a METAR to see it decoded." : "貼上一份 METAR 看看。"}</p>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-3">
+            {headline && (
+              <p className="text-xl font-light leading-relaxed text-(--text) sm:text-2xl">
+                {r.stationName ? `${r.stationName}${en ? ": " : "："}` : r.station ? `${r.station}${en ? ": " : "："}` : ""}
+                {headline}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <h2 className="text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Plain-language summary" : "白話摘要 · Summary"}</h2>
               {r.category && <span className={`rounded-sm border px-2 py-0.5 text-xs font-mono ${CAT_TONE[r.category]}`}>{r.category}</span>}
             </div>
@@ -84,7 +80,7 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
               ))}
             </ul>
 
-            <h2 className="mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Token by token" : "逐欄對照 · Token by token"}</h2>
+            <CollapsePanel className="mt-8" title={en ? "Token by token" : "逐欄對照 · Token by token"} hint={en ? "Every field of the raw report, in plain words" : "電報每個欄位各是什麼意思"}>
             {/* tabIndex：手機上這張表會左右捲，鍵盤要能對焦才捲得動（axe scrollable-region-focusable） */}
             <div tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-sm font-light border-collapse">
@@ -106,11 +102,41 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
                 </tbody>
               </table>
             </div>
+            </CollapsePanel>
             {r.unknown.length > 0 && <p className="mt-3 text-xs text-(--muted)">
                 {en ? `${r.unknown.length} ${r.unknown.length === 1 ? "field is" : "fields are"} not recognized (${r.unknown.join(", ")}); they may be a local convention of the issuing country and are kept as written.` : `有 ${r.unknown.length} 個欄位看不懂（${r.unknown.join("、")}），可能是該國自己的寫法，原樣保留。`}
               </p>}
           </>
         )}
+      </div>
+      <div className="mt-10">
+      <label className="flex flex-col gap-2 text-xs text-(--muted) font-mono tracking-wide">
+          {en ? "Paste a METAR report (you can include the \"METAR\" prefix and the trailing \"=\")" : "貼上 METAR 電報（可以連「METAR」「=」一起貼）"}
+          <textarea
+            value={src}
+            onChange={(e) => setSrc(e.target.value)}
+            rows={3}
+            spellCheck={false}
+            className="w-full rounded-sm border border-(--border) bg-(--bg) px-3 py-2 text-base text-(--text) font-mono leading-relaxed focus:border-(--accent) outline-hidden"
+          />
+        </label>
+
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm font-light">
+          <label className={`flex max-w-full min-w-0 items-center gap-2 text-(--muted) ${en ? "max-sm:flex-col max-sm:items-start" : ""}`}>
+            {en ? "Load the latest:" : "載入最新："}
+            <select value={icao} onChange={(e) => setIcao(e.target.value)} className="max-w-full min-w-0 min-h-11 rounded-sm border border-(--border) bg-(--bg) px-2 py-1 text-base text-(--text) font-mono">
+              {METAR_STATIONS.map((c) => (
+                <option key={c} value={c}>
+                  {c} {stationName(c, locale)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => void load()} disabled={loading} className="min-h-11 rounded-sm border border-(--border) px-4 py-1 hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50">
+            {loading ? (en ? "Loading…" : "載入中…") : en ? "Load" : "載入"}
+          </button>
+          <span className="text-(--muted) text-xs" aria-live="polite">{note}</span>
+        </div>
       </div>
     </div>
   );
