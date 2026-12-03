@@ -135,8 +135,11 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
               <>
               <MiniCal start={l.start} end={l.end} />
                 <span className="w-8 text-2xl font-light text-(--accent) font-mono">{l.days}</span>
-                <span className="text-sm font-mono text-(--text) whitespace-nowrap">
-                  {en ? `${md(l.start)} (${wd(l.start)}) → ${md(l.end)} (${wd(l.end)})` : `${md(l.start)}（${wd(l.start)}）→ ${md(l.end)}（${wd(l.end)}）`}
+                {/* 日期各自不換行、箭頭後可以換行：整段 nowrap 在 320px 會撐出橫捲（英文 +27px、日文 +6px，2026-12-03 全站掃描） */}
+                <span className="text-sm font-mono text-(--text)">
+                  <span className="whitespace-nowrap">{en ? `${md(l.start)} (${wd(l.start)})` : `${md(l.start)}（${wd(l.start)}）`}</span>
+                  {" → "}
+                  <span className="whitespace-nowrap">{en ? `${md(l.end)} (${wd(l.end)})` : `${md(l.end)}（${wd(l.end)}）`}</span>
                   {l.end.slice(0, 4) !== l.start.slice(0, 4) && <span className="text-(--muted)">{ja ? "　年をまたぐ" : en ? "  into next year" : "　跨年"}</span>}
                 </span>
                 <span className="text-sm font-light text-(--muted)">{ja ? l.names.map(holidayNameJa).join("、") : en ? l.names.map(holidayNameEn).join(", ") : l.names.join("、")}</span>

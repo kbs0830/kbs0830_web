@@ -143,7 +143,7 @@ export default function CodeLookup({ locale = "zh-Hant" }: { locale?: Locale }) 
               {st.codes.map((c) => (
                 <button key={c} type="button" aria-pressed={c === code} onClick={() => chooseCode(sel, c)} className={`inline-flex min-h-11 items-center gap-2 rounded-sm border px-3 text-sm font-light transition-colors ${c === code ? "border-(--accent) bg-(--accent-lt)" : "border-(--border) hover:text-(--accent)"}`}>
                   <LineChip system={st.system} code={c} />
-                  <span className="text-(--muted)">{en ? lineOf(st.system, c)?.en : lineOf(st.system, c)?.zh}</span>
+                  <span className={c === code ? "text-(--text)" : "text-(--muted)"}>{en ? lineOf(st.system, c)?.en : lineOf(st.system, c)?.zh}</span>
                 </button>
               ))}
             </div>
