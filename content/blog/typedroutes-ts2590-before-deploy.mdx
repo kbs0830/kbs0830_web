@@ -1,0 +1,54 @@
+---
+title: "路由多到 382 條，型別檢查跳出 TS2590：三元運算式會把 Route 聯集拖垮"
+titleEn: "382 static routes and TS2590: a ternary can choke on the typedRoutes Route union"
+date: "2026-12-03"
+description: "靜態路由從 344 條增加到 382 條，部署前的型別檢查開始報「Expression produces a union type that is too complex」。原因是三元與空值合併運算會對巨大的 Route 聯集做子型別化簡；修法是分支先轉 string、最後才轉回 Route。順便記下型別檢查為什麼從 next build 搬到部署前。"
+tags: ["Next.js", "DevOps", "Debugging"]
+commits: ["f9b0522", "25bdde1", "cc0efa5"]
+---
+
+這個網站開了 `typedRoutes`：連結的路徑型別是 `Route`，一個由所有靜態路由組成的字串聯集，打錯網址在編譯時就會被抓到。新增一批工具頁之後，靜態路由數從 344 條增加到 382 條，部署前的型別檢查就開始失敗：
+
+```
+TS2590: Expression produces a union type that is too complex to represent.
+```
+
+## 為什麼 pre-commit 沒抓到
+
+pre-commit 的 `tsc` 全專案檢查是過的。原因是我在 git worktree 裡改程式，worktree 沒有跑 `next typegen`，所以沒有路由型別，`Route` 退化成 `string`，聯集根本不存在。只有部署前的檢查（它會讀 build 產生的路由型別）才看得到真正的 `Route`。
+
+這是 worktree 開發的盲點：本機檢查通過，不代表有路由型別時也通過。
+
+## 原因：三元運算會化簡聯集
+
+TypeScript 計算三元（`a ? x : y`）或 `??` 的結果型別時，會把兩個分支的型別合併，並對聯集做子型別化簡。我的紀錄裡的判斷是這個化簡大約是 n 的平方次比較：`Route` 有幾百個成員時，兩個分支都是 `Route` 就要比對很多次，成員多到一個程度就超過編譯器的上限，直接報 TS2590。344 條時沒事、382 條時失敗，是在這個門檻上。
+
+## 修法
+
+會回傳 `Route` 的三元或 `??`，分支先轉成 `string`，整個表達式最後才 `as Route`：
+
+```ts
+// 示意（不是原始碼逐字）：兩個分支都是 Route 聯集，三元會去化簡
+const href = ja ? "/ja/tools" : toolPath(locale, "/tools");
+
+// 之後：分支先當 string，只在最外層轉成 Route 一次
+const href = (ja ? "/ja/tools" : (toolPath(locale, "/tools") as string)) as Route;
+```
+
+一共改了 9 處，加上 `localeHref` 函式內部也改成用 string 當中間值。
+
+## 驗證：部署前的檢查要能手動重跑
+
+測試站 build 完會自動跑同一步檢查。手動要驗證的話，在 worktree 裡先 build 過一次（產生路由型別），再執行 TypeScript 7 的 tsc，指向部署用的 tsconfig：
+
+```bash
+node node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.deploy.json --incremental false
+```
+
+大約 7 秒（worktree 沒有 node_modules，指令裡的路徑要指到正式站資料夾那份）。
+
+## 為什麼型別檢查在部署前，不在 next build 裡
+
+這跟上面是同一組改動。我量過：`next build` 內建的型別檢查（TS 6）要 88 秒，而 TypeScript 7 只要 6 秒。pre-commit 已經做了全專案檢查，所以部署與測試的 build 就略過內建檢查，build 從 140 秒降到 32 秒；型別檢查改放在 `deploy.ps1` 與測試站腳本裡，build 之後、切換部署槽之前，用 TypeScript 7 跑一次全專案 `tsc`，失敗就中止部署。
+
+這樣繞過 pre-commit 的 commit 也上不了線，而且 TS2590 這種「只有在有路由型別時才會報」的錯，是在這一步才被擋下來的。
