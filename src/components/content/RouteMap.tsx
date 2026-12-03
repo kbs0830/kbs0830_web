@@ -64,7 +64,7 @@ export default function RouteMap({ locale = "zh-Hant" }: { locale?: Locale }) {
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      role="img"
+      role="group"
       aria-label={en ? "East Asia route map: routes from Kaohsiung and Taipei to airports in Japan, Korea, Hong Kong, Vietnam and Thailand" : "東亞航線圖：從高雄、台北出發，飛往日本、韓國、香港、越南、泰國各機場的航線"}
       // stagger：弧線依序畫出來的延遲（第幾條 × 60ms）由 CSS sibling-index() 算（globals.css .route-draw），弧線要是 svg 最前面的子元素
       className="stagger w-full h-auto"
