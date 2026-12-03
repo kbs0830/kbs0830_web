@@ -19,6 +19,7 @@ export const API_ENDPOINTS: [path: string, desc: string][] = [
   ["/posts/{slug}", "單篇文章，含全文（MDX）"],
   ["/now", "現在在做什麼"],
   ["/flights", "飛行紀錄統計（航線、機場、航空公司，沒有日期）"],
+  ["/radar", "自家 ADS-B 雷達統計：現在幾架、今天／近 7 天架次、航空公司、在線率（沒有位置，快取 1 分鐘）"],
   ["/openapi.json", "OpenAPI 3.1 規格"],
 ];
 
@@ -172,5 +173,9 @@ const API_HEADERS = {
   "Cache-Control": "public, max-age=3600",
 } as const;
 
-export const apiJson = (data: unknown, status = 200) =>
-  Response.json(data, { status, headers: { ...API_HEADERS, "Content-Type": "application/json; charset=utf-8" } });
+/** maxAge：快取秒數，預設一小時；即時一點的資料（雷達）傳小一點 */
+export const apiJson = (data: unknown, status = 200, maxAge = 3600) =>
+  Response.json(data, {
+    status,
+    headers: { ...API_HEADERS, "Cache-Control": `public, max-age=${maxAge}`, "Content-Type": "application/json; charset=utf-8" },
+  });

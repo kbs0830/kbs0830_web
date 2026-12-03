@@ -7,7 +7,7 @@ import { OWNER_NAME } from "@/lib/site/site";
 // 畫面在 components/content/DevelopersView.tsx（跟英文 /en/developers 共用，2026-12-01）
 export const metadata: Metadata = withShare({
   title: `開發者 · API & MCP — ${OWNER_NAME}`,
-  description: "這個網站的公開唯讀 JSON API（OpenAPI 3.1）跟 MCP 伺服器：作品、文章、現況、飛行紀錄，AI 助理可以直接查。",
+  description: "這個網站的公開唯讀 JSON API（OpenAPI 3.1）跟 MCP 伺服器：作品、文章、現況、飛行紀錄、雷達統計，AI 助理可以直接查。",
   alternates: { canonical: "/developers", types: { "text/markdown": "/developers.md" } },
 }, { ownImage: true });
 

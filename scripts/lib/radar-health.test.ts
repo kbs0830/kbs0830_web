@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyHealth, decodeThrottled, nextState, parseHealth } from "./radar-health.js";
+import { applyHealth, decodeThrottled, nextState, parseHealth, trackSince } from "./radar-health.js";
 
 // 2026-11-26 換完電源後實際讀到的輸出
 const SAMPLE = `up=186
@@ -116,5 +116,74 @@ describe("problems（watchdog 寄信用）", () => {
     expect(active(fail(30 * 60_000, true))).toEqual([]);
     expect(active(fail(61 * 60_000, true))).toEqual(["pi-ssh"]);
     expect(active(fail(61 * 60_000, false))).toEqual([]);
+  });
+});
+
+describe("trackSince：開機後曾經發生的旗標，記第一次看到的時間與溫度", () => {
+  const t0 = Date.UTC(2026, 11, 2, 7, 30); // 台灣 12/02 15:30
+  const poll = (prev: ReturnType<typeof applyHealth> | null, thr: string, tempC: number, uptimeS: number, now: number) =>
+    applyHealth(prev, { ok: true, health: { ...parseHealth(SAMPLE.replace("thr=0x0", `thr=${thr}`)), tempC, uptimeS } }, now);
+
+  it("旗標從 0 變 1 的那一輪記下時間＋溫度，之後不再更新", () => {
+    let s = poll(null, "0x0", 60, 1000, t0);
+    expect(s.sinceAt).toEqual({});
+    s = poll(s, "0x20000", 79, 1900, t0 + 900_000); // 限頻（bit 17）
+    expect(s.sinceAt).toEqual({ capped: { t: t0 + 900_000, tempC: 79, known: true } });
+    s = poll(s, "0x20000", 65, 2800, t0 + 1_800_000);
+    expect(s.sinceAt.capped).toEqual({ t: t0 + 900_000, tempC: 79, known: true });
+  });
+  it("四個旗標各記各的", () => {
+    let s = poll(null, "0x0", 60, 1000, t0);
+    s = poll(s, "0x10000", 70, 1900, t0 + 900_000); // 欠壓
+    s = poll(s, "0x90000", 78, 2800, t0 + 1_800_000); // 再加溫度軟限制（bit 19）
+    expect(Object.keys(s.sinceAt).sort()).toEqual(["softTemp", "undervoltage"]);
+    expect(s.sinceAt.undervoltage.t).toBe(t0 + 900_000);
+    expect(s.sinceAt.softTemp).toEqual({ t: t0 + 1_800_000, tempC: 78, known: true });
+  });
+  it("重開機（uptime 變小）清掉記錄", () => {
+    let s = poll(null, "0x0", 60, 1000, t0);
+    s = poll(s, "0x20000", 79, 1900, t0 + 900_000);
+    s = poll(s, "0x0", 55, 120, t0 + 1_800_000); // 重開機後旗標歸零
+    expect(s.sinceAt).toEqual({});
+  });
+  it("第一次記錄時旗標早就是 1：標 known=false（不知道真正時間）", () => {
+    const s = poll(null, "0x20000", 70, 5000, t0);
+    expect(s.sinceAt.capped).toEqual({ t: t0, tempC: 70, known: false });
+  });
+  it("讀不到那一輪保留舊記錄", () => {
+    let s = poll(null, "0x0", 60, 1000, t0);
+    s = poll(s, "0x20000", 79, 1900, t0 + 900_000);
+    const failed = applyHealth(s, { ok: false, error: "SSH 連不上" }, t0 + 1_800_000);
+    expect(failed.sinceAt).toEqual(s.sinceAt);
+  });
+  it("trackSince 沒有 throttled 資料時不動舊記錄", () => {
+    expect(trackSince({ sinceAt: { capped: { t: 1, tempC: 2, known: true } } }, { throttled: null }, 5)).toEqual({ capped: { t: 1, tempC: 2, known: true } });
+  });
+});
+
+describe("pi-power 告警信：依實際旗標說明", () => {
+  const t0 = Date.UTC(2026, 11, 2, 7, 30);
+  const powerOf = (thr: string, prev: ReturnType<typeof nextState> | null = null, now = t0) =>
+    nextState(prev, { ok: true, health: parseHealth(SAMPLE.replace("thr=0x0", `thr=${thr}`)) }, now, true).problems.find((p) => p.key === "pi-power")!;
+
+  it("只有欠壓：標題寫欠壓，信裡有電源建議、沒有降頻", () => {
+    const p = powerOf("0x1");
+    expect(p.active).toBe(true);
+    expect(p.subject).toContain("欠壓");
+    expect(p.subject).not.toContain("降頻");
+    expect(p.body).toContain("5V 2.5A");
+  });
+  it("開機後曾限頻＋曾欠壓：兩個都列出來，各有時間與溫度", () => {
+    const s0 = nextState(null, { ok: true, health: { ...parseHealth(SAMPLE), tempC: 60 } }, t0, true);
+    const s1 = nextState(s0, { ok: true, health: { ...parseHealth(SAMPLE.replace("thr=0x0", "thr=0x30000")), tempC: 79, uptimeS: 2000 } }, t0 + 900_000, true);
+    const p = s1.problems.find((x) => x.key === "pi-power")!;
+    expect(p.active).toBe(true); // 曾欠壓（bit 16）才寄
+    expect(p.subject).toBe("⚡ 雷達樹莓派開機後曾欠壓、限頻");
+    expect(p.body).toContain("限頻");
+    expect(p.body).toMatch(/第一次看到 約 2026-12-02 15:45、當時 79°C/);
+    expect(p.body).not.toContain("降頻：");
+  });
+  it("只有曾限頻（沒欠壓）不寄信", () => {
+    expect(powerOf("0x20000").active).toBe(false);
   });
 });

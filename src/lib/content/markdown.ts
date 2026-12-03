@@ -291,7 +291,7 @@ function developers() {
 
 ## 公開 JSON API
 
-基礎網址：${API_BASE}（CORS 全開、快取一小時）
+基礎網址：${API_BASE}（CORS 全開、快取一小時；/radar 一分鐘）
 
 ${API_ENDPOINTS.map(([p, d]) => `- \`${p}\`：${d}`).join("\n")}
 
@@ -471,7 +471,7 @@ The site's projects, posts and current status can also be read by programs. Ever
 
 ## Public JSON API
 
-Base URL: ${API_BASE} (CORS open to any origin, cached for one hour)
+Base URL: ${API_BASE} (CORS open to any origin, cached for one hour; /radar one minute)
 
 ${API_ENDPOINTS.map(([p]) => `- \`${p}\`: ${apiEndpointDescEn[p]}`).join("\n")}
 

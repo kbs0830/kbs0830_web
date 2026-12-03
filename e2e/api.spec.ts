@@ -21,7 +21,20 @@ test("API：入口、清單、單筆、不存在的 slug 404、CORS", async ({ r
 
   const spec = await (await request.get("/api/v1/openapi.json")).json();
   expect(spec.openapi).toBe("3.1.0");
-  for (const p of ["/profile", "/now", "/flights"]) expect((await request.get(`/api/v1${p}`)).status()).toBe(200);
+  for (const p of ["/profile", "/now", "/flights", "/radar"]) expect((await request.get(`/api/v1${p}`)).status()).toBe(200);
+});
+
+test("API：/api/v1/radar 是統計版——有數字、沒有位置，openapi 有登記", async ({ request }) => {
+  const r = await request.get("/api/v1/radar");
+  expect(r.status()).toBe(200);
+  expect(r.headers()["access-control-allow-origin"]).toBe("*");
+  expect(r.headers()["cache-control"]).toBe("public, max-age=60");
+  const body = await r.json();
+  expect(typeof body.configured).toBe("boolean");
+  expect(JSON.stringify(body)).not.toMatch(/"(lat|lon|lng|latitude|longitude|dist\w*|icao24|flightsNow)"/i);
+  expect((await (await request.get("/api/v1")).json()).endpoints.radar).toContain("/api/v1/radar");
+  const spec = await (await request.get("/api/v1/openapi.json")).json();
+  expect(spec.paths["/radar"].get.operationId).toBe("getRadar");
 });
 
 test("MCP：initialize → tools/list → tools/call", async ({ request }) => {

@@ -1,12 +1,14 @@
 import "server-only";
 import type { ViewModel, ViewTile } from "@/components/admin/AdminView";
 import { dataFile, readJsonFile } from "@/lib/data-file";
-import { twDateTime } from "@/lib/format";
+import { twDateTime, twStamp } from "@/lib/format";
+import { FLAG_KEYS, FLAGS } from "../../../scripts/lib/radar-health.js";
 
 // 自家雷達樹莓派的健康（2026-11-26，使用者：「後台可以看到派的記憶體、溫度、使用率，做一個監督派的分頁，溫度太高或其他問題要發 Gmail 給我」）。
 // scripts/lib/radar-health.js 每 15 分鐘 SSH 讀一次寫成 data/radar-health.json（含 24 小時歷史、告警清單）→ /admin/pi。
 // 告警信由 watchdog.ps1 讀同一個檔案的 problems 寄出；這裡的顏色門檻跟那邊一致：溫度 70 黃（75 寄信）、空間 85 黃（90 寄信）。
 
+type SinceAt = Partial<Record<keyof Flags, { t: number; tempC: number | null; known: boolean }>>;
 type Flags = { undervoltage: boolean; capped: boolean; throttled: boolean; softTemp: boolean };
 type Health = {
   uptimeS: number | null;
@@ -41,6 +43,7 @@ type HealthFile = {
   error: string | null;
   lastOkAt: number | null;
   health: Health | null;
+  sinceAt?: SinceAt;
   maxTemp24h: number | null;
   history?: { t: number; c: number | null; cpu?: number | null; mem?: number | null }[];
   problems?: Problem[];
@@ -51,6 +54,14 @@ const TEMP_WARN = 70;
 
 const uptimeText = (s: number) => (s >= 86400 ? `${Math.floor(s / 86400)} 天` : s >= 3600 ? `${Math.floor(s / 3600)} 小時` : `${Math.max(1, Math.floor(s / 60))} 分鐘`);
 const gb = (mb: number) => `${(mb / 1024).toFixed(1)} GB`;
+
+/** 「開機後曾○○」那幾項各自第一次看到的時間與溫度：「限頻 約 12/02 15:30，當時 79°C」 */
+const sinceDetail = (f: HealthFile, k: keyof Flags): string => {
+  const at = f.sinceAt?.[k];
+  if (!at) return FLAGS[k].short;
+  const s = twStamp(at.t); // 2026-12-02 15:30
+  return `${FLAGS[k].short} ${at.known ? "" : "（記錄開始前就有，時間不明）"}約 ${s.slice(5, 7)}/${s.slice(8, 10)} ${s.slice(11)}${at.tempC != null ? `，當時 ${at.tempC}°C` : ""}`;
+};
 
 const readPiHealth = () => readJsonFile<HealthFile>(dataFile("RADAR_HEALTH_FILE", "radar-health.json"));
 
@@ -77,6 +88,7 @@ function tiles(f: HealthFile, now: number): ViewTile[] {
   const t = h.throttled;
   const nowBad = t && (t.now.undervoltage || t.now.throttled || t.now.capped || t.now.softTemp);
   const sinceBad = t && (t.since.undervoltage || t.since.throttled || t.since.capped || t.since.softTemp);
+  const sinceKeys = (FLAG_KEYS as (keyof Flags)[]).filter((k) => t?.since[k]);
   const memUsed = h.memTotalMB && h.memAvailMB != null ? h.memTotalMB - h.memAvailMB : null;
   const sdBad = h.readOnly === true || (h.ioErrors ?? 0) > 0 || (h.fsState != null && h.fsState !== "clean");
 
@@ -102,8 +114,8 @@ function tiles(f: HealthFile, now: number): ViewTile[] {
     },
     {
       label: "供電",
-      value: !t ? "—" : t.now.undervoltage ? "現在電壓不足" : nowBad ? "降頻中" : t.since.undervoltage ? "開機後曾欠壓" : sinceBad ? "開機後曾降頻" : "正常",
-      sub: [t ? `get_throttled ${t.raw}` : null, h.coreVolt ? `核心 ${h.coreVolt.toFixed(2)} V` : null].filter(Boolean).join("・") || undefined,
+      value: !t ? "—" : t.now.undervoltage ? "現在電壓不足" : nowBad ? "降頻中" : sinceBad ? `開機後曾${sinceKeys.map((k) => FLAGS[k].short).join("、")}` : "正常",
+      sub: [t ? `get_throttled ${t.raw}` : null, h.coreVolt ? `核心 ${h.coreVolt.toFixed(2)} V` : null, ...(sinceBad ? sinceKeys.map((k) => sinceDetail(f, k)) : [])].filter(Boolean).join("・") || undefined,
       tone: !t ? "muted" : nowBad || sinceBad ? "warn" : "ok",
     },
     {

@@ -17,6 +17,7 @@ export function GET() {
       post: `${API_BASE}/posts/{slug}`,
       now: `${API_BASE}/now`,
       flights: `${API_BASE}/flights`,
+      radar: `${API_BASE}/radar`,
     },
   });
 }

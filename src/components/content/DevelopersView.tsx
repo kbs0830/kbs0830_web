@@ -33,13 +33,13 @@ export default function DevelopersView({ locale = "zh-Hant" }: { locale?: Locale
         <p className="text-sm font-light text-(--text) leading-relaxed mb-4">
           {en ? (
             <>
-              Base URL <code className={mono}>{API_BASE}</code>. It returns JSON, allows reads from any origin (CORS) and is cached for one hour. It is the same
+              Base URL <code className={mono}>{API_BASE}</code>. It returns JSON, allows reads from any origin (CORS) and is cached for one hour (/radar: one minute). It is the same
               data the pages use, so it updates when the site does. Most text fields are in Traditional Chinese; projects also carry an English{" "}
               <code className={mono}>title</code> and <code className={mono}>description</code>.
             </>
           ) : (
             <>
-              基礎網址 <code className={mono}>{API_BASE}</code>。回傳 JSON、允許任何網域讀（CORS）、快取一小時。
+              基礎網址 <code className={mono}>{API_BASE}</code>。回傳 JSON、允許任何網域讀（CORS）、快取一小時（/radar 是一分鐘）。
               跟網頁同一份資料，網站更新它就更新。
             </>
           )}

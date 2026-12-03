@@ -103,6 +103,49 @@ export const schemas = {
       url: str,
     },
   },
+  Radar: {
+    type: "object",
+    required: ["configured", "url"],
+    description: "自家 ADS-B 雷達的統計。沒有位置、距離、涵蓋範圍或飛機識別碼。configured 為 false 時只有 configured 跟 url。",
+    properties: {
+      configured: { type: "boolean", description: "這個環境有沒有雷達資料" },
+      online: { type: "boolean", description: "接收器現在是否在線（單次輪詢失敗有緩衝，不會馬上變 false）" },
+      aircraftNow: { ...int, description: "現在收到幾架（離線時是 0）" },
+      lastAircraftAt: { type: ["string", "null"], format: "date-time", description: "最後一次收到飛機的時間（ISO 8601），沒有位置" },
+      today: {
+        type: "object",
+        description: "今天（台灣日期）",
+        required: ["unique", "peak", "airlines"],
+        properties: {
+          unique: { ...int, description: "今天收到幾架不同的飛機" },
+          peak: { ...int, description: "今天最多同時幾架" },
+          airlines: {
+            type: "array",
+            description: "今天架次最多的前 6 家航空公司",
+            items: { type: "object", required: ["code", "name", "aircraft"], properties: { code: { ...str, description: "ICAO 航空公司代碼，例如 CAL" }, name: str, aircraft: int } },
+          },
+        },
+      },
+      week: {
+        type: "object",
+        description: "近 7 天",
+        required: ["unique", "uptimePercent"],
+        properties: { unique: int, uptimePercent: { type: ["number", "null"], description: "在線率（%），沒有資料是 null" } },
+      },
+      since: { ...str, format: "date", description: "從哪一天開始記錄" },
+      url: { ...str, format: "uri", description: "網站上的雷達頁" },
+    },
+    example: {
+      configured: true,
+      online: true,
+      aircraftNow: 3,
+      lastAircraftAt: "2026-12-03T05:42:10.000Z",
+      today: { unique: 41, peak: 6, airlines: [{ code: "CAL", name: "中華航空", aircraft: 9 }] },
+      week: { unique: 268, uptimePercent: 99.2 },
+      since: "2026-11-21",
+      url: `${SITE_URL}/radar`,
+    },
+  },
 } as const;
 
 export const openapi = {
@@ -111,7 +154,7 @@ export const openapi = {
     title: `${new URL(SITE_URL).host} public API`,
     version: "1.0.0",
     description:
-      `${OWNER_NAME} 個人網站的公開唯讀 API：作品、文章、現況、飛行紀錄統計。內容跟網站頁面同一份資料，不需要金鑰，任何網域都可以讀（CORS *）。`,
+      `${OWNER_NAME} 個人網站的公開唯讀 API：作品、文章、現況、飛行紀錄統計、自家雷達統計。內容跟網站頁面同一份資料，不需要金鑰，任何網域都可以讀（CORS *）。`,
     contact: { url: `${SITE_URL}/developers` },
   },
   servers: [{ url: API_BASE }],
@@ -139,6 +182,13 @@ export const openapi = {
     },
     "/now": { get: { summary: "現在在做什麼", operationId: "getNow", responses: { 200: ok(ref("Now"), "現況") } } },
     "/flights": { get: { summary: "飛行紀錄統計（沒有日期）", operationId: "getFlights", responses: { 200: ok(ref("Flights"), "統計") } } },
+    "/radar": {
+      get: {
+        summary: "自家 ADS-B 雷達統計（沒有位置，快取 1 分鐘）",
+        operationId: "getRadar",
+        responses: { 200: ok(ref("Radar"), "統計") },
+      },
+    },
   },
   components: { schemas },
 } as const;

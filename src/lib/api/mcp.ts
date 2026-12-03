@@ -2,6 +2,7 @@
 // Streamable HTTP transport、無狀態（不發 Mcp-Session-Id）、唯讀；回應一律 application/json（不開 SSE）。
 // 資料跟公開 API 同一份（lib/api/public-api.ts），只有網站上本來就公開的內容。
 import { apiFlights, apiNow, apiPost, apiPosts, apiProfile, apiProject, apiProjects, searchSite } from "@/lib/api/public-api";
+import { apiRadar } from "@/lib/api/radar";
 import { semanticSearch } from "@/lib/ai/retrieve";
 import { SITE_URL, OWNER_NAME } from "@/lib/site/site";
 
@@ -117,6 +118,13 @@ export const TOOLS: Tool[] = [
     description: "航迷小筆記：搭過的航線、機場、航空公司、總距離（不含日期）。",
     inputSchema: noArgs,
     run: () => apiFlights(),
+  },
+  {
+    name: "radar_stats",
+    title: "雷達統計",
+    description: "自家 ADS-B 雷達（高雄）的統計：現在收到幾架、今天與近 7 天幾架、航空公司、在線率。只有數字，沒有位置、距離或飛機識別碼。",
+    inputSchema: noArgs,
+    run: () => apiRadar(),
   },
 ];
 

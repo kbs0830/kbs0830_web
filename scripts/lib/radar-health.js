@@ -12,6 +12,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { pullJournal } = require("./pi-journal.js");
+const { twStamp } = require("./tw-time.js");
 
 const POLL_MS = 15 * 60_000; // 2026-11-28 使用者：「改成 15 分鐘 SSH 進去一次，不要太頻繁」
 const KEEP_MS = 24 * 3600_000; // 溫度歷史留 24 小時（算最高溫用）
@@ -61,6 +62,37 @@ function decodeThrottled(hex) {
     now: { undervoltage: bit(0), capped: bit(1), throttled: bit(2), softTemp: bit(3) },
     since: { undervoltage: bit(16), capped: bit(17), throttled: bit(18), softTemp: bit(19) },
   };
+}
+
+/** 四種旗標的中文名稱（告警信、後台共用）：short 放在「曾○○」「現在○○」後面，hint 寫進信裡 */
+const FLAGS = {
+  undervoltage: { short: "欠壓", hint: "電源電壓低於約 4.63V（電源太弱、USB 線太細或太長）" },
+  capped: { short: "限頻", hint: "CPU 最高頻率被壓低（通常是欠壓或太熱的連帶反應）" },
+  throttled: { short: "降頻", hint: "CPU 實際被降速（欠壓或溫度到 80°C 左右觸發）" },
+  softTemp: { short: "溫度軟限制", hint: "溫度到約 60°C 起，系統先把最高頻率壓低一點" },
+};
+const FLAG_KEYS = Object.keys(FLAGS);
+const flagNames = (flags) => FLAG_KEYS.filter((k) => flags[k]).map((k) => FLAGS[k].short);
+
+/**
+ * 「開機後曾經發生」的旗標沒有時間，這裡補上：每個 since 旗標從 0 變 1 時記下第一次看到的時間（輪詢間隔 15 分鐘，所以是「約」）跟當下溫度。
+ * 重開機（uptime 變小）就清掉，since 旗標也會跟著歸零；旗標變回 0 的記錄也刪掉。
+ * known=false：這個檔案第一次開始記錄時旗標早就是 1，不知道真正什麼時候發生（時間只代表「開始記錄的時間」），後台要寫明。
+ * prev 是上一份 radar-health.json；回傳新的 sinceAt（{ undervoltage?: { t, tempC, known } … }）
+ */
+function trackSince(prev, h, now) {
+  const t = h && h.throttled;
+  if (!t) return (prev && prev.sinceAt) || {};
+  const prevH = prev && prev.health;
+  const rebooted = Boolean(prevH && prevH.uptimeS != null && h.uptimeS != null && h.uptimeS < prevH.uptimeS);
+  const hadTracking = Boolean(prev && prev.sinceAt);
+  const old = rebooted || !hadTracking ? {} : prev.sinceAt;
+  const next = {};
+  for (const k of FLAG_KEYS) {
+    if (!t.since[k]) continue;
+    next[k] = old[k] || { t: now, tempC: h.tempC ?? null, known: hadTracking || rebooted };
+  }
+  return next;
 }
 
 /** SSH 輸出（key=value 一行一個）→ 健康資料 */
@@ -131,10 +163,26 @@ function problems(state, prevActive, radarReachable, now) {
 
   const powerNow = Boolean(fresh && t && (t.now.undervoltage || t.now.throttled || t.now.capped));
   const powerSince = Boolean(fresh && t && t.since.undervoltage);
+  // 讀不到時 t 是上一次的旗標：信件文字照寫，判斷一律看 fresh
+  const nowNames = t ? flagNames(t.now).join("、") : "?";
+  const sinceNames = t ? flagNames(t.since).join("、") : "?";
+  const sinceLines = t
+    ? FLAG_KEYS.filter((k) => t.since[k]).map((k) => {
+        const at = state.sinceAt && state.sinceAt[k];
+        const when = at ? `${at.known ? "" : "（開始記錄時就已經有了，真正時間不明）"}約 ${twStamp(at.t)}${at.tempC != null ? `、當時 ${at.tempC}°C` : ""}` : "時間沒記錄";
+        return `・${FLAGS[k].short}：${FLAGS[k].hint}，第一次看到 ${when}`;
+      })
+    : [];
+  const advice = [];
+  if (t && (t.now.undervoltage || t.since.undervoltage)) advice.push("欠壓：檢查電源（5V 2.5A 以上）、USB 線，電視棒接在樹莓派上也會多吃電。2026-11-23 那次整台斷線就是供電不足。");
+  if (t && (t.now.softTemp || t.since.softTemp || t.now.throttled || t.since.throttled)) advice.push("溫度：加散熱片／小風扇，別放在密閉空間或太陽直曬的地方。");
   add("pi-power", powerNow || powerSince, 1440,
-    powerNow ? "⚡ 雷達樹莓派供電不足／降頻中" : "⚡ 雷達樹莓派開機後發生過電壓不足",
-    `get_throttled ${t ? t.raw : "?"}。${powerNow ? "現在就在欠壓或降頻。" : "現在正常，但開機後曾經電壓不足（這個旗標要重開機才會清掉，沒重開就每 24 小時提醒一次）。"}
-2026-11-23 那次整台斷線就是供電不足。檢查電源（5V 2.5A 以上）、USB 線，電視棒接在樹莓派上也會多吃電。`,
+    powerNow ? `⚡ 雷達樹莓派現在${nowNames}` : `⚡ 雷達樹莓派開機後曾${sinceNames}`,
+    `get_throttled ${t ? t.raw : "?"}。
+${powerNow ? `現在就在：${nowNames}。` : "現在正常，但開機後曾經發生過（這些旗標要重開機才會清掉，沒重開就每 24 小時提醒一次）。"}
+開機後發生過：
+${sinceLines.join("\n") || "（沒有）"}
+${advice.join("\n")}`,
     "✅ 雷達樹莓派供電恢復正常");
 
   const sdBad = Boolean(fresh && (h.readOnly === true || (h.ioErrors || 0) > 0 || (h.fsState && h.fsState !== "clean")));
@@ -183,6 +231,7 @@ function applyHealth(prev, result, now) {
     lastOkAt: result.ok ? now : (prev && prev.lastOkAt) || null,
     // 讀不到時保留上一次的數字（後台顯示「最後一次」），但 ok=false
     health: result.ok ? result.health : (prev && prev.health) || null,
+    sinceAt: result.ok ? trackSince(prev, result.health, now) : (prev && prev.sinceAt) || {},
     maxTemp24h: history.some((p) => p.c != null) ? Math.max(...history.filter((p) => p.c != null).map((p) => p.c)) : null,
     history,
   };
@@ -273,4 +322,4 @@ function startRadarHealthPoller({ host, file, radarFile, journalDir, cursorFile,
   return setInterval(() => void tick(), POLL_MS).unref();
 }
 
-module.exports = { SCRIPT, decodeThrottled, parseHealth, applyHealth, problems, nextState, readHealth, pollHealth, sshRun, startRadarHealthPoller };
+module.exports = { SCRIPT, FLAGS, FLAG_KEYS, flagNames, trackSince, decodeThrottled, parseHealth, applyHealth, problems, nextState, readHealth, pollHealth, sshRun, startRadarHealthPoller };

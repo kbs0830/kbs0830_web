@@ -11,6 +11,7 @@ export const apiEndpointDescEn: Record<string, string> = {
   "/posts/{slug}": "One post, including the full text (MDX)",
   "/now": "What I am doing now",
   "/flights": "Flight log statistics (routes, airports, airlines, no dates)",
+  "/radar": "Home ADS-B receiver statistics: aircraft now, aircraft today and this week, airlines, uptime (no positions; cached for 1 minute)",
   "/openapi.json": "OpenAPI 3.1 specification",
 };
 
@@ -25,5 +26,6 @@ export const mcpToolDescEn: Record<string, string> = {
   semantic_search:
     "Search projects and posts by meaning, using the embedding model hosted on this site. Questions and synonyms work too. Returns the most relevant page titles and paths, and falls back to keyword search when the local AI is offline.",
   get_now: "What I am working on and learning right now (the /now page).",
+  radar_stats: "Statistics from the ADS-B receiver at home: aircraft in range now, aircraft today and over 7 days, airlines, uptime. No positions, distances or aircraft identifiers.",
   get_flight_stats: "An aviation fan's notes: routes flown, airports, airlines, total distance (no dates).",
 };
