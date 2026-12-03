@@ -1,7 +1,20 @@
 ---
 name: kbs-testing
-description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、元件／hook 的瀏覽器模式測試（*.browser.test.tsx、vitest-browser-react）、正式站目錄裡 next build 的注意事項、Android 實機測試（**只用 Galaxy A21s**，2026-12-01 起平板 Tab S9+ 不要動；A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU／深色模式 axe；phone-interact.mjs：真觸控按每顆按鈕、量動畫與回應時間）。桌機實機檢查（2026-12-01，desktop-check.mjs／desktop-interact.mjs：系統 Chrome＋真顯卡跑同一套，--cpu 降速、hover／鍵盤／Tab 對焦框；檢查內容在 scripts/lib/page-check.mjs、interact.mjs，手機桌機共用）、襯線後備字型校準（serif-fallback-check.mjs）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機／平板上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
+description: kbs0830_web 測試規則全文：Playwright E2E（gotoReady、port 3100 留給 CI、workers 3、a11y 掃描、現有測試清單）、Vitest 單元測試（Git Bash 報 reading 'config' 要改用 PowerShell 跑）、元件／hook 的瀏覽器模式測試（*.browser.test.tsx、vitest-browser-react）、正式站目錄裡 next build 的注意事項、Android 實機測試（**只用 Galaxy A21s**，2026-12-01 起平板 Tab S9+ 不要動；A21s 低階手機 phone-check.mjs：adb 無線偵錯＋CDP，量真機 LCP／捲動 fps／WebGPU／深色模式 axe；phone-interact.mjs：真觸控按每顆按鈕、量動畫與回應時間）。桌機實機檢查（2026-12-01，desktop-check.mjs／desktop-interact.mjs：系統 Chrome＋真顯卡跑同一套，--cpu 降速、hover／鍵盤／Tab 對焦框；檢查內容在 scripts/lib/page-check.mjs、interact.mjs，手機桌機共用）、襯線後備字型校準（serif-fallback-check.mjs）。寫或改 e2e/*.spec.ts、src/**/*.test.ts，要跑測試、看 a11y 失敗原因，或要在真手機（只用 A21s，平板不要動）／桌機真 Chrome 上看畫面、量效能時先讀。實際起 3200 驗證流程見 kbs-test-3200。
 ---
+
+
+# kbs-testing：測試規則
+
+目錄（用 `grep -n "^### " SKILL.md` 找行號，只讀需要的小節）：
+1. E2E 測試（Playwright）：gotoReady、port 3100 留給 CI、workers 3、a11y、本機驗證的專屬 build 與 port、**build／E2E 排隊**（預設各 1 台）、`--if-needed`／`--changed`
+2. 單元測試（Vitest）：Git Bash 報 `reading 'config'` 要改用 PowerShell
+3. 元件／hook 測試：Vitest 瀏覽器模式（`*.browser.test.tsx`）
+4. 平板實機檢查（**2026-12-01 起不要用**，只留歷史紀錄）
+5. 手機實機檢查（Galaxy A21s：`phone-check.mjs`、`phone-interact.mjs`；測試中不關螢幕、量完才關）
+6. 桌機實機檢查（`desktop-check.mjs`、`desktop-interact.mjs`）
+7. 手機落地頁效能量測（`perf-landing.mjs`）
+實際起 3200～3299 驗證的流程見使用者層技能 `kbs-test-3200`。使用者偏好的原話在記憶 `feedback-device-testing-a21s`。
 
 ### E2E 測試（Playwright）
 
