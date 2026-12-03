@@ -72,11 +72,11 @@ describe("剛剛經過", () => {
   });
 });
 
-describe("上一班／今天幾班跟「剛剛經過」一致（2026-12-02 直播畫面三個數字互相矛盾）", () => {
+describe("上一班跟「剛剛經過」一致（2026-12-02 直播畫面數字互相矛盾；今天幾架 12/03 起改讀 radar.js 的 today.unique／flights）", () => {
   // T0 = 台灣 12:00。前一天 23:38 有一班 CI5868；今天 00:42 只有一架沒呼號的飛機（任何訊號都算，但不是航班）
   const lateNight = Date.parse("2026-12-01T15:38:00Z"); // 台灣 12/01 23:38
   const after = Date.parse("2026-12-01T16:42:00Z"); // 台灣 12/02 00:42
-  it("沒呼號的飛機不影響 lastFlightAt、todayFlights；兩者都跟 recent 列表對得上", () => {
+  it("沒呼號的飛機不影響 lastFlightAt；跟 recent 列表對得上", () => {
     let t = recordTrack(null, ok([plane({ hex: "ci5868", flight: "CAL5868" })]), lateNight);
     t = recordTrack(t, ok([]), lateNight + 30_000);
     t = recordTrack(t, ok([{ hex: "nocall", seen: 1 }]), after);
@@ -84,16 +84,12 @@ describe("上一班／今天幾班跟「剛剛經過」一致（2026-12-02 直�
     expect(f.recent.map((r: { f: string }) => r.f)).toEqual(["CAL5868"]);
     expect(f.lastFlightAt).toBe(lateNight); // 不是 00:42
     expect(f.lastFlightAt).toBe(f.recent[0].t); // 跟列表第一筆同一個時間
-    expect(f.todayFlights).toBe(0); // 今天還沒有航班
   });
-  it("今天的航班算進 todayFlights，隔天歸零；hex 不外流", () => {
-    let t = recordTrack(null, ok([plane({ hex: "a1", flight: "CAL1" }), plane({ hex: "a2", flight: "EVA2" }), plane({ hex: "a3", flight: "N123AB" })]), after);
-    t = recordTrack(t, ok([plane({ hex: "a1", flight: "CAL1" })]), after + 30_000);
+  it("frame 不再自己算今天幾班（沒有 todayFlights），hex 不外流", () => {
+    const t = recordTrack(null, ok([plane({ hex: "a1", flight: "CAL1" }), plane({ hex: "a2", flight: "EVA2" })]), after);
     const f = buildFrame(t, null, names, after + 120_000);
-    expect(f.todayFlights).toBe(2); // N123AB 沒有正常班號不算
+    expect(f).not.toHaveProperty("todayFlights");
     expect(JSON.stringify(f)).not.toMatch(/"a1"|"a2"/);
-    const next = buildFrame(recordTrack(t, ok([]), after + 86_400_000), null, names, after + 86_400_000 + 120_000);
-    expect(next.todayFlights).toBe(0);
   });
 });
 

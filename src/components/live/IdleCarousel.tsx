@@ -21,7 +21,7 @@ type Idle = {
   weather: { temp: number; label: string } | null;
   aqi: { aqi: number; status: string; main: string | null } | null;
   metar: { raw: string; at: number } | null;
-  today: { unique: number; peak: number; hours: (number | null)[] | null; last: { f: string; an: string | null; t: number } | null } | null;
+  today: { unique: number; flights?: number; peak: number; hours: (number | null)[] | null; last: { f: string; an: string | null; t: number } | null } | null;
   last3: { unique: number; peak: number; days: { date: string; unique: number; peak: number }[]; airlines: { name: string; n: number }[]; types: { name: string; n: number }[] } | null;
   best: { hi: Who & { v: number } | null; fast: Who & { v: number } | null; far: (Who & { o: string; on: string; d: string; dn: string; km: number }) | null; rare: string[] } | null;
 };
@@ -279,8 +279,8 @@ function Today({ d }: { d: Idle }) {
       <div>
         <div className="flex items-baseline gap-[0.5em]">
           <span className="font-serif" style={{ fontSize: "2.6em", lineHeight: 1.1 }}>{t.unique.toLocaleString("en-US")}</span>
-          <span style={{ color: C.muted }}>班</span>
-          <span className="ml-auto font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>同時最多 {t.peak} 架</span>
+          <span style={{ color: C.muted }}>架</span>
+          <span className="ml-auto font-mono" style={{ color: C.muted, fontSize: "0.85em" }}>航班 {t.flights ?? "–"} · 同時最多 {t.peak} 架</span>
         </div>
         <div className="mt-[0.6em] pt-[0.5em]" style={{ borderTop: `1px solid ${C.line}` }}>
           <div className="flex items-end gap-[0.18em]" style={{ height: "4.2em" }}>

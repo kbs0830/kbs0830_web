@@ -3,10 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+vi.mock("@/lib/travel/airport-board", () => ({ getBoards: async () => null }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), connection: async () => {} }));
 
 import { GET } from "@/app/api/v1/radar/route";
 import { GET as legacy } from "@/app/api/radar/route";
+import { GET as liveGet } from "@/app/api/radar/live/route";
 import { openapi, schemas } from "@/lib/api/openapi";
 import { TOOLS } from "@/lib/api/mcp";
 import { apiRadar } from "@/lib/api/radar";
@@ -47,7 +49,7 @@ describe("GET /api/v1/radar", () => {
     expect(r.headers.get("cache-control")).toBe("public, max-age=60");
     const body = await r.json();
     expect(body).toMatchObject({ configured: true, online: true, aircraftNow: 3 });
-    expect(body.today).toMatchObject({ unique: 41, peak: 6 });
+    expect(body.today).toMatchObject({ unique: 41, flights: 13, peak: 6 }); // flights＝airlines 加總（CAL 9＋EVA 4）
     expect(body.today.airlines[0]).toEqual({ code: "CAL", name: expect.any(String), aircraft: 9 });
     expect(body.week).toMatchObject({ unique: 41, uptimePercent: 99 });
     expect(typeof body.lastAircraftAt).toBe("string");
@@ -66,6 +68,15 @@ describe("GET /api/v1/radar", () => {
     const tool = TOOLS.find((t) => t.name === "radar_stats");
     expect(tool).toBeTruthy();
     expect(tool!.run({})).toEqual(apiRadar());
+  });
+
+  it("同一份 state：/api/radar、/api/radar/live、/api/v1/radar 的 today.unique／flights 一樣", async () => {
+    write(Date.now());
+    const site = (await (await legacy(new Request("https://kbs0830.com/api/radar"))).json()).today;
+    const pub = (await (await GET()).json()).today;
+    const live = (await (await liveGet(new Request("https://kbs0830.com/api/radar/live"))).json()).today;
+    expect(site).toMatchObject({ unique: 41, flights: 13 });
+    for (const t of [pub, live]) expect([t.unique, t.flights]).toEqual([site.unique, site.flights]);
   });
 
   it("/api/radar（網站自用）照舊可用", async () => {

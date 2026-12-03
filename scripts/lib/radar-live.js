@@ -226,13 +226,6 @@ function passedEntries(track, cutoff) {
     .filter(([, e]) => (seenF.has(e.f) ? false : (seenF.add(e.f), true)));
 }
 
-/** 今天（台灣日期）出現過幾班有正常班號的商用航班。剛部署當天 flights 只從部署後開始記，所以跟 recent 裡今天的班次取較大的 */
-function todayFlightCount(track, now) {
-  const date = twDate(now);
-  const inRecent = Object.values((track && track.recent) || {}).filter((e) => CALLSIGN.test(e.f) && twDate(e.t) === date).length;
-  return Math.max(inRecent, track && track.flights && track.flights.date === date ? Object.keys(track.flights.h).length : 0);
-}
-
 /**
  * 給 /radar/live 畫面的資料：只含 now - delayMs 以前的取樣（delayMs 預設＝公開版延遲；有金鑰的直播畫面由呼叫端傳 0）。
  * @param track  readState(radar-track.json)
@@ -277,12 +270,11 @@ function buildFrame(track, types, names, now, routes = null, delayMs = liveDelay
       const ty = types && types[hex] && types[hex].t ? types[hex].t : null;
       return { f: e.f, al: airline, an: airline ? names.airlines[airline] || null : null, ty, tn: ty ? names.types[ty] || ty : null, t: e.t, alt: e.al, sp: e.sp, tr: e.tr, ...detailOf((types && types[hex]) || {}), ...(routeOf(routes, e.f) ? { rt: routeOf(routes, e.f) } : {}) };
     });
-  // 「上一班」「今天幾班」：跟上面「剛剛經過」同一個標準（有正常班號的商用航班，含只收到部分訊號、畫不到地圖的），畫面上三個數字才不會互相矛盾。
-  // 原本用 radar.js 的 lastAircraftAt／today.unique：那是「任何有收到訊號的飛機」（沒呼號的、軍機、只有 Mode-S 的也算），
-  // 所以會出現「上一架 00:42」但列表最新一筆是 64 分鐘前、「今天 3」但列表沒有今天的班次
+  // 「上一班」：跟上面「剛剛經過」同一個標準（有正常班號的商用航班，含只收到部分訊號、畫不到地圖的）。
+  // 原本用 radar.js 的 lastAircraftAt：那是「任何有收到訊號的飛機」，會出現「上一架 00:42」但列表最新一筆是 64 分鐘前。
+  // 「今天幾架／幾班」不在這裡算：一律讀 radar.js summarize() 的 today.unique／today.flights（2026-12-03，原本這裡另算一份，直播 67、網站 117）
   const lastFlightAt = passedEntries(track, cutoff)[0]?.[1].t ?? null;
-  const todayFlights = todayFlightCount(track, now);
-  return { now, delayMs, samples: out, info, recent, lastFlightAt, todayFlights };
+  return { now, delayMs, samples: out, info, recent, lastFlightAt };
 }
 
 function readTrack(file) {
@@ -305,4 +297,4 @@ function writeTrack(file, value) {
   fs.renameSync(tmp, file);
 }
 
-module.exports = { passedEntries, todayFlightCount, ROUTE_NEAR_KM, DELAY_MS, liveDelayMs, keyMatches, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };
+module.exports = { passedEntries, ROUTE_NEAR_KM, DELAY_MS, liveDelayMs, keyMatches, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };

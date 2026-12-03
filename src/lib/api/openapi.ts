@@ -115,9 +115,10 @@ export const schemas = {
       today: {
         type: "object",
         description: "今天（台灣日期）",
-        required: ["unique", "peak", "airlines"],
+        required: ["unique", "flights", "peak", "airlines"],
         properties: {
-          unique: { ...int, description: "今天收到幾架不同的飛機" },
+          unique: { ...int, description: "今天收到的所有飛機（不重複），含私人機、軍機、直升機、呼號還沒收到的" },
+          flights: { ...int, description: "其中有航空公司班號的（航班）。unique ≥ flights" },
           peak: { ...int, description: "今天最多同時幾架" },
           airlines: {
             type: "array",
@@ -140,7 +141,7 @@ export const schemas = {
       online: true,
       aircraftNow: 3,
       lastAircraftAt: "2026-12-03T05:42:10.000Z",
-      today: { unique: 41, peak: 6, airlines: [{ code: "CAL", name: "中華航空", aircraft: 9 }] },
+      today: { unique: 41, flights: 38, peak: 6, airlines: [{ code: "CAL", name: "中華航空", aircraft: 9 }] },
       week: { unique: 268, uptimePercent: 99.2 },
       since: "2026-11-21",
       url: `${SITE_URL}/radar`,

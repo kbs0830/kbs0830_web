@@ -26,7 +26,7 @@ export function apiRadar(now = Date.now()) {
         online: boolean;
         aircraftNow: number;
         lastAircraftAt: number | null;
-        today: { unique: number; peak: number; airlines: AirlineCount[] };
+        today: { unique: number; flights: number; peak: number; airlines: AirlineCount[] };
         week: { unique: number; uptime: number | null };
         since: string;
       };
@@ -38,6 +38,7 @@ export function apiRadar(now = Date.now()) {
     lastAircraftAt: s.lastAircraftAt ? new Date(s.lastAircraftAt).toISOString() : null,
     today: {
       unique: s.today.unique,
+      flights: s.today.flights,
       peak: s.today.peak,
       airlines: s.today.airlines.map((a) => ({ code: a.code, name: a.name, aircraft: a.n })),
     },

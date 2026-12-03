@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airlineOf, applySample, detail, dex, lookupRoutes, lookupTypes, summarize } from "./radar.js";
+import { airlineOf, applySample, detail, dex, lookupRoutes, lookupTypes, flightsOf, summarize } from "./radar.js";
 import { twDate } from "./tw-time.js";
 
 type Plane = { hex: string; flight?: string; seen?: number; alt?: number | string };
@@ -80,6 +80,14 @@ describe("summarize", () => {
     ]);
     const json = JSON.stringify(out);
     expect(json).not.toMatch(/8990f2|x9|192\.168|fr24key|lat|lon/i);
+  });
+
+  it("today.unique＝收到的所有飛機、today.flights＝其中有航班呼號的（呼號晚到也補算，不重複）", () => {
+    let s = applySample(null, ok([{ hex: "a1", flight: "CAL1", seen: 0 }, { hex: "a2", seen: 0 }, { hex: "a3", flight: "B18908", seen: 0 }, { hex: "a4", seen: 0 }]), T0);
+    expect(summarize(s, T0 + 5_000).today).toMatchObject({ unique: 4, flights: 1 }); // 沒呼號的、註冊號當呼號的不算航班
+    s = applySample(s, ok([{ hex: "a2", flight: "EVA2", seen: 0 }, { hex: "a1", flight: "CAL1", seen: 0 }]), T0 + 30_000); // a2 呼號晚到
+    expect(summarize(s, T0 + 35_000).today).toMatchObject({ unique: 4, flights: 2 });
+    expect(flightsOf(undefined)).toBe(0);
   });
 
   it("lastAircraftAt：最後一次有飛機的時間，之後 0 架也保留（TODO M11）", () => {

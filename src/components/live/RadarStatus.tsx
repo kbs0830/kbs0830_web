@@ -19,7 +19,7 @@ interface RadarSummary {
   configured: boolean;
   online?: boolean;
   aircraftNow?: number;
-  today?: { unique: number; peak: number; airlines: { code: string; name: string; n: number }[] };
+  today?: { unique: number; flights?: number; peak: number; airlines: { code: string; name: string; n: number }[] };
   week?: { unique: number; uptime: number | null };
   since?: string;
 }
@@ -75,7 +75,7 @@ export default function RadarStatus({ className = "" }: { className?: string }) 
       <dl className="grid grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
         {[
           [online ? num(data?.aircraftNow) : "–", en ? "Now" : "現在 · Now"],
-          [num(today?.unique), en ? "Today" : "今天 · Today"],
+          [num(today?.unique), en ? `Aircraft today · ${num(today?.flights)} flights` : `今天收到 · 航班 ${num(today?.flights)}`],
           [num(today?.peak), en ? "Peak at once" : "最多同時 · Peak"],
         ].map(([value, label]) => (
           <div key={label} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
@@ -134,8 +134,8 @@ export function RadarBadge() {
         <p className="text-[11px] sm:text-[10px] tracking-[0.2em] text-(--accent) uppercase font-mono">{en ? "My ADS-B radar" : "自家雷達 · My Radar"}</p>
         <p className="text-xs font-light text-(--text) group-hover:text-(--accent) transition-colors">
           {en
-            ? data.online ? `Receiving · ${nf.format(data.aircraftNow ?? 0)} aircraft now · ${nf.format(data.today.unique)} today` : "Offline for now"
-            : data.online ? `收訊中 · 現在 ${nf.format(data.aircraftNow ?? 0)} 架 · 今天 ${nf.format(data.today.unique)} 架` : "暫時離線"}
+            ? data.online ? `Receiving · ${nf.format(data.aircraftNow ?? 0)} aircraft now · ${nf.format(data.today.unique)} aircraft today (${nf.format(data.today.flights ?? 0)} flights)` : "Offline for now"
+            : data.online ? `收訊中 · 現在 ${nf.format(data.aircraftNow ?? 0)} 架 · 今天收到 ${nf.format(data.today.unique)} 架（航班 ${nf.format(data.today.flights ?? 0)}）` : "暫時離線"}
           <span className="text-(--muted) ml-1">→</span>
         </p>
       </div>

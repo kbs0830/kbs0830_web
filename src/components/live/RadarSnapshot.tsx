@@ -18,7 +18,7 @@ export type RadarSnapshotData = {
   configured: boolean;
   online?: boolean;
   aircraftNow?: number;
-  today?: { unique: number; peak: number };
+  today?: { unique: number; flights?: number; peak: number };
   week?: { unique: number; uptime: number | null };
   hours?: (number | null)[];
 };
@@ -50,7 +50,10 @@ export function RadarSnapshotBody({
   compact?: boolean;
 }) {
   const items: [string, string, string?][] = [
-    [en ? nf.format(d.today?.unique ?? 0) : `${nf.format(d.today?.unique ?? 0)} 架`, en ? "Today" : "今天收到 · Today"],
+    [
+      en ? nf.format(d.today?.unique ?? 0) : `${nf.format(d.today?.unique ?? 0)} 架`,
+      en ? `Aircraft today · ${nf.format(d.today?.flights ?? 0)} flights` : `今天收到 · 航班 ${nf.format(d.today?.flights ?? 0)}`,
+    ],
     [en ? nf.format(d.today?.peak ?? 0) : `${nf.format(d.today?.peak ?? 0)} 架`, en ? "Peak at once" : "今天最多同時 · Peak"],
     [
       en ? nf.format(d.week?.unique ?? 0) : `${nf.format(d.week?.unique ?? 0)} 架次`,

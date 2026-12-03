@@ -182,6 +182,15 @@ function dex(state) {
 }
 
 /** /api/radar 回傳的公開資料：只有數字跟航空公司，沒有識別碼、座標、IP、金鑰 */
+/**
+ * 某一天的「航班」數＝當天收到的飛機裡有航空公司呼號的（day.airlines 各家加總）。
+ * 跟 day.unique（收到的所有飛機，不重複）同一個 day 物件算出來：網站、直播、API、後台、Shorts 都讀這兩個數字，不要各自重算（2026-12-03 直播 67、網站 117 的教訓）。
+ * @param {{ airlines?: Record<string, number> } | undefined} day
+ */
+function flightsOf(day) {
+  return Object.values((day && day.airlines) || {}).reduce((n, v) => n + v, 0);
+}
+
 function summarize(state, now) {
   if (!state || !state.status) return { configured: false };
   const s = state.status;
@@ -202,7 +211,8 @@ function summarize(state, now) {
     // 最後一次收到飛機的時間（只有時間，沒有位置）：/radar 0 架時寫「上一架 HH:MM 經過」，不會看起來像壞掉（TODO M11）
     lastAircraftAt: s.lastAircraftAt || null,
     today: {
-      unique: today.unique,
+      unique: today.unique, // 今天收到的所有飛機（不重複），含沒有呼號的私人機、軍機、直升機
+      flights: flightsOf(today), // 其中有航班呼號的
       peak: today.peak,
       airlines: topAirlines(today.airlines, 6),
     },
@@ -490,4 +500,4 @@ function startRadarPoller({ host, file, typesFile, log }) {
   return setInterval(() => void tick(), POLL_MS).unref();
 }
 
-module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, summarize, detail, dex, readState, startRadarPoller, flightsNow };
+module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, summarize, flightsOf, detail, dex, readState, startRadarPoller, flightsNow };

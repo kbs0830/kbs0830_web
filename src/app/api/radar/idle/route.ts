@@ -5,8 +5,8 @@ import { getWeather } from "@/lib/live/weather";
 import { getAirQuality } from "@/lib/live/air-quality";
 import { getMetarRaw } from "@/lib/live/metar";
 import path from "node:path";
-import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, readState } from "../../../../../scripts/lib/radar.js";
-import { passedEntries, readTrack, todayBest, todayFlightCount } from "../../../../../scripts/lib/radar-live.js";
+import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, flightsOf, readState } from "../../../../../scripts/lib/radar.js";
+import { passedEntries, readTrack, todayBest } from "../../../../../scripts/lib/radar-live.js";
 import { rareFromState } from "@/lib/live/rare-today";
 import { twDate } from "../../../../../scripts/lib/tw-time.js";
 import { twClock } from "@/lib/format";
@@ -84,7 +84,8 @@ export async function GET() {
   const airlineName = (f: string) => (AIRLINE_NAMES as Record<string, string>)[airlineOf(f) ?? ""] ?? board.get(iataFlight(f) ?? "")?.airline ?? null;
   const today = todayDay
     ? {
-        unique: todayFlightCount(track, now), // 有正常班號的航班數（原本 todayDay.unique 連沒呼號的訊號都算，跟「上一架」「剛剛經過」對不上）
+        unique: todayDay.unique ?? 0, // 今天收到的所有飛機；跟網站 /radar、直播同一個數字（radar.js）
+        flights: flightsOf(todayDay), // 其中有航班呼號的
         peak: todayDay.peak ?? 0,
         hours: Array.isArray(todayDay.hourPeak) ? (todayDay.hourPeak as (number | null)[]) : null,
         // 班號用旅客看的兩碼（B78921），跟右欄「剛剛經過」一樣；對不到的才用呼號

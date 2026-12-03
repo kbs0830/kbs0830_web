@@ -29,12 +29,11 @@ type Frame = {
   info: Record<string, Info>;
   recent?: Passed[];
   online: boolean;
-  today?: { unique: number; peak: number; airlines: { code: string; name: string; n: number }[] };
+  today?: { unique: number; flights?: number; peak: number; airlines: { code: string; name: string; n: number }[] };
   week?: { unique: number; uptime: number | null };
   lastAircraftAt?: number | null;
-  /** 最近一班有正常班號的商用航班最後被看到的時間／今天幾班：跟「剛剛經過」同一個標準（lastAircraftAt、today.unique 是任何訊號都算，會互相矛盾） */
+  /** 最近一班有正常班號的商用航班最後被看到的時間：跟「剛剛經過」同一個標準（lastAircraftAt 是任何訊號都算，會互相矛盾）。今天幾架一律用 today.unique／today.flights（跟網站 /radar 同一個來源） */
   lastFlightAt?: number | null;
-  todayFlights?: number;
   build?: string | null;
   music?: { title: string; artist: string } | null; // 正在播的背景音樂（OBS 才有；沒在播是 null）
 };
@@ -796,8 +795,9 @@ export default function RadarLiveScreen() {
           </div>
           <div className="flex gap-[1.2em] pb-[0.2em] text-right">
             <div>
-              <p className="font-serif font-light leading-none" style={{ fontSize: "1.7em" }}>{frame?.todayFlights ?? "–"}</p>
-              <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.85em" }}>今天 Today</p>
+              <p className="font-serif font-light leading-none" style={{ fontSize: "1.7em" }}>{frame?.today?.unique ?? "–"}</p>
+              <p className="mt-[0.2em]" style={{ color: C.muted, fontSize: "0.85em" }}>今天收到 Today</p>
+              <p className="mt-[0.1em]" style={{ color: C.muted, fontSize: "0.7em" }}>航班 {frame?.today?.flights ?? "–"}</p>
             </div>
             <div>
               <p className="font-serif font-light leading-none" style={{ fontSize: "1.7em" }}>{frame?.today?.peak ?? "–"}</p>

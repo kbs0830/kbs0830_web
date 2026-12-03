@@ -50,7 +50,13 @@ async function RadarContent({ locale }: { locale: Locale }) {
 
           <Tiles
             items={[
-              [en ? nf.format(d.today?.unique ?? 0) : `${nf.format(d.today?.unique ?? 0)} 架`, en ? "Received today" : "今天收到 · Today"],
+              [
+                en ? nf.format(d.today?.unique ?? 0) : `${nf.format(d.today?.unique ?? 0)} 架`,
+                en ? `Aircraft today · ${nf.format(d.today?.flights ?? 0)} flights` : `今天收到 · 航班 ${nf.format(d.today?.flights ?? 0)}`,
+                en
+                  ? "Every different aircraft received today, counted once each. “Flights” are the ones that sent an airline flight number; the rest are private planes, military aircraft, helicopters, or planes whose callsign has not arrived yet."
+                  : "今天收到的所有飛機（每架只算一次）。「航班」是其中有航空公司班號的；其餘是私人機、軍機、直升機，或呼號還沒收到的。",
+              ],
               [en ? nf.format(d.today?.peak ?? 0) : `${nf.format(d.today?.peak ?? 0)} 架`, en ? "Peak at once today" : "今天最多同時 · Peak"],
               [
                 en ? nf.format(d.week?.unique ?? 0) : `${nf.format(d.week?.unique ?? 0)} 架次`,
