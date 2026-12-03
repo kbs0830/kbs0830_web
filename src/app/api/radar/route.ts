@@ -1,5 +1,6 @@
 import { NextResponse, connection } from "next/server";
 import { radarFile } from "@/lib/api/radar";
+import { captureSummary } from "@/lib/live/radar-capture";
 import { detail, readState, summarize } from "../../../../scripts/lib/radar.js";
 
 // 自家 FR24 雷達的公開狀態（/flights 的 RadarStatus 每分鐘讀一次）。
@@ -21,5 +22,6 @@ export async function GET(req: Request) {
         return "hours" in d ? { ...summarize(state, now), hours: d.hours } : d;
       })()
     : summarize(state, now);
-  return NextResponse.json(body, { headers: { "cache-control": "no-store" } });
+  // capture：捕捉率／遺失率（只有比例與班數，口徑見 scripts/lib/radar-capture.js）
+  return NextResponse.json({ ...body, capture: captureSummary(now) }, { headers: { "cache-control": "no-store" } });
 }

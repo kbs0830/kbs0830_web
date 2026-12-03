@@ -7,6 +7,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BulletList from "@/components/ui/BulletList";
 import RadarLive from "@/components/live/RadarLive";
 import RadarHourly from "@/components/live/RadarHourly";
+import RadarCapture from "@/components/radar/RadarCapture";
 import { BarChart, ShareList, Tiles } from "@/components/ui/StatCharts";
 import { detail, dex, readState } from "../../../scripts/lib/radar.js";
 import { DEX_HIDDEN } from "@/lib/live/aircraft-dex";
@@ -164,6 +165,8 @@ async function RadarContent({ locale }: { locale: Locale }) {
                 : `每天收到幾架不重複的飛機。${d.since ? `從 ${md(d.since)} 開始記錄，` : ""}累計 ${nf.format(d.total.unique)} 架次、最多同時 ${nf.format(d.total.peak)} 架。`}
             </p>
           </section>
+
+          <RadarCapture locale={locale} />
 
           {d.weekAirlines.length > 0 && (
             <section className="mb-12">
