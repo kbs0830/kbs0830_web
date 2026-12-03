@@ -15,7 +15,7 @@ import { hasEnglish, type Locale } from "@/lib/i18n/config";
 // 內容（分段、一句話、說明）在 lib/site/tool-hubs.ts；英文版只列有英文頁的成員。Server Component，沒有 JS。
 
 const card = "group block h-full border border-(--border) rounded-sm bg-(--surface) px-4 py-3 hover:border-(--accent) transition-colors";
-const chip = "inline-block py-1 text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
+const chip = "inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
 
 export default function ToolHubPage({ id, locale = "zh-Hant" }: { id: ToolHubId; locale?: Locale }) {
   const en = locale === "en";

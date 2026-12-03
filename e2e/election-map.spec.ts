@@ -15,7 +15,8 @@ test.describe("選舉地圖入口頁", () => {
     await expect(page.getByText("data.gov.tw/license").first()).toBeVisible(); // 中選會、戶政司各有一則顯名聲明，所以有兩個連結
   });
   test("在小工具清單與 sitemap 裡，舊的靜態 App 已移除", async ({ page, request }) => {
-    await page.goto("/tools");
+    // 2026-12-03 起 /tools 只列「台灣開放資料」總覽，選舉地圖收在總覽裡
+    await page.goto("/tools/open-data");
     await expect(page.getByRole("link", { name: /台灣選舉地圖/ }).first()).toBeVisible();
     const xml = await (await request.get("/sitemap.xml")).text();
     expect(xml).toContain("/tools/election-map");

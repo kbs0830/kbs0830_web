@@ -20,10 +20,10 @@ export default function MoreTools() {
   const here = ALL_TOOL_PAGES.find((t) => path === t.href || path.startsWith(`${t.href}/`));
   if (!here) return null;
   const hasEn = (t: { href: string }) => !en || (hasEnglish(t.href) && TOOL_EN[t.href]);
-  // 三個總覽的成員頁（2026-12-03）：先列同一個總覽的其他成員，再補總覽自己；其他工具頁照舊挑同類
+  // 三個總覽的成員頁（2026-12-03）：先列總覽自己（一定要在前 4 個裡，使用者才回得去），再補同一個總覽的其他成員；其他工具頁照舊挑同類
   const hub = here.hub;
   const hubPool = hub
-    ? [...HUB_MEMBER_PAGES.filter((t) => t.hub === hub && t.href !== here.href), ...TOOL_PAGES.filter((t) => t.href === HUB_HREF[hub])]
+    ? [...TOOL_PAGES.filter((t) => t.href === HUB_HREF[hub]), ...HUB_MEMBER_PAGES.filter((t) => t.hub === hub && t.href !== here.href)]
     : [];
   const same = (hub ? hubPool : TOOL_PAGES.filter((t) => t.kind === here.kind && t.href !== here.href))
     .filter(hasEn)

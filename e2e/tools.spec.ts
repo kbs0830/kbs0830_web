@@ -6,7 +6,8 @@ test("/tools 總覽列出所有工具", async ({ page }) => {
   await page.goto("/tools");
   // 2026-12-01 改版：最上面「常用」會跟分組重複出現同一個工具，所以只在分組清單（data-tools-list）裡找
   const list = page.getByRole("main").locator("[data-tools-list]");
-  for (const name of ["日幣換匯比價", "台灣⇄福岡直飛", "日本天氣與穿搭", "機場距離・抵達時間", "日本消費稅・退稅", "爬蟲檢查", "日文漢字", "自架網站檢查", "時間戳記"]) {
+  // 2026-12-03：機場、日本旅行指南、開放資料各收成一個總覽入口（成員頁收在總覽裡，tools-hubs.spec.ts 檢查）
+  for (const name of ["日幣換匯比價", "機場與航班", "日本旅行指南", "台灣開放資料", "日本天氣與穿搭", "日本消費稅・退稅", "爬蟲檢查", "日文漢字", "自架網站檢查", "時間戳記"]) {
     await expect(list.getByRole("link", { name: new RegExp(name) })).toBeVisible();
   }
 });

@@ -35,7 +35,7 @@ test("首屏：出發、抵達兩塊，各自是航班表或「都飛走了／�
 });
 
 test("從 /airports、/flights、/tools 都連得到", async ({ page }) => {
-  for (const path of ["/airports", "/flights", "/tools"]) {
+  for (const path of ["/airports", "/flights", "/tools/air-tools"]) { // 2026-12-03：/tools 只列「機場與航班」總覽，小港航班收在總覽裡
     await page.goto(path);
     await expect(page.locator(`main a[href="/airports/khh"]`).first()).toBeAttached();
   }
