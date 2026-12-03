@@ -1,13 +1,14 @@
 import { test, expect } from "@playwright/test";
 
 // 2026-11-30：日本祝日・連假、Squawk 解讀、WCAG 對比度。計算在 lib/tools/ 有單元測試，這裡看畫面接得對不對。
+// 2026-12-04：連假日期範圍拆成兩段不換行（c149d661），同一天會在祝日列表和連假範圍各出現一次 → .first()；範圍箭頭前後有空白
 // 子頁面沒有 data-hydrated 標記，用 toPass 等 hydration。
 
 test("祝日：2026 年有 5/6 振替、9/22 國民の休日、黃金週 5 連休", async ({ page }) => {
   await page.goto("/tools/jp-holidays?y=2026");
-  await expect(page.getByText("5/6（週三）", { exact: true })).toBeVisible();
+  await expect(page.getByText("5/6（週三）", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("前後都是祝日", { exact: true })).toBeVisible();
-  await expect(page.getByText("5/2（週六）→ 5/6（週三）")).toBeVisible();
+  await expect(page.getByText(/5\/2（週六）\s*→\s*5\/6（週三）/)).toBeVisible();
   await expect(page.getByText(/2026 年的休假日（18 天）/)).toBeVisible();
 });
 
@@ -22,7 +23,7 @@ test("祝日：前一年、後一年按鈕會換年份，邊界停用", async ({
 
 test("祝日：2027 年春分 3/21 是星期日 → 3/22 振替", async ({ page }) => {
   await page.goto("/tools/jp-holidays?y=2027");
-  await expect(page.getByText("3/22（週一）", { exact: true })).toBeVisible();
+  await expect(page.getByText("3/22（週一）", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("振替休日", { exact: true }).first()).toBeVisible();
 });
 

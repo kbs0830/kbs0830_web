@@ -105,7 +105,7 @@ for (const c of CITIES) {
     await expect(page.getByRole("heading", { name: /^Sunrise & sunset today/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: `Best time to visit ${c.en}` })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Weather in other Japanese cities" }).getByRole("link")).toHaveCount(8);
-    await expect(page.getByRole("link", { name: "All tools" }).first()).toHaveAttribute("href", "/tools");
+    await expect(page.getByRole("link", { name: "All tools" }).first()).toHaveAttribute("href", "/en/tools");
   });
 }
 
