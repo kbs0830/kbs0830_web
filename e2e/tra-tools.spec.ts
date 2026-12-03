@@ -169,7 +169,7 @@ test("交會：輸入車次 → 接下來 10 分鐘＋沿途清單；可篩選�
   const input = page.getByLabel("你搭的車次");
   const box = await input.boundingBox();
   expect(box!.y + box!.height).toBeLessThan(844);
-  await expect(page.getByText("依表定時刻推算，誤點時會不準，僅供參考")).toBeVisible();
+  await expect(page.getByText("依表定時刻加上各車目前的即時誤點（TDX）推算")).toBeVisible();
   await input.fill("111");
   await page.getByRole("button", { name: "查詢", exact: true }).click();
   const soon = page.getByRole("heading", { name: /接下來 10 分鐘/ });
@@ -247,4 +247,41 @@ test("交會 API：格式錯誤回 400；抓得到台鐵資料時 111 次有事�
   expect(j.events.length).toBeGreaterThan(10);
   expect(j.events[0].other.clsName.zh).toBeTruthy();
   expect(j.events[0].at?.zh ?? j.events[0].between[0].zh).toBeTruthy();
+});
+
+// 2026-12-03：即時誤點分頁（TDX TrainLiveBoard）。畫面用 page.route 假資料，API 的格式錯誤直接打；真的連 TDX 的另有手動驗證
+test("即時誤點：誤點清單可排序、車站看板與車次查詢接得上", async ({ page }) => {
+  const nm = (zh: string, en: string) => ({ zh, en });
+  const meta = { date: "2026-12-03", live: true, dataTime: Date.parse("2026-12-03T12:34:00+08:00"), stale: false, scheduleStale: false, nowMin: 754 };
+  const train = (no: string, delay: number, rank: number) => ({ no, cls: "1131", clsName: nm("區間車", "Local"), rank, group: "local", origin: nm("臺北", "Taipei"), dest: nm("基隆", "Keelung"), at: nm("七堵", "Qidu"), status: 2, delay });
+  await page.route("**/api/tra/live**", (route) => {
+    const u = new URL(route.request().url());
+    if (u.searchParams.has("station")) {
+      return route.fulfill({ json: { ...meta, station: nm("臺北", "Taipei"), rows: [{ no: "1178", cls: "1131", clsName: nm("區間車", "Local"), rank: 8, group: "local", dest: nm("基隆", "Keelung"), sched: 766, est: 770, delay: 4, terminal: false }] } });
+    }
+    if (u.searchParams.has("train")) {
+      return route.fulfill({ json: { ...meta, train: { no: "1178", clsName: nm("區間車", "Local"), group: "local", origin: nm("臺北", "Taipei"), dest: nm("基隆", "Keelung") }, running: { ...train("1178", 4, 8), next: { name: nm("基隆", "Keelung"), eta: 790 } }, stops: [{ name: nm("七堵", "Qidu"), sched: 780, est: 784, passed: false }] } });
+    }
+    return route.fulfill({ json: { ...meta, trains: [train("1001", 0, 8), train("1002", 12, 8), train("1003", 5, 8)] } });
+  });
+  await page.goto("/tools/tra#live");
+  await expect(page.getByRole("heading", { name: /現在在跑 3 班，誤點 2 班/ })).toBeVisible();
+  const first = page.locator("ul.divide-y:visible > li").first();
+  await expect(first).toContainText("1002"); // 預設誤點多到少
+  await page.getByRole("group", { name: "看法" }).getByRole("button", { name: "車次", exact: true }).click();
+  await page.locator("#tra-l-no").fill("1178");
+  await page.getByRole("button", { name: "查詢", exact: true }).click();
+  await expect(page.getByText("誤點 4 分").first()).toBeVisible();
+  await page.getByRole("group", { name: "看法" }).getByRole("button", { name: "車站", exact: true }).click();
+  await page.locator("#tra-l-st").fill("臺北");
+  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await expect(page.getByText("臺北站 · 接下來 90 分鐘")).toBeVisible();
+  await expect(page.getByText("資料來源：交通部 TDX 運輸資料流通服務").first()).toBeVisible();
+});
+
+test("即時誤點 API：格式錯誤回 400", async ({ request }) => {
+  const a = await request.get("/api/tra/live?train=abc");
+  test.skip(a.status() === 503, "測試環境連不上台鐵開放資料");
+  expect(a.status()).toBe(400);
+  expect((await request.get("/api/tra/live?station=9x")).status()).toBe(400);
 });

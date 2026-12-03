@@ -6,6 +6,8 @@ import TraTrainNumbers from "@/components/tools/TraTrainNumbers";
 import TraStationCodes from "@/components/tools/TraStationCodes";
 import TraTrains from "@/components/tools/TraTrains";
 import TraCrossing from "@/components/tools/TraCrossing";
+import TraLive from "@/components/tools/TraLive";
+import { STATION_NAMES } from "@/lib/tra/network-data";
 import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
@@ -14,6 +16,9 @@ import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { OWNER_NAME } from "@/lib/site/site";
 
 // 英文版（2026-12-02）：四個分頁跟中文版共用元件，傳 locale="en"。站名是中文資料，元件裡標 lang="zh-Hant"
+/** 車站選單：[代碼, 中文, 英文]，只有時刻表會停靠的站（信號站沒有站名） */
+const STATIONS = Object.entries(STATION_NAMES).map(([c, n]) => [c, n[0], n[1]] as [string, string, string]);
+
 export const metadata: Metadata = withShare({
   title: `Taiwan Railway Guide: Where Your Train Crosses Others, Train Numbers, Station Codes, Train Types — ${OWNER_NAME}`,
   description: "Taiwan Railway (TRA) tools in one: enter a train number to see when and where it crosses or is overtaken by other trains (from the daily timetable), read a train number (Tze-Chiang, Chu-Kuang, Local, direction type), look up stations' Bopomofo telegraph codes, and tell Puyuma, Taroko, EMU3000, push-pull and Local trains apart. With sources.",
@@ -41,6 +46,7 @@ export default function EnglishTraPage() {
           { key: "codes", label: "Codes", labelEn: "Codes", panel: <TraStationCodes locale="en" /> },
           { key: "trains", label: "Types", labelEn: "Types", panel: <TraTrains locale="en" /> },
           { key: "crossing", label: "Crossings", labelEn: "Crossings", panel: <TraCrossing locale="en" /> },
+          { key: "live", label: "Live delays", labelEn: "Live delays", panel: <TraLive locale="en" stations={STATIONS} /> },
         ]}
       />
       <ToolFaq href="/tools/tra" locale="en" />
@@ -63,7 +69,18 @@ export default function EnglishTraPage() {
           On single track (the branches above, plus Fangliao–Taitung on the South-link Line, which I treat as single track because the <a href="https://zh.wikipedia.org/wiki/南迴鐵路雙軌化暨提升為快鐵計畫" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">Chinese Wikipedia article on the South-link double-tracking plan</a> says most of it is still single) trains can only meet at stations, so only stations are reported. I have no section-by-section data for the remaining single-track stretches of the east coast lines, so a crossing shown “between” two stations there most likely happens at one of them.
         </p>
         <p>
-          <strong>Limits:</strong> everything is worked out from the scheduled times, so delays, extra trains and holiday extras that are not in the file are not reflected. Trains that run past midnight from the previous day are approximated with a copy of the same timetable and marked as such. For your trip, use the TRA website.
+          <strong>Limits:</strong> other dates use the schedule only (a train today gets TDX live delays, see Live delays below), so extra trains and holiday extras that are not in the file are not reflected. Trains that run past midnight from the previous day are approximated with a copy of the same timetable and marked as such. For your trip, use the TRA website.
+        </p>
+        <p className="text-(--text)">Live delays</p>
+        <p>
+          Live data comes from the <a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">Ministry of Transportation and Communications TDX transport data service</a> (TRA live train board, v3/Rail/TRA/TrainLiveBoard): for every train running, the station it is at or just left, its status and its delay in minutes, refreshed about every 60 seconds at the source.
+          TDX allows my key only 5 calls a minute, so only my server fetches it and caches it for 60 seconds: at most 1 call a minute for the whole site, however many people have the page open. Your browser never contacts TDX. If TDX cannot be reached the last copy is used, and data older than 10 minutes is dropped in favour of the schedule.
+          I could not find TDX&apos;s licence text for reuse, so I do not rewrite the data, I only credit the source and show the data time.
+        </p>
+        <p>
+          <strong>How the estimate works</strong>: estimated time = scheduled time + the train&apos;s current delay, added from the station it is at onward; stations already passed keep the schedule. It assumes the delay neither shrinks nor grows, so it is an estimate: a driver catching up, timetable changes or further delays are not reflected.
+          Crossings use the same idea: for a train today, the train and the opposing and same-direction trains along the line each get their own delay before crossings are computed; trains not on the live board (not departed, missing data) use the schedule and the page says so.
+          The station board does not call TDX&apos;s station board API; it is worked out from the same network-wide data plus today&apos;s timetable (TDX&apos;s quota is too small for a second API).
         </p>
         <p className="text-(--text)">Train numbers</p>
         <p>

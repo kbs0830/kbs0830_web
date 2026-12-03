@@ -6,6 +6,8 @@ import TraTrainNumbers from "@/components/tools/TraTrainNumbers";
 import TraStationCodes from "@/components/tools/TraStationCodes";
 import TraTrains from "@/components/tools/TraTrains";
 import TraCrossing from "@/components/tools/TraCrossing";
+import TraLive from "@/components/tools/TraLive";
+import { STATION_NAMES } from "@/lib/tra/network-data";
 import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
@@ -14,6 +16,9 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 // 台鐵小工具（2026-12-02，使用者：「小工具可以合併的盡量合併」）：車次解讀、注音略號、車種辨識合成一頁，再加「交會」查詢，四個分頁。
 // 資料、出處與判讀規則在 lib/tra/；分頁 key＝numbers／codes／trains／crossing（網址 #codes 直接開那一頁）
+/** 車站選單：[代碼, 中文, 英文]，只有時刻表會停靠的站（信號站沒有站名） */
+const STATIONS = Object.entries(STATION_NAMES).map(([c, n]) => [c, n[0], n[1]] as [string, string, string]);
+
 export const metadata: Metadata = withShare({
   title: `台鐵小工具：輸入車次看交會的列車、車次怎麼看、注音略號、車種辨識 · Taiwan Railway Guide — ${OWNER_NAME}`,
   description: "台鐵小工具：輸入車次，看這班車沿途幾點幾分在哪裡跟哪些列車交會、被誰超車（依每日時刻表推算）；輸入車次看是自強號、莒光號還是區間車與順逆行；查車站的注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；回答幾個問題辨識普悠瑪、太魯閣、EMU3000、推拉式自強號與區間快車。附出處。",
@@ -39,6 +44,7 @@ export default function TraPage() {
           { key: "codes", label: "注音略號", labelEn: "Codes", panel: <TraStationCodes /> },
           { key: "trains", label: "車種辨識", labelEn: "Types", panel: <TraTrains /> },
           { key: "crossing", label: "交會", labelEn: "Crossings", panel: <TraCrossing /> },
+          { key: "live", label: "即時誤點", labelEn: "Live delays", panel: <TraLive stations={STATIONS} /> },
         ]}
       />
       <ToolFaq href="/tools/tra" />
@@ -62,7 +68,18 @@ export default function TraPage() {
           單線區間（上面那幾條支線，加上我當成單線處理的南迴線枋寮—臺東，依<a href="https://zh.wikipedia.org/wiki/南迴鐵路雙軌化暨提升為快鐵計畫" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">維基百科〈南迴鐵路雙軌化暨提升為快鐵計畫〉</a>寫的「大部分路段仍是單軌」）只能在車站會車，所以只報車站；花東線其他仍有單線的區間我沒有逐段資料，那裡寫「兩站之間」的交會，實際多半在其中一站。
         </p>
         <p>
-          <strong>限制</strong>：依表定時刻推算，誤點、臨時加班車、連假加開（檔案裡沒有的班次）都不會反映；前一天跨午夜的班次，用同一份班表的複本近似，結果會標「用前一天或後一天的班表近似」。要搭哪一班請以台鐵官網為準。
+          <strong>限制</strong>：查其他日期只有表定（查今天的車會套上 TDX 即時誤點，見下面「即時誤點」）；臨時加班車、連假加開（檔案裡沒有的班次）都不會反映；前一天跨午夜的班次，用同一份班表的複本近似，結果會標「用前一天或後一天的班表近似」。要搭哪一班請以台鐵官網為準。
+        </p>
+        <p className="text-(--text)">即時誤點</p>
+        <p>
+          即時資料來自<a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">交通部 TDX 運輸資料流通服務</a>的「台鐵列車即時動態」（v3/Rail/TRA/TrainLiveBoard）：全線在跑的每班車，目前所在或剛離開的車站、狀態與誤點分鐘，來源約每 60 秒更新。
+          TDX 對我這把金鑰每分鐘只給 5 次呼叫，所以只有我的伺服器去抓、快取 60 秒，全站每分鐘最多 1 次，不管多少人同時開；你的瀏覽器不連 TDX。抓不到時給上次的資料，超過 10 分鐘沒更新就不採用、改回表定。
+          我沒查到 TDX 對再利用的授權條文，所以不改寫資料本身，只標示來源「交通部 TDX 運輸資料流通服務」，並在畫面寫出資料時間。
+        </p>
+        <p>
+          <strong>推算方法</strong>：預計時間＝表定時間＋這班車目前的誤點分鐘，從目前所在的車站起往後每一站都加；已經過的站維持表定。這假設誤點不再縮短也不再擴大，所以只是推算：駕駛趕點、臨時改點、再延誤都不會反映。
+          交會也是這樣算：查今天的車時，這班車與沿線對向、同向的車都先套上各自的誤點，再算交會；沒在即時看板上的車（還沒發車、資料缺漏）照表定，畫面會標示。
+          車站看板沒有另外呼叫 TDX 的車站看板 API，而是用同一份全線資料加今天的班表推算（TDX 額度太少，一個 API 就夠）。
         </p>
         <p className="text-(--text)">車次</p>
         <p>

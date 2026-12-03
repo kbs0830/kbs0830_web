@@ -1,6 +1,8 @@
 import { NextResponse, connection } from "next/server";
 import { getDay } from "@/lib/tra/timetable-source";
 import { answerCrossing } from "@/lib/tra/crossing-answer";
+import { getLiveBoard } from "@/lib/tra/live";
+import { applyLive } from "@/lib/tra/live-model";
 import { twStamp } from "@/lib/format";
 
 // 台鐵交會查詢（小工具 /tools/tra 的「交會」分頁）：?train=車次&date=YYYY-MM-DD（沒給＝台灣今天）。
@@ -24,7 +26,19 @@ export async function GET(req: Request) {
 
   const hit = await getDay(date).catch(() => null);
   if (!hit) return err("unavailable", 503);
-  const ans = answerCrossing(hit.data.models, no);
+  // 查的是今天：套上 TDX 即時誤點（lib/tra/live.ts），交會改依「表定＋目前誤點」推算；抓不到或不是今天就照表定
+  let models = hit.data.models;
+  let live: { used: boolean; applied: number; dataTime: number | null; stale: boolean } = { used: false, applied: 0, dataTime: null, stale: false };
+  if (date === today) {
+    const board = await getLiveBoard().catch(() => null);
+    if (board) {
+      const nowMin = (Date.now() - Date.parse(`${today}T00:00:00+08:00`)) / 60_000;
+      const r = applyLive(models, board.board, nowMin);
+      models = r.models;
+      live = { used: r.applied > 0, applied: r.applied, dataTime: board.board.updatedAt, stale: board.stale };
+    }
+  }
+  const ans = answerCrossing(models, no);
   if (!ans) return err("no-train", 404);
-  return NextResponse.json({ date, updated: hit.data.day.updated, stale: hit.stale, ...ans }, { headers: NO_STORE });
+  return NextResponse.json({ date, updated: hit.data.day.updated, stale: hit.stale, live, ...ans }, { headers: NO_STORE });
 }

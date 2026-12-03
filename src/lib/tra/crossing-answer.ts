@@ -16,7 +16,7 @@ export interface AnswerEvent {
   between?: [Name, Name];
   xStops?: boolean;
   yStops?: boolean;
-  other: { no: string; cls: string; clsName: Name; rank: number; group: string; origin: Name; dest: Name; ghost: boolean };
+  other: { no: string; cls: string; clsName: Name; rank: number; group: string; origin: Name; dest: Name; ghost: boolean; /** 套用的即時誤點分鐘；undefined＝照表定 */ delay?: number };
 }
 export interface AnswerTrain {
   no: string;
@@ -29,6 +29,8 @@ export interface AnswerTrain {
   end: number;
   /** 停靠站與時間（分鐘） */
   stops: { name: Name; arr: number; dep: number }[];
+  /** 這班車套用的即時誤點分鐘；undefined＝照表定 */
+  delay?: number;
 }
 export interface CrossingAnswer {
   train: AnswerTrain;
@@ -53,6 +55,7 @@ export function trainSummary(m: Model): AnswerTrain {
     dest: stationName(m.nodes.at(-1)!),
     start: m.start,
     end: m.end,
+    delay: m.delay,
     stops: m.nodes.flatMap((code, i) => (m.stop[i] ? [{ name: stationName(code), arr: m.arr[i], dep: m.dep[i] }] : [])),
   };
 }
@@ -68,7 +71,7 @@ export function answerCrossing(models: readonly Model[], no: string): CrossingAn
       time: e.time,
       ...(e.at !== undefined && { at: stationName(e.at), xStops: e.xStops, yStops: e.yStops }),
       ...(e.between && { between: [stationName(e.between[0]), stationName(e.between[1])] as [Name, Name] }),
-      other: { no: e.other.no, cls: e.other.cls, clsName: { zh: c.zh, en: c.en }, rank: c.rank, group: c.group, origin: stationName(e.other.origin), dest: stationName(e.other.dest), ghost: e.other.ghost },
+      other: { no: e.other.no, cls: e.other.cls, clsName: { zh: c.zh, en: c.en }, rank: c.rank, group: c.group, origin: stationName(e.other.origin), dest: stationName(e.other.dest), ghost: e.other.ghost, delay: e.other.delay },
     };
   });
   return { train: trainSummary(x), events, compared: pool.length };

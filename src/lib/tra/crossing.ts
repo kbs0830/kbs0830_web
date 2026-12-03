@@ -132,6 +132,8 @@ export interface Model {
   end: number;
   /** 套了時間平移的複本（午夜前後的班次用） */
   ghost: boolean;
+  /** 套了 TDX 即時誤點（分鐘）；沒有即時資料就是 undefined（照表定） */
+  delay?: number;
 }
 
 /** 把有停靠站的時刻表補成每一站都有時間的列車；任兩個停靠站之間走不通就回 null（這班車不納入） */
@@ -195,7 +197,7 @@ export interface TraEvent {
   xStops?: boolean;
   /** 對方在這個地點有沒有停靠（只有 at 才有） */
   yStops?: boolean;
-  other: { no: string; cls: string; origin: string; dest: string; ghost: boolean };
+  other: { no: string; cls: string; origin: string; dest: string; ghost: boolean; delay?: number };
 }
 
 const EPS = 1e-6;
@@ -318,7 +320,7 @@ export function eventsFor(x: Model, pool: readonly Model[], g: Graph = defaultGr
     const dest = y.nodes.at(-1)!;
     for (const r of dedupe(raws)) {
       if (r.time < x.start - EPS || r.time > x.end + EPS) continue;
-      const other = { no: y.no, cls: y.cls, origin, dest, ghost: y.ghost };
+      const other = { no: y.no, cls: y.cls, origin, dest, ghost: y.ghost, delay: y.delay };
       if (r.node !== undefined) {
         result.push({ kind: r.kind, time: r.time, at: x.nodes[r.node], xStops: x.stop[r.node], yStops: y.stop[r.yNode!], other });
       } else {

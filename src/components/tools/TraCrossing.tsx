@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import TraSortBar from "@/components/tools/TraSortBar";
-import { twStamp } from "@/lib/format";
+import { twClock, twStamp } from "@/lib/format";
 import type { AnswerEvent, CrossingAnswer, Name } from "@/lib/tra/crossing-answer";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -10,7 +10,7 @@ import type { Locale } from "@/lib/i18n/config";
 // 計算在伺服器（/api/tra/crossing，班表 2 MB 不送到瀏覽器），這支只管輸入、「現在」提示、排序與清單。
 // 手機優先：車次輸入框在第一屏，一列一筆，時間大字、點擊範圍 ≥44px。
 
-type Resp = CrossingAnswer & { date: string; updated: string; stale: boolean };
+type Resp = CrossingAnswer & { date: string; updated: string; stale: boolean; live?: { used: boolean; applied: number; dataTime: number | null; stale: boolean } };
 type Err = "bad-train" | "bad-date" | "no-train" | "unavailable" | "network";
 
 const KIND_FILTERS = [
@@ -82,7 +82,7 @@ function Place({ e, en }: { e: AnswerEvent; en: boolean }) {
   return <span className="text-(--text)">{en ? `between ${a.en} and ${b.en}` : `${a.zh} ～ ${b.zh} 之間`}</span>;
 }
 
-function Row({ e, en, past }: { e: AnswerEvent; en: boolean; past: boolean }) {
+function Row({ e, en, past, live }: { e: AnswerEvent; en: boolean; past: boolean; live: boolean }) {
   const t = hm(e.time, en);
   return (
     <li className={`grid grid-cols-[4.25rem_1fr] gap-x-3 py-3 ${past ? "opacity-50" : ""}`}>
@@ -98,6 +98,7 @@ function Row({ e, en, past }: { e: AnswerEvent; en: boolean; past: boolean }) {
           <span className="font-mono">{e.other.no}</span> {en ? "" : "次 "}
           <span className={e.other.group === "express" ? "text-(--accent)" : ""}>{nm(e.other.clsName, en)}</span>
           <span className="text-(--muted)"> {en ? "to" : "往"} {nm(e.other.dest, en)}</span>
+          {live && e.other.delay !== undefined && e.other.delay > 0 && <span className="ml-2 font-mono text-xs text-(--accent)">{en ? `+${e.other.delay} min` : `誤點 ${e.other.delay} 分`}</span>}
         </p>
         <p className="mt-1 text-xs text-(--muted)">
           {en ? KIND_LABEL[e.kind].en : KIND_LABEL[e.kind].zh}
@@ -175,6 +176,7 @@ export default function TraCrossing({ locale = "zh-Hant" }: { locale?: Locale })
     const dir = desc ? -1 : 1;
     return list.toSorted((a, b) => (sort === "class" ? a.other.rank - b.other.rank || a.time - b.time : a.time - b.time) * dir);
   })();
+  const liveUsed = res?.live?.used === true;
   const counts = res ? { cross: res.events.filter((e) => e.kind === "cross").length, pass: res.events.filter((e) => e.kind !== "cross").length } : null;
 
   return (
@@ -221,7 +223,7 @@ export default function TraCrossing({ locale = "zh-Hant" }: { locale?: Locale })
       </form>
 
       <p className="mt-3 text-xs text-(--muted) font-light leading-relaxed text-pretty">
-        {en ? "Estimated from the scheduled timetable: delays make it inaccurate. For reference only." : "依表定時刻推算，誤點時會不準，僅供參考。"}
+        {en ? "Today's trains are worked out from the scheduled timetable plus each train's live delay (TDX); other dates use the schedule only. For reference only." : "查今天的車：依表定時刻加上各車目前的即時誤點（TDX）推算；其他日期只有表定。僅供參考。"}
       </p>
 
       <div className="mt-6" aria-live="polite">
@@ -234,7 +236,7 @@ export default function TraCrossing({ locale = "zh-Hant" }: { locale?: Locale })
                 {soon.length > 0 ? (
                   <ul className="mt-1 divide-y divide-(--border)">
                     {soon.map((e) => (
-                      <Row key={`${e.time}-${e.other.no}`} e={e} en={en} past={false} />
+                      <Row key={`${e.time}-${e.other.no}`} e={e} en={en} past={false} live={liveUsed} />
                     ))}
                   </ul>
                 ) : (
@@ -255,6 +257,17 @@ export default function TraCrossing({ locale = "zh-Hant" }: { locale?: Locale })
               <p className="mt-1 text-base font-light text-(--text) text-pretty">
                 {nm(res.train.origin, en)} {hm(res.train.start, en).clock} → {nm(res.train.dest, en)} {hm(res.train.end, en).label}
               </p>
+              {res.date === today && (
+                <p className="mt-2 text-xs font-light text-(--muted) text-pretty">
+                  {liveUsed && res.live?.dataTime
+                    ? en
+                      ? `Based on live delays (data time ${twClock(res.live.dataTime)}); ${res.train.delay === undefined ? "this train is not on the live board, so its own times are scheduled" : res.train.delay > 0 ? `this train is ${res.train.delay} min late` : "this train is on time"}. Trains not on the board use the schedule.`
+                      : `依即時誤點推算（資料時間 ${twClock(res.live.dataTime)}）；${res.train.delay === undefined ? "這班車不在即時看板上，它自己的時間是表定" : res.train.delay > 0 ? `這班車誤點 ${res.train.delay} 分` : "這班車準點"}。沒在看板上的車照表定。`
+                    : en
+                      ? "Live delays are unavailable right now, so this uses the scheduled timetable."
+                      : "即時誤點暫時抓不到，這是依表定時刻推算。"}
+                </p>
+              )}
               <details className="mt-3">
                 <summary className="min-h-11 cursor-pointer list-none py-2 text-xs text-(--muted) hover:text-(--accent) [&::-webkit-details-marker]:hidden">
                   {en ? `Stops (${res.train.stops.length}) +` : `停靠站（${res.train.stops.length}）＋`}
@@ -297,7 +310,7 @@ export default function TraCrossing({ locale = "zh-Hant" }: { locale?: Locale })
             ) : (
               <ul className="mt-2 divide-y divide-(--border) border-y border-(--border)">
                 {shown.map((e) => (
-                  <Row key={`${e.time}-${e.other.no}-${e.kind}`} e={e} en={en} past={running === true && e.time < nowMin! - 0.5} />
+                  <Row key={`${e.time}-${e.other.no}-${e.kind}`} e={e} en={en} past={running === true && e.time < nowMin! - 0.5} live={liveUsed} />
                 ))}
               </ul>
             )}

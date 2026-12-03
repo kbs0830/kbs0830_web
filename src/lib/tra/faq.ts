@@ -7,6 +7,7 @@ const WIKI_GUOYIN: FaqSource = { label: "中文維基百科：國音電報", lab
 const WIKIVERSITY: FaqSource = { label: "維基學院：台灣鐵路車站代碼對照表", labelEn: "Wikiversity: Taiwan railway station code table", url: "https://zh.wikiversity.org/wiki/台灣鐵路車站代碼對照表" };
 
 const ODS_TIMETABLE: FaqSource = { label: "政府資料開放平臺：鐵路時刻表（國營臺灣鐵路股份有限公司）", labelEn: "data.gov.tw: TRA railway timetable (Taiwan Railway Corporation)", url: "https://data.gov.tw/dataset/6138" };
+const TDX_TRA: FaqSource = { label: "交通部 TDX 運輸資料流通服務：台鐵列車即時動態", labelEn: "MOTC TDX transport data service: TRA live train board", url: "https://tdx.transportdata.tw/" };
 const ODS_MILEAGE: FaqSource = { label: "政府資料開放平臺：臺鐵鐵路里程", labelEn: "data.gov.tw: TRA railway mileage", url: "https://data.gov.tw/dataset/6999" };
 
 export const TRA_NUMBERS_FAQ: FaqItem[] = [
@@ -133,5 +134,12 @@ export const TRA_CROSSING_FAQ: FaqItem[] = [
     qEn: "How are the crossing times and places worked out? What about single-track sections?",
     aEn: "From TRA's daily timetable (scheduled arrival and departure at every stop) plus the official station mileage: between stops, the times at stations a train passes are interpolated by mileage, and two trains cross when they are at the same point on the same stretch of track; an overtake is a swap in departure order at two neighbouring stations. On single-track sections (the Neiwan, Liujia, Pingxi, Shen'ao, Jiji and Shalun branches, Suaoxin–Su'ao, and Fangliao–Taitung on the South-link Line, which I treat as single track) trains can only meet at stations, so only stations are reported.",
     source: ODS_MILEAGE,
+  },
+  {
+    q: "台鐵現在誤點幾分、車在哪一站，哪裡看？交會會跟著誤點變嗎？",
+    a: "到「即時誤點」分頁：輸入車次看目前在哪一站、誤點幾分與沿途預計時間，選車站看接下來 90 分鐘的車，或看全線誤點清單（可依誤點、車次、車種排序）。資料來自交通部 TDX 運輸資料流通服務，約每分鐘更新。查今天的車，「交會」也會依各車目前的誤點推算，並標出資料時間；預計時間是表定加目前誤點，趕點或再延誤不會反映。",
+    qEn: "Where can I see how late a train is and which station it is at? Do crossings follow the delays?",
+    aEn: "Open the Live delays tab: enter a train number for its current station, delay and estimated times along the way, pick a station for the next 90 minutes of trains, or see the network-wide delay list (sortable by delay, number or type). Data comes from the MOTC TDX transport data service and refreshes about every minute. For a train today, Crossings are also worked out from each train's current delay, with the data time shown; the estimate is the schedule plus the current delay, so catching up or further delays are not reflected.",
+    source: TDX_TRA,
   },
 ];
