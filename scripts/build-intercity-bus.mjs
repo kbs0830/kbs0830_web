@@ -13,8 +13,8 @@
 //  6. 名稱（業者、路線、站名）只收中英文字、數字與常見標點，含 < > & 引號等符號的整筆丟掉（資料是第三方的，不信任）
 import fs from "node:fs/promises";
 import path from "node:path";
+import { tdxGet } from "./lib/tdx.mjs";
 
-const BASE = "https://ptx.transportdata.tw/MOTC/v2/Bus";
 const OUT = path.join(import.meta.dirname, "..", "public", "intercity-bus", "west.json");
 const CODE = { TPE: "TPE", NWT: "NWT", TAO: "TYN", TXG: "TXG", TNN: "TNN", KHH: "KHH" };
 const AIRPORT = [25.077, 121.232, 3];
@@ -30,13 +30,13 @@ const toMin = (hhmm) => {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
 };
-async function get(name) {
-  const res = await fetch(`${BASE}/${name}/InterCity?$format=JSON`, { signal: AbortSignal.timeout(280_000) });
-  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
-  return res.json();
-}
+const get = (name) => tdxGet(`/v2/Bus/${name}/InterCity`, { timeoutMs: 280_000 });
 
-const [routes, stopsOfRoute, schedules, fares] = await Promise.all([get("Route"), get("StopOfRoute"), get("Schedule"), get("RouteFare")]);
+// 一個一個抓（TDX 一秒打幾次就 429；scripts/lib/tdx.mjs 也會排隊）
+const routes = await get("Route");
+const stopsOfRoute = await get("StopOfRoute");
+const schedules = await get("Schedule");
+const fares = await get("RouteFare");
 
 const stopInfo = new Map(); // StopUID → { pos, city }
 for (const r of stopsOfRoute)
@@ -55,6 +55,8 @@ for (const r of routes) {
 
 // 票價：subRouteID|方向|起站 StopID|訖站 StopID → { s4: [全票, 半票, 優惠價], s3: …, s2: … }
 const fareMap = new Map();
+/** subRouteID|方向 → [{ o: 起站 StopID, d: 訖站 StopID, on, dn: 站名, fare }]（後面用來找「同城市別的站」的票價） */
+const fareByRoute = new Map();
 for (const f of fares) {
   for (const st of f.StageFares ?? []) {
     const bySeat = {};
@@ -69,7 +71,11 @@ for (const f of fares) {
       if (x.FareClass === 10 && /不分時段|原價/.test(x.FareName) && !/現金|刷卡|投現/.test(x.FareName) && e[1] === null) e[1] = x.Price;
     }
     for (const k of Object.keys(bySeat)) if (bySeat[k][0] === null) delete bySeat[k];
-    if (Object.keys(bySeat).length) fareMap.set(`${f.SubRouteID}|${st.Direction}|${st.OriginStage.StopID}|${st.DestinationStage.StopID}`, bySeat);
+    if (!Object.keys(bySeat).length) continue;
+    fareMap.set(`${f.SubRouteID}|${st.Direction}|${st.OriginStage.StopID}|${st.DestinationStage.StopID}`, bySeat);
+    const rk = `${f.SubRouteID}|${st.Direction}`;
+    if (!fareByRoute.has(rk)) fareByRoute.set(rk, []);
+    fareByRoute.get(rk).push({ o: st.OriginStage.StopID, d: st.DestinationStage.StopID, on: st.OriginStage.StopName, dn: st.DestinationStage.StopName, fare: bySeat });
   }
 }
 
@@ -127,11 +133,32 @@ for (const sub of schedules) {
             .map((s) => s.StopName.Zh_tw)
             .filter((n) => SAFE.test(n));
           const picked = via.length <= 6 ? via : via.filter((n) => major.test(n)).slice(0, 6);
-          row = { op: op.zh, en: op.en, no: routeNo, from: fromName, to: toName, via: picked, trips: [], fare: null };
+          row = { op: op.zh, en: op.en, no: routeNo, from: fromName, to: toName, via: picked, trips: [], fare: null, fareAt: null, fareExact: false };
           rows.set(rk, row);
         }
         row.trips.push([toMin(st[i].DepartureTime), dur, days]);
-        row.fare ??= fareMap.get(`${sub.SubRouteID}|${sub.Direction}|${st[i].StopID}|${st[j].StopID}`) ?? null;
+        const exact = fareMap.get(`${sub.SubRouteID}|${sub.Direction}|${st[i].StopID}|${st[j].StopID}`);
+        if (exact && !row.fareExact) {
+          row.fare = exact;
+          row.fareAt = null;
+          row.fareExact = true;
+        } else if (!row.fare) {
+          // 起訖站剛好沒有票價時：同一班車上「起站在 A 城、訖站在 B 城」的別的站對（最靠近這一對的），票價照用但標出是哪兩站，不當成這一對的價格
+          const idx = new Map(st.map((x, k) => [x.StopID, k]));
+          let best = null;
+          for (const c of fareByRoute.get(`${sub.SubRouteID}|${sub.Direction}`) ?? []) {
+            const ci = idx.get(c.o);
+            const cj = idx.get(c.d);
+            if (ci === undefined || cj === undefined || ci >= cj) continue;
+            if (info[ci]?.city !== a || info[cj]?.city !== b) continue;
+            const gap = Math.abs(ci - i) + Math.abs(cj - j);
+            if (!best || gap < best.gap) best = { gap, c };
+          }
+          if (best && SAFE.test(best.c.on) && SAFE.test(best.c.dn)) {
+            row.fare = best.c.fare;
+            row.fareAt = [best.c.on, best.c.dn];
+          }
+        }
       }
     }
   }
@@ -161,6 +188,7 @@ for (const [key, rows] of [...pairs.entries()].toSorted()) {
       first: Math.min(...base.map((t) => t[0])),
       last: Math.max(...base.map((t) => t[0])),
       fare: r.fare,
+      ...(r.fareAt ? { fareAt: r.fareAt } : {}),
     };
   });
   const all = [...rows.values()].flatMap((r) => r.trips);
@@ -180,9 +208,11 @@ await fs.mkdir(path.dirname(OUT), { recursive: true });
 await fs.writeFile(OUT, `${JSON.stringify(out)}\n`);
 let nRoutes = 0;
 let nFare = 0;
+let nFareAt = 0;
 for (const [k, p] of Object.entries(outPairs)) {
   nRoutes += p.routes.length;
   nFare += p.routes.filter((r) => r.fare).length;
+  nFareAt += p.routes.filter((r) => r.fareAt).length;
   console.log(k, p.routes.length, "routes", p.hourWd.reduce((a, b) => a + b, 0), "wd trips");
 }
-console.log(`pairs=${pairs.size} routes=${nRoutes} withFare=${nFare} asOf=${asOf} → ${path.relative(process.cwd(), OUT)}`);
+console.log(`pairs=${pairs.size} routes=${nRoutes} withFare=${nFare}（其中換站 ${nFareAt}） asOf=${asOf} → ${path.relative(process.cwd(), OUT)}`);

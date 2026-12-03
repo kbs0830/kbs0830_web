@@ -16,10 +16,11 @@ describe("車次編號規律（依時刻表觀察）", () => {
     expect(r.southOdd.of + r.northEven.of).toBe(r.total);
   });
 
-  it("三位數車次沒有一班標「只在特定星期行駛」；四位數全部有標", () => {
+  it("三位數車次沒有一班標「只在特定星期行駛」；四位數幾乎全部有標（TDX 資料裡 1241、1246 是每日行駛，2026-12-03）", () => {
     const r = rules();
     expect(r.threeDigit.restricted).toBe(0);
-    expect(r.fourDigit.restricted).toBe(r.fourDigit.total);
+    expect(r.fourDigit.total - r.fourDigit.restricted).toBeLessThanOrEqual(3);
+    expect(r.fourDigit.restricted / r.fourDigit.total).toBeGreaterThan(0.95);
   });
 
   it("1xx 都是 5 站、8xx 都停滿 12 站、6xx 8–9 站", () => {

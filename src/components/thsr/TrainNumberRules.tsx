@@ -29,11 +29,11 @@ export default function TrainNumberRules({ locale = "zh-Hant" }: { locale?: Loca
         <li>
           {en ? (
             <>
-              <b className="font-medium">Four-digit numbers are limited-day trains.</b> {r.fourDigit.restricted} of {r.fourDigit.total} four-digit trains carry the timetable&apos;s mark for &ldquo;runs only on selected days&rdquo;; none of the {r.threeDigit.total} three-digit trains does ({asOf}).
+              <b className="font-medium">Four-digit numbers are almost all limited-day trains.</b> {r.fourDigit.restricted} of {r.fourDigit.total} four-digit trains carry the timetable&apos;s mark for &ldquo;runs only on selected days&rdquo;; none of the {r.threeDigit.total} three-digit trains does ({asOf}).
             </>
           ) : (
             <>
-              <b className="font-medium">四位數車次都是限定星期行駛的班次。</b>四位數 {r.fourDigit.total} 班裡有 {r.fourDigit.restricted} 班標了「只在指定日期行駛」，三位數 {r.threeDigit.total} 班一班都沒標（{asOf}）。
+              <b className="font-medium">四位數車次幾乎都是限定星期行駛的班次。</b>四位數 {r.fourDigit.total} 班裡有 {r.fourDigit.restricted} 班標了「只在指定日期行駛」，三位數 {r.threeDigit.total} 班一班都沒標（{asOf}）。
             </>
           )}
         </li>

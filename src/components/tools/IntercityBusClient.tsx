@@ -89,6 +89,13 @@ function RouteCard({ r, en }: { r: RouteRow; en: boolean }) {
                       </li>
                     );
                   })}
+                {r.fareAt && (
+                  <li className="mt-1 font-sans font-light text-(--muted)">
+                    {en ? "Price filed for " : "票價是這條路線「"}
+                    <Zh en={en}>{r.fareAt[0]}</Zh> → <Zh en={en}>{r.fareAt[1]}</Zh>
+                    {en ? " on this route" : "」的申報價"}
+                  </li>
+                )}
               </ul>
             ) : (
               <span className="text-xs text-(--muted)">

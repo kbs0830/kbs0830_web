@@ -60,6 +60,8 @@ interface RawRoute {
   first: number;
   last: number;
   fare: Fare | null;
+  /** 票價不是這一列起訖站的，而是同一班車上同城市別的兩站（[起站, 訖站]）；null＝就是這一列的起訖站 */
+  fareAt?: [string, string];
 }
 interface RawPair {
   routes: RawRoute[];
@@ -93,6 +95,8 @@ export interface RouteRow {
   first: number;
   last: number;
   fare: Fare | null;
+  /** 票價是同一班車別的站對的（[起站, 訖站]）；null＝就是這一列的起訖站 */
+  fareAt: [string, string] | null;
   /** 排序用：最便宜的全票，沒有票價是 null */
   minFare: number | null;
 }
@@ -128,6 +132,7 @@ export function explorerData(en: boolean): ExplorerData {
           first: r.first,
           last: r.last,
           fare: r.fare,
+          fareAt: r.fareAt ?? null,
           minFare: fares.length ? Math.min(...fares) : null,
         };
       }),

@@ -7,12 +7,13 @@ import OvertakingTool from "@/components/thsr/OvertakingTool";
 import TrainNumberTool from "@/components/thsr/TrainNumberTool";
 import TrainNumberRules from "@/components/thsr/TrainNumberRules";
 import CrossingTool from "@/components/thsr/CrossingTool";
+import SeatsTool from "@/components/thsr/SeatsTool";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { EFFECTIVE, PRINTED, SOURCE, ymdEn, ymdZh } from "@/lib/thsr/timetable";
 
-// 高鐵小工具合在一頁（2026-12-02，使用者：「能合併的盡量合併」）：待避、車次解讀、交會查詢三個分頁，網址 #overtaking／#numbers／#crossing 可直接開某一頁。
-// 資料：scripts/build-thsr-timetable.py → lib/thsr/timetable.json；算法在 lib/thsr/*.ts（有單元測試）。中英共用，路由檔只剩 metadata。
+// 高鐵小工具合在一頁（2026-12-02，使用者：「能合併的盡量合併」）：待避、車次解讀、交會查詢、剩餘座位四個分頁，網址 #overtaking／#numbers／#crossing 可直接開某一頁。
+// 資料：scripts/build-thsr-timetable.mjs（TDX 一般時刻表）→ lib/thsr/timetable.json；剩餘座位是 /api/thsr/seats（TDX 即時）；算法在 lib/thsr/*.ts（有單元測試）。中英共用，路由檔只剩 metadata。
 const link = "underline underline-offset-2 hover:text-(--accent)";
 
 export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
@@ -20,7 +21,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const href = "/tools/thsr";
   const src = (
     <a href={SOURCE.url} target="_blank" rel="noopener noreferrer" className={link}>
-      {en ? "Taiwan High Speed Rail website" : "台灣高鐵官網「時刻表與票價」頁的時刻表 PDF"}
+      {en ? "Ministry of Transportation TDX (Transport Data eXchange), THSR general timetable" : "交通部 TDX 運輸資料流通服務平臺的高鐵一般時刻表"}
     </a>
   );
   return (
@@ -39,6 +40,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
         panelClassName="[&:not([hidden])]:min-h-[480px]"
         items={[
           { key: "overtaking", label: en ? "Overtaking" : "待避", labelEn: "Overtaking", panel: <OvertakingTool locale={locale} /> },
+          { key: "seats", label: en ? "Seats" : "剩餘座位", labelEn: "Seats", panel: <SeatsTool locale={locale} /> },
           { key: "crossing", label: en ? "Crossings" : "交會查詢", labelEn: "Crossings", panel: <CrossingTool locale={locale} /> },
           {
             key: "numbers",
@@ -58,7 +60,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
         {en ? (
           <>
             <p>
-              Timetable data date: <b className="font-medium">effective {ymdEn(EFFECTIVE)}</b> (printed {ymdEn(PRINTED)}), from the timetable PDF on the {src}. The Ministry of Transportation&apos;s TDX timetable API needs an API key, so it is not used. Everything is worked out from scheduled times, with no live positions, so delays make it inaccurate; for reference only.
+              Timetable data date: <b className="font-medium">effective {ymdEn(EFFECTIVE)}</b> (data updated {ymdEn(PRINTED)}), from the {src}. Seat availability comes from TDX&apos;s live seat-status endpoint and is cached for 3 minutes. Everything is worked out from scheduled times, with no live positions, so delays make it inaccurate; for reference only.
             </p>
             <p>
               <b className="font-medium">Overtaking:</b> a train is passed when, at two consecutive stations where both have a time, it leaves the first one earlier than the other train but is later at the second. The timetable gives departure times (arrival at the terminus), so waiting minutes are estimates, shown as extra time over the fastest train on the same leg. Stations a train skips have no time and are not compared, so real overtaking may be more than shown.
@@ -73,7 +75,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
         ) : (
           <>
             <p>
-              時刻表資料日期：<b className="font-medium">{ymdZh(EFFECTIVE)} 起適用</b>（PDF 發行日 {ymdZh(PRINTED)}），來源是{src}。交通部 TDX 的高鐵時刻表 API 需要申請金鑰，所以沒有用。全部依表定時刻推算，沒有即時位置，誤點時會不準，僅供參考。
+              時刻表資料日期：<b className="font-medium">{ymdZh(EFFECTIVE)} 起適用</b>（資料更新日 {ymdZh(PRINTED)}），來源是{src}。剩餘座位來自 TDX 即時座位狀態端點，伺服器快取 3 分鐘。其餘全部依表定時刻推算，沒有即時位置，誤點時會不準，僅供參考。
             </p>
             <p>
               <b className="font-medium">待避：</b>兩班同方向的車，在它們都有時刻的相鄰兩站，如果某班在前一站比另一班早出發、到下一站卻比它晚，就算被超過。時刻表只有出發時間（終點站是抵達時間），所以停等分鐘是推算值，寫成「比同區間最快的班次多花幾分」；一班車不停的站沒有時刻，不納入比較，實際待避可能比表上多。
