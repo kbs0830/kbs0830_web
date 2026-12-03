@@ -1,116 +1,16 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import Tabs from "@/components/ui/Tabs";
-import TraTrainNumbers from "@/components/tools/TraTrainNumbers";
-import TraStationCodes from "@/components/tools/TraStationCodes";
-import TraTrains from "@/components/tools/TraTrains";
-import TraCrossing from "@/components/tools/TraCrossing";
-import TraLive from "@/components/tools/TraLive";
-import { STATION_NAMES } from "@/lib/tra/network-data";
-import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import TraView from "@/components/tra/TraView";
 import { OWNER_NAME } from "@/lib/site/site";
 
-// 台鐵小工具（2026-12-02，使用者：「小工具可以合併的盡量合併」）：車次解讀、注音略號、車種辨識合成一頁，再加「交會」查詢，四個分頁。
-// 資料、出處與判讀規則在 lib/tra/；分頁 key＝numbers／codes／trains／crossing（網址 #codes 直接開那一頁）
-/** 車站選單：[代碼, 中文, 英文]，只有時刻表會停靠的站（信號站沒有站名） */
-const STATIONS = Object.entries(STATION_NAMES).map(([c, n]) => [c, n[0], n[1]] as [string, string, string]);
-
+// 台鐵小工具（2026-12-02 合併；12-03 改交通共用版型）：頁面本體在 components/tra/TraView.tsx（中英共用），這裡只剩 metadata。
+// 分頁 key＝live／crossing／numbers／codes（網址 #codes 直接開那一頁；舊的 #trains 轉到 #numbers/type）
 export const metadata: Metadata = withShare({
-  title: `台鐵小工具：輸入車次看交會的列車、車次怎麼看、注音略號、車種辨識 · Taiwan Railway Guide — ${OWNER_NAME}`,
-  description: "台鐵小工具：輸入車次，看這班車沿途幾點幾分在哪裡跟哪些列車交會、被誰超車（依每日時刻表推算）；輸入車次看是自強號、莒光號還是區間車與順逆行；查車站的注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；回答幾個問題辨識普悠瑪、太魯閣、EMU3000、推拉式自強號與區間快車。附出處。",
+  title: `台鐵即時誤點、交會查詢、車次怎麼看、注音略號、車種辨識 · Taiwan Railway Guide — ${OWNER_NAME}`,
+  description: "台鐵小工具：看全線與單班車、各車站的即時誤點（交通部 TDX，每 3 分鐘更新）；輸入車次，看這班車沿途幾點幾分在哪裡跟哪些列車交會、被誰超車（依每日時刻表推算）；輸入車次看是自強號、莒光號還是區間車與順逆行；查車站的注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；回答幾個問題辨識普悠瑪、太魯閣、EMU3000、推拉式自強號與區間快車。附出處。",
   alternates: { canonical: "/tools/tra" },
 });
 
 export default function TraPage() {
-  return (
-    <PageShell narrow
-      backHref="/tools"
-      backLabel="返回小工具"
-      eyebrow="Tools · TRA"
-      title={<>台鐵小工具</>}
-      intro="車上被別的列車刷過去，想知道是什麼車；車次上的數字怎麼看、站名旁的注音是什麼、進站的這班是什麼車：四件台鐵的小事，放在同一頁。"
-    >
-      <ToolJsonLd href="/tools/tra" />
-      <DatasetJsonLd tool="tra-timetable" />
-      <Tabs
-        label="台鐵小工具"
-        panelClassName="[&:not([hidden])]:min-h-[420px]"
-        items={[
-          { key: "numbers", label: "車次解讀", labelEn: "Numbers", panel: <TraTrainNumbers /> },
-          { key: "codes", label: "注音略號", labelEn: "Codes", panel: <TraStationCodes /> },
-          { key: "trains", label: "車種辨識", labelEn: "Types", panel: <TraTrains /> },
-          { key: "crossing", label: "交會", labelEn: "Crossings", panel: <TraCrossing /> },
-          { key: "live", label: "即時誤點", labelEn: "Live delays", panel: <TraLive stations={STATIONS} /> },
-        ]}
-      />
-      <ToolFaq href="/tools/tra" />
-      <ToolNote href="/tools/tra">
-        <p className="text-(--text)">交會</p>
-        <p>
-          班表來自政府資料開放平臺的<a href="https://data.gov.tw/dataset/6138" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">鐵路時刻表</a>（國營臺灣鐵路股份有限公司，政府資料開放授權條款第 1 版，免金鑰）：每天一份 JSON，每班車每站的表定到離站時間與車種代碼，台鐵公布往後約 60 天。
-          我的伺服器去抓、在伺服器算好交會才把結果傳給你（那份檔案約 2 MB，不會送到手機）；抓不到台鐵時用上次成功的那份，並在結果下面寫「資料日期」與台鐵檔案的更新時間。
-          車種代碼對照台鐵〈鐵路時刻表開發手冊〉的 CarClass 代碼表；手冊只寫「自強(太,障)」「自強(普,障)」，「太」是太魯閣、「普」是普悠瑪是我讀簡稱的對應。手冊沒有的代碼（目前有 110K）顯示「代碼 110K」，不亂猜。
-        </p>
-        <p>
-          <strong>里程不是估算</strong>：用<a href="https://data.gov.tw/dataset/6999" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">臺鐵鐵路里程</a>（各路線各站的官方公里數，同一家機關、同一授權），站名與車站代碼來自<a href="https://data.gov.tw/dataset/33425" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">臺鐵車站基本資料集</a>。
-          時刻表只列有停的站，所以停靠站之間的「經過站」時間，是我依里程比例補上的（假設兩個停靠站之間速度固定），這是推算。
-        </p>
-        <p>
-          <strong>涵蓋範圍</strong>：西部幹線（含山線、海線、成追線）、東部幹線（宜蘭線、北迴線、臺東線）、南迴線，以及內灣、六家、平溪、深澳、集集、沙崙、蘇澳新—蘇澳這幾條有客運的支線；貨運、基地側線與舊山線不收。
-          山線與海線用資料裡每班車的「經由山線／海線」欄位區分。
-        </p>
-        <p>
-          <strong>怎麼算</strong>：兩班車在同一段軌道上、方向相反，位置相同的那一刻算交會（兩車同一時間都在某站，也算在那一站交會）；方向相同、相鄰兩站離站順序對調算超車，後車到站時前車還在站就記在那一站（待避），否則記在兩站之間（那是從順序反推的位置，實際一定發生在車站，請當作附近）。
-          單線區間（上面那幾條支線，加上我當成單線處理的南迴線枋寮—臺東，依<a href="https://zh.wikipedia.org/wiki/南迴鐵路雙軌化暨提升為快鐵計畫" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">維基百科〈南迴鐵路雙軌化暨提升為快鐵計畫〉</a>寫的「大部分路段仍是單軌」）只能在車站會車，所以只報車站；花東線其他仍有單線的區間我沒有逐段資料，那裡寫「兩站之間」的交會，實際多半在其中一站。
-        </p>
-        <p>
-          <strong>限制</strong>：查其他日期只有表定（查今天的車會套上 TDX 即時誤點，見下面「即時誤點」）；臨時加班車、連假加開（檔案裡沒有的班次）都不會反映；前一天跨午夜的班次，用同一份班表的複本近似，結果會標「用前一天或後一天的班表近似」。要搭哪一班請以台鐵官網為準。
-        </p>
-        <p className="text-(--text)">即時誤點</p>
-        <p>
-          即時資料來自<a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">交通部 TDX 運輸資料流通服務</a>的「台鐵列車即時動態」（v3/Rail/TRA/TrainLiveBoard）：全線在跑的每班車，目前所在或剛離開的車站、狀態與誤點分鐘，來源約每 60 秒更新。
-          TDX 對我這把金鑰每分鐘只給 5 次呼叫，所以只有我的伺服器去抓、快取 3 分鐘，全站每 3 分鐘最多 1 次，不管多少人同時開；你的瀏覽器不連 TDX。抓不到時給上次的資料，超過 10 分鐘沒更新就不採用、改回表定。
-          我沒查到 TDX 對再利用的授權條文，所以不改寫資料本身，只標示來源「交通部 TDX 運輸資料流通服務」，並在畫面寫出資料時間。
-        </p>
-        <p>
-          <strong>推算方法</strong>：預計時間＝表定時間＋這班車目前的誤點分鐘，從目前所在的車站起往後每一站都加；已經過的站維持表定。這假設誤點不再縮短也不再擴大，所以只是推算：駕駛趕點、臨時改點、再延誤都不會反映。
-          交會也是這樣算：查今天的車時，這班車與沿線對向、同向的車都先套上各自的誤點，再算交會；沒在即時看板上的車（還沒發車、資料缺漏）照表定，畫面會標示。
-          車站看板沒有另外呼叫 TDX 的車站看板 API，而是用同一份全線資料加今天的班表推算（TDX 額度太少，一個 API 就夠）。
-        </p>
-        <p className="text-(--text)">車次</p>
-        <p>
-          車次規則是 2011 年 9 月 28 日台鐵全面重整車次時的編號原則。我找得到的公開整理有兩類：一是網友在 PTT RailTimes 版轉述的新車次命名原則（2011-08-13，<strong>不是台鐵官方文件</strong>），
-          二是維基百科的 <a href="https://zh.wikipedia.org/wiki/自強號列車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">自強號列車</a>、<a href="https://zh.wikipedia.org/wiki/莒光號列車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">莒光號列車</a> 條目（定期列車 3 位數、不定期 4 位數、千位固定 5）與<a href="https://taiwanrailwiki.miraheze.org/wiki/附件:臺鐵區間車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">臺灣鐵道維基館</a>（區間車依行駛區域編號、跨區以里程較長者為準）。
-          條目裡的實際班次（1006、1038、3005 是區間快車，3132 是區間車）跟規則一致。
-        </p>
-        <p>
-          工具只依這些規則判讀，<strong>不連時刻表</strong>，所以不知道某班車現在有沒有開、這次改點有沒有換號。2011 年原則沒有列的號段（例如 6 開頭的 4 位數、8 或 9 開頭的 3 位數）會直接說「原則裡沒有」，不會亂猜。
-          要搭車請看<a href="https://www.railway.gov.tw/" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">台鐵官網</a>的時刻表。
-        </p>
-        <p className="text-(--text)">注音略號</p>
-        <p>
-          「國音電報」是台鐵專用的電報編碼，用注音符號當代號，是為了取代日治時期的日語假名電碼、讓受日本教育的員工容易上手；現在已廢止，但內部傳真仍不時看得到，貨車側面的諸元記號也還用得到（出處：<a href="https://zh.wikipedia.org/wiki/國音電報" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">中文維基百科〈國音電報〉</a>）。
-          電報紙是橫式，所以「ㄧ」習慣寫成「丨」，輸入時兩種都可以。
-        </p>
-        <p>
-          <strong>台鐵沒有公開官方的略號表</strong>。這裡的車站略號來自<a href="https://zh.wikiversity.org/wiki/台灣鐵路車站代碼對照表" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">維基學院〈台灣鐵路車站代碼對照表〉</a>（CC BY-SA 4.0，2026-12-02 擷取，社群整理），
-          我用維基百科〈國音電報〉的主要車站列表核對了臺北、臺中、臺南、臺東、基隆、七堵、彰化、高雄、花蓮 9 站，結果一致；其餘沒有逐站核對，請當參考。
-          來源表標示 N/A（沒有略號）的站，這裡顯示「—」，多半是較晚設立的車站；已廢止的站、號誌站不收。
-        </p>
-        <p className="text-(--text)">車種</p>
-        <p>
-          車種資料來自中文維基百科條目：<a href="https://zh.wikipedia.org/wiki/自強號列車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">自強號列車</a>、<a href="https://zh.wikipedia.org/wiki/莒光號列車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">莒光號列車</a>、<a href="https://zh.wikipedia.org/wiki/臺鐵區間車" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">臺鐵區間車</a>，
-          以及 TEMU1000（太魯閣）、TEMU2000（普悠瑪）、EMU3000、推拉式自強號、EMU700、鳴日號、藍皮解憂號各車型條目（2026-12-02 讀取，CC BY-SA 4.0）。<strong>這不是台鐵官方文件</strong>，只寫條目裡有講的外觀與規格。
-        </p>
-        <p>
-          這個頁面<strong>沒有放照片</strong>：我沒有可以自己使用的車輛照片，所以用文字描述外觀。塗裝會因改色、彩繪活動而不同，車種請以車票上的「車種」欄與<a href="https://www.railway.gov.tw/" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">台鐵官網</a>時刻表為準。
-          想用車次判斷，到<a href="#numbers" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">台鐵車次秘密</a>。
-        </p>
-      </ToolNote>
-    </PageShell>
-  );
+  return <TraView />;
 }
