@@ -19,17 +19,17 @@ type Dir = "jpy2twd" | "twd2jpy";
 
 const T = {
   "zh-Hant": {
-    title: "常用金額對照表", jpy2twd: "日幣 → 台幣", twd2jpy: "台幣 → 日幣", bank: "銀行", cash: "現鈔（櫃台）", spot: "即期（帳戶）", copy: "複製",
+    title: "常用金額對照表", jpy2twd: "日幣 → 台幣", twd2jpy: "台幣 → 日幣", bank: "銀行", cash: "現鈔（櫃台）", spot: "即期（帳戶）", copy: "複製", copyAria: (v: string) => `複製 ${v}`,
     note: (bank: string, kind: string, rate: string, at: string) => `用的是「${bank}」的${kind}賣出牌價 ${rate}（你拿台幣向銀行買日幣的價格），台灣時間 ${at} 更新；不含銀行手續費。實際以銀行當下為準。`,
     kindName: { cash: "現鈔", spot: "即期" }, none: "這種牌價目前沒有銀行有資料。",
   },
   en: {
-    title: "Quick amounts", jpy2twd: "Yen → NT$", twd2jpy: "NT$ → Yen", bank: "Bank", cash: "Cash (counter)", spot: "Spot (account)", copy: "Copy",
+    title: "Quick amounts", jpy2twd: "Yen → NT$", twd2jpy: "NT$ → Yen", bank: "Bank", cash: "Cash (counter)", spot: "Spot (account)", copy: "Copy", copyAria: (v: string) => `Copy ${v}`,
     note: (bank: string, kind: string, rate: string, at: string) => `Uses ${bank}'s ${kind} selling rate of ${rate} (the price at which you buy yen with NT$), updated ${at} Taipei time; bank fees not included. The bank's actual rate at that moment applies.`,
     kindName: { cash: "cash", spot: "spot" }, none: "No bank has this rate type right now.",
   },
   ja: {
-    title: "よく使う金額の早見表", jpy2twd: "円 → 台湾ドル", twd2jpy: "台湾ドル → 円", bank: "銀行", cash: "現金（窓口）", spot: "即期（口座）", copy: "コピー",
+    title: "よく使う金額の早見表", jpy2twd: "円 → 台湾ドル", twd2jpy: "台湾ドル → 円", bank: "銀行", cash: "現金（窓口）", spot: "即期（口座）", copy: "コピー", copyAria: (v: string) => `${v} をコピー`,
     note: (bank: string, kind: string, rate: string, at: string) => `${bank}の${kind}売りレート ${rate}（台湾ドルで銀行から円を買うときのレート）を使用、台湾時間 ${at} 更新。銀行の手数料は含みません。実際のレートはその時点の銀行の掲示が優先されます。`,
     kindName: { cash: "現金", spot: "即期" }, none: "現在、このレートを出している銀行がありません。",
   },
@@ -102,7 +102,7 @@ export default function JpyQuickTable({ banks, locale = "zh-Hant" }: { banks: Ba
                   <span className="w-28 shrink-0 text-base text-(--muted) font-mono sm:w-36">{from}</span>
                   <span aria-hidden className="text-(--muted)">=</span>
                   <span className="min-w-0 flex-1 text-xl sm:text-2xl font-light text-(--text) font-mono tabular-nums">{outText}</span>
-                  <CopyText text={plain} locale={locale} label={t.copy} className="shrink-0" />
+                  <CopyText text={plain} locale={locale} label={t.copy} ariaLabel={t.copyAria(outText)} className="shrink-0 min-w-11" />
                 </li>
               );
             })}

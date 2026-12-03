@@ -147,14 +147,16 @@ async function JapanWeatherContent({ locale }: { locale: Locale }) {
             north: en ? "North → south" : ja ? "北 → 南" : "北 → 南",
             hot: en ? "Warmest first" : ja ? "暖かい順" : "溫度高 → 低",
             cold: en ? "Coldest first" : ja ? "寒い順" : "溫度低 → 高",
+            kh: en ? "Kaohsiung now" : ja ? "高雄いま" : "高雄現在",
           }}
+          khTemp={kh?.temp ?? null}
         />
         <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed text-pretty">
           {en
-            ? "Today's high and low are Japan time; the last column is the current temperature minus Kaohsiung's. Tap a city for its own page."
+            ? "Bar length = current temperature on one scale; the vertical line is Kaohsiung. Today's high/low are Japan time. Tap a city for its own page."
             : ja
-            ? "最高・最低は日本時間の今日。右端は、いまの気温から高雄の気温を引いた差です。都市名をタップするとその都市のページへ。"
-            : "今天的最高／最低是日本時間；最右欄是現在的溫度減掉高雄的溫度。點城市名連到那個城市自己的頁面。"}
+            ? "バーの長さは現在の気温（同じ目盛り）、縦線は高雄です。最高・最低は日本時間の今日。都市名をタップするとその都市のページへ。"
+            : "橫條長度＝現在溫度（同一把尺），直線是高雄；今天的最高／最低是日本時間。點城市名連到那個城市自己的頁面。"}
         </p>
         {kh && <p className="sr-only">{en ? `Kaohsiung is ${kh.temp}°C right now.` : ja ? `高雄はいま${kh.temp}°Cです。` : `高雄現在 ${kh.temp}°C。`}</p>}
       </section>

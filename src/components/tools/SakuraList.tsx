@@ -75,7 +75,7 @@ function Row({ n, locale }: { n: SakuraNormal; locale: Locale }) {
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 lang={lang} className="font-serif text-2xl font-light text-(--text)">
+        <h3 id={`sakura-${n.id}`} lang={lang} className="scroll-mt-24 font-serif text-2xl font-light text-(--text)">
           {cityName(n, locale)}
         </h3>
         <p className="text-xs font-light text-(--muted)">
@@ -148,6 +148,78 @@ const SORT_OPTIONS: Record<Locale, SortOption<SortKey>[]> = {
   ],
 };
 
+const B = ({ children }: { children: React.ReactNode }) => <strong className="font-normal text-(--accent)">{children}</strong>;
+
+/** 一句結論＋全日本一條時間軸（2026-12-03，UX 健檢包 C）：從平年值資料算，沒有寫死的日期。
+ *  資料是氣象廳平年值（過去 30 年平均），不是 2027 年的預測——文字裡照實寫「平年」。 */
+function SakuraSummary({ locale }: { locale: Locale }) {
+  const en = locale === "en";
+  const ja = locale === "ja";
+  const rows = SAKURA_NORMALS.toSorted((a, b) => dayOfYear(a.bloom) - dayOfYear(b.bloom));
+  const earliest = rows[0];
+  const firstSomei = rows.find((n) => n.species === "someiyoshino")!;
+  const fuk = SAKURA_NORMALS.find((n) => n.id === "fk");
+  const [fw1, fw2] = fuk ? viewingWindow(fuk) : ([[0, 0], [0, 0]] as [[number, number], [number, number]]);
+  const fmt = (d: [number, number]) => fmtMD(d, locale);
+  const ticks: [number, number][] = [[2, 1], [3, 1], [4, 1], [5, 1]];
+  const tickName = (d: [number, number]) => T[locale].months[d[0] - 1];
+  return (
+    <div className="mb-10">
+      <p className="border-l-2 border-(--accent) pl-4 text-lg font-light leading-relaxed text-(--text) sm:pl-6 sm:text-xl">
+        {ja ? (
+          <>
+            平年では、最初に咲くのは <B>{cityName(earliest, locale)}</B>（ヒカンザクラ、{fmt(earliest.bloom)}）。ソメイヨシノは <B>{cityName(firstSomei, locale)}</B> が {fmt(firstSomei.bloom)} 開花でいちばん早く、
+            {fuk && <>福岡は {fmt(fuk.bloom)} 開花・{fmt(fuk.full)} 満開、おすすめは {fmt(fw1)}〜{fmt(fw2)}。</>}
+          </>
+        ) : en ? (
+          <>
+            In a normal year the earliest bloom is in <B>{cityName(earliest, locale)}</B> (Taiwan cherry, {fmt(earliest.bloom)}). For Somei-Yoshino, <B>{cityName(firstSomei, locale)}</B> is first, opening around {fmt(firstSomei.bloom)}.
+            {fuk && <> Fukuoka normally blooms {fmt(fuk.bloom)}, full bloom {fmt(fuk.full)}; plan for {fmt(fw1)} – {fmt(fw2)}.</>}
+          </>
+        ) : (
+          <>
+            平年最早開的是 <B>{cityName(earliest, locale)}</B>（寒緋櫻，{fmt(earliest.bloom)}）；染井吉野最早是 <B>{cityName(firstSomei, locale)}</B>，約 {fmt(firstSomei.bloom)} 開花。
+            {fuk && <>福岡平年 {fmt(fuk.bloom)} 開花、{fmt(fuk.full)} 滿開，建議 {fmt(fw1)}～{fmt(fw2)} 去。</>}
+          </>
+        )}
+      </p>
+      <p className="mt-1 pl-4 text-xs font-light text-(--muted) sm:pl-6">
+        {ja ? "気象庁の平年値（1991〜2020年平均）で、2027年の予想ではありません。" : en ? "JMA normal dates (1991–2020 average), not a 2027 forecast." : "氣象廳平年值（1991～2020 年平均），不是 2027 年的預測。"}
+      </p>
+      <figure className="mt-6">
+        <figcaption className={label}>{ja ? "全国の開花〜満開（平年）" : en ? "Bloom to full bloom, all cities (normal year)" : "全日本一條時間軸 · 開花到滿開"}</figcaption>
+        <div className="mt-3">
+          <div className="relative ml-20 h-5 sm:ml-28" aria-hidden>
+            {ticks.map((d) => (
+              <span key={d[0]} className="absolute -translate-x-1/2 font-mono text-xs text-(--muted)" style={{ left: pct(d) }}>
+                {tickName(d)}
+              </span>
+            ))}
+          </div>
+          <ul className="space-y-1">
+            {rows.map((n) => (
+              <li key={n.id}>
+                <a href={`#sakura-${n.id}`} className="flex min-h-11 items-center gap-2 rounded-sm text-sm transition-colors hover:bg-(--surface) focus-visible:bg-(--surface)">
+                  <span lang={ja ? "ja" : undefined} className="w-18 shrink-0 text-(--text) sm:w-26">{cityName(n, locale)}</span>
+                  <span className="relative h-2 flex-1 rounded-full bg-(--surface)" aria-hidden>
+                    {ticks.map((d) => (
+                      <span key={d[0]} className="absolute inset-y-0 w-px bg-(--border)" style={{ left: pct(d) }} />
+                    ))}
+                    <span className="absolute inset-y-0 rounded-full bg-(--accent)" style={{ left: pct(n.bloom), width: `calc(${pct(n.full)} - ${pct(n.bloom)})`, minWidth: "8px" }} />
+                  </span>
+                  <span className="w-26 shrink-0 text-right font-mono text-xs tabular-nums text-(--muted) sm:w-32">
+                    {fmt(n.bloom)}–{fmt(n.full)}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </figure>
+    </div>
+  );
+}
+
 /** 一城一列的總覽（預設依開花平年由早到晚，可切換欄位與方向） */
 export default function SakuraList({ locale = "zh-Hant" }: { locale?: Locale }) {
   const rows = SAKURA_NORMALS.toSorted((a, b) => dayOfYear(a.bloom) - dayOfYear(b.bloom));
@@ -158,6 +230,7 @@ export default function SakuraList({ locale = "zh-Hant" }: { locale?: Locale }) 
   }));
   return (
     <section aria-label={T[locale].listLabel}>
+      <SakuraSummary locale={locale} />
       <SortableList locale={locale} options={SORT_OPTIONS[locale]} defaultSort={{ key: "bloom", dir: "asc" }} items={items} itemClassName="py-6" />
     </section>
   );

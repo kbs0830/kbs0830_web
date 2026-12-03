@@ -36,8 +36,8 @@ export default function EntryChecklist({ items, en, srcLabel, resetLabel, progre
           const on = done.has(it.id);
           return (
             <li key={it.id} className="border border-(--border) rounded-sm bg-(--surface)">
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 px-4 py-3">
-                <input type="checkbox" checked={on} onChange={() => toggle(it.id)} className="mt-1 size-5 shrink-0 accent-(--accent)" />
+              <label className="flex min-h-14 cursor-pointer items-start gap-3 px-4 py-3.5 transition-colors hover:bg-(--accent-lt) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--accent)">
+                <input type="checkbox" checked={on} onChange={() => toggle(it.id)} className="mt-0.5 size-6 shrink-0 accent-(--accent)" />
                 <span className={`text-sm font-light leading-relaxed text-pretty ${on ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}`}>
                   <span className="font-mono text-xs text-(--muted) mr-2">{i + 1}</span>
                   {it.title}

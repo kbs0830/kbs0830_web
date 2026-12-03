@@ -167,8 +167,31 @@ async function OverviewContent({ locale }: { locale: Locale }) {
   await connection(); // Cache Components：下面讀的都是即時資料
   const en = locale === "en";
   const all = await getAllSkiWeather();
+  const maxSnow = all ? Math.max(...SKI_RESORTS.map((r) => snow3(all.value[r.id]))) : 0;
+  // 一句結論（2026-12-03，UX 健檢包 C）：從即時資料用模板算，沒有降雪就改講最冷的雪場
+  const topSnow = all ? SKI_RESORTS.filter((r) => snow3(all.value[r.id]) === maxSnow) : [];
+  const coldest = all ? SKI_RESORTS.toSorted((a, b) => all.value[a.id].now.temp - all.value[b.id].now.temp)[0] : null;
   return (
     <Shell locale={locale}>
+      {all && coldest && (
+        <p className="mb-6 border-l-2 border-(--accent) pl-4 text-lg font-light leading-relaxed text-(--text) sm:pl-6 sm:text-xl">
+          {maxSnow > 0 ? (
+            en ? (
+              <>
+                Most snow in the next 3 days: <strong className="font-normal text-(--accent)">{topSnow.map((r) => r.en).join(" & ")}</strong>, about {maxSnow} cm. The coldest mountain right now is {coldest.en} at {all.value[coldest.id].now.temp}°C.
+              </>
+            ) : (
+              <>
+                未來 3 天雪最多的是 <strong className="font-normal text-(--accent)">{topSnow.map((r) => r.zh).join("、")}</strong>，約 {maxSnow} cm；現在山上最冷的是{coldest.zh} {all.value[coldest.id].now.temp}°C。
+              </>
+            )
+          ) : en ? (
+            <>No notable snow is forecast at any of the four resorts in the next 3 days. The coldest mountain right now is {coldest.en} at {all.value[coldest.id].now.temp}°C.</>
+          ) : (
+            <>未來 3 天四個雪場都沒有明顯降雪；現在山上最冷的是{coldest.zh} {all.value[coldest.id].now.temp}°C。</>
+          )}
+        </p>
+      )}
       {all ? (
         <SortableList
           id="sort"
@@ -182,7 +205,7 @@ async function OverviewContent({ locale }: { locale: Locale }) {
               id: r.id,
               values: { rec: i, temp: w.now.temp, snow: snow3(w), elev: r.elev },
               node: (
-                <Link href={path(locale, skiPath(r.id))} className="block rounded-sm border border-(--border) px-4 py-3.5 transition-colors hover:border-(--accent)">
+                <Link href={path(locale, skiPath(r.id))} className="block min-h-11 rounded-sm border border-(--border) px-4 py-3.5 transition-colors hover:border-(--accent) focus-visible:border-(--accent)">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-base font-normal text-(--text)">{name(r, en)}</span>
                     <span className="text-[11px] font-mono text-(--muted)">{r.elev.toLocaleString("en-US")} m</span>
@@ -197,7 +220,11 @@ async function OverviewContent({ locale }: { locale: Locale }) {
                       <span className="ml-1.5 text-xs font-light text-(--muted)">{en ? "snow, 3 days" : "3 天降雪"}</span>
                     </span>
                   </div>
+                  <div className="mt-3 h-1.5 w-full rounded-full bg-(--surface)" role="img" aria-label={en ? `${snow3(w)} cm of ${maxSnow} cm at the snowiest resort` : `降雪 ${snow3(w)} cm（最多的雪場 ${maxSnow} cm）`}>
+                    <div className="h-full rounded-full bg-(--accent)" style={{ width: `${maxSnow > 0 ? Math.max(2, Math.round((snow3(w) / maxSnow) * 100)) : 0}%` }} />
+                  </div>
                   <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed">{en ? r.place.en : r.place.zh}</p>
+                  <p className="mt-1 text-xs font-mono text-(--accent)" aria-hidden>{en ? "Open the resort page →" : "看這個雪場 →"}</p>
                 </Link>
               ),
             };
@@ -213,14 +240,14 @@ async function OverviewContent({ locale }: { locale: Locale }) {
         <SectionHeading en={en ? undefined : "Season"}>{en ? "Season and official sites" : "雪季與官網"}</SectionHeading>
         <dl className="divide-y divide-(--border) border-y border-(--border) text-sm font-light">
           {SKI_RESORTS.map((r) => (
-            <div key={r.id} className="py-3">
+            <div key={r.id} className="py-2">
               <dt className="text-(--text)">
-                <Link href={path(locale, skiPath(r.id))} className={link}>{name(r, en)}</Link>
+                <Link href={path(locale, skiPath(r.id))} className={`${link} inline-flex min-h-11 items-center`}>{name(r, en)}</Link>
               </dt>
-              <dd className="mt-1 text-(--muted) leading-relaxed">
+              <dd className="text-(--muted) leading-relaxed">
                 {en ? r.season.en : r.season.zh}
                 {" · "}
-                <a href={r.official.url} target="_blank" rel="noopener noreferrer" className={link}>
+                <a href={r.official.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex min-h-11 items-center`}>
                   {en ? r.official.label.en : r.official.label.zh}
                 </a>
               </dd>

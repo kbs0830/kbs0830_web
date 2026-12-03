@@ -11,7 +11,7 @@ const T = {
   ja: { copy: "コピー", done: "コピーしました", failed: "コピーできません" },
 } as const;
 
-export default function CopyText({ text, locale = "zh-Hant", label, className = "" }: { text: string; locale?: Locale; label?: string; className?: string }) {
+export default function CopyText({ text, locale = "zh-Hant", label, ariaLabel, className = "" }: { text: string; locale?: Locale; label?: string; ariaLabel?: string; className?: string }) {
   const t = T[locale];
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -29,6 +29,7 @@ export default function CopyText({ text, locale = "zh-Hant", label, className = 
     <button
       type="button"
       onClick={() => void copy()}
+      aria-label={ariaLabel}
       className={`inline-flex items-center justify-center min-h-11 px-4 text-base sm:text-sm border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors ${className}`}
     >
       <span aria-live="polite">{state === "done" ? t.done : state === "failed" ? t.failed : (label ?? t.copy)}</span>

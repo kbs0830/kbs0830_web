@@ -27,6 +27,17 @@ export default function JapanEntryBody({ locale = "zh-Hant" }: { locale?: Locale
   return (
     <>
       <p className="text-xs text-(--muted) font-light">{en ? `Data updated: ${GUIDE_UPDATED}` : `資料更新日：${GUIDE_UPDATED}`}</p>
+      {/* 頂部一句摘要（2026-12-03，UX 健檢包 C）：從清單前 3 項產生，不另外寫死 */}
+      <p className="mt-4 border-l-2 border-(--accent) pl-4 text-lg font-light leading-relaxed text-(--text) sm:pl-6 sm:text-xl">
+        {en ? "Do these 3 things first: " : "出發前先做這 3 件事："}
+        {items.slice(0, 3).map((it, i) => (
+          <span key={it.id}>
+            {i > 0 && (en ? "; " : "、")}
+            <strong className="font-normal text-(--accent)">{i + 1}. {it.title}</strong>
+          </span>
+        ))}
+        {en ? "." : "。"}
+      </p>
       <section aria-labelledby="entry-steps" className="mt-6">
         <h2 id="entry-steps" className={h2}>{en ? "Checklist before you fly" : "出發前清單 · Checklist"}</h2>
         <p className="mt-1 mb-3 text-xs text-(--muted) font-light leading-relaxed text-pretty">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { replaceQuery } from "@/lib/client/tab-params";
 import JpyQuickTable from "@/components/tools/JpyQuickTable";
+import JpyHeadline from "@/components/tools/JpyHeadline";
 import { Trend, usableJpyRate } from "@/components/live/JpyRateLive";
 import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
@@ -19,13 +20,6 @@ import { bankJa } from "@/lib/tools/tool-ja";
 const yen = (n: number) => `¥${Math.floor(n).toLocaleString("en-US")}`;
 const rate4 = (n: number | null) => (n == null ? "–" : n.toFixed(4));
 const DEFAULT_TWD = "30000";
-
-/** 最新市場價在近 90 天裡的位置：回傳「比幾 % 的日子便宜」（匯率越低＝日幣越便宜） */
-function cheaperThanPct(trend: { rate: number }[]): number | null {
-  if (trend.length < 10) return null;
-  const last = trend.at(-1)!.rate;
-  return Math.round((trend.filter((p) => p.rate > last).length / trend.length) * 100);
-}
 
 export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
@@ -63,13 +57,14 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
   if (asc) rows.reverse();
   const bestCash = Math.max(0, ...rows.map((r) => r.cash ?? 0));
   const bestSpot = Math.max(0, ...rows.map((r) => r.spot ?? 0));
-  const pct = data ? cheaperThanPct(data.trend) : null;
 
   return (
     // 牌價還沒到的時候佔的高度跟頁面的 Suspense 佔位（tools/jpy/page.tsx）一樣、也跟載入後差不多（2026-12-01 量：桌機 743px、手機 684px）。
     // 原本固定 min-h-[480px]：水合後先縮成 480、牌價到了再長回 743，下面的說明在 1080 高的螢幕上跳上來又被推下去（CLS 0.023）。
     // 只在載入中給：牌價到了之後高度交給內容，不留空白
     <div className={data === null ? "min-h-[1602px] sm:min-h-[1553px]" : undefined} aria-busy={data === null}>
+      {data && <JpyHeadline banks={data.banks} trend={data.trend} locale={locale} />}
+      {data === null && <div aria-hidden className="mb-10 h-[170px] sm:h-[130px]" />}
       {data && data.banks.length > 0 && <JpyQuickTable banks={data.banks} locale={locale} />}
       {/* 常用金額對照表在牌價到了才出現，會把下面整塊推下去（2026-12-02 量：手機 905px、桌機 810～830px，CLS 0.153）：載入中先佔同樣高度 */}
       {data === null && <div aria-hidden className="h-[905px] sm:h-[820px]" />}
@@ -133,28 +128,6 @@ export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale })
           </tbody>
         </table>
       </div>
-
-      {pct != null && data && (
-        <p className="mt-8 text-sm font-light text-(--text) leading-relaxed" aria-live="polite">
-          {ja ? (
-            <>
-              現在の市場レートは <span className="font-mono">{data.trend.at(-1)!.rate.toFixed(4)}</span>（1円あたりの台湾ドル）で、過去90日のうち <span className="text-(--accent) font-mono">{pct}%</span> の日より円が安い水準です
-              {pct >= 70 ? "——円を買うなら良いタイミングです。" : pct <= 30 ? "——円高ぎみです。急がなければ待つのも一つの手です。" : "——平均的な水準です。"}
-            </>
-          ) : en ? (
-            <>
-              The market rate is <span className="font-mono">{data.trend.at(-1)!.rate.toFixed(4)}</span> now, cheaper than on <span className="text-(--accent) font-mono">{pct}%</span> of the last 90 days
-              {pct >= 70 ? " — a good time to buy." : pct <= 30 ? " — on the expensive side; wait if you are not in a hurry." : " — about average."}
-            </>
-          ) : (
-            <>
-              現在的市場價 <span className="font-mono">{data.trend.at(-1)!.rate.toFixed(4)}</span>，
-              比近 90 天裡 <span className="text-(--accent) font-mono">{pct}%</span> 的日子便宜
-              {pct >= 70 ? "——算是好時機。" : pct <= 30 ? "——偏貴，不急的話可以再等等。" : "——普普通通。"}
-            </>
-          )}
-        </p>
-      )}
 
       {data && data.trend.length > 1 && <Trend points={data.trend} locale={locale} />}
     </div>
