@@ -110,7 +110,7 @@ export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }
   const otherInfo = (t: Train) => (en ? `${DIR_LABEL[t.dir].en.toLowerCase()} to ${st(last(t)[0])} · ${t.stops.length} stops` : `${DIR_LABEL[t.dir].zh}往${st(last(t)[0])}・停 ${t.stops.length} 站`);
   const timeText = (e: CrossEvent) => (en ? `~${fmtMin(Math.round(e.time))}` : `約 ${fmtMin(Math.round(e.time))}`);
   const kindPill = (e: CrossEvent) => (
-    <span className="inline-flex items-center gap-1 rounded-sm border border-(--border) px-1.5 font-mono text-[11px] leading-5 text-(--muted)">
+    <span className="inline-flex items-center gap-1 rounded-sm border border-(--border) px-1.5 font-mono text-xs leading-5 text-(--muted)">
       <span aria-hidden>{KIND[e.kind].icon}</span>
       {en ? KIND[e.kind].en : KIND[e.kind].zh}
     </span>
@@ -238,7 +238,7 @@ export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }
                   label={en ? "Crossings and overtaking" : "交會與超車"}
                   rows={sorted}
                   rowKey={(e) => `${e.kind}-${e.other.no}`}
-                  initial={10}
+                  initial={6}
                   moreLabel={(n) => (en ? `Show ${n} more` : `再顯示 ${n} 筆`)}
                   columns={[
                     { key: "time", header: en ? "Time" : "時間", primary: true, width: "6.5rem", cell: (e) => <span className="font-mono text-lg text-(--text) lg:text-base">{timeText(e)}</span> },

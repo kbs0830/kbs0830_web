@@ -44,7 +44,7 @@ export default function ResultList<R>({
   const rest = rows.length - shown.length;
   return (
     <div className="mt-3">
-      <div aria-hidden className="hidden gap-x-4 border-b border-(--border) px-3 pb-2 font-mono text-[11px] tracking-wide text-(--muted) lg:grid" style={{ gridTemplateColumns: tracks }}>
+      <div aria-hidden className="hidden gap-x-4 border-b border-(--border) px-3 pb-2 font-mono text-xs tracking-wide text-(--muted) lg:grid" style={{ gridTemplateColumns: tracks }}>
         {columns.map((c) => (
           <span key={c.key} className={c.align === "right" ? "text-right" : ""}>
             {c.header}
@@ -60,7 +60,7 @@ export default function ResultList<R>({
           >
             {columns.map((c) => (
               <div key={c.key} className={`min-w-0 ${c.break ? "basis-full lg:basis-auto" : ""} ${c.align === "right" ? "lg:text-right" : ""}`}>
-                {!c.primary && !c.bare && <span className="mr-1.5 font-mono text-[11px] text-(--muted) lg:sr-only">{c.header}</span>}
+                {!c.primary && !c.bare && <span className="mr-1.5 font-mono text-xs text-(--muted) lg:sr-only">{c.header}</span>}
                 {c.cell(r)}
               </div>
             ))}

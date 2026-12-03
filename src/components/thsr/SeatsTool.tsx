@@ -101,7 +101,7 @@ export default function SeatsTool({ locale = "zh-Hant" }: { locale?: Locale }) {
         actionLabel={(i) => (Math.abs(i - from) <= Math.abs(i - to) ? (en ? "Set as departure: " : "設為起站：") : en ? "Set as arrival: " : "設為訖站：")}
         onStationClick={(i) => (Math.abs(i - from) <= Math.abs(i - to) ? choose(i, to) : choose(from, i))}
       />
-      <p className="text-[11px] font-light text-(--muted)">{en ? "Type to search a station, or tap one on the line." : "可以打字找站，或直接點路線上的車站。"}</p>
+      <p className="text-xs font-light text-(--muted)">{en ? "Type to search a station, or tap one on the line." : "可以打字找站，或直接點路線上的車站。"}</p>
     </>
   );
 
@@ -192,7 +192,7 @@ export default function SeatsTool({ locale = "zh-Hant" }: { locale?: Locale }) {
                   label={en ? "Trains and seat status" : "班次與座位狀態"}
                   rows={rows}
                   rowKey={(r) => `${r.no}-${r.dep}`}
-                  initial={12}
+                  initial={8}
                   moreLabel={(n) => (en ? `Show ${n} more trains` : `再顯示 ${n} 班`)}
                   columns={[
                     {

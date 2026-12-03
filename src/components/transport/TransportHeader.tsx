@@ -26,7 +26,7 @@ export default function TransportHeader({
 }) {
   const label = locale === "en" ? "Taiwan transport tools" : locale === "ja" ? "台湾の交通ツール" : "台灣交通小工具";
   return (
-    <header className="mt-6 mb-10 lg:mt-8 lg:mb-12 lg:grid lg:grid-cols-[1fr_auto] lg:items-start lg:gap-x-12">
+    <header className="mt-4 mb-8 lg:mt-8 lg:mb-12 lg:grid lg:grid-cols-[1fr_auto] lg:items-start lg:gap-x-12">
       <nav aria-label={label} className="lg:col-start-2 lg:row-start-1 lg:mt-1">
         <ul className="grid grid-cols-4 gap-1.5 lg:flex lg:gap-1">
           {TRANSPORT_MODES.map((m) => {
@@ -49,11 +49,11 @@ export default function TransportHeader({
           })}
         </ul>
       </nav>
-      <div className="mt-8 lg:mt-0 lg:col-start-1 lg:row-start-1">
-        <Eyebrow className="mb-3">{eyebrow}</Eyebrow>
+      <div className="mt-6 lg:mt-0 lg:col-start-1 lg:row-start-1">
+        <Eyebrow className="mb-2">{eyebrow}</Eyebrow>
         <h1 className="font-serif text-3xl font-light text-(--text) sm:text-4xl">{title}</h1>
-        <p className="mt-3 max-w-2xl text-sm font-light leading-relaxed text-(--muted)">{intro}</p>
-        <p className="mt-3 text-xs font-light leading-relaxed text-(--muted)">{stamp}</p>
+        <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-(--muted)">{intro}</p>
+        <p className="mt-2 text-xs font-light leading-relaxed text-(--muted)">{stamp}</p>
       </div>
     </header>
   );

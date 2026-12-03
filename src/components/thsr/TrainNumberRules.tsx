@@ -4,7 +4,7 @@ import SeriesList from "@/components/thsr/SeriesList";
 import type { Locale } from "@/lib/i18n/config";
 
 // 車次編號規律（Server Component）：數字全部從時刻表資料算，numbers.test.ts 驗證規律成立
-const h2 = "mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
+const h2 = "mt-10 mb-3 text-xs text-(--muted) font-mono tracking-[0.2em] uppercase";
 
 export default function TrainNumberRules({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";

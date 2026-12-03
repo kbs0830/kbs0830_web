@@ -23,7 +23,7 @@ export default function ChartFigure({
       {scroll ? (
         <>
           <div className="-mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0">{children}</div>
-          {scrollHint && <p className="mt-1 text-[11px] font-mono text-(--muted) sm:hidden">{scrollHint}</p>}
+          {scrollHint && <p className="mt-1 text-xs font-mono text-(--muted) sm:hidden">{scrollHint}</p>}
         </>
       ) : (
         children

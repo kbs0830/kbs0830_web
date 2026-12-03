@@ -67,7 +67,19 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
             panel: (
               <>
                 <TrainNumberTool locale={locale} />
-                <TrainNumberRules locale={locale} />
+                {/* 規律長文收起來（頁長目標），標題直接寫最重要的那條 */}
+                <details className="group mt-12 border-y border-(--border)">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm text-(--text) [&::-webkit-details-marker]:hidden">
+                    <span>
+                      {en ? "Numbering patterns" : "車次編號的規律"}
+                      <span className="ml-2 text-xs font-light text-(--muted)">{en ? "odd = southbound, even = northbound…" : "單數南下、雙數北上…"}</span>
+                    </span>
+                    <span aria-hidden className="font-mono text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">+</span>
+                  </summary>
+                  <div className="pb-6">
+                    <TrainNumberRules locale={locale} />
+                  </div>
+                </details>
               </>
             ),
           },

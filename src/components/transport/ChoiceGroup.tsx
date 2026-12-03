@@ -2,7 +2,7 @@
 
 // 一排互斥選項按鈕（2026-12-03）：星期、方向、平日／假日。按鈕 ≥44px、aria-pressed。
 // 標籤用 <p id> ＋ role=group aria-labelledby（E2E 依賴這個結構：#cx-day 後面緊接按鈕的 div）。
-export const fieldLabel = "mb-1.5 block text-[11px] font-mono tracking-wide text-(--muted)";
+export const fieldLabel = "mb-1.5 block text-xs font-mono tracking-wide text-(--muted)";
 
 export default function ChoiceGroup<V extends string | number>({
   id,

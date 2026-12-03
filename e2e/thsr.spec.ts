@@ -70,6 +70,8 @@ test.describe("高鐵（中文）", () => {
     await open(page, "/tools/thsr");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("高鐵");
     await expect(page.getByText(/共被超過 \d+ 次/)).toBeVisible();
+    // 2026-12-03 全線統計收進 <details>（頁長目標），先打開
+    await page.locator("summary", { hasText: "全線統計" }).click();
     await expect(page.getByRole("heading", { name: "最常待避的站" })).toBeVisible();
     // 排序：預設次數由大到小，切成站順序後第一列變成南端以外的最北站（台北／南港側）
     const firstRow = () => page.locator("#ot-stat ~ div li, section[aria-labelledby=ot-stat] ul").first().locator("li").first();
@@ -118,6 +120,7 @@ test.describe("高鐵（中文）", () => {
     await page.locator("#tn-in").fill("9998");
     await expect(out).toContainText("沒有這個車次");
     await expect(out).toContainText("雙數");
+    await page.locator("summary", { hasText: "車次編號的規律" }).click(); // 2026-12-03 規律收進 <details>
     await expect(page.locator("main b", { hasText: "單數南下、雙數北上。" })).toBeVisible();
     const firstKey = async () => (await page.locator("main li .w-14").first().innerText()).trim();
     const k1 = await firstKey();
@@ -133,6 +136,7 @@ test.describe("高鐵（中文）", () => {
     const box = await page.locator("#ot-train").boundingBox();
     expect(box!.y + box!.height).toBeLessThan(844 + 200); // 標題與分頁列在上面，選單最晚第二屏頂端
     expect(box!.height).toBeGreaterThanOrEqual(44);
+    await page.locator("summary", { hasText: "全線統計" }).click();
     for (const b of await page.locator("section[aria-labelledby=ot-stat] button").all()) {
       expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
     }

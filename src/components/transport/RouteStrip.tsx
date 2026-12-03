@@ -109,7 +109,7 @@ export default function RouteStrip({
         </ol>
       </div>
       {legend && (
-        <p aria-hidden className="mt-1 text-[10px] font-mono leading-snug text-(--muted)">
+        <p aria-hidden className="mt-1 text-xs font-mono leading-snug text-(--muted)">
           {legend}
         </p>
       )}

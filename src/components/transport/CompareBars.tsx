@@ -36,7 +36,7 @@ export default function CompareBars({
               <span className={`absolute inset-y-0 left-0 rounded-sm ${on ? "bg-(--accent)" : "bg-(--accent)/70"}`} style={{ width: `${Math.max(3, (it.value / max) * 100)}%` }} />
             </span>
             <span className="text-right font-mono text-sm text-(--text)">{it.display}</span>
-            {it.sub && <span className="col-span-3 text-left text-[11px] font-light text-(--muted)">{it.sub}</span>}
+            {it.sub && <span className="col-span-3 text-left text-xs font-light text-(--muted)">{it.sub}</span>}
           </>
         );
         const cls = `grid w-full grid-cols-[minmax(4.5rem,8rem)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-sm px-2 py-1.5 ${onSelect ? "min-h-11" : ""}`;

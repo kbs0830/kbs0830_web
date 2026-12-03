@@ -134,7 +134,7 @@ export default function StationPicker({
               className={`flex min-h-11 cursor-pointer flex-col justify-center px-3 py-1.5 ${i === active ? "bg-(--accent-light)" : ""}`}
             >
               <span className={`text-sm font-light ${s.value === value ? "text-(--accent)" : "text-(--text)"}`}>{s.name}</span>
-              {s.sub && <span className="text-[11px] font-light text-(--muted)">{s.sub}</span>}
+              {s.sub && <span className="text-xs font-light text-(--muted)">{s.sub}</span>}
             </div>
           ))
         )}

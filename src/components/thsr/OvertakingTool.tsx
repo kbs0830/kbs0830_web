@@ -87,7 +87,7 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
   const chips = list
     .filter((r) => r.overtakenCount > 0)
     .toSorted((x, y) => y.overtakenCount - x.overtakenCount || x.train.no - y.train.no)
-    .slice(0, 5)
+    .slice(0, 3)
     .map((r) => ({ value: String(r.train.no), label: en ? `×${r.overtakenCount}` : `被超 ${r.overtakenCount}` }));
 
   // 時空圖：自己這班＋超過它的班次，時間範圍＝這班的行駛時間
@@ -130,7 +130,7 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
                 return (
                   <TrainButton key={n} no={n} onClick={() => y && setTrain(y.no)} label={en ? ": look up this train" : "：改查這班"}>
                     <span>{n}</span>
-                    {y && <span className="font-sans text-[11px] font-light text-(--muted) no-underline">{en ? `${fmtMin(first(y)[1])} dep. · ${y.stops.length} stops` : `${fmtMin(first(y)[1])} 發・停 ${y.stops.length} 站`}</span>}
+                    {y && <span className="font-sans text-xs font-light text-(--muted) no-underline">{en ? `${fmtMin(first(y)[1])} dep. · ${y.stops.length} stops` : `${fmtMin(first(y)[1])} 發・停 ${y.stops.length} 站`}</span>}
                   </TrainButton>
                 );
               })}
@@ -146,6 +146,7 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
     .map((n, i) => ({ i, n }))
     .filter((x) => x.n > 0)
     .toSorted((x, y) => (rank.key === "count" ? x.n - y.n || y.i - x.i : x.i - y.i) * (rank.desc ? -1 : 1));
+  const topStation = a.byStation.reduce((b, n, i) => (n > a.byStation[b] ? i : b), 0);
   const groups = groupStats(a.results);
   const groupLabel = { few: en ? "5–7 stops" : "停 5～7 站", mid: en ? "8–9 stops" : "停 8～9 站", many: en ? "10–12 stops" : "停 10～12 站" };
   const topTrains = a.results
@@ -154,16 +155,9 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
     .slice(0, 8)
     .toSorted((x, y) => (top.key === "count" ? x.overtakenCount - y.overtakenCount || x.train.no - y.train.no : x.train.no - y.train.no) * (top.desc ? -1 : 1));
 
+  // 手機第一屏要看到結論（parts/18.md 頁長目標）：車次放最上面，方向兩顆短按鈕，星期在最後
   const query = (
     <>
-      <ChoiceGroup id="ot-day" label={en ? "Day of the week (some trains run only on certain days)" : "星期幾（有些班次只在特定星期行駛）"} options={DAYS_ZH.map((z, d) => ({ value: d, label: en ? DAYS_EN[d] : z }))} value={day} onChange={changeDay} />
-      <ChoiceGroup
-        id="ot-dir"
-        label={en ? "Direction" : "方向"}
-        options={(["S", "N"] as const).map((d) => ({ value: d, label: en ? `${DIR_LABEL[d].en} (${d === "S" ? "to Zuoying" : "to Nangang"})` : `${DIR_LABEL[d].zh}（${d === "S" ? "往左營" : "往南港"}）` }))}
-        value={dir}
-        onChange={changeDir}
-      />
       <TrainInput
         id="ot-train"
         label={en ? "Train number" : "車次"}
@@ -179,6 +173,14 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
         chipsLabel={en ? "Trains passed most often" : "被超最多次的班次"}
         describedBy="ot-out"
       />
+      <ChoiceGroup
+        id="ot-dir"
+        label={en ? "Direction (picks the most-passed train)" : "方向（換方向會帶出被超最多次的那班）"}
+        options={(["S", "N"] as const).map((d) => ({ value: d, label: en ? `${DIR_LABEL[d].en} · to ${d === "S" ? "Zuoying" : "Nangang"}` : `${DIR_LABEL[d].zh}・往${d === "S" ? "左營" : "南港"}` }))}
+        value={dir}
+        onChange={changeDir}
+      />
+      <ChoiceGroup id="ot-day" label={en ? "Day (some trains run only on certain days)" : "星期幾（有些班次只在特定星期開）"} options={DAYS_ZH.map((z, d) => ({ value: d, label: en ? DAYS_EN[d] : z }))} value={day} onChange={changeDay} />
     </>
   );
 
@@ -252,8 +254,17 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
         )}
       </div>
 
-      <section aria-labelledby="ot-stat" className="mt-14 space-y-8">
-        <h2 id="ot-stat" className="font-mono text-[11px] tracking-wide text-(--muted)">
+      {/* 全線統計收起來（頁長目標：手機整頁 ≤ 4 屏），標題寫出最常待避的站，不展開也有結論 */}
+      <details className="group mt-12 border-y border-(--border)">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm text-(--text) [&::-webkit-details-marker]:hidden">
+          <span>
+            {en ? `Whole line on ${DAYS_EN[day]}` : `星期${DAYS_ZH[day]}全線統計`}
+            {stationRank.length > 0 && <span className="ml-2 text-xs font-light text-(--muted)">{en ? `most waits: ${st(topStation)}` : `最常待避：${st(topStation)}`}</span>}
+          </span>
+          <span aria-hidden className="font-mono text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">+</span>
+        </summary>
+      <section aria-labelledby="ot-stat" className="space-y-8 pb-6">
+        <h2 id="ot-stat" className="font-mono text-xs tracking-wide text-(--muted)">
           {en ? `Whole line on ${DAYS_EN[day]}: ${a.results.length} trains` : `星期${DAYS_ZH[day]}全線統計（${a.results.length} 班）`}
         </h2>
         <div>
@@ -317,6 +328,7 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
           </div>
         )}
       </section>
+      </details>
     </QueryLayout>
   );
 }

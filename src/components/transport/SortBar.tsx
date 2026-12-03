@@ -28,7 +28,7 @@ export default function SortBar<K extends string>({
   const off = "border-(--border) text-(--muted) hover:text-(--accent)";
   return (
     <div role="group" aria-label={en ? "Sort" : "排序"} className="flex flex-wrap items-center gap-1.5">
-      <span className="text-[11px] text-(--muted) font-mono tracking-wide mr-1">{en ? "Sort" : "排序"}</span>
+      <span className="text-xs text-(--muted) font-mono tracking-wide mr-1">{en ? "Sort" : "排序"}</span>
       {options.map((o) => (
         <button key={o.key} type="button" aria-pressed={sortKey === o.key} onClick={() => onChange(o.key, desc)} className={`${b} ${sortKey === o.key ? on : off}`}>
           {o.label}
