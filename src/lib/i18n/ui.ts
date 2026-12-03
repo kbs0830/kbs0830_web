@@ -24,6 +24,8 @@ const zh = {
   navWork: "製作物",
   navContact: "連絡先",
   navBlog: "記事",
+  /** 首頁頁首第一個連結（2026-12-03 包 A，使用者決定加在最前面） */
+  navTools: "工具",
   chineseOnly: "中文",
   /** 日文頁連到只有英文版的頁面時，連結旁的語言標示（2026-12-02） */
   englishOnly: "English",
@@ -64,6 +66,7 @@ const en: Dict = {
   navWork: "Work",
   navContact: "Contact",
   navBlog: "Notes",
+  navTools: "Tools",
   chineseOnly: "in Chinese",
   englishOnly: "English",
   kaohsiung: "Kaohsiung",
@@ -101,6 +104,7 @@ const ja: Dict = {
   navWork: "製作物",
   navContact: "連絡先",
   navBlog: "記事",
+  navTools: "ツール",
   chineseOnly: "中国語",
   englishOnly: "English",
   kaohsiung: "高雄",

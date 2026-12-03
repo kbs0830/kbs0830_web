@@ -58,17 +58,19 @@ export default function PageShell({
         <PageTopBar width={width} sticky={!compact}>
             <Link
               href={backHref}
-              className="inline-block py-3 -my-3 text-xs tracking-[0.2em] text-(--muted) hover:text-(--accent) transition-colors font-mono"
+              className="inline-block py-3.5 -my-3.5 text-xs tracking-[0.2em] text-(--muted) hover:text-(--accent) transition-colors font-mono"
             >
               ← {backLabel}
             </Link>
-            {/* 2026-11-24 TODO F1：子頁面也能切深色模式。手機：搜尋改成圖示、多一個選單（全站目錄收在裡面） */}
+            {/* 2026-11-24 TODO F1：子頁面也能切深色模式。手機：搜尋改成圖示、多一個選單（全站目錄收在裡面）
+                2026-12-03（全站 UI/UX 健檢包 A）：返回、搜尋、主題、選單可點範圍都撐到 44px（負 margin 抵銷，版面不變）。
+                圖示鈕寬 44、版面佔 28：往左右各多 8px，跟 gap-4 的間距剛好貼齊 */}
             <div className="flex items-center gap-4">
               <span className="hidden sm:contents">
-                <QuickJumpButton className="py-3 -my-3" />
+                <QuickJumpButton className="py-3.5 -my-3.5" />
               </span>
-              <QuickJumpButton icon className="sm:hidden w-10 h-11 -mx-2 -my-3.5 flex items-center justify-center text-(--muted) hover:text-(--accent) transition-colors" />
-              <ThemeToggle className="w-10 h-11 -mx-2 -my-3.5 flex items-center justify-center text-(--muted) hover:text-(--accent) transition-colors" />
+              <QuickJumpButton icon className="sm:hidden w-11 h-11 -mx-2 -my-3.5 flex items-center justify-center text-(--muted) hover:text-(--accent) transition-colors" />
+              <ThemeToggle className="w-11 h-11 -mx-2 -my-3.5 flex items-center justify-center text-(--muted) hover:text-(--accent) transition-colors" />
               <PageMenu />
             </div>
         </PageTopBar>

@@ -15,8 +15,9 @@ const oneScreen = () => window.innerHeight;
 
 const behavior = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
+// 44×44（2026-12-03 全站 UI/UX 健檢包 A，原本 40×40）
 const btn =
-  "fixed right-6 z-40 w-10 h-10 flex items-center justify-center border border-(--border) bg-(--bg) text-(--muted) hover:border-(--accent) hover:text-(--accent) rounded-sm transition-[opacity,translate,visibility,color,border-color] duration-250";
+  "fixed right-6 z-40 w-11 h-11 flex items-center justify-center border border-(--border) bg-(--bg) text-(--muted) hover:border-(--accent) hover:text-(--accent) rounded-sm transition-[opacity,translate,visibility,color,border-color] duration-250";
 const shown = (on: boolean) => (on ? "opacity-100 translate-y-0" : "invisible opacity-0 translate-y-2");
 
 export default function BackToTop() {

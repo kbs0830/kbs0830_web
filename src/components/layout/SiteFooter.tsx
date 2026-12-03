@@ -9,8 +9,13 @@ import { ui } from "@/lib/i18n/ui";
 import { homeHref, localeHref, type Locale } from "@/lib/i18n/config";
 
 const small = "text-xs text-(--muted) font-light font-mono";
-// 點擊範圍往上下各擴 4px、外觀不變：手機實測這幾個連結只有 16px 高（WCAG 2.2 最小 24px，TODO M12）
-const tap = "py-1 -my-1";
+// 點擊範圍：桌機往上下各擴 4px（外觀不變，WCAG 2.2 最小 24px，TODO M12）；
+// 手機（2026-12-03 全站 UI/UX 健檢包 A）每一列撐到 44px 高、最窄 44px（「AI」只有 17px 寬），字放大到 13px——拇指點得到，頁尾多約 100px 高
+const tap = "inline-flex items-center min-h-11 sm:min-h-0 sm:py-1 sm:-my-1";
+// 「最後更新 2026-…」裡面有好幾段文字跟 <time>，inline-flex 會把中間的空格吃掉，改用 inline-block＋上下內距（12px 字的行高 16＋28＝44）
+const tapText = "inline-block py-3.5 sm:py-1 sm:-my-1";
+const navLinkBase = `text-[13px] sm:text-xs font-light font-mono ${tap} justify-center min-w-11 px-1.5 sm:min-w-0 sm:px-0 tracking-[0.1em] hover:text-(--accent) transition-colors`;
+const navLink = `${navLinkBase} text-(--muted)`;
 
 // 版權年份（TODO F10）：網站 2026 年開站；之後用 build 時那個 commit 的年份，明年自動變「2026–2027」
 const FIRST_YEAR = 2026;
@@ -56,32 +61,33 @@ export default function SiteFooter({
             {extra}
           </div>
         )}
-        <div className="pr-12 sm:pr-0 flex flex-col gap-2.5">
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+        <div className="pr-12 sm:pr-0 flex flex-col sm:gap-2.5">
+          <div className="flex flex-col sm:gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
             <p className={`${small} tracking-[0.2em]`}>
               © {years} {OWNER_NAME} ·{" "}
-              <Link href={homeHref(locale)} className="inline-block py-1 -my-1 hover:text-(--accent) transition-colors">kbs0830</Link>
+              <Link href={homeHref(locale)} className={`${tap} hover:text-(--accent) transition-colors`}>kbs0830</Link>
             </p>
-            <BuildInfo locale={locale} className={`${small} ${tap} tracking-[0.1em] hover:text-(--accent) transition-colors`} />
+            <BuildInfo locale={locale} className={`${small} ${tapText} self-start tracking-[0.1em] hover:text-(--accent) transition-colors`} />
             {/* 落款「自架於高雄」2026-11-26 拿掉（TODO M15 使用者備註：「自架於高雄拿掉」）；/colophon 還在頁面索引「本站」欄 */}
           </div>
           {/* 說明頁（2026-11-29）：版權下面一排小字，手機也看得到（上面的頁面索引手機不顯示）。清單在 site-map.ts 的 POLICY_PAGES */}
           <nav aria-label={t.policyNav}>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {/* 手機：每個連結左右 6px 內距、間距 8px（看起來跟桌機的 16px 差不多），內距算在點擊範圍裡；-ml-1.5 讓第一個字跟上面對齊 */}
+            <ul className="flex flex-wrap gap-x-2 -ml-1.5 sm:ml-0 sm:gap-x-4 sm:gap-y-1">
               {/* 語言切換（2026-12-01 雙語版；使用者：「只放在選單和頁尾，我主要是被AI查詢比較好被發現」）。放最前面，英文訪客一眼看得到 */}
               <li>
-                <LanguageLink className={`${small} ${tap} inline-block tracking-[0.1em] text-(--text) hover:text-(--accent) transition-colors`} />
+                <LanguageLink className={`${navLinkBase} text-(--text)`} />
               </li>
               {POLICY_PAGES.map((p) => (
                 <li key={p.href}>
-                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} lang={locale === "ja" ? "en" : undefined} className={`${small} ${tap} inline-block tracking-[0.1em] hover:text-(--accent) transition-colors`}>
+                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} lang={locale === "ja" ? "en" : undefined} className={navLink}>
                     {en ? p.en : p.short}
                   </Link>
                 </li>
               ))}
               {/* 後台入口（原本在頁首的「登入」，2026-11-29 移來）：/login 分站長登入跟訪客參觀，所以寫「後台」不寫「登入」 */}
               <li>
-                <Link href="/login" className={`${small} ${tap} inline-block tracking-[0.1em] hover:text-(--accent) transition-colors`}>
+                <Link href="/login" className={navLink}>
                   {t.admin}
                 </Link>
               </li>

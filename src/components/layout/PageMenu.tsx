@@ -20,7 +20,7 @@ const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transit
 
 export default function PageMenu({
   className = "",
-  buttonClassName = "w-10 h-11 -mx-2 -my-3.5",
+  buttonClassName = "w-11 h-11 -mx-2 -my-3.5",
   panelClassName = "mt-3",
 }: {
   /** 外層：首頁 NavBar 傳 hidden sm:block（手機用 NavBar 自己的抽屜） */
@@ -56,12 +56,12 @@ export default function PageMenu({
       <div className={`absolute left-0 right-0 top-full z-40 sm:left-auto sm:-right-2 sm:w-176 sm:max-w-[calc(100vw-3rem)] ${panelClassName}`}>
         <Collapse open={open} className={`bg-(--bg) rounded-sm ${open ? "border border-(--border) shadow-sm" : ""}`}>
           <div ref={panel} className="px-5 py-4 sm:px-7 sm:py-6 max-h-[70svh] sm:max-h-[calc(100svh-6rem)] overflow-y-auto overscroll-contain">
-            {/* 最上面一行：首頁＋語言切換（2026-12-01 雙語版；使用者：切換只放選單和頁尾，頁首不動） */}
+            {/* 最上面一行：首頁＋語言切換（2026-12-01 雙語版；使用者：切換只放選單和頁尾，頁首不動）。py-3：手機點擊高度 ≥ 44px（2026-12-03 包 A） */}
             <div className="flex items-baseline justify-between gap-4 mb-2">
-              <Link href={homeHref(locale)} onClick={close} className="inline-block py-2 text-[15px] font-light text-(--text) hover:text-(--accent) transition-colors">
+              <Link href={homeHref(locale)} onClick={close} className="inline-block py-3 text-[15px] font-light text-(--text) hover:text-(--accent) transition-colors">
                 {t.home} {t.homeSub && <span className="text-[11px] sm:text-[10px] tracking-wider text-(--muted) font-mono">{t.homeSub}</span>}
               </Link>
-              <LanguageLink onNavigate={close} className="inline-block py-2 text-sm font-light tracking-wide text-(--muted) hover:text-(--accent) transition-colors" />
+              <LanguageLink onNavigate={close} className="inline-block py-3 text-sm font-light tracking-wide text-(--muted) hover:text-(--accent) transition-colors" />
             </div>
             <SiteIndex onNavigate={close} locale={locale} />
           </div>

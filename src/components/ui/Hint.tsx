@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 // 2026-11-28（TODO Q7）：「?」加 interestfor、泡泡改 popover="hint"——滑鼠移上去、鍵盤 focus、手機長按就自動打開（Chromium 142+，不用寫 JS）；
 // 保留 popoverTarget，所以不支援 interestfor 的瀏覽器（還有手機點一下）一樣點得開。popover="hint" 也有 Esc、點旁邊關閉。
 // id 由呼叫端給（同一頁要唯一），Server Component 不能用 useId 以外的方式保證唯一。
+// 2026-12-03（全站 UI/UX 健檢包 A）：圓圈 14→16px、問號 9→11px（手機 12px，globals.css 的最小字級）；
+// 外觀不擴大太多免得搶了旁邊數字的視覺，點擊範圍靠 ::before 往四周各擴 14px，共 44×44（原本 26px）
 // React 的型別還不認得 interestfor 這個屬性，用展開傳進去
 const interest = (id: string) => ({ interestfor: id }) as Record<string, string>;
 
@@ -21,7 +23,7 @@ export default function Hint({ id, label, children, lang }: { id: string; label:
         popoverTarget={popId}
         {...interest(popId)}
         aria-label={lang === "en" ? `About: ${label}` : lang === "ja" ? `説明：${label}` : `說明：${label}`}
-        className="hint-trigger relative inline-grid place-items-center size-3.5 ml-1 align-[-1px] rounded-full border border-(--border) text-[9px] leading-none text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors cursor-help before:absolute before:-inset-1.5 before:content-['']"
+        className="hint-trigger relative inline-grid place-items-center size-4 ml-1 align-[-2px] rounded-full border border-(--border) text-[11px] leading-none text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors cursor-help before:absolute before:-inset-3.5 before:content-['']"
       >
         ?
       </button>

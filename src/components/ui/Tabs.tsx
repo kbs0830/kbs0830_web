@@ -45,6 +45,9 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
   }, [keys]);
   const list = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
+  // 分頁比可見寬度多的時候（台鐵 5 個分頁在手機）：哪一邊還有沒看到的分頁。2026-12-03 全站 UI/UX 健檢包 A——
+  // 原本最後一顆剛好整顆落在畫面外，看不出來可以往右滑
+  const [more, setMore] = useState({ left: false, right: false });
   const panels = useRef(new Map<string, HTMLDivElement>());
 
   useLayoutEffect(() => {
@@ -61,6 +64,43 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
     for (const el of list.current?.querySelectorAll("[data-tab-label]") ?? []) ro.observe(el);
     return () => ro.disconnect();
   }, [active]);
+
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const check = () => {
+      const left = el.scrollLeft > 1;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+    };
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", check);
+      ro.disconnect();
+    };
+  }, []);
+
+  // 換分頁時把選中的那顆捲進分頁列的可見範圍（鍵盤 ←→、網址 #hash 打開後面的分頁）。
+  // 只捲分頁列自己（scrollIntoView 會連整頁一起捲，分頁在第一屏下面時一載入頁面就跳下去）；多留 56px 給兩側的提示
+  useEffect(() => {
+    const el = list.current;
+    const tab = el?.querySelector<HTMLElement>(`[data-key="${active}"]`);
+    if (!el || !tab) return;
+    const start = tab.offsetLeft;
+    const end = start + tab.offsetWidth;
+    if (start < el.scrollLeft + 56) el.scrollLeft = Math.max(0, start - 56);
+    else if (end > el.scrollLeft + el.clientWidth - 56) el.scrollLeft = end - el.clientWidth + 56;
+  }, [active]);
+
+  const nudge = (dir: 1 | -1) => {
+    const el = list.current;
+    if (!el) return;
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    el.scrollBy({ left: dir * el.clientWidth * 0.6, behavior });
+  };
 
   // React 的 hidden 只接受 boolean，until-found 自己補上；React 之後把 hidden 改回 false 時會整個拿掉
   useEffect(() => {
@@ -100,11 +140,13 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
 
   return (
     <div>
+      {/* 外層 relative 放兩側的「還有」提示：提示不能放在捲動容器裡面（會跟著內容捲走） */}
+      <div className="tab-list relative -mx-6 sm:mx-0 mb-10 md:mb-12">
       <div
         ref={list}
         role="tablist"
         aria-label={label}
-        className="tab-list filter-scroll relative flex overflow-x-auto -mx-6 px-6 sm:mx-0 sm:px-0 border-b border-(--border) mb-10 md:mb-12"
+        className="relative flex overflow-x-auto [scrollbar-width:none] px-6 sm:px-0 border-b border-(--border)"
       >
         {items.map((t, i) => {
           const selected = t.key === active;
@@ -120,7 +162,7 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
               tabIndex={selected ? 0 : -1}
               onClick={() => choose(t.key)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`group shrink-0 px-3.5 sm:px-6 first:pl-0 py-3 text-left transition-colors ${
+              className={`group shrink-0 min-w-11 px-3.5 sm:px-6 first:pl-0 py-3 text-left transition-colors ${
                 selected ? "text-(--accent)" : "text-(--muted) hover:text-(--text)"
               }`}
             >
@@ -147,6 +189,25 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
           aria-hidden
           className="absolute bottom-0 left-0 h-[2px] w-0 bg-(--accent) transition-[translate,width] duration-500 ease-(--ease-ma)"
         />
+      </div>
+      {/* 「還有分頁」提示：底色漸層蓋住半顆分頁＋箭頭，點了往那邊捲 0.6 個寬度。
+          滑鼠、手指用；鍵盤用 ←→ 換分頁（ARIA tabs），所以按鈕不進 Tab 順序、讀屏也不念（tabIndex -1＋aria-hidden） */}
+      {(["left", "right"] as const).map((side) => (
+        <button
+          key={side}
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          onClick={() => nudge(side === "left" ? -1 : 1)}
+          className={`tab-more absolute top-0 bottom-px ${side === "left" ? "left-0 justify-start pl-2 bg-linear-to-r" : "right-0 justify-end pr-2 bg-linear-to-l"} from-(--bg) from-40% to-transparent w-14 flex items-center text-(--muted) hover:text-(--accent) transition-opacity duration-300 ${
+            more[side] ? "opacity-100" : "opacity-0 pointer-events-none"
+          }`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+            <path d={side === "left" ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} />
+          </svg>
+        </button>
+      ))}
       </div>
 
       {items.map((t) => (

@@ -696,15 +696,19 @@ details[open]::details-content {
   100% { opacity: 0.08; }
 }
 
-/* 作品篩選列：手機是一列橫向滑動（ProjectFilter），藏捲軸、左右邊緣淡出提示還能滑。sm 以上換行排滿，不套 */
-/* 2026-11-26（TODO M13）：淡出跟著捲動走——還沒滑時左邊不淡（第一個「全部」不會被吃掉一半），滑到最右邊時右邊的淡出消失。
-   純 CSS scroll-driven animation（捲動軸是篩選列自己），不支援的瀏覽器維持原本左右都淡出 */
-@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 24px; }
-@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 40px; }
+/* 橫捲列的「還能滑」提示（全站共用 class：.filter-scroll）。手機是一列橫向滑動的膠囊／篩選列（ProjectFilter、天氣城市切換、ScrollEnd…），
+   藏捲軸、左右邊緣淡出提示還能滑；sm 以上通常換行排滿（各自寫 sm:flex-wrap sm:overflow-visible），這裡也只在手機套。
+   要用：捲動容器加 filter-scroll（＋overflow-x-auto）就好；分頁（ui/Tabs）有自己的提示（漸層＋箭頭，點了會捲），不用這個。
+   2026-11-26（TODO M13）：淡出跟著捲動走——還沒滑時左邊不淡（第一個「全部」不會被吃掉一半），滑到最右邊時右邊的淡出消失。
+   純 CSS scroll-driven animation（捲動軸是篩選列自己）。
+   2026-12-03（全站 UI/UX 健檢包 A）：起始值改 0——整列放得下、根本不能捲的時候捲動軸不成立、動畫不作用，原本會退回起始值、兩邊照樣被淡掉；
+   右側淡出 40→48px，被切到一半的那顆比較看得出來。不支援 scroll-driven animation 的瀏覽器照舊固定左右都淡出 */
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes filter-fade {
-  0% { --fade-l: 0px; --fade-r: 40px; }
+  0% { --fade-l: 0px; --fade-r: 48px; }
   8% { --fade-l: 24px; }
-  92% { --fade-r: 40px; }
+  92% { --fade-r: 48px; }
   100% { --fade-l: 24px; --fade-r: 0px; }
 }
 @media (width < 640px) {
@@ -718,6 +722,33 @@ details[open]::details-content {
       animation: filter-fade linear both;
       animation-timeline: scroll(self inline);
     }
+  }
+  @supports not (animation-timeline: scroll()) {
+    .filter-scroll { --fade-l: 24px; --fade-r: 48px; }
+  }
+}
+
+/* 手機最小字級（2026-12-03 全站 UI/UX 健檢包 A）：全站的分組小標、標籤、數字單位大量用 11px（桌機 10px）等寬灰字，
+   /flights 一頁就 106 處、高雄事故 99 處。一處一處改要動 360 多個地方、還會跟正在改頁面的工人撞檔案，所以從這裡一次拉：
+   手機（< 640px）10／11px 一律算 12px，桌機 10px 算 11px。顏色是 --muted（淺色 5.1:1、深色 5.4:1，都過 4.5:1）。
+   - 不放 @layer：要壓過 Tailwind 的 .text-[11px]（utilities 層）。手機這條只在 < 640px 生效，不會跟 sm:／md: 的字級打架；
+     桌機那條排除了同時寫 md:／lg:／xl: 字級的元素（例：text-[10px] md:text-sm，那顆在 md 以上要照它自己的）
+   - SVG 裡的文字不動：圖表座標軸字是照 viewBox 排好的，放大會疊在一起
+   - 新寫的元件還是直接用 text-xs（12px）；這裡是兜底，不是鼓勵繼續寫 11px */
+@media (width < 640px) {
+  :is(.text-\[9px\], .text-\[10px\], .text-\[11px\], .max-md\:text-\[10px\]):not(svg *) { font-size: 12px; }
+}
+@media (width >= 640px) {
+  :is(.text-\[9px\], .text-\[10px\], .sm\:text-\[10px\]):not(svg *, [class*="md:text-"], [class*="lg:text-"], [class*="xl:text-"]) { font-size: 11px; }
+}
+
+/* 輸入框手機字級 ≥ 16px（2026-12-03 包 A）：iPhone Safari 點進字級 < 16px 的輸入框會把整頁放大，打完字還要自己縮回來
+   （/blog 搜尋、METAR、CSP、高鐵、選舉地圖、航線海報、問我 7 頁）。一次從這裡解決，不要逐頁改。
+   不放 @layer 才壓得過元件上的 text-sm；本來就大於 16px 的（金額、數字的大字輸入框 text-lg～text-6xl）排除，不要被縮小。
+   勾選框、單選、滑桿、顏色、檔案這些沒有文字輸入的不管 */
+@media (width < 640px) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"]), select, textarea):not([class*="text-lg"], [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"]) {
+    font-size: 16px;
   }
 }
 

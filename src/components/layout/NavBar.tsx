@@ -13,18 +13,31 @@ import { HOME_WIDTH } from "@/components/layout/home-width";
 import LanguageLink from "@/components/layout/LanguageLink";
 import { useLocale } from "@/lib/client/use-locale";
 import { ui } from "@/lib/i18n/ui";
+import type { Locale } from "@/lib/i18n/config";
 
 // 文字照語言換（2026-12-01 雙語版，英文首頁 /en 也用這個 NavBar）：中文是日文點綴（自己紹介…），英文 About／Work／Contact
+// 順序（2026-12-03 全站 UI/UX 健檢包 A，使用者決定）：工具／記事／作品／關於／聯絡／登入——訪客多半是來用小工具的，
+// 首頁原本沒有工具入口，從 Google 進工具頁、回首頁就找不到其他工具
 const links = [
-  { href: "#about",     key: "navAbout",   id: "about" },
   { href: "#portfolio", key: "navWork",    id: "portfolio" },
+  { href: "#about",     key: "navAbout",   id: "about" },
   { href: "#contact",   key: "navContact", id: "contact" },
 ] as const;
 
-// 圖示按鈕：版面上佔 32×32（負 margin 抵銷），實際可點範圍 40×44，手機比較好按準。
-// 手機版兩顆按鈕間距 8px，寬 40 剛好互相貼齊不重疊
-const hitArea = "w-10 h-11 -mx-1 -my-1.5";
+// 「工具」連到各語言的工具總覽。英文還沒有總覽頁（/en/tools 暫時轉到首頁的工具區，之後包 B 做），先用頁內錨點
+const toolsHref = { "zh-Hant": "/tools", en: "#home-tools", ja: "/ja/tools" } as const satisfies Record<Locale, string>;
+
+// 圖示按鈕：版面上佔 32×32（負 margin 抵銷），實際可點範圍 44×44（2026-12-03 包 A，原本 40×44）。
+// 按鈕間距 12px（gap-3）：寬 44 往左右各多 6px，跟隔壁剛好貼齊不重疊
+const hitArea = "w-11 h-11 -m-1.5";
 const iconButton = `${hitArea} flex items-center justify-center text-(--muted) hover:text-(--accent) transition-colors`;
+
+// 桌機的文字連結：上下各擴 12px，平板用手指點也有 44px 高（版面不變）
+const deskLinkBase = "inline-block py-3 -my-3 text-sm font-light tracking-wide transition-colors";
+const deskLink = `${deskLinkBase} text-(--muted) hover:text-(--accent)`;
+
+// 登入：外觀是 32px 高的膠囊，::before 往上下各擴 6px，可點範圍 44px 高（不改版面）
+const loginPill = "relative inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
 
 // group-hover：滑鼠移上去跟旁邊的搜尋鈕、主題鈕一樣變強調色（2026-12-01 桌機實機檢查：三顆圖示鈕只有這顆移上去沒反應）
 const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transition duration-200";
@@ -72,19 +85,33 @@ export default function NavBar() {
       <nav className={`${HOME_WIDTH} mx-auto px-6 py-4 flex items-center justify-between`}>
         <Link
           href="#top"
-          className="text-sm font-light tracking-[0.2em] text-(--text) hover:text-(--accent) transition-colors font-mono"
+          className="inline-block py-3 -my-3 text-sm font-light tracking-[0.2em] text-(--text) hover:text-(--accent) transition-colors font-mono"
         >
           kbs0830
         </Link>
 
         {/* Desktop */}
-        <ul className="hidden sm:flex gap-8 items-center">
+        {/* 640～768px 六個連結＋四顆按鈕放一行會擠，間距先縮成 20px（640 寬時 kbs0830 跟「工具」之間還留約 20px） */}
+        <ul className="hidden sm:flex gap-5 md:gap-8 items-center">
+          <li>
+            <a href={toolsHref[locale]} className={deskLink}>
+              {t.navTools}
+            </a>
+          </li>
+          {/* F12（2026-11-26 使用者選「先做」）：從首頁直接到部落格。英文、日文首頁不放（文章只有中文） */}
+          {zhOnlyNav && (
+            <li>
+              <Link href="/blog" className={deskLink}>
+                {t.navBlog}
+              </Link>
+            </li>
+          )}
           {links.map(({ href, key, id }) => (
             <li key={href}>
               <a
                 href={href}
                 aria-current={activeSection === id ? "location" : undefined}
-                className={`text-sm font-light tracking-wide transition-colors ${
+                className={`${deskLinkBase} ${
                   activeSection === id ? "text-(--accent)" : "text-(--muted) hover:text-(--accent)"
                 }`}
               >
@@ -92,20 +119,12 @@ export default function NavBar() {
               </a>
             </li>
           ))}
-          {/* F12（2026-11-26 使用者選「先做」）：從首頁直接到部落格。英文首頁先不放（文章還沒有英文版） */}
-          {zhOnlyNav && (
-            <li>
-              <Link href="/blog" className="text-sm font-light tracking-wide text-(--muted) hover:text-(--accent) transition-colors">
-                {t.navBlog}
-              </Link>
-            </li>
-          )}
-          <li className="flex items-center gap-2">
+          <li className="flex items-center gap-3">
             <QuickJumpButton icon className={iconButton} />
             <ThemeToggle className={iconButton} />
             {/* 站長後台入口（2026-11-26 G5，使用者：「首頁上加一格登入後台的按鈕」）→ /login 再分訪客參觀／站長登入。
                 2026-11-29 健檢時一度移到頁尾，使用者：「我的登陸按鈕消失了!!!!」→ 放回頁首，不要再移走（頁尾的「後台」小字留著） */}
-            <Link href="/login" className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
+            <Link href="/login" className={loginPill}>
               {t.login}
             </Link>
             {/* 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表」：全站目錄＋小工具（跟子頁面同一個 PageMenu） */}
@@ -114,10 +133,10 @@ export default function NavBar() {
         </ul>
 
         {/* Mobile controls */}
-        <div className="flex sm:hidden items-center gap-2">
+        <div className="flex sm:hidden items-center gap-3">
           <QuickJumpButton icon className={iconButton} />
           <ThemeToggle className={iconButton} />
-          <Link href="/login" className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
+          <Link href="/login" className={loginPill}>
             {t.login}
           </Link>
           <button
@@ -139,13 +158,25 @@ export default function NavBar() {
         <div ref={drawerRef} className="px-6 py-4">
           {/* flex-wrap：多了語言切換（2026-12-01），360px 的手機放不下一行時換到下一行（靠右） */}
           <ul className="flex flex-wrap gap-x-6">
+            <li>
+              <a href={toolsHref[locale]} onClick={() => setMenuOpen(false)} className="flex items-center min-h-11 text-[15px] font-light tracking-wide text-(--muted)">
+                {t.navTools}
+              </a>
+            </li>
+            {zhOnlyNav && (
+              <li>
+                <Link href="/blog" onClick={() => setMenuOpen(false)} className="flex items-center min-h-11 text-[15px] font-light tracking-wide text-(--muted)">
+                  {t.navBlog}
+                </Link>
+              </li>
+            )}
             {links.map(({ href, key, id }) => (
               <li key={href}>
                 <a
                   href={href}
                   aria-current={activeSection === id ? "location" : undefined}
                   onClick={() => setMenuOpen(false)}
-                  className={`block py-2 text-[15px] font-light tracking-wide transition-colors ${
+                  className={`flex items-center min-h-11 text-[15px] font-light tracking-wide transition-colors ${
                     activeSection === id ? "text-(--accent)" : "text-(--muted)"
                   }`}
                 >
@@ -153,16 +184,9 @@ export default function NavBar() {
                 </a>
               </li>
             ))}
-            {zhOnlyNav && (
-              <li>
-                <Link href="/blog" onClick={() => setMenuOpen(false)} className="block py-2 text-[15px] font-light tracking-wide text-(--muted)">
-                  {t.navBlog}
-                </Link>
-              </li>
-            )}
             {/* 語言切換（使用者：只放選單和頁尾，頁首不動） */}
             <li className="ml-auto">
-              <LanguageLink onNavigate={closeMenu} className="block py-2 text-[15px] font-light tracking-wide text-(--muted)" />
+              <LanguageLink onNavigate={closeMenu} className="flex items-center min-h-11 text-[15px] font-light tracking-wide text-(--muted)" />
             </li>
           </ul>
           {/* 全站頁面（2026-11-24：手機上頁尾不再列頁面，全部收在這裡） */}
