@@ -74,7 +74,7 @@ export default function EnglishTraPage() {
         <p className="text-(--text)">Live delays</p>
         <p>
           Live data comes from the <a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">Ministry of Transportation and Communications TDX transport data service</a> (TRA live train board, v3/Rail/TRA/TrainLiveBoard): for every train running, the station it is at or just left, its status and its delay in minutes, refreshed about every 60 seconds at the source.
-          TDX allows my key only 5 calls a minute, so only my server fetches it and caches it for 60 seconds: at most 1 call a minute for the whole site, however many people have the page open. Your browser never contacts TDX. If TDX cannot be reached the last copy is used, and data older than 10 minutes is dropped in favour of the schedule.
+          TDX allows my key only 5 calls a minute, so only my server fetches it and caches it for 3 minutes: at most 1 call every 3 minutes for the whole site, however many people have the page open. Your browser never contacts TDX. If TDX cannot be reached the last copy is used, and data older than 10 minutes is dropped in favour of the schedule.
           I could not find TDX&apos;s licence text for reuse, so I do not rewrite the data, I only credit the source and show the data time.
         </p>
         <p>

@@ -8,7 +8,7 @@ import type { BoardRow, RunningTrain, TrainLive } from "@/lib/tra/live-answer";
 import type { Locale } from "@/lib/i18n/config";
 
 // 台鐵即時誤點（2026-12-03，使用者：「TDX可以讓你多研究一些了!」）：三種看法——車次（現在在哪、誤點幾分）、車站（接下來的車）、全線誤點清單。
-// 資料在伺服器（/api/tra/live：TDX TrainLiveBoard 快取 60 秒＋今天班表），這支只管輸入、排序與清單；頁面開著時每 60 秒更新（背景分頁不更新）。
+// 資料在伺服器（/api/tra/live：TDX TrainLiveBoard 快取 3 分鐘＋今天班表），這支只管輸入、排序與清單；頁面開著時每 3 分鐘更新（背景分頁不更新）。
 // 預計時間＝表定＋目前誤點分鐘（推算）。
 
 type Mode = "train" | "station" | "list";
@@ -97,7 +97,7 @@ export default function TraLive({ locale = "zh-Hant", stations }: { locale?: Loc
     const first = setTimeout(() => void run(q), 0); // 外部資料來源：effect 裡只排程、不同步 setState
     const id = setInterval(() => {
       if (!document.hidden) void run(q);
-    }, 60_000);
+    }, 180_000); // 跟伺服器快取一樣 3 分鐘，再快也只會拿到同一份
     return () => {
       clearTimeout(first);
       clearInterval(id);

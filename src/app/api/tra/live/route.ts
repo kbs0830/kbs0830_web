@@ -6,7 +6,7 @@ import { trainSummary, stationName } from "@/lib/tra/crossing-answer";
 import { STATION_NAMES } from "@/lib/tra/network-data";
 import { twStamp } from "@/lib/format";
 
-// 台鐵即時誤點（小工具 /tools/tra 的「即時」分頁）。資料：交通部 TDX 運輸資料流通服務 v3/Rail/TRA/TrainLiveBoard（全站共用、快取 60 秒）＋今天的班表。
+// 台鐵即時誤點（小工具 /tools/tra 的「即時」分頁）。資料：交通部 TDX 運輸資料流通服務 v3/Rail/TRA/TrainLiveBoard（全站共用、快取 3 分鐘）＋今天的班表。
 //   ?train=車次 → 這班車目前在哪、誤點幾分、沿途預計時間
 //   ?station=車站代碼 → 該站接下來 90 分鐘的車與預計時間
 //   都沒給 → 全線正在跑的車（含誤點）

@@ -137,9 +137,9 @@ export const TRA_CROSSING_FAQ: FaqItem[] = [
   },
   {
     q: "台鐵現在誤點幾分、車在哪一站，哪裡看？交會會跟著誤點變嗎？",
-    a: "到「即時誤點」分頁：輸入車次看目前在哪一站、誤點幾分與沿途預計時間，選車站看接下來 90 分鐘的車，或看全線誤點清單（可依誤點、車次、車種排序）。資料來自交通部 TDX 運輸資料流通服務，約每分鐘更新。查今天的車，「交會」也會依各車目前的誤點推算，並標出資料時間；預計時間是表定加目前誤點，趕點或再延誤不會反映。",
+    a: "到「即時誤點」分頁：輸入車次看目前在哪一站、誤點幾分與沿途預計時間，選車站看接下來 90 分鐘的車，或看全線誤點清單（可依誤點、車次、車種排序）。資料來自交通部 TDX 運輸資料流通服務，本站每 3 分鐘更新一次。查今天的車，「交會」也會依各車目前的誤點推算，並標出資料時間；預計時間是表定加目前誤點，趕點或再延誤不會反映。",
     qEn: "Where can I see how late a train is and which station it is at? Do crossings follow the delays?",
-    aEn: "Open the Live delays tab: enter a train number for its current station, delay and estimated times along the way, pick a station for the next 90 minutes of trains, or see the network-wide delay list (sortable by delay, number or type). Data comes from the MOTC TDX transport data service and refreshes about every minute. For a train today, Crossings are also worked out from each train's current delay, with the data time shown; the estimate is the schedule plus the current delay, so catching up or further delays are not reflected.",
+    aEn: "Open the Live delays tab: enter a train number for its current station, delay and estimated times along the way, pick a station for the next 90 minutes of trains, or see the network-wide delay list (sortable by delay, number or type). Data comes from the MOTC TDX transport data service and is refreshed on this site every 3 minutes. For a train today, Crossings are also worked out from each train's current delay, with the data time shown; the estimate is the schedule plus the current delay, so catching up or further delays are not reflected.",
     source: TDX_TRA,
   },
 ];

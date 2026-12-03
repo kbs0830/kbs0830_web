@@ -73,7 +73,7 @@ export default function TraPage() {
         <p className="text-(--text)">即時誤點</p>
         <p>
           即時資料來自<a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">交通部 TDX 運輸資料流通服務</a>的「台鐵列車即時動態」（v3/Rail/TRA/TrainLiveBoard）：全線在跑的每班車，目前所在或剛離開的車站、狀態與誤點分鐘，來源約每 60 秒更新。
-          TDX 對我這把金鑰每分鐘只給 5 次呼叫，所以只有我的伺服器去抓、快取 60 秒，全站每分鐘最多 1 次，不管多少人同時開；你的瀏覽器不連 TDX。抓不到時給上次的資料，超過 10 分鐘沒更新就不採用、改回表定。
+          TDX 對我這把金鑰每分鐘只給 5 次呼叫，所以只有我的伺服器去抓、快取 3 分鐘，全站每 3 分鐘最多 1 次，不管多少人同時開；你的瀏覽器不連 TDX。抓不到時給上次的資料，超過 10 分鐘沒更新就不採用、改回表定。
           我沒查到 TDX 對再利用的授權條文，所以不改寫資料本身，只標示來源「交通部 TDX 運輸資料流通服務」，並在畫面寫出資料時間。
         </p>
         <p>
