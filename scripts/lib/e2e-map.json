@@ -31,7 +31,7 @@
     "home": ["about-tabs", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
     "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta"],
     "blog": ["blog-article", "blog-features", "post-feedback", "post-translate", "offline"],
-    "tools": ["tools", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "tools-rent-romaji-task", "seo-structured"],
+    "tools": ["tools", "tools-hubs", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "tools-rent-romaji-task", "seo-structured"],
     "admin": ["admin", "admin-search", "admin-wall", "admin-workers", "demo-admin", "reports", "not-me"],
     "api": ["api", "csp", "redirects", "sitemap", "seo-audit"]
   },
@@ -73,6 +73,7 @@
     { "match": ["src/app/(zh)/tools/csp/**", "src/app/(zh)/tools/jpy/**", "src/app/(zh)/tools/tailwind-v4-vars/**", "src/components/tools/CspAnalyzer.tsx", "src/components/tools/JpyExchange.tsx", "src/components/tools/TailwindVarCheck.tsx"], "specs": ["seo-structured", "tools"] },
     { "match": ["src/app/(zh)/tools/direct-flights-japan/**", "src/app/en/tools/direct-flights-japan/**", "src/components/tools/pages/DirectFlights*", "src/lib/tools/direct-flights*"], "specs": ["direct-flights-japan"] },
     { "match": ["src/app/(zh)/tools/japan-new-year/**", "src/app/en/tools/japan-new-year/**", "src/lib/tools/japan-new-year.ts", "src/lib/travel/japan-new-year.ts", "src/components/tools/pages/JapanNewYear*"], "specs": ["japan-new-year"] },
+    { "match": ["src/app/(zh)/tools/air-tools/**", "src/app/(zh)/tools/japan-guide/**", "src/app/(zh)/tools/open-data/**", "src/app/en/tools/air-tools/**", "src/app/en/tools/japan-guide/**", "src/app/en/tools/open-data/**", "src/components/tools/ToolHubPage.tsx", "src/components/tools/MoreTools.tsx", "src/lib/site/tool-hubs.ts", "src/lib/site/site-map.ts", "src/lib/site/tools-overview.ts"], "specs": ["tools-hubs", "tools-overview", "navbar"] },
     { "match": ["src/app/(zh)/tools/page.tsx", "src/components/tools/overview/**"], "specs": ["tools-overview", "tools", "alignment"] },
     { "match": ["src/app/(zh)/tools/**", "src/components/tools/**", "src/lib/tools/**", "src/app/api/tools/**"], "specs": ["tools", "tools-overview"] },
 

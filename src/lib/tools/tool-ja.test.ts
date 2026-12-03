@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { hasJapanese } from "@/lib/i18n/config";
 import { zhOnlyChar } from "@/lib/i18n/zh-only-chars";
 import { TOOL_JA, TOOL_JA_GROUPS, bankJa, moreToolsJa } from "@/lib/tools/tool-ja";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 import { CITY_JA, CLOTHING_JA, OUTFIT_JA, WEATHER_JA, cityMonthInfoJa, clothingAdviceJa } from "@/lib/travel/climate-ja";
 import { cityMonthInfo, outfitFor, MONTHS } from "@/lib/travel/fukuoka-climate";
 import { clothingAdvice } from "@/lib/live/weather";
@@ -46,7 +46,7 @@ describe("日文工具清單", () => {
   it("每個工具都在 HAS_JAPANESE 裡、對得到 TOOL_PAGES、有頁面檔案", () => {
     for (const t of TOOL_JA) {
       expect(hasJapanese(t.href), t.href).toBe(true);
-      expect(TOOL_PAGES.some((p) => p.href === t.href), t.href).toBe(true);
+      expect(ALL_TOOL_PAGES.some((p) => p.href === t.href), t.href).toBe(true);
       expect(existsSync(path.join(import.meta.dirname, `../../app/ja${t.href}/page.tsx`)), t.href).toBe(true);
       expectJa(t.name, t.href);
       expectJa(t.desc, t.href);

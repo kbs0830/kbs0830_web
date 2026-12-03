@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AIRPORTS, AS_OF, ENTRY_SRC, airportBySlug, fareText, minutesText, srcLabel } from "@/lib/tools/airport-city";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_FAQ } from "@/lib/content/tool-faq";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 
 // 日本機場到市區（2026-12-02）：資料完整、每個交通方式都有官方來源、英文字串沒有漢字、不寫沒把握的數字
 const HAN = /\p{Script=Han}/u;
@@ -69,7 +69,7 @@ describe("機場到市區資料", () => {
     expect(fareText({ fare: { min: 970 } } as never, true)).toBe("About ¥970");
   });
   it("登記：工具清單、英文版、常見問答、更新日", () => {
-    expect(TOOL_PAGES.some((t) => t.href === "/tools/airport-to-city")).toBe(true);
+    expect(ALL_TOOL_PAGES.some((t) => t.href === "/tools/airport-to-city")).toBe(true);
     expect(hasEnglish("/tools/airport-to-city")).toBe(true);
     expect(hasEnglish("/tools/airport-to-city/fuk")).toBe(true);
     expect(TOOL_FAQ["airport-to-city"].length).toBeGreaterThanOrEqual(3);

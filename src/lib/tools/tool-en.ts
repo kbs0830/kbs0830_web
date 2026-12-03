@@ -30,6 +30,9 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/vram": { name: "VRAM Calculator", desc: "Which LLM sizes fit on your GPU? Estimate VRAM from model size, quantization and context length." },
   "/tools/rent-cost": { name: "Japan Rental Move-in Cost", desc: "Estimate what to pay up front when renting in Japan: deposit (shikikin), key money (reikin), agent fee checked against the legal cap, guarantor, fire insurance, lock exchange and pro-rated rent." },
   "/tools/sakura": { name: "Japan Cherry Blossom Dates", desc: "When do cherry blossoms bloom in Japan in 2027? First-bloom and full-bloom normal dates for 9 cities from the Japan Meteorological Agency, suggested viewing dates, and links to the official forecasts." },
+  "/tools/air-tools": { name: "Airports & Flights", desc: "Nonstop flights between Taiwan and Fukuoka, live Kaohsiung airport flights, airport distance and arrival time, Japanese airport to city transport, METAR and squawk decoder, and a flight-route poster maker, all in one place." },
+  "/tools/japan-guide": { name: "Japan Travel Guide", desc: "Before you go to Japan: entry checklist, plug and voltage check, public holidays, New Year closures, cherry blossom dates, the Sapporo Snow Festival and Fukuoka day trips, each with official sources and a check date." },
+  "/tools/open-data": { name: "Taiwan Open Data", desc: "Maps and statistics built from Taiwan government open data: tap-water hardness, Kaohsiung traffic-accident hot spots, and monthly Taiwanese visitors to Japan." },
   ...TOOL_EN_B, // B 組（lib/tools/tool-en-b.ts）
   ...TOOL_EN_WEATHER, // 日本城市天氣（lib/tools/tool-en-weather.ts）
   ...TOOL_EN_TRA, // 台鐵三件（lib/tools/tool-en-tra.ts）

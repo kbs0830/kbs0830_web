@@ -9,7 +9,8 @@ test("分組有標題、每組有工具；常用有 6 個", async ({ page }) => 
   for (const name of ["日圓・購物", "日本旅行・生活", "飛機・航班", "網站・架站", "開發小工具", "台灣開放資料"]) {
     const section = list.getByRole("region", { name: new RegExp(name) });
     await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
-    expect(await section.getByRole("listitem").count()).toBeGreaterThan(1);
+    // 飛機・航班、台灣開放資料各只剩一個總覽入口（2026-12-03 小工具整併第二輪），其他組仍有多個
+    expect(await section.getByRole("listitem").count()).toBeGreaterThanOrEqual(/飛機|開放資料/.test(name) ? 1 : 2);
   }
   await expect(page.getByRole("region", { name: /常用/ }).getByRole("link")).toHaveCount(6);
 });
@@ -31,11 +32,11 @@ test("鍵盤：Tab 到搜尋框打字即時篩選、Esc 清掉、Enter 開第一
   await page.keyboard.press("Escape");
   await expect(box).toHaveValue("");
   await expect(page.getByRole("region", { name: /飛機・航班/ })).toBeVisible();
-  await page.keyboard.type("metar");
+  await page.keyboard.type("metar"); // 成員頁收在「機場與航班」裡，搜得到的是總覽（desc 帶了 METAR）
   // 等篩選結果出來再按 Enter（2026-12-02 整套 E2E、CPU 100% 時，字還沒進 state 就按 Enter，停在 /tools）
   await expect(page.getByRole("status")).toHaveText("找到 1 個");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/tools\/metar$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/tools\/air-tools$/, { timeout: 15_000 });
 });
 
 test("分類跳轉：點了捲到那一組", async ({ page }) => {

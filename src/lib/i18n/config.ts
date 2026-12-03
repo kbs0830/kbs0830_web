@@ -55,6 +55,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/ski-weather(\/(niseko|hakuba|zao|karuizawa))?$/,
   /^\/tools\/thsr$/, // 高鐵待避、交會查詢、車次編號（2026-12-02）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02，9 城合成一個入口）
+  /^\/tools\/(air-tools|japan-guide|open-data)$/, // 三個總覽入口（2026-12-03，小工具整併第二輪）
   // 2026-12-02 台鐵小工具（三合一）
   /^\/tools\/tra$/,
 ];

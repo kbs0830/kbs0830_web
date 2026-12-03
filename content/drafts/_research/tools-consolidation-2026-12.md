@@ -114,3 +114,51 @@
 - **`japan-entry`＋`japan-new-year`＋`fukuoka-day-trips`＋`sapporo-snow-festival`**：都是「日本旅行指南」型文章頁（不是計算機），可以做成「日本旅行指南」索引頁；但這些頁各有搜尋意圖（入境、年末年始），我判斷分開比較容易排名，沒動。
 - **`jp-holidays`＋`sakura`＋`japan-new-year`**：都是「日本什麼時候」的日期型工具，同樣因為各有搜尋意圖沒併。
 - 這些要不要併，等 Search Console 累積 28 天以上的資料再決定比較準。
+
+---
+
+# 第二輪（2026-12-03）：機場、日本旅行指南、台灣開放資料
+
+使用者原話：「工具能合併就合併～」。待辦：t:小工具整併第二輪。數字來源同上（`data/search-console.json` 11/02–11/29、站內統計只有約 9 天，唯讀）。
+
+## 結果
+
+**`TOOL_PAGES`（/tools 總覽、右上角選單、首頁入口、`全部 N 個`）33 → 19 個（-14）。這輪沒有新增任何 308：所有成員頁網址照舊，直接開仍是 200。**
+（上一輪結語寫 44→「41」是把天氣城市頁等也算進去的口徑；`TOOL_PAGES` 實際筆數是 33，所以這份用 33→19 對照，不要跟 41 直接相減。）
+
+| 新的總覽入口 | 收進來的成員（網址全部不動） | 入口數 |
+|---|---|---|
+| `/tools/air-tools` 機場與航班 | `taiwan-fukuoka`、`/airports/khh`、`airport-distance`（含 70 頁航線子頁）、`airport-to-city`（含 7 機場頁）、`metar`、`flight-poster`；「也可以看」連 `direct-flights-japan` 五個機場頁、`/airports`、`/flights` | 6 → 1 |
+| `/tools/japan-guide` 日本旅行指南 | `japan-entry`、`plug-check`、`jp-holidays`、`japan-new-year`、`sakura`、`sapporo-snow-festival`、`fukuoka-day-trips`；「也可以看」連日本天氣、滑雪、日幣、消費稅、機場到市區、租屋 | 7 → 1 |
+| `/tools/open-data` 台灣開放資料 | `election-map`、`water-hardness`、`kaohsiung-accidents`、`air-travel-stats`；「也可以看」連國道客運、高鐵、台鐵、捷運 | 4 → 1 |
+
+三個總覽都有中文＋英文版（英文版只列有英文頁的成員，`election-map` 沒有英文所以英文開放資料頁只列 3 項），各有 3 題 FAQ（含 FAQPage JSON-LD、Markdown 版）。
+
+## 為什麼是「入口合併」、不是併成分頁（也就不用轉址）
+
+- **每一個成員頁都有自己的搜尋意圖，而且有曝光**：Search Console 前 20 名裡，`airport-distance` 系列（航線頁 `tpe-nrt` 39、`tpe-cts` 21、`tpe-ngo` 17、`tsa-hnd` 14、`tsa-kix` 11、總覽 11、`rmq-fuk` 5）、`taiwan-fukuoka` 7、`/airports` 16 都在機場組；`kanji-jp` 12、`japan-tax` 33、`jpy` 11 不在這輪範圍。航線子頁網址絕對不動。
+- **季節頁（雪祭、年末年始、櫻花）有時效**：獨立網址才排得上名，所以只合入口。
+- **日本旅行指南那 7 頁是文章型頁面、不是計算機**：硬塞成分頁，手機一個頁面會長到 5～6 個畫面、FAQ 的 `FAQPage` 還會變一頁幾十題。入口總覽頁（一屏看完 7 張卡）對手機比較好。
+- **開放資料四頁都是地圖或圖表**（載入的地圖資料、圖表很重），併成分頁會讓 Leaflet／D3 初始化一起跑，手機吃虧；入口合併沒有這個代價。
+- 所以成員頁的標題、canonical、內容、FAQ 全部不動；只有 `/tools`、選單、首頁入口、`全部 N 個` 的計數只留總覽那一項。
+
+## 沒動的
+
+- 天氣（9 城＋滑雪）、交通（高鐵／台鐵／捷運／國道客運）：別的工人負責，不碰。
+- 「清單有排名的要能切換排序」：這三個總覽是固定分段的卡片、沒有排名，不需要排序切換；`/tools` 總覽原本的「最常用」排序照舊（總覽的瀏覽數＝成員頁瀏覽數加總，見下）。
+- `/tools/mrt`、`/airports/khh`、`/tools/ski-weather` 的元件（另一個工人在修版面）一行都沒碰；`/airports/khh` 只是在 `site-map.ts` 從 `TOOL_PAGES` 挪到 `HUB_MEMBER_PAGES` 清單（網址、sitemap 都沒變）。
+
+## 技術做法
+
+- `site-map.ts`：成員頁挪到 `HUB_MEMBER_PAGES`（加 `hub` 欄位），做法跟 `WEATHER_CITY_PAGES` 一樣；`ALL_TOOL_PAGES`、`PAGE_ITEMS`（Ctrl+K）仍包含它們，所以搜「雪祭」「機場距離」「水硬度」照樣找得到成員頁，頁名／JSON-LD／Markdown 版也查得到。Ctrl+K 沒有照「只留一項」砍成員：搜尋是主動找，砍了反而找不到；`/tools`、選單、首頁入口、計數才是「散落」的地方，那邊只留總覽。
+- `lib/site/tool-hubs.ts`：三個總覽的分段、每項一句話（中英）、「也可以看」；`ToolHubPage` 元件共用；`tool-hubs.test.ts` 擋成員漏列、英文字串有漢字。
+- `sitemap.ts` 補 `HUB_MEMBER_PAGES`（原本靠 `TOOL_PAGES` 帶出來）；`llms.txt`、日文工具頁（`/ja/tools` 的「英文版」清單）改吃 `ALL_TOOL_PAGES`／成員清單。
+- `tool-views.ts`：成員頁（含子頁、`direct-flights-japan`、`/airports/khh`）的瀏覽數算進總覽那一項，`/tools` 的「最常用」不掉。
+- `MoreTools`：成員頁底部「同類小工具」先列同一個總覽的其他成員，再補總覽自己。
+- 英文版：`HAS_ENGLISH` 加 `air-tools|japan-guide|open-data`、`TOOL_EN` 加三筆。
+- e2e：新增 `tools-hubs.spec.ts`；`tools-overview`（飛機・航班、開放資料各只剩 1 項）、`navbar`（選單只剩總覽）改對應；`e2e-map.json` 補規則。
+
+## 還可以再瘦（這輪沒做）
+
+- `vram`＋`power-cost` 併成「自架算數」（上一輪列過，使用者還沒決定）。
+- `area`、`rent-cost`、`kanji-jp` 可以也收進日本旅行指南；但它們是計算機、`kanji-jp` 有 12 次曝光，這輪只收文章型頁面。要不要再收等 Search Console 累積 28 天以上再決定。

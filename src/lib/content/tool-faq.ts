@@ -1085,6 +1085,67 @@ TOOL_FAQ["japan-weather"] = [
     aEn: "After you pick a city, 12 month buttons appear below it, one page per month with average highs and lows, rainy days and what to wear. Each city's own page also has a best-time-to-visit section.",
   },
 ];
+// 2026-12-03 小工具整併第二輪：三個總覽入口的問答（成員頁各自的問答照舊在自己的 key 下）
+TOOL_FAQ["air-tools"] = [
+  {
+    q: "機場與航班這一頁有哪些工具？",
+    a: "六個：今天台灣飛福岡的直飛班機、高雄小港機場接下來一小時的航班與延誤、兩個機場的距離與飛行時間（含當地幾點到）、日本機場到市區的交通時間票價、METAR 天氣電報與 Squawk 轉頻碼翻成白話、把搭過的航線畫成海報。",
+    qEn: "Which tools are on the Airports & Flights page?",
+    aEn: "Six: today's nonstop flights between Taiwan and Fukuoka, Kaohsiung airport flights for the next hour with delays, distance and flight time between two airports with the local arrival time, transport times and fares from Japanese airports into the city, a METAR and squawk decoder, and a flight-route poster maker.",
+  },
+  {
+    q: "從高雄、桃園、台中直飛日本有哪些城市？",
+    a: "在「也可以看」有高雄、桃園、松山、台中、台南五個機場的直飛日本總表：每個機場直飛哪些日本城市、哪些航空公司、飛多久、距離多遠。",
+    qEn: "Which Japanese cities can I fly to nonstop from Kaohsiung, Taoyuan or Taichung?",
+    aEn: "Under \"Related\" there is a nonstop list for each of five Taiwan airports (Kaohsiung, Taoyuan, Songshan, Taichung and Tainan): the Japanese cities served, airlines, flight time and distance.",
+  },
+  {
+    q: "這些工具的班機資料是即時的嗎？",
+    a: "看工具：今天的直飛班機與小港機場航班每幾分鐘更新一次，來自機場公開的航班表；機場距離、飛行時間是用座標算的概略值，到市區的時間票價是官方資料整理、頁面標更新日。實際搭機以航空公司與機場公告為準。",
+    qEn: "Is the flight data live?",
+    aEn: "It depends on the tool: today's nonstop flights and Kaohsiung airport flights refresh every few minutes from the airports' public flight boards. Distance and flight time are rough values worked out from coordinates, and the city transport times and fares are compiled from official sources with an update date. For an actual trip, follow your airline and airport notices.",
+  },
+];
+TOOL_FAQ["japan-guide"] = [
+  {
+    q: "日本旅行指南這一頁有哪些內容？",
+    a: "七個頁面：入境懶人包與免稅額度、台灣電器能不能帶去日本用、日本國定假日與連假、年末年始店家有沒有開、日本櫻花開花時間、札幌雪祭與春節、福岡一日遊交通。每頁附官方來源與查證日。",
+    qEn: "What is on the Japan Travel Guide page?",
+    aEn: "Seven pages: the entry checklist with duty-free allowances, whether Taiwanese appliances work in Japan, Japanese public holidays and long weekends, what is open at New Year, cherry blossom dates, the Sapporo Snow Festival with Lunar New Year, and Fukuoka day trips. Each cites official sources and a check date.",
+  },
+  {
+    q: "去日本旅行出發前最先該看哪一頁？",
+    a: "先看入境懶人包（Visit Japan Web、海關申報、免稅額度），再看電器插頭檢查跟國定假日連假；如果是冬天或春天去，再加年末年始、櫻花或雪祭。",
+    qEn: "Which page should I read first before a trip to Japan?",
+    aEn: "Start with the entry guide (Visit Japan Web, customs declaration, duty-free allowances), then the plug check and the holidays calendar. If you travel in winter or spring, add the New Year, cherry blossom or Snow Festival pages.",
+  },
+  {
+    q: "季節型的頁面（年末年始、櫻花、雪祭）內容會過期嗎？",
+    a: "會。這幾頁標了查證日與年份（例如 2027 年櫻花、2027 年雪祭），活動日期與店家公告每年會變，出發前請再看官方網站。",
+    qEn: "Do the seasonal pages (New Year, cherry blossoms, Snow Festival) go out of date?",
+    aEn: "Yes. They state the year and the date they were checked (for example 2027 cherry blossoms and the 2027 Snow Festival). Event dates and store notices change every year, so confirm on the official sites before you go.",
+  },
+];
+TOOL_FAQ["open-data"] = [
+  {
+    q: "台灣開放資料這一頁有哪些地圖與統計？",
+    a: "四個：台灣選舉地圖（縣市長、總統、立委等的政黨版圖與投票率）、自來水硬度地圖、高雄交通事故熱點地圖、訪日台灣旅客與台灣機場旅客的逐月與逐年統計。",
+    qEn: "Which maps and statistics are on the Taiwan Open Data page?",
+    aEn: "Four: an election map (party maps and turnout), a tap-water hardness map, a Kaohsiung traffic-accident hot-spot map, and monthly and yearly statistics on Taiwanese visitors to Japan and passengers at Taiwan's airports. The election map is available in Chinese only.",
+  },
+  {
+    q: "這些地圖的資料從哪裡來？",
+    a: "都是政府機關公開的資料：選舉資料來自中央選舉委員會、自來水硬度來自台灣自來水公司、交通事故來自警政署、旅客統計來自民用航空局與日本政府觀光局。每一頁都標出資料來源與更新日。",
+    qEn: "Where does the data come from?",
+    aEn: "All of it is published by government agencies: election results from the Central Election Commission, water hardness from Taiwan Water Corporation, traffic accidents from the National Police Agency, and visitor statistics from the Civil Aeronautics Administration and the Japan National Tourism Organization. Each page names its source and update date.",
+  },
+  {
+    q: "資料沒有的地方會不會用猜的補上？",
+    a: "不會。沒有資料的鄉鎮、年份就標「沒有資料」，不內插、不估計；座標明顯填錯的事故會排除並在頁面說明。",
+    qEn: "Does the site fill gaps in the data with guesses?",
+    aEn: "No. Townships or years without data are marked as having none, with no interpolation or estimates, and accidents with obviously wrong coordinates are excluded and explained on the page.",
+  },
+];
 TOOL_FAQ["sapporo-snow-festival"] = SNOW_FAQ; // 2027 札幌雪祭 × 春節（2026-12-02）
 // 2026-12-02 櫻花開花時間總覽：問答由氣象廳平年值算出（lib/travel/sakura-faq.ts）
 TOOL_FAQ.sakura = sakuraFaq();

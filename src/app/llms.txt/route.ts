@@ -5,7 +5,7 @@ import { statusLines } from "@/lib/content/about";
 import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { HUB_MEMBER_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
 import { TOOL_JA, TOOL_JA_CITIES } from "@/lib/tools/tool-ja";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
@@ -20,7 +20,7 @@ const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 
 // 工具常見問答（2026-12-02）：跟工具頁底部、FAQPage JSON-LD 同一份資料（lib/content/tool-faq.ts）；每個工具也有自己的 Markdown 版（網址加 .md）
 function toolFaqText() {
-  return TOOL_PAGES.filter((t) => t.href.slice("/tools/".length) in TOOL_FAQ)
+  return [...TOOL_PAGES, ...HUB_MEMBER_PAGES].filter((t) => t.href.startsWith("/tools/") && t.href.slice("/tools/".length) in TOOL_FAQ)
     .map((t) => {
       const qa = toolFaq(t.href).map((i) => `- Q：${i.q}\n  A：${i.a}${i.source ? `（出處：${i.source.label} ${i.source.url}）` : ""}`);
       // 日本天氣穿搭：一項總覽＋9 個城市頁清單（2026-12-02 合成一個入口，城市頁網址照舊）
@@ -82,7 +82,7 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [維運狀態](${SITE_URL}/status)：可用率、部署紀錄、事故報告
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
-- [小工具](${SITE_URL}/tools)：日幣換匯比價、台灣⇄福岡直飛、日本天氣與穿搭（福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台 9 城，總覽 ${SITE_URL}/tools/japan-weather）、機場距離（含「高雄／桃園／台中…直飛日本有哪些」總表 ${SITE_URL}/tools/direct-flights-japan/khh）、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、日本櫻花開花時間（9 城平年值）、轉頻碼（Squawk）解讀、色彩對比度檢查、日本租屋初期費用試算（仲介手数料法定上限）、日文姓名羅馬字轉換（護照式）、Windows 排程工作 XML 解讀、日本機場到市區（福岡、成田、羽田、關西、中部、新千歲、那霸）、滑雪場天氣（二世谷、白馬、藏王、輕井澤：山上現在幾度與未來 3 天降雪，網址 ${SITE_URL}/tools/ski-weather）、福岡穿搭、西部國道客運班次（台北、桃園、新竹、台中、嘉義、台南、高雄：一天幾班、行車時間、業者，網址 ${SITE_URL}/tools/intercity-bus）、國道客運路線班次票價（六都＋桃園機場：路線、一天幾班、票價，網址 ${SITE_URL}/tools/intercity-bus）、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
+- [小工具](${SITE_URL}/tools)：三個總覽入口：機場與航班（${SITE_URL}/tools/air-tools）、日本旅行指南（${SITE_URL}/tools/japan-guide）、台灣開放資料（${SITE_URL}/tools/open-data），底下各工具網址不變；日幣換匯比價、台灣⇄福岡直飛、日本天氣與穿搭（福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台 9 城，總覽 ${SITE_URL}/tools/japan-weather）、機場距離（含「高雄／桃園／台中…直飛日本有哪些」總表 ${SITE_URL}/tools/direct-flights-japan/khh）、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、日本櫻花開花時間（9 城平年值）、轉頻碼（Squawk）解讀、色彩對比度檢查、日本租屋初期費用試算（仲介手数料法定上限）、日文姓名羅馬字轉換（護照式）、Windows 排程工作 XML 解讀、日本機場到市區（福岡、成田、羽田、關西、中部、新千歲、那霸）、滑雪場天氣（二世谷、白馬、藏王、輕井澤：山上現在幾度與未來 3 天降雪，網址 ${SITE_URL}/tools/ski-weather）、福岡穿搭、西部國道客運班次（台北、桃園、新竹、台中、嘉義、台南、高雄：一天幾班、行車時間、業者，網址 ${SITE_URL}/tools/intercity-bus）、國道客運路線班次票價（六都＋桃園機場：路線、一天幾班、票價，網址 ${SITE_URL}/tools/intercity-bus）、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
 
 ## 工具常見問答
 

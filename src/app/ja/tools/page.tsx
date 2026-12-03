@@ -6,7 +6,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { hasEnglish } from "@/lib/i18n/config";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS, toolJa } from "@/lib/tools/tool-ja";
 import { OWNER_NAME } from "@/lib/site/site";
@@ -23,7 +23,7 @@ const chip = "text-sm font-light text-(--text) hover:text-(--accent) transition-
 
 export default function JapaneseToolsPage() {
   // 日本語版のないツールのうち、英語版があるもの（英語）
-  const english = TOOL_PAGES.filter((t) => t.href.startsWith("/tools/") && !toolJa(t.href) && hasEnglish(t.href) && TOOL_EN[t.href]);
+  const english = ALL_TOOL_PAGES.filter((t) => t.href.startsWith("/tools/") && !toolJa(t.href) && hasEnglish(t.href) && TOOL_EN[t.href]);
   return (
     <PageShell
       locale="ja"

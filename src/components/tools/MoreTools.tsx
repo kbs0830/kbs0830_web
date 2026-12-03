@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ALL_TOOL_PAGES, TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES, HUB_HREF, HUB_MEMBER_PAGES, TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
 import { useLocale } from "@/lib/client/use-locale";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_EN, toolPath, toolUiEn } from "@/lib/tools/tool-en";
@@ -19,8 +19,15 @@ export default function MoreTools() {
   const path = en ? rawPath.replace(/^\/en/, "") : rawPath;
   const here = ALL_TOOL_PAGES.find((t) => path === t.href || path.startsWith(`${t.href}/`));
   if (!here) return null;
-  const same = TOOL_PAGES.filter((t) => t.kind === here.kind && t.href !== here.href && (!en || (hasEnglish(t.href) && TOOL_EN[t.href])))
-    .toSorted((a, b) => Number(!!b.isNew) - Number(!!a.isNew))
+  const hasEn = (t: { href: string }) => !en || (hasEnglish(t.href) && TOOL_EN[t.href]);
+  // 三個總覽的成員頁（2026-12-03）：先列同一個總覽的其他成員，再補總覽自己；其他工具頁照舊挑同類
+  const hub = here.hub;
+  const hubPool = hub
+    ? [...HUB_MEMBER_PAGES.filter((t) => t.hub === hub && t.href !== here.href), ...TOOL_PAGES.filter((t) => t.href === HUB_HREF[hub])]
+    : [];
+  const same = (hub ? hubPool : TOOL_PAGES.filter((t) => t.kind === here.kind && t.href !== here.href))
+    .filter(hasEn)
+    .toSorted((a, b) => (hub ? 0 : Number(!!b.isNew) - Number(!!a.isNew)))
     .slice(0, 4);
   if (same.length === 0) return null;
   const kind = TOOL_KINDS.find((k) => k.kind === here.kind);

@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { HIRE_ENABLED, SITE_URL } from "@/lib/site/site";
-import { POLICY_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
+import { HUB_MEMBER_PAGES, POLICY_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
 import { allRouteSlugs } from "@/lib/tools/popular-routes";
 import { originSlugs } from "@/lib/tools/direct-flights-japan";
 import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
@@ -73,6 +73,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/tools", "monthly", 0.6),
     // 工具清單跟 /tools、Ctrl+K 共用 site-map.ts 的 TOOL_PAGES（2026-11-25 之前這裡另外手寫一份）
     ...TOOL_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => page(t.href, "weekly", 0.6)),
+    // 三個總覽入口的成員頁（2026-12-03 起不在 TOOL_PAGES 裡，網址照舊、一個都不能掉；/airports/khh 上面另外寫了）
+    ...HUB_MEMBER_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => page(t.href, "weekly", 0.6)),
     // 熱門航線距離頁 30 頁（TODO V3，/tools/airport-distance/tpe-fuk）
     ...allRouteSlugs().map((s) => page(`/tools/airport-distance/${s}`, "monthly", 0.5)),
     // 從台灣各機場直飛日本總表 5 頁（2026-12-02，/tools/direct-flights-japan/khh）

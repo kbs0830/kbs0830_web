@@ -8,7 +8,8 @@ import { TOOL_PAGES } from "@/lib/site/site-map";
 // 一句話照 V1 的精神：用大家真的會搜的字（哪家銀行、税抜、幾坪、7700），一行講完「做什麼」，組名講「給誰用」。
 // 手機 390px 一行約 24 個全形字，句子盡量不超過這個長度。
 // 日本天氣穿搭 9 城合成一項 /tools/japan-weather（2026-12-02），城市頁網址照舊、不在這裡列。
-// 不一定在 /tools/ 底下（小港機場航班動態是 /airports/khh），tool-views 一樣照網址前兩段算。
+// 2026-12-03 第二輪：機場與航班、日本旅行指南、台灣開放資料各收成一項（成員頁網址照舊，放在 site-map.ts 的 HUB_MEMBER_PAGES，總覽不列；入口內容在 tool-hubs.ts）。
+// 不一定在 /tools/ 底下（小港機場航班動態是 /airports/khh，現在是機場與航班的成員），tool-views 一樣照網址前兩段算。
 // 新增工具：TOOL_PAGES 加一筆後，這裡也要放進某一組（單元測試 tools-overview.test.ts 會擋漏掉的）。
 
 export type OverviewGroup = {
@@ -39,13 +40,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     tools: [
       { href: "/tools/japan-weather", line: "9 城現在幾度、這幾天與每月穿什麼" },
       { href: "/tools/ski-weather", line: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報" },
-      { href: "/tools/japan-entry", line: "日本入境懶人包：Visit Japan Web、免稅額度" },
-      { href: "/tools/japan-new-year", line: "日本年末年始：銀行、電車、初詣" },
-      { href: "/tools/fukuoka-day-trips", line: "福岡一日遊交通：太宰府、柳川、門司港怎麼去" },
-      { href: "/tools/sapporo-snow-festival", line: "札幌雪祭×春節：日期重疊與穿著" },
-      { href: "/tools/sakura", line: "2027 日本櫻花何時開：9 城開花與滿開日" },
-      { href: "/tools/jp-holidays", line: "日本國定假日、黃金週連假，排行程避人潮" },
-      { href: "/tools/plug-check", line: "台灣電器帶去日本能用嗎：電壓、插頭、頻率" },
+      { href: "/tools/japan-guide", line: "入境、年末年始、櫻花、雪祭、連假、電器插頭" },
       { href: "/tools/area", line: "日本租屋 6 畳幾坪、令和幾年？換算" },
       { href: "/tools/rent-cost", line: "日本租屋初期費用：敷金、礼金、仲介費上限" },
       { href: "/tools/kanji-jp", line: "日文漢字寫法、N5、羅馬字轉換" },
@@ -57,12 +52,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     en: "Flights",
     note: "查班機、算航程，讀懂機場天氣與雷達代碼",
     tools: [
-      { href: "/tools/taiwan-fukuoka", line: "今天台灣飛福岡的直飛班機、時間、延誤" },
-      { href: "/airports/khh", line: "高雄小港機場即時出發、抵達航班與延誤" },
-      { href: "/tools/airport-to-city", line: "日本機場到市區要多久：福岡、成田、羽田、關西" },
-      { href: "/tools/airport-distance", line: "兩個機場距離多遠、飛多久、當地幾點到" },
-      { href: "/tools/metar", line: "METAR 天氣電報、Squawk 7700 翻成白話" },
-      { href: "/tools/flight-poster", line: "把搭過的航線畫成地圖海報，下載 PNG" },
+      { href: "/tools/air-tools", line: "直飛班機、小港航班、機場距離、到市區、METAR" },
     ],
   },
   {
@@ -104,10 +94,7 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
     en: "Open Data",
     note: "政府開放資料做成的地圖與統計",
     tools: [
-      { href: "/tools/election-map", line: "台灣選舉地圖：縣市、鄉鎮政黨版圖與投票率" },
-      { href: "/tools/water-hardness", line: "自來水硬度地圖：軟水還是硬水" },
-      { href: "/tools/kaohsiung-accidents", line: "高雄交通事故熱點地圖、時段與肇因統計" },
-      { href: "/tools/air-travel-stats", line: "台灣人去日本有多瘋：訪日旅客逐月統計" },
+      { href: "/tools/open-data", line: "選舉地圖、水硬度、高雄事故、訪日旅客統計" },
     ],
   },
 ];
@@ -118,14 +105,11 @@ export const OVERVIEW_GROUPS: OverviewGroup[] = [
  */
 export const MANUAL_ORDER: Route[] = [
   "/tools/jpy",
-  "/tools/airport-distance",
+  "/tools/air-tools",
   "/tools/japan-weather",
-  "/tools/taiwan-fukuoka",
   "/tools/japan-tax",
-  "/tools/jp-holidays",
-  "/tools/plug-check",
-  "/tools/election-map",
-  "/tools/metar",
+  "/tools/japan-guide",
+  "/tools/open-data",
 ];
 
 /** 30 天裡所有工具加起來少於這個數，就當作資料不夠、退回手動順序（新站剛開始記、或資料檔讀不到） */

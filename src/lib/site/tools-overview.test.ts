@@ -35,10 +35,10 @@ describe("rankOverview", () => {
   });
 
   it("有資料：瀏覽多的排前面（常用、組內、組與組），同票照手動順序", () => {
-    const r = rankOverview({ "/tools/vram": 30, "/tools/timestamp": 10, "/tools/metar": 10, "/tools/jpy": 1 });
+    const r = rankOverview({ "/tools/vram": 30, "/tools/timestamp": 10, "/tools/air-tools": 10, "/tools/jpy": 1 });
     expect(r.source).toBe("stats");
-    // metar、cron 同票 10：metar 在 MANUAL_ORDER 裡，先
-    expect(r.popular.map((t) => t.href).slice(0, 4)).toEqual(["/tools/vram", "/tools/metar", "/tools/timestamp", "/tools/jpy"]);
+    // air-tools、timestamp 同票 10：air-tools 在 MANUAL_ORDER 裡，先
+    expect(r.popular.map((t) => t.href).slice(0, 4)).toEqual(["/tools/vram", "/tools/air-tools", "/tools/timestamp", "/tools/jpy"]);
     expect(r.popular).toHaveLength(POPULAR_COUNT);
     expect(r.groups[0].id).toBe("dev"); // 40
     expect(r.groups[0].tools.map((t) => t.href).slice(0, 2)).toEqual(["/tools/vram", "/tools/timestamp"]);
@@ -50,12 +50,15 @@ describe("rankOverview", () => {
 
 describe("tool-views", () => {
   it("子頁算主工具、併掉的舊網址算新的、不是工具頁不算", () => {
-    expect(toolOf("/tools/airport-distance/tpe-fuk", hrefs)).toBe("/tools/airport-distance");
+    expect(toolOf("/tools/airport-distance/tpe-fuk", hrefs)).toBe("/tools/air-tools"); // 成員頁（2026-12-03）的瀏覽數算進總覽
+    expect(toolOf("/tools/direct-flights-japan/khh", hrefs)).toBe("/tools/air-tools");
+    expect(toolOf("/tools/sakura", hrefs)).toBe("/tools/japan-guide");
+    expect(toolOf("/tools/election-map", hrefs)).toBe("/tools/open-data");
     expect(toolOf("/tools/fukuoka-weather/7", hrefs)).toBe("/tools/japan-weather"); // 城市頁網址還在，瀏覽數算進總覽
     expect(toolOf("/tools/sendai-weather", hrefs)).toBe("/tools/japan-weather");
     expect(toolOf("/tools/user-agent", hrefs)).toBe("/tools/ai-crawlers");
     expect(toolOf("/tools/kanji-n5", hrefs)).toBe("/tools/kanji-jp");
-    expect(toolOf("/airports/khh", hrefs)).toBe("/airports/khh"); // 不在 /tools/ 底下的工具
+    expect(toolOf("/airports/khh", hrefs)).toBe("/tools/air-tools"); // 不在 /tools/ 底下的成員
     expect(toolOf("/airports", hrefs)).toBeNull();
     expect(toolOf("/tools", hrefs)).toBeNull();
     expect(toolOf("/blog/x", hrefs)).toBeNull();
@@ -69,7 +72,7 @@ describe("tool-views", () => {
       "2026-11-02": { pages: { "/tools/jpy": 5 } }, // 第 30 天（含今天）：算
       "2026-11-01": { pages: { "/tools/jpy": 100 } }, // 第 31 天：不算
     };
-    expect(countToolViews(daily, hrefs, now)).toEqual({ "/tools/jpy": 8, "/tools/airport-distance": 2 });
+    expect(countToolViews(daily, hrefs, now)).toEqual({ "/tools/jpy": 8, "/tools/air-tools": 2 });
     expect(countToolViews({}, hrefs, now)).toEqual({});
   });
 });
