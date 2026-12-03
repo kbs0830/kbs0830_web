@@ -35,7 +35,7 @@ test("總覽：網址 #osaka 直接打開大阪；9 城今天溫度一覽 9 列�
   await page.goto("/tools/japan-weather#osaka");
   await expect(page.getByRole("tab", { name: "大阪" })).toHaveAttribute("aria-selected", "true");
   const table = page.getByRole("region", { name: "9 城今天溫度一覽" });
-  await expect(table.locator("tbody tr")).toHaveCount(9);
+  await expect(table.locator("li")).toHaveCount(9); // 溫度條（2026-12-03 由表格改成清單）
   for (const slug of ["fukuoka", "osaka", "tokyo", "sapporo", "okinawa", "kyoto", "nagoya", "hiroshima", "sendai"]) {
     await expect(table.locator(`a[href="/tools/${slug}-weather"]`)).toBeVisible();
   }
@@ -84,7 +84,7 @@ test.describe("手機 390px", () => {
     const box = (await sentence.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(844);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-    const row = page.getByRole("region", { name: "9 城今天溫度一覽" }).locator("tbody a").first();
+    const row = page.getByRole("region", { name: "9 城今天溫度一覽" }).locator("li a").first();
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
@@ -100,10 +100,10 @@ test.describe("手機 390px", () => {
 
 test("9 城一覽可排序：北→南、溫度高→低、低→高；sitemap 有總覽（中英日）", async ({ page, request }) => {
   await page.goto("/tools/japan-weather");
-  const rows = page.getByRole("region", { name: "9 城今天溫度一覽" }).locator("tbody tr");
+  const rows = page.getByRole("region", { name: "9 城今天溫度一覽" }).locator("li");
   await expect(rows.first()).toContainText("札幌"); // 預設北→南
   await expect(rows.last()).toContainText("沖繩");
-  const temps = async () => (await rows.locator("td:nth-child(2)").allInnerTexts()).map((t) => parseInt(t, 10));
+  const temps = async () => (await rows.locator("span.font-mono").allInnerTexts()).map((t) => parseInt(t, 10));
   await expect(async () => {
     await page.getByRole("button", { name: "溫度高 → 低" }).click();
     await expect(page.getByRole("button", { name: "溫度高 → 低" })).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
