@@ -137,6 +137,17 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - **build 快取留在 worktree 裡**：Turbopack 的編譯快取放在 `<distDir>/cache`，以前每次 `start` 都是全新的 `.next-test-<port>`、`stop` 又整個刪掉，次次冷 build。
   現在 `start` 在 build 前把這個 worktree 的 `.next-test-cache/` 搬進 `.next-test-<port>/cache`、build 成功後搬回去（同磁碟 rename，不複製），同一個 worktree 第二次以後的 build 吃得到快取。
   **不同 worktree 不共用**（程式不同；12/01 快取被污染、部署連壞 9 次）；build 失敗就把快取丟掉（跟 `deploy.ps1` 一樣）；`start --no-cache` 這次不用也不留。`.next-test-cache/` 已被 `.gitignore` 的 `/.next-test*/` 涵蓋；清掉它只是下次冷 build
+- **build 還能怎麼加速——實測結論（2026-12-03，總機：「2開起來」，Next 16.4.6）**：先說結論：**沒有新的開關可開，現在的做法已經是這條路上能拿到的**。
+  - Turbopack 的 build 快取（`experimental.turbopackFileSystemCacheForBuild`）**從 Next 16.3 起預設就是開的**，`next.config.ts` 不用寫；快取放 `<distDir>/cache/turbopack`，只有 `distDir` 保留住才有用——這正是上面「每個 worktree 一份 `.next-test-cache`」在做的事
+  - 一次 build 的組成（1667 頁，機器很忙時量；括號內是 deploy.log 裡機器閒時的部署數字）：**編譯 冷 31.7 秒 → 熱 6～10 秒（部署 10～17）；產生靜態頁 38～45 秒（部署 20～24）不管有沒有快取都一樣**；型別檢查（TS 7）4 秒；設定載入 0.5 秒。快取只管編譯那一段，靜態頁佔了熱 build 的一半以上
+  - 三種情境（`test-server.js start`，已扣掉排隊等待，CPU 53～100% 忙碌時量）：冷 build（`--no-cache`）**103 秒**、冷 build 並存快取 93 秒、熱·沒改檔 **70～78 秒**、熱·改一個檔 **77 秒**（編譯 7.8 秒）；後來機器沒那麼忙時熱 build 量到 **51～61 秒**。同樣是熱 build，忙／閒差到 25 秒，所以「build 變慢」多半是別的工人在跑、不是快取失效
+  - **快取會不會讓 build 結果錯**：在 `Eyebrow.tsx` 加一個標記字串、熱快取 build → 標記出現在 39 個輸出檔；還原再 build → 0 個。另外同 commit 的兩個 worktree（一個冷 build、一個吃別人的快取）產出的 `static/chunks` 191 個檔名完全相同。改檔後快取有正確失效、沒有看到污染
+  - **跨 worktree 共用快取（把 A 的快取複製給 B 當種子）：沒有用、不要做**。B 吃了 A 的快取，編譯 **44 秒（比冷 build 的 31 秒還慢）**、快取資料夾從 259 MB 脹到 537 MB（兩份都留著）。原因：`next.config.ts` 在 worktree 裡把 Turbopack root 拉到正式站資料夾，原始檔路徑含 `.claude/worktrees/<名字>/`，每個 worktree 的 key 都不同，只有 node_modules 那一小部分對得上
+  - **磁碟**：每個 worktree 的 `.next-test-cache` 約 **260 MB**，每多 build 一次約 +3 MB（5 次 256 → 273）；`.next-test-<port>` build 資料夾另外 300～800 MB，`stop` 會刪。20 個 worktree 同時存在約 5 GB 快取，worktree 刪掉就跟著沒了
+  - **`turbopackGc`（實驗功能，清掉沒用到的快取）沒開**：文件預設 `false`、閒置 3 天才會清，單一 worktree 的快取幾個 build 只長幾 MB，沒有要解的問題
+  - **型別檢查跟 build 平行：不做**。省的上限是 tsc 的 4 秒（占 5%），而且 tsc 要等 build 寫出 `<distDir>/types` 才準，CPU 本來就滿載時平行也不會快
+  - **E2E workers 在機器閒時自動提高：不做**。12/02 量過 3→5.7 分、5→3.8 分、6→3.7 分，5 以上幾乎不再變快；現在的瓶頸是 E2E 名額只有 1 個，排隊 20 分鐘以上，不是 worker 數。`a11y-sitemap` 等三支全站掃描平常已經只抽樣、每晚全掃（見下）
+  - **唯一還有空間的是靜態頁數量**（要動程式、沒做）：1667 頁裡 `/md` 258、`/blog/*/opengraph-image` 91＋`/en` 64＋作品 32、`/api/v1/posts` 91＋專案 16、`airport-distance` 三語 228、九個城市天氣×三語×13 個月 351。測試 build 少產生幾組可以省十幾秒，但動態路由有 `ensureStatic = "navigation"`、sitemap 掃描也會逐頁開，少產生等於測不到那些頁（會變成 404 或改走即時渲染），要做先跟使用者確認。
 - **只跑改到的**：`node scripts/test-server.js e2e --changed`（`--base <ref>` 換比對基準，預設 `origin/main`；`--list` 只印要跑哪些、不跑也不需要測試站）。
   依 `git diff origin/main...HEAD`＋還沒 commit 的改動＋新檔案，查 `scripts/lib/e2e-map.json` 挑 spec：改到哪個工具頁就跑那頁的 spec、改共用元件（layout／ui／全域 CSS）跑「共用組」、改首頁區塊跑「首頁組」、改文章跑文章組；
   **固定再加 smoke**（privacy、i18n、a11y 只掃首頁＋一篇文章、theme）；只改文件／技能檔／scripts／單元測試＝一個都不跑；沒有規則涵蓋的 `src/` 檔也是 smoke；改 `e2e/helpers.ts` 或 `playwright.config.ts` 跑整套。印出每支 spec 為什麼被挑到。
