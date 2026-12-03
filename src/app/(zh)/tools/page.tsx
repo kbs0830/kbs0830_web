@@ -19,7 +19,7 @@ export const metadata: Metadata = withShare({
   title: `小工具 · Tools — ${OWNER_NAME}`,
   description: "免費線上小工具：日幣換匯哪家銀行便宜、日本消費稅與退稅試算、台灣飛福岡班機、機場距離、METAR 解讀、坪畳換算、AI 爬蟲與 CSP 檢查、時間戳記轉換。不用登入、不存你輸入的東西。",
   alternates: { canonical: "/tools" },
-});
+}, { ownImage: true });
 
 const chip =
   "inline-flex items-center gap-1.5 min-h-11 px-3 text-xs whitespace-nowrap border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors";

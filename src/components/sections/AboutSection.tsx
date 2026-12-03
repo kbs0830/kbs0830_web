@@ -21,6 +21,7 @@ import { flightStats } from "@/lib/travel/flights";
 import { hotelStats } from "@/lib/travel/hotels";
 import { planningCountries, skillTierOf, skills, statusHiddenOnMobile, statusLines, statusLinesEn, timeline, visitedCountries } from "@/lib/content/about";
 import { projectCountForTag, tagForSkill } from "@/lib/content/projects";
+import { RADAR_LIVE_URL } from "@/lib/site/site";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -412,6 +413,14 @@ function FootprintPanel({ en }: { en: boolean }) {
         >
           {en ? "My ADS-B radar (live) →" : "自家雷達 · My Radar（即時）→"}
         </Link>
+        <a
+          href={RADAR_LIVE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
+        >
+          {en ? "YouTube 24-hour live stream ↗" : "YouTube 24 小時直播 · Live ↗"}
+        </a>
       </div>
     </>
   );
