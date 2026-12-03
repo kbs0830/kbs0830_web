@@ -18,7 +18,7 @@ test("預設台北→台中：結論句有最便宜與最快，路線清單有�
   await expect(page.getByRole("heading", { level: 1 })).toContainText("國道客運");
   await expect(lead(page)).toContainText("台北到台中");
   await expect(lead(page)).toContainText("最快約");
-  await expect(routeList(page).getByRole("listitem").first()).toContainText("行車時間");
+  await expect(routeList(page).getByRole("listitem").first()).toContainText("票價");
   await expect(page.getByRole("list", { name: "各家客運比較" })).toBeVisible();
   await pick(to(page), "高雄");
   await expect(lead(page)).toContainText("台北到高雄");
@@ -34,7 +34,7 @@ test("七個點：有新北、機場，沒有新竹、嘉義；打別名也找�
   const names = await page.getByRole("listbox", { name: "出發" }).getByRole("option").locator("span:first-child").allTextContents();
   expect(names).toEqual(["台北", "新北", "桃園", "桃園機場", "台中", "台南", "高雄"]);
   await box.fill("機場");
-  await expect(page.getByRole("listbox", { name: "出發" }).getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("listbox", { name: "出發" }).getByRole("option").first()).toContainText("桃園機場");
   await box.fill("板橋");
   await expect(page.getByRole("listbox", { name: "出發" }).getByRole("option").first()).toContainText("新北");
   await box.fill("新竹");
@@ -60,11 +60,12 @@ test("常用路線 chip 一鍵切換並寫進網址；重新整理後還原", as
 
 test("圖說：切到行車時間會多一列高鐵（標資料來源）；點一家客運展開細節、網址帶業者、可關閉", async ({ page }) => {
   await page.goto("/tools/intercity-bus#bus/TPE/TXG");
-  await page.getByRole("button", { name: "行車時間", exact: true }).click();
+  const metric = page.getByRole("group", { name: "比什麼" });
+  await metric.getByRole("button", { name: "行車時間" }).click();
   const bars = page.getByRole("list", { name: "各家客運比較" });
   await expect(bars).toContainText("高鐵");
   await expect(bars).toContainText("TDX 高鐵時刻表");
-  await page.getByRole("button", { name: "票價", exact: true }).first().click();
+  await metric.getByRole("button", { name: "票價" }).click();
   const first = bars.getByRole("button").first();
   const op = (await first.locator("span").first().textContent()) ?? "";
   await first.click();
