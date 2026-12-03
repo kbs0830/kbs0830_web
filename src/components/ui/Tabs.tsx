@@ -191,13 +191,15 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
         />
       </div>
       {/* 「還有分頁」提示：底色漸層蓋住半顆分頁＋箭頭，點了往那邊捲 0.6 個寬度。
-          滑鼠、手指用；鍵盤用 ←→ 換分頁（ARIA tabs），所以按鈕不進 Tab 順序、讀屏也不念（tabIndex -1＋aria-hidden） */}
+          滑鼠、手指用；鍵盤用 ←→ 換分頁（ARIA tabs），所以按鈕不進 Tab 順序、讀屏也不念（tabIndex -1＋aria-hidden）。
+          data-align-ignore：箭頭置中在整條分頁列的高度上（疊在分頁上面），不跟分頁標籤的文字列對齊，對齊檢查（scripts/lib/align.mjs）不量 */}
       {(["left", "right"] as const).map((side) => (
         <button
           key={side}
           type="button"
           tabIndex={-1}
           aria-hidden
+          data-align-ignore
           onClick={() => nudge(side === "left" ? -1 : 1)}
           className={`tab-more absolute top-0 bottom-px ${side === "left" ? "left-0 justify-start pl-2 bg-linear-to-r" : "right-0 justify-end pr-2 bg-linear-to-l"} from-(--bg) from-40% to-transparent w-14 flex items-center text-(--muted) hover:text-(--accent) transition-opacity duration-300 ${
             more[side] ? "opacity-100" : "opacity-0 pointer-events-none"
