@@ -12,6 +12,7 @@ export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string
   { href: "/admin/wall", label: "看板", en: "Wall", desc: "平板常駐的全螢幕維運看板：網站、部署、雷達、告警（深夜只留時鐘、防烙印）", private: true },
   { href: "/admin/workers", label: "工人", en: "Workers", desc: "總機派出去的工人：狀態、git 進度、測試排隊、部署（每 15 秒更新）", private: true },
   { href: "/admin/pi", label: "樹莓派", en: "Pi", desc: "雷達樹莓派的溫度、CPU、記憶體、供電、記憶卡，異常會寄信" },
+  { href: "/admin/radar-csv", label: "雷達 CSV", en: "Radar CSV", desc: "雷達每小時更新的完整資料（每一架次、每小時彙總），下載 CSV", private: true },
   { href: "/admin/mail", label: "寄信", en: "Mail", desc: "週報／月報寄送紀錄、預覽、重寄" },
   { href: "/admin/todo", label: "待辦", en: "Todo", desc: "每一項選先做／之後／不做、加備註" },
   { href: "/admin/done", label: "完成", en: "Done", desc: "做完的事，新的在上面、可搜尋", private: true },

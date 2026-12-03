@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { gotoReady } from "./helpers";
 
 // 站長後台（TODO A1）的門禁：本機放行、經過 Cloudflare（帶 cf-connecting-ip）一律 404，而且不能進 sitemap
-const PATHS = ["/admin", "/admin/reports", "/admin/traffic", "/admin/ops", "/admin/mail", "/admin/todo", "/admin/workers", "/api/admin/workers", "/api/admin/me", "/api/admin/decisions"];
+const PATHS = ["/admin", "/admin/reports", "/admin/traffic", "/admin/ops", "/admin/mail", "/admin/todo", "/admin/workers", "/admin/radar-csv", "/api/admin/workers", "/api/admin/me", "/api/admin/decisions"];
 
 test("站長後台：外部請求 404、本機 200、不進 sitemap", async ({ request }) => {
   for (const p of PATHS) {
@@ -73,4 +73,13 @@ test("/api/admin/done：外部 404、本機 ?q= 回符合的 id、?id= 回全文
   const res = await request.get("/api/admin/done?q=" + encodeURIComponent("不可能出現的字串zzz"));
   expect(res.status()).toBe(200);
   expect((await res.json()).ids).toEqual([]);
+});
+
+// 雷達每小時 CSV 下載：頁面本機 200（上面 PATHS 驗過）；API 外部一律 404、檔名不合格式（路徑穿越）或檔案不存在也 404
+test("雷達 CSV 下載 API：外部 404、亂檔名 404", async ({ request }) => {
+  const url = "/api/admin/radar-csv";
+  expect((await request.get(`${url}?file=2026-01-01-flights.csv`, { headers: { "cf-connecting-ip": "203.0.113.9" } })).status()).toBe(404);
+  for (const f of ["", "../radar.json", "..%2Fradar.json", "2026-01-01-flights.csv/../../x", "2026-01-01-secret.csv", "2026-01-01-flights.csv"]) {
+    expect((await request.get(`${url}?file=${f}`)).status(), f).toBe(404);
+  }
 });

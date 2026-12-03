@@ -19,6 +19,7 @@ const fs = require("node:fs");
 const { twDate, twHour } = require("./tw-time");
 const path = require("node:path");
 const { recordTrack, readTrack, writeTrack } = require("./radar-live");
+const { createFlightRecorder } = require("./radar-flights");
 
 const POLL_MS = 2_000; // 2026-11-29 使用者：「每 30 秒…改成每五秒」→「我要讓刷新變快」，再縮到 2 秒（原本 30 秒；直播軌跡也是同一次讀取）
 const KEEP_DAYS = 120;
@@ -290,6 +291,8 @@ async function pollRadar(host) {
         hex: x.hex, flight: x.flight, seen: x.seen, alt: x.altitude ?? x.alt_baro,
         // 座標／速度／航向：只給 radar-live.js 的「延遲 5 分鐘直播畫面」用（它自己說明隱私規則），applySample 的彙總不碰
         lat: x.lat, lon: x.lon, seen_pos: x.seen_pos, speed: x.speed, track: x.track, vert_rate: x.vert_rate,
+        // Squawk：只給 radar-flights.js（每小時 CSV，站長後台版）用
+        squawk: x.squawk,
       })),
     };
   } catch {
@@ -429,6 +432,12 @@ function startRadarPoller({ host, file, typesFile, log }) {
   const routesPath = path.join(path.dirname(file), "flight-routes.json");
   const routes = readState(routesPath) || {};
   const trackPath = path.join(path.dirname(file), "radar-track.json");
+  // 每一架次的紀錄＋每小時匯出 CSV（radar-flights.js；站長後台下載）。RADAR_CSV_DIR／RADAR_SESSIONS_FILE 讓測試不寫到正式的 data/
+  const flights = createFlightRecorder({
+    file: process.env.RADAR_SESSIONS_FILE || path.join(path.dirname(file), "radar-sessions.json"),
+    dir: process.env.RADAR_CSV_DIR || path.join(path.dirname(file), "radar-csv"),
+    log,
+  });
   const tick = async () => {
     if (running) return;
     running = true;
@@ -458,6 +467,7 @@ function startRadarPoller({ host, file, typesFile, log }) {
       } catch (e) {
         if (log) log(`RADAR route lookup error: ${e && e.message ? e.message : e}`);
       }
+      flights.onSample(sample, now, types, routes); // 自己包了 try/catch，不會影響下面的統計
       // 先寫暫存檔再改名（換版時新舊兩個 server 短暫同時在跑，直接覆寫會讓另一邊讀到半份檔案）
       const tmp = `${file}.${process.pid}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(applySample(prev, sample, now, types)));

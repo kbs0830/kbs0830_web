@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import AdminShell, { AdminSection } from "@/components/admin/AdminShell";
+import LoadingBlock from "@/components/ui/LoadingBlock";
+import PageShell from "@/components/layout/PageShell";
+import { RADAR_CSV_KEEP_DAYS, listRadarCsv } from "@/lib/admin/radar-csv";
+import { twDateTime } from "@/lib/format";
+
+// 站長後台 · 雷達 CSV（2026-12-03）：每小時整點後把上一小時的雷達資料附加進當天的檔案，這裡列出來下載。
+export const metadata: Metadata = { title: "雷達 CSV" };
+
+const intro = `自家雷達每小時更新的完整資料：每一架次一列、每小時彙總一列。只留 ${RADAR_CSV_KEEP_DAYS} 天。`;
+
+export default function Page() {
+  return (
+    <Suspense fallback={<PageShell compact eyebrow="站長後台 · Admin" title="雷達 CSV" intro={intro}><LoadingBlock /></PageShell>}>
+      <AdminRadarCsv />
+    </Suspense>
+  );
+}
+
+const KIND = { flights: "每一架次", hourly: "每小時彙總" } as const;
+
+async function AdminRadarCsv() {
+  await connection();
+  const files = listRadarCsv();
+  const days = [...new Set(files.map((f) => f.date))];
+  return (
+    <AdminShell title="雷達 CSV" intro={intro}>
+      <AdminSection title="下載" en="Download" count={days.length}>
+        {days.length === 0 ? (
+          <p className="text-sm font-light text-(--muted)">還沒有檔案：整點後才會寫出上一小時（第一份最晚下一個整點出現）。</p>
+        ) : (
+          <ul className="divide-y divide-(--border) text-sm">
+            {days.map((d) => (
+              <li key={d} className="flex flex-wrap items-center gap-x-5 gap-y-1 py-2">
+                <span className="w-28 font-mono text-(--text)">{d}</span>
+                {files
+                  .filter((f) => f.date === d)
+                  .map((f) => (
+                    <a
+                      key={f.name}
+                      href={`/api/admin/radar-csv?file=${f.name}`}
+                      download={`radar-${f.name}`}
+                      className="inline-flex min-h-11 items-center text-(--accent) underline-offset-4 hover:underline"
+                    >
+                      {KIND[f.kind]}（{Math.max(1, Math.round(f.bytes / 1024))} KB・更新 {twDateTime(f.mtimeMs)}）
+                    </a>
+                  ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </AdminSection>
+      <AdminSection title="欄位" en="Columns">
+        <p className="text-[13px] font-light leading-relaxed text-(--muted)">
+          UTF-8（含 BOM，Excel 直接開）、逗號分隔、第一列表頭。時間是台灣時間 ISO。架次在整點切開，跨小時的飛機會有兩列（各屬於一個小時）；同一架隔 5 分鐘以上才再收到算新的一筆。
+          每一架次：first_seen、last_seen、duration_s、icao24、callsign、registration、aircraft_type、airline_icao、airline_name、operator、origin／destination（IATA、ICAO）、max_alt_ft、min_alt_ft（地面算 0）、max_gs_kt、reports（被收到幾次）、squawk。
+          每小時彙總：hour_start、aircraft（不重複幾架）、sessions、commercial_aircraft、peak_concurrent、max／min_alt_ft、max_gs_kt、airlines、types（「代碼:架數」空白分隔）、uptime_pct、polls。
+          沒有經緯度、距離、方位、涵蓋範圍；但有 ICAO 位址、起降地跟最低高度，不要公開轉貼。
+        </p>
+      </AdminSection>
+    </AdminShell>
+  );
+}
