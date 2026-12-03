@@ -1,0 +1,29 @@
+import { NextResponse, connection } from "next/server";
+import { authorizeRadarApi, radarApiHeaders, radarApiJson } from "@/lib/radar-data/api-auth";
+import { readPublicRadarCsv } from "@/lib/admin/radar-csv";
+import { parseCsv } from "@/lib/radar-data/public-csv";
+
+// 下載一個雷達 CSV（公開版欄位）：GET /api/v1/radar-data/2026-12-03-flights.csv，?format=json 回同一份欄位的 JSON。
+// 檔名只認 YYYY-MM-DD-(flights|hourly).csv（readPublicRadarCsv 的白名單）。驗證與限流見 lib/radar-data/api-auth.ts。
+const NUMERIC = new Set(["max_alt_ft", "max_gs_kt", "aircraft", "commercial_aircraft", "peak_concurrent", "uptime_pct"]);
+
+export async function GET(req: Request, ctx: { params: Promise<{ file: string }> }) {
+  await connection();
+  const auth = authorizeRadarApi(req);
+  if ("error" in auth) return auth.error;
+  const { file } = await ctx.params;
+  const body = readPublicRadarCsv(file);
+  if (!body) return radarApiJson({ error: "Not found" }, 404);
+  const format = new URL(req.url).searchParams.get("format");
+  if (format === "json") {
+    const [columns = [], ...rows] = parseCsv(body.toString("utf8"));
+    return radarApiJson({
+      file, columns,
+      rows: rows.map((r) => Object.fromEntries(columns.map((c, i) => [c, NUMERIC.has(c) && r[i] !== "" && Number.isFinite(Number(r[i])) ? Number(r[i]) : (r[i] ?? "")]))),
+    }, 200);
+  }
+  if (format !== null && format !== "csv") return radarApiJson({ error: "format must be csv or json" }, 400);
+  return new NextResponse(new Uint8Array(body), {
+    headers: { ...radarApiHeaders, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="radar-${file}"` },
+  });
+}

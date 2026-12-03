@@ -12,12 +12,12 @@ test("雷達資料下載：外部（沒有對的 JWT）404、本機頁面 200 �
   }
   for (const p of ["/radar-data", "/en/radar-data"]) {
     await page.goto(p);
-    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("h1").last()).toBeVisible(); // 串流中 Suspense 的載入殼也有一個 h1，換掉前會有兩個
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.getByText(/ICAO|icao24/).first()).toBeVisible(); // 欄位說明有寫「拿掉了什麼」
   }
   await page.goto("/en/radar-data");
-  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator("h1").last()).toBeVisible(); // 串流中 Suspense 的載入殼也有一個 h1，換掉前會有兩個
   expect(await page.locator("main").innerText()).not.toMatch(/\p{Script=Han}/u);
 });
 
@@ -31,4 +31,36 @@ test("雷達資料下載 API：亂檔名 404", async ({ request }) => {
   for (const f of ["", "../radar.json", "..%2Fradar.json", "2026-01-01-flights.csv/../../x", "2026-01-01-secret.csv", "2026-01-01-flights.csv"]) {
     expect((await request.get(`/api/radar-data?file=${f}`)).status(), f).toBe(404);
   }
+});
+
+// 個人 API 金鑰（2026-12-03）：頁面按「產生金鑰」→ 只顯示一次 → 用 Bearer 打 /api/v1/radar-data（Access 範圍外）→ 後台看得到 → 撤銷後 401
+test("/nkust 轉到 /radar-data；API 沒金鑰 401、產生金鑰後可用、撤銷後失效、不在 /developers", async ({ page, request }) => {
+  const res = await request.get("/nkust", { maxRedirects: 0 });
+  expect([307, 302]).toContain(res.status());
+  expect(res.headers().location).toMatch(/\/radar-data$/);
+
+  expect((await request.get("/api/v1/radar-data")).status()).toBe(401);
+  expect((await request.get("/api/v1/radar-data?key=kbsr_x")).status()).toBe(400);
+
+  await page.goto("/radar-data");
+  await page.getByRole("button", { name: "產生金鑰" }).click();
+  const key = (await page.locator("code").first().innerText()).trim();
+  expect(key).toMatch(/^kbsr_[\w-]{43}$/);
+  await expect(page.locator("pre")).toContainText(key); // 範例換成真的金鑰（只在這個畫面）
+
+  const ok = await request.get("/api/v1/radar-data", { headers: { authorization: `Bearer ${key}` } });
+  expect(ok.status()).toBe(200);
+  expect(Array.isArray((await ok.json()).files)).toBe(true);
+
+  await page.goto("/admin/radar-csv");
+  await expect(page.getByText("API 金鑰").first()).toBeVisible();
+  await expect(page.getByText(key.slice(0, 10)).first()).toBeVisible();
+
+  await page.goto("/radar-data");
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "撤銷" }).click();
+  await expect(page.getByText("還沒有金鑰")).toBeVisible();
+  expect((await request.get("/api/v1/radar-data", { headers: { authorization: `Bearer ${key}` } })).status()).toBe(401);
+
+  for (const p of ["/developers", "/api/v1/openapi.json", "/en/developers"]) expect(await (await request.get(p)).text(), p).not.toContain("radar-data");
 });

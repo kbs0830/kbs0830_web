@@ -5,7 +5,10 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/layout/PageShell";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { listPublicRadarCsv, RADAR_CSV_KEEP_DAYS } from "@/lib/admin/radar-csv";
+import RadarKeyPanel from "@/components/radar/RadarKeyPanel";
 import { whoCanReadRadarData } from "@/lib/radar-data/access";
+import { activeKeyOf } from "@/lib/radar-data/api-keys";
+import { SITE_URL } from "@/lib/site/site";
 import { twStamp } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -24,7 +27,7 @@ const T = {
     updated: "更新",
     columns: "欄位 · Columns",
     format: "UTF-8（含 BOM，Excel 直接開）、逗號分隔、第一列表頭。時間是台灣時間（UTC+8）。架次在整點切開，跨小時的飛機會有兩列；同一架隔 5 分鐘以上才再收到算新的一筆。",
-    flightCols: "每一架次：first_seen（首次收到）、last_seen（最後收到）、callsign（呼號）、aircraft_type（機型）、airline_icao、airline_name（航空公司）、max_alt_ft（最高高度，英呎）、max_gs_kt（最高地速，節）。",
+    flightCols: "每一架次：first_seen（首次收到）、last_seen（最後收到）、callsign（呼號）、aircraft_type（機型）、airline_icao、airline_name（航空公司）、max_alt_ft（最高高度，英呎）、max_gs_kt（最高地速，節）。時間只到分鐘。",
     hourlyCols: "每小時彙總：hour_start、aircraft（不重複幾架）、commercial_aircraft（商業航班）、peak_concurrent（同時最多幾架）、max_alt_ft、max_gs_kt、airlines、types（「代碼:架數」空白分隔）、uptime_pct（接收器正常運作的比例）。",
     privacy: "接收器位置不公開：資料沒有經緯度、距離、方位、涵蓋範圍，也拿掉了 ICAO 位址、起降地、最低高度、接收次數、Squawk（這些可以推算出接收器的位置）。請不要公開轉貼，需要完整資料請聯絡站長。",
     rate: "每個檔案是一整天；今天的檔案每小時整點後更新。",
@@ -40,7 +43,7 @@ const T = {
     updated: "updated",
     columns: "Columns",
     format: "UTF-8 (with BOM, opens directly in Excel), comma-separated, header in the first row. Times are Taiwan time (UTC+8). Passes are cut at the top of each hour, so an aircraft spanning two hours has two rows; the same aircraft seen again after a gap of 5 minutes or more counts as a new pass.",
-    flightCols: "Per aircraft: first_seen, last_seen, callsign, aircraft_type, airline_icao, airline_name, max_alt_ft (highest altitude, feet), max_gs_kt (highest ground speed, knots).",
+    flightCols: "Per aircraft: first_seen, last_seen, callsign, aircraft_type, airline_icao, airline_name, max_alt_ft (highest altitude, feet), max_gs_kt (highest ground speed, knots). Times are rounded down to the minute.",
     hourlyCols: "Hourly summary: hour_start, aircraft (distinct aircraft), commercial_aircraft, peak_concurrent (most seen at once), max_alt_ft, max_gs_kt, airlines, types (\"code:count\", space-separated), uptime_pct (share of time the receiver was running).",
     privacy: "The receiver location is not public: there are no coordinates, distances, bearings or coverage figures, and the ICAO address, origin/destination, lowest altitude, message count and squawk are left out too (they could reveal where the receiver is). Please do not republish the data. Contact me if you need the full set.",
     rate: "Each file covers one day; today's file is updated shortly after each full hour.",
@@ -58,7 +61,10 @@ export default function RadarDataView({ locale }: { locale: Locale }) {
 
 async function Content({ locale }: { locale: Locale }) {
   await connection();
-  if (!(await whoCanReadRadarData(await headers()))) notFound();
+  const id = await whoCanReadRadarData(await headers());
+  if (!id) notFound();
+  const key = activeKeyOf(id.via === "local" ? "local" : id.email);
+  const status = key ? { prefix: key.prefix, created: twStamp(key.created_at), lastUsed: key.last_used_at ? twStamp(key.last_used_at) : null, expires: twStamp(key.expires_at).slice(0, 10) } : null;
   const t = T[locale === "en" ? "en" : "zh-Hant"];
   const files = listPublicRadarCsv();
   const days = [...new Set(files.map((f) => f.date))];
@@ -94,6 +100,7 @@ async function Content({ locale }: { locale: Locale }) {
         <p>{t.rate}</p>
         <p className="text-(--text)">{t.privacy}</p>
       </div>
+      <RadarKeyPanel locale={locale === "en" ? "en" : "zh-Hant"} status={status} origin={SITE_URL} />
     </PageShell>
   );
 }

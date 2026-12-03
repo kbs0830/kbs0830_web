@@ -118,6 +118,19 @@ const MIGRATIONS = [
   // 7：拿掉沒人用的索引（2026-11-29 健檢）：操作紀錄都照 id 排（recentEvents、admin-db.js log），從來沒照 at 查，
   //    這個索引只是每次 logEvent 多寫一份
   `DROP INDEX IF EXISTS admin_log_at;`,
+  // 8：雷達 CSV 的個人 API 金鑰（2026-12-03，給 @nkust.edu.tw 的 Google 帳號，lib/radar-data/api-keys.ts）。只存 SHA-256 雜湊，金鑰本身只在產生那一次顯示。
+  //    prefix＝金鑰前 10 碼（後台認人用，不能拿來還原）；一個 email 同時只有一把有效（重新產生會讓舊的 revoked_at 有值）
+  `CREATE TABLE radar_api_keys (
+     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+     email        TEXT NOT NULL,
+     key_hash     TEXT NOT NULL UNIQUE,
+     prefix       TEXT NOT NULL,
+     created_at   INTEGER NOT NULL,
+     last_used_at INTEGER,
+     expires_at   INTEGER NOT NULL,
+     revoked_at   INTEGER
+   );
+   CREATE INDEX radar_api_keys_email ON radar_api_keys (email);`,
 ];
 
 // 連線設定（2026-11-29 健檢）：

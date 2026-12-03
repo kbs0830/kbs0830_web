@@ -242,6 +242,8 @@ const nextConfig: NextConfig = {
       ...hiddenProjectRedirects,
       // 有些瀏覽器／工具照舊慣例要 /site.webmanifest，本站的是 /manifest.webmanifest（app/manifest.ts）
       { source: "/site.webmanifest", destination: "/manifest.webmanifest", permanent: true },
+      // 雷達 CSV 下載頁的好記入口（2026-12-03，給 @nkust.edu.tw 的同學）：/nkust 轉到 /radar-data，那邊才有 Cloudflare Access 登入，登入完直接落在下載頁。不是永久轉址（目的地要登入）
+      { source: "/nkust", destination: "/radar-data", permanent: false },
       // 小工具合併（2026-11-30）：舊網址轉到合併後那頁的指定分頁（Tabs 認得 #<分頁 key>）。
       // /tools/flight-time 要改參數名，另外寫在 app/tools/flight-time/route.ts
       { source: "/tools/user-agent", destination: "/tools/ai-crawlers#ua", permanent: true },

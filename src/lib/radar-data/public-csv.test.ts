@@ -24,9 +24,10 @@ describe("toPublicCsv：只剩公開欄位", () => {
     const [header, row] = parseCsv(out);
     expect(header).toEqual(PUBLIC_COLUMNS.flights);
     for (const c of SECRET) expect(header).not.toContain(c);
-    expect(row).toEqual([flightRow.first_seen, flightRow.last_seen, "CAL123", "A333", "CAL", 'China "Airlines", Ltd', "12000", "250"]);
+    expect(row).toEqual(["2026-12-03T10:00+08:00", "2026-12-03T10:05+08:00", "CAL123", "A333", "CAL", 'China "Airlines", Ltd', "12000", "250"]);
     for (const v of ["8990ab", "RCTP", "RCKH", "TPE", "1234", "B-18901"]) expect(out).not.toContain(v);
     expect(out.startsWith("\uFEFF")).toBe(true);
+    expect(out).not.toMatch(/T\d{2}:\d{2}:\d{2}/); // \u6C92\u6709\u79D2\u7D1A\u6642\u9593\uFF08\u8CC7\u5B89\u5BE9\u67E5\uFF09
   });
   it("彙總檔：欄位＝PUBLIC_COLUMNS.hourly，沒有 sessions／min_alt_ft／polls", () => {
     const full = "\uFEFF" + csvLine(HOURLY_COLUMNS) + csvLine(HOURLY_COLUMNS.map((c: string) => ({ hour_start: "2026-12-03T10", aircraft: 5, min_alt_ft: 300, polls: 1800, sessions: 7 } as Record<string, unknown>)[c] ?? 1));

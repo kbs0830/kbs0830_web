@@ -35,6 +35,11 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
+// 架次的首次／最後收到時間只給到分鐘（2026-12-03 資安審查：秒級時間加呼號可以逐筆對照公開航跡，反推接收器收得到哪些飛機）。
+// 公開版仍保留 callsign（這份資料的主要用途）；要連呼號都拿掉就從 PUBLIC_COLUMNS 刪。
+const TIME_COLS = new Set(["first_seen", "last_seen"]);
+const toMinute = (v: string) => v.replace(/(T\d{2}:\d{2}):\d{2}/, "$1");
+
 // 完整檔寫入時已經處理過公式注入（開頭 = + - @ 補 '），這裡只做 CSV 引號
 const cell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
 
@@ -44,5 +49,6 @@ export function toPublicCsv(kind: CsvKind, full: string): string {
   const [header = [], ...rows] = parseCsv(full);
   const idx = cols.map((c) => header.indexOf(c));
   const line = (cells: string[]) => cells.map(cell).join(",") + "\r\n";
-  return "\uFEFF" + line(cols) + rows.map((r) => line(idx.map((i) => (i >= 0 ? (r[i] ?? "") : "")))).join("");
+  const value = (r: string[], c: string, i: number) => (i < 0 ? "" : TIME_COLS.has(c) ? toMinute(r[i] ?? "") : (r[i] ?? ""));
+  return "\uFEFF" + line(cols) + rows.map((r) => line(cols.map((c, k) => value(r, c, idx[k])))).join("");
 }

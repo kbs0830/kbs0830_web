@@ -5,6 +5,8 @@ import AdminShell, { AdminSection } from "@/components/admin/AdminShell";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageShell from "@/components/layout/PageShell";
 import { RADAR_CSV_KEEP_DAYS, listRadarCsv } from "@/lib/admin/radar-csv";
+import RevokeKeyButton from "@/components/admin/RevokeKeyButton";
+import { listKeys } from "@/lib/radar-data/api-keys";
 import { twDateTime } from "@/lib/format";
 
 // 站長後台 · 雷達 CSV（2026-12-03）：每小時整點後把上一小時的雷達資料附加進當天的檔案，這裡列出來下載。
@@ -20,12 +22,19 @@ export default function Page() {
   );
 }
 
+// Date.now() 不能在元件本體呼叫（React Compiler 的純度檢查），放在元件外的函式
+function loadKeys() {
+  const now = Date.now();
+  return listKeys().map((k) => ({ ...k, state: k.revoked_at ? "已撤銷" : k.expires_at <= now ? "已過期" : "有效" }));
+}
+
 const KIND = { flights: "每一架次", hourly: "每小時彙總" } as const;
 
 async function AdminRadarCsv() {
   await connection();
   const files = listRadarCsv();
   const days = [...new Set(files.map((f) => f.date))];
+  const keys = loadKeys();
   return (
     <AdminShell title="雷達 CSV" intro={intro}>
       <AdminSection title="下載" en="Download" count={days.length}>
@@ -50,6 +59,29 @@ async function AdminRadarCsv() {
                   ))}
               </li>
             ))}
+          </ul>
+        )}
+      </AdminSection>
+      <AdminSection title="nkust 帳號的 API 金鑰" en="API keys" count={keys.filter((k) => k.state === "有效").length}>
+        <p className="mb-2 text-[13px] font-light leading-relaxed text-(--muted)">
+          @nkust.edu.tw 的 Google 帳號在 /radar-data 按「產生金鑰」就會出現在這裡（只存雜湊，看不到金鑰本身）。API：/api/v1/radar-data，Authorization: Bearer 金鑰，只有公開版欄位。
+        </p>
+        {keys.length === 0 ? (
+          <p className="text-sm font-light text-(--muted)">還沒有人產生過金鑰。</p>
+        ) : (
+          <ul className="divide-y divide-(--border) text-sm">
+            {keys.map((k) => {
+              const state = k.state;
+              return (
+                <li key={k.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+                  <span className="min-w-52 text-(--text)">{k.email}</span>
+                  <span className="font-mono text-xs text-(--muted)">{k.prefix}…</span>
+                  <span className="text-xs text-(--muted)">建立 {twDateTime(k.created_at)}・{k.last_used_at ? `最後使用 ${twDateTime(k.last_used_at)}` : "沒用過"}・到期 {twDateTime(k.expires_at)}</span>
+                  <span className={state === "有效" ? "text-xs text-(--accent)" : "text-xs text-(--muted)"}>{state}</span>
+                  {state === "有效" && <RevokeKeyButton id={k.id} />}
+                </li>
+              );
+            })}
           </ul>
         )}
       </AdminSection>

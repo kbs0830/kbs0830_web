@@ -60,7 +60,7 @@ describe("admin db", () => {
     const names = (getDb().prepare("SELECT name FROM sqlite_schema WHERE type = 'index'").all() as { name: string }[]).map((r) => r.name);
     expect(names).not.toContain("admin_log_at");
     expect(names).toContain("todos_status_sort");
-    expect((getDb().prepare("PRAGMA user_version").get() as { user_version: number }).user_version).toBe(7);
+    expect((getDb().prepare("PRAGMA user_version").get() as { user_version: number }).user_version).toBe(8);
   });
 });
 
