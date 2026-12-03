@@ -12,7 +12,7 @@ import { certifications, education, nowItems, nowItemsEn, resumeFeaturedSlugs, r
 import { apiEndpointDescEn, mcpToolDescEn } from "@/lib/content/en/developers";
 import { projectDetailEn } from "@/lib/content/en/projects";
 import { tagLabel } from "@/lib/content/tag-en";
-import { EMAIL, GITHUB_URL, SITE_URL, OWNER_NAME } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, LINKEDIN_URL, SITE_URL, OWNER_NAME } from "@/lib/site/site";
 import { AIRLINES, AIRPORTS, airportsByCountry, flightStats, routes } from "@/lib/travel/flights";
 import { GROUP_NAMES, hotelStats, hotelsByPlace, membershipsByKind } from "@/lib/travel/hotels";
 import { groupByMonth, readChangelog } from "@/lib/ops/changelog";
@@ -83,6 +83,7 @@ ${course.map(projectLine).join("\n")}
 
 - Email：${EMAIL}
 - GitHub：${GITHUB_URL}
+- LinkedIn：${LINKEDIN_URL}
 ${footer("")}`;
 }
 
@@ -153,6 +154,7 @@ ${resumeRole}
 
 - Email：${EMAIL}
 - GitHub：${GITHUB_URL}
+- LinkedIn：${LINKEDIN_URL}
 - 高雄，台灣 ↔ 福岡，日本
 
 ## 教育 · Education
@@ -356,6 +358,7 @@ ${getAllPostsEn().length ? `- [Notes (blog posts available in English)](${enMd("
 
 - Email: ${EMAIL}
 - GitHub: ${GITHUB_URL}
+- LinkedIn: ${LINKEDIN_URL}
 ${enFooter("")}`;
 }
 
@@ -393,6 +396,7 @@ ${resumeRoleEn}
 
 - Email: ${EMAIL}
 - GitHub: ${GITHUB_URL}
+- LinkedIn: ${LINKEDIN_URL}
 - Kaohsiung, Taiwan ↔ Fukuoka, Japan
 
 ## Education

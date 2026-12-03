@@ -1,4 +1,4 @@
-import { EMAIL, GITHUB_URL, INSTAGRAM_URL, PERSON_ID, SITE_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, INSTAGRAM_URL, LINKEDIN_URL, PERSON_ID, SITE_URL } from "@/lib/site/site";
 import { siteConfig as cfg } from "@/config/site.config";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -77,7 +77,7 @@ export function siteJsonLd(locale: Locale) {
         })),
         knowsLanguage: cfg.languages,
         // Facebook 2026-11-05 依使用者要求先拿掉（頁面上也隱藏了），要恢復一起加回來
-        sameAs: [GITHUB_URL, INSTAGRAM_URL],
+        sameAs: [GITHUB_URL, LINKEDIN_URL, INSTAGRAM_URL],
         knowsAbout: cfg.knowsAbout,
       },
       {

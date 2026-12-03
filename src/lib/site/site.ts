@@ -10,6 +10,7 @@ export const EMAIL = siteConfig.email;
 // 系統用信箱（告警信也寄這裡）：/.well-known/security.txt、/security 的聯絡方式（TODO B8，2026-11-23 使用者指定用這個）。目前跟 EMAIL 同一個
 export const SECURITY_EMAIL = siteConfig.securityEmail;
 export const GITHUB_URL = siteConfig.github;
+export const LINKEDIN_URL = siteConfig.linkedin;
 // 這個網站自己的 repo（公開）：/changelog 每一項連到對應的 commit
 export const REPO_URL = `${GITHUB_URL}/${siteConfig.repoName}`;
 // 2026-11-05 起先不用（Contact 連結跟 JSON-LD sameAs 都拿掉了），恢復時從這裡引用

@@ -24,3 +24,10 @@ test("首頁的 JSON-LD（不可見）有本名，搜尋引擎跟 AI 才找得�
   const jsonLd = (await page.locator('script[type="application/ld+json"]').allTextContents()).join("\n");
   expect(jsonLd).toContain("李秉威");
 });
+
+test("首頁 JSON-LD sameAs 有 LinkedIn，Contact 區有這個連結（2026-12-04 使用者同意公開）", async ({ page }) => {
+  await page.goto("/");
+  const jsonLd = (await page.locator('script[type="application/ld+json"]').allTextContents()).join("\n");
+  expect(jsonLd).toContain("https://www.linkedin.com/in/pingwei-li-934711381");
+  await expect(page.locator('#contact a[href="https://www.linkedin.com/in/pingwei-li-934711381"]')).toHaveCount(1);
+});

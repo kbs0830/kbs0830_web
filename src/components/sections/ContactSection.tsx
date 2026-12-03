@@ -11,11 +11,11 @@
 import type { ReactNode } from "react";
 import Magnetic from "@/components/ui/Magnetic";
 import Underline, { underlineLinkClass } from "@/components/ui/Underline";
-import { GitHubIcon, InstagramIcon } from "@/components/ui/icons";
+import { GitHubIcon, InstagramIcon, LinkedInIcon } from "@/components/ui/icons";
 import Eyebrow from "@/components/ui/Eyebrow";
 import CopyEmailButton from "@/components/sections/CopyEmailButton";
 import ContactRoute from "@/components/sections/ContactRoute";
-import { GITHUB_URL, INSTAGRAM_URL, EMAIL } from "@/lib/site/site";
+import { GITHUB_URL, INSTAGRAM_URL, LINKEDIN_URL, EMAIL } from "@/lib/site/site";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -24,8 +24,9 @@ const linkClass = `${underlineLinkClass} text-(--muted) hover:text-(--text)`;
 // 「下載履歷 · Resume」按鈕 2026-11-05 依使用者要求先隱藏（public/resume.pdf 照常在部署時自動重印）。
 // 要恢復：把下面這行加回 links 最前面，並 import DownloadIcon
 //   { href: "/resume.pdf", label: "下載履歷 · Resume", icon: <DownloadIcon />, download: true },
-const links: { href: string; label: string; icon: ReactNode; download?: boolean }[] = [
+const links: { href: string; label: string; icon: ReactNode; download?: boolean; rel?: string }[] = [
   { href: GITHUB_URL, label: "GitHub", icon: <GitHubIcon size={15} /> },
+  { href: LINKEDIN_URL, label: "LinkedIn", icon: <LinkedInIcon size={15} />, rel: "me noopener noreferrer" },
   // Facebook 2026-11-05 依使用者要求先隱藏；要恢復：加回這行並 import FacebookIcon、FACEBOOK_URL
   //   { href: FACEBOOK_URL, label: "Facebook", icon: <FacebookIcon /> },
   { href: INSTAGRAM_URL, label: "Instagram", icon: <InstagramIcon /> },
@@ -83,12 +84,12 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
             />
           </div>
           <div className="flex flex-wrap gap-x-8 gap-y-3 mt-8">
-            {links.map(({ href, label, icon, download }) => (
+            {links.map(({ href, label, icon, download, rel }) => (
               <Magnetic key={href}>
                 <a
                   href={href}
                   className={linkClass}
-                  {...(download ? { download: true } : { target: "_blank", rel: "noopener noreferrer" })}
+                  {...(download ? { download: true } : { target: "_blank", rel: rel ?? "noopener noreferrer" })}
                 >
                   {icon}
                   {label}

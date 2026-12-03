@@ -49,6 +49,8 @@ export const siteConfig = {
   /** 系統用信箱：告警信、/.well-known/security.txt、/security（2026-11-30 起跟 email 同一個） */
   securityEmail: "otemon.pcwork@gmail.com",
   github: "https://github.com/kbs0830",
+  /** 2026-12-04 使用者提供並同意公開：Contact、選單、/resume、JSON-LD sameAs、llms.txt、Markdown 版 */
+  linkedin: "https://www.linkedin.com/in/pingwei-li-934711381",
   /** 這個網站自己的 repo 名稱（github 底下）：/changelog 每一項連到對應的 commit */
   repoName: "kbs0830_web",
   instagram: "https://www.instagram.com/pingwei_0830/",

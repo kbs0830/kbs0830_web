@@ -2,7 +2,7 @@ import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { getAllPostsEn } from "@/lib/content/blog-en";
 import { statusLines } from "@/lib/content/about";
-import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
+import { GITHUB_URL, LINKEDIN_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
 import { TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/site-map";
@@ -104,6 +104,7 @@ ${toolFaqText()}
 
 - Email：${EMAIL}
 - GitHub：${GITHUB_URL}
+- LinkedIn：${LINKEDIN_URL}
 `;
   return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

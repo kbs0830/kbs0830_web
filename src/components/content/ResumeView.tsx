@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { projects } from "@/lib/content/projects";
-import { EMAIL, GITHUB_URL } from "@/lib/site/site";
+import { EMAIL, GITHUB_URL, LINKEDIN_URL } from "@/lib/site/site";
 // 信箱 EMAIL＝系統信箱 otemon（2026-11-30 起，值在 site.config.ts）。public/resume.pdf 是部署時自動重印的快照，site.config.ts 也在 deploy.ps1 的重印來源清單裡
 import { certifications, education, resumeFeaturedSlugs, resumeRole, resumeRoleEn, resumeSkillGroups } from "@/lib/content/page-content";
 import DotList from "@/components/ui/DotList";
@@ -38,6 +38,7 @@ export default function ResumeView({ locale = "zh-Hant" }: { locale?: Locale }) 
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--muted) font-mono">
           <span>{EMAIL}</span>
           <span>{GITHUB_URL.replace("https://", "")}</span>
+          <span>{LINKEDIN_URL.replace("https://www.", "")}</span>
           <span>{en ? "Kaohsiung, Taiwan ↔ Fukuoka, Japan" : "高雄，台灣 ↔ 福岡，日本"}</span>
         </div>
       </div>

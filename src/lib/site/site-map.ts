@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL, OWNER_NAME, EMAIL } from "@/lib/site/site";
+import { GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL, LINKEDIN_URL, OWNER_NAME, EMAIL } from "@/lib/site/site";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
 // 全站頁面索引（2026-11-23，「頁面瀏覽方便程度」）：頁尾的頁面清單（SiteFooter）跟 Ctrl+K 快速跳轉（QuickJump）共用這一份。
@@ -16,7 +16,7 @@ const HOME_SECTIONS: SitePage[] = [
   { href: "/", zh: "首頁", en: "Home", desc: `${OWNER_NAME} 個人網站首頁` },
   { href: "/#about", zh: "自己紹介", en: "About", desc: "關於我、歷程、技能、足跡" },
   { href: "/#portfolio", zh: "製作物", en: "Work", desc: "作品集：個人專案、課程專題" },
-  { href: "/#contact", zh: "連絡先", en: "Contact", desc: "Email、GitHub" },
+  { href: "/#contact", zh: "連絡先", en: "Contact", desc: "Email、GitHub、LinkedIn" },
   // 小工具總覽：選單裡小工具自己有一整區（TOOL_GROUPS 分組）＋「全部說明 →」，不再放進下面的「本站」欄；這裡留著讓 Ctrl+K 搜得到
   { href: "/tools", zh: "小工具", en: "Tools", desc: "日幣換匯、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查" },
 ];
@@ -235,5 +235,6 @@ export const CONTACT_LINKS: { label: string; en: string; href: string; external?
   // 信箱 EMAIL 是系統信箱 otemon（使用者 2026-11-30「頁尾跟 JSON-LD 也改 otemon」，之後全站都改成同一個）
   { label: "Email", en: "寫信", href: `mailto:${EMAIL}` },
   { label: "GitHub", en: "kbs0830", href: GITHUB_URL, external: true },
+  { label: "LinkedIn", en: "LinkedIn", href: LINKEDIN_URL, external: true },
   { label: "Instagram", en: "IG", href: INSTAGRAM_URL, external: true },
 ];
