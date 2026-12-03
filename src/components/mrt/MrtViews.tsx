@@ -17,19 +17,21 @@ import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 const h2 = "mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
 const ul = "space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5";
 const link = "underline underline-offset-2 hover:text-(--accent)";
-const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className={link}>
+// block：獨立成一行的連結（資料來源清單）加上下 padding，點擊範圍 ≥ 24px（axe target-size）；句子裡的連結不用
+const A = ({ href, children, block }: { href: string; children: React.ReactNode; block?: boolean }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className={block ? `${link} inline-block py-2` : link}>
     {children}
   </a>
 );
-const fallback = <div className="min-h-64" />;
+// CodeLookup 要等 useSearchParams 才出來；佔位高度＝預設 BL12 載入後的實測高度（390 寬 1105px、桌機 780px），不然後面的標題會被推下去（CLS 0.025）
+const fallback = <div className="min-h-[1105px] min-[700px]:min-h-[780px]" aria-hidden="true" />;
 
 function Sources({ en, ids }: { en: boolean; ids: (keyof typeof SRC)[] }) {
   return (
     <ul className="list-disc pl-5 space-y-1">
       {ids.map((id) => (
         <li key={id}>
-          <A href={SRC[id].url}>{en ? SRC[id].labelEn : SRC[id].label}</A>
+          <A href={SRC[id].url} block>{en ? SRC[id].labelEn : SRC[id].label}</A>
         </li>
       ))}
     </ul>

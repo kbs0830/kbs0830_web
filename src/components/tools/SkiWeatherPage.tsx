@@ -240,9 +240,6 @@ export function SkiOverviewPage({ locale = "zh-Hant" }: { locale?: Locale }) {
     <Suspense
       fallback={
         <Shell locale={locale}>
-          <p className="text-lg font-light text-(--muted) leading-relaxed mb-12">
-            {en ? "Loading the latest mountain temperature and snowfall forecast for Niseko, Hakuba, Zao and Karuizawa. It usually appears within a second or two." : "正在讀取二世谷、白馬、藏王、輕井澤的最新山上氣溫與降雪預報，通常不到一兩秒就好。"}
-          </p>
           <LoadingBlock label={en ? "Loading the weather…" : "讀取天氣中…"} minHeight={420} />
         </Shell>
       }

@@ -147,6 +147,18 @@ async function loadWeather(locale: Locale) {
 }
 
 /** 小港現在的天氣白話：一句話＋保守的影響說法（取不到電報或太舊就不放） */
+/** WeatherNow 串流進來前的佔位（2026-12-03）：同標題、同高度，資料到了不把下面的分頁往下推（A21s 量到 CLS 0.031）。
+ * 高度是 390／430／768+ 三種寬度實測的天氣區塊高度（262／215／195px），資料沒回或電報過舊時比這矮，那是少見情況。 */
+export function WeatherFallback({ locale }: { locale: Locale }) {
+  const en = locale === "en";
+  return (
+    <section className="mb-8 max-w-2xl min-h-[262px] min-[420px]:min-h-[215px] min-[700px]:min-h-[195px]" aria-hidden="true">
+      <h2 className="text-[13px] text-(--muted) font-mono tracking-wide mb-2">{en ? "Weather at the airport now" : "小港機場現在的天氣"}</h2>
+      <p className="text-sm font-light text-(--muted)">{en ? "Loading the latest weather report…" : "讀取最新的天氣電報…"}</p>
+    </section>
+  );
+}
+
 export async function WeatherNow({ locale }: { locale: Locale }) {
   await connection();
   const en = locale === "en";

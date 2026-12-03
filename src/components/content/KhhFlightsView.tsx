@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import ToolFaq from "@/components/tools/ToolFaq";
-import { TodaySummary, WeatherNow } from "@/components/content/KhhToday";
+import { TodaySummary, WeatherFallback, WeatherNow } from "@/components/content/KhhToday";
 import KhhFlightSearch, { type SearchRow } from "@/components/content/KhhFlightSearch";
 import SortableList from "@/components/ui/SortableList";
 import type { SortOption } from "@/components/ui/SortControl";
@@ -188,7 +188,7 @@ async function LiveFlights({ locale }: { locale: Locale }) {
       </p>
 
       <TodaySummary flights={flights} at={khh.at} locale={locale} />
-      <Suspense fallback={null}>
+      <Suspense fallback={<WeatherFallback locale={locale} />}>
         <WeatherNow locale={locale} />
       </Suspense>
 
