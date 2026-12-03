@@ -4,6 +4,7 @@ import { useState } from "react";
 import { analyzeDay, fmtMin, groupStats, type Dir, type Train } from "@/lib/thsr/overtaking";
 import { DAYS_EN, DAYS_ZH, DIR_LABEL, first, last, STATIONS, TRAINS } from "@/lib/thsr/timetable";
 import SortBar from "@/components/thsr/SortBar";
+import StationStrip from "@/components/thsr/StationStrip";
 import type { Locale } from "@/lib/i18n/config";
 
 // 高鐵待避（2026-12-02）：選星期、方向、車次 → 這班在哪站停等、停多久、被哪幾班超過；下面是當天全線統計。
@@ -107,13 +108,28 @@ export default function OvertakingTool({ locale = "zh-Hant" }: { locale?: Locale
       </div>
 
       <div aria-live="polite" className="min-h-60">
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-3xl font-light text-(--text) font-mono">{cur.train.no}</span>
-          <span className="text-sm font-light text-(--muted)">
-            {st(first(cur.train)[0])} {fmtMin(first(cur.train)[1])} → {st(last(cur.train)[0])} {fmtMin(last(cur.train)[1])}
-            {en ? ` · ${cur.train.stops.length} stops` : `・停 ${cur.train.stops.length} 站`}
-          </span>
-        </p>
+        <div className="mb-5 rounded-sm border border-(--border) bg-(--surface)/40 px-3.5 pt-4 pb-3">
+          <p className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-3xl font-light text-(--text) font-mono">{cur.train.no}</span>
+            <span className="text-sm font-light text-(--muted)">
+              {st(first(cur.train)[0])} {fmtMin(first(cur.train)[1])} → {st(last(cur.train)[0])} {fmtMin(last(cur.train)[1])}
+              {en ? ` · ${cur.train.stops.length} stops` : `・停 ${cur.train.stops.length} 站`}
+            </span>
+          </p>
+          <StationStrip
+            en={en}
+            stops={cur.train.stops.map((x) => x[0])}
+            marks={cur.waits.map((w) => w.station)}
+            from={first(cur.train)[0]}
+            to={last(cur.train)[0]}
+            markLabel={en ? "Waits at" : "待避站"}
+          />
+          <p className="mt-2 flex flex-wrap gap-x-4 text-[11px] font-mono text-(--muted)">
+            <span>● {en ? "stops" : "停靠"}</span>
+            <span>○ {en ? "no stop" : "不停"}</span>
+            <span>◆ {en ? "waits to be passed" : "待避"}</span>
+          </p>
+        </div>
         {cur.waits.length === 0 ? (
           <p className="mt-4 text-sm font-light text-(--text) leading-relaxed">
             {en ? "In the scheduled times this train is not passed by any other train on this day." : "照表定時刻，這班車在這一天沒有被其他班次超過。"}

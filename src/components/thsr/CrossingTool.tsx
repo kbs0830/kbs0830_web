@@ -5,6 +5,7 @@ import { buildChainage, crossingsFor, type CrossEvent } from "@/lib/thsr/crossin
 import { fmtMin, runsOn, type Train } from "@/lib/thsr/overtaking";
 import { DAYS_EN, DAYS_ZH, DIR_LABEL, first, last, STATIONS, TRAINS } from "@/lib/thsr/timetable";
 import SortBar from "@/components/thsr/SortBar";
+import StationStrip from "@/components/thsr/StationStrip";
 import type { Locale } from "@/lib/i18n/config";
 
 // 高鐵交會查詢（2026-12-02）：輸入自己搭的車次 → 沿途會跟哪些對向列車交會、同向被誰超過／超過誰，約幾點幾分、在哪裡。
@@ -16,6 +17,7 @@ const KIND = {
   passedBy: { zh: "被超車", en: "Passed by" },
   passes: { zh: "超車", en: "Passes" },
 } as const;
+const KIND_ICON = { cross: "⇄", passedBy: "↤", passes: "↦" } as const;
 const btn = "min-h-11 border rounded-sm text-sm font-light transition-colors";
 const on = "border-(--accent) text-(--accent) bg-(--accent-light)";
 const off = "border-(--border) text-(--muted) hover:text-(--accent)";
@@ -75,7 +77,7 @@ export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }
     <li className="py-3">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <span className="font-mono text-lg text-(--text)">{en ? `~${fmtMin(Math.round(e.time))}` : `約 ${fmtMin(Math.round(e.time))}`}</span>
-        <span className="text-[11px] font-mono text-(--muted) border border-(--border) rounded-sm px-1.5 leading-5">{en ? KIND[e.kind].en : KIND[e.kind].zh}</span>
+        <span className="text-[11px] font-mono text-(--muted) border border-(--border) rounded-sm px-1.5 leading-5"><span aria-hidden>{KIND_ICON[e.kind]} </span>{en ? KIND[e.kind].en : KIND[e.kind].zh}</span>
         <span className="text-sm font-light text-(--text)">{where(e)}</span>
       </p>
       <p className="mt-0.5 text-xs font-light text-(--muted)">{other(e.other)}</p>
@@ -95,7 +97,7 @@ export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }
           onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
           autoComplete="off"
           aria-describedby="cx-out"
-          className="min-h-11 w-44 bg-transparent border border-(--border) rounded-sm px-4 py-2 text-3xl tracking-[0.2em] text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+          className="min-h-11 w-44 bg-transparent border border-(--border) rounded-sm px-4 py-2 text-3xl tracking-[0.2em] text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
         />
         <div>
           <p id="cx-day" className="mb-1.5 text-[11px] text-(--muted) font-mono tracking-wide">
@@ -122,12 +124,27 @@ export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }
           </p>
         ) : (
           <>
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-3xl font-light text-(--text) font-mono">{train.no}</span>
-              <span className="text-sm font-light text-(--muted)">
-                {st(first(train)[0])} {fmtMin(first(train)[1])} → {st(last(train)[0])} {fmtMin(last(train)[1])}
-              </span>
-            </p>
+            <div className="rounded-sm border border-(--border) bg-(--surface)/40 px-3.5 pt-4 pb-3">
+              <p className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-3xl font-light text-(--text) font-mono">{train.no}</span>
+                <span className="text-sm font-light text-(--muted)">
+                  {st(first(train)[0])} {fmtMin(first(train)[1])} → {st(last(train)[0])} {fmtMin(last(train)[1])}
+                </span>
+              </p>
+              <StationStrip
+                en={en}
+                stops={train.stops.map((x) => x[0])}
+                marks={events.flatMap((e) => (e.station !== undefined ? [e.station] : []))}
+                from={first(train)[0]}
+                to={last(train)[0]}
+                markLabel={en ? "Meets a train at" : "在這站交會／超車"}
+              />
+              <p className="mt-2 flex flex-wrap gap-x-4 text-[11px] font-mono text-(--muted)">
+                <span>● {en ? "stops" : "停靠"}</span>
+                <span>○ {en ? "no stop" : "不停"}</span>
+                <span>◆ {en ? "meets a train at the station" : "站內交會／超車"}</span>
+              </p>
+            </div>
             {inService && (
               <div className="mt-4 border border-(--accent) rounded-sm p-3">
                 <p className="text-sm font-light text-(--accent)">
