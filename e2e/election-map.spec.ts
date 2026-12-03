@@ -19,7 +19,7 @@ test.describe("選舉地圖入口頁", () => {
     const html = await (await request.get("/tools/election-map")).text();
     expect(html).toContain('aria-label="全台灣縣市地圖"');
     expect((html.match(/<path[^>]+role="button"/g) ?? []).length).toBe(22);
-    expect(html).toMatch(/class="elx-head"[^>]*>[sS]*?縣市長：/);
+    expect(html).toMatch(/class="elx-head"[^>]*>[\s\S]*?縣市長：/);
     // JSON 全部卡住：伺服器畫的那張圖照樣在，選舉地圖不顯示「載入中」
     await page.route("**/election/*.json", () => {});
     await page.goto("/tools/election-map");
