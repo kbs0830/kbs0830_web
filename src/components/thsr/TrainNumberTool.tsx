@@ -3,108 +3,144 @@
 import { useState } from "react";
 import { decodeTrainNumber } from "@/lib/thsr/numbers";
 import { fmtMin } from "@/lib/thsr/overtaking";
-import { DAYS_EN, DAYS_ZH, DIR_LABEL, EFFECTIVE, first, last, STATIONS, ymdEn, ymdZh } from "@/lib/thsr/timetable";
+import { numberAnswer } from "@/lib/thsr/answers";
+import { DAYS_EN, DAYS_ZH, DIR_LABEL, EFFECTIVE, first, last, STATIONS, TRAINS, ymdEn, ymdZh } from "@/lib/thsr/timetable";
 import type { Locale } from "@/lib/i18n/config";
+import AnswerLead from "@/components/transport/AnswerLead";
+import ChartFigure from "@/components/transport/ChartFigure";
+import QueryLayout from "@/components/transport/QueryLayout";
+import RouteStrip from "@/components/transport/RouteStrip";
+import RouteTimeline from "@/components/transport/RouteTimeline";
+import TrainInput from "@/components/transport/TrainInput";
+import { goToHash, useHashSync, writeHash } from "@/components/transport/hash";
+import { codeLegend, diagramStations } from "@/components/thsr/stations";
 
-// 高鐵車次解讀（2026-12-02）：輸入車次 → 方向、這班在時刻表上的停靠站與行駛星期、同系列的規律。
-// 規律是「依時刻表觀察」，不是官方規則（lib/thsr/numbers.ts 逐條驗證）。
-const EXAMPLES = [803, 105, 611, 1202, 1546, 1985];
+// 高鐵車次解讀（2026-12-02；12-03 改交通共用版型 parts/18.md §10）：輸入車次 → 一句結論、停靠站點條、方向與行駛星期、同系列規律、沿途時刻。
+// 規律是「依時刻表觀察」，不是官方規則（lib/thsr/numbers.ts 逐條驗證）。網址 #numbers/<車次>。
+const EXAMPLES = ["803", "105", "611", "1202", "1546", "1985"];
 
 export default function TrainNumberTool({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const [text, setText] = useState("803");
+  useHashSync("numbers", ([n]) => {
+    if (/^\d{1,4}$/.test(n ?? "")) setText(n);
+  });
+  const set = (v: string) => {
+    setText(v);
+    if (v) writeHash("numbers", [v]);
+  };
+
   const d = decodeTrainNumber(text);
   const st = (i: number) => (en ? STATIONS[i].en : STATIONS[i].zh);
-  const set = (v: string) => setText(v.replace(/\D/g, "").slice(0, 4));
   const asOf = en ? `per the timetable effective ${ymdEn(EFFECTIVE)}` : `依 ${ymdZh(EFFECTIVE)} 起適用時刻表觀察`;
+  // 時刻表裡沒有時，建議同奇偶、號碼最接近的兩班
+  const near =
+    d.kind === "unknown"
+      ? TRAINS.filter((t) => t.no % 2 === Number(text) % 2)
+          .toSorted((a, b) => Math.abs(a.no - Number(text)) - Math.abs(b.no - Number(text)))
+          .slice(0, 2)
+          .map((t) => String(t.no))
+      : [];
+  const hint =
+    d.kind === "invalid"
+      ? en
+        ? "Enter 1 to 4 digits, for example 803."
+        : "請輸入 1～4 位數的車次，例如 803。"
+      : d.kind === "unknown"
+        ? en
+          ? `Train ${text} is not in this timetable.`
+          : `時刻表裡沒有這個車次（${text}）。`
+        : undefined;
+
+  const query = (
+    <TrainInput
+      id="tn-in"
+      label={en ? "Train number (1–4 digits)" : "車次號碼（1～4 位數）"}
+      value={text}
+      onChange={set}
+      hint={hint}
+      hintTone="warn"
+      chips={(near.length ? near : EXAMPLES).map((v) => ({ value: v }))}
+      chipsLabel={near.length ? (en ? "Nearby numbers in the timetable" : "時刻表裡最接近的車次") : en ? "Examples" : "範例"}
+      describedBy="tn-out"
+    />
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <label htmlFor="tn-in" className="block text-[11px] text-(--muted) font-mono tracking-wide">
-          {en ? "Train number (1–4 digits)" : "車次號碼（1～4 位數）"}
-        </label>
-        <input
-          id="tn-in"
-          inputMode="numeric"
-          value={text}
-          onChange={(e) => set(e.target.value)}
-          autoComplete="off"
-          aria-describedby="tn-out"
-          className="min-h-11 w-44 bg-transparent border border-(--border) rounded-sm px-4 py-2 text-3xl tracking-[0.2em] text-(--text) font-mono focus:outline-none focus:border-(--accent)"
-        />
-        <div role="group" aria-label={en ? "Examples" : "範例"} className="flex flex-wrap gap-1.5">
-          {EXAMPLES.map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={text === String(n)}
-              onClick={() => set(String(n))}
-              className={`min-h-11 min-w-14 px-3 border rounded-sm text-sm font-mono transition-colors ${text === String(n) ? "border-(--accent) text-(--accent) bg-(--accent-light)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <QueryLayout query={query} requeryLabel={en ? "Change" : "改查詢"}>
       <div id="tn-out" aria-live="polite" className="min-h-64">
         {d.kind === "invalid" ? (
-          <p className="text-sm font-light text-(--warn)">{en ? "Enter 1 to 4 digits, for example 803." : "請輸入 1～4 位數的車次，例如 803。"}</p>
+          <AnswerLead tone="empty">{hint}</AnswerLead>
         ) : d.kind === "unknown" ? (
-          <div className="space-y-2">
-            <p className="text-2xl font-light text-(--text) font-mono">{text}</p>
-            <p className="text-sm font-light text-(--text) leading-relaxed">
-              {en
-                ? `Not in this timetable (effective ${ymdEn(EFFECTIVE)}): it may be an extra or holiday train from another notice. By parity alone it would be ${DIR_LABEL[d.dir].en.toLowerCase()} (odd = southbound, even = northbound, ${asOf}).`
-                : `這份時刻表（${ymdZh(EFFECTIVE)} 起適用）裡沒有這個車次，可能是其他公告的加班車。只看奇偶：${d.dir === "S" ? "單數" : "雙數"}，在這份時刻表裡對應${DIR_LABEL[d.dir].zh}（${asOf}）。`}
-            </p>
-          </div>
+          <AnswerLead tone="empty" sub={en ? `Odd = southbound, even = northbound (${asOf}).` : `單數＝南下、雙數＝北上（${asOf}）。`}>
+            {en
+              ? `Train ${text} is not in this timetable (effective ${ymdEn(EFFECTIVE)}); it may be an extra or holiday train from another notice. By parity alone it would be ${DIR_LABEL[d.dir].en.toLowerCase()}.`
+              : `這份時刻表（${ymdZh(EFFECTIVE)} 起適用）裡沒有這個車次（${text} 次），可能是其他公告的加班車。只看奇偶：${d.dir === "S" ? "單數" : "雙數"}，對應${DIR_LABEL[d.dir].zh}。`}
+          </AnswerLead>
         ) : (
           (() => {
             const t = d.train;
             const dayList = t.days ? t.days.flatMap((v, i) => (v ? [en ? DAYS_EN[i] : DAYS_ZH[i]] : [])) : [];
+            const stops = t.stops.map((s) => s[0]);
+            const a0 = first(t)[0];
+            const a1 = last(t)[0];
+            const step = a1 > a0 ? 1 : -1;
+            const rows = [];
+            for (let i = a0; i !== a1 + step; i += step) {
+              const s = t.stops.find((x) => x[0] === i);
+              rows.push({ key: i, station: st(i), time: s ? fmtMin(s[1]) : undefined, stopped: !!s, end: i === a0 ? ("from" as const) : i === a1 ? ("to" as const) : undefined });
+            }
             return (
-              <div className="space-y-3">
-                <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="text-3xl font-light text-(--accent) font-mono">{t.no}</span>
-                  <span className="text-lg font-light text-(--text)">{en ? DIR_LABEL[t.dir].en : DIR_LABEL[t.dir].zh}</span>
-                </p>
-                <p className="text-sm font-light text-(--text) leading-relaxed">
-                  {st(first(t)[0])} {fmtMin(first(t)[1])} → {st(last(t)[0])} {fmtMin(last(t)[1])}
-                  {en ? `, stops at ${t.stops.length} of 12 stations.` : `，12 站裡停 ${t.stops.length} 站。`}
-                </p>
-                <p className="text-sm font-light text-(--text) leading-relaxed">
-                  {t.days
-                    ? en
-                      ? `Runs only on: ${dayList.join(", ")} (marked in the timetable).`
-                      : `只在星期${dayList.join("、")}行駛（時刻表有標記）。`
-                    : en
-                      ? "Runs every day."
-                      : "每日行駛。"}
-                </p>
-                <p className="text-sm font-light text-(--text) leading-relaxed">
+              <>
+                <AnswerLead
+                  sub={
+                    t.days
+                      ? en
+                        ? `Runs only on: ${dayList.join(", ")} (marked in the timetable).`
+                        : `只在星期${dayList.join("、")}行駛（時刻表有標記）。`
+                      : en
+                        ? "Runs every day."
+                        : "每日行駛。"
+                  }
+                >
+                  {numberAnswer(en, t)}
+                </AnswerLead>
+                <ChartFigure
+                  title={en ? "Where it stops" : "停哪些站"}
+                  caption={
+                    en ? (
+                      <>Filled dots are stops, hollow dots are stations it passes without stopping; A and B are where it starts and ends. Tap a station to see the seats from there (from the start station of this train).</>
+                    ) : (
+                      <>實心點是停靠站、空心點是過站不停；「起」「訖」是這班的起訖站。點一站可以查從這班起站到那站的剩餘座位。</>
+                    )
+                  }
+                >
+                  <RouteStrip
+                    en={en}
+                    stations={diagramStations(en)}
+                    stops={stops}
+                    from={a0}
+                    to={a1}
+                    vertical={!en}
+                    legend={en ? codeLegend : undefined}
+                    label={en ? `Train ${t.no} stops at ${t.stops.length} of 12 stations.` : `${t.no} 次 12 站停 ${t.stops.length} 站。`}
+                    actionLabel={() => (en ? "Seats to " : "查剩餘座位到")}
+                    onStationClick={(i) => i !== a0 && goToHash("seats", [a0, i])}
+                  />
+                </ChartFigure>
+                <p className="text-sm font-light leading-relaxed text-(--text)">
                   {en
                     ? `Series ${d.series.key}: ${d.series.count} train${d.series.count > 1 ? "s" : ""} in this timetable, ${d.series.minStops === d.series.maxStops ? `all stopping at ${d.series.minStops} stations` : `stopping at ${d.series.minStops}–${d.series.maxStops} stations`}.`
                     : `${d.series.key} 系列：這份時刻表有 ${d.series.count} 班，${d.series.minStops === d.series.maxStops ? `都停 ${d.series.minStops} 站` : `停 ${d.series.minStops}～${d.series.maxStops} 站`}。`}
                 </p>
-                <p className="text-xs font-light text-(--muted)">{en ? `Observation, ${asOf}; not an official rule.` : `以上是${asOf}，不是官方規則。`}</p>
-                <ul className="divide-y divide-(--border) border-y border-(--border)">
-                  {t.stops.map(([s, m], i) => (
-                    <li key={s} className="flex items-baseline justify-between py-2 text-sm font-light">
-                      <span className="text-(--text)">{st(s)}</span>
-                      <span className="font-mono text-(--muted)">
-                        {fmtMin(m)}
-                        {i === t.stops.length - 1 ? (en ? " (arr.)" : "（抵達）") : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                <p className="mt-1 text-xs font-light text-(--muted)">{en ? `Observation, ${asOf}; not an official rule.` : `以上是${asOf}，不是官方規則。`}</p>
+                <h3 className="mt-8 mb-3 text-sm font-normal text-(--text)">{en ? "Scheduled times" : "表定時刻"}</h3>
+                <RouteTimeline rows={rows} label={en ? `Scheduled times of train ${t.no}` : `${t.no} 次表定時刻`} />
+              </>
             );
           })()
         )}
       </div>
-    </div>
+    </QueryLayout>
   );
 }

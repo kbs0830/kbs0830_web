@@ -815,7 +815,7 @@ details[open]::details-content {
 
 /* ── 分頁（<Tabs>，About）──────────────────────────────────────────────────────
    切換時新面板淡入上移（display:none → 顯示時 CSS animation 會重播） */
-.tab-panel:not([hidden]) {
+.tab-panel[data-animate]:not([hidden]) {
   animation: tab-in 0.5s var(--ease-ma);
 }
 @keyframes tab-in {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import SortBar from "@/components/thsr/SortBar";
+import SortBar from "@/components/transport/SortBar";
 
 // 車次系列清單（2026-12-02）：可依系列、班數、停站數排序（預設系列由小到大）。資料由 server 端組好傳進來
 export interface SeriesRow {

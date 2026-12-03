@@ -1,8 +1,11 @@
 import PageShell from "@/components/layout/PageShell";
+import Phrase from "@/components/ui/Phrase";
 import Tabs from "@/components/ui/Tabs";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
+import MethodNote from "@/components/transport/MethodNote";
+import TransportHeader from "@/components/transport/TransportHeader";
 import OvertakingTool from "@/components/thsr/OvertakingTool";
 import TrainNumberTool from "@/components/thsr/TrainNumberTool";
 import TrainNumberRules from "@/components/thsr/TrainNumberRules";
@@ -21,22 +24,37 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const href = "/tools/thsr";
   const src = (
     <a href={SOURCE.url} target="_blank" rel="noopener noreferrer" className={link}>
-      {en ? "Ministry of Transportation TDX (Transport Data eXchange), THSR general timetable" : "交通部 TDX 運輸資料流通服務平臺的高鐵一般時刻表"}
+      {en ? "MOTC TDX (Transport Data eXchange), THSR general timetable" : "交通部 TDX 高鐵一般時刻表"}
     </a>
   );
   return (
-    <PageShell
-      locale={locale}
-      narrow
-      backHref={toolPath(locale, "/tools")}
-      backLabel={en ? toolUiEn.backToTools : "返回小工具"}
-      eyebrow="Tools · THSR"
-      title={en ? <>Taiwan High Speed Rail: overtaking, train numbers, crossings</> : <>高鐵：待避、車次編號、交會查詢</>}
-      intro={en ? "Where a slow train waits for a faster one, what a train number tells you, and which trains you will cross on the way. All worked out from the scheduled timetable." : "慢車在哪一站等快車、車次編號的規律、你搭的這班會跟哪些車交會。全部依表定時刻推算，實際以高鐵公告為準。"}
-    >
+    <PageShell locale={locale} backHref={toolPath(locale, "/tools")} backLabel={en ? toolUiEn.backToTools : "返回小工具"}>
+      <TransportHeader
+        locale={locale}
+        current="thsr"
+        eyebrow="Tools · THSR"
+        title={en ? <>Taiwan High Speed Rail: seats, overtaking, crossings</> : <Phrase>高鐵：剩餘座位、待避、交會</Phrase>}
+        intro={
+          en
+            ? "Which trains still have seats, where a slow train waits for a faster one, which trains you cross on the way, and what a train number tells you."
+            : "哪班還有座位、慢車在哪一站等快車、你搭的這班沿途會遇到哪些車，以及車次編號的規律。"
+        }
+        stamp={
+          en ? (
+            <>
+              Timetable <b className="font-medium text-(--text)">effective {ymdEn(EFFECTIVE)}</b> · seats refreshed every 3 minutes · source: {src}
+            </>
+          ) : (
+            <>
+              時刻表 <b className="font-medium text-(--text)">{ymdZh(EFFECTIVE)} 起適用</b>・剩餘座位每 3 分鐘更新・來源：{src}
+            </>
+          )
+        }
+      />
       <ToolJsonLd href={href} locale={locale} />
       <Tabs
         label={en ? "THSR tools" : "高鐵小工具"}
+        syncHash
         panelClassName="[&:not([hidden])]:min-h-[480px]"
         items={[
           { key: "overtaking", label: en ? "Overtaking" : "待避", labelEn: "Overtaking", panel: <OvertakingTool locale={locale} /> },
@@ -57,10 +75,11 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
       />
       <ToolFaq href={href} locale={locale} />
       <ToolNote>
+        <MethodNote summary={en ? `How it is worked out · data effective ${ymdEn(EFFECTIVE)}` : `怎麼算的・資料出處（${ymdZh(EFFECTIVE)} 起適用）`}>
         {en ? (
           <>
             <p>
-              Timetable data date: <b className="font-medium">effective {ymdEn(EFFECTIVE)}</b> (data updated {ymdEn(PRINTED)}), from the {src}. Seat availability comes from TDX&apos;s live seat-status endpoint and is cached for 3 minutes. Everything is worked out from scheduled times, with no live positions, so delays make it inaccurate; for reference only.
+              Timetable data date: effective {ymdEn(EFFECTIVE)} (data updated {ymdEn(PRINTED)}), from the {src}. Seat availability comes from TDX&apos;s live seat-status endpoint and is cached for 3 minutes. Everything is worked out from scheduled times, with no live positions, so delays make it inaccurate; for reference only.
             </p>
             <p>
               <b className="font-medium">Overtaking:</b> a train is passed when, at two consecutive stations where both have a time, it leaves the first one earlier than the other train but is later at the second. The timetable gives departure times (arrival at the terminus), so waiting minutes are estimates, shown as extra time over the fastest train on the same leg. Stations a train skips have no time and are not compared, so real overtaking may be more than shown.
@@ -75,7 +94,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
         ) : (
           <>
             <p>
-              時刻表資料日期：<b className="font-medium">{ymdZh(EFFECTIVE)} 起適用</b>（資料更新日 {ymdZh(PRINTED)}），來源是{src}。剩餘座位來自 TDX 即時座位狀態端點，伺服器快取 3 分鐘。其餘全部依表定時刻推算，沒有即時位置，誤點時會不準，僅供參考。
+              時刻表資料日期：{ymdZh(EFFECTIVE)} 起適用（資料更新日 {ymdZh(PRINTED)}），來源是{src}（運輸資料流通服務平臺）。剩餘座位來自 TDX 即時座位狀態端點，伺服器快取 3 分鐘。其餘全部依表定時刻推算，沒有即時位置，誤點時會不準，僅供參考。
             </p>
             <p>
               <b className="font-medium">待避：</b>兩班同方向的車，在它們都有時刻的相鄰兩站，如果某班在前一站比另一班早出發、到下一站卻比它晚，就算被超過。時刻表只有出發時間（終點站是抵達時間），所以停等分鐘是推算值，寫成「比同區間最快的班次多花幾分」；一班車不停的站沒有時刻，不納入比較，實際待避可能比表上多。
@@ -88,6 +107,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
             </p>
           </>
         )}
+        </MethodNote>
       </ToolNote>
     </PageShell>
   );

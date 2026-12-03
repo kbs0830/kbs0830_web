@@ -6,7 +6,8 @@ const subscribeHash = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
   return () => window.removeEventListener("hashchange", cb);
 };
-const readHash = () => decodeURIComponent(location.hash.slice(1));
+// 只看 hash 第一段（2026-12-03）：交通工具把選取狀態寫成 #crossing/803/2，分頁仍是 crossing（components/transport/hash.ts）
+const readHash = () => decodeURIComponent(location.hash.slice(1)).split("/")[0];
 
 type TabItem = {
   key: string;
@@ -115,8 +116,12 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
     return () => cleanups.forEach((c) => c());
   }, [active]);
 
+  // 換頁淡入只在使用者自己切換分頁之後才有（2026-12-03）：載入時第一頁也淡入 0.5 秒，裡面最大的字（高鐵的結論句）要等動畫跑完才算畫出來，
+  // 桌機 LCP 從約 260ms 拖到約 800ms。globals.css 的 .tab-panel[data-animate]
+  const [switched, setSwitched] = useState(false);
   const choose = (key: string) => {
     setActive(key);
+    setSwitched(true);
     if (syncHash) history.replaceState(null, "", `${location.pathname}#${key}`); // 查詢參數是前一個分頁的，一起丟掉
   };
 
@@ -224,6 +229,7 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
           aria-labelledby={`${id}-tab-${t.key}`}
           hidden={t.key !== active}
           tabIndex={0}
+          data-animate={switched || undefined}
           className={`tab-panel focus-visible:outline-offset-8 ${panelClassName}`}
         >
           {t.panel}

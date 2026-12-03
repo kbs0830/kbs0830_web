@@ -16,9 +16,51 @@ test.describe("高鐵（中文）", () => {
     await expect(page.getByText("已無座位")).toBeVisible();
     await expect(page.getByText("座位有限")).toBeVisible();
     await expect(page.getByRole("link", { name: "資料來源：交通部運輸資料流通服務平臺（TDX）" })).toBeVisible();
-    await page.locator("#seat-to").selectOption({ index: 1 });
-    await page.locator("#seat-from").selectOption({ index: 1 });
-    await expect(page.getByText("起站和訖站不能是同一站")).toBeVisible();
+    // 2026-12-03 選站改成可打字搜尋的 combobox：打英文也找得到、Enter 選第一筆
+    await page.locator("#seat-to").fill("taipei");
+    await page.locator("#seat-to").press("Enter");
+    await expect(page.locator("#seat-to")).toHaveValue("台北");
+    await expect(page.getByText("起站和訖站是同一站")).toBeVisible();
+    // 找不到的站：清單裡即時提示
+    await page.locator("#seat-from").fill("火星");
+    await expect(page.getByText("找不到這站")).toBeVisible();
+    await page.locator("#seat-from").press("Escape");
+    // 點路線上的車站改起訖（離哪一端近就改哪一端），網址記住選擇
+    await page.getByRole("button", { name: /設為訖站：左營/ }).click();
+    await expect(page.locator("#seat-to")).toHaveValue("左營");
+    expect(page.url()).toMatch(/#seats\/1\/11$/);
+  });
+
+  test("網址參數還原：#crossing/803/2 開交會分頁、填好車次與星期；時空圖點線或用鍵盤會亮起並可改查", async ({ page }) => {
+    await open(page, "/tools/thsr#crossing/803/2");
+    await expect(page.locator("#cx-in")).toHaveValue("803");
+    await expect(page.locator("#cx-day").locator("xpath=following-sibling::div//button[3]")).toHaveAttribute("aria-pressed", "true");
+    const lines = page.locator("#cx-out svg [data-train]");
+    expect(await lines.count()).toBeGreaterThan(5);
+    // 鍵盤：Tab 進圖（目前那條）→ → 換到下一條 → Enter 改查這班
+    await lines.first().focus();
+    await page.keyboard.press("ArrowRight");
+    const picked = await page.locator("#cx-out svg [data-train][aria-pressed=true]").getAttribute("data-train");
+    expect(picked).not.toBe("803");
+    await expect(page.getByRole("button", { name: "改查這班" })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#cx-in")).toHaveValue(picked!);
+    expect(page.url()).toContain(`#crossing/${picked}/2`);
+    // 點清單裡的對方車次也是改查
+    const other = page.locator("#cx-out ul").last().getByRole("button", { name: /改查這班/ }).first();
+    const no = (await other.innerText()).match(/\d+/)![0];
+    await other.click();
+    await expect(page.locator("#cx-in")).toHaveValue(no);
+  });
+
+  test("跨分頁：車次編號的站點條點一站 → 跳到剩餘座位、起訖站帶過去", async ({ page }) => {
+    await page.route("**/api/thsr/seats**", (r) => r.fulfill({ json: { updated: "2026-12-03T12:35:12+08:00", stale: false, trains: [] } }));
+    await open(page, "/tools/thsr#numbers/803");
+    await page.getByRole("button", { name: /查剩餘座位到台中/ }).click();
+    await expect(tab(page, "剩餘座位")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#seat-from")).toHaveValue("南港");
+    await expect(page.locator("#seat-to")).toHaveValue("台中");
+    await expect(page.getByText("目前官方沒有回報開放訂位的班次")).toBeVisible();
   });
 
   test("待避：標題、預設車次有待避站、排序切換、切換方向、資料日期與出處、FAQ 只有一份", async ({ page }) => {
@@ -62,7 +104,7 @@ test.describe("高鐵（中文）", () => {
     await out.getByRole("button", { name: /^↑|^↓/ }).click();
     expect(await firstTime()).not.toBe(a);
     await page.locator("#cx-in").fill("9999");
-    await expect(out).toContainText("沒有這個車次");
+    await expect(out).toContainText("時刻表裡沒有 9999 次");
   });
 
   test("車次編號：輸入 803／1202／不存在的車次；系列清單可排序", async ({ page }) => {
