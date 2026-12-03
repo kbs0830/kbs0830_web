@@ -18,6 +18,7 @@
 process.env.NODE_ENV = "production";
 
 const path = require("node:path");
+const { redactUrl } = require("./lib/redact-url");
 const fs = require("node:fs");
 const http = require("node:http");
 const { recordRawHit } = require("./lib/raw-traffic");
@@ -198,7 +199,7 @@ function withAccessLog(inner) {
       const from = req.socket.remoteAddress || "";
       const local = (from === "127.0.0.1" || from === "::1" || from === "::ffff:127.0.0.1") && !req.headers["cf-connecting-ip"];
       const ownTool = local && res.statusCode < 400 && String(req.headers["user-agent"] || "").includes("kbs0830-");
-      if (!ownTool) log(`${req.method} ${req.url} ${res.statusCode} ${Date.now() - start}ms`);
+      if (!ownTool) log(`${req.method} ${redactUrl(req.url)} ${res.statusCode} ${Date.now() - start}ms`);
       recordRawHit(process.env.RAW_TRAFFIC_FILE, req);
       recordNotFound(notFoundFile, req, res.statusCode);
       responseTimes.record(req, Date.now() - start);
@@ -285,7 +286,7 @@ if (frontDoorOff) {
           try {
             await handle(req, res);
           } catch (err) {
-            log(`ERROR ${req.method} ${req.url} ${err && err.stack ? err.stack : err}`);
+            log(`ERROR ${req.method} ${redactUrl(req.url)} ${err && err.stack ? err.stack : err}`);
             res.statusCode = 500;
             res.end("Internal Server Error");
           }
@@ -318,7 +319,7 @@ if (frontDoorOff) {
       const server = http.createServer(withAccessLog(proxy.handle));
       // WebSocket 也要過維修模式、寫 log（2026-12-01 安全審查：不然 upgrade 會繞過 withAccessLog）。維修中直接回 503 斷線
       server.on("upgrade", (req, socket, head) => {
-        log(`UPGRADE ${req.url} ${String(req.headers.upgrade || "")}`);
+        log(`UPGRADE ${redactUrl(req.url)} ${String(req.headers.upgrade || "")}`);
         if (fs.existsSync(maintenanceFlag)) {
           socket.end("HTTP/1.1 503 Service Unavailable\r\nRetry-After: 600\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
           return;

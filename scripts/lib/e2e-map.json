@@ -85,7 +85,8 @@
     { "match": ["src/app/(zh)/radar-data/**", "src/app/en/radar-data/**", "src/app/api/radar-data/**", "src/app/api/v1/radar-data/**", "src/components/radar/**", "src/lib/radar-data/**", "src/proxy.ts"], "specs": ["radar-data"] },
     { "match": ["src/app/(zh)/admin/**", "src/app/(zh)/demo/**", "src/app/(zh)/login/**", "src/components/admin/**", "src/lib/admin/**", "src/app/api/admin/**"], "groups": ["admin"] },
     { "match": ["src/app/(zh)/reports/**", "src/app/api/reports/**", "src/app/(zh)/stats/**", "src/components/stats/**", "src/lib/stats/**"], "specs": ["reports", "not-me", "a11y-sitemap"] },
-    { "match": ["src/app/(zh)/now/**", "src/app/(zh)/radar/**", "src/components/live/**", "src/lib/live/**"], "specs": ["quick-jump", "navbar", "alignment"] },
+    { "match": ["src/app/api/radar/live/**", "scripts/lib/radar-live.js"], "specs": ["radar-live"] },
+    { "match": ["src/app/(zh)/now/**", "src/app/(zh)/radar/**", "src/components/live/**", "src/lib/live/**"], "specs": ["quick-jump", "navbar", "alignment", "radar-live"] },
     { "match": ["src/app/(zh)/page.tsx", "src/components/sections/**", "src/components/canvas/**", "src/components/fun/**", "src/lib/client/sky.ts"], "groups": ["home"] },
 
     { "match": ["src/components/layout/**", "src/components/ui/**", "src/lib/client/**", "src/lib/format.ts", "src/lib/site/page-title.ts"], "groups": ["shared"] },

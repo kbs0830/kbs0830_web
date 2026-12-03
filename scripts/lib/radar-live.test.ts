@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DELAY_MS, buildFrame, recordTrack, routeOf, todayBest } from "./radar-live.js";
+import { DELAY_MS, buildFrame, keyMatches, liveDelayMs, recordTrack, routeOf, todayBest } from "./radar-live.js";
 
 const T0 = Date.parse("2026-11-27T04:00:00Z");
 const plane = (o = {}) => ({ hex: "AB12CD", flight: "EVA145  ", lat: 22.5742513, lon: 120.438995, seen_pos: 1, alt: 1275, speed: 151, track: 273, ...o });
@@ -101,13 +101,13 @@ describe("只收到部分訊號（沒座標）的班次不會憑空消失", () =
   it("剛收到、還沒滿 1 分鐘、也不在地圖上：直接列進剛剛經過，上一班跟列表第一筆一致", () => {
     const noPos = { hex: "np1", flight: "SIA605", seen: 1, alt: 9000 };
     const t = recordTrack(null, ok([noPos]), T0);
-    const f = buildFrame(t, null, names, T0 + 10_000);
+    const f = buildFrame(t, null, names, T0 + 10_000, null, 0);
     expect(f.recent.map((r: { f: string }) => r.f)).toEqual(["SIA605"]);
     expect(f.lastFlightAt).toBe(f.recent[0].t);
   });
   it("還在地圖上（有座標）的不算經過", () => {
     const t = recordTrack(null, ok([plane({ hex: "on1", flight: "CAL1" })]), T0);
-    const f = buildFrame(t, null, names, T0 + 10_000);
+    const f = buildFrame(t, null, names, T0 + 10_000, null, 0);
     expect(f.recent).toEqual([]);
     expect(f.lastFlightAt).toBeNull();
   });
@@ -237,5 +237,38 @@ describe("航線要經過地圖附近（adsbdb 給錯的航線不採用）", () 
     const b = todayBest(t, null, { airlines: {}, types: {} }, routes, T0 + 5000);
     expect(b?.far?.f).toBe("VN431");
     expect(b?.hi?.f).toBe("BR145");
+  });
+});
+
+describe("公開延遲與直播金鑰（2026-12-03）", () => {
+  it("預設延遲 5 分鐘；RADAR_LIVE_DELAY_MIN 可調，不合法的退回預設，上限 30 分鐘", () => {
+    expect(DELAY_MS).toBe(5 * 60_000);
+    expect(liveDelayMs({})).toBe(5 * 60_000);
+    expect(liveDelayMs({ RADAR_LIVE_DELAY_MIN: "2" })).toBe(2 * 60_000);
+    expect(liveDelayMs({ RADAR_LIVE_DELAY_MIN: "0" })).toBe(0);
+    expect(liveDelayMs({ RADAR_LIVE_DELAY_MIN: "abc" })).toBe(5 * 60_000);
+    expect(liveDelayMs({ RADAR_LIVE_DELAY_MIN: "-1" })).toBe(5 * 60_000);
+    expect(liveDelayMs({ RADAR_LIVE_DELAY_MIN: " " })).toBe(5 * 60_000);
+    expect(liveDelayMs({ RADAR_LIVE_DELAY_MIN: "999" })).toBe(30 * 60_000);
+  });
+  it("keyMatches：對的才 true；沒帶、錯的、空字串、伺服器沒設金鑰一律 false", () => {
+    expect(keyMatches("abc123", "abc123")).toBe(true);
+    expect(keyMatches("abc124", "abc123")).toBe(false);
+    expect(keyMatches("abc123456", "abc123")).toBe(false);
+    expect(keyMatches(null, "abc123")).toBe(false);
+    expect(keyMatches("", "")).toBe(false);
+    expect(keyMatches("abc123", undefined)).toBe(false);
+    expect(keyMatches("", "abc123")).toBe(false);
+  });
+  it("buildFrame：預設延遲 5 分鐘並照實回傳 delayMs；傳 0 就是即時", () => {
+    let t = recordTrack(null, ok([plane()]), T0);
+    t = recordTrack(t, ok([plane({ lat: 22.6 })]), T0 + 3 * 60_000);
+    const now = T0 + 4 * 60_000;
+    const delayed = buildFrame(t, null, names, now);
+    expect(delayed.delayMs).toBe(5 * 60_000);
+    expect(delayed.samples).toHaveLength(0); // now - 5 分鐘 < T0
+    const live = buildFrame(t, null, names, now, null, 0);
+    expect(live.delayMs).toBe(0);
+    expect(live.samples.map((x: { t: number }) => x.t)).toEqual([T0, T0 + 3 * 60_000]);
   });
 });

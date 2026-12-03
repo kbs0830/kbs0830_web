@@ -14,6 +14,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const { redactUrl } = require("./redact-url");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
@@ -196,7 +197,7 @@ function createProxy({ getTarget, staticFallbackDirs = () => [], log = () => {} 
       const now = getTarget();
       const noBody = req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS";
       if (attempt === 0 && noBody && RETRY_CODES.has(err.code) && now) return send(req, res, now, 1);
-      log(`[front-door] upstream error ${req.method} ${req.url} → :${target.port} ${err.code || err.message}`);
+      log(`[front-door] upstream error ${req.method} ${redactUrl(req.url)} → :${target.port} ${err.code || err.message}`);
       if (err.code === "ECONNREFUSED") return unavailable(res);
       res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
       res.end("Bad Gateway");

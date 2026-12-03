@@ -1,8 +1,11 @@
 // 自家雷達「直播用」的飛機位置（2026-11-27，使用者要用 OBS 把 /radar/live 直播到 YouTube）。
 //
 // 跟 radar.js 的彙總是兩回事：這裡要存「座標」，所以隱私規則寫在前面——
-//   1. 位置延遲 DELAY_MS 才放出來（2026-11-27 使用者指定 5 分鐘；11-29 改 1 分鐘，之後使用者說「沒有隱私問題，延遲應該 = 0」改成 0）。延遲 0 ＝畫面是即時的，
-//      不能拿來即時追蹤，也很難用來反推接收器的覆蓋範圍。
+//   1. 位置延遲才放出來（2026-11-27 使用者指定 5 分鐘；11-29 降到 1 分鐘再到 0；2026-12-03 使用者：「/api/radar/live 的座標API做延遲!」改回預設 5 分鐘）。
+//      - 公開（沒帶金鑰、金鑰錯）：只回 now - liveDelayMs() 以前的取樣，預設 5 分鐘，`.env.local` 的 RADAR_LIVE_DELAY_MIN 可調（0～30 分鐘）。
+//      - OBS 直播要即時：請求帶 header `x-radar-live-key`＝`.env.local` 的 RADAR_LIVE_KEY 才回延遲 0（keyMatches，timing-safe）；金鑰錯一律回延遲版、不回錯誤。
+//        畫面網址是 /radar/live?k=<金鑰>，畫面把它放進 header（不放 API 的網址）；server.log 的 ?k= 會被遮掉（redact-url.js）。
+//      /api/radar/live 是全站唯一回座標的 API；延遲讓它不能拿來即時追蹤，也很難用來反推接收器的覆蓋範圍。
 //   2. 只留最近 KEEP_MS（20 分鐘）的取樣，寫在 data/radar-track.json（不進 git；會進每日備份，內容 20 分鐘就換光）。
 //   3. 註冊號（rg）、所屬公司（ow）、製造商等「飛機本身」的資料，只給有正常航班代碼的商用航班；沒班號的（私人機、軍機）一個欄位都不帶。
 //   4. 對外的 id 是 HMAC（啟動時隨機金鑰）取 8 碼，不是 ICAO hex；座標粗化到約 100 公尺（2026-11-29 使用者要求：1,000 ft 以下、地面、高度不明的位置也顯示，原本的高度過濾拿掉了）；對外沒有 hex、squawk、訊號強度。
@@ -15,9 +18,27 @@ const path = require("node:path");
 const { twDate } = require("./tw-time");
 const { AIRPORT_ZH, COUNTRY_ZH } = require("./airport-zh");
 
-const DELAY_MS = 0; // 位置延遲：2026-11-29 使用者指定 0（原本 5 分鐘 → 1 分鐘 → 0）。常數保留，要延遲再改這裡
+const DELAY_MS = 5 * 60_000; // 公開版預設的位置延遲（RADAR_LIVE_DELAY_MIN 沒設就用這個）
+const MAX_DELAY_MIN = 30; // 設定值上限：KEEP_MS 跟著變長，取樣數（5 秒一筆）不能超過 MAX_SAMPLES
 const WINDOW_MS = 8 * 60_000; // 一次給畫面多久的取樣（5 分鐘軌跡＋2～3 分鐘播放緩衝）
-const KEEP_MS = DELAY_MS + WINDOW_MS + 60_000;
+/** 公開版的延遲（ms）：env 的 RADAR_LIVE_DELAY_MIN（分鐘，0～30，可小數），沒設或不合法用預設 5 分鐘 @param {Record<string, string | undefined>} [env] */
+function liveDelayMs(env = process.env) {
+  const raw = env.RADAR_LIVE_DELAY_MIN;
+  if (raw === undefined || raw.trim() === "") return DELAY_MS;
+  const min = Number(raw);
+  return Number.isFinite(min) && min >= 0 ? Math.round(Math.min(min, MAX_DELAY_MIN) * 60_000) : DELAY_MS;
+}
+const keepMs = () => Math.max(DELAY_MS, liveDelayMs()) + WINDOW_MS + 60_000;
+/**
+ * 直播金鑰比對（timing-safe）：兩邊先各自 SHA-256 變一樣長再比，不洩漏長度也不洩漏哪一位不同。
+ * 沒設金鑰（expected 空）一律 false——不能「沒設就放行」。
+ * @param {unknown} provided @param {string | undefined} expected
+ */
+function keyMatches(provided, expected) {
+  if (typeof provided !== "string" || !provided || !expected) return false;
+  const h = (/** @type {string} */ s) => crypto.createHash("sha256").update(s).digest();
+  return crypto.timingSafeEqual(h(provided), h(expected));
+}
 const POS_FRESH_S = 30; // 位置超過 30 秒沒更新的不畫（aircraft.json 會留著舊的）
 const MAX_SAMPLES = 700; // 2 秒一筆 × 20 分鐘 = 600
 const RECENT_KEEP_MS = 24 * 60 * 60_000; // 剛剛經過的紀錄留 24 小時（半夜沒飛機時，列表還有前一天的班次）
@@ -28,7 +49,7 @@ const num = (v, digits = 0) => (typeof v === "number" && Number.isFinite(v) ? Ma
 
 /** 一次讀取的結果併進軌跡。prev＝上一份檔案內容（null 也行），回傳新的物件。ok＝接收器正常 */
 function recordTrack(prev, sample, now) {
-  const keep = (prev && Array.isArray(prev.samples) ? prev.samples : []).filter((s) => now - s.t <= KEEP_MS);
+  const keep = (prev && Array.isArray(prev.samples) ? prev.samples : []).filter((s) => now - s.t <= keepMs());
   const ok = Boolean(sample && sample.reachable && sample.rxConnected && !sample.shutdown);
   const ac = ok
     ? (sample.aircraft || [])
@@ -213,14 +234,14 @@ function todayFlightCount(track, now) {
 }
 
 /**
- * 給 /radar/live 畫面的資料：只含 now - DELAY_MS 以前的取樣。
+ * 給 /radar/live 畫面的資料：只含 now - delayMs 以前的取樣（delayMs 預設＝公開版延遲；有金鑰的直播畫面由呼叫端傳 0）。
  * @param track  readState(radar-track.json)
  * @param types  機型快取（hex → { t }），可 null
  * @param names  { airlines: {CAL:"中華航空"}, types: {A321:"A321"} }（radar.js 的對照表）
  * @param {Record<string, any> | null} [routes] 航線快取（班號 → 航線，見 routeOf），可省略
  */
-function buildFrame(track, types, names, now, routes = null) {
-  const cutoff = now - DELAY_MS;
+function buildFrame(track, types, names, now, routes = null, delayMs = liveDelayMs()) {
+  const cutoff = now - delayMs;
   const date = twDate(now);
   // 最近 2 分鐘留完整取樣（5 秒一筆，動畫用），更早的每 3 筆留 1 筆（只拿來畫尾跡）
   const samples = (track && Array.isArray(track.samples) ? track.samples : [])
@@ -261,7 +282,7 @@ function buildFrame(track, types, names, now, routes = null) {
   // 所以會出現「上一架 00:42」但列表最新一筆是 64 分鐘前、「今天 3」但列表沒有今天的班次
   const lastFlightAt = passedEntries(track, cutoff)[0]?.[1].t ?? null;
   const todayFlights = todayFlightCount(track, now);
-  return { now, delayMs: DELAY_MS, samples: out, info, recent, lastFlightAt, todayFlights };
+  return { now, delayMs, samples: out, info, recent, lastFlightAt, todayFlights };
 }
 
 function readTrack(file) {
@@ -284,4 +305,4 @@ function writeTrack(file, value) {
   fs.renameSync(tmp, file);
 }
 
-module.exports = { passedEntries, todayFlightCount, ROUTE_NEAR_KM, DELAY_MS, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };
+module.exports = { passedEntries, todayFlightCount, ROUTE_NEAR_KM, DELAY_MS, liveDelayMs, keyMatches, WINDOW_MS, recordTrack, recordBest, todayBest, buildFrame, routeOf, readTrack, writeTrack, idOf };

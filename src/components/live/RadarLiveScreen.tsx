@@ -10,10 +10,10 @@ import RadarPipButton from "./RadarPipButton";
 import { twClock, twClockSec, twDateTime, twStamp } from "@/lib/format";
 
 // /radar/live：給 OBS「瀏覽器來源」直播用的全螢幕雷達動畫（2026-11-27，使用者要直播到 YouTube，說明欄導流到網站）。
-// 資料：/api/radar/live 每 15 秒一次，只有「1 分鐘前」的位置取樣；這裡用取樣之間的內插＋速度／航向外推，
+// 資料：/api/radar/live 每 15 秒一次，公開版是「5 分鐘前」的位置取樣（RADAR_LIVE_DELAY_MIN），網址帶 ?k=金鑰（OBS 用）才是即時；這裡用取樣之間的內插＋速度／航向外推，
 // 把 2 秒一筆的資料播成連續的動畫（播放時間＝現在 − 延遲 − 10 秒緩衝，後面沒有取樣的部分用速度外推）。
 //
-// ⚠️ 隱私（使用者 2026-11-27 同意「粗略位置公開」；2026-11-29 改成延遲 1 分鐘，並要求畫出機場與飛航設施、直播地點寫「高雄機場周圍」）：
+// ⚠️ 隱私（使用者 2026-11-27 同意「粗略位置公開」；2026-11-29 改成延遲 1 分鐘，2026-12-03 公開版改回 5 分鐘、OBS 帶金鑰維持即時，並要求畫出機場與飛航設施、直播地點寫「高雄機場周圍」）：
 //   - 地圖固定在高雄周邊，不以接收器為圓心；不畫距離圈、不標接收器、不寫涵蓋範圍
 //   - 掃描線的圓心放在高雄市區（不是接收器）
 //   - 機場、跑道、導航台是公開的航空資料（OurAirports，公有領域），畫出來；文字不寫行政區、不寫接收器離機場多近
@@ -186,7 +186,9 @@ export default function RadarLiveScreen() {
       ctrl?.abort();
       ctrl = new AbortController();
       try {
-        const res = await fetch("/api/radar/live", { signal: ctrl.signal, cache: "no-store" });
+        // 直播（OBS）網址帶 ?k=金鑰 才拿得到即時位置；金鑰放 header，不放 API 的網址（server.log 才不會有）。沒帶或錯的就是延遲版
+        const key = new URLSearchParams(location.search).get("k");
+        const res = await fetch("/api/radar/live", { signal: ctrl.signal, cache: "no-store", headers: key ? { "x-radar-live-key": key } : undefined });
         if (!res.ok) throw new Error(String(res.status));
         const f: Frame = await res.json();
         if (!alive) return;
