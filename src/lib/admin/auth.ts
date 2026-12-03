@@ -53,11 +53,21 @@ function refreshKeysInBackground(team: string, now: number) {
     });
 }
 
+// 舊公鑰最多只能用到 6 小時（2026-12-03 資安檢查）：背景更新如果一直失敗，fetchedAt 就停在舊時間，
+// 超過 6 小時一律等著重抓，抓不到就丟例外 → verifyAccessJwt 回 false（fail closed，寧可擋掉站長也不無限期信任舊金鑰）
+const KEY_FRESH_MS = 3_600_000;
+const KEY_STALE_MAX_MS = 6 * 3_600_000;
+
 async function getKey(team: string, kid: string, now: number): Promise<CryptoKey | undefined> {
   const c = keyCache?.team === team ? keyCache : null;
   if (c?.keys.has(kid)) {
-    if (now - c.fetchedAt >= 3_600_000) refreshKeysInBackground(team, now);
-    return c.keys.get(kid);
+    const age = now - c.fetchedAt;
+    if (age < KEY_FRESH_MS) return c.keys.get(kid);
+    if (age < KEY_STALE_MAX_MS) {
+      refreshKeysInBackground(team, now);
+      return c.keys.get(kid);
+    }
+    return (await loadKeys(team, now)).get(kid);
   }
   if (c && now - c.fetchedAt < 60_000) return undefined;
   return (await loadKeys(team, now)).get(kid);

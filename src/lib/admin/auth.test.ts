@@ -140,6 +140,21 @@ describe("公鑰過期更新（2026-12-03）", () => {
     expect(never).toHaveBeenCalledTimes(1);
   });
 
+  it("舊公鑰超過 6 小時：一定要等重抓，抓不到就擋（fail closed，不無限期信任舊金鑰）", async () => {
+    mockCerts();
+    expect(await verifyAccessJwt(await sign(good()), cfg, NOW)).toBe(true);
+    const later = NOW + 7 * 3_600_000;
+    const claims = { ...good(), exp: later / 1000 + 600, nbf: later / 1000 - 10 };
+    const down = vi.fn(async () => new Response("", { status: 503 }));
+    vi.stubGlobal("fetch", down);
+    expect(await verifyAccessJwt(await sign(claims), cfg, later)).toBe(false);
+    expect(down).toHaveBeenCalledTimes(1);
+    // Cloudflare 恢復：重抓成功就照常放行
+    const up = mockCerts();
+    expect(await verifyAccessJwt(await sign(claims), cfg, later + 1000)).toBe(true);
+    expect(up).toHaveBeenCalledTimes(1);
+  });
+
   it("不認得的 kid 還是要等著抓新公鑰（可能剛輪替）", async () => {
     const f = mockCerts();
     await verifyAccessJwt(await sign(good()), cfg, NOW);
