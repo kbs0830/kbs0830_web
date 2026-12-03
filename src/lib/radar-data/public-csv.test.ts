@@ -4,9 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { parseCsv, toPublicCsv } from "@/lib/radar-data/public-csv";
 import { FLIGHT_COLUMNS, HOURLY_COLUMNS, PUBLIC_COLUMNS, csvLine } from "../../../scripts/lib/radar-flights.js";
-import { readPublicRadarCsv, listPublicRadarCsv, publicDailyHistoryFile } from "@/lib/admin/radar-csv";
+import { readPublicRadarCsv, listPublicRadarCsv, publicDailyHistoryFile, isRadarCsvName, isRadarTrackName, readRadarTrack, readRadarCsv, listRadarCsv } from "@/lib/admin/radar-csv";
 
-const SECRET = ["icao24", "origin_iata", "destination_iata", "origin_icao", "destination_icao", "min_alt_ft", "reports", "squawk", "registration", "operator", "duration_s"];
+const SECRET = ["vert_rate_max_fpm", "vert_rate_min_fpm", "track_deg", "first_alt_ft", "last_alt_ft", "owner", "lat", "lon", "icao24", "origin_iata", "destination_iata", "origin_icao", "destination_icao", "min_alt_ft", "reports", "squawk", "registration", "operator", "duration_s"];
 
 const flightRow = { first_seen: "2026-12-03T10:00:00+08:00", last_seen: "2026-12-03T10:05:00+08:00", duration_s: 300, icao24: "8990ab", callsign: "CAL123", registration: "B-18901", aircraft_type: "A333",
   airline_icao: "CAL", airline_name: 'China "Airlines", Ltd', operator: "x", origin_iata: "TPE", destination_iata: "KHH", origin_icao: "RCTP", destination_icao: "RCKH", max_alt_ft: 12000, min_alt_ft: 450, max_gs_kt: 250, reports: 99, squawk: "1234" };
@@ -24,7 +24,7 @@ describe("toPublicCsv：只剩公開欄位", () => {
     const [header, row] = parseCsv(out);
     expect(header).toEqual(PUBLIC_COLUMNS.flights);
     for (const c of SECRET) expect(header).not.toContain(c);
-    expect(row).toEqual(["2026-12-03T10:00+08:00", "2026-12-03T10:05+08:00", "CAL123", "A333", "CAL", 'China "Airlines", Ltd', "12000", "250"]);
+    expect(row).toEqual(["2026-12-03T10:00+08:00", "2026-12-03T10:05+08:00", "CAL123", "A333", "CAL", 'China "Airlines", Ltd', "12000", "250", ...Array(PUBLIC_COLUMNS.flights.length - 8).fill("")]); // 舊格式（沒有擴充欄位）的檔：新欄位留空
     for (const v of ["8990ab", "RCTP", "RCKH", "TPE", "1234", "B-18901"]) expect(out).not.toContain(v);
     expect(out.startsWith("\uFEFF")).toBe(true);
     expect(out).not.toMatch(/T\d{2}:\d{2}:\d{2}/); // \u6C92\u6709\u79D2\u7D1A\u6642\u9593\uFF08\u8CC7\u5B89\u5BE9\u67E5\uFF09
@@ -68,5 +68,64 @@ describe("檔名白名單與讀檔", () => {
     const f = listPublicRadarCsv().find((x) => x.name === "2026-12-03-flights.csv")!;
     expect(f.bytes).toBe(Buffer.byteLength(body));
     expect(f.bytes).toBeLessThan(fs.statSync(path.join(dir, "2026-12-03-flights.csv")).size);
+  });
+});
+
+describe("航跡點檔（有經緯度）只有站長後台，nkust 拿不到", () => {
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "radar-tracks-"));
+  const track = "2026-12-03-tracks.csv";
+  fs.writeFileSync(path.join(dir2, track), "\uFEFFtime,icao24,callsign,lat,lon\r\n2026-12-03T10:00:00+08:00,8990F2,CAL1,22.5,120.3\r\n");
+  fs.writeFileSync(path.join(dir2, "2026-12-03-flights.csv"), fullFlights);
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("nkust 用的檔名白名單（下載頁、API 共用）不認 -tracks.csv", () => {
+    expect(isRadarCsvName(track)).toBe(false);
+    expect(isRadarTrackName(track)).toBe(true);
+  });
+  it("公開版讀檔、完整版讀檔、列表都碰不到航跡檔（路徑穿越變形也不行）", () => {
+    vi.stubEnv("RADAR_CSV_DIR", dir2);
+    for (const n of [track, "../" + track, track + "/../x", "2026-12-03-tracks.csv\0", "2026-12-03-Tracks.csv"]) {
+      expect(readPublicRadarCsv(n), n).toBeNull();
+      expect(readRadarCsv(n), n).toBeNull();
+    }
+    expect(listRadarCsv().map((f) => f.name)).toEqual(["2026-12-03-flights.csv"]);
+    expect(listPublicRadarCsv().map((f) => f.name)).toEqual(["2026-12-03-flights.csv"]);
+  });
+  it("後台專用的 readRadarTrack 才讀得到；檔名嚴格（穿越、其他檔名都 null）", () => {
+    vi.stubEnv("RADAR_CSV_DIR", dir2);
+    expect(readRadarTrack(track)?.toString("utf8")).toContain("22.5,120.3");
+    for (const n of ["../x-tracks.csv", "2026-12-3-tracks.csv", "secret.csv", "2026-12-03-flights.csv", "tracks.csv"]) expect(readRadarTrack(n), n).toBeNull();
+  });
+  it("公開版欄位清單沒有 tracks 這一種，toPublicCsv 的 kind 也沒有", () => {
+    expect(Object.keys(PUBLIC_COLUMNS)).not.toContain("tracks");
+  });
+});
+
+describe("新舊欄位數不同的檔（2026-12-03 擴充欄位後）", () => {
+  it("完整的新格式檔 → 公開版有新公開欄位、沒有後台限定欄位的值", () => {
+    const full: Record<string, unknown> = { ...flightRow, vert_rate_max_fpm: 1800, vert_rate_min_fpm: -64321, track_deg: 271, first_alt_ft: 1234, last_alt_ft: 4321, phase: "takeoff", khh_op: "departure", runway: "27",
+      emergency: "", category: "A3", manufacturer: "Airbus", model: "A330-302", built_year: 2010, aircraft_age_y: 16, owner: "SecretOwnerLtd", flight_no: "CI123", scheduled_time: "2026-12-03T10:00+08:00", actual_time: "2026-12-03T10:03+08:00", delay_min: 3 };
+    const text = "\uFEFF" + csvLine(FLIGHT_COLUMNS) + csvLine(FLIGHT_COLUMNS.map((c: string) => full[c] ?? ""));
+    const out = toPublicCsv("flights", text);
+    const [header, r] = parseCsv(out);
+    expect(header).toEqual(PUBLIC_COLUMNS.flights);
+    const o = Object.fromEntries(header!.map((c, i) => [c, r![i]]));
+    expect(o).toMatchObject({ phase: "takeoff", khh_op: "departure", runway: "27", category: "A3", manufacturer: "Airbus", model: "A330-302", built_year: "2010", aircraft_age_y: "16", flight_no: "CI123", scheduled_time: "2026-12-03T10:00+08:00", actual_time: "2026-12-03T10:03+08:00", delay_min: "3" });
+    for (const v of ["SecretOwnerLtd", "64321", "1234", "4321", "8990ab", "B-18901"]) expect(out).not.toContain(v);
+  });
+  it("舊格式的檔（只有 19 欄）→ 公開版新欄位全空、不丟例外", () => {
+    const out = toPublicCsv("flights", fullFlights.split("\r\n").map((l, i) => (i === 0 ? l : l)).join("\r\n"));
+    const [header, r] = parseCsv(out);
+    expect(r).toHaveLength(header!.length);
+  });
+  it("每小時：舊格式（12 欄）與新格式都轉得出公開欄位", () => {
+    const oldCols = HOURLY_COLUMNS.slice(0, 12);
+    const oldText = "\uFEFF" + csvLine(oldCols) + csvLine(oldCols.map((c: string) => (c === "hour_start" ? "2026-12-03T10:00:00+08:00" : 1)));
+    const [h1, r1] = parseCsv(toPublicCsv("hourly", oldText));
+    expect(h1).toEqual(PUBLIC_COLUMNS.hourly);
+    expect(r1).toHaveLength(PUBLIC_COLUMNS.hourly.length);
+    const newText = "\uFEFF" + csvLine(HOURLY_COLUMNS) + csvLine(HOURLY_COLUMNS.map((c: string) => ({ hour_start: "2026-12-03T10:00:00+08:00", wind_dir: 240, wind_kt: 6, metar_raw: "METAR RCKH 030400Z 24006KT 9999 Q1019" } as Record<string, unknown>)[c] ?? 1));
+    const [h2, r2] = parseCsv(toPublicCsv("hourly", newText));
+    expect(Object.fromEntries(h2!.map((c, i) => [c, r2![i]]))).toMatchObject({ wind_dir: "240", wind_kt: "6", metar_raw: "METAR RCKH 030400Z 24006KT 9999 Q1019" });
   });
 });

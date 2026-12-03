@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import AdminShell, { AdminSection } from "@/components/admin/AdminShell";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageShell from "@/components/layout/PageShell";
-import { RADAR_CSV_KEEP_DAYS, dailyHistoryFile, listRadarCsv } from "@/lib/admin/radar-csv";
+import { RADAR_CSV_KEEP_DAYS, RADAR_TRACK_KEEP_DAYS, dailyHistoryFile, listRadarCsv, listRadarTracks } from "@/lib/admin/radar-csv";
 import RevokeKeyButton from "@/components/admin/RevokeKeyButton";
 import { listKeys } from "@/lib/radar-data/api-keys";
 import { twDateTime } from "@/lib/format";
@@ -12,7 +12,7 @@ import { twDateTime } from "@/lib/format";
 // 站長後台 · 雷達 CSV（2026-12-03）：每小時整點後把上一小時的雷達資料附加進當天的檔案，這裡列出來下載。
 export const metadata: Metadata = { title: "雷達 CSV" };
 
-const intro = `自家雷達每小時更新的完整資料：每一架次一列、每小時彙總一列。只留 ${RADAR_CSV_KEEP_DAYS} 天。`;
+const intro = `自家雷達每小時更新的完整資料：每一架次一列（含飛行階段、跑道、爬升率、機型資料庫、小港時刻表、METAR）、每小時彙總一列。只留 ${RADAR_CSV_KEEP_DAYS} 天；航跡點檔（有座標、只有站長）留 ${RADAR_TRACK_KEEP_DAYS} 天。`;
 
 export default function Page() {
   return (
@@ -28,11 +28,11 @@ function loadKeys() {
   return listKeys().map((k) => ({ ...k, state: k.revoked_at ? "已撤銷" : k.expires_at <= now ? "已過期" : "有效" }));
 }
 
-const KIND = { flights: "每一架次", hourly: "每小時彙總" } as const;
+const KIND = { flights: "每一架次", hourly: "每小時彙總", tracks: "航跡點（有座標・只有站長）" } as const;
 
 async function AdminRadarCsv() {
   await connection();
-  const files = listRadarCsv();
+  const files = [...listRadarCsv(), ...listRadarTracks()];
   const days = [...new Set(files.map((f) => f.date))];
   const history = dailyHistoryFile();
   const keys = loadKeys();

@@ -293,6 +293,8 @@ async function pollRadar(host) {
         lat: x.lat, lon: x.lon, seen_pos: x.seen_pos, speed: x.speed, track: x.track, vert_rate: x.vert_rate,
         // Squawk：只給 radar-flights.js（每小時 CSV，站長後台版）用
         squawk: x.squawk,
+        // category（ADS-B emitter category，這版 dump1090 有就有）：只給 radar-flights.js
+        category: x.category,
       })),
     };
   } catch {
@@ -437,6 +439,9 @@ function startRadarPoller({ host, file, typesFile, log }) {
     file: process.env.RADAR_SESSIONS_FILE || path.join(path.dirname(file), "radar-sessions.json"),
     dir: process.env.RADAR_CSV_DIR || path.join(path.dirname(file), "radar-csv"),
     radarFile: file, // 每日歷史 CSV 從這份統計匯出
+    // 外部資料（小港看板、METAR、飛機資料庫）＋航跡點檔（站長後台限定）：RADAR_NO_ENRICH=1 關掉（測試用，避免連外與寫 data/）
+    enrichDir: process.env.RADAR_NO_ENRICH ? undefined : path.dirname(file),
+    tracks: !process.env.RADAR_NO_ENRICH,
     log,
   });
   const tick = async () => {

@@ -5,7 +5,7 @@ import { parseCsv } from "@/lib/radar-data/public-csv";
 
 // 下載一個雷達 CSV（公開版欄位）：GET /api/v1/radar-data/2026-12-03-flights.csv，?format=json 回同一份欄位的 JSON。
 // 檔名只認 YYYY-MM-DD-(flights|hourly).csv 與 daily-history.csv（readPublicRadarCsv 的白名單）。驗證與限流見 lib/radar-data/api-auth.ts。
-const NUMERIC = new Set(["max_alt_ft", "max_gs_kt", "aircraft", "commercial_aircraft", "peak_concurrent", "uptime_pct", "unique_aircraft", "polls", ...Array.from({ length: 24 }, (_, h) => `hour_peak_${String(h).padStart(2, "0")}`)]);
+const NUMERIC = new Set(["max_alt_ft", "max_gs_kt", "built_year", "aircraft_age_y", "delay_min", "khh_arrivals", "khh_departures", "wind_dir", "wind_kt", "visibility_m", "temp_c", "qnh", "aircraft", "commercial_aircraft", "peak_concurrent", "uptime_pct", "unique_aircraft", "polls", ...Array.from({ length: 24 }, (_, h) => `hour_peak_${String(h).padStart(2, "0")}`)]);
 
 export async function GET(req: Request, ctx: { params: Promise<{ file: string }> }) {
   await connection();

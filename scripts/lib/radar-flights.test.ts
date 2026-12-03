@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  appendDailyHistory, createFlightRecorder, DAILY_COLUMNS, dailyRow, csvCell, csvLine, emptyState, exportPending, FLIGHT_COLUMNS, hourKey, listFiles, recordFlights, twIso,
+  appendDailyHistory, appendTracks, createFlightRecorder, DAILY_COLUMNS, dailyRow, csvCell, csvLine, emptyState, exportPending, FLIGHT_COLUMNS, HOURLY_COLUMNS, hourKey, listFiles, listTrackFiles,
+  PUBLIC_COLUMNS, recordFlights, TRACK_COLUMNS, twIso, upgradeHeader,
 } from "./radar-flights.js";
 
 type Plane = { hex: string; flight?: string; seen?: number; alt?: number | string; speed?: number; squawk?: string };
@@ -113,13 +114,13 @@ describe("每小時匯出", () => {
     const f = lines("2026-12-03-flights.csv");
     expect(f[0]!.slice(1)).toBe(FLIGHT_COLUMNS.join(","));
     expect(f).toHaveLength(3);
-    expect(f[1]).toBe(
-      `${twIso(T("2026-12-03T10:20:00") - 1000)},${twIso(T("2026-12-03T10:21:00") - 1000)},60,8990F2,CAL123,B-12345,A321,CAL,中華航空,"China, Airlines ""CAL""",TPE,KHH,RCTP,RCKH,5000,1000,220,2,1234`,
-    );
+    expect(f[1]!.startsWith(
+      `${twIso(T("2026-12-03T10:20:00") - 1000)},${twIso(T("2026-12-03T10:21:00") - 1000)},60,8990F2,CAL123,B-12345,A321,CAL,中華航空,"China, Airlines ""CAL""",TPE,KHH,RCTP,RCKH,5000,1000,220,2,1234,`,
+    )).toBe(true); // 後面是 2026-12-03 擴充的欄位
     expect(f[2]).toContain(",AAA111,EVA1,,,EVA,長榮航空,,,,,,9000,9000,400,1,");
     const h = lines("2026-12-03-hourly.csv");
     expect(h[0].slice(1)).toMatch(/^hour_start,aircraft,sessions,/);
-    expect(h[1]).toBe("2026-12-03T10:00:00+08:00,2,2,2,1,9000,1000,400,CAL:1 EVA:1,A321:1,100,3");
+    expect(h[1]).toBe("2026-12-03T10:00:00+08:00,2,2,2,1,9000,1000,400,CAL:1 EVA:1,A321:1,100,3,1,0,,,,,,"); // CAL123 往下降、航線目的地 RCKH → 1 架小港降落；沒有外部資料：METAR 空
   });
 
   it("同一小時再跑不重複；進度往前", () => {
@@ -155,7 +156,7 @@ describe("每小時匯出", () => {
     expect(r.hours).toHaveLength(15);
     expect(lines("2026-12-03-hourly.csv")).toHaveLength(1 + 14); // 10～23 點
     expect(lines("2026-12-04-hourly.csv")).toHaveLength(1 + 1);
-    expect(lines("2026-12-03-hourly.csv")[2]).toBe("2026-12-03T11:00:00+08:00,0,0,0,,,,,,,,0");
+    expect(lines("2026-12-03-hourly.csv")[2]).toBe("2026-12-03T11:00:00+08:00,0,0,0,,,,,,,,0,0,0,,,,,,");
     expect(lines("2026-12-03-flights.csv")).toHaveLength(3);
     expect(s.exportedThrough).toBe("2026-12-04T00");
   });
@@ -259,5 +260,158 @@ describe("每日歷史 daily-history.csv", () => {
     const rec = createFlightRecorder({ file: path.join(dir, "sessions.json"), dir, radarFile: radarFile() });
     rec.onSample(ok([]), now, {}, {});
     expect(lines("daily-history.csv")).toHaveLength(2);
+  });
+});
+
+// ── 2026-12-03 擴充欄位 ──────────────────────────────────────────────
+type Rich = Plane & { vert_rate?: number; track?: number; category?: string };
+const rich = (a: Rich) => ({ ...a }) as Plane;
+const rowOf = (name: string, i: number) => {
+  const [head, ...rows] = lines(name);
+  const cols = head!.replace("\uFEFF", "").split(",");
+  const cells = rows[i]!.split(",");
+  return Object.fromEntries(cols.map((c, k) => [c, cells[k]]));
+};
+
+describe("擴充欄位：爬升率、階段、跑道、小港起降、緊急代碼、category", () => {
+  // 降落 27：2 秒一次，從 3000 ft 往下到地面，航向 270
+  const landing = () => {
+    const s = newState();
+    const t0 = T("2026-12-03T10:10:00");
+    [3000, 2400, 1800, 1200, 600, 200, 0].forEach((alt, i) =>
+      recordFlights(s, ok([rich({ hex: "abc123", flight: "CAL123", seen: 1, alt: i === 6 ? "ground" : alt, speed: 140 - i * 5, squawk: i === 3 ? "7700" : "1234", vert_rate: -700, track: 268 + (i % 2) * 4, category: "A3" } as Rich)]), t0 + i * 2000));
+    recordFlights(s, ok([]), T("2026-12-03T11:00:05"));
+    return s;
+  };
+  it("recordFlights 累積各欄位", () => {
+    const s = landing();
+    const seg = s.done[0] as unknown as Record<string, number | string | string[]>;
+    expect(seg).toMatchObject({ alt0: 3000, alt1: 0, vrMin: -700, vrMax: -700, cat: "A3", ground: true });
+    expect(seg.emerg).toEqual(["7700"]);
+    expect(seg.lowN).toBeGreaterThanOrEqual(6);
+  });
+  it("匯出成一列：landing／arrival／runway 27／緊急代碼／爬升率／平均航向", () => {
+    const s = landing();
+    exportPending({ state: s, dir, now: T("2026-12-03T11:00:05"), types: {}, routes: {} });
+    const r = rowOf("2026-12-03-flights.csv", 0);
+    expect(r).toMatchObject({ phase: "landing", khh_op: "arrival", runway: "27", emergency: "7700", category: "A3", vert_rate_max_fpm: "-700", vert_rate_min_fpm: "-700", first_alt_ft: "3000", last_alt_ft: "0" });
+    expect(Math.abs(Number(r.track_deg) - 270)).toBeLessThanOrEqual(5);
+    const h = rowOf("2026-12-03-hourly.csv", 0);
+    expect(h).toMatchObject({ khh_arrivals: "1", khh_departures: "0", wind_dir: "", metar_raw: "" });
+  });
+  it("外部資料：機型資料庫、看板、METAR 併進來（enrich 快取）", () => {
+    const s = landing();
+    const board = { v: 1, days: { "2026-12-03": { "CI123|arr|10:00": { c: "CI123", d: "arr", s: "10:00", r: "10:14", done: true, st: "抵達" } } } };
+    const enrich = {
+      meta: (hex: string) => (hex === "abc123" ? { m: "Airbus", mo: "A321-231", y: 2016, o: "China Airlines" } : null),
+      board,
+      metarReports: () => [{ t: T("2026-12-03T10:30:00"), raw: "METAR RCKH 030230Z 24006KT 9999 28/18 Q1019", wind_dir: 240, wind_kt: 6, visibility_m: 9999, temp_c: 28, qnh: 1019 }],
+    };
+    exportPending({ state: s, dir, now: T("2026-12-03T11:00:05"), types: {}, routes: {}, enrich });
+    expect(rowOf("2026-12-03-flights.csv", 0)).toMatchObject({
+      manufacturer: "Airbus", model: "A321-231", built_year: "2016", aircraft_age_y: "10", owner: "China Airlines",
+      flight_no: "CI123", scheduled_time: "2026-12-03T10:00+08:00", actual_time: "2026-12-03T10:14+08:00", delay_min: "14",
+    });
+    expect(rowOf("2026-12-03-hourly.csv", 0)).toMatchObject({ wind_dir: "240", wind_kt: "6", visibility_m: "9999", temp_c: "28", qnh: "1019" });
+  });
+  it("低空小飛機繞圈、高空過境：沒有跑道／小港起降", () => {
+    const s = newState();
+    for (let i = 0; i < 5; i++) recordFlights(s, ok([rich({ hex: "c1", seen: 1, alt: 35000, speed: 450, vert_rate: 0, track: 10 } as Rich)]), T("2026-12-03T10:10:00") + i * 2000);
+    recordFlights(s, ok([]), T("2026-12-03T11:00:05"));
+    exportPending({ state: s, dir, now: T("2026-12-03T11:00:05"), types: {}, routes: {} });
+    expect(rowOf("2026-12-03-flights.csv", 0)).toMatchObject({ phase: "cruise", khh_op: "", runway: "", emergency: "", category: "" });
+  });
+  it("重啟前存的舊架次（沒有新欄位）也能繼續累積、匯出不丟例外", () => {
+    const s = newState();
+    const t0 = T("2026-12-03T10:10:00");
+    recordFlights(s, ok([{ hex: "old1", flight: "EVA1", seen: 1, alt: 5000, speed: 300 }]), t0);
+    const seg = s.open["old1"] as unknown as Record<string, unknown>;
+    for (const k of ["emerg", "alt0", "alt1", "vrMax", "vrMin", "trkX", "lowX", "cat", "ground"]) delete seg[k];
+    recordFlights(s, ok([rich({ hex: "old1", flight: "EVA1", seen: 1, alt: 6000, speed: 300, vert_rate: 900, track: 90 } as Rich)]), t0 + 2000);
+    recordFlights(s, ok([]), T("2026-12-03T11:00:05"));
+    expect(() => exportPending({ state: s, dir, now: T("2026-12-03T11:00:05"), types: {}, routes: {} })).not.toThrow();
+    expect(rowOf("2026-12-03-flights.csv", 0)).toMatchObject({ callsign: "EVA1", vert_rate_max_fpm: "900", last_alt_ft: "6000" });
+  });
+});
+
+describe("舊檔：表頭是現在欄位的前半段 → 當天檔案就地補表頭與空欄，欄位數一致", () => {
+  const oldCols = FLIGHT_COLUMNS.slice(0, 19);
+  it("upgradeHeader 補表頭、舊列補空欄；已是最新或不是前綴的不動", () => {
+    const f = path.join(dir, "x-flights.csv");
+    fs.writeFileSync(f, "\uFEFF" + csvLine(oldCols) + csvLine(oldCols.map((c: string, i: number) => i)));
+    const out = upgradeHeader(f, FLIGHT_COLUMNS, fs.readFileSync(f, "utf8"));
+    const rows = out.split("\r\n").filter(Boolean);
+    expect(rows[0]!.replace("\uFEFF", "").split(",")).toEqual(FLIGHT_COLUMNS);
+    expect(rows[1]!.split(",")).toHaveLength(FLIGHT_COLUMNS.length);
+    expect(rows[1]!.startsWith("0,1,2,")).toBe(true);
+    expect(fs.readFileSync(f, "utf8")).toBe(out);
+    expect(upgradeHeader(f, FLIGHT_COLUMNS, out)).toBe(out);
+    expect(upgradeHeader(f, ["a", "b"], "\uFEFFx,y,z\r\n1,2,3\r\n")).toBe("\uFEFFx,y,z\r\n1,2,3\r\n");
+  });
+  it("匯出到已有舊表頭的今天檔案：舊列留空、新列有值、每列欄位數＝表頭", () => {
+    const s = newState();
+    const old = "\uFEFF" + csvLine(oldCols) + csvLine(oldCols.map((c: string) => (c === "icao24" ? "OLD001" : c === "first_seen" ? "2026-12-03T09:10:00+08:00" : "")));
+    fs.writeFileSync(path.join(dir, "2026-12-03-flights.csv"), old);
+    recordFlights(s, ok([{ hex: "n1", flight: "CAL9", seen: 1, alt: 4000, speed: 200 }]), T("2026-12-03T10:10:00"));
+    recordFlights(s, ok([]), T("2026-12-03T11:00:05"));
+    exportPending({ state: s, dir, now: T("2026-12-03T11:00:05"), types: {}, routes: {} });
+    const l = lines("2026-12-03-flights.csv");
+    expect(l).toHaveLength(3);
+    for (const line of l) expect(line.split(",").length).toBeGreaterThanOrEqual(FLIGHT_COLUMNS.length);
+    expect(rowOf("2026-12-03-flights.csv", 0)).toMatchObject({ icao24: "OLD001", phase: "", flight_no: "" });
+    expect(rowOf("2026-12-03-flights.csv", 1)).toMatchObject({ icao24: "N1", callsign: "CAL9" });
+  });
+  it("每小時檔案也一樣（欄位數一致）", () => {
+    const oldH = HOURLY_COLUMNS.slice(0, 12);
+    fs.writeFileSync(path.join(dir, "2026-12-03-hourly.csv"), "\uFEFF" + csvLine(oldH) + csvLine(oldH.map((c: string) => (c === "hour_start" ? "2026-12-03T09:00:00+08:00" : 0))));
+    const s = newState();
+    recordFlights(s, ok([]), T("2026-12-03T10:30:00"));
+    recordFlights(s, ok([]), T("2026-12-03T11:00:05"));
+    exportPending({ state: s, dir, now: T("2026-12-03T11:00:05"), types: {}, routes: {} });
+    for (const line of lines("2026-12-03-hourly.csv").slice(1)) expect(line.split(",")).toHaveLength(HOURLY_COLUMNS.length);
+  });
+});
+
+describe("航跡點檔（站長後台限定）", () => {
+  const lastPos = () => new Map<string, number>();
+  const plane = (o: Record<string, unknown> = {}) => ({ hex: "8990f2", flight: "CAL123", seen: 0.5, seen_pos: 1, alt: 5000, speed: 220.4, squawk: "1234", lat: 22.57321, lon: 120.34567, track: 271.2, vert_rate: -640, ...o }) as unknown as Plane;
+  it("有位置、剛更新的才寫；表頭＝TRACK_COLUMNS；欄位值與格式", () => {
+    const now = T("2026-12-03T10:00:10");
+    const n = appendTracks({ dir, sample: ok([plane(), plane({ hex: "nopos", lat: undefined, lon: undefined }), plane({ hex: "old", seen_pos: 30 })]), now, lastPos: lastPos() });
+    expect(n).toBe(1);
+    const l = lines("2026-12-03-tracks.csv");
+    expect(l[0]!.replace("\uFEFF", "")).toBe(TRACK_COLUMNS.join(","));
+    expect(l[1]).toBe(`${twIso(now - 1000)},8990F2,CAL123,22.57321,120.34567,5000,220,271,-640,1234`);
+  });
+  it("同一個位置不寫兩次；位置更新了才再寫一列；ground 高度是 0", () => {
+    const lp = lastPos();
+    const t0 = T("2026-12-03T10:00:10");
+    appendTracks({ dir, sample: ok([plane()]), now: t0, lastPos: lp });
+    expect(appendTracks({ dir, sample: ok([plane({ seen_pos: 3 })]), now: t0 + 2000, lastPos: lp })).toBe(0); // 同一個位置（t0−1s）
+    expect(appendTracks({ dir, sample: ok([plane({ seen_pos: 0.4, alt: "ground" })]), now: t0 + 4000, lastPos: lp })).toBe(1);
+    expect(lines("2026-12-03-tracks.csv")).toHaveLength(3);
+    expect(lines("2026-12-03-tracks.csv")[2]).toContain(",0,220,");
+  });
+  it("接收器離線／關機的輪詢不寫；換日寫進新的檔", () => {
+    expect(appendTracks({ dir, sample: down, now: T("2026-12-03T10:00:10"), lastPos: lastPos() })).toBe(0);
+    appendTracks({ dir, sample: ok([plane()]), now: T("2026-12-03T23:59:59"), lastPos: lastPos() });
+    appendTracks({ dir, sample: ok([plane()]), now: T("2026-12-04T00:00:05"), lastPos: lastPos() });
+    expect((listTrackFiles(dir) as { name: string }[]).map((f) => f.name)).toEqual(["2026-12-04-tracks.csv", "2026-12-03-tracks.csv"]);
+  });
+  it("航跡點檔不是公開欄位、不在 listFiles（nkust 列表）裡；保留 30 天、架次檔保留 90 天", () => {
+    expect(Object.keys(PUBLIC_COLUMNS)).toEqual(["flights", "hourly", "daily"]);
+    for (const k of Object.keys(PUBLIC_COLUMNS)) for (const c of ["lat", "lon", "icao24"]) expect((PUBLIC_COLUMNS as Record<string, string[]>)[k]).not.toContain(c);
+    const now = T("2026-12-03T12:00:00");
+    for (const name of ["2026-11-01-tracks.csv", "2026-11-10-tracks.csv", "2026-11-01-flights.csv", "2026-10-01-flights.csv", "2026-08-01-flights.csv"]) fs.writeFileSync(path.join(dir, name), "x");
+    expect((listFiles(dir) as { name: string }[]).some((f) => f.name.includes("tracks"))).toBe(false);
+    const s = newState();
+    recordFlights(s, ok([]), now);
+    exportPending({ state: s, dir, now: now + 3600_000, types: {}, routes: {} });
+    const left = fs.readdirSync(dir);
+    expect(left).not.toContain("2026-11-01-tracks.csv"); // 32 天前 → 刪
+    expect(left).toContain("2026-11-10-tracks.csv"); // 23 天前 → 留
+    expect(left).toContain("2026-11-01-flights.csv"); // 架次檔 32 天前 → 留
+    expect(left).toContain("2026-10-01-flights.csv"); // 63 天前 → 留
+    expect(left).not.toContain("2026-08-01-flights.csv"); // 124 天前 → 刪
   });
 });

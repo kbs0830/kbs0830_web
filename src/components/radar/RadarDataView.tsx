@@ -30,9 +30,10 @@ const T = {
     updated: "更新",
     columns: "欄位 · Columns",
     format: "UTF-8（含 BOM，Excel 直接開）、逗號分隔、第一列表頭。時間是台灣時間（UTC+8）。架次在整點切開，跨小時的飛機會有兩列；同一架隔 5 分鐘以上才再收到算新的一筆。",
-    flightCols: "每一架次：first_seen（首次收到）、last_seen（最後收到）、callsign（呼號）、aircraft_type（機型）、airline_icao、airline_name（航空公司）、max_alt_ft（最高高度，英呎）、max_gs_kt（最高地速，節）。時間只到分鐘。",
-    hourlyCols: "每小時彙總：hour_start、aircraft（不重複幾架）、commercial_aircraft（商業航班）、peak_concurrent（同時最多幾架）、max_alt_ft、max_gs_kt、airlines、types（「代碼:架數」空白分隔）、uptime_pct（接收器正常運作的比例）。",
-    privacy: "接收器位置不公開：資料沒有經緯度、距離、方位、涵蓋範圍，也拿掉了 ICAO 位址、起降地、最低高度、接收次數、Squawk（這些可以推算出接收器的位置）。請不要公開轉貼，需要完整資料請聯絡站長。",
+    flightCols: "每一架次：first_seen（首次收到）、last_seen（最後收到）、callsign（呼號）、aircraft_type（機型）、airline_icao、airline_name（航空公司）、max_alt_ft（最高高度，英呎）、max_gs_kt（最高地速，節）、phase（飛行階段：ground 地面、takeoff 離場爬升、landing 進場落地、approach 下降途中、cruise 高空平飛、overflight 其他經過）、khh_op（arrival／departure＝小港起降，空白＝不是或推不出來）、runway（09／27，只在起降且航向對得上時填）、emergency（出現過 7500／7600／7700）、category（ADS-B 發射器類別，收得到才有）、manufacturer／model／built_year／aircraft_age_y（廠牌、型號、出廠年、機齡，來自 OpenSky 與 adsbdb 的機型資料庫，查不到留空）、flight_no／scheduled_time／actual_time／delay_min（對到小港官方時刻表的班號、表定、實際時間與延誤分鐘，對不到留空）。時間只到分鐘。2026-12-03 起才有新欄位，更早的列這些欄位是空的。",
+    hourlyCols: "每小時彙總：hour_start、aircraft（不重複幾架）、commercial_aircraft（商業航班）、peak_concurrent（同時最多幾架）、max_alt_ft、max_gs_kt、airlines、types（「代碼:架數」空白分隔）、uptime_pct（接收器正常運作的比例）、khh_arrivals／khh_departures（該小時小港起降架數）、wind_dir／wind_kt／visibility_m／temp_c／qnh／metar_raw（該小時最近一份 RCKH 的 METAR：風向、風速節、能見度公尺、氣溫、QNH hPa、原文）。",
+    privacy: "接收器位置不公開：資料沒有經緯度、距離、方位、涵蓋範圍，也拿掉了 ICAO 位址、起降地、最低高度、接收次數、Squawk、爬升率、航向、起訖高度、註冊號與擁有者（這些可以推算出接收器的位置）。逐點的航跡位置檔也只有站長能下載。請不要公開轉貼，需要完整資料請聯絡站長。",
+    sources: "資料來源：機型資料庫為 OpenSky Network（opensky-network.org）的 aircraft database，授權與引用方式以該網站為準；時刻表為高雄國際航空站（kia.gov.tw）公開的即時航班資料；METAR 為 NOAA 航空氣象中心（aviationweather.gov）的公開資料。",
     rate: "每個檔案是一整天；今天的檔案每小時整點後更新。",
   },
   en: {
@@ -49,9 +50,10 @@ const T = {
     updated: "updated",
     columns: "Columns",
     format: "UTF-8 (with BOM, opens directly in Excel), comma-separated, header in the first row. Times are Taiwan time (UTC+8). Passes are cut at the top of each hour, so an aircraft spanning two hours has two rows; the same aircraft seen again after a gap of 5 minutes or more counts as a new pass.",
-    flightCols: "Per aircraft: first_seen, last_seen, callsign, aircraft_type, airline_icao, airline_name, max_alt_ft (highest altitude, feet), max_gs_kt (highest ground speed, knots). Times are rounded down to the minute.",
-    hourlyCols: "Hourly summary: hour_start, aircraft (distinct aircraft), commercial_aircraft, peak_concurrent (most seen at once), max_alt_ft, max_gs_kt, airlines, types (\"code:count\", space-separated), uptime_pct (share of time the receiver was running).",
-    privacy: "The receiver location is not public: there are no coordinates, distances, bearings or coverage figures, and the ICAO address, origin/destination, lowest altitude, message count and squawk are left out too (they could reveal where the receiver is). Please do not republish the data. Contact me if you need the full set.",
+    flightCols: "Per aircraft: first_seen, last_seen, callsign, aircraft_type, airline_icao, airline_name, max_alt_ft (highest altitude, feet), max_gs_kt (highest ground speed, knots), phase (flight phase: ground, takeoff = departure climb, landing = final approach to touchdown, approach = descending en route, cruise = level at high altitude, overflight = anything else passing through), khh_op (arrival / departure = a Kaohsiung airport movement; blank = no or unknown), runway (09 / 27, only filled for movements whose heading matches the runway), emergency (squawk 7500 / 7600 / 7700 seen), category (ADS-B emitter category, when received), manufacturer / model / built_year / aircraft_age_y (from the OpenSky and adsbdb aircraft databases; blank if unknown), flight_no / scheduled_time / actual_time / delay_min (matched to the official Kaohsiung airport timetable: flight number, scheduled and actual time, delay in minutes; blank if unmatched). Times are rounded down to the minute. New columns exist from 2026-12-03; older rows have them empty.",
+    hourlyCols: "Hourly summary: hour_start, aircraft (distinct aircraft), commercial_aircraft, peak_concurrent (most seen at once), max_alt_ft, max_gs_kt, airlines, types (\"code:count\", space-separated), uptime_pct (share of time the receiver was running), khh_arrivals / khh_departures (Kaohsiung movements that hour), wind_dir / wind_kt / visibility_m / temp_c / qnh / metar_raw (the latest RCKH METAR for that hour: wind direction, wind speed in knots, visibility in metres, temperature, QNH in hPa, raw report).",
+    privacy: "The receiver location is not public: there are no coordinates, distances, bearings or coverage figures, and the ICAO address, origin/destination, lowest altitude, message count, squawk, vertical rate, heading, start/end altitude, registration and owner are left out too (they could reveal where the receiver is). The point-by-point track file is available to me only. Please do not republish the data. Contact me if you need the full set.",
+    sources: "Sources: the aircraft database is the OpenSky Network aircraft database (opensky-network.org; its own licence and citation terms apply); timetable data is the public live flight data of Kaohsiung International Airport (kia.gov.tw); METAR is public data from the NOAA Aviation Weather Center (aviationweather.gov).",
     rate: "Each file covers one day; today's file is updated shortly after each full hour.",
   },
 } as const;
@@ -118,6 +120,7 @@ async function Content({ locale }: { locale: Locale }) {
         <p>{t.hourlyCols}</p>
         <p>{t.historyCols}</p>
         <p>{t.rate}</p>
+        <p>{t.sources}</p>
         <p className="text-(--text)">{t.privacy}</p>
       </div>
       <RadarKeyPanel locale={locale === "en" ? "en" : "zh-Hant"} status={status} origin={SITE_URL} />

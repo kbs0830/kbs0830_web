@@ -7,27 +7,8 @@ import type { Flight } from "@/lib/travel/airport-board";
 //   2. adsbdb 查不到航線的國內離島線（德安 KHH↔七美／望安），用時刻表補航線跟航空公司名（/api/radar/live）
 // 只放確定的對照；不在表上的就對不到，維持原本的顯示。
 
-/** ICAO 航空公司代碼 → IATA（scripts/lib/radar.js 的 AIRLINE_NAMES 全部＋小港常見的幾家） */
-const ICAO_IATA: Record<string, string> = {
-  CAL: "CI", EVA: "BR", SJX: "JX", TTW: "IT", MDA: "AE", UIA: "B7",
-  CPA: "CX", HKE: "UO", CRK: "HX", AMU: "NX", HGB: "HB",
-  JAL: "JL", ANA: "NH", APJ: "MM", JJP: "GK", SKY: "BC",
-  KAL: "KE", AAR: "OZ", JNA: "LJ", TWB: "TW", JJA: "7C", ABL: "BX", ESR: "ZE",
-  PAL: "PR", CEB: "5J", APG: "Z2", VJC: "VJ", HVN: "VN", BAV: "QH", THA: "TG", TLM: "SL", AIQ: "FD",
-  SIA: "SQ", TGW: "TR", MAS: "MH", AXM: "AK", XAX: "D7", BTK: "ID",
-  CES: "MU", CSN: "CZ", CCA: "CA", CXA: "MF",
-  UAL: "UA", DAL: "DL", AAL: "AA",
-  FDX: "FX", UPS: "5X", GTI: "5Y", CKS: "K4",
-  QTR: "QR", UAE: "EK", THY: "TK", KLM: "KL",
-};
-
-/** 雷達呼號 → 時刻表班號：CAL0126 → CI126、UIA8911 → B78911、DA7027 → DA7027；對不到回 null */
-export function iataFlight(callsign: string): string | null {
-  const m = callsign.trim().toUpperCase().match(/^([A-Z]{2,3})(\d{1,4})([A-Z]{0,2})$/);
-  if (!m) return null;
-  const pre = m[1].length === 2 ? m[1] : ICAO_IATA[m[1]];
-  return pre ? `${pre}${Number(m[2])}${m[3]}` : null;
-}
+// ICAO → IATA 對照與 iataFlight 搬到 scripts/lib/airline-codes.js（每小時 CSV 記錄器也要用，前門載入的純 JS），這裡 re-export
+export { iataFlight } from "../../../scripts/lib/airline-codes.js";
 
 /** 時刻表班號 → 航班（主班號＋聯營班號都收） */
 export function boardIndex(flights: Flight[] | null | undefined): Map<string, Flight> {

@@ -18,6 +18,7 @@ const row: Record<string, unknown> = { first_seen: "2026-12-03T10:00:12+08:00", 
   origin_iata: "TPE", destination_iata: "KHH", min_alt_ft: 450, max_alt_ft: 12000, max_gs_kt: 250, reports: 99, squawk: "1234" };
 fs.writeFileSync(path.join(dir, "2026-12-03-flights.csv"), "\uFEFF" + csvLine(FLIGHT_COLUMNS) + csvLine(FLIGHT_COLUMNS.map((c: string) => row[c] ?? "")));
 fs.writeFileSync(path.join(dir, "secret.csv"), "SECRET");
+fs.writeFileSync(path.join(dir, "2026-12-03-tracks.csv"), "\uFEFFtime,icao24,lat,lon\r\n2026-12-03T10:00:00+08:00,8990F2,22.57321,120.34567\r\n"); // 航跡點檔（有座標）：只有站長後台
 const dailyRow: Record<string, unknown> = { date: "2026-11-21", unique_aircraft: 40, peak_concurrent: 3, uptime_pct: 99.5, polls: 409, airlines: "CAL:11 EVA:6", top_airline: "CAL", hour_peak_20: 0, hour_peak_21: 3 };
 fs.writeFileSync(path.join(dir, "daily-history.csv"), "\uFEFF" + csvLine(DAILY_COLUMNS) + csvLine(DAILY_COLUMNS.map((c: string) => dailyRow[c] ?? "")));
 
@@ -86,11 +87,24 @@ describe("/api/v1/radar-data", () => {
     expect(j.rows[0]).toMatchObject({ date: "2026-11-21", unique_aircraft: 40, peak_concurrent: 3, uptime_pct: 99.5, polls: 409, airlines: "CAL:11 EVA:6", top_airline: "CAL", hour_peak_20: 0, hour_peak_21: 3, hour_peak_00: "" });
   });
 
-  it.each(["../secret.csv", "secret.csv", "2026-12-03-flights.csv/../secret.csv", "2026-12-03-other.csv", "2026-12-04-flights.csv", ""])("檔名 %j → 404", async (name) => {
+  it.each(["../secret.csv", "secret.csv", "2026-12-03-tracks.csv", "2026-12-03-tracks.csv?format=json", "2026-12-03-flights.csv/../secret.csv", "2026-12-03-other.csv", "2026-12-04-flights.csv", ""])("檔名 %j → 404", async (name) => {
     const { key } = createKey("a@nkust.edu.tw");
     const r = await call(file, "/api/v1/radar-data/x", bearer(key), name);
     expect(r.status).toBe(404);
     expect(await r.text()).not.toContain("SECRET");
+  });
+
+  it("有效的 nkust 金鑰：清單看不到航跡檔、直接要 -tracks.csv（CSV 與 JSON）也是 404，內容不外流", async () => {
+    const { key } = createKey("a@nkust.edu.tw");
+    const body = await (await call(list, "/api/v1/radar-data", bearer(key))).json();
+    expect(JSON.stringify(body)).not.toContain("tracks");
+    for (const q of ["", "?format=json", "?format=csv"]) {
+      const r = await call(file, `/api/v1/radar-data/x${q}`, bearer(key), "2026-12-03-tracks.csv");
+      expect(r.status).toBe(404);
+      const t = await r.text();
+      expect(t).not.toContain("22.57321");
+      expect(t).not.toContain("8990F2");
+    }
   });
 
   it(`頻率限制：每把金鑰每分鐘 ${PER_KEY_PER_MIN} 次，第 ${PER_KEY_PER_MIN + 1} 次 429；另一把不受影響`, async () => {

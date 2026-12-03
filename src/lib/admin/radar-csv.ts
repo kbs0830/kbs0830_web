@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { dataFile } from "@/lib/data-file";
-import { KEEP_DAYS, DAILY_HISTORY_FILE, dailyHistoryInfo, listFiles } from "../../../scripts/lib/radar-flights.js";
+import { KEEP_DAYS, TRACK_KEEP_DAYS, DAILY_HISTORY_FILE, dailyHistoryInfo, listFiles, listTrackFiles } from "../../../scripts/lib/radar-flights.js";
 import { toPublicCsv, type CsvKind } from "@/lib/radar-data/public-csv";
 
 // 雷達每小時 CSV（2026-12-03）：scripts/lib/radar-flights.js 在 server.js 的輪詢裡每小時整點後把上一小時附加進
@@ -22,6 +22,22 @@ export type DailyHistoryFile = { name: string; bytes: number; mtimeMs: number };
 export const dailyHistoryFile = (): DailyHistoryFile | null => dailyHistoryInfo(radarCsvDir()) as DailyHistoryFile | null;
 /** 檔名白名單：YYYY-MM-DD-flights|hourly.csv 加固定檔名 daily-history.csv，其他一律不認（擋掉路徑穿越） */
 export const isRadarCsvName = (name: string): boolean => name === DAILY_HISTORY_NAME || /^\d{4}-\d{2}-\d{2}-(flights|hourly)\.csv$/.test(name);
+
+// ── 航跡點檔（YYYY-MM-DD-tracks.csv，有經緯度）：只給站長後台 ──
+// ⚠️ 絕對不能進上面的 isRadarCsvName（那是 nkust 帳號下載頁與 API 共用的白名單）：大量位置點會畫出接收涵蓋範圍、推出接收器（站長家）的位置。
+// 後台的下載 API 另外用 readRadarTrack，nkust 的 readPublicRadarCsv／listPublicRadarCsv 都碰不到它（有測試擋）。
+export const RADAR_TRACK_KEEP_DAYS: number = TRACK_KEEP_DAYS;
+export type RadarTrackFile = { name: string; date: string; kind: "tracks"; bytes: number; mtimeMs: number };
+export const listRadarTracks = (): RadarTrackFile[] => listTrackFiles(radarCsvDir()) as RadarTrackFile[];
+export const isRadarTrackName = (name: string): boolean => /^\d{4}-\d{2}-\d{2}-tracks\.csv$/.test(name);
+export function readRadarTrack(name: string): Buffer | null {
+  if (!isRadarTrackName(name)) return null;
+  try {
+    return fs.readFileSync(path.join(radarCsvDir(), name));
+  } catch {
+    return null;
+  }
+}
 
 /** 沒有這個檔回 null；檔名不在白名單也回 null */
 export function readRadarCsv(name: string): Buffer | null {
