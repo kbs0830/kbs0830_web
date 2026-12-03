@@ -26,7 +26,21 @@ function Get-AlertConfig {
 }
 
 function Send-AlertMail {
-    param([Parameter(Mandatory)] [string]$Subject, [Parameter(Mandatory)] [string]$Body)
+    # -Attachments：附件檔路徑（選用）。Gmail 整封信上限 25MB，附件經 base64 會膨脹約 1/3，所以原始檔合計超過 17MB 就不附、信裡註明（信照寄）。
+    # -DryRun：不連 SMTP，只回傳「會寄什麼」（驗證用，不需要帳密）。
+    param([Parameter(Mandatory)] [string]$Subject, [Parameter(Mandatory)] [string]$Body, [string[]]$Attachments = @(), [switch]$DryRun)
+
+    $attachNote = ""
+    $files = @()
+    if ($Attachments.Count -gt 0) {
+        $files = @($Attachments | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+        $bytes = 0; foreach ($f in $files) { $bytes += (Get-Item -LiteralPath $f).Length }
+        if ($bytes -gt 17MB) {
+            $attachNote = "`n`n（附件合計 {0:N1} MB，超過 Gmail 上限，這封沒附；請到桌機的資料夾拿檔案。）" -f ($bytes / 1MB)
+            $files = @()
+        }
+    }
+    if ($DryRun) { return "dry-run：附件 $($files.Count) 個（" + (($files | ForEach-Object { Split-Path $_ -Leaf }) -join "、") + "）$attachNote" }
 
     $cfg = Get-AlertConfig
     if (-not $cfg) { return "skipped（.env.local 沒有 ALERT_SMTP_USER / ALERT_SMTP_PASS）" }
@@ -36,13 +50,15 @@ function Send-AlertMail {
 
     $msg = New-Object System.Net.Mail.MailMessage($cfg.ALERT_SMTP_USER, $cfg.ALERT_EMAIL_TO)
     $msg.Subject = "[kbs0830] $Subject"
-    $msg.Body = "$Body`n`n—— $env:COMPUTERNAME $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+    $msg.Body = "$Body$attachNote`n`n—— $env:COMPUTERNAME $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
     $msg.SubjectEncoding = [System.Text.Encoding]::UTF8
     $msg.BodyEncoding = [System.Text.Encoding]::UTF8
 
+    foreach ($f in $files) { $msg.Attachments.Add((New-Object System.Net.Mail.Attachment($f))) }
+
     $smtp = New-Object System.Net.Mail.SmtpClient("smtp.gmail.com", 587)
     $smtp.EnableSsl = $true
-    $smtp.Timeout = 20000
+    $smtp.Timeout = $(if ($files.Count -gt 0) { 120000 } else { 20000 })
     $smtp.Credentials = New-Object System.Net.NetworkCredential($cfg.ALERT_SMTP_USER, $cfg.ALERT_SMTP_PASS)
     try {
         $smtp.Send($msg)

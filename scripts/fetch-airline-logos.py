@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""下載航空公司 LOGO 到 assets/airline-logos/<ICAO>.png（給 radar-weekly-video.py 用）。
+"""下載航空公司 LOGO 到 assets/airline-logos/<ICAO>.png（給 radar-shorts.py 用）。
 
 來源：Wikidata（用 ICAO 代碼 P230 找航空公司、取 LOGO 屬性 P154）→ Wikimedia Commons 的縮圖（伺服器端轉成 PNG，不處理 SVG）。
 只抓 data/radar.json 出現過的航空公司；已經有檔案的不重抓（想換就先刪檔）。
@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "airline-logos"
-UA = "radar-weekly-video/1.0 (personal hobby project; logo lookup)"  # 不放個人資訊
+UA = "radar-shorts/1.0 (personal hobby project; logo lookup)"  # 不放個人資訊
 WIDTH = 400
 
 
