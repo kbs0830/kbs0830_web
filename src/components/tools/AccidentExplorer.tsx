@@ -259,7 +259,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
     const v0 = initial.core;
     const u0 = v0[2] / PX;
     return (
-      <div>
+      <div data-acc="">
         {yearChips}
         <Headline en={en} periodLabel={allLabel} sev="all" totals={initial.totals} days={days} top={initial.top} peak={initial.peak} />
         <div className="h-11 mb-4" />
@@ -334,7 +334,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
   const distRows = allDist ? townRank : townRank.slice(0, 10);
 
   return (
-    <div>
+    <div data-acc="">
       {yearChips}
       <Headline en={en} periodLabel={periodLabel} sev={sev} totals={totals} days={days} top={spots[0] ? { name: spots[0].name, n: spots[0].n } : null} peak={peak} />
 

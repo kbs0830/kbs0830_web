@@ -51,7 +51,8 @@ test.describe("高雄交通事故地圖", () => {
   });
 
   test("一句結論（2026-12-03）：事故最多的路口、最常發生的時段；伺服器 HTML 就有（不用等資料）", async ({ page, request }) => {
-    const html = await (await request.get("/tools/kaohsiung-accidents")).text();
+    // React 會在相鄰的文字之間插 <!-- --> 註解，比對前先拿掉標籤
+    const html = (await (await request.get("/tools/kaohsiung-accidents")).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "");
     expect(html).toMatch(/最多的路口是/);
     expect(html).toMatch(/最常發生在/);
     expect(html).toMatch(/平均每天約/);
@@ -79,7 +80,8 @@ test.describe("高雄交通事故地圖", () => {
     await expect(page.locator("figure svg rect").first()).toBeVisible();
     const small = await page.evaluate(() => {
       const out: string[] = [];
-      for (const el of document.querySelectorAll("main *")) {
+      // 只看這一頁自己的內容（data-acc）；頁框、相關工具這些共用元件不在包 F 範圍
+      for (const el of document.querySelectorAll("[data-acc] *")) {
         if (el.closest("svg")) continue; // SVG 裡的字隨地圖縮放
         const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
         if (!own || !(el as HTMLElement).offsetParent) continue;

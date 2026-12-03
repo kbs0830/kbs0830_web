@@ -96,6 +96,7 @@ export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale 
 
       <AccidentExplorer locale={locale} initial={INITIAL} />
 
+      <div data-acc="">
       <h2 className={h2}>{en ? "Findings" : "看到什麼 · Findings"}</h2>
       {en ? (
         <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
@@ -188,6 +189,8 @@ export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale 
           <li>這頁只用彙整後的統計，沒有任何一起事故的日期、當事者個資。</li>
         </ul>
       )}
+
+      </div>
 
       <ToolFaq href="/tools/kaohsiung-accidents" locale={locale} />
       <ToolNote href="/tools/kaohsiung-accidents" locale={locale}>
