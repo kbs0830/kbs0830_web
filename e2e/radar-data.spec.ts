@@ -28,7 +28,7 @@ test("雷達資料下載：不進 sitemap；後台其他頁面不受影響（外
 });
 
 test("雷達資料下載 API：亂檔名 404（沒登入連 daily-history.csv 也是 404）", async ({ request }) => {
-  for (const f of ["", "../radar.json", "..%2Fradar.json", "2026-01-01-flights.csv/../../x", "2026-01-01-secret.csv", "2026-01-01-flights.csv", "daily-history.csv", "../daily-history.csv", "daily-history.csv/../x"]) {
+  for (const f of ["", "../radar.json", "..%2Fradar.json", "2026-01-01-flights.csv/../../x", "2026-01-01-secret.csv", "2026-01-01-flights.csv", "daily-history.csv", "../daily-history.csv", "daily-history.csv/../x", "history-daily.csv", "history-2026-12-01-flights.csv", "history-..%2Fx.csv", "radar-history/2026-12-01-flights.csv"]) {
     expect((await request.get(`/api/radar-data?file=${f}`)).status(), f).toBe(404);
   }
 });
@@ -50,7 +50,10 @@ test("/nkust 轉到 /radar-data；API 沒金鑰 401、產生金鑰後可用、�
 
   const ok = await request.get("/api/v1/radar-data", { headers: { authorization: `Bearer ${key}` } });
   expect(ok.status()).toBe(200);
-  expect(Array.isArray((await ok.json()).files)).toBe(true);
+  const listing = await ok.json();
+  expect(Array.isArray(listing.files)).toBe(true);
+  expect(Array.isArray(listing.historyFiles)).toBe(true);
+  expect(listing.historySource.license).toBe("ODbL 1.0"); // 歷史回補檔的來源與授權要跟著列表回傳
 
   await page.goto("/admin/radar-csv");
   await expect(page.getByText("API 金鑰").first()).toBeVisible();

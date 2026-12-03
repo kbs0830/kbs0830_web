@@ -5,6 +5,7 @@ import AdminShell, { AdminSection } from "@/components/admin/AdminShell";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageShell from "@/components/layout/PageShell";
 import { RADAR_CSV_KEEP_DAYS, RADAR_TRACK_KEEP_DAYS, dailyHistoryFile, listRadarCsv, listRadarTracks } from "@/lib/admin/radar-csv";
+import { HISTORY_SOURCE, historyDailyFile, listHistoryFiles } from "@/lib/radar-data/history";
 import RevokeKeyButton from "@/components/admin/RevokeKeyButton";
 import { listKeys } from "@/lib/radar-data/api-keys";
 import { twDateTime } from "@/lib/format";
@@ -36,6 +37,8 @@ async function AdminRadarCsv() {
   const days = [...new Set(files.map((f) => f.date))];
   const history = dailyHistoryFile();
   const keys = loadKeys();
+  const hist = listHistoryFiles();
+  const histDaily = historyDailyFile();
   return (
     <AdminShell title="雷達 CSV" intro={intro}>
       <AdminSection title="下載" en="Download" count={days.length}>
@@ -66,6 +69,37 @@ async function AdminRadarCsv() {
                       {KIND[f.kind]}（{Math.max(1, Math.round(f.bytes / 1024))} KB・更新 {twDateTime(f.mtimeMs)}）
                     </a>
                   ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </AdminSection>
+      <AdminSection title="歷史回補（adsb.lol）" en="History" count={hist.length}>
+        <p className="mb-2 text-[13px] font-light leading-relaxed text-(--muted)">
+          <strong className="font-medium text-(--text)">來源：adsb.lol 公開資料，不是自家接收器。</strong> 授權 ODbL 1.0（註明出處、相同方式分享），高雄周邊（小港機場公開座標為中心、約 150 公里方框），日期與時間都是 UTC。
+          {hist.length > 0 && <> 日期範圍 {hist.at(-1)!.date} ～ {hist[0]!.date}（{hist.length} 天）。</>}
+          {" "}<a href={HISTORY_SOURCE.url} className="text-(--accent) underline-offset-4 hover:underline" rel="noopener noreferrer">adsb.lol</a>
+          {" · "}<a href={HISTORY_SOURCE.licenseUrl} className="text-(--accent) underline-offset-4 hover:underline" rel="noopener noreferrer">ODbL</a>
+          ；用 <code className="font-mono">node scripts/backfill-adsblol.mjs --days N</code> 補，已有的日期跳過。站長版與 nkust 版的差別同其他檔案（nkust 版拿掉 icao24、起降地、最低高度等）。
+        </p>
+        {hist.length === 0 ? (
+          <p className="text-sm font-light text-(--muted)">還沒有回補資料。</p>
+        ) : (
+          <ul className="divide-y divide-(--border) text-sm">
+            {histDaily && (
+              <li className="flex flex-wrap items-center gap-x-5 gap-y-1 py-2">
+                <span className="w-28 font-mono text-(--text)">daily</span>
+                <a href={`/api/admin/radar-csv?file=${histDaily.name}`} download={`radar-${histDaily.name}`} className="inline-flex min-h-11 items-center text-(--accent) underline-offset-4 hover:underline">
+                  歷史每日統計（{Math.max(1, Math.round(histDaily.bytes / 1024))} KB・更新 {twDateTime(histDaily.mtimeMs)}）
+                </a>
+              </li>
+            )}
+            {hist.map((f) => (
+              <li key={f.name} className="flex flex-wrap items-center gap-x-5 gap-y-1 py-2">
+                <span className="w-28 font-mono text-(--text)">{f.date}</span>
+                <a href={`/api/admin/radar-csv?file=${f.name}`} download={`radar-${f.name}`} className="inline-flex min-h-11 items-center text-(--accent) underline-offset-4 hover:underline">
+                  每一架次・adsb.lol（{Math.max(1, Math.round(f.bytes / 1024))} KB）
+                </a>
               </li>
             ))}
           </ul>
