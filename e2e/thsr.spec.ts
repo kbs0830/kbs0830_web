@@ -16,19 +16,20 @@ test.describe("高鐵（中文）", () => {
     await expect(page.getByText("已無座位")).toBeVisible();
     await expect(page.getByText("座位有限")).toBeVisible();
     await expect(page.getByRole("link", { name: "資料來源：交通部運輸資料流通服務平臺（TDX）" })).toBeVisible();
-    // 2026-12-03 選站改成可打字搜尋的 combobox：打英文也找得到、Enter 選第一筆
-    await page.locator("#seat-to").fill("taipei");
+    // 2026-12-03 點路線上的車站改起訖（離哪一端近就改哪一端，一樣近時改起站），網址記住選擇
+    await page.getByRole("button", { name: /設為起站：台中/ }).click();
+    await expect(page.locator("#seat-from")).toHaveValue("台中");
+    expect(page.url()).toMatch(/#seats\/6\/11$/);
+    // 選站是可打字搜尋的 combobox：打英文也找得到、Enter 選第一筆
+    await page.locator("#seat-to").fill("taichung");
     await page.locator("#seat-to").press("Enter");
-    await expect(page.locator("#seat-to")).toHaveValue("台北");
+    await expect(page.locator("#seat-to")).toHaveValue("台中");
     await expect(page.getByText("起站和訖站是同一站")).toBeVisible();
     // 找不到的站：清單裡即時提示
     await page.locator("#seat-from").fill("火星");
     await expect(page.getByText("找不到這站")).toBeVisible();
     await page.locator("#seat-from").press("Escape");
-    // 點路線上的車站改起訖（離哪一端近就改哪一端），網址記住選擇
-    await page.getByRole("button", { name: /設為訖站：左營/ }).click();
-    await expect(page.locator("#seat-to")).toHaveValue("左營");
-    expect(page.url()).toMatch(/#seats\/1\/11$/);
+    await expect(page.locator("#seat-from")).toHaveValue("台中");
   });
 
   test("網址參數還原：#crossing/803/2 開交會分頁、填好車次與星期；時空圖點線或用鍵盤會亮起並可改查", async ({ page }) => {
@@ -42,7 +43,7 @@ test.describe("高鐵（中文）", () => {
     await page.keyboard.press("ArrowRight");
     const picked = await page.locator("#cx-out svg [data-train][aria-pressed=true]").getAttribute("data-train");
     expect(picked).not.toBe("803");
-    await expect(page.getByRole("button", { name: "改查這班" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "改查這班", exact: true })).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.locator("#cx-in")).toHaveValue(picked!);
     expect(page.url()).toContain(`#crossing/${picked}/2`);
