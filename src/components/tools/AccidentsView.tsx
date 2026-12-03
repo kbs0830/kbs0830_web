@@ -3,11 +3,11 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
-import AccidentExplorer from "@/components/tools/AccidentExplorer";
+import AccidentExplorer, { type AccidentInitial } from "@/components/tools/AccidentExplorer";
 import { WeekHourHeat, YearlyTable } from "@/components/tools/AccidentCharts";
 import { nf } from "@/lib/format";
 import { CAUSE_EN } from "@/lib/accidents/labels-en";
-import { argMax, changePct, hourSeries, mergeBy, periodTotals, range, rank, sumAt, type AccidentData } from "@/lib/accidents/model";
+import { argMax, changePct, coreBox, hourSeries, mergeBy, periodTotals, range, rank, sumAt, type AccidentData } from "@/lib/accidents/model";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import type { Locale } from "@/lib/i18n/config";
 import raw from "../../../public/accidents/kaohsiung.json";
@@ -26,10 +26,22 @@ export const ACCIDENT_LAST = d.years[ny - 1];
 const first = ACCIDENT_FIRST;
 const last = ACCIDENT_LAST;
 
-const h2 = "mt-14 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
+const h2 = "mt-14 mb-3 text-xs text-(--muted) font-mono tracking-[0.2em] uppercase";
 
 /** 「2019 年起」的比較：2018 年全國 A1 就比 2019 年少約兩成，之後才持平，趨勢從 2019 年看起比較穩 */
 const BASE = "2019";
+
+// 探索器的預設狀態（全部年份、傷亡事故）在 build 時算好，跟 HTML 一起送出（2026-12-03 健檢包 F：LCP 不用等 540 KB 的 JSON）
+const hoursAll = hourSeries(d, range(ny), "all");
+const totAll = periodTotals(d, range(ny));
+const INITIAL: AccidentInitial = {
+  years: d.years,
+  totals: totAll,
+  top: d.hotspots.all?.[0] ? { name: d.hotspots.all[0].name, n: d.hotspots.all[0].n } : null,
+  peak: { h: argMax(hoursAll), n: hoursAll[argMax(hoursAll)], pct: totAll.accidents ? (hoursAll[argMax(hoursAll)] / totAll.accidents) * 100 : 0 },
+  geo: d.geo,
+  core: coreBox(d),
+};
 
 export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
@@ -82,7 +94,7 @@ export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale 
       <ToolJsonLd href="/tools/kaohsiung-accidents" locale={locale} />
       <DatasetJsonLd tool="kaohsiung-accidents" locale={locale} />
 
-      <AccidentExplorer locale={locale} />
+      <AccidentExplorer locale={locale} initial={INITIAL} />
 
       <h2 className={h2}>{en ? "Findings" : "看到什麼 · Findings"}</h2>
       {en ? (
@@ -135,7 +147,7 @@ export default function AccidentsView({ locale = "zh-Hant" }: { locale?: Locale 
 
       <h2 className={h2}>{en ? "By year" : "逐年數字 · By year"}</h2>
       <YearlyTable d={d} locale={locale} />
-      <p className="mt-2 text-[11px] text-(--muted) font-mono">
+      <p className="mt-2 text-xs text-(--muted) font-mono">
         {en
           ? "A1 = died at the scene or within 24 hours; A2 = injured, or died after more than 24 hours. Taiwan-wide A1 is shown alongside for comparison (A2 is too large, so there is no national A2 here)."
           : "A1＝當場或 24 小時內死亡；A2＝受傷或超過 24 小時才死亡。全國 A1 放在旁邊對照（A2 太大，這頁不做全國）。"}

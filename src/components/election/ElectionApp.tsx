@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { dsDef, refEvents, type RefEvent } from "@/lib/election/model";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { DS, dsDef, refEvents, type RefEvent } from "@/lib/election/model";
 import { loadCountyGeo, loadMeta, loadNominal, loadPartyDs, loadPop, loadRef, loadTownGeo } from "@/lib/election/loader";
 import { buildMap, isRef, sortedUnits, type Data, type State } from "@/lib/election/view";
 import type { CountyGeo, Meta, NominalNotes, PartyDs, RefData, TownGeo } from "@/lib/election/types";
 import type { PopData } from "@/lib/election/pop";
+import { partyColor } from "@/lib/election/palette";
 import "./election.css";
 import ElectionControls from "./ElectionControls";
 import ElectionMap from "./ElectionMap";
 import ElectionPanel from "./ElectionPanel";
 import ElectionRelation from "./ElectionRelation";
 import ElectionTable from "./ElectionTable";
+import { flipSentence, headline } from "./headline";
 
 // 台灣選舉地圖（2026-11-30 從獨立的靜態 App 改寫成站內元件）。
 // 資料在 public/election/*.json，各資料集切到才載入。這個元件管狀態與載入；畫面細節在同資料夾的其他檔，
@@ -40,6 +42,7 @@ function useResource<T>(key: string | null, load: (key: string) => Promise<T>): 
   return res && res.key === key ? { data: res.data, error: res.error } : { data: null, error: false };
 }
 
+const DS_IDS: string[] = DS.map((d) => d.id);
 const loadDataset = (id: string): Promise<PartyDs | RefData> => (dsDef(id).kind === "referendum" ? loadRef() : loadPartyDs(id));
 const loadOnce = async (name: string): Promise<unknown> => {
   if (name === "county") return loadCountyGeo();
@@ -51,8 +54,44 @@ const loadOnce = async (name: string): Promise<unknown> => {
 
 const INITIAL: State = { ds: "M", cyc: "", kase: "", metric: "party", flip: false, county: null, sel: "台北市" };
 
+// 選取狀態帶在網址上（2026-12-03 健檢包 F：「選取狀態寫進網址」，分享出去對方看到同一張圖）：
+// ?ds=P&y=2024&m=turnout&c=高雄市&u=鳳山區&case=…&flip=1，預設值不寫。sort 是 ElectionTable 的 useSortState 管的，這裡不碰。
+const URL_KEYS = ["ds", "y", "m", "c", "u", "case", "flip"] as const;
+const noopSubscribe = () => () => {};
+function readUrl(search: string): Partial<State> {
+  const p = new URLSearchParams(search);
+  if (!URL_KEYS.some((k) => p.has(k))) return {};
+  const ds = p.get("ds");
+  const out: Partial<State> = {};
+  if (ds && DS_IDS.includes(ds)) out.ds = ds as State["ds"];
+  if (p.get("y")) out.cyc = p.get("y")!;
+  if (p.get("m")) out.metric = p.get("m")!;
+  if (p.get("case")) out.kase = p.get("case")!;
+  if (p.get("flip") === "1") out.flip = true;
+  if (p.get("c")) out.county = p.get("c")!.replaceAll("臺", "台");
+  out.sel = p.get("u") ?? (out.county ? null : INITIAL.sel);
+  return out;
+}
+function writeUrl(s: State, raw: State) {
+  const p = new URLSearchParams(location.search);
+  for (const k of URL_KEYS) p.delete(k);
+  if (s.ds !== INITIAL.ds) p.set("ds", s.ds);
+  if (raw.cyc) p.set("y", s.cyc);
+  if (s.metric !== dsDef(s.ds).metrics[0].id) p.set("m", s.metric);
+  if (raw.kase) p.set("case", s.kase);
+  if (s.flip) p.set("flip", "1");
+  if (s.county) p.set("c", s.county);
+  if (s.sel && (s.county || s.sel !== INITIAL.sel)) p.set("u", s.sel);
+  const qs = p.toString();
+  history.replaceState(history.state, "", `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`);
+}
+
 export default function ElectionApp() {
-  const [raw, setRaw] = useState<State>(INITIAL);
+  // 網址 → 狀態（不用 useSearchParams：不用包 Suspense，伺服器照樣輸出整頁 HTML）。伺服器端與水合時是 null＝預設值；
+  // 使用者改過的放在 edits，蓋在網址的值上面（之後網址也是從狀態寫回去的，兩邊一致）
+  const search = useSyncExternalStore(noopSubscribe, () => location.search, () => null);
+  const [edits, setEdits] = useState<Partial<State>>({});
+  const raw: State = { ...INITIAL, ...(search === null ? {} : readUrl(search)), ...edits };
   const [sheetOpen, setSheetOpen] = useState(false);
   const mapTop = useRef<HTMLDivElement>(null);
 
@@ -76,7 +115,9 @@ export default function ElectionApp() {
   const ev = events.find((e) => e.k === cyc);
   const kase = ev?.cases.some((c) => c.k === raw.kase) ? raw.kase : (ev?.cases[0].k ?? "");
   const metric = def.metrics.some((m) => m.id === raw.metric) ? raw.metric : def.metrics[0].id;
-  const s: State = { ...raw, cyc, kase, metric };
+  // 網址帶進來的縣市不存在（打錯字、舊連結）就回到全台，不要卡在「載入中」
+  const countyOk = !raw.county || !county.data || raw.county in (county.data as CountyGeo).county;
+  const s: State = { ...raw, cyc, kase, metric, county: countyOk ? raw.county : null };
 
   const data: Data | null = county.data
     ? { ds, ref, county: county.data as CountyGeo, town: (town.data as TownGeo | null) ?? null, nominal: (nominal.data as NominalNotes | null) ?? {}, pop: (pop.data as PopData | null) ?? null }
@@ -88,13 +129,19 @@ export default function ElectionApp() {
   const hasPrev = !!ds && !isRef(s) && ds.cycles.indexOf(cyc) > 0;
   const flip = s.flip && hasPrev;
 
-  const patch = (p: Partial<State>) => setRaw((prev) => ({ ...prev, ...p }));
+  const patch = (p: Partial<State>) => setEdits((prev) => ({ ...prev, ...p }));
   const select = (k: string | null) => patch({ sel: k });
   const drill = (k: string) => patch({ county: k, sel: null });
   const back = () => patch({ county: null, sel: s.county });
   const pickCycle = (c: string) => patch({ cyc: c, kase: "" });
   const jumpToMap = () => mapTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
+  // 狀態 → 網址（讀過網址之後才寫，不然一進來就把分享的網址蓋成預設值）
+  useEffect(() => {
+    if (search !== null) writeUrl(s, raw);
+  });
+
+  const hl = data ? headline({ ...s, sel }, data) : null;
   const failed = county.error || dataset.error || (raw.county !== null && town.error) || (s.metric === "aging" && pop.error);
 
   return (
@@ -139,7 +186,20 @@ export default function ElectionApp() {
       )}
 
       <div className="elx-grid">
-        <div>
+        <div className="elx-col">
+          {hl && (
+            <p className="elx-head" aria-live="polite">
+              {hl.parts.length > 0 && (
+                <span className="elx-head-parts" aria-hidden="true">
+                  {hl.parts.map((x) => (
+                    <i key={x.party} style={{ background: partyColor(x.full, ds?.colors), flexGrow: x.n }} title={`${x.party} ${x.n}`} />
+                  ))}
+                </span>
+              )}
+              {hl.lead}
+              {flipSentence(hl, s.county ? "鄉鎮市區" : "縣市") && <span className="elx-head2"> {flipSentence(hl, s.county ? "鄉鎮市區" : "縣市")}</span>}
+            </p>
+          )}
           {!s.county && (
             <div className="elx-quick" aria-label="小區塊快速選擇">
               <span>小區塊</span>

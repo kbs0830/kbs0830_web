@@ -31,8 +31,8 @@ test.describe("高雄交通事故地圖", () => {
     await page.getByRole("group", { name: "嚴重度" }).getByRole("button", { name: /只看死亡事故/ }).click();
     await expect(page.getByText(/排行 · 2025 · 死亡事故/)).toBeVisible();
     expect(await first().innerText()).not.toBe(all);
-    // 死亡事故地圖用警示色的點
-    await expect(page.locator("figure svg circle").first()).toBeVisible();
+    // 熱度格跟著重畫
+    await expect(page.locator("figure svg rect").first()).toBeVisible();
   });
 
   test("點排行的一列：地圖上標出那個位置、再點取消", async ({ page }) => {
@@ -47,7 +47,49 @@ test.describe("高雄交通事故地圖", () => {
     await page.getByRole("group", { name: "地圖範圍" }).getByRole("button", { name: /全市/ }).click();
     await expect(page.locator("figure svg path").first()).toBeVisible();
     await page.getByRole("group", { name: "地圖範圍" }).getByRole("button", { name: "市區" }).click();
-    await expect(page.locator("figure svg circle").first()).toBeVisible();
+    await expect(page.locator("figure svg rect").first()).toBeVisible();
+  });
+
+  test("一句結論（2026-12-03）：事故最多的路口、最常發生的時段；伺服器 HTML 就有（不用等資料）", async ({ page, request }) => {
+    const html = await (await request.get("/tools/kaohsiung-accidents")).text();
+    expect(html).toMatch(/最多的路口是/);
+    expect(html).toMatch(/最常發生在/);
+    expect(html).toMatch(/平均每天約/);
+    await expect(page.getByText(/最多的路口是/).first()).toBeVisible();
+  });
+
+  test("地圖：熱度格有 5 級圖例（寫數字）；依行政區可點區看數字、選取寫進網址", async ({ page }) => {
+    await expect(page.getByLabel("圖例")).toContainText("每格");
+    expect(await page.locator("figure svg rect").count()).toBeGreaterThan(50);
+    await page.getByRole("group", { name: "地圖呈現" }).getByRole("button", { name: "依行政區" }).click();
+    await expect(page).toHaveURL(/map=district/);
+    const first = page.locator("ol").first().locator("li button").first();
+    await first.click();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/區中第 1 多/)).toBeVisible();
+    await expect(page).toHaveURL(/d=/);
+    // 重新整理還是同一個狀態
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByText(/區中第 1 多/)).toBeVisible();
+  });
+
+  test("手機 390：小字都 ≥ 12px、觸控鈕 ≥ 44px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/tools/kaohsiung-accidents", { waitUntil: "networkidle" });
+    await expect(page.locator("figure svg rect").first()).toBeVisible();
+    const small = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const el of document.querySelectorAll("main *")) {
+        if (el.closest("svg")) continue; // SVG 裡的字隨地圖縮放
+        const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+        if (!own || !(el as HTMLElement).offsetParent) continue;
+        if (parseFloat(getComputedStyle(el).fontSize) < 12) out.push(`${el.tagName}.${el.className}`.slice(0, 60));
+      }
+      return out;
+    });
+    expect(small).toEqual([]);
+    const chip = await page.getByRole("group", { name: "年份" }).getByRole("button").first().boundingBox();
+    expect(chip!.height).toBeGreaterThanOrEqual(44);
   });
 
   test("手機寬度（390px）不會橫向捲動", async ({ page }) => {

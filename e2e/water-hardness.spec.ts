@@ -54,7 +54,7 @@ test.describe("自來水硬度地圖（中文）", () => {
 
   test("點地圖上的鄉鎮 → 上面的結果跟著變；灰色的點不動", async ({ page }) => {
     await countySel(page).selectOption("台南市");
-    await expect(page.locator(".elx-map path").first()).toBeVisible();
+    await expect(page.locator('.elx-map path[role="button"]').first()).toBeVisible();
     await page.locator('.elx-map path[aria-label*="安平"]').first().click();
     await expect(page.locator(".wh-result h2")).toContainText("安平區");
     await page.getByRole("button", { name: "回到全台" }).click();
@@ -63,7 +63,7 @@ test.describe("自來水硬度地圖（中文）", () => {
   });
 
   test("預設是縣市地圖：點縣市先看平均與範圍（寫明算法），「看各鄉鎮」才縮放進去；網址帶狀態", async ({ page }) => {
-    await expect(page.locator(".elx-map path")).toHaveCount(22);
+    await expect(page.locator('.elx-map path[role="button"]')).toHaveCount(22);
     await page.locator('.elx-map path[aria-label^="高雄市"]').click();
     const card = page.locator(".wh-sheet");
     await expect(card.locator("h2")).toHaveText("高雄市");
@@ -74,8 +74,8 @@ test.describe("自來水硬度地圖（中文）", () => {
     await expect(card).toContainText("蓋住了差異");
     expect(page.url()).not.toContain("county=");
     await page.getByRole("button", { name: "看各鄉鎮" }).click();
-    await expect(page.locator(".elx-map path").nth(5)).toBeVisible();
-    expect(await page.locator(".elx-map path").count()).toBeGreaterThan(30);
+    await expect(page.locator('.elx-map path[role="button"]').nth(5)).toBeVisible();
+    expect(await page.locator('.elx-map path[role="button"]').count()).toBeGreaterThan(30);
     expect(decodeURIComponent(page.url())).toContain("county=高雄市");
     await page.locator('.elx-map path[aria-label*="鳳山"]').first().click();
     await expect(page.locator(".wh-result h2")).toContainText("鳳山區");
@@ -85,7 +85,7 @@ test.describe("自來水硬度地圖（中文）", () => {
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator(".wh-result h2")).toContainText("鳳山區");
     await page.getByRole("button", { name: "回到全台" }).click();
-    await expect(page.locator(".elx-map path")).toHaveCount(22);
+    await expect(page.locator('.elx-map path[role="button"]')).toHaveCount(22);
     expect(page.url()).not.toContain("county=");
   });
 
@@ -180,3 +180,45 @@ test.describe("自來水硬度地圖（英文）", () => {
     expect(en.toLowerCase()).toContain('hreflang="zh-hant" href="https://kbs0830.com/tools/water-hardness"');
   });
 });
+
+// 2026-12-03 全站 UI/UX 健檢包 F：地圖只佔一個 Tab 停靠點（方向鍵在裡面移動），表格預設前 10 筆
+test.describe("自來水硬度地圖：鍵盤與表格", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/tools/water-hardness", { waitUntil: "networkidle" });
+    await expect(page.locator('.elx-map path[role="button"]')).toHaveCount(22);
+  });
+
+  test("鍵盤：Tab 一次進地圖、方向鍵移動且看得到對焦框、Enter 選取、再 Tab 一次就離開", async ({ page }) => {
+    const stops = page.locator('.elx-map path[role="button"][tabindex="0"]');
+    await expect(stops).toHaveCount(1); // 整張地圖只有一個 Tab 停靠點
+    await stops.first().focus();
+    await page.keyboard.press("ArrowDown");
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "");
+    const a = await focused();
+    expect(a).not.toBe("");
+    // 對焦框畫在最上層（不會被鄰居蓋住），也有鍵盤說明
+    await expect(page.locator(".elx-map path.elx-ring")).toHaveCount(1);
+    await expect(page.locator(".elx-kbd")).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    expect(await focused()).not.toBe(a);
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".wh-sheet, .wh-result").first()).toBeVisible();
+    // 下一個 Tab 已經不在地圖裡
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".elx-map"))).toBe(false);
+  });
+
+  test("縣市表預設前 10 筆、可以展開全部、再收回", async ({ page }) => {
+    const rows = page.locator(".wh-tbl tbody tr");
+    await expect(rows).toHaveCount(10);
+    const more = page.locator(".wh-more button");
+    await expect(more).toHaveText(/顯示全部 \d+ 筆/);
+    await more.click();
+    expect(await rows.count()).toBeGreaterThan(10);
+    await page.locator(".wh-more button").click();
+    await expect(rows).toHaveCount(10);
+    const h = (await page.locator(".wh-more button").boundingBox())!.height;
+    expect(h).toBeGreaterThanOrEqual(44);
+  });
+});
+

@@ -24,7 +24,7 @@ export const metadata: Metadata = withShare({
   alternates: { canonical: "/tools/election-map" },
 });
 
-const h2 = "mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
+const h2 = "mt-10 mb-3 text-xs text-(--muted) font-mono tracking-[0.2em] uppercase";
 
 export default function Page() {
   return (
@@ -33,7 +33,7 @@ export default function Page() {
       backLabel="返回小工具"
       eyebrow="Tools · Election Map"
       title={<>台灣選舉地圖</>}
-      intro="縣市長、總統、立委、議員、村里長與全國性公投的政黨版圖和投票率。點縣市看明細，再點「看鄉鎮」進到鄉鎮市區。只呈現資料，不評論。"
+      intro="縣市長、總統、立委、議員、村里長與公投的政黨版圖和投票率。點縣市看明細，再進到鄉鎮市區。只呈現資料，不評論。"
     >
       <ToolJsonLd href="/tools/election-map" />
       <DatasetJsonLd tool="election-map" />
@@ -50,7 +50,8 @@ export default function Page() {
         <li>
           <b className="font-medium">人口結構</b>（2018 年起）：「顯示」選<b className="font-medium">老年人口占比</b>，地圖直接畫 65 歲以上的比例；明細多一塊戶籍人口、65 歲以上、20–39 歲、中位年齡；地圖下方的「<b className="font-medium">人口與結果的關係</b>」是散布圖，每個鄉鎮市區一個點，可選橫軸（65 歲以上占比、20–39 歲占比、中位年齡）與縱軸（投票率、民進黨或國民黨得票率、公投同意率），附相關係數
         </li>
-        <li>手機版：地圖在第一屏，明細放底部抽屜；深色模式、鍵盤操作都可以用</li>
+        <li>手機版：地圖在第一屏，選舉類型、年份收在「篩選」鈕裡，明細在地圖下方（捲到地圖時黏在畫面底部）；選到的縣市、年份會寫進網址，可以直接分享</li>
+        <li>鍵盤：地圖只佔一個 Tab 停靠點，進到地圖後用方向鍵往東西南北移動、Home／End 跳到最北／最南、Enter 選取；太小點不到的縣市可以用「跳到」選單或下面的列表</li>
       </ul>
 
       <h2 className={h2}>讀圖前要知道 · Notes</h2>

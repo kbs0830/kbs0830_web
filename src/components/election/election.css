@@ -11,6 +11,8 @@
    本來看得到，會被推出畫面。只在載入中給（ElectionApp 的 data-loading），載入後高度交給內容，別的資料集比較矮也不會留空白 */
 .elx[data-loading] { min-height: 3080px; }
 .elx button, .elx select { font: inherit; color: inherit; }
+/* 輸入框 ≥ 16px（2026-12-03 健檢包 F）：小於 16px 時 iPhone Safari 點下去會整頁放大 */
+.elx select { font-size: 1rem; }
 .elx-pt { color: var(--muted); font-size: 0.78rem; }
 .elx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .elx-controls { display: grid; gap: 0.625rem; margin: 0 0 0.875rem; padding: 0.875rem 1rem 0.625rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
@@ -30,7 +32,8 @@
    資料一到撐成 38～40px，把下面的地圖整塊往下推。先把高度留好，載入前後一樣高 */
 .elx-chips { display: flex; flex: 1 1 auto; min-width: 0; gap: 0.375rem; overflow-x: auto; padding: 2px 0 4px; min-height: calc(2.125rem + 6px); scrollbar-width: none; scroll-snap-type: x proximity; }
 .elx-chips button { flex: none; scroll-snap-align: center; border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.84rem; cursor: pointer; min-height: 2.125rem; white-space: nowrap; }
-.elx-chips button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+/* 選中狀態全部統一用強調色（2026-12-03 健檢包 F：原本選舉類型是藍、年份與小區塊是黑，看起來像兩種意思） */
+.elx-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .elx-case { margin: 0; font-size: 0.84rem; line-height: 1.6; padding: 0.5rem 0.625rem; background: var(--surface); border-radius: 4px; }
 .elx-badge { display: inline-block; font-size: 0.75rem; border-radius: 999px; padding: 1px 0.55rem; margin-left: 0.375rem; color: #fff; vertical-align: 1px; }
 .elx-y { background: #2f7d6d; }
@@ -39,22 +42,37 @@
 .elx-opts label { display: inline-flex; gap: 0.375rem; align-items: center; cursor: pointer; min-height: 2rem; }
 .elx-opts input { width: 1rem; height: 1rem; }
 .elx-opts select { border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 0.3rem 0.5rem; min-height: 2.125rem; max-width: 46vw; }
+/* 一句結論（headline.ts 算的）：桌機在地圖上面，手機排到地圖與明細下面（地圖要在第一屏） */
+.elx-head { margin: 0 0 0.875rem; font-size: 1rem; line-height: 1.75; text-wrap: pretty; }
+.elx-head2 { color: var(--muted); }
+.elx-head-parts { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; margin: 0 0 0.5rem; max-width: 22rem; }
+.elx-head-parts i { display: block; min-width: 4px; }
+/* 手機的「目前看的是什麼＋篩選」列（桌機不顯示，控制列一律展開） */
+.elx-fbar { display: none; }
 .elx-crumb { font-size: 0.875rem; margin: 0 0 0.625rem; min-height: 1.75rem; display: flex; gap: 0.375rem; align-items: center; flex-wrap: wrap; }
 .elx-crumb button { border: 0; background: none; color: var(--accent); padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 1.75rem; }
 .elx-error { color: var(--warn); font-size: 0.875rem; }
 .elx-quick { display: none; gap: 0.375rem; overflow-x: auto; margin: 0 0 0.375rem; padding: 2px 0; scrollbar-width: none; }
-.elx-quick span { flex: none; align-self: center; font-size: 0.72rem; color: var(--muted); }
+.elx-quick span { flex: none; align-self: center; font-size: 0.75rem; color: var(--muted); }
 .elx-quick button { flex: none; border: 1px solid var(--border); background: var(--bg); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.78rem; min-height: 1.875rem; cursor: pointer; }
-.elx-quick button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.elx-quick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .elx-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.75rem; align-items: start; }
 .elx-map { background: var(--surface); border-radius: 10px; padding: 0.5rem; touch-action: manipulation; }
 .elx-loading { min-height: 24rem; display: grid; place-items: center; color: var(--muted); font-size: 0.875rem; }
 .elx-map svg { display: block; width: 100%; height: auto; max-height: 74svh; }
 .elx-map svg, .elx-map svg * { outline: none; user-select: none; -webkit-user-select: none; }
 .elx-map path { fill-rule: evenodd; stroke: var(--bg); stroke-width: 1px; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 0.3s var(--ease-ma); }
-.elx-map path:focus-visible { stroke: var(--accent); stroke-width: 3px; }
+/* 選取框、鍵盤對焦框是 ElectionMap 另外畫在最上層的 path（畫在色塊自己的 stroke 上會被後畫的鄰居蓋掉一半）。
+   選取＝強調色實線；對焦＝文字色粗線＋底色外暈（跟選取分得開，深淺底都看得到） */
+.elx-map path.elx-selring, .elx-map path.elx-ring, .elx-map path.elx-ring-halo { fill: none; pointer-events: none; cursor: default; transition: none; }
+.elx-map path.elx-selring { stroke: var(--accent); stroke-width: 3px; }
+.elx-map path.elx-ring-halo { stroke: var(--bg); stroke-width: 7px; }
+.elx-map path.elx-ring { stroke: var(--text); stroke-width: 3.5px; }
+.elx-map { position: relative; }
+/* 鍵盤操作說明：只有鍵盤對焦在地圖上時出現（也是 svg 的 aria-describedby） */
+.elx-kbd { position: absolute; left: 0.5rem; bottom: 0.5rem; margin: 0; padding: 0.25rem 0.625rem; font-size: 0.8rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; pointer-events: none; opacity: 0; }
+.elx-map:has(path:focus-visible) .elx-kbd { opacity: 1; }
 .elx-map path.elx-nodata { fill: var(--border) !important; cursor: default; }
-.elx-map path.elx-sel { stroke: var(--text); stroke-width: 2.2px; }
 .elx-map path.elx-flip { stroke: var(--election-gold); stroke-width: 2.4px; }
 .elx-map path.elx-nominal { stroke-dasharray: 4 3; }
 .elx-map text { fill: #fff; text-anchor: middle; pointer-events: none; font-weight: 500; stroke: none; }
@@ -89,7 +107,7 @@
 .elx-sum2 { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.625rem; }
 .elx-track { position: relative; height: 22px; background: var(--surface); border-radius: 2px; overflow: hidden; }
 .elx-track i { position: absolute; top: 0; bottom: 0; border-right: 2px solid var(--bg); box-sizing: border-box; }
-.elx-ticks { position: relative; height: 16px; font-size: 0.66rem; color: var(--muted); }
+.elx-ticks { position: relative; height: 16px; font-size: 0.75rem; color: var(--muted); }
 .elx-ticks span { position: absolute; transform: translateX(-50%); }
 .elx-hrows { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin: 0.375rem 0 0; }
 .elx-hrows th, .elx-hrows td { padding: 4px 3px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; font-weight: 400; }
@@ -108,7 +126,12 @@
 .elx-dot-sel { fill-opacity: 1; stroke: var(--text); stroke-width: 2; }
 .elx-fit { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.8; vector-effect: non-scaling-stroke; }
 .elx-relsum { margin: 0; font-size: 0.875rem; line-height: 1.7; }
-.elx-relsum b { font-weight: 600; font-family: var(--font-mono); }
+.elx-stat { font-size: 0.84rem; border-top: 1px solid var(--border); padding-top: 0.5rem; }
+.elx-stat summary { cursor: pointer; color: var(--accent); min-height: 2.75rem; display: flex; align-items: center; }
+.elx-stat dl { margin: 0.25rem 0 0; display: grid; gap: 0.25rem; }
+.elx-stat dt { font-weight: 500; }
+.elx-stat dt b { font-family: var(--font-mono); font-weight: 600; }
+.elx-stat dd { margin: 0 0 0.5rem; color: var(--muted); line-height: 1.7; }
 .elx-caveat { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.78rem; line-height: 1.7; color: var(--muted); display: grid; gap: 0.25rem; }
 .elx-caveat b { color: var(--text); font-weight: 600; }
 .elx-seg button:disabled { opacity: 0.5; cursor: default; }
@@ -119,6 +142,8 @@
 .elx-list thead th { font-weight: 500; color: var(--muted); font-size: 0.75rem; }
 .elx-list tbody th button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; min-height: 2rem; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
 .elx-list tr:hover, .elx-list tr.elx-on { background: var(--surface); }
+.elx-list tr.elx-on th { box-shadow: inset 3px 0 0 var(--accent); }
+.elx-list tr.elx-on th button { color: var(--accent); font-weight: 500; }
 .elx-tag { font-size: 0.75rem; color: var(--election-gold-text); margin-left: 0.375rem; }
 
 @media (width < 820px) {
@@ -128,38 +153,62 @@
   /* 抽屜固定在畫面底部，所以要留白的是「整頁」最底下，不是 .elx 底下（2026-12-01 A21s 全站掃描：
      原本留在 .elx，後面還有相關工具、頁尾，捲到底頁尾的連結整排被抽屜蓋住）。
      右下角「回頂端」原本疊在抽屜的「看鄉鎮 →」上：抽到抽屜上方，抽屜展開時先藏起來 */
-  body:has(.elx-panel) { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   body:has(.elx-panel) #back-to-top { bottom: calc(92px + 1rem + env(safe-area-inset-bottom)); }
   body:has(.elx-panel.elx-open) #back-to-top { display: none; } /* 不能用 visibility／opacity：.back-to-top-fade 的捲動動畫會蓋過 */
-  .elx-controls { padding: 0.375rem 0.5rem; gap: 0.25rem; margin-bottom: 0.5rem; }
+  .elx-controls { padding: 0.25rem 0.25rem 0.25rem 0.75rem; gap: 0.25rem; margin-bottom: 0.5rem; }
+  .elx-fbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+  .elx-fbar p { margin: 0; font-size: 0.875rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .elx-filter { flex: none; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--accent) !important; cursor: pointer; font-size: 0.9375rem; }
+  .elx-filter[aria-expanded="true"] { background: var(--accent); color: var(--bg) !important; }
+  .elx-cbody { display: grid; gap: 0.375rem; padding: 0.375rem 0.5rem 0.25rem 0; }
+  .elx-cbody:not([data-open]) { display: none; }
   .elx-row { gap: 0; }
   .elx-lab { display: none; }
-  .elx-seg button { padding: 0.35rem 0.75rem; min-height: 2.125rem; font-size: 0.84rem; }
-  .elx-chips { min-height: calc(2rem + 6px); }
-  .elx-chips button { min-height: 2rem; padding: 0.25rem 0.75rem; font-size: 0.8rem; }
+  /* 觸控 ≥ 44px（2.75rem） */
+  .elx-seg button { padding: 0.35rem 0.875rem; min-height: 2.75rem; font-size: 0.875rem; }
+  .elx-chips { min-height: calc(2.75rem + 6px); }
+  .elx-chips button { min-height: 2.75rem; padding: 0.25rem 0.875rem; font-size: 0.875rem; }
   .elx-opts { gap: 0.25rem 0.875rem; padding-top: 0.375rem; font-size: 0.8rem; }
-  .elx-opts select { min-height: 2rem; max-width: 42vw; }
-  .elx-crumb { margin-bottom: 0.25rem; font-size: 0.8rem; min-height: 1.25rem; }
+  .elx-opts label { min-height: 2.75rem; }
+  .elx-opts input { width: 1.25rem; height: 1.25rem; }
+  .elx-opts select { min-height: 2.75rem; max-width: 52vw; }
+  .elx-crumb { margin-bottom: 0.25rem; font-size: 0.875rem; min-height: 0; }
+  .elx-crumb button { min-height: 2.75rem; }
   .elx-hint { display: none; }
   .elx-quick { display: flex; }
+  .elx-quick button { min-height: 2.75rem; padding: 0 0.875rem; font-size: 0.875rem; }
+  .elx-quick span { font-size: 0.75rem; }
   /* minmax(0, 1fr)（2026-11-30）：1fr 的下限是內容的最小寬度，320px 時地圖把整頁撐寬 32px */
   .elx-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .elx-map { border-radius: 0; padding: 2px; margin-inline: -1rem; }
-  .elx-map svg { max-height: calc(100svh - 400px); min-height: 320px; }
+  .elx-map svg { max-height: calc(100svh - 250px); min-height: 300px; }
+  /* 手機的排列：小區塊 → 地圖 → 明細（黏在畫面底部）→ 一句結論 → 圖例。左欄用 display: contents 讓它們變成同一層格子、才能用 order 排 */
+  .elx-col { display: contents; }
+  .elx-quick { order: 0; }
+  .elx-map { order: 1; }
+  .elx-panel { order: 2; }
+  .elx-head { order: 3; margin: 0.875rem 0 0; font-size: 0.9375rem; }
+  .elx-legend { order: 4; }
+  .elx-note { order: 5; }
   .elx-rel { margin: 1.25rem -1rem 0; border-radius: 0; border-inline: 0; padding: 0.75rem 1rem; }
   .elx-rel .elx-row { gap: 0.5rem; }
   .elx-rel .elx-lab { display: block; }
   .elx-tblwrap { margin: 1.25rem -1rem 0; border-radius: 0; border-inline: 0; padding: 0.5rem 0.625rem; }
   .elx-list { font-size: 0.8rem; }
   .elx-list th, .elx-list td { padding: 0.5rem 0.3rem; white-space: normal; }
+  .elx-list tbody th button { min-height: 2.75rem; }
   /* 收合時固定 92px（min-height＝max-height，2026-11-30 A21s 實機）：資料到之前抽屜只有一行提示、50px，
-     資料一到撐成 92px，固定在底部的抽屜頂端往上跳 42px（CLS 0.009） */
-  .elx-panel { position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--bg); border: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.14); padding: 0.5rem 1rem calc(10px + env(safe-area-inset-bottom)); min-height: calc(92px + env(safe-area-inset-bottom)); max-height: calc(92px + env(safe-area-inset-bottom)); overflow: hidden; transition: max-height 0.3s var(--ease-ma); }
+     資料一到撐成 92px，固定在底部的抽屜頂端往上跳 42px（CLS 0.009）。
+     2026-12-03 健檢包 F：從 position: fixed 改成 sticky（bottom: 0）。fixed 整頁都蓋著畫面最下面 92px（關係圖、列表、頁尾都被擋，
+     只能靠 body 留白補最底下那段）；sticky 只在地圖這一段黏在底部，捲過地圖就回到自己在地圖下面的位置，後面的內容不會被蓋。
+     左右各 -1rem 對齊螢幕邊緣（地圖也是），底部留 safe-area（iPhone 的 Home 條） */
+  .elx-panel { position: sticky; bottom: 0; margin-inline: -1rem; z-index: 20; background: var(--bg); border: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px rgb(0 0 0 / 0.14); padding: 0.5rem 1rem calc(10px + env(safe-area-inset-bottom)); min-height: calc(92px + env(safe-area-inset-bottom)); max-height: calc(92px + env(safe-area-inset-bottom)); overflow: hidden; transition: max-height 0.3s var(--ease-ma); }
   .elx-panel.elx-open { max-height: 80svh; overflow-y: auto; overscroll-behavior: contain; }
   .elx-panel::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 0.5rem; }
   .elx-ph { cursor: pointer; }
   .elx-panel h2 { font-size: 1.1rem; }
-  .elx-tog { display: inline-block; }
+  .elx-tog { display: inline-block; width: 2.75rem; height: 2.75rem; }
+  .elx-go { min-height: 2.75rem; }
   .elx-topic { display: none; }
   .elx-panel.elx-open .elx-topic { display: -webkit-box; }
 }

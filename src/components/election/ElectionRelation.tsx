@@ -21,6 +21,17 @@ const pad = (lo: number, hi: number): [number, number] => {
   return [lo - d, hi + d];
 };
 
+/** 一句白話：關係的方向與強弱，不出現 r、ρ 這些符號（統計數字放在下面的展開區） */
+function plain(r: number | null, slope: number | null, step: number, stepLabel: string, xl: string, yl: string, n: number, unit: string): string {
+  if (r === null) return `${n} 個${unit}：資料點太少或沒有變化，看不出關係。`;
+  const a = Math.abs(r);
+  if (a < 0.2) return `${n} 個${unit}裡，${xl}高或低的地方，${yl}差不多，看不出明顯的關係。`;
+  const strength = a < 0.4 ? "有一點" : a < 0.7 ? "有" : "很明顯有";
+  const dir = r > 0 ? "越高" : "越低";
+  const per = slope !== null ? `；平均來說，${xl}每高 ${stepLabel}，${yl}${slope >= 0 ? "高" : "低"} ${Math.abs(slope * step).toFixed(1)} 個百分點` : "";
+  return `${n} 個${unit}裡，${xl}越高的地方，${yl}${strength}${dir}的傾向${per}。`;
+}
+
 export default function ElectionRelation({ s, data }: { s: State; data: Data }) {
   const [xRaw, setX] = useState<PopMetricId>("aging");
   const [yRaw, setY] = useState<YId>("turnout");
@@ -82,19 +93,28 @@ export default function ElectionRelation({ s, data }: { s: State; data: Data }) 
             ))}
           {fit && <line x1={sx(Math.min(...xs))} y1={sy(fit.a + fit.b * Math.min(...xs))} x2={sx(Math.max(...xs))} y2={sy(fit.a + fit.b * Math.max(...xs))} className="elx-fit" />}
         </svg>
-        <p className="elx-relsum">
-          {points.length} 個{s.county ? "鄉鎮市區" : "鄉鎮市區（全台）"} · 相關係數 r = <b>{r === null ? "—" : r.toFixed(2)}</b>（{describeR(r)}）
-          {fit && r !== null && Math.abs(r) >= 0.2 && (
-            <>
-              。{xm.label}每高 {stepLabel}，{Y_LABEL[y]}平均{fit.b >= 0 ? "高" : "低"} {Math.abs(fit.b * step).toFixed(1)} 個百分點
-            </>
-          )}
-          。
-          <span className="elx-pt">
-            {" "}
-            等級相關 ρ = <b>{rho === null ? "—" : rho.toFixed(2)}</b>（只比名次，較不受離群值影響）
-          </span>
-        </p>
+        <p className="elx-relsum">{plain(r, fit?.b ?? null, step, stepLabel, xm.label, Y_LABEL[y], points.length, s.county ? "鄉鎮市區" : "鄉鎮市區（全台）")}</p>
+        <details className="elx-stat">
+          <summary>統計數字與怎麼讀</summary>
+          <dl>
+            <dt>
+              相關係數 r = <b>{r === null ? "—" : r.toFixed(2)}</b>（{describeR(r)}）
+            </dt>
+            <dd>從 −1 到 1。越接近 1＝點越貼著一條往右上的線，越接近 −1＝往右下的線，0 附近＝看不出直線關係。0.2 以下當作「幾乎看不出關係」、0.4～0.7 中等、0.7 以上明顯。</dd>
+            <dt>
+              等級相關 ρ = <b>{rho === null ? "—" : rho.toFixed(2)}</b>
+            </dt>
+            <dd>把數值換成名次再算一次相關（Spearman）。只比「誰高誰低」，少數幾個特別極端的地區影響比較小；跟 r 差很多時，代表關係被少數點拉動。</dd>
+            {fit && (
+              <>
+                <dt>
+                  迴歸線斜率：{xm.label}每高 {stepLabel}，{Y_LABEL[y]}平均{fit.b >= 0 ? "高" : "低"} {Math.abs(fit.b * step).toFixed(1)} 個百分點
+                </dt>
+                <dd>圖上的虛線（最小平方法）。是「平均來說」的傾向，個別地區可能離線很遠。</dd>
+              </>
+            )}
+          </dl>
+        </details>
         <p className="elx-note">
           人口：{snapLabel(snap)}的戶籍人口（投票日前最後一個月底）。點的大小＝戶籍人口，顏色＝
           {isRef(s) ? "同意（綠）／不同意（褐）較多" : "該地區第一名的政黨（同地圖）"}；虛線是最小平方法的迴歸線，r 沒有按人口加權（每個鄉鎮市區算一點）。

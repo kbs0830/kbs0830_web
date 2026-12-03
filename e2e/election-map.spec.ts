@@ -67,14 +67,57 @@ test.describe("選舉地圖", () => {
     expect(hit).toBe("台北市");
   });
 
-  test("鍵盤：Tab 對到縣市、Enter 選取；選到的 aria-pressed", async ({ page }) => {
-    const taipei = pathOf(page, "台北市");
-    await taipei.focus();
+  test("鍵盤（2026-12-03）：地圖只佔一個 Tab 停靠點；方向鍵往南北移動、Enter／空白鍵選取、看得到對焦框、Tab 一次離開", async ({ page }) => {
+    // 只有目前選取的（預設台北市）是 Tab 停靠點
+    const stops = page.locator(`${MAP}[tabindex="0"]`);
+    await expect(stops).toHaveCount(1);
+    await expect(stops).toHaveAttribute("aria-label", /^台北市/);
+    // 從「跳到」選單往後按 Tab，下一站就是地圖（中間沒有別的地圖色塊）
+    await page.getByRole("combobox", { name: "選擇縣市或鄉鎮" }).focus();
+    await page.keyboard.press("Tab");
+    const active = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label")?.split("：")[0] ?? "");
+    expect(await active()).toBe("台北市");
+    await expect(page.locator(".elx-map path.elx-ring")).toHaveCount(1);
+    await expect(page.locator(".elx-kbd")).toBeVisible();
+    // 往南走幾步：y 座標要變大（越來越南）
+    const y = () => page.evaluate(() => (document.activeElement as SVGGraphicsElement).getBBox().y);
+    const y0 = await y();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    expect(await y()).toBeGreaterThan(y0);
+    const name = await active();
     await page.keyboard.press("Enter");
-    await expect(taipei).toHaveAttribute("aria-pressed", "true");
-    await pathOf(page, "基隆市").focus();
+    await expect(panelTitle(page)).toHaveText(name);
+    await expect(pathOf(page, name)).toHaveAttribute("aria-pressed", "true");
+    // End＝最南邊，空白鍵也能選
+    await page.keyboard.press("End");
+    const south = await active();
     await page.keyboard.press(" ");
-    await expect(panelTitle(page)).toHaveText("基隆市");
+    await expect(panelTitle(page)).toHaveText(south);
+    // 再按一次 Tab 就離開地圖
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".elx-map"))).toBe(false);
+  });
+
+  test("一句結論（2026-12-03）：寫出各黨拿下幾個縣市、跟上一屆比", async ({ page }) => {
+    const head = page.locator(".elx-head");
+    await expect(head).toContainText("縣市長");
+    await expect(head).toContainText(/當選的是 .+ \d+ 個縣市/);
+    await expect(head).toContainText(/跟 \d{4} 比/);
+    // 切到公投：改寫同意／不同意
+    await page.getByRole("group", { name: "選舉類型" }).getByRole("button", { name: "公投", exact: true }).click();
+    await expect(head).toContainText(/個縣市同意較多/);
+  });
+
+  test("選取狀態寫進網址，分享的網址直接打開同一張圖（2026-12-03）", async ({ page }) => {
+    await pathOf(page, "高雄市").click();
+    await expect(page).toHaveURL(/u=%E9%AB%98%E9%9B%84%E5%B8%82|u=高雄市/);
+    await page.goto("/tools/election-map?ds=P&c=" + encodeURIComponent("高雄市"), { waitUntil: "networkidle" });
+    await expect(page.locator(MAP)).toHaveCount(38);
+    await expect(page.getByRole("group", { name: "選舉類型" }).getByRole("button", { name: "總統", exact: true })).toHaveAttribute("aria-pressed", "true");
+    // 打錯的縣市回到全台，不會卡在載入中
+    await page.goto("/tools/election-map?c=" + encodeURIComponent("不存在縣"), { waitUntil: "networkidle" });
+    await expect(page.locator(MAP)).toHaveCount(22);
   });
 
   test("看鄉鎮：台北市有 12 個行政區；切到總統、公投、議員、村里長、立委都能載入", async ({ page }) => {
@@ -114,7 +157,11 @@ test.describe("選舉地圖", () => {
     // 關係圖：有散布圖、相關係數，切橫軸會重算
     const rel = page.locator(".elx-rel");
     await expect(rel.getByRole("img", { name: /散布圖/ })).toBeVisible();
-    await expect(rel.locator(".elx-relsum")).toContainText("相關係數 r =");
+    // 白話一句在外面，r、ρ 這些統計數字收在展開區（附解釋）
+    await expect(rel.locator(".elx-relsum")).not.toContainText("r =");
+    await rel.locator(".elx-stat summary").click();
+    await expect(rel.locator(".elx-stat")).toContainText("相關係數 r =");
+    await expect(rel.locator(".elx-stat")).toContainText("從 −1 到 1");
     const before = await rel.locator(".elx-relsum").innerText();
     await rel.getByRole("group", { name: "橫軸：人口指標" }).getByRole("button", { name: "中位年齡" }).click();
     await expect(rel.getByRole("img", { name: /中位年齡與/ })).toBeVisible();
@@ -142,6 +189,33 @@ test.describe("選舉地圖", () => {
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
     const bg = await page.locator(".elx-map").evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(bg).not.toBe("rgb(240, 237, 232)"); // 淺色的 --surface
+  });
+
+  test("手機 320×700（2026-12-03）：第一屏看得到地圖；控制列收成「篩選」鈕；明細不會一直蓋住後面的內容", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/tools/election-map", { waitUntil: "networkidle" });
+    await expect(page.locator(MAP)).toHaveCount(22);
+    const map = (await page.locator(".elx-map svg").boundingBox())!;
+    expect(700 - map.y).toBeGreaterThan(200); // 地圖在第一屏露出至少 200px
+    // 控制列收起來，按「篩選」才展開
+    await expect(page.getByRole("group", { name: "選舉類型" })).toBeHidden();
+    const filter = page.getByRole("button", { name: /篩選/ });
+    expect((await filter.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await filter.click();
+    await expect(filter).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("group", { name: "選舉類型" }).getByRole("button", { name: "總統", exact: true }).click();
+    await expect(page.locator(".elx-fbar")).toContainText("總統");
+    // 捲到列表：明細抽屜已經留在地圖下面、不在畫面裡（不會蓋住列表）
+    await page.locator(".elx-tblwrap").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 400));
+    const p = (await page.locator(".elx-panel").boundingBox())!;
+    expect(p.y + p.height).toBeLessThanOrEqual(0);
+    // 小區塊快選鈕 ≥ 44px
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect((await page.locator(".elx-quick button").first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // 輸入框 ≥ 16px（iPhone 不會整頁放大）
+    const fs = await page.locator(".elx-opts select").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(fs).toBeGreaterThanOrEqual(16);
   });
 
   test("手機：第一屏看得到地圖，底部抽屜收合／展開", async ({ page }) => {

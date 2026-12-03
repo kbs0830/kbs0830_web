@@ -10,7 +10,7 @@ import { CLASS_SOURCE, DATA, LIMIT_MG_L, LIMIT_SOURCE, summary, WHO_SOURCE } fro
 
 // 台灣自來水硬度地圖（2026-12-02）：中英共用的頁面本體，路由檔只剩 metadata。
 // 資料：scripts/gen-water-hardness.js 產生 src/lib/water/hardness.json；地圖共用選舉地圖的底圖與元件。
-const h2 = "mt-10 mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
+const h2 = "mt-10 mb-3 text-xs text-(--muted) font-mono tracking-[0.2em] uppercase";
 const link = "underline underline-offset-2 hover:text-(--accent)";
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <a href={href} target="_blank" rel="noopener noreferrer" className={link}>

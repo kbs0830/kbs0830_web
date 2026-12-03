@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DS, dsDef, type RefEvent } from "@/lib/election/model";
 import type { State } from "@/lib/election/view";
 import type { DsId, RefCase } from "@/lib/election/types";
 
 // 控制列：選舉類型、顯示內容、年份（公投另有案件）、選項。手機上每一排都可以橫向滑動。
+// 手機（< 820px，2026-12-03 健檢包 F）：320 寬時三排控制列＋選項就佔滿第一屏、看不到地圖，
+// 所以收成一行「目前看的是什麼＋篩選鈕」，按了才展開（桌機一律展開，.elx-fbar 不顯示）。
 
 export default function ElectionControls({
   s,
@@ -40,14 +42,30 @@ export default function ElectionControls({
   const isRef = def.kind === "referendum";
   const ev = events.find((e) => e.k === s.cyc);
   const chipRow = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  const metricLabel = def.metrics.find((m) => m.id === s.metric)?.label ?? "";
+  const cycLabel = isRef ? `${ev?.label ?? s.cyc} 案${refCase?.no ?? ""}` : s.cyc;
 
-  // 選到的年份捲到橫向列中間（手機上輪次很多）
+  // 選到的年份捲到橫向列中間（手機上輪次很多）。只捲這一排、不用 scrollIntoView：
+  // 它會連整頁一起捲（2026-12-03 量到：桌機 1280×800 一進頁面就被捲到年份那一排，頁首標題看不到）
   useEffect(() => {
-    chipRow.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
+    const row = chipRow.current;
+    const btn = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && btn) row.scrollLeft = btn.offsetLeft - row.offsetLeft - (row.clientWidth - btn.offsetWidth) / 2;
   }, [s.cyc, s.ds]);
 
   return (
     <section className="elx-controls" aria-label="選擇資料">
+      <div className="elx-fbar">
+        <p>
+          <b>{def.label}</b> · {cycLabel} · {metricLabel}
+        </p>
+        <button type="button" className="elx-filter" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
+          篩選 <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+        </button>
+      </div>
+      <div id={bodyId} className="elx-cbody" data-open={open || undefined}>
       <div className="elx-row">
         <span className="elx-lab">選舉</span>
         <div className="elx-seg" role="group" aria-label="選舉類型">
@@ -120,6 +138,7 @@ export default function ElectionControls({
             ))}
           </select>
         </label>
+      </div>
       </div>
     </section>
   );

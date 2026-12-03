@@ -45,6 +45,8 @@ const T = {
     readout: (n: string, v: number, c: string) => `${n}：${v} mg/L，${c}`, readoutNone: "點地圖上的鄉鎮看數值；灰色是沒有資料。",
     listCap: (c: string) => `${c}各鄉鎮市區的總硬度`, hName: "鄉鎮市區", hVal: "mg/L", hCls: "分類", back: "回到全台",
     error: "地圖載入失敗，上面的查詢仍可使用；請重新整理再試。",
+    showAll: (n: number) => `顯示全部 ${n} 筆`, showLess: "只看前 10 筆", shown: (a: number, n: number) => `目前顯示 ${a}／${n} 筆`,
+    kbd: "方向鍵在地圖上移動，Enter 選取",
     genNote: "全台只有台水公布的 19 縣市、341 個鄉鎮市區有數值；金門、連江、台北市沒有行政區數值。鄉鎮界是 2010 年版、經過簡化，之後的行政區微調沒有反映。",
   },
   en: {
@@ -76,11 +78,16 @@ const T = {
     readout: (n: string, v: number, c: string) => `${n}: ${v} mg/L, ${c}`, readoutNone: "Tap a township on the map; grey means no data.",
     listCap: (c: string) => `Total hardness by township in ${c}`, hName: "Township", hVal: "mg/L", hCls: "Class", back: "Back to Taiwan",
     error: "The map failed to load; the lookup above still works. Please reload.",
+    showAll: (n: number) => `Show all ${n}`, showLess: "Show top 10 only", shown: (a: number, n: number) => `Showing ${a} of ${n}`,
+    kbd: "Arrow keys move around the map, Enter selects",
     genNote: "Only the 19 counties and cities Taiwan Water publishes (341 townships) have values; Taipei City, Kinmen and Lienchiang have no district-level values. Township boundaries are the simplified 2010 version.",
   },
 } as const;
 
 const QUICK = ["台北市", "基隆市", "新竹市", "嘉義市", "澎湖縣", "金門縣", "連江縣"];
+
+/** 表格預設只列前幾筆（2026-12-03 健檢包 F：鄉鎮表最長 30 多列、縣市表 22 列，手機上要捲好幾屏才到下面的說明） */
+const TOP = 10;
 
 const han = (en: boolean, s: string) => (en ? <span lang="zh-Hant">{s}</span> : s);
 
@@ -100,6 +107,8 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
   const [ready, setReady] = useState(false);
   /** 列表排序（縣市表、鄉鎮表共用）：硬度高→低（預設）、低→高、名稱 */
   const [sort, setSort] = useState<"desc" | "asc" | "name">("desc");
+  /** 表格展開全部（換縣市時收回去） */
+  const [allRows, setAllRows] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -197,6 +206,24 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
     return sort === "desc" ? b.st.mean - a.st.mean : a.st.mean - b.st.mean;
   });
   const sortedTowns = hasTowns ? (sort === "name" ? townsByName(county) : sort === "asc" ? townsOf(county) : townsOf(county).toReversed()) : [];
+  // 前 10 筆：選到的那一列在 10 名之後就自動整張展開（不然選了卻看不到）
+  const tableKey = county || "nation";
+  const expanded = allRows === tableKey;
+  const selIdxC = sortedCounties.findIndex((x) => x.c === peek);
+  const selIdxT = sortedTowns.findIndex((r) => r.k === town);
+  const showCounties = expanded || selIdxC >= TOP ? sortedCounties : sortedCounties.slice(0, TOP);
+  const showTowns = expanded || selIdxT >= TOP ? sortedTowns : sortedTowns.slice(0, TOP);
+  const moreBtn = (shown: number, total: number) =>
+    total > TOP && (
+      <div className="wh-more">
+        <span>{t.shown(shown, total)}</span>
+        {(expanded || shown < total) && (
+          <button type="button" aria-expanded={shown === total} onClick={() => setAllRows(shown === total ? null : tableKey)}>
+            {shown === total ? t.showLess : t.showAll(total)}
+          </button>
+        )}
+      </div>
+    );
   const hoverUnit = view?.units.find((u) => u.k === (hover ?? sel));
   const readout = hoverUnit && !hoverUnit.nodata ? hoverUnit.tip : null;
   const peekSt = peek ? stOf(peek) : null;
@@ -292,6 +319,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
           ariaLabel={hasTowns ? t.countyMapLabel(cName(county)) : drilled ? t.mapLabel : t.natMapLabel}
           lang={en ? "zh-Hant" : undefined}
           loadingText={t.loading}
+          kbdHint={t.kbd}
           hoverSelect={drilled}
           onHover={setHover}
         />
@@ -325,7 +353,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
               <tr><th scope="col">{t.county}</th><th scope="col">{t.hMean}</th><th scope="col">{t.hRange}</th><th scope="col">{t.hN}</th></tr>
             </thead>
             <tbody>
-              {sortedCounties.map(({ c, st }) => (
+              {showCounties.map(({ c, st }) => (
                 <tr key={c} className={c === peek ? "elx-on" : undefined}>
                   <th scope="row"><button type="button" aria-pressed={c === peek} onClick={() => setPeek(c)}>{cName(c)}</button></th>
                   {st ? (
@@ -341,6 +369,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
               ))}
             </tbody>
           </table>
+          {moreBtn(showCounties.length, sortedCounties.length)}
         </div>
       )}
 
@@ -353,7 +382,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
               <tr><th scope="col">{t.hName}</th><th scope="col">{t.hVal}</th><th scope="col">{t.hCls}</th></tr>
             </thead>
             <tbody>
-              {sortedTowns.map((r) => (
+              {showTowns.map((r) => (
                 <tr key={r.k} className={r.k === town ? "elx-on" : undefined}>
                   <th scope="row"><button type="button" aria-pressed={r.k === town} onClick={() => setTown(r.k)}>{han(en, r.name)}</button></th>
                   <td>{r.value}</td>
@@ -362,6 +391,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
               ))}
             </tbody>
           </table>
+          {moreBtn(showTowns.length, sortedTowns.length)}
         </div>
       )}
       <p className="elx-note">{t.genNote}</p>
