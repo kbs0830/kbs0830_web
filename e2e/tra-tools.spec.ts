@@ -59,11 +59,30 @@ async function mockLive(page: Page) {
   return calls;
 }
 
+/**
+ * 全線概況的第一屏是伺服器算好的（2026-12-04 LiveFirst，A21s LCP 修正），page.route 換不到；
+ * 要用假資料就讓時間走過一輪輪詢（3 分鐘），之後的資料來自瀏覽器抓的 /api/tra/live（假的）。要先 page.clock.install()
+ */
+const pollOnce = (page: Page) => page.clock.fastForward(181_000);
+
 // ── 即時誤點（預設分頁）──────────────────────────────────────────────────────────────────────────────
+test("全線概況的結論句在 HTML 裡就有（伺服器先算好，不等瀏覽器抓資料）", async ({ request }) => {
+  const html = await (await request.get("/tools/tra")).text();
+  // 外殼裡先放「讀取中…」（Suspense 的 fallback），伺服器算好的那份串流在後面（最後一個 lv-out）：
+  // 裡面是結論句（不管有沒有即時資料都是一句話＋資料時間）
+  const at = html.lastIndexOf('id="lv-out"');
+  expect(html.indexOf('id="lv-out"')).toBeLessThan(at);
+  const out = html.slice(at, at + 3000);
+  expect(out).toMatch(/現在全線有|即時看板上現在沒有列車|TDX 的即時資料現在抓不到/);
+  expect(out).toContain("交通部 TDX");
+});
+
 test("預設分頁是即時誤點：手機上四個分頁都放得下、結論句在第一屏、不用輸入就有全線概況", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: new Date("2026-12-03T12:34:00+08:00") });
   await mockLive(page);
   await page.goto("/tools/tra", { waitUntil: "networkidle" });
+  await pollOnce(page);
   await expect(page.getByRole("tab", { name: /即時誤點/ })).toHaveAttribute("aria-selected", "true");
   const tabs = await page.getByRole("tab").all();
   expect(tabs).toHaveLength(4);
@@ -84,8 +103,10 @@ test("預設分頁是即時誤點：手機上四個分頁都放得下、結論�
 });
 
 test("即時誤點：誤點分布圖可點、清單可排序、點車次看那班、點站看那站的車、狀態有圖示與文字", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-03T12:34:00+08:00") });
   await mockLive(page);
   await page.goto("/tools/tra#live", { waitUntil: "networkidle" });
+  await pollOnce(page);
   const rows = page.locator('ul[aria-label="現在在跑的列車"] > li');
   await expect(rows).toHaveCount(3);
   await expect(rows.first()).toContainText("1002"); // 預設晚最多在前
@@ -136,22 +157,27 @@ test("即時誤點：每 3 分鐘更新一次，不更頻繁", async ({ page }) 
   await page.clock.install({ time: new Date("2026-12-03T12:34:00+08:00") });
   const calls = await mockLive(page);
   await page.goto("/tools/tra#live", { waitUntil: "networkidle" });
-  await expect(page.getByText("現在全線有 3 班車在跑")).toBeVisible();
+  // 第一屏是伺服器給的，載入時不用再抓（伺服器那邊太慢、1.5 秒內沒算好時才會由瀏覽器抓 1 次）
   const first = calls.n;
-  expect(first).toBeGreaterThan(0);
+  expect(first).toBeLessThanOrEqual(1);
   await page.clock.fastForward(150_000);
   expect(calls.n).toBe(first); // 2 分 30 秒：還沒到
   await page.clock.fastForward(40_000);
   await expect.poll(() => calls.n).toBe(first + 1); // 3 分 10 秒：更新一次
+  await expect(page.getByText("現在全線有 3 班車在跑")).toBeVisible();
+  await page.clock.fastForward(150_000);
+  expect(calls.n).toBe(first + 1);
 });
 
 test("即時誤點：沒有即時資料時有說明與重試鈕；車次查不到有說明", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-03T12:34:00+08:00") });
   await page.route("**/api/tra/live**", (route) => {
     const u = new URL(route.request().url());
     if (u.searchParams.has("train")) return route.fulfill({ status: 404, json: { error: "no-train" } });
     return route.fulfill({ json: { ...liveMeta, live: false, dataTime: null, trains: [] } });
   });
   await page.goto("/tools/tra#live", { waitUntil: "networkidle" });
+  await pollOnce(page); // 第一屏是伺服器的真資料（CI 上可能有即時資料），走一輪輪詢換成假的「沒有即時資料」
   await expect(page.getByText(/TDX 的即時資料現在抓不到/)).toBeVisible();
   await expect(page.getByRole("button", { name: "重試" })).toBeVisible();
   await page.getByRole("group", { name: "看什麼" }).getByRole("button", { name: "一班車" }).click();

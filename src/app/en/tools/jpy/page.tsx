@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
-import JpyExchange from "@/components/tools/JpyExchange";
+import JpyExchangeFirst from "@/components/tools/JpyExchangeFirst";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
@@ -42,7 +42,7 @@ export default function EnglishJpyPage() {
             labelEn: "Rate comparison",
             panel: (
               <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
-                <JpyExchange locale="en" />
+                <JpyExchangeFirst locale="en" />
               </Suspense>
             ),
           },

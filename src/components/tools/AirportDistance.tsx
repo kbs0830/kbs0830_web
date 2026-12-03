@@ -45,8 +45,11 @@ export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record
   const label = (x: Airport) => zh[x.iata] ?? x.city ?? x.name;
 
   return (
-    <div className="min-h-[280px]" aria-busy={db === null}>
-      <div aria-live="polite">
+    // 佔位高度＝資料到了之後的高度（2026-12-04 量 KHH→FUK：360～639px 寬 377～396px、640px 以上 280px）：
+    // 原本一律 280，手機上機場資料（/data/airports.json）到了才長高 116px，把下面「幾點到」整段推下去（A21s 3 輪 CLS 都是 0.092）
+    <div className="min-h-[400px] sm:min-h-[280px]" aria-busy={db === null}>
+      {/* 結果區也先留好高度（手機 284px、640px 以上 170px）：不然資料到了結果長高，把下面的代碼輸入框往下推（2026-12-04 量到 CLS 0.047） */}
+      <div aria-live="polite" className="min-h-[284px] sm:min-h-[170px]">
         {db === null ? (
           <p className="text-sm text-(--muted) font-light">{en ? "Loading airport data…" : "下載機場資料中…"}</p>
         ) : !a || !b ? (

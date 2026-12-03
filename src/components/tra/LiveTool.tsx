@@ -31,6 +31,7 @@ type View = "list" | "train" | "station";
 const EXAMPLES = ["111", "408", "3132"];
 const DEFAULT_STATION = 1000; // 臺北
 const SLOT_MIN = 15;
+const LIST_URL = "/api/tra/live";
 
 const ERR_LEAD: Record<string, { zh: string; en: string; tone: Lead["tone"] }> = {
   "bad-train": { zh: "車次要 1～4 位數字。", en: "A train number is 1 to 4 digits.", tone: "empty" },
@@ -61,7 +62,8 @@ function Stamp({ meta, en, failed, at }: { meta: { live: boolean; dataTime: numb
   );
 }
 
-export default function LiveTool({ locale = "zh-Hant" }: { locale?: Locale }) {
+/** initial：伺服器先算好的全線概況（TraView 的 Suspense 裡；at＝伺服器算的時間）。沒有就跟以前一樣，水合後自己抓 */
+export default function LiveTool({ locale = "zh-Hant", initial }: { locale?: Locale; initial?: { data: LiveListResp; at: number } }) {
   const en = locale === "en";
   const root = useRef<HTMLDivElement>(null);
   const visible = useVisible(root);
@@ -97,8 +99,8 @@ export default function LiveTool({ locale = "zh-Hant" }: { locale?: Locale }) {
 
   const dno = useDebounced(no);
   const trainOk = /^\d{1,4}$/.test(dno) && dno === no;
-  const url = view === "list" ? "/api/tra/live" : view === "train" ? (trainOk ? `/api/tra/live?train=${dno}` : null) : `/api/tra/live?station=${stationCode(station)}`;
-  const f = useFetched<LiveListResp | LiveTrainResp | LiveStationResp>(url, visible);
+  const url = view === "list" ? LIST_URL : view === "train" ? (trainOk ? `/api/tra/live?train=${dno}` : null) : `/api/tra/live?station=${stationCode(station)}`;
+  const f = useFetched<LiveListResp | LiveTrainResp | LiveStationResp>(url, visible, undefined, initial && { url: LIST_URL, ...initial });
 
   const stName = (v: number): string => stations.find((s) => s.value === v)?.name ?? "";
   const requery = view === "list" ? (en ? "Whole network" : "全線概況") : view === "train" ? (no ? (en ? `Train ${no}` : `${no} 次`) : undefined) : en ? stName(station) : `${stName(station)}站`;

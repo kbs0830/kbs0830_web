@@ -19,6 +19,9 @@ export interface State {
   sel: string | null;
 }
 
+/** 一進頁面（網址沒帶選取）的狀態：最新一屆縣市長、全台縣市、選台北市。cyc 空字串＝最新一輪（ElectionApp 與伺服器先畫的第一張圖共用） */
+export const INITIAL_STATE: State = { ds: "M", cyc: "", kase: "", metric: "party", flip: false, county: null, sel: "台北市" };
+
 export interface Data {
   /** 縣市長、總統、立委、議員、村里長 */
   ds: PartyDs | null;

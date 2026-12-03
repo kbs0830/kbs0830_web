@@ -6,6 +6,7 @@ import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
 import ElectionApp from "@/components/election/ElectionApp";
+import { electionFirstView } from "@/lib/election/first-view";
 import { OWNER_NAME } from "@/lib/site/site";
 import meta from "../../../../../public/election/meta.json";
 
@@ -38,7 +39,8 @@ export default function Page() {
       <ToolJsonLd href="/tools/election-map" />
       <DatasetJsonLd tool="election-map" />
 
-      <ElectionApp />
+      {/* 第一張圖（預設狀態）build 時先算好，HTML 一到就有地圖（2026-12-04，lib/election/first-view.ts） */}
+      <ElectionApp first={electionFirstView()} />
 
       <h2 className={h2}>可以看什麼 · What</h2>
       <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">

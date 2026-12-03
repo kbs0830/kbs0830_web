@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DS, dsDef, refEvents, type RefEvent } from "@/lib/election/model";
 import { loadCountyGeo, loadMeta, loadNominal, loadPartyDs, loadPop, loadRef, loadTownGeo } from "@/lib/election/loader";
-import { buildMap, isRef, sortedUnits, type Data, type State } from "@/lib/election/view";
+import { buildMap, INITIAL_STATE, isRef, sortedUnits, type Data, type MapView, type State } from "@/lib/election/view";
 import type { CountyGeo, Meta, NominalNotes, PartyDs, RefData, TownGeo } from "@/lib/election/types";
 import type { PopData } from "@/lib/election/pop";
 import { partyColor } from "@/lib/election/palette";
@@ -13,7 +13,7 @@ import ElectionMap from "./ElectionMap";
 import ElectionPanel from "./ElectionPanel";
 import ElectionRelation from "./ElectionRelation";
 import ElectionTable from "./ElectionTable";
-import { flipSentence, headline } from "./headline";
+import { flipSentence, headline, type Headline } from "./headline";
 
 // 台灣選舉地圖（2026-11-30 從獨立的靜態 App 改寫成站內元件）。
 // 資料在 public/election/*.json，各資料集切到才載入。這個元件管狀態與載入；畫面細節在同資料夾的其他檔，
@@ -52,7 +52,7 @@ const loadOnce = async (name: string): Promise<unknown> => {
   return loadMeta();
 };
 
-const INITIAL: State = { ds: "M", cyc: "", kase: "", metric: "party", flip: false, county: null, sel: "台北市" };
+const INITIAL = INITIAL_STATE;
 
 // 選取狀態帶在網址上（2026-12-03 健檢包 F：「選取狀態寫進網址」，分享出去對方看到同一張圖）：
 // ?ds=P&y=2024&m=turnout&c=高雄市&u=鳳山區&case=…&flip=1，預設值不寫。sort 是 ElectionTable 的 useSortState 管的，這裡不碰。
@@ -86,7 +86,10 @@ function writeUrl(s: State, raw: State) {
   history.replaceState(history.state, "", `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`);
 }
 
-export default function ElectionApp() {
+/** 伺服器（build 時）先算好的第一張圖：預設狀態的地圖與結論句（ElectionFirst，2026-12-04） */
+export type ElectionFirstView = { view: MapView; hl: Headline | null; sel: string | null };
+
+export default function ElectionApp({ first }: { first?: ElectionFirstView }) {
   // 網址 → 狀態（不用 useSearchParams：不用包 Suspense，伺服器照樣輸出整頁 HTML）。伺服器端與水合時是 null＝預設值；
   // 使用者改過的放在 edits，蓋在網址的值上面（之後網址也是從狀態寫回去的，兩邊一致）
   const search = useSyncExternalStore(noopSubscribe, () => location.search, () => null);
@@ -141,8 +144,12 @@ export default function ElectionApp() {
     if (search !== null) writeUrl(s, raw);
   });
 
-  const hl = data ? headline({ ...s, sel }, data) : null;
   const failed = county.error || dataset.error || (raw.county !== null && town.error) || (s.metric === "aging" && pop.error);
+  // 資料還在載入、而且還是預設狀態（網址沒帶選取、使用者還沒點）：先畫伺服器算好的那張圖與結論句，
+  // 地圖不用等 JS 水合＋抓 4 個 JSON＋算完才出現（A21s 實機 LCP 2,744 ms，LCP 就是地圖上的縣市名）。資料到了換成真的（同一張圖）
+  const pre = !view && !failed && first && Object.keys(edits).length === 0 && (search === null || Object.keys(readUrl(search)).length === 0) ? first : null;
+  const hl = data ? headline({ ...s, sel }, data) : (pre?.hl ?? null);
+  const shown = view ?? pre?.view ?? null;
 
   return (
     // data-loading：地圖資料還沒到（剛進頁面、剛切資料集）。election.css 用它先把整個工具的高度留好，
@@ -204,15 +211,15 @@ export default function ElectionApp() {
             <div className="elx-quick" aria-label="小區塊快速選擇">
               <span>小區塊</span>
               {["台北市", "基隆市", "新竹市", "嘉義市", "澎湖縣", "金門縣", "連江縣"].map((k) => (
-                <button key={k} type="button" aria-pressed={k === sel} onClick={() => select(k)}>
+                <button key={k} type="button" aria-pressed={k === (pre ? pre.sel : sel)} onClick={() => select(k)}>
                   {k.replace(/[縣市]$/, "")}
                 </button>
               ))}
             </div>
           )}
-          <ElectionMap view={view} sel={sel} county={s.county} loading={!view && !failed} onSelect={select} />
-          {view && <Legend view={view} />}
-          {view?.note && <p className="elx-note">{view.note}</p>}
+          <ElectionMap view={shown} sel={pre ? pre.sel : sel} county={s.county} loading={!view && !failed} onSelect={select} />
+          {shown && <Legend view={shown} />}
+          {shown?.note && <p className="elx-note">{shown.note}</p>}
         </div>
         <ElectionPanel
           s={{ ...s, sel, flip }}

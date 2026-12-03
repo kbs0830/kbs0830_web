@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { PickStation } from "@/components/transport/StationPicker";
 import { STATION_NAMES } from "@/lib/tra/network-data";
 import { TRA_STATIONS } from "@/lib/tra/station-codes";
@@ -80,11 +80,15 @@ export interface Fetched<T> {
  * 抓 JSON 並每 3 分鐘更新（背景分頁不更新）。active 為 false 或 url 為 null 時什麼都不做。
  * 失敗時保留同一個網址上次成功的資料，讓畫面可以寫「這是 18:20 的資料」而不是整塊空白。
  */
-export function useFetched<T>(url: string | null, active: boolean, pollMs: number | null = LIVE_POLL_MS): Fetched<T> {
-  const [state, setState] = useState<{ url: string; data: T | null; err: string | null; at: number } | null>(null);
+export function useFetched<T>(url: string | null, active: boolean, pollMs: number | null = LIVE_POLL_MS, initial?: { url: string; data: T; at: number }): Fetched<T> {
+  const [state, setState] = useState<{ url: string; data: T | null; err: string | null; at: number } | null>(() => (initial ? { ...initial, err: null } : null));
   const [tries, setTries] = useState(0);
+  // 伺服器先給的資料（2026-12-04，/tools/tra 第一屏）：第一次就不重抓同一個網址，等下一輪輪詢再更新
+  const skipFirst = useRef(initial?.url ?? null);
   useEffect(() => {
     if (!url || !active) return;
+    const skip = skipFirst.current === url;
+    skipFirst.current = null;
     const ctl = new AbortController();
     const run = async () => {
       try {
@@ -98,7 +102,7 @@ export function useFetched<T>(url: string | null, active: boolean, pollMs: numbe
         setState((prev) => ({ url, data: prev?.url === url ? prev.data : null, err: code, at: prev?.url === url ? prev.at : 0 }));
       }
     };
-    void run();
+    if (!skip) void run();
     const id = pollMs ? setInterval(() => !document.hidden && void run(), pollMs) : undefined;
     return () => {
       ctl.abort();

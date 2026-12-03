@@ -12,13 +12,18 @@ import { onBfcacheRestore } from "@/lib/client/bfcache";
  * 抓一次 JSON（2026-11-25 從 5 個元件各自抄的 fetch().then() 合併）：async/await＋元件卸載就 abort，HTTP 不是 2xx 也算失敗。
  * 回傳 null＝載入中、"error"＝失敗、其他＝資料。資料「合不合用」（例如 banks 是空的）由呼叫的元件自己判斷。
  */
-export function useJson<T>(url: string): T | null | "error" {
-  const [data, setData] = useState<{ url: string; value: T | "error" } | null>(null);
+export function useJson<T>(url: string, initial?: T): T | null | "error" {
+  const [data, setData] = useState<{ url: string; value: T | "error" } | null>(() => (initial === undefined ? null : { url, value: initial }));
+  // 伺服器先給了這個網址的資料（2026-12-04，/tools/jpy 第一屏）：第一次不重抓，之後 bfcache 回來、換網址照舊抓
+  const skipFirst = useRef(initial === undefined ? null : url);
   // 從上一頁快取（bfcache）回來就重抓一次（2026-12-01）：整頁是從記憶體拿回來的，effect 不會自己再跑，畫面會停在離開那一刻的資料。
   // 重抓期間照舊顯示原本的值（url 沒變），抓到新的再換
   const [restored, setRestored] = useState(0);
   useEffect(() => onBfcacheRestore(() => setRestored((n) => n + 1)), []);
   useEffect(() => {
+    const skip = skipFirst.current === url && restored === 0;
+    skipFirst.current = null;
+    if (skip) return;
     const ctrl = new AbortController();
     void (async () => {
       try {

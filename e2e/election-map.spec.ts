@@ -14,6 +14,19 @@ test.describe("選舉地圖入口頁", () => {
     await expect(page.getByText("政府資料開放授權條款", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("data.gov.tw/license").first()).toBeVisible(); // 中選會、戶政司各有一則顯名聲明，所以有兩個連結
   });
+  test("第一張圖（最新一屆縣市長）與結論句在 HTML 裡就有，不等 JS 與 JSON；資料沒到前擋掉 JSON 也看得到", async ({ page, request }) => {
+    // 2026-12-04 A21s LCP 修正（lib/election/first-view.ts）：build 時先算好預設狀態的地圖
+    const html = await (await request.get("/tools/election-map")).text();
+    expect(html).toContain('aria-label="全台灣縣市地圖"');
+    expect((html.match(/<path[^>]+role="button"/g) ?? []).length).toBe(22);
+    expect(html).toMatch(/class="elx-head"[^>]*>[sS]*?縣市長：/);
+    // JSON 全部卡住：伺服器畫的那張圖照樣在，選舉地圖不顯示「載入中」
+    await page.route("**/election/*.json", () => {});
+    await page.goto("/tools/election-map");
+    await expect(page.locator(MAP)).toHaveCount(22);
+    await expect(page.locator(".elx-head")).toContainText("縣市長：");
+    await expect(page.locator(".elx-map.elx-loading")).toHaveCount(0);
+  });
   test("在小工具清單與 sitemap 裡，舊的靜態 App 已移除", async ({ page, request }) => {
     // 2026-12-03 起 /tools 只列「台灣開放資料」總覽，選舉地圖收在總覽裡
     await page.goto("/tools/open-data");

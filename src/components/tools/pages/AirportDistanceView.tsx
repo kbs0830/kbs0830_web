@@ -42,7 +42,7 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
       }
     >
       <ToolJsonLd href="/tools/airport-distance" locale={locale} />
-      <Suspense fallback={<div className="min-h-[280px]" />}>
+      <Suspense fallback={<div className="min-h-[400px] sm:min-h-[280px]" />}>
         <AirportDistance zh={en ? {} : zhNames} locale={locale} />
       </Suspense>
       {/* 幾點到（2026-12-02）：搜「台灣 10 點起飛 日本幾點到」的人第一眼就要看到答案 */}

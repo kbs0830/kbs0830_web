@@ -21,14 +21,15 @@ const yen = (n: number) => `¥${Math.floor(n).toLocaleString("en-US")}`;
 const rate4 = (n: number | null) => (n == null ? "–" : n.toFixed(4));
 const DEFAULT_TWD = "30000";
 
-export default function JpyExchange({ locale = "zh-Hant" }: { locale?: Locale }) {
+/** initial：伺服器先抓好的牌價（JpyExchangeFirst，2026-12-04）；沒有就水合後自己抓 /api/jpy-rate */
+export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: Locale; initial?: JpyRate }) {
   const en = locale === "en";
   const ja = locale === "ja";
   const params = useSearchParams();
   const [twd, setTwd] = useState(() => params.get("twd")?.replace(/[^\d]/g, "") || DEFAULT_TWD);
   // 排序切換（2026-12-02）：預設換到最多的在前，也能反過來看最少的
   const [asc, setAsc] = useState(false);
-  const data = usableJpyRate(useJson<JpyRate>("/api/jpy-rate"));
+  const data = usableJpyRate(useJson<JpyRate>("/api/jpy-rate", initial));
 
   const onChange = (v: string) => {
     const clean = v.replace(/[^\d]/g, "").slice(0, 9);

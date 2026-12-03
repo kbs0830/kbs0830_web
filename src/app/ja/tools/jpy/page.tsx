@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
-import JpyExchange from "@/components/tools/JpyExchange";
+import JpyExchangeFirst from "@/components/tools/JpyExchangeFirst";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import ToolFaq from "@/components/tools/ToolFaq";
@@ -31,7 +31,7 @@ export default function JapaneseJpyPage() {
     >
       <ToolJsonLd href="/tools/jpy" locale="ja" />
       <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
-        <JpyExchange locale="ja" />
+        <JpyExchangeFirst locale="ja" />
       </Suspense>
       <ToolFaq href="/tools/jpy" locale="ja" />
       <ToolNote locale="ja">

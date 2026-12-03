@@ -6,9 +6,10 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import TransportHeader from "@/components/transport/TransportHeader";
-import { preload } from "react-dom";
+import { Suspense } from "react";
 import { CodesPanel, CrossingPanel, NumbersPanel } from "@/components/tra/LazyPanels";
 import LegacyHash from "@/components/tra/LegacyHash";
+import LiveFirst from "@/components/tra/LiveFirst";
 import LiveTool from "@/components/tra/LiveTool";
 import TraNotes from "@/components/tra/TraNotes";
 import type { Locale } from "@/lib/i18n/config";
@@ -23,8 +24,6 @@ const link = "underline underline-offset-2 hover:text-(--accent)";
 export default function TraView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const href = "/tools/tra";
-  // 預設分頁的資料（全線誤點）：HTML 一到就開始抓，不等 JS 載完、水合完才抓（LCP 是結論句，它要等這份資料）
-  preload("/api/tra/live", { as: "fetch", crossOrigin: "anonymous" });
   return (
     <PageShell locale={locale} backHref={toolPath(locale, "/tools")} backLabel={en ? toolUiEn.backToTools : "返回小工具"}>
       <TransportHeader
@@ -71,7 +70,13 @@ export default function TraView({ locale = "zh-Hant" }: { locale?: Locale }) {
         syncHash
         panelClassName="[&:not([hidden])]:min-h-[480px]"
         items={[
-          { key: "live", label: en ? "Live delays" : "即時誤點", labelEn: "Live delays", panel: <LiveTool locale={locale} /> },
+          { key: "live", label: en ? "Live delays" : "即時誤點", labelEn: "Live delays", panel: (
+              // 預設分頁的 LCP 是全線概況那句結論：伺服器先算好串流送出（LiveFirst），外殼裡先放沒有資料的版本（讀取中）
+              <Suspense fallback={<LiveTool locale={locale} />}>
+                <LiveFirst locale={locale} />
+              </Suspense>
+            ),
+          },
           { key: "crossing", label: en ? "Crossings" : "交會", labelEn: "Crossings", panel: <CrossingPanel locale={locale} /> },
           { key: "numbers", label: en ? "Numbers & types" : "車次與車種", labelEn: "Numbers & types", panel: <NumbersPanel locale={locale} /> },
           { key: "codes", label: en ? "Codes" : "注音略號", labelEn: "Codes", panel: <CodesPanel locale={locale} /> },
