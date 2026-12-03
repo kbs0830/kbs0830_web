@@ -145,6 +145,9 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
   - **跨 worktree 共用快取（把 A 的快取複製給 B 當種子）：沒有用、不要做**。B 吃了 A 的快取，編譯 **44 秒（比冷 build 的 31 秒還慢）**、快取資料夾從 259 MB 脹到 537 MB（兩份都留著）。原因：`next.config.ts` 在 worktree 裡把 Turbopack root 拉到正式站資料夾，原始檔路徑含 `.claude/worktrees/<名字>/`，每個 worktree 的 key 都不同，只有 node_modules 那一小部分對得上
   - **磁碟**：每個 worktree 的 `.next-test-cache` 約 **260 MB**，每多 build 一次約 +3 MB（5 次 256 → 273）；`.next-test-<port>` build 資料夾另外 300～800 MB，`stop` 會刪。20 個 worktree 同時存在約 5 GB 快取，worktree 刪掉就跟著沒了
   - **`turbopackGc`（實驗功能，清掉沒用到的快取）沒開**：文件預設 `false`、閒置 3 天才會清，單一 worktree 的快取幾個 build 只長幾 MB，沒有要解的問題
+  - **Next 16.5.0（2026-12-02 發布，npm latest）查過 release notes＋比對 16.5 套件裡的文件（沒安裝、沒升級）**：build 快取**沒有改名、沒有轉正式**，`experimental.turbopackFileSystemCacheForBuild`／`ForDev` 仍是預設 `true`，文件跟 16.4.6 逐字相同（只差連結寫法）。
+    唯一相關的變動是 **`turbopackGc` 預設從 `false` 改成 `true`**（v16.5.0 版本紀錄、release note「Make it possible to disable turbopackGc」#100067）：升級後 Turbopack 會自動清沒用到的快取項目，可用 `turbopackGc: false` 關掉。對我們是好事（快取不會越長越大），但**升級後要再量一次熱 build**：GC 若清掉太多會讓下次 build 變冷。其他 16.5 的 build 相關項目：`perf(build): avoid O(pages²) original app path scan`（#100615，我們 1667 頁可能有一點幫助）、`Turbopack: add minServerChunkSize and maxMergeServerChunkSize`（#100712）、minify-before-chunking 實驗（#98760，站內另有文章 `next-16-5-rc-vs-16-4-6` 量過 RC：build 時間沒差）。
+    結論：**不用等 16.5 才能開快取**（16.4.6 已經開著）；升級走 Renovate 後只要確認熱 build 時間沒退步、`.next-test-cache` 大小沒異常，部署不必因為 16.5 另外改設定
   - **型別檢查跟 build 平行：不做**。省的上限是 tsc 的 4 秒（占 5%），而且 tsc 要等 build 寫出 `<distDir>/types` 才準，CPU 本來就滿載時平行也不會快
   - **E2E workers 在機器閒時自動提高：不做**。12/02 量過 3→5.7 分、5→3.8 分、6→3.7 分，5 以上幾乎不再變快；現在的瓶頸是 E2E 名額只有 1 個，排隊 20 分鐘以上，不是 worker 數。`a11y-sitemap` 等三支全站掃描平常已經只抽樣、每晚全掃（見下）
   - **唯一還有空間的是靜態頁數量**（要動程式、沒做）：1667 頁裡 `/md` 258、`/blog/*/opengraph-image` 91＋`/en` 64＋作品 32、`/api/v1/posts` 91＋專案 16、`airport-distance` 三語 228、九個城市天氣×三語×13 個月 351。測試 build 少產生幾組可以省十幾秒，但動態路由有 `ensureStatic = "navigation"`、sitemap 掃描也會逐頁開，少產生等於測不到那些頁（會變成 404 或改走即時渲染），要做先跟使用者確認。
