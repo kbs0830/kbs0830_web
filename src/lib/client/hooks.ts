@@ -23,7 +23,11 @@ export function useJson<T>(url: string): T | null | "error" {
     void (async () => {
       try {
         const res = await fetch(url, { signal: ctrl.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) {
+          // 錯誤回應也要把 body 處理掉：沒讀的話這個請求在瀏覽器裡一直算「進行中」（2026-12-03，高鐵剩餘座位 503 時頁面永遠等不到 networkidle）
+          await res.body?.cancel().catch(() => {});
+          throw new Error(`HTTP ${res.status}`);
+        }
         setData({ url, value: (await res.json()) as T });
       } catch (e) {
         if ((e as Error).name !== "AbortError") setData({ url, value: "error" });
