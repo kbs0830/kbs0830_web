@@ -6,17 +6,17 @@ allowBuilds:
 
 # pnpm 預設新版本發布滿 24 小時才裝（防供應鏈攻擊）。指定版本升級時 pnpm 會自動把太新的版本
 # 寫進這裡，升到下一版之後舊的要記得拿掉（2026-11 之前留著一整串 16.3.1 沒清）。
-# 目前：Next 16.4.5（2026-11-03 發布，修 7 個安全漏洞，提早升）
+# 目前：Next 16.5.0（2026-12-02 16:09 UTC 發布，12-03 使用者要求提早升；滿 24 小時後這整段可以拿掉）
 minimumReleaseAgeExclude:
-  - next@16.4.5
-  - eslint-config-next@16.4.5
-  - '@next/eslint-plugin-next@16.4.5'
-  - '@next/env@16.4.5'
-  - '@next/swc-darwin-arm64@16.4.5'
-  - '@next/swc-darwin-x64@16.4.5'
-  - '@next/swc-linux-arm64-gnu@16.4.5'
-  - '@next/swc-linux-arm64-musl@16.4.5'
-  - '@next/swc-linux-x64-gnu@16.4.5'
-  - '@next/swc-linux-x64-musl@16.4.5'
-  - '@next/swc-win32-arm64-msvc@16.4.5'
-  - '@next/swc-win32-x64-msvc@16.4.5'
+  - next@16.5.0
+  - eslint-config-next@16.5.0
+  - '@next/eslint-plugin-next@16.5.0'
+  - '@next/env@16.5.0'
+  - '@next/swc-darwin-arm64@16.5.0'
+  - '@next/swc-darwin-x64@16.5.0'
+  - '@next/swc-linux-arm64-gnu@16.5.0'
+  - '@next/swc-linux-arm64-musl@16.5.0'
+  - '@next/swc-linux-x64-gnu@16.5.0'
+  - '@next/swc-linux-x64-musl@16.5.0'
+  - '@next/swc-win32-arm64-msvc@16.5.0'
+  - '@next/swc-win32-x64-msvc@16.5.0'
