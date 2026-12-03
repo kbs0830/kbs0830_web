@@ -288,12 +288,11 @@ const nextConfig: NextConfig = {
       ]),
       // 作品沒有獨立的列表頁，在首頁的作品區（2026-11-29）：把網址刪到 /projects 的人原本拿到 404
       { source: "/projects", destination: "/#portfolio", permanent: false },
-      // 404 紀錄裡有人手打的（2026-12-02 後台 404 統計）：聯絡、關於、英文工具總覽都在首頁的區塊裡
+      // 404 紀錄裡有人手打的（2026-12-02 後台 404 統計）：聯絡、關於都在首頁的區塊裡（/en/tools 2026-12-03 包 B 起是真的頁面，轉址拿掉）
       { source: "/contact", destination: "/#contact", permanent: false },
       { source: "/about", destination: "/#about", permanent: false },
       { source: "/en/contact", destination: "/en#contact", permanent: false },
       { source: "/en/about", destination: "/en#about", permanent: false },
-      { source: "/en/tools", destination: "/en#home-tools", permanent: false },
     ];
   },
 };

@@ -16,7 +16,7 @@ export function useFavs(): [Set<string>, (href: string) => void] {
   return [favs, toggle];
 }
 
-export default function FavButton({ href, name }: { href: string; name: string }) {
+export default function FavButton({ href, name, en = false }: { href: string; name: string; en?: boolean }) {
   const [favs, toggle] = useFavs();
   const fav = favs.has(href);
   return (
@@ -24,7 +24,7 @@ export default function FavButton({ href, name }: { href: string; name: string }
       type="button"
       onClick={() => toggle(href)}
       aria-pressed={fav}
-      aria-label={fav ? `取消收藏${name}` : `收藏${name}`}
+      aria-label={en ? `${fav ? "Remove" : "Save"} ${name}` : fav ? `取消收藏${name}` : `收藏${name}`}
       // relative z-10：整列是連結（ToolRow 的 after:inset-0），星號要浮在上面才按得到；size-11＝44px 點擊範圍
       className={`relative z-10 size-11 shrink-0 grid place-items-center text-lg rounded-sm transition-colors ${fav ? "text-(--accent)" : "text-(--muted) hover:text-(--accent)"}`}
     >

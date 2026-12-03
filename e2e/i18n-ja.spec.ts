@@ -16,7 +16,7 @@ type Row = { zh: string; en: string | null; ja: string };
 const WEATHER = ["fukuoka-weather", "osaka-weather", "tokyo-weather", "sapporo-weather", "okinawa-weather", "kyoto-weather", "nagoya-weather", "hiroshima-weather", "sendai-weather"];
 const ROWS: Row[] = [
   { zh: "/", en: "/en", ja: "/ja" },
-  { zh: "/tools", en: null, ja: "/ja/tools" },
+  { zh: "/tools", en: "/en/tools", ja: "/ja/tools" }, // 2026-12-03 包 B 起有英文總覽
   ...["jpy", "japan-tax", "jp-holidays", "plug-check", "taiwan-fukuoka"].map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })),
   ...WEATHER.map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })), // 2026-12-02 天氣頁有英文版了（中・英・日三向）
   { zh: "/tools/fukuoka-weather/3", en: "/en/tools/fukuoka-weather/3", ja: "/ja/tools/fukuoka-weather/3" },

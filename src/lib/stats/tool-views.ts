@@ -1,5 +1,5 @@
 import "server-only";
-import { HUB_MEMBER_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
+import { TOOL_PAGES } from "@/lib/site/site-map";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { readDetail, taipeiTime, type DayDetail } from "@/lib/stats/visit-detail";
 
@@ -27,19 +27,13 @@ const MERGED: Record<string, string> = {
   "/tools/flight-time": "/tools/airport-distance",
 };
 
-// 三個總覽入口（2026-12-03）：成員頁網址還在、不轉址，但瀏覽數算進總覽那一項（總覽只列總覽，「最常用」才不會掉）
-// 子頁照舊先算進成員（/tools/airport-distance/tpe-fuk → airport-distance），再算進總覽。
-const HUB_OF: Record<string, string> = {
-  "/airports/khh": "/tools/air-tools",
-  "/tools/direct-flights-japan": "/tools/air-tools",
-  ...Object.fromEntries(HUB_MEMBER_PAGES.map((p) => [p.href, p.hub === "air" ? "/tools/air-tools" : p.hub === "japan-guide" ? "/tools/japan-guide" : "/tools/open-data"])),
-};
+// 2026-12-03 包 B：三個總覽入口拆掉，成員頁回到 /tools 各自一項，瀏覽數算自己（不再併進總覽）。
+// 直飛總表（/tools/direct-flights-japan/xxx）不是 TOOL_PAGES 的一項，不算。
 
 /** 一個路徑算哪個工具；不是工具頁回 null */
 export function toolOf(path: string, hrefs: readonly string[]): string | null {
   const root = path.split("/").slice(0, 3).join("/"); // "/tools/xxx"
-  const merged = MERGED[root] ?? root;
-  const href = HUB_OF[merged] ?? merged;
+  const href = MERGED[root] ?? root;
   return hrefs.includes(href) ? href : null;
 }
 
@@ -73,3 +67,14 @@ export function readToolViews(): Record<string, number> {
   if (!latest) return {};
   return countToolViews(daily, TOOL_PAGES.map((p) => p.href), new Date(`${latest}T12:00:00+08:00`));
 }
+
+/**
+ * 總覽算「新」用的「今天」（台灣日期）。prerender 不能讀現在時間，所以跟上面一樣用資料裡最新的那一天（正式站每次部署＝當天）；
+ * 讀不到資料（測試站）就用最新上線工具的那天。
+ */
+export function toolsToday(): string {
+  const latest = Object.keys(readDetail()?.daily ?? {}).toSorted().at(-1);
+  const newest = TOOL_PAGES.map((p) => p.added).toSorted().at(-1) ?? "1970-01-01";
+  return latest && latest > newest ? latest : newest;
+}
+

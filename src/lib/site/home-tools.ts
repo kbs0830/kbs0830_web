@@ -1,8 +1,8 @@
 import "server-only";
 import type { Route } from "next";
 import { hasEnglish, type Locale } from "@/lib/i18n/config";
-import { rankOverview, OVERVIEW_GROUPS } from "@/lib/site/tools-overview";
-import { readToolViews } from "@/lib/stats/tool-views";
+import { rankOverview } from "@/lib/site/tools-overview";
+import { readToolViews, toolsToday } from "@/lib/stats/tool-views";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { jaToolPath, toolJa } from "@/lib/tools/tool-ja";
 
@@ -11,13 +11,13 @@ import { jaToolPath, toolJa } from "@/lib/tools/tool-ja";
 // 只挑「旅行」性質的工具（排除寫程式、架站、開放資料），而且各語言只列該語言有頁面的：英文＝有英文版、日文＝有日文版。
 export const HOME_TOOLS_COUNT = 6;
 
-const TRAVEL_GROUPS = new Set(["yen", "japan", "flight"]);
-const LINE_BY_HREF = new Map(OVERVIEW_GROUPS.flatMap((g) => g.tools.map((t) => [t.href, t.line] as const)));
+// 2026-12-03 包 B：分組換成 site-map.ts 的 TOOL_GROUPS（去日本兩組＋飛機與機場）
+const TRAVEL_GROUPS = new Set(["jp-money", "jp-trip", "air"]);
 
 export type HomeTool = { href: Route; name: string; line: string };
 
 export function homeTools(locale: Locale): HomeTool[] {
-  const ranked = rankOverview(readToolViews()).ranked.filter((t) => TRAVEL_GROUPS.has(t.group));
+  const ranked = rankOverview(readToolViews(), toolsToday()).ranked.filter((t) => TRAVEL_GROUPS.has(t.group));
   const out: HomeTool[] = [];
   for (const t of ranked) {
     if (locale === "ja") {
@@ -27,7 +27,7 @@ export function homeTools(locale: Locale): HomeTool[] {
       const e = TOOL_EN[t.href];
       if (e && hasEnglish(t.href)) out.push({ href: `/en${t.href}` as Route, name: e.name, line: e.desc });
     } else {
-      out.push({ href: t.href, name: t.zh, line: LINE_BY_HREF.get(t.href) ?? t.desc });
+      out.push({ href: t.href, name: t.zh, line: t.line });
     }
     if (out.length >= HOME_TOOLS_COUNT) break;
   }

@@ -24,8 +24,8 @@ const links = [
   { href: "#contact",   key: "navContact", id: "contact" },
 ] as const;
 
-// 「工具」連到各語言的工具總覽。英文還沒有總覽頁（/en/tools 暫時轉到首頁的工具區，之後包 B 做），先用頁內錨點
-const toolsHref = { "zh-Hant": "/tools", en: "#home-tools", ja: "/ja/tools" } as const satisfies Record<Locale, string>;
+// 「工具」連到各語言的工具總覽（英文總覽 /en/tools 2026-12-03 包 B 做好）
+const toolsHref = { "zh-Hant": "/tools", en: "/en/tools", ja: "/ja/tools" } as const satisfies Record<Locale, string>;
 
 // 圖示按鈕：版面上佔 32×32（負 margin 抵銷），實際可點範圍 44×44（2026-12-03 包 A，原本 40×44）。
 // 按鈕間距 12px（gap-3）：寬 44 往左右各多 6px，跟隔壁剛好貼齊不重疊

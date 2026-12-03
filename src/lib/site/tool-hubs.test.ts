@@ -1,34 +1,42 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ALL_TOOL_PAGES, HUB_MEMBER_PAGES, PAGE_ITEMS, TOOL_PAGES, matchItems } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES, PAGE_ITEMS, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, matchItems } from "@/lib/site/site-map";
 import { HUB_IDS, TOOL_HUBS, hubOfHref, hubOfMember } from "@/lib/site/tool-hubs";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { toolFaq } from "@/lib/content/tool-faq";
 
-// 小工具整併第二輪（2026-12-03）：三個總覽入口。成員頁網址一個都不能掉，只是不再各自出現在 /tools、選單、首頁入口。
+// 小工具整併第二輪（2026-12-03）：三個總覽入口。成員頁網址一個都不能掉。
+// 同一天稍晚包 B 拆掉入口（成員直接列在 /tools、選單），這三頁改叫「主題頁」留給搜尋。
 const appDir = path.join(import.meta.dirname, "../../app");
 
 describe("三個總覽入口", () => {
-  it("每個總覽在 TOOL_PAGES 一筆；成員頁不在 TOOL_PAGES、在 ALL_TOOL_PAGES；成員網址不重複", () => {
-    const memberHrefs = HUB_MEMBER_PAGES.map((p) => p.href as string);
-    expect(new Set(memberHrefs).size).toBe(memberHrefs.length);
-    for (const id of HUB_IDS) expect(TOOL_PAGES.filter((p) => p.href === TOOL_HUBS[id].href), id).toHaveLength(1);
-    for (const h of memberHrefs) {
-      expect(TOOL_PAGES.some((p) => p.href === h), `${h} 還在 TOOL_PAGES`).toBe(false);
-      expect(ALL_TOOL_PAGES.some((p) => p.href === h), h).toBe(true);
+  it("主題頁在 TOPIC_PAGES、不在 TOOL_PAGES；成員都在 TOOL_PAGES、在主題頁對應的組（TOOL_GROUPS.topic）、不重複", () => {
+    for (const id of HUB_IDS) {
+      const h = TOOL_HUBS[id];
+      expect(TOPIC_PAGES.filter((p) => p.href === h.href), id).toHaveLength(1);
+      expect(TOOL_PAGES.some((p) => p.href === h.href), `${h.href} 還在 TOOL_PAGES`).toBe(false);
+      expect(ALL_TOOL_PAGES.some((p) => p.href === h.href), h.href).toBe(true);
+      const group = TOOL_GROUPS.find((g) => g.topic === id);
+      expect(group, id).toBeTruthy();
+      expect(TOPIC_PAGES.find((p) => p.href === h.href)?.group).toBe(group?.id);
+      const members = h.sections.flatMap((s) => s.members.map((m) => m.href as string));
+      expect(new Set(members).size, id).toBe(members.length);
+      for (const m of members) {
+        expect(TOOL_PAGES.find((p) => p.href === m)?.group, `${id} 的 ${m}`).toBe(group?.id);
+        expect(hubOfMember(m), m).toBe(id);
+      }
     }
+    expect(hubOfHref("/tools/air-tools")?.id).toBe("air");
   });
 
-  it("總覽頁的分段剛好涵蓋成員（不多不少、不放錯組）", () => {
-    for (const id of HUB_IDS) {
+  it("飛機與機場、台灣資料地圖兩組的工具全部列在主題頁（主題頁不能漏掉同組的工具）", () => {
+    for (const id of ["air", "open-data"] as const) {
+      const group = TOOL_GROUPS.find((g) => g.topic === id)!;
       const listed = TOOL_HUBS[id].sections.flatMap((s) => s.members.map((m) => m.href as string)).toSorted();
-      const expected = HUB_MEMBER_PAGES.filter((p) => p.hub === id).map((p) => p.href as string).toSorted();
-      expect(listed, id).toEqual(expected);
+      expect(listed, id).toEqual(TOOL_PAGES.filter((p) => p.group === group.id).map((p) => p.href as string).toSorted());
     }
-    for (const p of HUB_MEMBER_PAGES) expect(hubOfMember(p.href), p.href).toBe(p.hub);
-    expect(hubOfHref("/tools/air-tools")?.id).toBe("air");
   });
 
   it("中英文頁面檔案都在、英文版登記、名稱說明有英文、英文字串沒有漢字", () => {

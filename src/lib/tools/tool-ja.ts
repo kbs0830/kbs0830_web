@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import type { JumpItem } from "@/lib/site/site-map";
+import { TOOL_GROUPS, type JumpItem, type ToolGroupId } from "@/lib/site/site-map";
 
 // 日文版（/ja）の小工具一覧（2026-12-02，待辦「日文版（先做旅行工具）」）。key は「中文網址」。
 // 用途：/ja/tools の一覧、日文頁の選單（SiteIndex）・Ctrl+K・「ほかのツール」（MoreTools）・JSON-LD・sitemap。
@@ -8,42 +8,39 @@ import type { JumpItem } from "@/lib/site/site-map";
 export interface ToolJa {
   name: string;
   desc: string;
-  /** 一覧のグループ */
-  group: "money" | "travel" | "weather";
+  /** 一覧のグループ（2026-12-03 包 B：中文・英語と同じ TOOL_GROUPS。tool-ja.test が TOOL_PAGES と一致するか確認） */
+  group: ToolGroupId;
   /** 中文網址（HAS_JAPANESE の正規表現に合うもの） */
   href: string;
 }
 
 export const TOOL_JA: ToolJa[] = [
-  { href: "/tools/jpy", group: "money", name: "台湾の銀行 日本円レート比較", desc: "台湾の5行（台湾銀行・玉山・兆豐・永豐・華南）の日本円レート（現金・口座）を台湾ドル（NT$）で比較。90日間の推移つき。" },
-  { href: "/tools/japan-tax", group: "money", name: "消費税・免税（リファンド方式）計算", desc: "標準税率10%と軽減税率8%（持ち帰りの飲食料品）で税込・税抜・消費税額を計算。2026年11月からの免税（リファンド方式）の目安、税抜5,000円の基準と税関確認の期限もこのページで。" },
-  { href: "/tools/rent-cost", group: "money", name: "賃貸の初期費用シミュレーション", desc: "敷金・礼金・仲介手数料（法定上限をチェック）・保証会社・火災保険・鍵交換・日割り家賃を合計して、入居前に用意する金額を計算。" },
-  { href: "/tools/jp-holidays", group: "travel", name: "祝日・連休カレンダー", desc: "国民の祝日・振替休日・ゴールデンウィーク・シルバーウィーク・年末年始の連休を、祝日法のルールで2022〜2099年まで計算。" },
-  { href: "/tools/sakura", group: "travel", name: "桜の開花・満開 平年日", desc: "福岡・大阪・東京・京都・札幌・沖縄など9都市の桜の開花日・満開日（気象庁の平年日）と、お花見におすすめの時期、開花予想の確認先。" },
-  { href: "/tools/plug-check", group: "travel", name: "海外旅行 家電の電圧・プラグ確認", desc: "日本の家電は台湾で使える？電圧・周波数・プラグの形から、そのまま使えるか、変圧器や変換プラグが要るかを判定。" },
-  { href: "/tools/taiwan-fukuoka", group: "travel", name: "台湾⇄福岡 直行便", desc: "台湾の各空港と福岡空港を結ぶ今日の直行便。時刻・航空会社・遅延状況を福岡空港の運航情報から表示。" },
-  { href: "/tools/japan-weather", group: "weather", name: "日本の天気・服装ガイド（9都市）", desc: "福岡・大阪・東京・札幌・沖縄・京都・名古屋・広島・仙台の現在の気温・体感温度、高雄との差、数日分の予報と服装、月別の気温と何月に行くか。都市を切り替えて見られます。" },
+  { href: "/tools/jpy", group: "jp-money", name: "台湾の銀行 日本円レート比較", desc: "台湾の5行（台湾銀行・玉山・兆豐・永豐・華南）の日本円レート（現金・口座）を台湾ドル（NT$）で比較。90日間の推移つき。" },
+  { href: "/tools/japan-tax", group: "jp-money", name: "消費税・免税（リファンド方式）計算", desc: "標準税率10%と軽減税率8%（持ち帰りの飲食料品）で税込・税抜・消費税額を計算。2026年11月からの免税（リファンド方式）の目安、税抜5,000円の基準と税関確認の期限もこのページで。" },
+  { href: "/tools/rent-cost", group: "jp-money", name: "賃貸の初期費用シミュレーション", desc: "敷金・礼金・仲介手数料（法定上限をチェック）・保証会社・火災保険・鍵交換・日割り家賃を合計して、入居前に用意する金額を計算。" },
+  { href: "/tools/japan-weather", group: "jp-trip", name: "日本の天気・服装ガイド（9都市）", desc: "福岡・大阪・東京・札幌・沖縄・京都・名古屋・広島・仙台の現在の気温・体感温度、高雄との差、数日分の予報と服装、月別の気温と何月に行くか。都市を切り替えて見られます。" },
+  { href: "/tools/jp-holidays", group: "jp-trip", name: "祝日・連休カレンダー", desc: "国民の祝日・振替休日・ゴールデンウィーク・シルバーウィーク・年末年始の連休を、祝日法のルールで2022〜2099年まで計算。" },
+  { href: "/tools/sakura", group: "jp-trip", name: "桜の開花・満開 平年日", desc: "福岡・大阪・東京・京都・札幌・沖縄など9都市の桜の開花日・満開日（気象庁の平年日）と、お花見におすすめの時期、開花予想の確認先。" },
+  { href: "/tools/plug-check", group: "jp-trip", name: "海外旅行 家電の電圧・プラグ確認", desc: "日本の家電は台湾で使える？電圧・周波数・プラグの形から、そのまま使えるか、変圧器や変換プラグが要るかを判定。" },
+  { href: "/tools/taiwan-fukuoka", group: "air", name: "台湾⇄福岡 直行便", desc: "台湾の各空港と福岡空港を結ぶ今日の直行便。時刻・航空会社・遅延状況を福岡空港の運航情報から表示。" },
 ];
 
 // 9 都市それぞれのページ（2026-12-02 一覧は上の「日本の天気・服装ガイド」1件にまとめた。URL は従来どおり残る：
 // 検索流入が多いため）。一覧には出さず、JSON-LD・Ctrl+K・llms.txt・toolJa() の検索だけに使う。
 export const TOOL_JA_CITIES: ToolJa[] = [
-  { href: "/tools/fukuoka-weather", group: "weather", name: "福岡の天気・服装ガイド", desc: "福岡の現在の気温と、高雄との気温差。数日分の最高・最低気温と、おすすめの服装。" },
-  { href: "/tools/osaka-weather", group: "weather", name: "大阪の天気・服装ガイド", desc: "大阪の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
-  { href: "/tools/tokyo-weather", group: "weather", name: "東京の天気・服装ガイド", desc: "東京の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
-  { href: "/tools/sapporo-weather", group: "weather", name: "札幌の天気・服装ガイド", desc: "札幌のいまの気温・体感温度、月別の気温、何月に行くのがいいか、服装の目安。" },
-  { href: "/tools/okinawa-weather", group: "weather", name: "沖縄の天気・服装ガイド", desc: "沖縄のいまの気温・体感温度、月別の気温、梅雨・台風、何を着るかの目安。" },
-  { href: "/tools/kyoto-weather", group: "weather", name: "京都の天気・服装ガイド", desc: "京都のいまの気温・体感温度、月別の気温、桜・紅葉の時期の服装の目安。" },
-  { href: "/tools/nagoya-weather", group: "weather", name: "名古屋の天気・服装ガイド", desc: "名古屋のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
-  { href: "/tools/hiroshima-weather", group: "weather", name: "広島の天気・服装ガイド", desc: "広島のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
-  { href: "/tools/sendai-weather", group: "weather", name: "仙台の天気・服装ガイド", desc: "仙台のいまの気温・体感温度、月別の気温、冬の寒さ、服装の目安。" },
+  { href: "/tools/fukuoka-weather", group: "jp-trip", name: "福岡の天気・服装ガイド", desc: "福岡の現在の気温と、高雄との気温差。数日分の最高・最低気温と、おすすめの服装。" },
+  { href: "/tools/osaka-weather", group: "jp-trip", name: "大阪の天気・服装ガイド", desc: "大阪の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
+  { href: "/tools/tokyo-weather", group: "jp-trip", name: "東京の天気・服装ガイド", desc: "東京の現在の気温・体感温度と、高雄との差。数日分の最高・最低気温と服装の目安。" },
+  { href: "/tools/sapporo-weather", group: "jp-trip", name: "札幌の天気・服装ガイド", desc: "札幌のいまの気温・体感温度、月別の気温、何月に行くのがいいか、服装の目安。" },
+  { href: "/tools/okinawa-weather", group: "jp-trip", name: "沖縄の天気・服装ガイド", desc: "沖縄のいまの気温・体感温度、月別の気温、梅雨・台風、何を着るかの目安。" },
+  { href: "/tools/kyoto-weather", group: "jp-trip", name: "京都の天気・服装ガイド", desc: "京都のいまの気温・体感温度、月別の気温、桜・紅葉の時期の服装の目安。" },
+  { href: "/tools/nagoya-weather", group: "jp-trip", name: "名古屋の天気・服装ガイド", desc: "名古屋のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  { href: "/tools/hiroshima-weather", group: "jp-trip", name: "広島の天気・服装ガイド", desc: "広島のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  { href: "/tools/sendai-weather", group: "jp-trip", name: "仙台の天気・服装ガイド", desc: "仙台のいまの気温・体感温度、月別の気温、冬の寒さ、服装の目安。" },
 ];
 
-export const TOOL_JA_GROUPS: { id: ToolJa["group"]; label: string }[] = [
-  { id: "money", label: "お金・買い物" },
-  { id: "travel", label: "旅行・移動" },
-  { id: "weather", label: "天気・服装" },
-];
+/** 日本語のツールがあるグループだけ（名前は TOOL_GROUPS の ja） */
+export const TOOL_JA_GROUPS: { id: ToolGroupId; label: string }[] = TOOL_GROUPS.filter((g) => TOOL_JA.some((t) => t.group === g.id)).map((g) => ({ id: g.id, label: g.ja }));
 
 /** 日本語ページのある工具を中文網址から引く */
 export const toolJa = (zhHref: string) => TOOL_JA.find((t) => t.href === zhHref) ?? TOOL_JA_CITIES.find((t) => t.href === zhHref);

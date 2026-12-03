@@ -51,6 +51,8 @@ describe("日文工具清單", () => {
       expectJa(t.name, t.href);
       expectJa(t.desc, t.href);
       expect(TOOL_JA_GROUPS.some((g) => g.id === t.group)).toBe(true);
+      // 2026-12-03 包 B：日文一覧的分組跟中文、英文同一套（TOOL_PAGES 的 group）
+      expect(ALL_TOOL_PAGES.find((p) => p.href === t.href)?.group, t.href).toBe(t.group);
     }
   });
 

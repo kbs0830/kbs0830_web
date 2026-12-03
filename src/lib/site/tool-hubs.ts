@@ -1,10 +1,11 @@
 import type { Route } from "next";
-import { HUB_HREF, HUB_MEMBER_PAGES, TOOL_PAGES, type ToolHubId } from "@/lib/site/site-map";
+import { HUB_HREF, TOPIC_PAGES, type ToolHubId } from "@/lib/site/site-map";
 
 // 三個總覽入口的內容（2026-12-03，小工具整併第二輪；方案在 content/drafts/_research/tools-consolidation-2026-12.md「第二輪」）。
 // 機場與航班（/tools/air-tools）、日本旅行指南（/tools/japan-guide）、台灣開放資料（/tools/open-data）：
 // 成員頁網址、標題、canonical 都不動，這裡只決定「總覽頁怎麼分段、每一項一句話」。
-// 成員名單＝site-map.ts 的 HUB_MEMBER_PAGES（hub 欄位）；這裡的 sections 一定要剛好涵蓋它們（tool-hubs.test.ts 會擋漏掉或多的）。
+// 2026-12-03 包 B：/tools 跟選單不再把這三頁當一個工具，成員直接列在 site-map.ts 的 TOOL_GROUPS 對應組裡（多點一層的問題）；
+// 這三頁改叫「主題頁」，網址留給搜尋。成員都要是 TOOL_PAGES 裡、同一組（TOOL_GROUPS 的 topic）的工具（tool-hubs.test.ts 會擋）。
 // 一句話 line／lineEn 用大家真的會搜的字，手機 390px 一行約 24 個全形字，盡量不超過兩行。
 
 export type HubMember = { href: Route; line: string; lineEn: string; nameEn?: string };
@@ -178,9 +179,9 @@ export const TOOL_HUBS: Record<ToolHubId, HubConfig> = {
 
 export const HUB_IDS = Object.keys(TOOL_HUBS) as ToolHubId[];
 
-/** 這個網址（zh 路徑）屬於哪個總覽；不是成員頁回 undefined */
+/** 這個網址（zh 路徑）列在哪個主題頁；不是成員回 undefined */
 export function hubOfMember(href: string): ToolHubId | undefined {
-  return HUB_MEMBER_PAGES.find((p) => p.href === href)?.hub;
+  return HUB_IDS.find((id) => TOOL_HUBS[id].sections.some((s) => s.members.some((m) => m.href === href)));
 }
 
 /** 總覽網址 → 設定；不是總覽回 undefined */
@@ -188,5 +189,5 @@ export function hubOfHref(href: string): HubConfig | undefined {
   return Object.values(TOOL_HUBS).find((h) => h.href === href);
 }
 
-/** 三個總覽在 TOOL_PAGES 裡的那一筆（單元測試用） */
-export const HUB_ENTRIES = TOOL_PAGES.filter((p) => HUB_IDS.some((id) => TOOL_HUBS[id].href === p.href));
+/** 三個主題頁在 TOPIC_PAGES 裡的那一筆（單元測試用） */
+export const HUB_ENTRIES = TOPIC_PAGES.filter((p) => HUB_IDS.some((id) => TOOL_HUBS[id].href === p.href));

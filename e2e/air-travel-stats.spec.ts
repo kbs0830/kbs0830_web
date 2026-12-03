@@ -24,10 +24,10 @@ test("台日航空旅客統計：手機寬度（390px）不會橫向捲動", asy
 });
 
 test("台日航空旅客統計：列在小工具清單裡", async ({ page }) => {
-  // 2026-12-03 起 /tools 只列「台灣開放資料」總覽，這頁收在總覽裡（成員頁網址照舊）
-  await page.goto("/tools");
-  await expect(page.locator("main [data-tools-list]").getByRole("link", { name: "台灣開放資料", exact: true })).toBeVisible();
+  // 2026-12-03 包 B：總覽入口拆掉，直接列在 /tools 的「台灣資料地圖」組（主題頁 /tools/open-data 也照樣列）
   await page.goto("/tools/open-data");
+  await expect(page.getByRole("main").locator('a[href="/tools/air-travel-stats"]')).toBeVisible();
+  await page.goto("/tools");
   // 在 main 的分組清單裡找（2026-12-01 首頁樣式工人：exact 會對到收起的右上角選單；/tools 改版：「常用」會有同名連結，所以限定 [data-tools-list]）。
   // 改版後連結文字只有工具名（英文名、說明在連結外面），可以用 exact
   await expect(page.getByRole("main").locator('a[href="/tools/air-travel-stats"]')).toBeVisible();

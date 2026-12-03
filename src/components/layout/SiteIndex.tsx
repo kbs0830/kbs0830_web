@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { CONTACT_LINKS, SITE_GROUPS, TOOL_KINDS, TOOL_PAGES } from "@/lib/site/site-map";
+import { CONTACT_LINKS, SITE_GROUPS, TOOL_GROUPS, TOOL_PAGES } from "@/lib/site/site-map";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/lib/tools/tool-ja";
 
@@ -8,23 +8,25 @@ import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/lib/tools/tool-ja";
 // 2026-11-24 使用者：「手機版多利用右上角選單做收納，重點顯示，剩下收起來」——
 // 手機上頁尾不再列頁面，全部收進右上角選單（首頁 NavBar 的抽屜、子頁面的 PageMenu 共用這一份）。
 // 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表，而且我的功能很多都很難找」——
-// 桌機也有這個選單（面板靠右下拉、三欄），小工具不再只有一個入口：依 TOOL_KINDS 分組全部列出。
-// 手機上小工具 17 個太長，收成一行 <details>（重點顯示、其他收起來）；桌機直接攤開。兩份各用 sm:hidden／hidden sm:block
+// 桌機也有這個選單（面板靠右下拉、三欄），小工具不再只有一個入口：依分組全部列出。
+// 2026-12-03 包 B：分組換成跟 /tools、工具頁尾同一套 TOOL_GROUPS（6 組），三個總覽入口拆開、成員直接列（以前 4 類 19 項、要再點一層）。
+// 手機上小工具太長，收成一行 <details>（重點顯示、其他收起來）；桌機直接攤開。兩份各用 sm:hidden／hidden sm:block
 const label = "mb-0.5 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono"; // 手機 11px、桌機 10px（2026-11-30）
 const link = "inline-block py-2 sm:py-1.5 text-[15px] sm:text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
 
 // 英文頁（2026-12-01 雙語版）：頁名、組名換英文；目前大部分頁面只有中文版，最上面一行說一次，不在每個連結後面標（太吵）。
 // 有英文版的頁面（localeHref）連英文版。
+// 英文頁：有英文版的工具連英文版（localeHref），沒有的照舊連中文頁
 function ToolGroups({ onNavigate, en }: { onNavigate?: () => void; en: boolean }) {
   return (
     <div className="space-y-2 sm:space-y-1">
-      {TOOL_KINDS.map(({ kind, label, labelEn }) => (
-        <div key={kind} className="sm:grid sm:grid-cols-[5.5rem_1fr] sm:items-baseline">
-          <p className="text-[11px] text-(--muted) font-mono pt-1 sm:pt-0">{en ? labelEn : label}</p>
+      {TOOL_GROUPS.map((g) => (
+        <div key={g.id} className="sm:grid sm:grid-cols-[8.5rem_1fr] sm:items-baseline">
+          <p className="text-[11px] text-(--muted) font-mono pt-1 sm:pt-0">{en ? g.en : g.zh}</p>
           <ul className="flex flex-wrap gap-x-5 sm:gap-x-4">
-            {TOOL_PAGES.filter((t) => t.kind === kind).map((t) => (
+            {TOOL_PAGES.filter((t) => t.group === g.id).map((t) => (
               <li key={t.href}>
-                <Link href={t.href} onClick={onNavigate} className={link}>
+                <Link href={(en ? (localeHref("en", t.href) as string) : (t.href as string)) as Route} onClick={onNavigate} className={link}>
                   {en ? t.en : t.zh}
                 </Link>
               </li>
@@ -139,13 +141,13 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
         <ToolGroups onNavigate={onNavigate} en={en} />
       </details>
       {/* 手機的小工具總覽入口（2026-11-29：/tools 從「本站」欄拿掉後）：放在收合區外面，不用先展開就看得到 */}
-      <Link href="/tools" onClick={onNavigate} className={`sm:hidden ${link}`}>
+      <Link href={en ? "/en/tools" : "/tools"} onClick={onNavigate} className={`sm:hidden ${link}`}>
         {en ? "All tools →" : "小工具總覽 →"}
       </Link>
       <div className="hidden sm:block pt-5 border-t border-(--border)">
         <p className={`${label} mb-2`}>
           {en ? "Tools" : "小工具 · Tools"}（{TOOL_PAGES.length}）
-          <Link href="/tools" onClick={onNavigate} className="ml-3 normal-case tracking-normal hover:text-(--accent) transition-colors">
+          <Link href={en ? "/en/tools" : "/tools"} onClick={onNavigate} className="ml-3 normal-case tracking-normal hover:text-(--accent) transition-colors">
             {en ? "All tools →" : "全部說明 →"}
           </Link>
         </p>

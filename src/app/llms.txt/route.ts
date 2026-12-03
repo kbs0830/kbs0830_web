@@ -5,7 +5,7 @@ import { statusLines } from "@/lib/content/about";
 import { GITHUB_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { HUB_MEMBER_PAGES, TOOL_PAGES } from "@/lib/site/site-map";
+import { TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/site-map";
 import { TOOL_JA, TOOL_JA_CITIES } from "@/lib/tools/tool-ja";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
@@ -20,7 +20,7 @@ const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 
 // 工具常見問答（2026-12-02）：跟工具頁底部、FAQPage JSON-LD 同一份資料（lib/content/tool-faq.ts）；每個工具也有自己的 Markdown 版（網址加 .md）
 function toolFaqText() {
-  return [...TOOL_PAGES, ...HUB_MEMBER_PAGES].filter((t) => t.href.startsWith("/tools/") && t.href.slice("/tools/".length) in TOOL_FAQ)
+  return [...TOOL_PAGES, ...TOPIC_PAGES].filter((t) => t.href.startsWith("/tools/") && t.href.slice("/tools/".length) in TOOL_FAQ)
     .map((t) => {
       const qa = toolFaq(t.href).map((i) => `- Q：${i.q}\n  A：${i.a}${i.source ? `（出處：${i.source.label} ${i.source.url}）` : ""}`);
       // 日本天氣穿搭：一項總覽＋9 個城市頁清單（2026-12-02 合成一個入口，城市頁網址照舊）

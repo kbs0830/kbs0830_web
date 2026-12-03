@@ -5,13 +5,14 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { HUB_MEMBER_PAGES, type ToolHubId } from "@/lib/site/site-map";
+import { TOOL_GROUPS, TOOL_PAGES, type ToolHubId } from "@/lib/site/site-map";
 import { TOOL_HUBS } from "@/lib/site/tool-hubs";
 import { TOOL_EN, toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { hasEnglish, type Locale } from "@/lib/i18n/config";
 
-// 三個總覽入口（機場與航班、日本旅行指南、台灣開放資料）共用的頁面（2026-12-03，小工具整併第二輪）。
-// 只是「入口」：每個成員頁的網址、標題、內容都照舊（有搜尋曝光的航線頁、季節頁不能動），這頁把它們分段列出、一項一句話。
+// 三個主題頁（機場與航班、日本旅行指南、台灣開放資料）共用的頁面（2026-12-03，小工具整併第二輪）。
+// 包 B（同一天稍晚）起不再是「入口」：成員直接列在 /tools 對應的組裡，這頁留給搜尋進來的人當主題整理（分段、一項一句話、相關頁、常見問答）。
+// 返回連結回到 /tools 的那一組（#g-組 id）。
 // 內容（分段、一句話、說明）在 lib/site/tool-hubs.ts；英文版只列有英文頁的成員。Server Component，沒有 JS。
 
 const card = "group block h-full border border-(--border) rounded-sm bg-(--surface) px-4 py-3 hover:border-(--accent) transition-colors";
@@ -20,7 +21,8 @@ const chip = "inline-flex min-h-11 items-center text-sm font-light text-(--text)
 export default function ToolHubPage({ id, locale = "zh-Hant" }: { id: ToolHubId; locale?: Locale }) {
   const en = locale === "en";
   const hub = TOOL_HUBS[id];
-  const zhName = new Map(HUB_MEMBER_PAGES.map((p) => [p.href as string, p.zh]));
+  const zhName = new Map(TOOL_PAGES.map((p) => [p.href as string, p.zh]));
+  const group = TOOL_GROUPS.find((g) => g.topic === id);
   const sections = hub.sections
     .map((s) => ({ ...s, members: s.members.filter((mem) => !en || hasEnglish(mem.href)) }))
     .filter((s) => s.members.length > 0);
@@ -29,7 +31,7 @@ export default function ToolHubPage({ id, locale = "zh-Hant" }: { id: ToolHubId;
     <PageShell
       locale={locale}
       narrow
-      backHref={toolPath(locale, "/tools")}
+      backHref={`${toolPath(locale, "/tools")}${group ? `#g-${group.id}` : ""}` as Route}
       backLabel={en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow={hub.eyebrow}
       title={en ? hub.titleEn : hub.title}
@@ -77,8 +79,8 @@ export default function ToolHubPage({ id, locale = "zh-Hant" }: { id: ToolHubId;
       <ToolNote locale={locale}>
         <p>
           {en
-            ? "This page is only an index: each tool keeps its own address, and the links above go straight to it."
-            : "這一頁只是入口：每個工具都有自己的網址，點上面的項目直接進去，書籤和分享過的連結都照舊能用。"}
+            ? "This page groups related tools by topic. Each tool has its own address and is also listed directly on the tools page."
+            : "這一頁是主題整理：每個工具都有自己的網址，也都直接列在小工具總覽的同一組裡，書籤和分享過的連結都照舊能用。"}
         </p>
       </ToolNote>
     </PageShell>

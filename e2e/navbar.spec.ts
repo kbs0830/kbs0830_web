@@ -108,7 +108,12 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     const header = page.locator("header");
     await expect(header.getByRole("link", { name: /^機體図鑑/ })).toBeVisible();
-    await expect(header.getByRole("link", { name: "機場與航班", exact: true })).toBeVisible(); // 2026-12-03 起選單只列總覽入口，成員頁收在總覽裡
+    // 2026-12-03 包 B：小工具跟 /tools 同一套 6 組，總覽入口拆掉、成員直接列；「旅 · Travel」欄改名「旅行紀錄」
+    // 選單裡手機版（收合的小工具）跟桌機版各一份，只看畫面上那份
+    await expect(header.locator("p:visible", { hasText: "旅行紀錄 · Travel log" })).toHaveCount(1);
+    await expect(header.locator("p:visible", { hasText: /^飛機與機場$/ })).toHaveCount(1);
+    await expect(header.getByRole("link", { name: "METAR・Squawk 解讀", exact: true })).toBeVisible();
+    await expect(header.getByRole("link", { name: "機場與航班", exact: true })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeFocused();
@@ -117,7 +122,7 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
   test("子頁面：選單裡的小工具點了會換頁", async ({ page }) => {
     await page.goto("/now");
     const menu = page.getByRole("button", { name: "選單" });
-    const link = page.getByRole("link", { name: "台灣開放資料", exact: true });
+    const link = page.getByRole("link", { name: "台灣選舉地圖", exact: true });
     // 子頁面沒有 data-hydrated：等 React 接手這顆按鈕（hydration 後 DOM 節點會掛 __reactProps$…）才點。
     // 2026-11-30：原本是「沒打開就再點一次」的迴圈，整套 E2E 一起跑（機器忙）時 5 次失敗 3 次——hydration 前點的那下
     // 會被 React 接手後補放，迴圈又點一次，選單開了又關，連結變 inert 點不到（Playwright log：element is inert）
@@ -131,6 +136,6 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
     // 機器忙時動畫掉幀、拖得更久，所以只有整套一起跑才會撞到：等連結整個進到畫面再點
     await expect(link).toBeInViewport({ ratio: 1 });
     await link.click();
-    await expect(page).toHaveURL(/\/tools\/open-data$/);
+    await expect(page).toHaveURL(/\/tools\/election-map$/);
   });
 });

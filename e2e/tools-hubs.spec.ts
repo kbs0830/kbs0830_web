@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test";
 
 // 小工具整併第二輪（2026-12-03）：機場與航班、日本旅行指南、台灣開放資料三個總覽入口。
-// 成員頁網址一個都不能掉（有搜尋曝光的航線頁、季節頁）：直接開仍是 200、不轉址，sitemap 還在，頁底「同類小工具」指回同一個總覽。
+// 成員頁網址一個都不能掉（有搜尋曝光的航線頁、季節頁）：直接開仍是 200、不轉址，sitemap 還在。
+// 2026-12-03 包 B：入口拆掉、成員直接列在 /tools 的組裡，這三頁改叫「主題頁」（網址留給搜尋），/tools 組尾有一個「主題整理」連結過來。
 
 const HUBS = [
-  { path: "/tools/air-tools", h1: "機場與航班", en: "Airports & flights", members: ["/tools/taiwan-fukuoka", "/airports/khh", "/tools/airport-distance", "/tools/airport-to-city", "/tools/metar", "/tools/flight-poster"] },
-  { path: "/tools/japan-guide", h1: "日本旅行指南", en: "Japan travel guide", members: ["/tools/japan-entry", "/tools/plug-check", "/tools/jp-holidays", "/tools/japan-new-year", "/tools/sakura", "/tools/sapporo-snow-festival", "/tools/fukuoka-day-trips"] },
-  { path: "/tools/open-data", h1: "台灣開放資料", en: "Taiwan open data", members: ["/tools/election-map", "/tools/water-hardness", "/tools/kaohsiung-accidents", "/tools/air-travel-stats"] },
+  { path: "/tools/air-tools", group: "air", h1: "機場與航班", en: "Airports & flights", members: ["/tools/taiwan-fukuoka", "/airports/khh", "/tools/airport-distance", "/tools/airport-to-city", "/tools/metar", "/tools/flight-poster"] },
+  { path: "/tools/japan-guide", group: "jp-trip", h1: "日本旅行指南", en: "Japan travel guide", members: ["/tools/japan-entry", "/tools/plug-check", "/tools/jp-holidays", "/tools/japan-new-year", "/tools/sakura", "/tools/sapporo-snow-festival", "/tools/fukuoka-day-trips"] },
+  { path: "/tools/open-data", group: "data", h1: "台灣開放資料", en: "Taiwan open data", members: ["/tools/election-map", "/tools/water-hardness", "/tools/kaohsiung-accidents", "/tools/air-travel-stats"] },
 ];
 
 for (const hub of HUBS) {
@@ -18,13 +19,13 @@ for (const hub of HUBS) {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${hub.path}$`));
   });
 
-  test(`${hub.path}：成員頁網址照舊（200、不轉址），頁底的同類小工具有這個總覽`, async ({ page, request }) => {
+  test(`${hub.path}：成員頁網址照舊（200、不轉址），返回連結回到 /tools 的那一組`, async ({ page, request }) => {
     for (const m of hub.members) {
       const res = await request.get(m, { maxRedirects: 0 });
       expect(res.status(), m).toBe(200);
     }
-    await page.goto(hub.members[0]);
-    await expect(page.getByRole("complementary", { name: "其他小工具" }).locator(`a[href="${hub.path}"]`)).toBeVisible();
+    await page.goto(hub.path);
+    await expect(page.locator(`a[href="/tools#g-${hub.group}"]`).first()).toBeAttached();
   });
 
   test(`/en${hub.path}：英文版、沒有漢字、只列有英文頁的成員`, async ({ page }) => {
@@ -68,9 +69,12 @@ test("sitemap：三個總覽跟所有成員頁都在（中文、英文有英文�
   }
 });
 
-test("/tools 總覽：三個入口各只出現一次，成員頁不再單獨列", async ({ page }) => {
+test("/tools 總覽：成員直接列在組裡（點一下就到），主題頁只在組尾出現一次", async ({ page }) => {
   await page.goto("/tools");
   const list = page.locator("[data-tools-list]");
-  for (const hub of HUBS) await expect(list.locator(`a[href="${hub.path}"]`)).toHaveCount(1);
-  for (const m of ["/tools/sakura", "/tools/election-map", "/tools/metar", "/tools/airport-distance"]) await expect(list.locator(`a[href="${m}"]`), m).toHaveCount(0);
+  for (const hub of HUBS) {
+    await expect(list.locator(`a[href="${hub.path}"]`), hub.path).toHaveCount(1);
+    await expect(list.locator(`[data-tool="${hub.path}"]`), hub.path).toHaveCount(0);
+    for (const m of hub.members) await expect(list.locator(`section[data-group="${hub.group}"] [data-tool="${m}"]`), m).toHaveCount(1);
+  }
 });

@@ -9,7 +9,8 @@ import { zhOnlyChar } from "./zh-only-chars";
 describe("網址轉換", () => {
   it("中文 → 英文：首頁是 /en，沒有英文版的回 null", () => {
     expect(englishPath("/")).toBe("/en");
-    expect(englishPath("/tools")).toBeNull();
+    expect(englishPath("/tools/election-map")).toBeNull();
+    expect(englishPath("/tools")).toBe("/en/tools"); // 英文工具總覽（2026-12-03 包 B）
     // 部落格：列表頁有英文版，文章只有 EN_POSTS 列的幾篇有（細節在 lib/content/blog-en.test.ts）
     expect(englishPath("/blog")).toBe("/en/blog");
     expect(englishPath("/blog/no-such-post")).toBeNull();
@@ -38,7 +39,7 @@ describe("網址轉換", () => {
   it("localeHref：英文頁裡有英文版才連英文版，錨點保留", () => {
     expect(localeHref("en", "/" as Route)).toBe("/en");
     expect(localeHref("en", "/#about" as Route)).toBe("/en#about");
-    expect(localeHref("en", "/tools" as Route)).toBe("/tools");
+    expect(localeHref("en", "/tools/election-map" as Route)).toBe("/tools/election-map");
     expect(localeHref("en", "/blog" as Route)).toBe("/en/blog");
     expect(localeHref("zh-Hant", "/" as Route)).toBe("/");
   });
@@ -88,7 +89,7 @@ describe("日文版的網址規則", () => {
     // 英文頁的規則不變：不會連到日文版
     expect(localeHref("en", "/tools/jpy" as Route)).toBe("/en/tools/jpy");
     expect(localeHref("en", "/tools/fukuoka-weather" as Route)).toBe("/en/tools/fukuoka-weather"); // 2026-12-02 天氣頁有英文版了
-    expect(localeHref("en", "/tools" as Route)).toBe("/tools"); // 小工具總覽沒有英文版（只有中文＋日文）
+    expect(localeHref("en", "/tools" as Route)).toBe("/en/tools"); // 英文工具總覽（2026-12-03 包 B；之前只有中文＋日文）
   });
 });
 
@@ -112,11 +113,12 @@ describe("hreflang", () => {
     expect(ogLocale("/ja/tools/osaka-weather")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW", "en_US"] });
   });
 
-  it("只有中文＋日文的頁面（小工具總覽）：x-default 指中文，沒有 en", () => {
-    const expected = { "zh-Hant": "/tools", ja: "/ja/tools", "x-default": "/tools" };
+  it("小工具總覽：中英日三種互相指向（2026-12-03 包 B 加了 /en/tools；之前只有中文＋日文，x-default 指中文）", () => {
+    const expected = { "zh-Hant": "/tools", en: "/en/tools", ja: "/ja/tools", "x-default": "/en/tools" };
     expect(languageAlternates("/tools")).toEqual(expected);
+    expect(languageAlternates("/en/tools")).toEqual(expected);
     expect(languageAlternates("/ja/tools")).toEqual(expected);
-    expect(ogLocale("/ja/tools")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW"] });
+    expect(ogLocale("/ja/tools")).toEqual({ locale: "ja_JP", alternateLocale: ["zh_TW", "en_US"] });
   });
 
   it("中英兩頁產生一樣的對照（雙向），x-default 指英文", () => {
