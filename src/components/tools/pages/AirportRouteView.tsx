@@ -170,7 +170,8 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           {en ? `${r.to.labelEn} to ${r.from.labelEn}` : `${r.to.label}飛${r.from.label}`}
         </Link>
         {en ? ". Want another route? Use " : "。想查別的航線？用"}{" "}
-        <Link href={`${toolPath(locale, "/tools/airport-distance")}?from=${r.from.code}&to=${r.to.code}` as Route} className={link}>
+        {/* 不帶 ?from=&to=：帶參數的網址 canonical 指回計算機，Google 會把每條航線各算一個「替代頁面」（2026-12-03 Search Console 通知，182 個） */}
+        <Link href={toolPath(locale, "/tools/airport-distance") as Route} className={link}>
           {en ? "Airport Distance" : "機場距離計算"}
         </Link>
         {en ? " with any two 3-letter airport codes (about 3,200 worldwide)." : "，輸入任兩個三碼機場代碼（全球約 3,200 個）。"}

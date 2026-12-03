@@ -105,7 +105,8 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
           {reverse.from.labelEn} to {reverse.to.labelEn}（英語）
         </Link>
         。ほかの路線は、空港コードを2つ入れて距離と時間を計算できる
-        <Link href={`/en/tools/airport-distance?from=${r.from.code}&to=${r.to.code}` as Route} className={`ml-1 ${link}`} lang="en" hrefLang="en">
+        {/* 不帶 ?from=&to=：帶參數的網址 canonical 指回計算機，Google 會把每條航線各算一個「替代頁面」（2026-12-03 Search Console 通知，182 個） */}
+        <Link href={"/en/tools/airport-distance" as Route} className={`ml-1 ${link}`} lang="en" hrefLang="en">
           Airport Distance（英語）
         </Link>
         をご利用ください（世界の約3,200空港に対応）。
