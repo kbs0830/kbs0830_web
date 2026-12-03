@@ -49,3 +49,43 @@ describe("cf-access（維持登入）", () => {
     await expect(getSessionDuration()).rejects.toThrow("CLOUDFLARE_CONFIG_TOKEN");
   });
 });
+
+describe("cf-access：過期後先回舊值、背景更新（2026-12-03）", () => {
+  it("10 分鐘內只打一次 Cloudflare；過期後立刻回舊值（不等），背景換成新值；同時的請求共用一次呼叫", async () => {
+    vi.stubEnv("CLOUDFLARE_CONFIG_TOKEN", "t");
+    vi.stubEnv("CF_ACCESS_AUD", "aud-123");
+    let duration = "168h";
+    let releaseApps: () => void = () => {};
+    let gate: Promise<void> | null = null;
+    let appsCalls = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.includes("/zones")) return new Response(JSON.stringify({ success: true, result: [{ account: { id: "acc" } }] }));
+      appsCalls++;
+      if (gate) await gate;
+      return new Response(JSON.stringify({ success: true, result: [{ ...app, session_duration: duration }] }));
+    }));
+    const t0 = 1_000_000;
+    expect(await getSessionDuration(t0)).toBe("168h");
+    expect(await getSessionDuration(t0 + 5 * 60_000)).toBe("168h");
+    expect(appsCalls).toBe(1);
+
+    duration = "720h";
+    gate = new Promise<void>((r) => { releaseApps = r; });
+    // 過期了：慢的 Cloudflare 還在等，但呼叫端馬上拿到舊值；兩個同時進來只會有一次 apps 請求
+    const [a, b] = await Promise.all([getSessionDuration(t0 + 11 * 60_000), getSessionDuration(t0 + 11 * 60_000)]);
+    expect([a, b]).toEqual(["168h", "168h"]);
+    releaseApps();
+    await vi.waitFor(async () => expect(appsCalls).toBe(2));
+    await vi.waitFor(async () => expect(await getSessionDuration(t0 + 12 * 60_000)).toBe("720h"));
+  });
+
+  it("背景更新失敗：照樣回舊值、不丟例外", async () => {
+    vi.stubEnv("CLOUDFLARE_CONFIG_TOKEN", "t");
+    vi.stubEnv("CF_ACCESS_AUD", "aud-123");
+    mockCf();
+    const t0 = 2_000_000;
+    expect(await getSessionDuration(t0)).toBe("168h");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    expect(await getSessionDuration(t0 + 11 * 60_000)).toBe("168h");
+  });
+});

@@ -176,6 +176,13 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      // 後台不收 Trusted Types 回報（2026-12-03，/admin 加速）：站長自己逛後台，每開一頁就為了 Next 載入 chunk 的 script.src 回報 5～10 次（實測：待辦頁 10 次、其他頁 5 次，
+      // 每次一個 POST ＋ 伺服器寫一次 csp-reports.json），而且混進 /admin/ops 的違規統計、算不出訪客的真實情況。
+      // 同一個 header 有多條規則時後面的蓋掉前面的（Next 文件 headers）：換成一條放行所有 script 的 report-only，不會有違規、也不會有回報；強制的 CSP 不受影響
+      {
+        source: "/admin/:path*",
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: "script-src * 'unsafe-inline' 'unsafe-eval' blob: data:" }],
+      },
       // 直播畫面的塔台音量條（AtcMeter，網址 ?audio=1 才會用到）要讀「音訊輸入」：只有這一頁放行麥克風（只量音量，不錄音不上傳），全站其他頁仍然全關
       {
         source: "/radar/live",

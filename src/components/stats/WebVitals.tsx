@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useReportWebVitals } from "next/web-vitals";
+import { isAdminPath } from "@/lib/client/admin-path";
 import { vitalsPage } from "@/lib/stats/vitals-page";
 import { targetOf } from "@/lib/stats/vitals-target";
 import { NAV_METRICS, vitalsNav } from "@/lib/stats/vitals-nav";
@@ -34,6 +35,7 @@ function report({ name, value, entries, navigationType, navigationURL }: Metric)
   try {
     if (navigationURL) path = new URL(navigationURL, location.href).pathname;
   } catch {}
+  if (isAdminPath(path)) return; // 後台不送：伺服器本來就丟掉（回 204），不用多 3 個請求（lib/client/admin-path.ts）
   landingNotFound ??= document.querySelector("[data-not-found]") !== null;
   const page = nav === undefined && landingNotFound ? "/404" : vitalsPage(path);
   const device = matchMedia("(width < 768px)").matches ? "mobile" : "desktop";

@@ -41,10 +41,25 @@ async function loadKeys(team: string, now: number): Promise<Map<string, CryptoKe
   return map;
 }
 
+// 過了一小時、認得的 kid：先用舊公鑰驗、同時在背景更新（2026-12-03）。以前過期那一次要等 Cloudflare（逾時 5 秒），
+// 整個後台（proxy 驗一次、頁面再驗一次）都卡在那裡；Cloudflare 輪替金鑰時舊的會並存一陣子，晚一次更新不影響。
+// 不認得的 kid（可能是剛輪替的新金鑰）照舊要等著抓，最多每分鐘一次。同時進來的更新共用同一次請求
+let keyRefresh: Promise<unknown> | null = null;
+function refreshKeysInBackground(team: string, now: number) {
+  keyRefresh ??= loadKeys(team, now)
+    .catch(() => {})
+    .finally(() => {
+      keyRefresh = null;
+    });
+}
+
 async function getKey(team: string, kid: string, now: number): Promise<CryptoKey | undefined> {
   const c = keyCache?.team === team ? keyCache : null;
-  if (c && now - c.fetchedAt < 3_600_000 && c.keys.has(kid)) return c.keys.get(kid);
-  if (c && c.keys.has(kid) === false && now - c.fetchedAt < 60_000) return undefined;
+  if (c?.keys.has(kid)) {
+    if (now - c.fetchedAt >= 3_600_000) refreshKeysInBackground(team, now);
+    return c.keys.get(kid);
+  }
+  if (c && now - c.fetchedAt < 60_000) return undefined;
   return (await loadKeys(team, now)).get(kid);
 }
 
@@ -162,4 +177,4 @@ export function isSameOriginWrite(h: HeaderLike): boolean {
 }
 
 /** 只給測試用：清掉公鑰快取 */
-export const __resetKeyCache = () => { keyCache = null; };
+export const __resetKeyCache = () => { keyCache = null; keyRefresh = null; };

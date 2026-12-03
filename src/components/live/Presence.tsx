@@ -1,6 +1,7 @@
 "use client";
 
 import Hint from "@/components/ui/Hint";
+import { isAdminPath } from "@/lib/client/admin-path";
 import { whenActivated } from "@/lib/client/prerender";
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocale } from "@/lib/client/use-locale";
@@ -42,6 +43,7 @@ function tabId(): string {
 export default function Presence() {
   useEffect(() => whenActivated(() => {
     if (location.pathname.startsWith("/radar/live")) return; // 直播（OBS）畫面不算「現在有人在看」
+    if (isAdminPath(location.pathname)) return; // 站長自己在後台不算（lib/client/admin-path.ts）
     const id = tabId();
     let ctrl: AbortController | null = null;
     const report = async () => {

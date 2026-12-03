@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueue } from "../../../scripts/lib/build-queue.js";
-import { collectGit, collectQueue, loadWorkers, matchWorktree, parseWorktrees, type GitRunner } from "@/lib/admin/workers";
+import { branchTable, collectGit, collectQueue, loadWorkers, matchWorktree, parseWorktrees, type GitRunner, type StatusCache } from "@/lib/admin/workers";
 
 const PORCELAIN = [
   "worktree C:/Users/user/Desktop/kbs0830_web-master\nHEAD aaa\nbranch refs/heads/main",
@@ -42,20 +42,117 @@ describe("matchWorktree", () => {
 describe("collectGit", () => {
   const w = (name: string, branch: string) => ({ name, branch, task: "", state: "working" as const, model: "", note: "", session: "", updatedAt: 0 });
   it("領先數、最新 commit、未 commit 檔案數；沒登記的 worktree 放進 others", async () => {
-    const { byWorker, others } = await collectGit([w("a", "claude/alpha-1")], fakeGit, "/repo");
+    const { byWorker, others } = await collectGit([w("a", "claude/alpha-1")], fakeGit, "/repo", { statusCache: new Map() });
     expect(byWorker.get("a")).toEqual({ worktree: "alpha", branch: "claude/alpha-1", ahead: 3, lastCommitAt: 1_700_000_000_000, lastSubject: "修好 A\t帶 tab", dirty: 2 });
     expect(others.map((o) => o.worktree)).toEqual(["beta", "gamma"]);
     expect(others[0]).toMatchObject({ ahead: 0, dirty: 0 });
   });
   it("worktree 已收掉、branch 還在：只算 commit，dirty 是 null；branch 長得怪（-- 開頭）不跑 git", async () => {
-    const { byWorker } = await collectGit([w("gone", "claude/gone"), w("evil", "--output=x")], fakeGit, "/repo");
+    const { byWorker } = await collectGit([w("gone", "claude/gone"), w("evil", "--output=x")], fakeGit, "/repo", { statusCache: new Map() });
     expect(byWorker.get("gone")).toMatchObject({ worktree: null, ahead: 7, dirty: null });
     expect(byWorker.get("evil")).toBeNull();
   });
   it("git 掛了：不丟例外，全部 null", async () => {
-    const { byWorker, others } = await collectGit([w("a", "claude/alpha-1")], async () => null, "/repo");
+    const { byWorker, others } = await collectGit([w("a", "claude/alpha-1")], async () => null, "/repo", { statusCache: new Map() });
     expect(byWorker.get("a")).toEqual({ worktree: null, branch: "claude/alpha-1", ahead: null, lastCommitAt: null, lastSubject: "", dirty: null });
     expect(others).toEqual([]);
+  });
+});
+
+describe("collectGit：一次問完（for-each-ref）＋ status 快取（2026-12-03 加速）", () => {
+  const w = (name: string, branch: string) => ({ name, branch, task: "", state: "working" as const, model: "", note: "", session: "", updatedAt: 0 });
+  const FOR_EACH = [
+    "refs/heads/claude/alpha-1\t1700000000\t3 10\t修好 A\t帶 tab",
+    "refs/heads/claude/gamma\t1690000000\t1 0\t其他",
+    "refs/heads/claude/gone\t1680000000\t7 2\t收掉的",
+  ].join("\n");
+  /** 會數每種指令跑了幾次的假 git：for-each-ref 回表，rev-list／log 一旦被叫就代表沒走批次 */
+  const counting = () => {
+    const calls: string[] = [];
+    const git: GitRunner = async (cwd, args) => {
+      calls.push(args[0]);
+      if (args[0] === "for-each-ref") return FOR_EACH;
+      return fakeGit(cwd, args);
+    };
+    return { git, calls };
+  };
+
+  it("領先數＋最新 commit 只問一次、結果跟逐個問一樣；beta（detached）才逐個問", async () => {
+    const { git, calls } = counting();
+    const { byWorker, others } = await collectGit([w("a", "claude/alpha-1"), w("gone", "claude/gone")], git, "/repo", { statusCache: new Map() });
+    expect(byWorker.get("a")).toEqual({ worktree: "alpha", branch: "claude/alpha-1", ahead: 3, lastCommitAt: 1_700_000_000_000, lastSubject: "修好 A	帶 tab", dirty: 2 });
+    expect(byWorker.get("gone")).toMatchObject({ worktree: null, ahead: 7, lastSubject: "收掉的", dirty: null });
+    expect(others.find((o) => o.worktree === "gamma")).toMatchObject({ ahead: 1, lastCommitAt: 1_690_000_000_000 });
+    expect(calls.filter((c) => c === "for-each-ref")).toHaveLength(1);
+    // 只有 detached 的 beta 退回逐個問（rev-list＋log 各一次）
+    expect(calls.filter((c) => c === "rev-list")).toHaveLength(1);
+    expect(calls.filter((c) => c === "log")).toHaveLength(1);
+  });
+
+  it("git 太舊、for-each-ref 失敗：退回逐個問，結果不變", async () => {
+    const { byWorker } = await collectGit([w("a", "claude/alpha-1")], fakeGit, "/repo", { statusCache: new Map() });
+    expect(byWorker.get("a")).toMatchObject({ ahead: 3, dirty: 2 });
+  });
+
+  it("git status 45 秒內不重跑（有結果才記）；過了才再問", async () => {
+    const { git, calls } = counting();
+    const cache: StatusCache = new Map();
+    const run = (now: number) => collectGit([w("a", "claude/alpha-1")], git, "/repo", { now, statusCache: cache });
+    await run(1_000);
+    const first = calls.filter((c) => c === "status").length;
+    expect(first).toBe(3); // alpha、beta、gamma 各一次
+    await run(1_000 + 30_000);
+    expect(calls.filter((c) => c === "status").length).toBe(first);
+    const { byWorker } = await run(1_000 + 46_000);
+    expect(calls.filter((c) => c === "status").length).toBe(first * 2);
+    expect(byWorker.get("a")?.dirty).toBe(2);
+  });
+
+  it("過期的 status 每一輪最多重問 10 個，其餘先顯示舊值（從沒問過的不受限）", async () => {
+    const MANY = Array.from({ length: 14 }, (_, i) => `worktree C:/r/.claude/worktrees/w${i}\nHEAD x\nbranch refs/heads/b${i}`).join("\n\n");
+    let statusCalls = 0;
+    let dirtyFiles = " M a\n";
+    const git: GitRunner = async (_cwd, args) => {
+      if (args[0] === "worktree") return MANY;
+      if (args[0] === "for-each-ref") return "";
+      if (args[0] === "status") {
+        statusCalls++;
+        return dirtyFiles;
+      }
+      return "0\n";
+    };
+    const cache: StatusCache = new Map();
+    await collectGit([], git, "/r", { now: 0, statusCache: cache });
+    expect(statusCalls).toBe(14); // 第一次：全部都沒問過，全問
+    dirtyFiles = " M a\n M b\n";
+    await collectGit([], git, "/r", { now: 50_000, statusCache: cache }); // 全部過期
+    expect(statusCalls).toBe(14 + 10);
+    const { others } = await collectGit([], git, "/r", { now: 50_001, statusCache: cache }); // 剩下 4 個還是舊的 → 這輪補上
+    expect(statusCalls).toBe(14 + 10 + 4);
+    expect(others.map((o) => o.dirty).every((d) => d === 2)).toBe(true);
+  });
+
+  it("status 失敗不記快取，下一輪馬上再試", async () => {
+    let fail = true;
+    const git: GitRunner = async (cwd, args) => (args[0] === "status" && fail ? null : fakeGit(cwd, args));
+    const cache: StatusCache = new Map();
+    const first = await collectGit([w("a", "claude/alpha-1")], git, "/repo", { now: 1, statusCache: cache });
+    expect(first.byWorker.get("a")?.dirty).toBeNull();
+    fail = false;
+    const second = await collectGit([w("a", "claude/alpha-1")], git, "/repo", { now: 2, statusCache: cache });
+    expect(second.byWorker.get("a")?.dirty).toBe(2);
+  });
+
+  it("branchTable：不合法的 branch 名不送給 git；空清單不跑 git", async () => {
+    const seen: string[][] = [];
+    const git: GitRunner = async (_cwd, args) => {
+      seen.push(args);
+      return "";
+    };
+    expect((await branchTable(git, "/repo", []))?.size).toBe(0);
+    await branchTable(git, "/repo", ["--output=x", "ok/branch", "ok/branch"]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].filter((a) => a.startsWith("refs/heads/"))).toEqual(["refs/heads/ok/branch"]);
   });
 });
 
@@ -118,7 +215,7 @@ describe("loadWorkers（整包組裝）", () => {
 
   it("要你處理的排前面、已合併沉底；帶 git 進度、部署、排隊；沒有絕對路徑", async () => {
     const git: GitRunner = async (cwd, args) => (args[0] === "log" && args[3] === "a".repeat(40) ? "修好東西\n" : fakeGit(cwd, args));
-    const snap = await loadWorkers({ git, now: Date.parse("2026-12-02T08:00:00+08:00") });
+    const snap = await loadWorkers({ git, now: Date.parse("2026-12-02T08:00:00+08:00"), statusCache: new Map() });
     expect(snap.workers.map((w) => w.name)).toEqual(["b", "r", "a", "m"]);
     expect(snap.workers.find((w) => w.name === "a")?.git).toMatchObject({ worktree: "alpha", ahead: 3, dirty: 2 });
     expect(snap.workers.find((w) => w.name === "b")?.stateLabel).toBe("卡住要你決定");

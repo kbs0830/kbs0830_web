@@ -26,12 +26,12 @@ function targets(path: string): Target[] {
   return all.filter((t) => t.locale !== here);
 }
 
-export default function LanguageLink({ className = "", onNavigate }: { className?: string; onNavigate?: () => void }) {
+export default function LanguageLink({ className = "", onNavigate, prefetch }: { className?: string; onNavigate?: () => void; /** false＝不預先載入（後台頁尾用，見 SiteFooter） */ prefetch?: false }) {
   const path = usePathname() || "/";
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-3">
       {targets(path).map((t) => (
-        <Link key={t.locale} href={t.href as Route} onClick={onNavigate} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} className={className}>
+        <Link key={t.locale} href={t.href as Route} prefetch={prefetch} onClick={onNavigate} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} className={className}>
           {t.label}
         </Link>
       ))}

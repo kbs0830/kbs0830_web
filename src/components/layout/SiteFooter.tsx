@@ -39,6 +39,7 @@ export default function SiteFooter({
   extra,
   className = "",
   locale = "zh-Hant",
+  prefetch = true,
 }: {
   width?: string;
   inset?: "inner" | "outer";
@@ -46,8 +47,12 @@ export default function SiteFooter({
   className?: string;
   /** 英文頁（2026-12-01 雙語版）：說明頁、後台換英文字；連結照舊到中文的說明頁（還沒翻） */
   locale?: Locale;
+  /** false＝頁尾的連結不預先載入（後台用）：Link 預設會在連結進到畫面時把整頁預先抓好，頁尾 11 個連結＝每次開後台短頁多 26 個請求、約 240KB（2026-12-03 實測）。
+   *  後台頁面短、頁尾一打開就在畫面裡，而且站長在後台不會點它們 */
+  prefetch?: boolean;
 }) {
   const t = ui(locale);
+  const pf = prefetch ? undefined : false;
   const en = locale !== "zh-Hant"; // 説明頁の名前は英文版・日文版とも英語表記（日文版は英文版の頁へ連結）
   const box = inset === "inner" ? `${width} mx-auto px-6` : `${width} mx-auto`;
   return (
@@ -65,9 +70,9 @@ export default function SiteFooter({
           <div className="flex flex-col sm:gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
             <p className={`${small} tracking-[0.2em]`}>
               © {years} {OWNER_NAME} ·{" "}
-              <Link href={homeHref(locale)} className={`${tap} hover:text-(--accent) transition-colors`}>kbs0830</Link>
+              <Link href={homeHref(locale)} prefetch={pf} className={`${tap} hover:text-(--accent) transition-colors`}>kbs0830</Link>
             </p>
-            <BuildInfo locale={locale} className={`${small} ${tapText} self-start tracking-[0.1em] hover:text-(--accent) transition-colors`} />
+            <BuildInfo locale={locale} prefetch={pf} className={`${small} ${tapText} self-start tracking-[0.1em] hover:text-(--accent) transition-colors`} />
             {/* 落款「自架於高雄」2026-11-26 拿掉（TODO M15 使用者備註：「自架於高雄拿掉」）；/colophon 還在頁面索引「本站」欄 */}
           </div>
           {/* 說明頁（2026-11-29）：版權下面一排小字，手機也看得到（上面的頁面索引手機不顯示）。清單在 site-map.ts 的 POLICY_PAGES */}
@@ -76,18 +81,18 @@ export default function SiteFooter({
             <ul className="flex flex-wrap gap-x-2 -ml-1.5 sm:ml-0 sm:gap-x-4 sm:gap-y-1">
               {/* 語言切換（2026-12-01 雙語版；使用者：「只放在選單和頁尾，我主要是被AI查詢比較好被發現」）。放最前面，英文訪客一眼看得到 */}
               <li>
-                <LanguageLink className={`${navLinkBase} text-(--text)`} />
+                <LanguageLink prefetch={pf} className={`${navLinkBase} text-(--text)`} />
               </li>
               {POLICY_PAGES.map((p) => (
                 <li key={p.href}>
-                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} lang={locale === "ja" ? "en" : undefined} className={navLink}>
+                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} prefetch={pf} lang={locale === "ja" ? "en" : undefined} className={navLink}>
                     {en ? p.en : p.short}
                   </Link>
                 </li>
               ))}
               {/* 後台入口（原本在頁首的「登入」，2026-11-29 移來）：/login 分站長登入跟訪客參觀，所以寫「後台」不寫「登入」 */}
               <li>
-                <Link href="/login" className={navLink}>
+                <Link href="/login" prefetch={pf} className={navLink}>
                   {t.admin}
                 </Link>
               </li>

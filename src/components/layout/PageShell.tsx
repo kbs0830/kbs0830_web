@@ -58,6 +58,7 @@ export default function PageShell({
         <PageTopBar width={width} sticky={!compact}>
             <Link
               href={backHref}
+              prefetch={compact ? false : undefined}
               className="inline-block py-3.5 -my-3.5 text-xs tracking-[0.2em] text-(--muted) hover:text-(--accent) transition-colors font-mono"
             >
               ← {backLabel}
@@ -85,7 +86,8 @@ export default function PageShell({
         </main>
       </div>
       {/* 頁尾跟內文同寬（不含 print:max-w-none，頁尾本來就 print:hidden） */}
-      <SiteFooter width={pageWidth} locale={locale} />
+      {/* compact＝後台：頁尾連結不預先載入（SiteFooter 的 prefetch 說明） */}
+      <SiteFooter width={pageWidth} locale={locale} prefetch={!compact} />
       {/* 2026-11-24：子頁面在手機上也有右下角 ↑（桌機維持原樣，不加） */}
       <div className="print:hidden sm:hidden">
         <BackToTop />

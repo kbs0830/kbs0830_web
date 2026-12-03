@@ -50,3 +50,11 @@ test("正式 CSP header 有送出，而且違規會回報", async ({ request }) 
   // report-only 只放 Trusted Types（2026-12-01，第五輪 C4）：其他指令都已經是強制的，不要又多一份只回報的
   expect(res.headers()["content-security-policy-report-only"]).toBe("require-trusted-types-for 'script'; report-uri /api/csp-report");
 });
+
+test("後台不回報 Trusted Types（站長自己逛不用每頁 POST 5～10 次），強制的 CSP 照舊", async ({ request }) => {
+  const res = await request.get("/admin");
+  expect(res.headers()["content-security-policy"]).toContain("default-src 'self'");
+  const ro = res.headers()["content-security-policy-report-only"] ?? "";
+  expect(ro).not.toContain("report-uri");
+  expect(ro).not.toContain("require-trusted-types-for");
+});

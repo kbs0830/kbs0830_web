@@ -15,11 +15,14 @@ export default function AdminNav({ base = "/admin" }: { base?: "/admin" | "/demo
       className="sticky top-0 z-30 -mx-6 px-6 py-2 mb-6 bg-(--nav-bg) backdrop-blur-md border-b border-(--border)"
     >
       <ul className="flex gap-0.5 sm:gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
-        {ADMIN_PAGES.filter((p) => base === "/admin" || !p.private).map((p) => {
+        {ADMIN_PAGES.filter((p) => base === "/admin" || !p.private).map((p, i, list) => {
           const href = (base === "/admin" ? p.href : p.href.replace(/^\/admin/, base)) as Route;
           const active = path === href;
+          // 組與組之間一條細線（日常／監看／數據，分組見 lib/admin/nav.ts）
+          const newGroup = i > 0 && list[i - 1].group !== p.group;
           return (
-            <li key={p.href} className="shrink-0">
+            <li key={p.href} className="shrink-0 flex items-center">
+              {newGroup && <span aria-hidden className="mr-0.5 sm:mr-1.5 ml-0.5 h-4 w-px bg-(--border)" />}
               {/* prefetch 關掉（2026-11-26 使用者：「admin 後台開始卡了」）：每頁都是即時資料、待辦／完成頁一頁三五百 KB，
                   一打開後台就把 7 個分頁全部預先抓一次，手機經過 Cloudflare 要等很久。改成按了才抓 */}
               <Link

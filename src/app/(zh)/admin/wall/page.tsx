@@ -29,6 +29,6 @@ async function Wall() {
   const alertsBlock = model.blocks.find((b) => b.kind === "log" && b.en === "Alerts");
   const alerts = alertsBlock && alertsBlock.kind === "log" ? alertsBlock.rows.map((r) => ({ time: r.time, text: r.text, warn: r.tone === "warn" })) : [];
   // 看板只放跟「有沒有事」有關的格子（下一封報表、記憶體對眼角掃一下沒幫助）
-  const tiles = model.tiles.filter((t) => !t.label.startsWith("下一封") && t.label !== "記憶體");
+  const tiles = model.tiles.filter((t) => !t.label.startsWith("下一封") && t.label !== "記憶體" && t.label !== "待辦" && t.label !== "工人");
   return <WallBoard tiles={tiles} alerts={alerts} generatedAt={at} />;
 }

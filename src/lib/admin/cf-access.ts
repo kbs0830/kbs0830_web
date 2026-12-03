@@ -54,19 +54,37 @@ async function findApp(): Promise<App> {
   return app;
 }
 
-// 讀到的值記 10 分鐘（後台每換一頁開關都會問一次，每次打 Cloudflare 要 0.4～1.5 秒）；自己改了就直接換成新值
+// 讀到的值記 10 分鐘（每次打 Cloudflare 要 0.4～1.8 秒，正式站實測 /api/admin/session 平均 0.7 秒、最慢 1.8 秒）；自己改了就直接換成新值。
+// 過了 10 分鐘也**先回舊值**、同時在背景更新（stale-while-revalidate，2026-12-03）：登入有效期幾乎不會變，沒必要讓開後台的人等這一次；
+// 同時進來的請求共用同一次 Cloudflare 呼叫（inflight）。只有從沒讀過（伺服器剛啟動）才要等
 let cached: { value: string; at: number } | null = null;
+let inflight: Promise<string> | null = null;
 const CACHE_MS = 10 * 60_000;
+
+function refresh(now: number): Promise<string> {
+  inflight ??= findApp()
+    .then((app) => {
+      const value = app.session_duration ?? "24h";
+      cached = { value, at: now };
+      return value;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
 
 export async function getSessionDuration(now = Date.now()): Promise<string> {
   if (cached && now - cached.at < CACHE_MS) return cached.value;
-  const value = (await findApp()).session_duration ?? "24h";
-  cached = { value, at: now };
-  return value;
+  if (cached) {
+    refresh(now).catch(() => {}); // 背景更新失敗就繼續用舊值，下次再試
+    return cached.value;
+  }
+  return refresh(now);
 }
 
 /** 只給測試用 */
-export const __resetSessionCache = () => { cached = null; };
+export const __resetSessionCache = () => { cached = null; inflight = null; };
 
 /** 改登入有效期。PUT 要整份設定，所以先讀再把原本的欄位原樣送回去，只換 session_duration */
 export async function setSessionDuration(duration: typeof KEEP_ON | typeof KEEP_OFF): Promise<string> {

@@ -4,6 +4,8 @@ import { ALERT_TAGS, DEPLOY_RESULT, MAIL_TAGS, nextReportTimes, readMailState, r
 import { recentLogins } from "@/lib/admin/db";
 import { VIA_LABEL } from "@/lib/admin/login-log";
 import { hostBlocks } from "@/lib/admin/host-health";
+import { readTodo } from "@/lib/admin/todo";
+import { readWorkers } from "../../../scripts/lib/dispatch.js";
 import { piHealthLine } from "@/lib/admin/pi-health";
 import { deploySeries, responseSeries } from "@/lib/admin/response-times";
 import { readSiteFacts } from "@/lib/ops/colophon";
@@ -32,6 +34,11 @@ export function overviewModel(now = new Date()): ViewModel {
   try {
     logins = recentLogins(8);
   } catch {}
+  // 待辦、工人（2026-12-03，總覽「一眼看到最重要的狀態」）：網站、雷達、部署、待辦、告警都在第一屏。資料庫／dispatch.json 都是幾 KB 的小讀取
+  const todos = readTodo();
+  const needYou = todos.filter((t) => t.needsYou).length;
+  const workers = (readWorkers() as { state: string }[]).filter((w) => w.state !== "merged");
+  const stuck = workers.filter((w) => w.state === "blocked" || w.state === "review").length;
   return {
     tiles: [
       { label: "今天訪客", value: nf.format(today.visitors.cur.sessions), tone: "info" },
@@ -53,6 +60,8 @@ export function overviewModel(now = new Date()): ViewModel {
         value: facts.uptime30 === null ? "—" : `${(facts.uptime30 * 100).toFixed(2)}%`,
         tone: facts.uptime30 === null ? "muted" : facts.uptime30 >= 0.995 ? "ok" : "warn",
       },
+      { label: "待辦", value: `${nf.format(todos.length)} 項`, sub: needYou > 0 ? `${needYou} 項要你處理` : undefined, tone: "info" },
+      { label: "工人", value: workers.length > 0 ? `${nf.format(workers.length)} 個進行中` : "沒有", sub: stuck > 0 ? `${stuck} 個等你看` : undefined, tone: workers.length > 0 ? "info" : "muted" },
       { label: "記憶體", value: `${facts.memoryMB} MB` },
       { label: "下一封週報", value: twDateTime(next.week) },
       { label: "下一封月報", value: twDateTime(next.month) },

@@ -28,7 +28,14 @@ export default function KeepLoginToggle() {
     return () => ac.abort();
   }, []);
 
-  if (keep === null) return null;
+  // 還沒讀到的時候先佔住同樣大小的位置（看不見、讀屏也略過）：讀到才出現的話，右邊的「登出」會跟著往右跳一下
+  if (keep === null)
+    return (
+      <span aria-hidden className="invisible inline-flex items-center gap-2 h-8 pl-1.5 pr-3 border border-transparent">
+        <span className="h-4 w-7" />
+        維持登入 30 天
+      </span>
+    );
 
   const toggle = async () => {
     setBusy(true);

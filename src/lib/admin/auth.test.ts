@@ -124,3 +124,29 @@ describe("isAdmin", () => {
     expect(await isAdmin(ext({ "cf-access-jwt-assertion": token }))).toBe(true);
   });
 });
+
+describe("公鑰過期更新（2026-12-03）", () => {
+  it("過了一小時：這次照樣用舊公鑰驗（不等 Cloudflare），背景換新；同時的更新只抓一次", async () => {
+    const f = mockCerts();
+    expect(await verifyAccessJwt(await sign(good()), cfg, NOW)).toBe(true);
+    expect(f).toHaveBeenCalledTimes(1);
+    // 兩小時後：Cloudflare 慢到不回應，驗證也不會被卡住
+    const never = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", never);
+    const later = NOW + 2 * 3_600_000;
+    const claims = { ...good(), exp: later / 1000 + 600, nbf: later / 1000 - 10 };
+    const [a, b] = await Promise.all([verifyAccessJwt(await sign(claims), cfg, later), verifyAccessJwt(await sign(claims), cfg, later)]);
+    expect([a, b]).toEqual([true, true]);
+    expect(never).toHaveBeenCalledTimes(1);
+  });
+
+  it("不認得的 kid 還是要等著抓新公鑰（可能剛輪替）", async () => {
+    const f = mockCerts();
+    await verifyAccessJwt(await sign(good()), cfg, NOW);
+    const rotated = vi.fn(async () => new Response(JSON.stringify({ keys: [{ ...jwk, kid: "k2" }] })));
+    vi.stubGlobal("fetch", rotated);
+    expect(await verifyAccessJwt(await sign(good(), "k2"), cfg, NOW + 120_000)).toBe(true);
+    expect(rotated).toHaveBeenCalledTimes(1);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+});
