@@ -6,6 +6,7 @@ import { setFavicon } from "@/components/layout/StatusFavicon";
 import { isAdminPath } from "@/lib/client/admin-path";
 import { isNotMe } from "@/lib/client/not-me";
 import { whenActivated } from "@/lib/client/prerender";
+import UsageTracker from "@/components/stats/UsageTracker";
 
 // 真人造訪計數（TODO「造訪數改成每一頁都算」，2026-11-09）。掛在 layout，每換一頁（含站內 client 換頁）回報一次。
 // 只有真的執行 JS 的瀏覽器才會送；伺服器端再擋沒 cf-ipcountry（測試、本機）跟機器人 UA（見 /api/visitor-stats）。
@@ -67,5 +68,6 @@ export default function VisitBeacon() {
       }
     })();
   }), [pathname]);
-  return null;
+  // 匿名使用數據（2026-12-04）：跟造訪計數一起掛在 layout 裡，不用動 layout
+  return <UsageTracker />;
 }

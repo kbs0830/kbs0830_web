@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fieldLabel } from "@/components/transport/ChoiceGroup";
+import { trackRoute } from "@/lib/client/track";
 
 // 選站（2026-12-03，parts/18.md §10.3）：可以打字找站的下拉（ARIA 1.2 combobox＋listbox）。
 //   - 中文、英文、別名（注音略號、站號、舊站名）都能找：比對 PickStation.keys，不分大小寫、子字串
@@ -128,6 +129,7 @@ export default function StationPicker({
               id={`${listId}-${s.value}`}
               role="option"
               tabIndex={-1}
+              data-track="station-pick"
               aria-selected={s.value === value}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(s)}
@@ -161,19 +163,38 @@ export function StationPair({
   onChange: (from: number, to: number) => void;
   en: boolean;
 }) {
+  // 熱門起訖（使用數據，2026-12-04）：使用者改過起訖站、停下來 1.5 秒之後才回報一次「起站→訖站」，選到一半的組合不算。
+  // 站名來自選單（不是打字的內容）；第一次載入的預設組合不算（沒人動過）。只在 client 跑、不 import 追蹤程式
+  const touched = useRef(false);
+  const lastSent = useRef("");
+  useEffect(() => {
+    const key = `${from}>${to}`;
+    if (!touched.current || lastSent.current === key) return; // stations 參考一變 effect 會重跑，同一組合只送一次
+    const name = (v: number) => stations.find((s) => s.value === v)?.name ?? "";
+    const t = setTimeout(() => {
+      lastSent.current = key;
+      trackRoute(name(from), name(to));
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [from, to, stations]);
+  const change = (f: number, t: number) => {
+    touched.current = true;
+    onChange(f, t);
+  };
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
-      <StationPicker id={ids[0]} label={labels[0]} stations={stations} value={from} onChange={(v) => onChange(v, to)} en={en} />
+      <StationPicker id={ids[0]} label={labels[0]} stations={stations} value={from} onChange={(v) => change(v, to)} en={en} />
       <button
         type="button"
-        onClick={() => onChange(to, from)}
+        data-track="station-swap"
+        onClick={() => change(to, from)}
         aria-label={en ? "Swap stations" : "對調起訖站"}
         className="flex min-h-11 min-w-11 flex-col items-center justify-center rounded-sm border border-(--border) px-1 text-(--muted) transition-colors hover:border-(--accent) hover:text-(--accent)"
       >
         <span aria-hidden className="text-base leading-none">⇄</span>
         <span aria-hidden className="mt-0.5 text-[10px] leading-none">{en ? "Swap" : "對調"}</span>
       </button>
-      <StationPicker id={ids[1]} label={labels[1]} stations={stations} value={to} onChange={(v) => onChange(from, v)} en={en} />
+      <StationPicker id={ids[1]} label={labels[1]} stations={stations} value={to} onChange={(v) => change(from, v)} en={en} />
     </div>
   );
 }

@@ -97,6 +97,37 @@ const sections: PolicySection[] = [
     ),
   },
   {
+    id: "usage",
+    zh: "匿名使用數據",
+    en: "Anonymous usage data",
+    body: (
+      <>
+        <p>
+          To learn which pages people read to the end, which buttons nobody presses and what breaks, your browser sends five kinds of &ldquo;how the site is used&rdquo; data once it is idle.
+          <strong className="font-normal"> There is no identifier, no cookie and no localStorage; the server stores only daily totals, kept 90 days</strong>, so two events can never be linked to the same person.
+        </p>
+        <BulletList
+          items={[
+            "Scroll depth: for each page, how many times 25%, 50%, 75% and 100% was reached, each threshold at most once per visit. Pages that fit on one screen are not recorded.",
+            "Interactions: only a handful of buttons the site has marked in advance (for example the favourite star in Tools, the dark-mode switch, post feedback, sorting and station picking on transport pages) are counted, as \u201cwhich page, which button, how many times\u201d. What you chose or typed is not recorded.",
+            "Browser-side script errors: when the site's code fails in your browser, the page, the first 120 characters of the error message (anything after ? in a URL is removed first), the script file name and line number, and the browser family (Chrome / Safari / Firefox / other). At most 5 per tab; errors caused by browser extensions are ignored.",
+            "Time on page: the time the page was visible, sent only as one of five ranges (under 10 s, 10–30 s, 30 s–2 min, 2–10 min, over 10 min), never exact seconds; background tabs do not count.",
+            "Popular transport queries: the transport tools (high-speed rail, intercity bus and so on) count only the \u201cfrom station → to station\u201d pair you picked from the menu, once you stop changing it. Station names come only from the menu; what you type into the search box is not sent.",
+          ]}
+        />
+        <BulletList
+          items={[
+            "Not collected: IP address, the full browser identification string (User-Agent), cookies, any account or random ID, exact timestamps, any text you type.",
+            "The server only adds to \u201cpage or button → count\u201d; for errors it also keeps the time of the latest occurrence. Each kind has a daily cap on distinct entries, so junk requests cannot flood it.",
+            "Events are sent with sendBeacon when you leave the page or after 20 have piled up; devices the owner has marked \u201cexclude me\u201d, and the admin area, send nothing.",
+            "One IP can send at most 20 batches a minute; the rest are dropped (that counter lives in memory only, see \u201cServer logs\u201d).",
+            "One file per day, deleted automatically after 90 days; only the owner can see the results in the admin area, used to improve the site, and shared with no third party.",
+          ]}
+        />
+      </>
+    ),
+  },
+  {
     id: "you-send",
     zh: "你主動送出的東西",
     en: "What you choose to send",
@@ -253,10 +284,10 @@ export default function EnglishPrivacyPage() {
       eyebrow="Privacy"
       title="Privacy Policy"
       intro="This is a personal website: it sells nothing, shows no ads and does not track you. Every item below is written to match what the site's code actually does: what is collected, how long it is kept, and who can see it."
-      updated="2026-12-02"
+      updated="2026-12-04"
       summary={[
         "The site sets no cookies itself, and has no ads or cross-site tracking.",
-        "Visitor statistics store only \u201ccategory → count\u201d, never IP addresses or individual page-view records.",
+        "Visitor statistics store only \u201ccategory → count\u201d, never IP addresses or individual page-view records; scrolling, clicks, errors and time on page are the same kind of anonymous daily totals, kept 90 days.",
         "The only thing that keeps text you type is Ask questions (email addresses and phone numbers are masked first; kept 90 days).",
         "The site runs on the owner's own computer behind Cloudflare; Spotify cover art and Cloudflare Analytics are the third parties your browser connects to directly.",
       ]}

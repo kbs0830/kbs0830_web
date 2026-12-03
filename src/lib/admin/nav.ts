@@ -16,6 +16,7 @@ export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string
   { href: "/admin/pi", label: "樹莓派", en: "Pi", desc: "雷達樹莓派的溫度、CPU、記憶體、供電、記憶卡，異常會寄信", group: "watch" },
   { href: "/admin/wall", label: "看板", en: "Wall", desc: "平板常駐的全螢幕維運看板：網站、部署、雷達、告警（深夜只留時鐘、防烙印）", group: "watch", private: true },
   { href: "/admin/traffic", label: "流量", en: "Traffic", desc: "未過濾流量、爬蟲、404 清單、來源細節", group: "data" },
+  { href: "/admin/usage", label: "使用", en: "Usage", desc: "匿名使用數據：各頁捲動漏斗、最常按的互動、程式錯誤、停留時間、交通熱門起訖", group: "data", private: true },
   { href: "/admin/reports", label: "報表", en: "Reports", desc: "日報／週報／月報", group: "data" },
   { href: "/admin/youtube", label: "YouTube", en: "YouTube", desc: "雷達週報短片的觀看、讚、留言，以及 YouTube 帶了多少人來網站", group: "data", private: true },
   { href: "/admin/radar-csv", label: "雷達 CSV", en: "Radar CSV", desc: "雷達每小時更新的完整資料（每一架次、每小時彙總），下載 CSV", group: "data", private: true },

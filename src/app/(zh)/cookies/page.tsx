@@ -92,6 +92,9 @@ const sections: PolicySection[] = [
         <p className="pt-4">只有站長自己的裝置、或直播畫面才會有的：</p>
         <StorageList items={OWNER} label="只有站長會有的項目" />
         <p className="pt-2">
+          <strong className="font-normal">匿名使用數據不會在你的瀏覽器裡存任何東西</strong>：捲動深度、按鈕次數、程式錯誤、停留時間的暫存只放在頁面的記憶體裡，換頁重載就清空，所以上面的清單沒有它；送出去的內容（沒有識別碼、只有每天的總數、保留 90 天）見 <In href="/privacy#usage">隱私權聲明</In>。
+        </p>
+        <p className="pt-2">
           瀏覽器擋掉本機儲存（例如部分無痕模式）時，網站照樣能用：深色模式改跟著系統、統計把你當成新訪客、文章回饋每次都會問一次。
         </p>
       </>
@@ -148,7 +151,7 @@ export default function CookiesPage() {
       eyebrow="Cookies"
       title={<DotList items={["Cookie 與本機儲存", "Cookies"]} />}
       intro="網站自己不設 cookie。下面列出存在你瀏覽器裡的每一個東西：是什麼、會不會送出去、留多久。"
-      updated="2026-11-29"
+      updated="2026-12-04"
       sections={sections}
     />
   );

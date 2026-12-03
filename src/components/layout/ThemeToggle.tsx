@@ -40,7 +40,7 @@ function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
 export default function ThemeToggle({ className = "" }: { className?: string }) {
   const t = ui(useLocale());
   return (
-    <button type="button" onClick={toggleTheme} className={className} aria-label={t.theme}>
+    <button type="button" onClick={toggleTheme} className={className} aria-label={t.theme} data-track="theme-toggle">
       <MoonIcon className="theme-icon-moon" />
       <SunIcon className="theme-icon-sun" />
     </button>

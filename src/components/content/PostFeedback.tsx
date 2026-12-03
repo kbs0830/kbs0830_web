@@ -56,10 +56,10 @@ export default function PostFeedback({ slug }: { slug: string }) {
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-light text-(--muted)">
           這篇有幫到你嗎？
           <span className="inline-flex items-center gap-x-4">
-            <button type="button" className={btn} onClick={() => send(true)}>
+            <button type="button" className={btn} onClick={() => send(true)} data-track="feedback-yes">
               有
             </button>
-            <button type="button" className={btn} onClick={() => setStep("reason")}>
+            <button type="button" className={btn} onClick={() => setStep("reason")} data-track="feedback-no">
               沒有
             </button>
           </span>
@@ -69,7 +69,7 @@ export default function PostFeedback({ slug }: { slug: string }) {
           <p className="text-sm font-light text-(--muted) mb-1">不好意思，哪裡不夠好？（選一個，或直接送出）</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {REASONS.map(([value, label]) => (
-              <button key={value} type="button" className={btn} onClick={() => send(false, value)}>
+              <button key={value} type="button" className={btn} onClick={() => send(false, value)} data-track={`feedback-${value}`}>
                 {label}
               </button>
             ))}

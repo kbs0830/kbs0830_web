@@ -12,7 +12,7 @@ import { EMAIL, OWNER_NAME } from "@/lib/site/site";
 //   404 scripts/lib/not-found.js（35 天）、回應時間 scripts/lib/response-times.js（90 天）、請求 log scripts/server.js（5MB 輪替、含網址參數、不含 IP／UA）、
 //   錯誤 lib/ops/server-errors.ts、Web Vitals api/web-vitals（每組 200 筆；元素選擇器每項 300 筆）、CSP api/csp-report、Hero 版本 api/hero-stats、
 //   /ask lib/ai/ask-log.ts（90 天、2000 筆、先遮個資）、回饋 lib/stats/feedback.ts（365 天）、在線人數 lib/stats/presence.ts（只在記憶體）、
-//   /go lib/stats/go-clicks.ts（120 天）、後台登入 lib/admin/login-log.ts、備份 scripts/backup.ps1、CSP 允許的外部網域 next.config.ts。
+//   /go lib/stats/go-clicks.ts（120 天）、使用數據 api/events＋lib/stats/usage-events.ts（90 天，2026-12-04）、後台登入 lib/admin/login-log.ts、備份 scripts/backup.ps1、CSP 允許的外部網域 next.config.ts。
 //   YouTube 那一節是 OAuth 審核要看的，改之前先確認 Google Cloud 同意畫面的設定。
 export const metadata: Metadata = withShare({
   title: `隱私權聲明 · Privacy — ${OWNER_NAME}`,
@@ -98,6 +98,37 @@ const sections: PolicySection[] = [
           "安全政策（CSP）回報：瀏覽器擋下不在允許清單裡的外部資源時，會自動回報「哪一條規則、被擋的網域、頁面路徑」，只存次數；不存 IP、完整網址。",
         ]}
       />
+    ),
+  },
+  {
+    id: "usage",
+    zh: "匿名使用數據",
+    en: "Anonymous usage data",
+    body: (
+      <>
+        <p>
+          為了知道哪些頁面讓人讀完、哪些按鈕沒人按、哪裡壞了，你的瀏覽器閒下來之後會多送五種「這個網站怎麼被用」的資料。
+          <strong className="font-normal">沒有識別碼、不用 cookie、也不用 localStorage，伺服器只存每天的總數，保留 90 天</strong>，兩個不同的事件沒辦法連到同一個人。
+        </p>
+        <BulletList
+          items={[
+            "捲動深度：每個頁面「有幾次看到 25%、50%、75%、100%」，每次瀏覽每個門檻只算一次。一屏就看完的頁面不記。",
+            <>互動次數：只有網站事先標好的幾個按鈕被按時會記（例如小工具的收藏星號、深色模式切換、文章回饋、交通頁的排序與選站），存「哪一頁、哪個按鈕、幾次」。不記你按了什麼內容、也不記你打的字。</>,
+            "瀏覽器端的程式錯誤：網站的程式在你的瀏覽器出錯時，記哪一頁、錯誤訊息的前 120 個字（網址裡 ? 後面的參數會先去掉）、程式檔名與行號、瀏覽器大類（Chrome／Safari／Firefox／其他）。同一個分頁最多回報 5 筆，瀏覽器外掛造成的錯誤不收。",
+            "停留時間：這一頁畫面看得見的時間，只送落在哪一個區間（少於 10 秒、10–30 秒、30 秒–2 分、2–10 分、超過 10 分），不送精確秒數；背景分頁不算。",
+            "交通頁的熱門查詢：高鐵、客運等交通小工具只記你從選單選好的「起站 → 訖站」組合次數，改完起訖站停下來才算一次。站名只來自選單，打字搜尋的內容不會送出。",
+          ]}
+        />
+        <BulletList
+          items={[
+            "不收：IP、完整的瀏覽器識別字串（User-Agent）、cookie、任何帳號或隨機代碼、精確時間點、你打的任何文字。",
+            "伺服器收到後只加進「頁面或按鈕 → 次數」；錯誤只多留「最近一次」發生的時間。每種資料每天的項目數有上限，亂送的資料灌不爆。",
+            "批次用 sendBeacon 在你離開頁面或累積 20 筆時送出；站長自己標了「不計入」的裝置、站長後台完全不送。",
+            "同一個 IP 每分鐘最多送 20 批，超過的直接丟掉（計數只在記憶體，見「防濫用」）。",
+            "每天一個檔案，超過 90 天自動刪除；結果只有站長在後台看得到，用來改善網站，沒有給任何第三方。",
+          ]}
+        />
+      </>
     ),
   },
   {
@@ -256,10 +287,10 @@ export default function PrivacyPage() {
       eyebrow="Privacy"
       title={<DotList items={["隱私權聲明", "Privacy"]} />}
       intro="這是個人網站，不賣東西、不放廣告、不追蹤你。下面每一項都是照網站實際的程式寫的：收了什麼、存多久、誰看得到。"
-      updated="2026-12-02"
+      updated="2026-12-04"
       summary={[
         "網站自己不設 cookie，也沒有廣告或跨站追蹤。",
-        "訪客統計只存「分類 → 次數」，不存 IP、不存一筆一筆的瀏覽紀錄。",
+        "訪客統計只存「分類 → 次數」，不存 IP、不存一筆一筆的瀏覽紀錄；捲動、點擊、錯誤、停留時間也一樣是匿名的每日總數，保留 90 天。",
         "會留下你打的文字的，只有「問我」的提問（先遮掉 email、電話，保留 90 天）。",
         "網站跑在站長自己的電腦上，經過 Cloudflare；Spotify 封面、Cloudflare 分析是瀏覽器會直接連到的第三方。",
       ]}

@@ -89,6 +89,9 @@ const sections: PolicySection[] = [
         <p className="pt-4">Only on the owner’s own devices, or on the live screen:</p>
         <StorageList items={OWNER} label="Items only the owner has" />
         <p className="pt-2">
+          <strong className="font-normal">Anonymous usage data stores nothing in your browser</strong>: the scroll depth, button counts, script errors and time on page are held only in the page&rsquo;s memory and vanish on navigation or reload, which is why they are not in the list above. What is sent (no identifier, only daily totals, kept 90 days) is described in the <In href="/privacy#usage">Privacy Policy</In>.
+        </p>
+        <p className="pt-2">
           When the browser blocks local storage (for example in some private modes) the site still works: dark mode follows your system, the statistics treat you as a new visitor, and post feedback is asked every time.
         </p>
       </>
@@ -146,7 +149,7 @@ export default function EnglishCookiesPage() {
       eyebrow="Cookies"
       title="Cookies & Local Storage"
       intro="The site sets no cookies itself. Below is everything stored in your browser: what it is, whether it is sent anywhere, and how long it stays."
-      updated="2026-11-29"
+      updated="2026-12-04"
       sections={sections}
     />
   );
