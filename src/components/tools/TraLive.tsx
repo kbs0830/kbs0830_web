@@ -80,7 +80,10 @@ export default function TraLive({ locale = "zh-Hant", stations }: { locale?: Loc
     const url = query.mode === "train" ? `/api/tra/live?train=${encodeURIComponent(query.arg)}` : query.mode === "station" ? `/api/tra/live?station=${encodeURIComponent(query.arg)}` : "/api/tra/live";
     const r = await getJson<TrainResp | StationResp | ListResp>(url, ctl.signal);
     if (ctl.signal.aborted) return;
-    if (r.ok) {
+    if (r.ok && query.mode === "list" && !r.body.live) {
+      setErr("no-live");
+      setRes(null);
+    } else if (r.ok) {
       setErr(null);
       setRes({ mode: query.mode, body: r.body });
     } else {

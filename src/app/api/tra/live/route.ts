@@ -41,6 +41,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ ...meta, nowMin, station: stationName(st), rows: stationBoard(models, live?.board ?? null, st, nowMin) }, { headers: NO_STORE });
   }
 
-  if (!live) return err("no-live", 503);
+  // 沒有即時資料（TDX 掛了、額度用完、超過 10 分鐘沒更新）：照樣回 200＋live:false、空清單，畫面顯示說明。
+  // 不回 503：分頁沒打開也會先抓一次，5xx 會變成每個訪客瀏覽器主控台裡的錯誤。
+  if (!live) return NextResponse.json({ ...meta, nowMin, trains: [] }, { headers: NO_STORE });
   return NextResponse.json({ ...meta, nowMin, trains: runningTrains(models, live.board, nowMin) }, { headers: NO_STORE });
 }
