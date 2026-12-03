@@ -436,6 +436,7 @@ function startRadarPoller({ host, file, typesFile, log }) {
   const flights = createFlightRecorder({
     file: process.env.RADAR_SESSIONS_FILE || path.join(path.dirname(file), "radar-sessions.json"),
     dir: process.env.RADAR_CSV_DIR || path.join(path.dirname(file), "radar-csv"),
+    radarFile: file, // 每日歷史 CSV 從這份統計匯出
     log,
   });
   const tick = async () => {

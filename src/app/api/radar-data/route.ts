@@ -2,7 +2,7 @@ import { NextResponse, connection, type NextRequest } from "next/server";
 import { canReadRadarData } from "@/lib/radar-data/access";
 import { readPublicRadarCsv } from "@/lib/admin/radar-csv";
 
-// 雷達 CSV 公開版下載（給 @nkust.edu.tw 的 Google 帳號，/radar-data 的連結）：GET /api/radar-data?file=2026-12-03-flights.csv。
+// 雷達 CSV 公開版下載（給 @nkust.edu.tw 的 Google 帳號，/radar-data 的連結）：GET /api/radar-data?file=2026-12-03-flights.csv（或 daily-history.csv）。
 // 沒有位置類欄位（icao24、起降地、最低高度、reports、squawk 已拿掉）。proxy.ts 先擋過一次，這裡再驗；驗不過一律 404。
 const noStore = { "cache-control": "private, no-store" };
 

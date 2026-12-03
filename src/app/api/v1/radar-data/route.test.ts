@@ -11,13 +11,15 @@ import { PER_KEY_PER_MIN } from "@/lib/radar-data/api-auth";
 import { GET as list } from "@/app/api/v1/radar-data/route";
 import { GET as file } from "@/app/api/v1/radar-data/[file]/route";
 import { parseCsv } from "@/lib/radar-data/public-csv";
-import { FLIGHT_COLUMNS, PUBLIC_COLUMNS, csvLine } from "../../../../../scripts/lib/radar-flights.js";
+import { DAILY_COLUMNS, FLIGHT_COLUMNS, PUBLIC_COLUMNS, csvLine } from "../../../../../scripts/lib/radar-flights.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "radar-api-"));
 const row: Record<string, unknown> = { first_seen: "2026-12-03T10:00:12+08:00", last_seen: "2026-12-03T10:05:40+08:00", icao24: "8990ab", callsign: "CAL123", aircraft_type: "A333", airline_icao: "CAL", airline_name: "China Airlines",
   origin_iata: "TPE", destination_iata: "KHH", min_alt_ft: 450, max_alt_ft: 12000, max_gs_kt: 250, reports: 99, squawk: "1234" };
 fs.writeFileSync(path.join(dir, "2026-12-03-flights.csv"), "\uFEFF" + csvLine(FLIGHT_COLUMNS) + csvLine(FLIGHT_COLUMNS.map((c: string) => row[c] ?? "")));
 fs.writeFileSync(path.join(dir, "secret.csv"), "SECRET");
+const dailyRow: Record<string, unknown> = { date: "2026-11-21", unique_aircraft: 40, peak_concurrent: 3, uptime_pct: 99.5, polls: 409, airlines: "CAL:11 EVA:6", top_airline: "CAL", hour_peak_20: 0, hour_peak_21: 3 };
+fs.writeFileSync(path.join(dir, "daily-history.csv"), "\uFEFF" + csvLine(DAILY_COLUMNS) + csvLine(DAILY_COLUMNS.map((c: string) => dailyRow[c] ?? "")));
 
 let n = 0;
 const ip = () => `203.0.113.${++n}`; // 每個測試換 IP（限流器在模組裡，不能重設）
@@ -45,7 +47,7 @@ describe("/api/v1/radar-data", () => {
     const r = await call(list, "/api/v1/radar-data", bearer(key));
     expect(r.status).toBe(200);
     const body = await r.json();
-    expect(body.files.map((f: { name: string }) => f.name)).toEqual(["2026-12-03-flights.csv"]);
+    expect(body.files.map((f: { name: string }) => f.name)).toEqual(["daily-history.csv", "2026-12-03-flights.csv"]);
     expect(r.headers.get("cache-control")).toContain("no-store");
     revokeOwn("a@nkust.edu.tw");
     expect((await call(list, "/api/v1/radar-data", bearer(key))).status).toBe(401);
@@ -72,6 +74,16 @@ describe("/api/v1/radar-data", () => {
     expect(body.rows[0].max_alt_ft).toBe(12000);
     expect(body.rows[0].callsign).toBe("CAL123");
     expect((await call(file, "/api/v1/radar-data/x?format=xml", bearer(key), "2026-12-03-flights.csv")).status).toBe(400);
+  });
+
+  it("每日歷史：CSV 與 ?format=json（數字欄位是數字、date 是字串、24 欄 hour_peak）", async () => {
+    const { key } = createKey("a@nkust.edu.tw");
+    const c = await call(file, "/api/v1/radar-data/daily-history.csv", bearer(key), "daily-history.csv");
+    expect(c.status).toBe(200);
+    expect(parseCsv(await c.text())[0]).toEqual(DAILY_COLUMNS);
+    const j = await (await call(file, "/api/v1/radar-data/daily-history.csv?format=json", bearer(key), "daily-history.csv")).json();
+    expect(j.columns).toEqual(DAILY_COLUMNS);
+    expect(j.rows[0]).toMatchObject({ date: "2026-11-21", unique_aircraft: 40, peak_concurrent: 3, uptime_pct: 99.5, polls: 409, airlines: "CAL:11 EVA:6", top_airline: "CAL", hour_peak_20: 0, hour_peak_21: 3, hour_peak_00: "" });
   });
 
   it.each(["../secret.csv", "secret.csv", "2026-12-03-flights.csv/../secret.csv", "2026-12-03-other.csv", "2026-12-04-flights.csv", ""])("檔名 %j → 404", async (name) => {

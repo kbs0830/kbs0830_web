@@ -27,8 +27,8 @@ test("雷達資料下載：不進 sitemap；後台其他頁面不受影響（外
   expect((await request.get("/admin/radar-csv", { headers: { "cf-connecting-ip": "203.0.113.9" } })).status()).toBe(404);
 });
 
-test("雷達資料下載 API：亂檔名 404", async ({ request }) => {
-  for (const f of ["", "../radar.json", "..%2Fradar.json", "2026-01-01-flights.csv/../../x", "2026-01-01-secret.csv", "2026-01-01-flights.csv"]) {
+test("雷達資料下載 API：亂檔名 404（沒登入連 daily-history.csv 也是 404）", async ({ request }) => {
+  for (const f of ["", "../radar.json", "..%2Fradar.json", "2026-01-01-flights.csv/../../x", "2026-01-01-secret.csv", "2026-01-01-flights.csv", "daily-history.csv", "../daily-history.csv", "daily-history.csv/../x"]) {
     expect((await request.get(`/api/radar-data?file=${f}`)).status(), f).toBe(404);
   }
 });

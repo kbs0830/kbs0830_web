@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  createFlightRecorder, csvCell, csvLine, emptyState, exportPending, FLIGHT_COLUMNS, hourKey, listFiles, recordFlights, twIso,
+  appendDailyHistory, createFlightRecorder, DAILY_COLUMNS, dailyRow, csvCell, csvLine, emptyState, exportPending, FLIGHT_COLUMNS, hourKey, listFiles, recordFlights, twIso,
 } from "./radar-flights.js";
 
 type Plane = { hex: string; flight?: string; seen?: number; alt?: number | string; speed?: number; squawk?: string };
@@ -200,5 +200,64 @@ describe("createFlightRecorder", () => {
     expect(fs.readFileSync(path.join(csv, "2026-12-03-flights.csv"), "utf8")).toContain("DDD444,CAL9");
     rec.onSample(ok([]), T("2026-12-03T11:00:12"), {}, {});
     expect(fs.readFileSync(path.join(csv, "2026-12-03-flights.csv"), "utf8").split("\r\n").filter(Boolean)).toHaveLength(2);
+  });
+});
+
+describe("每日歷史 daily-history.csv", () => {
+  const day = (o: object = {}) => ({ polls: 1000, online: 950, peak: 5, unique: 40, airlines: { EVA: 6, CAL: 11, SJX: 6 }, types: { A333: 3, B78X: 3, A321: 9 }, hourPeak: [null, 2, ...Array(22).fill(1)], ...o });
+  const radarFile = () => path.join(dir, "radar.json");
+  const writeRadar = (days: Record<string, object>) => fs.writeFileSync(radarFile(), JSON.stringify({ days, today: {} }));
+  const now = T("2026-12-03T10:00:00");
+
+  it("一天一列：欄位、uptime、依架數排序、top、24 欄 hour_peak（null 留空）", () => {
+    const r = dailyRow("2026-11-22", day()) as Record<string, unknown>;
+    expect(Object.keys(r)).toEqual(DAILY_COLUMNS);
+    expect(DAILY_COLUMNS).toHaveLength(9 + 24);
+    expect(r).toMatchObject({ date: "2026-11-22", unique_aircraft: 40, peak_concurrent: 5, uptime_pct: 95, polls: 1000, airlines: "CAL:11 EVA:6 SJX:6", top_airline: "CAL", types: "A321:9 A333:3 B78X:3", top_type: "A321" });
+    expect(r.hour_peak_00).toBe("");
+    expect(r.hour_peak_01).toBe(2);
+    expect(r.hour_peak_23).toBe(1);
+    expect(dailyRow("2026-11-21", { polls: 0, online: 0, peak: 0, unique: 0, airlines: {} })).toMatchObject({ uptime_pct: "", airlines: "", top_airline: "", types: "", top_type: "", hour_peak_05: "" });
+  });
+
+  it("第一次回填全部已結束的日子（不含今天）；BOM＋表頭＋舊到新", () => {
+    writeRadar({ "2026-12-03": day(), "2026-11-22": day({ unique: 7 }), "2026-11-21": day({ unique: 5 }) });
+    expect(appendDailyHistory({ radarFile: radarFile(), dir, now })).toBe(2);
+    const text = read("daily-history.csv");
+    expect(text.startsWith("\uFEFF" + DAILY_COLUMNS.join(","))).toBe(true);
+    const ls = lines("daily-history.csv");
+    expect(ls).toHaveLength(3);
+    expect(ls[1].startsWith("2026-11-21,5,")).toBe(true);
+    expect(ls[2].startsWith("2026-11-22,7,")).toBe(true);
+  });
+
+  it("隔天只補一列；重跑不重複；radar.json 刪掉舊日子檔案照舊", () => {
+    writeRadar({ "2026-11-21": day(), "2026-12-02": day({ unique: 9 }), "2026-12-03": day() });
+    appendDailyHistory({ radarFile: radarFile(), dir, now });
+    expect(appendDailyHistory({ radarFile: radarFile(), dir, now })).toBe(0);
+    expect(lines("daily-history.csv")).toHaveLength(3);
+    writeRadar({ "2026-12-03": day({ unique: 33 }), "2026-12-04": day() }); // 舊的被刪、換日了
+    expect(appendDailyHistory({ radarFile: radarFile(), dir, now: T("2026-12-04T00:30:00") })).toBe(1);
+    const ls = lines("daily-history.csv");
+    expect(ls.map((l) => l.split(",")[0].replace(/^﻿/, ""))).toEqual(["date", "2026-11-21", "2026-12-02", "2026-12-03"]);
+    expect(ls[3].startsWith("2026-12-03,33,")).toBe(true);
+    expect(appendDailyHistory({ radarFile: radarFile(), dir, now: T("2026-12-04T09:00:00") })).toBe(0);
+  });
+
+  it("radar.json 不存在或壞掉：不動、不丟例外；listFiles 不會把它當每日檔", () => {
+    expect(appendDailyHistory({ radarFile: radarFile(), dir, now })).toBe(0);
+    fs.writeFileSync(radarFile(), "{壞");
+    expect(appendDailyHistory({ radarFile: radarFile(), dir, now })).toBe(0);
+    expect(fs.existsSync(path.join(dir, "daily-history.csv"))).toBe(false);
+    writeRadar({ "2026-11-21": day() });
+    appendDailyHistory({ radarFile: radarFile(), dir, now });
+    expect(listFiles(dir)).toEqual([]);
+  });
+
+  it("輪詢記錄器：給 radarFile 就在第一次輪詢回填", () => {
+    writeRadar({ "2026-11-21": day(), "2026-12-03": day() });
+    const rec = createFlightRecorder({ file: path.join(dir, "sessions.json"), dir, radarFile: radarFile() });
+    rec.onSample(ok([]), now, {}, {});
+    expect(lines("daily-history.csv")).toHaveLength(2);
   });
 });

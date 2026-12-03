@@ -4,7 +4,7 @@ import { PUBLIC_COLUMNS } from "../../../scripts/lib/radar-flights.js";
 // 接收器在站長家，位置類欄位不能給外人：icao24（能對照公開航跡）、起降地（航線交會處＝接收器位置）、min_alt_ft（低空還收得到＝離接收器近）、
 // reports（涵蓋密度）、squawk 都拿掉——只留 scripts/lib/radar-flights.js 的 PUBLIC_COLUMNS。完整版只有站長後台（/admin/radar-csv）拿得到。
 
-export type CsvKind = "flights" | "hourly";
+export type CsvKind = "flights" | "hourly" | "daily";
 
 /** RFC 4180 的 CSV 解析（引號、"" 跳脫、CRLF／LF、開頭 BOM）；空白列略過 */
 export function parseCsv(text: string): string[][] {

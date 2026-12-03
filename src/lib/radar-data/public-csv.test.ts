@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseCsv, toPublicCsv } from "@/lib/radar-data/public-csv";
 import { FLIGHT_COLUMNS, HOURLY_COLUMNS, PUBLIC_COLUMNS, csvLine } from "../../../scripts/lib/radar-flights.js";
-import { readPublicRadarCsv, listPublicRadarCsv } from "@/lib/admin/radar-csv";
+import { readPublicRadarCsv, listPublicRadarCsv, publicDailyHistoryFile } from "@/lib/admin/radar-csv";
 
 const SECRET = ["icao24", "origin_iata", "destination_iata", "origin_icao", "destination_icao", "min_alt_ft", "reports", "squawk", "registration", "operator", "duration_s"];
 
@@ -49,6 +49,16 @@ describe("檔名白名單與讀檔", () => {
   it.each(["../secret.csv", "..%2Fsecret.csv", "secret.csv", "2026-12-03-flights.csv/../x", "2026-12-03-flights.csv\0", "2026-12-03-other.csv", "2026-12-03-flights.csv.bak", "", "/etc/passwd", "2026-12-3-flights.csv"])("%j → null", (n) => {
     vi.stubEnv("RADAR_CSV_DIR", dir);
     expect(readPublicRadarCsv(n)).toBeNull();
+  });
+  it("daily-history.csv 是唯一加進白名單的固定檔名；其他長得像的不行", () => {
+    fs.writeFileSync(path.join(dir, "daily-history.csv"), "\uFEFFdate,unique_aircraft\r\n2026-11-21,5\r\n");
+    vi.stubEnv("RADAR_CSV_DIR", dir);
+    expect(parseCsv(readPublicRadarCsv("daily-history.csv")!.toString("utf8"))[0]).toEqual(PUBLIC_COLUMNS.daily);
+    expect(publicDailyHistoryFile()?.name).toBe("daily-history.csv");
+    for (const n of ["../daily-history.csv", "daily-history.csv/../secret.csv", "Daily-History.csv", "daily-history.csv.bak", "daily-history.csv\0", "daily.csv"]) expect(readPublicRadarCsv(n), n).toBeNull();
+  });
+  it("每日歷史欄位沒有任何位置類欄位", () => {
+    for (const c of PUBLIC_COLUMNS.daily) expect(SECRET).not.toContain(c);
   });
   it("對的檔名回公開版（沒有 icao24）；列表大小是公開版的", () => {
     vi.stubEnv("RADAR_CSV_DIR", dir);

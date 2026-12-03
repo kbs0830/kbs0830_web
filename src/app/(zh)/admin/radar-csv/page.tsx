@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import AdminShell, { AdminSection } from "@/components/admin/AdminShell";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageShell from "@/components/layout/PageShell";
-import { RADAR_CSV_KEEP_DAYS, listRadarCsv } from "@/lib/admin/radar-csv";
+import { RADAR_CSV_KEEP_DAYS, dailyHistoryFile, listRadarCsv } from "@/lib/admin/radar-csv";
 import RevokeKeyButton from "@/components/admin/RevokeKeyButton";
 import { listKeys } from "@/lib/radar-data/api-keys";
 import { twDateTime } from "@/lib/format";
@@ -34,10 +34,19 @@ async function AdminRadarCsv() {
   await connection();
   const files = listRadarCsv();
   const days = [...new Set(files.map((f) => f.date))];
+  const history = dailyHistoryFile();
   const keys = loadKeys();
   return (
     <AdminShell title="雷達 CSV" intro={intro}>
       <AdminSection title="下載" en="Download" count={days.length}>
+        {history && (
+          <p className="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-(--border) pb-2 text-sm">
+            <span className="w-28 font-mono text-(--text)">每日歷史</span>
+            <a href={`/api/admin/radar-csv?file=${history.name}`} download={`radar-${history.name}`} className="inline-flex min-h-11 items-center text-(--accent) underline-offset-4 hover:underline">
+              2026-11-21 起的每日統計（{Math.max(1, Math.round(history.bytes / 1024))} KB・更新 {twDateTime(history.mtimeMs)}）
+            </a>
+          </p>
+        )}
         {days.length === 0 ? (
           <p className="text-sm font-light text-(--muted)">還沒有檔案：整點後才會寫出上一小時（第一份最晚下一個整點出現）。</p>
         ) : (
@@ -90,6 +99,7 @@ async function AdminRadarCsv() {
           UTF-8（含 BOM，Excel 直接開）、逗號分隔、第一列表頭。時間是台灣時間 ISO。架次在整點切開，跨小時的飛機會有兩列（各屬於一個小時）；同一架隔 5 分鐘以上才再收到算新的一筆。
           每一架次：first_seen、last_seen、duration_s、icao24、callsign、registration、aircraft_type、airline_icao、airline_name、operator、origin／destination（IATA、ICAO）、max_alt_ft、min_alt_ft（地面算 0）、max_gs_kt、reports（被收到幾次）、squawk。
           每小時彙總：hour_start、aircraft（不重複幾架）、sessions、commercial_aircraft、peak_concurrent、max／min_alt_ft、max_gs_kt、airlines、types（「代碼:架數」空白分隔）、uptime_pct、polls。
+          每日歷史（daily-history.csv，一天一列、舊到新，每天換日補昨天、不受 90 天限制）：date、unique_aircraft、peak_concurrent、uptime_pct、polls、airlines、types（「代碼:架數」空白分隔）、top_airline、top_type、hour_peak_00…23（每小時同時最多幾架）。逐架次資料從 2026-12-03 開始，更早的只有這份每日統計。
           沒有經緯度、距離、方位、涵蓋範圍；但有 ICAO 位址、起降地跟最低高度，不要公開轉貼。
         </p>
       </AdminSection>

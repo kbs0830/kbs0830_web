@@ -38,11 +38,20 @@ const HOURLY_COLUMNS = [
   "max_alt_ft", "min_alt_ft", "max_gs_kt", "airlines", "types", "uptime_pct", "polls",
 ];
 
+// 每日歷史（2026-12-03）：radar.json 的每日統計（11/21 起）匯出成一個檔 data/radar-csv/daily-history.csv，一天一列、舊到新。
+// 全是彙總數字（不重複幾架、同時最多幾架、航空公司／機型架數、每小時同時最多），沒有座標、距離、ICAO 位址、起降地、秒級時間，站長版跟公開版相同。
+const DAILY_HISTORY_FILE = "daily-history.csv";
+const DAILY_COLUMNS = [
+  "date", "unique_aircraft", "peak_concurrent", "uptime_pct", "polls", "airlines", "types", "top_airline", "top_type",
+  ...Array.from({ length: 24 }, (_, h) => `hour_peak_${String(h).padStart(2, "0")}`),
+];
+
 // 公開版（還沒做，欄位設計給站長決定）：拿掉 icao24（能對照公開航跡）、origin_*／destination_*（航線交會處＝接收器位置，radar.js 的既有規則）、
 // min_alt_ft（低空還收得到＝離接收器近／視野範圍）、reports（涵蓋密度）、squawk，時間改成只到分鐘或整點。
 const PUBLIC_COLUMNS = {
   flights: ["first_seen", "last_seen", "callsign", "aircraft_type", "airline_icao", "airline_name", "max_alt_ft", "max_gs_kt"],
   hourly: ["hour_start", "aircraft", "commercial_aircraft", "peak_concurrent", "max_alt_ft", "max_gs_kt", "airlines", "types", "uptime_pct"],
+  daily: DAILY_COLUMNS,
 };
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -297,6 +306,65 @@ function exportPending({ state, dir, now, types, routes }) {
   return out;
 }
 
+/** radar.json 的一天（days[date]）→ 每日歷史的一列 */
+function dailyRow(date, d) {
+  const polls = Number(d.polls) || 0;
+  const airlines = countText(d.airlines || {});
+  const types = countText(d.types || {});
+  const row = {
+    date,
+    unique_aircraft: d.unique ?? "",
+    peak_concurrent: d.peak ?? "",
+    uptime_pct: polls ? Math.round(((Number(d.online) || 0) / polls) * 1000) / 10 : "",
+    polls,
+    airlines,
+    types,
+    top_airline: airlines.split(" ")[0]?.split(":")[0] || "",
+    top_type: types.split(" ")[0]?.split(":")[0] || "",
+  };
+  const hp = Array.isArray(d.hourPeak) ? d.hourPeak : [];
+  for (let h = 0; h < 24; h++) row[`hour_peak_${pad(h)}`] = typeof hp[h] === "number" ? hp[h] : "";
+  return row;
+}
+
+/**
+ * 把 radar.json 裡「已經結束的日子」（早於今天）補進 daily-history.csv：檔案裡最後一天之後的才寫，所以第一次跑＝回填全部、之後每天補昨天，
+ * 重複呼叫不重複；radar.json 之後刪掉舊日子，檔案也不受影響（只附加）。radarFile 讀不到／壞掉就不動。回傳寫了幾列。
+ * @param {{ radarFile: string, dir: string, now: number }} p
+ */
+function appendDailyHistory({ radarFile, dir, now }) {
+  let days;
+  try {
+    days = JSON.parse(fs.readFileSync(radarFile, "utf8")).days;
+  } catch {
+    return 0;
+  }
+  if (!days || typeof days !== "object") return 0;
+  const file = path.join(dir, DAILY_HISTORY_FILE);
+  let last = "";
+  try {
+    for (const line of fs.readFileSync(file, "utf8").split(EOL).slice(1)) if (line) last = line.split(",")[0] > last ? line.split(",")[0] : last;
+  } catch {
+    /* 還沒有檔案 */
+  }
+  const today = twDate(now);
+  const fresh = Object.keys(days)
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today && d > last)
+    .toSorted((a, b) => a.localeCompare(b))
+    .map((d) => dailyRow(d, days[d] || {}));
+  return appendRows(file, DAILY_COLUMNS, fresh, 1);
+}
+
+/** 每日歷史檔的資訊（沒有檔案回 null） */
+function dailyHistoryInfo(dir) {
+  try {
+    const st = fs.statSync(path.join(dir, DAILY_HISTORY_FILE));
+    return { name: DAILY_HISTORY_FILE, bytes: st.size, mtimeMs: st.mtimeMs };
+  } catch {
+    return null;
+  }
+}
+
 /** 後台列檔案用：dir 底下符合命名的檔案，新的在前 */
 function listFiles(dir) {
   try {
@@ -318,13 +386,14 @@ function listFiles(dir) {
 /**
  * server.js 的輪詢呼叫：載入狀態、回傳 { onSample, flush }。
  * onSample(sample, now, types, routes) 每次輪詢呼叫；每 SAVE_EVERY 次存一次狀態，整點後匯出並馬上存。永遠不丟例外。
- * @param {{ file: string, dir: string, log?: (m: string) => void }} p
+ * @param {{ file: string, dir: string, log?: (m: string) => void, radarFile?: string }} p
  */
-function createFlightRecorder({ file, dir, log }) {
+function createFlightRecorder({ file, dir, log, radarFile }) {
   const SAVE_EVERY = 10; // 2 秒一次 → 約 20 秒存一次；當機最多少 20 秒的架次細節
   const state = loadState(file);
   let n = 0;
   let nextExportTry = 0;
+  let nextDailyTry = 0;
   return {
     state,
     onSample(/** @type {any} */ sample, /** @type {number} */ now, /** @type {any} */ types, /** @type {any} */ routes) {
@@ -337,6 +406,16 @@ function createFlightRecorder({ file, dir, log }) {
           if (log && r.hours.length) log(`RADAR csv: exported ${r.hours.join(", ")}（${r.flights} flights → ${dir}）`);
           dirty = true;
         }
+        // 每日歷史：第一次（含重啟）回填、之後換日補昨天；10 分鐘看一次就夠，失敗不影響上面的小時匯出
+        if (radarFile && now >= nextDailyTry) {
+          nextDailyTry = now + 600_000;
+          try {
+            const n2 = appendDailyHistory({ radarFile, dir, now });
+            if (log && n2) log(`RADAR csv: daily-history +${n2} 天`);
+          } catch (e) {
+            if (log) log(`RADAR daily-history error: ${e && /** @type {any} */ (e).message ? /** @type {any} */ (e).message : e}`);
+          }
+        }
         if (dirty) saveState(file, state);
       } catch (e) {
         if (log) log(`RADAR csv error: ${e && /** @type {any} */ (e).message ? /** @type {any} */ (e).message : e}`);
@@ -346,6 +425,6 @@ function createFlightRecorder({ file, dir, log }) {
 }
 
 module.exports = {
-  FLIGHT_COLUMNS, HOURLY_COLUMNS, PUBLIC_COLUMNS, KEEP_DAYS, SESSION_GAP_MS,
+  FLIGHT_COLUMNS, HOURLY_COLUMNS, DAILY_COLUMNS, DAILY_HISTORY_FILE, PUBLIC_COLUMNS, dailyRow, appendDailyHistory, dailyHistoryInfo, KEEP_DAYS, SESSION_GAP_MS,
   hourKey, twIso, csvCell, csvLine, emptyState, loadState, saveState, recordFlights, flightRow, hourlyRow, exportPending, listFiles, createFlightRecorder,
 };

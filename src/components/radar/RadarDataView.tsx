@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import PageShell from "@/components/layout/PageShell";
 import LoadingBlock from "@/components/ui/LoadingBlock";
-import { listPublicRadarCsv, RADAR_CSV_KEEP_DAYS } from "@/lib/admin/radar-csv";
+import { listPublicRadarCsv, publicDailyHistoryFile, RADAR_CSV_KEEP_DAYS } from "@/lib/admin/radar-csv";
 import RadarKeyPanel from "@/components/radar/RadarKeyPanel";
 import { whoCanReadRadarData } from "@/lib/radar-data/access";
 import { activeKeyOf } from "@/lib/radar-data/api-keys";
@@ -22,6 +22,9 @@ const T = {
     intro: (days: number) => `自家 ADS-B 雷達每小時更新的資料：每一架次一列、每小時彙總一列。只留 ${days} 天。`,
     download: "下載 · Download",
     empty: "還沒有檔案：整點後才會寫出上一小時。",
+    historyTitle: "每日歷史（2026-11-21 起）",
+    historyNote: "一天一列、舊到新，每天換日補上昨天，不受 90 天限制。逐架次資料從 2026-12-03 開始，更早的只有這份每日統計。",
+    historyCols: "每日歷史：date、unique_aircraft（不重複幾架）、peak_concurrent（同時最多幾架）、uptime_pct、polls、airlines／types（「代碼:架數」空白分隔，多到少）、top_airline、top_type、hour_peak_00…hour_peak_23（每小時同時最多幾架，沒資料留空）。",
     flights: "每一架次",
     hourly: "每小時彙總",
     updated: "更新",
@@ -38,6 +41,9 @@ const T = {
     intro: (days: number) => `Hourly data from my home ADS-B receiver: one row per aircraft pass and one summary row per hour. Kept for ${days} days.`,
     download: "Download",
     empty: "No files yet: the previous hour is written shortly after each full hour.",
+    historyTitle: "Daily history (since 2026-11-21)",
+    historyNote: "One row per day, oldest first; yesterday is added after each day ends, with no 90-day limit. Per-aircraft data only starts on 2026-12-03; before that only these daily totals exist.",
+    historyCols: "Daily history: date, unique_aircraft, peak_concurrent (most seen at once), uptime_pct, polls, airlines / types (\"code:count\", space-separated, most first), top_airline, top_type, hour_peak_00 … hour_peak_23 (most seen at once in each hour; blank = no data).",
     flights: "Per aircraft",
     hourly: "Hourly summary",
     updated: "updated",
@@ -68,9 +74,22 @@ async function Content({ locale }: { locale: Locale }) {
   const t = T[locale === "en" ? "en" : "zh-Hant"];
   const files = listPublicRadarCsv();
   const days = [...new Set(files.map((f) => f.date))];
+  const history = publicDailyHistoryFile();
   return (
     <PageShell compact locale={locale} eyebrow={t.eyebrow} title={t.title} intro={t.intro(RADAR_CSV_KEEP_DAYS)}>
       <h2 className="mb-2 font-mono text-xs tracking-[0.2em] text-(--muted)">{t.download}</h2>
+      {history && (
+        <div className="mb-3 border-b border-(--border) pb-3 text-sm">
+          <a
+            href={`/api/radar-data?file=${history.name}`}
+            download={`radar-${history.name}`}
+            className="inline-flex min-h-11 items-center text-(--accent) underline-offset-4 hover:underline"
+          >
+            {t.historyTitle} ({Math.max(1, Math.round(history.bytes / 1024))} KB · {t.updated} {twStamp(history.mtimeMs)})
+          </a>
+          <p className="max-w-3xl text-[13px] font-light leading-relaxed text-(--muted)">{t.historyNote}</p>
+        </div>
+      )}
       {days.length === 0 ? (
         <p className="text-sm font-light text-(--muted)">{t.empty}</p>
       ) : (
@@ -97,6 +116,7 @@ async function Content({ locale }: { locale: Locale }) {
         <p>{t.format}</p>
         <p>{t.flightCols}</p>
         <p>{t.hourlyCols}</p>
+        <p>{t.historyCols}</p>
         <p>{t.rate}</p>
         <p className="text-(--text)">{t.privacy}</p>
       </div>

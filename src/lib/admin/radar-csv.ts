@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { dataFile } from "@/lib/data-file";
-import { KEEP_DAYS, listFiles } from "../../../scripts/lib/radar-flights.js";
+import { KEEP_DAYS, DAILY_HISTORY_FILE, dailyHistoryInfo, listFiles } from "../../../scripts/lib/radar-flights.js";
 import { toPublicCsv, type CsvKind } from "@/lib/radar-data/public-csv";
 
 // 雷達每小時 CSV（2026-12-03）：scripts/lib/radar-flights.js 在 server.js 的輪詢裡每小時整點後把上一小時附加進
@@ -16,9 +16,16 @@ export type RadarCsvFile = { name: string; date: string; kind: "flights" | "hour
 
 export const listRadarCsv = (): RadarCsvFile[] => listFiles(radarCsvDir()) as RadarCsvFile[];
 
-/** 只認 YYYY-MM-DD-flights|hourly.csv 這種檔名（擋掉路徑穿越）；沒有這個檔回 null */
+export const DAILY_HISTORY_NAME: string = DAILY_HISTORY_FILE;
+export type DailyHistoryFile = { name: string; bytes: number; mtimeMs: number };
+/** 每日歷史（daily-history.csv，11/21 起的每日統計；沒有檔案回 null） */
+export const dailyHistoryFile = (): DailyHistoryFile | null => dailyHistoryInfo(radarCsvDir()) as DailyHistoryFile | null;
+/** 檔名白名單：YYYY-MM-DD-flights|hourly.csv 加固定檔名 daily-history.csv，其他一律不認（擋掉路徑穿越） */
+export const isRadarCsvName = (name: string): boolean => name === DAILY_HISTORY_NAME || /^\d{4}-\d{2}-\d{2}-(flights|hourly)\.csv$/.test(name);
+
+/** 沒有這個檔回 null；檔名不在白名單也回 null */
 export function readRadarCsv(name: string): Buffer | null {
-  if (!/^\d{4}-\d{2}-\d{2}-(flights|hourly)\.csv$/.test(name)) return null;
+  if (!isRadarCsvName(name)) return null;
   try {
     return fs.readFileSync(path.join(radarCsvDir(), name));
   } catch {
@@ -27,7 +34,7 @@ export function readRadarCsv(name: string): Buffer | null {
 }
 
 // ── /radar-data 用的公開版（拿掉位置類欄位，見 lib/radar-data/public-csv.ts）──
-const csvKindOf = (name: string): CsvKind => (name.endsWith("-hourly.csv") ? "hourly" : "flights");
+const csvKindOf = (name: string): CsvKind => (name === DAILY_HISTORY_NAME ? "daily" : name.endsWith("-hourly.csv") ? "hourly" : "flights");
 
 /** 公開版檔案內容（檔名白名單同 readRadarCsv）；沒有這個檔回 null */
 export function readPublicRadarCsv(name: string): Buffer | null {
@@ -48,3 +55,9 @@ export const listPublicRadarCsv = (): RadarCsvFile[] =>
     }
     return { ...f, bytes };
   });
+
+/** 公開版的每日歷史檔資訊（全是彙總數字，公開版內容與完整版相同；大小用實際輸出的算） */
+export function publicDailyHistoryFile(): DailyHistoryFile | null {
+  const f = dailyHistoryFile();
+  return f ? { ...f, bytes: readPublicRadarCsv(f.name)?.length ?? f.bytes } : null;
+}
