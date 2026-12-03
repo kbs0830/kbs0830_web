@@ -27,7 +27,19 @@ export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
   const [ctx, setCtx] = useState(8192);
   const bits = QUANTS.find((q) => q.id === quant)!.bits;
   const seg = (on: boolean) =>
-    `px-3 py-1.5 text-xs font-mono border -ml-px first:ml-0 first:rounded-l-sm last:rounded-r-sm transition-colors ${on ? "border-(--accent) text-(--accent) relative" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+    `min-h-11 min-w-11 px-3 text-xs font-mono sm:min-h-0 sm:py-1.5 border -ml-px first:ml-0 first:rounded-l-sm last:rounded-r-sm transition-colors ${on ? "border-(--accent) text-(--accent) relative" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+  // 一句結論（2026-12-03 UX 包 G）：目前這組設定下，六個模型裡最大、能完整放進顯存的是哪一個
+  const sized = MODEL_PRESETS.map((m) => ({ m, v: fitVerdict(estimateVram(m, bits, ctx).total, vram) }));
+  const best = sized.filter((x) => x.v === "fits" || x.v === "tight").toSorted((a, b) => b.m.paramsB - a.m.paramsB)[0];
+  const quantName = QUANTS.find((q) => q.id === quant)!.name;
+  const setup = en ? `${vram} GB, ${quantName}, ${ctx / 1024}K context` : `${vram} GB 顯存、${quantName}、${ctx / 1024}K context`;
+  const headline = best
+    ? en
+      ? `${setup}: the largest of these models that fits entirely in VRAM is ${best.m.name}${best.v === "tight" ? " (just barely)" : ""}.`
+      : `${setup}：這幾個模型裡，最大能完整放進顯存的是 ${best.m.name}${best.v === "tight" ? "（剛好塞滿）" : ""}。`
+    : en
+      ? `${setup}: even the smallest of these doesn't fit in VRAM. Use a lower quantization, a shorter context or a bigger card.`
+      : `${setup}：連最小的模型都放不進顯存，要降量化、縮 context，或換大一點的顯卡。`;
   const group = <T,>(label: string, items: readonly T[], cur: T, set: (v: T) => void, show: (v: T) => string) => (
     <fieldset>
       <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{label}</legend>
@@ -43,6 +55,9 @@ export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
 
   return (
     <div className="space-y-6">
+      <p className="text-lg font-light text-(--text) leading-relaxed text-pretty" aria-live="polite">
+        {headline}
+      </p>
       {group(en ? "GPU VRAM" : "顯卡顯存", VRAMS, vram, setVram, (v) => `${v} GB`)}
       {group(en ? "Quantization" : "量化", QUANTS.map((q) => q.id), quant, setQuant, (id) => QUANTS.find((q) => q.id === id)!.name)}
       {group(en ? "Context length" : "Context 長度", CONTEXTS, ctx, setCtx, (v) => `${v / 1024}K`)}

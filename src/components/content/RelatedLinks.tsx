@@ -20,7 +20,7 @@ function Block({ label, items }: { label: string; items: { href: Route; title: s
           <li key={it.href}>
             <Link
               href={it.href}
-              className="group block border border-(--border) rounded-sm bg-(--surface) px-4 py-3 hover:border-(--accent) transition-colors"
+              className="group block min-h-11 border border-(--border) rounded-sm bg-(--surface) px-4 py-3 hover:border-(--accent) transition-colors"
             >
               <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors">{it.title}</span>
               {it.sub && <span className="block mt-0.5 text-xs font-light text-(--muted) leading-relaxed">{it.sub}</span>}

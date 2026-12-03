@@ -25,18 +25,18 @@ export default function ToolFaq({ href, locale = "zh-Hant", items: given }: { hr
       </h2>
       <div className="mt-3 divide-y divide-(--border) border-y border-(--border)">
         {items.map((it, i) => (
-          <details key={it.q} open={i === 0} className="group py-3">
-            <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-sm font-light text-(--text) leading-relaxed [&::-webkit-details-marker]:hidden">
+          <details key={it.q} open={i === 0} className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm font-light text-(--text) leading-relaxed [&::-webkit-details-marker]:hidden">
               <span className="text-pretty">{tagCjk(it.q, en)}</span>
-              <span aria-hidden className="mt-0.5 shrink-0 text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">
+              <span aria-hidden className="shrink-0 text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">
                 +
               </span>
             </summary>
-            <p className="mt-2 text-xs text-(--muted) font-light leading-relaxed text-pretty">{tagCjk(it.a, en)}</p>
+            <p className={`text-xs text-(--muted) font-light leading-relaxed text-pretty ${it.source ? "" : "pb-3"}`}>{tagCjk(it.a, en)}</p>
             {it.source && (
-              <p className="mt-1 text-xs text-(--muted) font-light">
+              <p className="mt-1 pb-3 text-xs text-(--muted) font-light">
                 {en ? "Source: " : ja ? "出典：" : "出處："}
-                <a href={it.source.url} lang={/[぀-ヿ]/.test(it.source.label) || (en && /[㐀-鿿]/.test(it.source.label)) ? "ja" : undefined} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                <a href={it.source.url} lang={/[぀-ヿ]/.test(it.source.label) || (en && /[㐀-鿿]/.test(it.source.label)) ? "ja" : undefined} target="_blank" rel="noopener noreferrer" className="inline-block py-3.5 -my-3.5 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
                   {it.source.label}
                 </a>
               </p>

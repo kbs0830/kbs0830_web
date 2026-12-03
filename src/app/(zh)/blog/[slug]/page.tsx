@@ -227,18 +227,18 @@ function SeriesBox({ post, posts }: { post: BlogPost; posts: BlogPost[] }) {
   const n = posts.findIndex((p) => p.slug === post.slug) + 1;
   return (
     <details className="border-l-2 border-(--border) pl-4 group">
-      <summary className="cursor-pointer text-xs text-(--muted) font-mono tracking-wide hover:text-(--accent) transition-colors list-none [&::-webkit-details-marker]:hidden">
+      <summary className="block min-h-11 py-3 cursor-pointer text-xs text-(--muted) font-mono tracking-wide hover:text-(--accent) transition-colors list-none [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="group-open:hidden">▸</span>
         <span aria-hidden="true" className="hidden group-open:inline">▾</span> 系列 · <span className="text-(--accent)">{post.series}</span>（第 {n}／{posts.length} 篇）
       </summary>
-      <ol className="mt-3 space-y-1.5">
+      <ol className="mb-2">
         {posts.map((p, i) => (
           <li key={p.slug} className="flex gap-3 text-[13px] leading-relaxed">
-            <span className="text-(--muted) font-mono shrink-0">{i + 1}.</span>
+            <span className="text-(--muted) font-mono shrink-0 py-3">{i + 1}.</span>
             {p.slug === post.slug ? (
-              <span className="text-(--text)" aria-current="page">{p.title}</span>
+              <span className="py-3 text-(--text)" aria-current="page">{p.title}</span>
             ) : (
-              <Link href={`/blog/${p.slug}`} className="text-(--muted) hover:text-(--accent) transition-colors">
+              <Link href={`/blog/${p.slug}`} className="block py-3 text-(--muted) hover:text-(--accent) transition-colors">
                 {p.title}
               </Link>
             )}

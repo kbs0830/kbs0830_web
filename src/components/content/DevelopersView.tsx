@@ -14,6 +14,8 @@ import { SITE_URL } from "@/lib/site/site";
 const code = "block text-[12.5px] leading-relaxed p-4 rounded-sm border border-(--border) bg-(--surface) overflow-x-auto font-mono whitespace-pre";
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 const mono = "font-mono text-[13px]";
+// 觸控目標 ≥ 44px（2026-12-03 UX 包 G）：文字連結用 inline-block py-3 -my-3 撐出點擊範圍、不改行高
+const linkHit = `${link} inline-block py-3.5 -my-3.5`;
 
 export default function DevelopersView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
@@ -46,22 +48,22 @@ export default function DevelopersView({ locale = "zh-Hant" }: { locale?: Locale
         </p>
         <ul className="divide-y divide-(--border) border-y border-(--border) mb-5">
           {API_ENDPOINTS.map(([path, desc]) => (
-            <li key={path} className="py-2.5 grid sm:grid-cols-[11rem_1fr] gap-x-4 gap-y-0.5">
+            <li key={path} className="grid sm:grid-cols-[11rem_1fr] sm:items-center gap-x-4">
               {path.includes("{") ? (
-                <code className={`${mono} text-(--text)`}>{path}</code>
+                <code className={`${mono} text-(--text) block py-3 min-h-11`}>{path}</code>
               ) : (
-                <a href={`${API_BASE}${path}`} className={`${mono} ${link}`}>
+                <a href={`${API_BASE}${path}`} className={`${mono} ${link} block py-3 min-h-11`}>
                   {path}
                 </a>
               )}
-              <span className="text-[13px] font-light text-(--muted)">{en ? apiEndpointDescEn[path] : desc}</span>
+              <span className="pb-3 sm:py-3 text-[13px] font-light text-(--muted)">{en ? apiEndpointDescEn[path] : desc}</span>
             </li>
           ))}
         </ul>
         <code tabIndex={0} className={code}>{`curl ${API_BASE}/projects/foodlens-advisor`}</code>
         <p className="text-xs text-(--muted) font-light mt-3">
           {en ? "Field definitions are in " : "欄位定義看 "}
-          <a href={`${API_BASE}/openapi.json`} className={link}>
+          <a href={`${API_BASE}/openapi.json`} className={linkHit}>
             openapi.json
           </a>
           {en ? ". Drop it into Swagger UI, Postman or a similar tool to try it right away." : "；丟進 Swagger UI、Postman 之類的工具就能直接試。"}
@@ -102,21 +104,21 @@ export default function DevelopersView({ locale = "zh-Hant" }: { locale?: Locale
             <li>▸ Only content that is already public on the site: no personal information beyond contact details, no date details, no raw statistics.</li>
             <li>
               ▸ This is a personal site hosted on a desktop at home, so there is no SLA. The site&apos;s own health is on the{" "}
-              <Link href="/status" className={link}>
+              <Link href="/status" className={linkHit}>
                 status page
               </Link>{" "}
               (in Chinese).
             </li>
             <li>
-              ▸ Other formats for AI readers: <a href="/llms.txt" className={link}>/llms.txt</a>, and most pages also have a Markdown version when you add{" "}
+              ▸ Other formats for AI readers: <a href="/llms.txt" className={linkHit}>/llms.txt</a>, and most pages also have a Markdown version when you add{" "}
               <code className="font-mono">.md</code> to its URL.
             </li>
           </ul>
         ) : (
           <ul className="space-y-2 text-[13px] font-light text-(--text) leading-relaxed">
             <li>▸ 只有網站上本來就公開的內容：不會有聯絡資料以外的個人資訊、日期細節或統計原始資料。</li>
-            <li>▸ 這是自家桌機架的個人網站，沒有 SLA；網站本身的狀態看 <Link href="/status" className={link}>維運狀態</Link>。</li>
-            <li>▸ 給 AI 讀的其他格式：<a href="/llms.txt" className={link}>/llms.txt</a>、每一頁網址後面加 <code className="font-mono">.md</code> 就是 Markdown 版。</li>
+            <li>▸ 這是自家桌機架的個人網站，沒有 SLA；網站本身的狀態看 <Link href="/status" className={linkHit}>維運狀態</Link>。</li>
+            <li>▸ 給 AI 讀的其他格式：<a href="/llms.txt" className={linkHit}>/llms.txt</a>、每一頁網址後面加 <code className="font-mono">.md</code> 就是 Markdown 版。</li>
           </ul>
         )}
       </section>

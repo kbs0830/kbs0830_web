@@ -317,12 +317,12 @@ async function ColophonContent({ locale }: { locale: Locale }) {
               </ul>
             )}
             {n.links && (
-              <p className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
+              <p className="flex flex-wrap gap-x-4 mt-3">
                 {n.links.map((l) => (
                   <Link
                     key={l.href}
                     href={l.href}
-                    className="text-xs text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) font-mono"
+                    className="inline-block py-3.5 -my-3.5 text-xs text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) font-mono"
                   >
                     {l.label} →
                   </Link>
@@ -345,7 +345,7 @@ async function ColophonContent({ locale }: { locale: Locale }) {
         </div>
         <Link
           href="/demo/admin"
-          className="shrink-0 inline-flex items-center justify-center h-10 px-4 rounded-sm border border-(--accent) text-sm text-(--accent) hover:bg-(--accent-lt) transition-colors"
+          className="shrink-0 inline-flex items-center justify-center min-h-11 px-4 rounded-sm border border-(--accent) text-sm text-(--accent) hover:bg-(--accent-lt) transition-colors"
         >
           {en ? "Take the tour →" : "訪客參觀 →"}
         </Link>

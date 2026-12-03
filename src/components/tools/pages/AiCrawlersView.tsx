@@ -18,6 +18,24 @@ import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 // API：/api/tools/robots（防 SSRF 的做法在 lib/tools/safe-fetch.ts）
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
+// 認得的爬蟲名單（2026-12-03 UX 包 G）：原本是 notes 裡一長串逗號分隔的文字牆，改成標籤格＋一句結論
+function BotTags({ title, bots, ai }: { title: string; bots: readonly string[]; ai?: boolean }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-xs font-mono tracking-wide text-(--muted)">
+        {title} <span>{bots.length}</span>
+      </h3>
+      <ul className="flex flex-wrap gap-1.5">
+        {bots.map((b) => (
+          <li key={b} className={`px-2 py-1 text-xs font-mono border rounded-sm ${ai ? "border-(--accent) text-(--accent) bg-(--accent-lt)" : "border-(--border) text-(--muted) bg-(--surface)"}`}>
+            {b}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function AiCrawlersView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   return (
@@ -52,6 +70,20 @@ export default function AiCrawlersView({ locale = "zh-Hant" }: { locale?: Locale
         ]}
       />
       <ToolFaq href="/tools/ai-crawlers" locale={locale} />
+      <section aria-labelledby="bots-known" className="mt-16">
+        <h2 id="bots-known" className="text-sm font-normal text-(--text) tracking-wide">
+          {en ? "Crawlers recognized" : "認得的爬蟲 · Recognized"}
+        </h2>
+        <p className="mt-3 mb-5 text-base font-light text-(--text) leading-relaxed text-pretty">
+          {en
+            ? `Recognizes ${AI_BOTS.length} AI crawlers and ${SEARCH_BOTS.length} search engines. Both the robots.txt check and the User-Agent check use this list.`
+            : `認得 ${AI_BOTS.length} 個 AI 爬蟲、${SEARCH_BOTS.length} 個搜尋引擎，上面兩個檢查都用這份名單。`}
+        </p>
+        <div className="space-y-5">
+          <BotTags title={en ? "AI crawlers" : "AI 爬蟲"} bots={AI_BOTS} ai />
+          <BotTags title={en ? "Search engines" : "搜尋引擎"} bots={SEARCH_BOTS} />
+        </div>
+      </section>
       <ToolNote href="/tools/ai-crawlers" locale={locale}>
         {en ? (
           <>
@@ -67,12 +99,6 @@ export default function AiCrawlersView({ locale = "zh-Hant" }: { locale?: Locale
               </Link>{" "}
               (in Chinese) shows how many times each kind of crawler came): AI crawler list first, then search engines, and finally whether it looks like a normal browser.
             </p>
-            <p>
-              AI crawlers recognized ({AI_BOTS.length}): <span className="font-mono">{AI_BOTS.join(", ")}</span>
-            </p>
-            <p>
-              Search engines recognized ({SEARCH_BOTS.length}): <span className="font-mono">{SEARCH_BOTS.join(", ")}</span>
-            </p>
           </>
         ) : (
           <>
@@ -87,12 +113,6 @@ export default function AiCrawlersView({ locale = "zh-Hant" }: { locale?: Locale
                 訪客分析
               </Link>
               {" "}的「未過濾流量」看得到每種爬蟲來了幾次）：先比 AI 爬蟲名單，再比搜尋引擎，最後看是不是正常瀏覽器的格式。
-            </p>
-            <p>
-              認得的 AI 爬蟲（{AI_BOTS.length} 個）：<span className="font-mono">{AI_BOTS.join("、")}</span>
-            </p>
-            <p>
-              認得的搜尋引擎（{SEARCH_BOTS.length} 個）：<span className="font-mono">{SEARCH_BOTS.join("、")}</span>
             </p>
           </>
         )}

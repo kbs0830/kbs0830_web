@@ -102,7 +102,7 @@ export function TopicNav({ posts, active }: { posts: BlogPost[]; active?: string
       <h2 id="blog-topics" className={`${label} max-lg:sr-only lg:mb-3`}>
         主題 · Topics
       </h2>
-      <ul className="blog-topics flex gap-x-3.5 lg:flex-col lg:gap-x-0">
+      <ul className="blog-topics filter-scroll flex gap-x-3.5 lg:flex-col lg:gap-x-0">
         {items.map((it) => {
           const on = it.slug === current;
           return (
@@ -110,7 +110,7 @@ export function TopicNav({ posts, active }: { posts: BlogPost[]; active?: string
               <Link
                 href={it.href}
                 aria-current={on ? "page" : undefined}
-                className={`group inline-flex items-baseline gap-1.5 py-1 text-[13px] font-mono transition-colors ${
+                className={`group inline-flex items-center min-h-11 lg:min-h-0 gap-1.5 lg:py-1 text-[13px] font-mono transition-colors ${
                   on ? "text-(--accent) underline decoration-1 underline-offset-[6px]" : "text-(--muted) hover:text-(--accent)"
                 }`}
               >
@@ -172,9 +172,9 @@ export function PostArchive({ groups, locale = "zh-Hant", yearLevel = 3, jump = 
               {y.year} <span className="ml-1 text-xs font-mono font-normal text-(--muted)">{t.posts(y.count)}</span>
             </Y>
             {jump && y.months.length > 1 && (
-              <nav aria-label={`${y.year} ${t.archiveNav}`} className="lg:hidden flex gap-x-3 text-xs font-mono text-(--muted)">
+              <nav aria-label={`${y.year} ${t.archiveNav}`} className="lg:hidden flex -mr-2 text-xs font-mono text-(--muted)">
                 {y.months.map((m) => (
-                  <a key={m.key} href={`#${monthId(m.key)}`} className="py-1.5 hover:text-(--accent) transition-colors">
+                  <a key={m.key} href={`#${monthId(m.key)}`} className="inline-flex min-h-11 items-center px-2 hover:text-(--accent) transition-colors">
                     {t.month(m.month)}
                   </a>
                 ))}

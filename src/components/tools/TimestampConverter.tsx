@@ -50,9 +50,9 @@ export default function TimestampConverter({ locale = "zh-Hant" }: { locale?: Lo
             onChange={(e) => setText(e.target.value.slice(0, 64))}
             spellCheck={false}
             placeholder={en ? "1700000000  or  2026-11-29 08:00" : "1700000000　或　2026-11-29 08:00"}
-            className="flex-1 min-w-60 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
+            className="flex-1 min-w-60 min-h-11 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
-          <button type="button" onClick={() => setText(String(Math.floor(Date.now() / 1000)))} className="px-3 py-2 text-xs font-mono border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
+          <button type="button" onClick={() => setText(String(Math.floor(Date.now() / 1000)))} className="min-h-11 px-4 text-xs font-mono border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors">
             {en ? "Now" : "現在"}
           </button>
         </div>
@@ -63,11 +63,11 @@ export default function TimestampConverter({ locale = "zh-Hant" }: { locale?: Lo
         <>
           <dl className="divide-y divide-(--border) border-y border-(--border)">
             {rows.map(([l, v]) => (
-              <div key={l} className="flex items-baseline justify-between gap-4 py-3">
+              <div key={l} className="flex items-center justify-between gap-4 py-3">
                 <dt className="text-[11px] text-(--muted) font-mono tracking-wide w-24 shrink-0">{l}</dt>
-                <dd className="flex-1 flex items-baseline justify-between gap-4 text-sm text-(--text) font-mono">
+                <dd className="flex-1 flex items-center justify-between gap-4 text-sm text-(--text) font-mono">
                   <span className="break-all">{v}</span>
-                  <button type="button" onClick={() => void copy(v)} className="shrink-0 text-[11px] text-(--muted) hover:text-(--accent) font-mono transition-colors" aria-label={en ? `Copy ${l}` : `複製${l}`}>
+                  <button type="button" onClick={() => void copy(v)} className="shrink-0 inline-flex min-h-11 min-w-14 items-center justify-center -my-3 px-3 text-xs text-(--muted) hover:text-(--accent) font-mono border border-(--border) rounded-sm transition-colors" aria-label={en ? `Copy ${l}` : `複製${l}`}>
                     {copied === v ? (en ? "Copied" : "已複製") : en ? "Copy" : "複製"}
                   </button>
                 </dd>

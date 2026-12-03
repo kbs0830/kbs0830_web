@@ -12,6 +12,7 @@ import { BarChart, ShareList, Tiles } from "@/components/ui/StatCharts";
 import { detail, dex, readState } from "../../../scripts/lib/radar.js";
 import { DEX_HIDDEN } from "@/lib/live/aircraft-dex";
 import { ensureRadarReport, readRadarReport } from "@/lib/live/radar-report";
+import { captureSummary } from "@/lib/live/radar-capture";
 import { airlineIcaoName } from "@/lib/travel/airline-icao-en";
 import { nf, monthDay as md } from "@/lib/format";
 import { Suspense } from "react";
@@ -29,6 +30,8 @@ import { localeHref, type Locale } from "@/lib/i18n/config";
 const radarFile = () => dataFile("RADAR_FILE", "radar.json");
 // 讀檔＋算現在的數字放在元件外面：元件裡直接呼叫 Date.now() 會被 React 的 purity 規則擋（每次請求重算本來就是這頁要的）
 const loadRadar = () => detail(readState(radarFile()), Date.now());
+// 第一屏那句話用的「近 7 天捕捉率」：只有比例，沒有位置（Date.now 一樣放在元件外面）
+const loadWeekCapture = () => captureSummary(Date.now()).week.capturePct;
 /** detail().flightsNow 的一筆（radar.js 是 JS，型別在這裡補） */
 type NowFlight = { flight: string; airline?: string | null; alt: number | null; airlineName: string | null; typeName: string | null };
 
@@ -39,6 +42,8 @@ async function RadarContent({ locale }: { locale: Locale }) {
   after(() => ensureRadarReport());
   const report = readRadarReport();
   const d = loadRadar();
+  const weekCapture = loadWeekCapture();
+  const todayAircraft = d.today?.unique ?? 0;
   const dexCount = (dex(readState(radarFile())) as { code: string }[]).filter((e) => !DEX_HIDDEN.has(e.code)).length;
 
   return (
@@ -47,6 +52,12 @@ async function RadarContent({ locale }: { locale: Locale }) {
         <p className="text-sm text-(--muted) font-light">{en ? "The radar data is unavailable right now. Please check back later." : "雷達資料暫時讀不到，晚點再來看看。"}</p>
       ) : (
         <>
+          {/* 第一屏的一句話（UX 包 G）：大數字與圖之前先講結論。「現在幾架」是上面的即時大數字，這句不重複，避免跟 2 秒更新的數字對不上 */}
+          <p className="mb-6 text-base font-light text-(--text) leading-relaxed text-pretty" data-testid="radar-summary">
+            {en
+              ? `${nf.format(todayAircraft)} aircraft received today${weekCapture == null ? "." : `; over the last 7 days the receiver picked up ${weekCapture}% of the scheduled flights.`}`
+              : `今天收到 ${nf.format(todayAircraft)} 架飛機${weekCapture == null ? "。" : `，近 7 天時刻表上的航班收到了 ${weekCapture}%（捕捉率）。`}`}
+          </p>
           <RadarLive locale={locale} initial={{ online: Boolean(d.online), aircraftNow: d.aircraftNow ?? 0, lastAircraftAt: d.lastAircraftAt ?? null }} />
 
           <Tiles
@@ -262,13 +273,13 @@ async function RadarContent({ locale }: { locale: Locale }) {
               }
             />
             <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
-              <a href={RADAR_LIVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+              <a href={RADAR_LIVE_URL} target="_blank" rel="noopener noreferrer" className="inline-block py-3.5 -my-3.5 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
                 {en ? "YouTube 24-hour live stream ↗" : "YouTube 24 小時直播 · Live stream ↗"}
               </a>
-              <Link href={localeHref(locale, "/projects/fr24-receiver" as Route)} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
+              <Link href={localeHref(locale, "/projects/fr24-receiver" as Route)} className="inline-block py-3.5 -my-3.5 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">
                 {en ? "How I built it and debugged it →" : "怎麼架的、怎麼除錯的 · How I built it →"}
               </Link>
-              <Link href={localeHref(locale, "/flights")} className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
+              <Link href={localeHref(locale, "/flights")} className="inline-block py-3.5 -my-3.5 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
                 {en ? "Flights I have taken myself · Flight Log →" : "我自己搭過的航班 · Flight Log →"}
               </Link>
             </div>

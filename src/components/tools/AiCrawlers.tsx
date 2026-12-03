@@ -104,13 +104,13 @@ export default function AiCrawlers({ locale = "zh-Hant" }: { locale?: Locale }) 
             placeholder="example.com"
             autoCapitalize="none"
             spellCheck={false}
-            className="w-64 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
+            className="w-64 min-h-11 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
         </label>
         <button
           type="submit"
           disabled={state.loading}
-          className="mb-px px-4 py-2 text-sm border border-(--accent) text-(--accent) rounded-sm hover:bg-(--accent-lt) transition-colors disabled:opacity-50"
+          className="mb-px min-h-11 px-4 text-sm border border-(--accent) text-(--accent) rounded-sm hover:bg-(--accent-lt) transition-colors disabled:opacity-50"
         >
           {state.loading ? (en ? "Checking…" : "檢查中…") : en ? "Check" : "檢查"}
         </button>

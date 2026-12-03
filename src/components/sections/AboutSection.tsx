@@ -133,7 +133,7 @@ function SkillGroup({ group, defaultOpen, en }: { group: (typeof skills)[0]; def
         <TierRows items={top} en={en} />
         {rest.length > 0 && (
           <details className="group/more">
-            <summary className="inline-flex items-center gap-1.5 mt-2 py-1.5 text-xs font-light text-(--muted) cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex min-h-11 items-center gap-1.5 text-xs font-light text-(--muted) cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span className="group-open/more:hidden">{en ? `${rest.length} more` : `還有 ${rest.length} 個`}</span>
               <span className="hidden group-open/more:inline">{en ? "Show less" : "收起"}</span>
               <span aria-hidden className="text-(--accent) text-[10px] transition-[rotate] duration-200 group-open/more:rotate-180">▾</span>
@@ -168,18 +168,18 @@ function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: 
   return (
     <Reveal from="left" duration={0.5} delay={index * 0.08} margin={60} className="group/tl flex items-start gap-6">
       <p className="text-xs text-(--accent) tracking-[0.15em] w-[60px] shrink-0 pt-0.5 text-right font-mono">{item.year}</p>
-      <TimelineCard className="relative flex-1 pl-8 pr-8 sm:pr-0 cursor-pointer group/item text-left">
+      <TimelineCard className="relative flex-1 pl-8 pr-8 sm:pr-0 py-3.5 -my-3.5 cursor-pointer group/item text-left">
         {/* 手機看不出可以點開（TODO P8，2026-11-28）：右邊一個淡淡的「＋」，點開（focus）時轉 45° 變成「×」，跟技能分類 ▸ 轉向同一套語言。
             桌機是滑鼠移上去就展開，不需要提示 */}
         <span
           aria-hidden
-          className="sm:hidden absolute right-0 top-0 grid place-items-center size-6 -mt-1 text-base font-light leading-none text-(--muted) transition-[rotate,color] duration-300 ease-(--ease-ma) group-data-open/item:rotate-45 group-data-open/item:text-(--accent)"
+          className="sm:hidden absolute right-0 top-3.5 grid place-items-center size-6 -mt-1 text-base font-light leading-none text-(--muted) transition-[rotate,color] duration-300 ease-(--ease-ma) group-data-open/item:rotate-45 group-data-open/item:text-(--accent)"
         >
           +
         </span>
         {/* 外層 Reveal 加上 data-shown 時，圓點跟著放大出現 */}
         <div
-          className="absolute left-[-4px] top-[5px] w-2 h-2 rounded-full border border-(--accent) bg-(--bg) scale-0 transition-[scale] duration-300 group-data-shown/tl:scale-100"
+          className="absolute left-[-4px] top-[19px] w-2 h-2 rounded-full border border-(--accent) bg-(--bg) scale-0 transition-[scale] duration-300 group-data-shown/tl:scale-100"
           style={{ transitionDelay: `${index * 0.08 + 0.15}s` }}
         />
         {/* <Phrase>：手機上「智慧商／務系」「活動報名／系統」這種斷在詞中間的換行（2026-11-30 A21s 截圖） */}
