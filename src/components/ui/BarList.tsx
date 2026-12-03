@@ -13,7 +13,8 @@ export default function BarList({ rows, label }: { rows: BarRow[]; label: string
   return (
     <div>
       {legend.length > 0 && (
-        <p className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-(--muted)">
+        // data-align-ignore：圖例盒子本身對齊格線，但第一個字前面有色塊，「第一個字的左緣」本來就偏右（對齊檢查 scripts/lib/align.mjs 不量）
+        <p data-align-ignore className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-(--muted)">
           {legend.map((l) => (
             <span key={l.name} className="inline-flex items-center gap-1.5">
               <span aria-hidden className={`inline-block h-2 w-4 rounded-xs ${l.tone === "accent" ? "bg-(--accent)" : "bg-(--muted)/50"}`} />
