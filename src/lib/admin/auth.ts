@@ -11,7 +11,7 @@ import { SITE_URL } from "@/lib/site/site";
 
 type HeaderLike = Pick<Headers, "get">;
 
-function isLocalRequest(h: HeaderLike): boolean {
+export function isLocalRequest(h: HeaderLike): boolean {
   return !h.get("cf-connecting-ip") && !h.get("cf-ipcountry");
 }
 
@@ -49,16 +49,23 @@ async function getKey(team: string, kid: string, now: number): Promise<CryptoKey
 }
 
 // 原生的 base64url 解碼（2026-11-30，新技術第三輪；Node 22+）：不用先換字元、atob 再逐字轉回位元組。
-// 這支只在伺服器跑（proxy、頁面、API），不用管瀏覽器支援；字元不對會丟例外，verifyAccessClaims 的 try 會接住回 null
+// 這支只在伺服器跑（proxy、頁面、API），不用管瀏覽器支援；字元不對會丟例外，verifyAccessToken 的 try 會接住回 null
 const b64url = (s: string) => Uint8Array.fromBase64(s, { alphabet: "base64url" });
 const decodeJson = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s))) as Record<string, unknown>;
 
-/** 驗 Cloudflare Access 的 JWT。任何一步不對都回 false（不丟例外）。 */
 /** 驗過的 JWT 內容（登入紀錄用）：sub＝Cloudflare 的使用者 id、iat＝這次登入的時間（秒） */
-type AccessClaims = { email: string; sub: string; iat: number; country?: string };
+export type AccessClaims = { email: string; sub: string; iat: number; country?: string };
 
-/** 驗 Cloudflare Access 的 JWT，過了回 claims、任何一步不對回 null（不丟例外） */
-async function verifyAccessClaims(token: string, cfg: AccessConfig, now = Date.now()): Promise<AccessClaims | null> {
+/**
+ * 驗 Cloudflare Access 的 JWT（簽章、iss、aud、exp、nbf），過了回 claims、任何一步不對回 null（不丟例外）。
+ * email 要不要放行由呼叫端的 emailOk 決定（email 已轉小寫）：後台只認站長本人，/radar-data 另有自己的 app（aud）跟規則。
+ */
+export async function verifyAccessToken(
+  token: string,
+  cfg: { team: string; aud: string },
+  emailOk: (email: string) => boolean,
+  now = Date.now(),
+): Promise<AccessClaims | null> {
   try {
     const [h, p, sig] = token.split(".");
     if (!h || !p || !sig) return null;
@@ -76,7 +83,7 @@ async function verifyAccessClaims(token: string, cfg: AccessConfig, now = Date.n
       aud.includes(cfg.aud) &&
       typeof claims.exp === "number" && claims.exp > sec &&
       (typeof claims.nbf !== "number" || claims.nbf <= sec + 60) &&
-      typeof claims.email === "string" && claims.email.toLowerCase() === cfg.email;
+      typeof claims.email === "string" && emailOk(claims.email.toLowerCase());
     if (!valid) return null;
     return {
       email: (claims.email as string).toLowerCase(),
@@ -89,8 +96,11 @@ async function verifyAccessClaims(token: string, cfg: AccessConfig, now = Date.n
   }
 }
 
+const verifyAdminClaims = (token: string, cfg: AccessConfig, now = Date.now()) =>
+  verifyAccessToken(token, cfg, (email) => email === cfg.email, now);
+
 export async function verifyAccessJwt(token: string, cfg: AccessConfig, now = Date.now()): Promise<boolean> {
-  return (await verifyAccessClaims(token, cfg, now)) !== null;
+  return (await verifyAdminClaims(token, cfg, now)) !== null;
 }
 
 /**
@@ -117,7 +127,7 @@ export async function whoIsAdmin(h: HeaderLike): Promise<AdminIdentity | null> {
   const cfg = envConfig();
   const token = h.get("cf-access-jwt-assertion");
   if (cfg && token) {
-    const c = await verifyAccessClaims(token, cfg);
+    const c = await verifyAdminClaims(token, cfg);
     if (c) return { via: "access", email: c.email, session: `${c.sub}:${c.iat}`, country: c.country ?? h.get("cf-ipcountry") ?? undefined };
   }
   if (isLocalRequest(h)) return { via: "local" };

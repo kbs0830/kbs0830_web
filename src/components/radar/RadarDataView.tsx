@@ -1,0 +1,99 @@
+import { Suspense } from "react";
+import { headers } from "next/headers";
+import { connection } from "next/server";
+import { notFound } from "next/navigation";
+import PageShell from "@/components/layout/PageShell";
+import LoadingBlock from "@/components/ui/LoadingBlock";
+import { listPublicRadarCsv, RADAR_CSV_KEEP_DAYS } from "@/lib/admin/radar-csv";
+import { whoCanReadRadarData } from "@/lib/radar-data/access";
+import { twStamp } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
+
+// /radar-data、/en/radar-data（2026-12-03）：只列雷達 CSV 的公開版下載，給 @nkust.edu.tw 的 Google 帳號（跟站長）。
+// 門禁：proxy.ts 先擋、這裡再驗；其他後台頁面這個身分都看不到。欄位已拿掉接收器位置相關的（見 lib/radar-data/public-csv.ts）。
+
+const T = {
+  "zh-Hant": {
+    eyebrow: "雷達資料 · Radar data",
+    title: "雷達 CSV 下載",
+    intro: (days: number) => `自家 ADS-B 雷達每小時更新的資料：每一架次一列、每小時彙總一列。只留 ${days} 天。`,
+    download: "下載 · Download",
+    empty: "還沒有檔案：整點後才會寫出上一小時。",
+    flights: "每一架次",
+    hourly: "每小時彙總",
+    updated: "更新",
+    columns: "欄位 · Columns",
+    format: "UTF-8（含 BOM，Excel 直接開）、逗號分隔、第一列表頭。時間是台灣時間（UTC+8）。架次在整點切開，跨小時的飛機會有兩列；同一架隔 5 分鐘以上才再收到算新的一筆。",
+    flightCols: "每一架次：first_seen（首次收到）、last_seen（最後收到）、callsign（呼號）、aircraft_type（機型）、airline_icao、airline_name（航空公司）、max_alt_ft（最高高度，英呎）、max_gs_kt（最高地速，節）。",
+    hourlyCols: "每小時彙總：hour_start、aircraft（不重複幾架）、commercial_aircraft（商業航班）、peak_concurrent（同時最多幾架）、max_alt_ft、max_gs_kt、airlines、types（「代碼:架數」空白分隔）、uptime_pct（接收器正常運作的比例）。",
+    privacy: "接收器位置不公開：資料沒有經緯度、距離、方位、涵蓋範圍，也拿掉了 ICAO 位址、起降地、最低高度、接收次數、Squawk（這些可以推算出接收器的位置）。請不要公開轉貼，需要完整資料請聯絡站長。",
+    rate: "每個檔案是一整天；今天的檔案每小時整點後更新。",
+  },
+  en: {
+    eyebrow: "Radar data",
+    title: "Radar CSV downloads",
+    intro: (days: number) => `Hourly data from my home ADS-B receiver: one row per aircraft pass and one summary row per hour. Kept for ${days} days.`,
+    download: "Download",
+    empty: "No files yet: the previous hour is written shortly after each full hour.",
+    flights: "Per aircraft",
+    hourly: "Hourly summary",
+    updated: "updated",
+    columns: "Columns",
+    format: "UTF-8 (with BOM, opens directly in Excel), comma-separated, header in the first row. Times are Taiwan time (UTC+8). Passes are cut at the top of each hour, so an aircraft spanning two hours has two rows; the same aircraft seen again after a gap of 5 minutes or more counts as a new pass.",
+    flightCols: "Per aircraft: first_seen, last_seen, callsign, aircraft_type, airline_icao, airline_name, max_alt_ft (highest altitude, feet), max_gs_kt (highest ground speed, knots).",
+    hourlyCols: "Hourly summary: hour_start, aircraft (distinct aircraft), commercial_aircraft, peak_concurrent (most seen at once), max_alt_ft, max_gs_kt, airlines, types (\"code:count\", space-separated), uptime_pct (share of time the receiver was running).",
+    privacy: "The receiver location is not public: there are no coordinates, distances, bearings or coverage figures, and the ICAO address, origin/destination, lowest altitude, message count and squawk are left out too (they could reveal where the receiver is). Please do not republish the data. Contact me if you need the full set.",
+    rate: "Each file covers one day; today's file is updated shortly after each full hour.",
+  },
+} as const;
+
+export default function RadarDataView({ locale }: { locale: Locale }) {
+  const t = T[locale === "en" ? "en" : "zh-Hant"];
+  return (
+    <Suspense fallback={<PageShell compact locale={locale} eyebrow={t.eyebrow} title={t.title} intro={t.intro(RADAR_CSV_KEEP_DAYS)}><LoadingBlock /></PageShell>}>
+      <Content locale={locale} />
+    </Suspense>
+  );
+}
+
+async function Content({ locale }: { locale: Locale }) {
+  await connection();
+  if (!(await whoCanReadRadarData(await headers()))) notFound();
+  const t = T[locale === "en" ? "en" : "zh-Hant"];
+  const files = listPublicRadarCsv();
+  const days = [...new Set(files.map((f) => f.date))];
+  return (
+    <PageShell compact locale={locale} eyebrow={t.eyebrow} title={t.title} intro={t.intro(RADAR_CSV_KEEP_DAYS)}>
+      <h2 className="mb-2 font-mono text-xs tracking-[0.2em] text-(--muted)">{t.download}</h2>
+      {days.length === 0 ? (
+        <p className="text-sm font-light text-(--muted)">{t.empty}</p>
+      ) : (
+        <ul className="divide-y divide-(--border) text-sm">
+          {days.map((d) => (
+            <li key={d} className="flex flex-wrap items-center gap-x-5 gap-y-1 py-2">
+              <span className="w-28 font-mono text-(--text)">{d}</span>
+              {files.filter((f) => f.date === d).map((f) => (
+                <a
+                  key={f.name}
+                  href={`/api/radar-data?file=${f.name}`}
+                  download={`radar-${f.name}`}
+                  className="inline-flex min-h-11 items-center text-(--accent) underline-offset-4 hover:underline"
+                >
+                  {t[f.kind]} ({Math.max(1, Math.round(f.bytes / 1024))} KB · {t.updated} {twStamp(f.mtimeMs)})
+                </a>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2 className="mt-8 mb-2 font-mono text-xs tracking-[0.2em] text-(--muted)">{t.columns}</h2>
+      <div className="max-w-3xl space-y-2 text-[13px] font-light leading-relaxed text-(--muted)">
+        <p>{t.format}</p>
+        <p>{t.flightCols}</p>
+        <p>{t.hourlyCols}</p>
+        <p>{t.rate}</p>
+        <p className="text-(--text)">{t.privacy}</p>
+      </div>
+    </PageShell>
+  );
+}

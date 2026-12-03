@@ -30,6 +30,7 @@ const NOINDEX: { prefix: string; reason: string }[] = [
   { prefix: "/radar/cards", reason: "雷達截圖卡，給分享用的圖，不是內容頁" },
   { prefix: "/radar/live", reason: "直播畫面專用頁（OBS），不是給人搜尋的" },
   { prefix: "/reports", reason: "站長週報／月報，私人" },
+  { prefix: "/radar-data", reason: "雷達 CSV 下載，只給 @nkust.edu.tw 的 Google 帳號（Cloudflare Access 後面，沒登入是 404），不是公開內容" },
 ];
 
 type Found = { url: string; file: string; text: string };
