@@ -53,6 +53,10 @@ export default function SiteFooter({
 }) {
   const t = ui(locale);
   const pf = prefetch ? undefined : false;
+  // 頁尾的其他連結（語言切換、說明頁、後台入口、更新紀錄）一律不預先載入（2026-12-04 全站載入成本）：
+  // Link 預設會在連結進到畫面時把整頁抓好，短頁面（/radar、/privacy、工具頁）一打開頁尾就在畫面裡，實測 /radar 一載入就多 26 個請求、249KB
+  // （其中 /ja、/en/radar 是另一個 root layout，切過去本來就是整頁載入，預取的 RSC 完全用不到；首頁 43KB、/ja 33KB、/en/radar 33KB）。
+  // 這些連結點的人少，桌機滑過去時 Speculation Rules 會 prerender（SiteDocument），點下去照樣快；只有「kbs0830」（回首頁）維持預設預取
   const en = locale !== "zh-Hant"; // 説明頁の名前は英文版・日文版とも英語表記（日文版は英文版の頁へ連結）
   const box = inset === "inner" ? `${width} mx-auto px-6` : `${width} mx-auto`;
   return (
@@ -72,7 +76,7 @@ export default function SiteFooter({
               © {years} {OWNER_NAME} ·{" "}
               <Link href={homeHref(locale)} prefetch={pf} className={`${tap} hover:text-(--accent) transition-colors`}>kbs0830</Link>
             </p>
-            <BuildInfo locale={locale} prefetch={pf} className={`${small} ${tapText} self-start tracking-[0.1em] hover:text-(--accent) transition-colors`} />
+            <BuildInfo locale={locale} prefetch={false} className={`${small} ${tapText} self-start tracking-[0.1em] hover:text-(--accent) transition-colors`} />
             {/* 落款「自架於高雄」2026-11-26 拿掉（TODO M15 使用者備註：「自架於高雄拿掉」）；/colophon 還在頁面索引「本站」欄 */}
           </div>
           {/* 說明頁（2026-11-29）：版權下面一排小字，手機也看得到（上面的頁面索引手機不顯示）。清單在 site-map.ts 的 POLICY_PAGES */}
@@ -81,18 +85,18 @@ export default function SiteFooter({
             <ul className="flex flex-wrap gap-x-2 -ml-1.5 sm:ml-0 sm:gap-x-4 sm:gap-y-1">
               {/* 語言切換（2026-12-01 雙語版；使用者：「只放在選單和頁尾，我主要是被AI查詢比較好被發現」）。放最前面，英文訪客一眼看得到 */}
               <li>
-                <LanguageLink prefetch={pf} className={`${navLinkBase} text-(--text)`} />
+                <LanguageLink prefetch={false} className={`${navLinkBase} text-(--text)`} />
               </li>
               {POLICY_PAGES.map((p) => (
                 <li key={p.href}>
-                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} prefetch={pf} lang={locale === "ja" ? "en" : undefined} className={navLink}>
+                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} prefetch={false} lang={locale === "ja" ? "en" : undefined} className={navLink}>
                     {en ? p.en : p.short}
                   </Link>
                 </li>
               ))}
               {/* 後台入口（原本在頁首的「登入」，2026-11-29 移來）：/login 分站長登入跟訪客參觀，所以寫「後台」不寫「登入」 */}
               <li>
-                <Link href="/login" prefetch={pf} className={navLink}>
+                <Link href="/login" prefetch={false} className={navLink}>
                   {t.admin}
                 </Link>
               </li>

@@ -422,3 +422,16 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
   終端機輸入框 `caret-shape: block`（只有 Chrome 144）
 - **B3 局部 View Transition**：`ProjectFilter` 的 `select` 在 `.filter-scope` 上呼叫 `element.startViewTransition`（Chrome 147），
   轉場期間 `data-filtering` 才給卡片 `view-transition-name: match-element`；reduced-motion、不支援的瀏覽器直接切換。測試 `e2e/portfolio-filter-transition.spec.ts`
+
+## 全站載入成本（2026-12-04，文章草稿 slug：`serif-font-site-slices-footer-prefetch`）
+- **襯線字型小切片**：`scripts/build-serif-site-slices.py <預先產生的 HTML 資料夾，例 .live/.next-a/server/app>` 掃全站 `font-serif` 的字（約 1,100 種），
+  對每片 Google 切片只留「本站用到的字」→ `public/fonts/serif/site-*.woff2`（104 個、549 KB），`@font-face`（同家族、同 `font-weight: 300 400`）接在 CSS 後面，
+  **Google 規則的 unicode-range 扣掉這些字**（重疊的話 Chrome 兩邊都下載，實測）；空格也要算。文章頁字型 1354→359 KB、高鐵 619→164 KB、首頁 193→151 KB。LCP 不變（字型在 LCP 之後才載）。
+  - 重跑時機：新增文章／頁面、標題出現新的中文字。沒重跑不會壞（新字走大切片），只是多下載幾片。`--check` 只列沒涵蓋的字（exit 1）。
+  - 來源：`scripts/serif-google-faces.css`（沒扣過字的原版）。`build-serif-webfont.mjs` 重新產生 CSS 會一起更新它，**跑完要再跑 python 那支**（不然小檔規則會不見）。
+  - 驗證：`scripts/shot-compare.mjs --a <舊 server> --b <新 server>` 全頁截圖逐像素比；`scripts/serif-chars-live.mjs` 列出實際用襯線畫的字，對帳 HTML 掃描有沒有漏。
+- **頁尾連結不預取**（`SiteFooter`、`LanguageLink`）：短頁面頁尾一進畫面，`<Link>` 預取 12 個連結＝/radar 一載入 +26 個請求、249 KB。語言切換是另一個 root layout（整頁載入），預取的 RSC 用不到。現在只有「回首頁」預取。
+- **量測**：`scripts/load-check.mjs`（系統 Chrome、CPU 降速、Slow／Fast 4G、全新設定檔、多次取中位數；TTFB／FCP／LCP＋元素／CLS／TBT、JS 與字型大小、請求數、waterfall、LoAF）、
+  `scripts/load-trace.mjs`（導覽到 LCP 之間主執行緒各類事件花多久；`--css`、`--rewrite` 做「拿掉某個東西會不會比較快」的實驗）。
+  **注意**：這台同時跑別的東西時單次 LCP 會跳 ±500 ms，只比位元組、請求數，或兩個 test-server 交錯跑多輪；擋掉襯線字型再量 LCP 沒變（字型在 LCP 之後才載）。
+- 共用 JS 193 KB gzip 裡 react-dom 73＋Next client 47 KB 動不了；LCP 之前主執行緒幾乎沒有 JS，花在 Layout（首頁 4 倍降速約 860～1050 ms）。

@@ -277,7 +277,7 @@ node scripts/phone-interact.mjs --dark --only 選單,主題          # 深色模
   `deploymentId` 不能解：它只加 `x-deployment-id` 標頭，Cloudflare 快取 key 不看標頭，反而會讓 client 判定版本不合而整頁重載。
   **同日修好（C20，使用者選「用規則修」）**：Cloudflare 快取規則排除首頁的 `_rsc` 預取（細節在 kbs-integrations parts/03.md）。A21s 第一次造訪 /blog、首頁各 2 次，警告 0（修之前 /blog 連續 4 次每次 2 條）。
   查法：phone-check 的 consoleWarnings 看是哪個 hash；CDP `Network.responseReceived` 看 `_rsc` 回應的 `cf-cache-status`／`age`，`getResponseBody` 找 `"b":"<buildId>"` 跟 `*-s.p.*.woff2`
-- 第一次造訪文章頁 1.6 MB 裡 **1.3 MB 是襯線字切片**（`/fonts/serif/*.woff2`，每片 90～108 KB，標題＋小標的字散在 6 片）；選舉地圖 1.1 MB 裡 678 KB 是字。LCP 不受影響（後備字型量過字寬、`swap`），是流量問題。要減的話是改切片方式，還沒做
+- 第一次造訪文章頁 1.6 MB 裡 **1.3 MB 是襯線字切片**（`/fonts/serif/*.woff2`，每片 90～108 KB，標題＋小標的字散在 6 片）；選舉地圖 1.1 MB 裡 678 KB 是字。LCP 不受影響（後備字型量過字寬、`swap`），是流量問題。2026-12-04 已改成本站用字小切片（文章頁字型 1354→359 KB，見 kbs-site details.md「全站載入成本」）
 - **版面位移的兩個來源（同日修好）**：
   - /blog 0.058：搜尋框 `BlogSearch` 原本 `hidden`、水合後才 `removeAttribute`——A21s 上這一刻在載入後約 1.8 秒，冒出來把整頁往下推（桌機 Playwright 其實也量得到：1280px 0.037、411px 0.059）。改成一開始就渲染、`noscript:hidden`（`@media (scripting: none)`）
   - 選舉地圖 0.025：「年份」列資料到之前是空的（6px → 38px），手機底部抽屜也從 50px 長到 92px。`.elx-chips`、收合的 `.elx-panel` 加 `min-height`

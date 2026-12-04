@@ -9,6 +9,7 @@ import { chinesePath, englishPath, japanesePath, localeOf, type Locale } from "@
 // 2026-12-02 加日文：現在的語言以外的兩種都列出來（中文頁：English・日本語；英文頁：中文・日本語；日文頁：中文・English）。
 // 那一頁沒有該語言版時連到該語言的首頁（title 寫清楚）；日文頁連到沒有的英文版時一樣連英文首頁。
 // 中英日是三個 root layout，切過去是整頁載入（Next 的行為）；layout 的 Speculation Rules 會先在背景載好。
+// 所以 Link 不預取（prefetch 預設 false）：預取的 RSC 在整頁載入時用不到，只是白白下載（/radar 頁尾一次 33KB×2，2026-12-04）。
 // 連結文字本身就是目標語言，加 lang／hrefLang，螢幕閱讀器才會用對的發音念。
 type Target = { locale: Locale; label: string; htmlLang: string; href: string; title?: string };
 
@@ -31,7 +32,7 @@ export default function LanguageLink({ className = "", onNavigate, prefetch }: {
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-3">
       {targets(path).map((t) => (
-        <Link key={t.locale} href={t.href as Route} prefetch={prefetch} onClick={onNavigate} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} className={className}>
+        <Link key={t.locale} href={t.href as Route} prefetch={prefetch ?? false} onClick={onNavigate} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} className={className}>
           {t.label}
         </Link>
       ))}
