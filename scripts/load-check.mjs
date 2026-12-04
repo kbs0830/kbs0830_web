@@ -23,6 +23,7 @@ const NET = {
   fast4g: { latency: 170, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (1.5 * 1024 * 1024) / 8 },
 }[netName];
 const warm = flag("warm");
+const extraCss = arg("css", ""); // 實驗：載入前注入的樣式（例：--css "[data-group]{content-visibility:auto}"）
 const blockPat = arg("block", ""); // 例：--block "**/fonts/serif/*.woff2"（實驗：擋掉某類請求看影響）
 const jsonOut = arg("json", "");
 const size = { width: 390, height: 844 };
@@ -66,6 +67,16 @@ async function measure(context, url) {
   const page = await context.newPage();
   await page.route("**/api/web-vitals", (r) => r.fulfill({ status: 204, body: "" }));
   await page.addInitScript(INSTRUMENT);
+  if (extraCss)
+    await page.addInitScript((css) => {
+      const add = () => {
+        const st = document.createElement("style");
+        st.textContent = css;
+        (document.head || document.documentElement).append(st);
+      };
+      if (document.head) add();
+      else new MutationObserver((_, o) => { if (document.head) { o.disconnect(); add(); } }).observe(document.documentElement, { childList: true });
+    }, extraCss);
   if (blockPat) await page.route(blockPat, (r) => r.abort());
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");

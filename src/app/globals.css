@@ -1318,6 +1318,22 @@ details[open]::details-content {
   }
 }
 
+/* /tools 的工具分組（2026-12-04，全站載入成本）：大多在第一屏外，先跳過排版／繪製。
+   實測（Slow 4G＋CPU ×4、390px，注入同樣的 content-visibility）：首次 Layout 519 → 361ms、LCP 1,196 → 856ms（單次 trace；多次中位數見 kbs-site details.md）。
+   高度估計＝標題約 80px＋列數×63px；--r1／--r2／--r3 是 1／2／3 欄時的列數（由 ToolsOverview 用工具數算好塞進 style），auto＝畫過一次就記住真實高度。 */
+@layer components {
+  .cv-group {
+    content-visibility: auto;
+    contain-intrinsic-size: auto calc(80px + var(--r1) * 63px);
+  }
+  @media (width >= 48rem) {
+    .cv-group { contain-intrinsic-size: auto calc(80px + var(--r2) * 63px); }
+  }
+  @media (width >= 64rem) {
+    .cv-group { contain-intrinsic-size: auto calc(80px + var(--r3) * 63px); }
+  }
+}
+
 /* 後台待辦表（DecisionTable）每一列重複的 class 抽成類別（TODO S6，2026-11-29）：94 列 × 每列約 1KB 的 Tailwind 字串，
    HTML 跟 RSC 資料各一份就是兩倍。放在 @layer components：選中的顏色（bg-(--ok) 等）、備註按鈕的強調色仍用 utility 蓋過去。 */
 @layer components {

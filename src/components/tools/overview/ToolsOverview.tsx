@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import DotList from "@/components/ui/DotList";
@@ -97,7 +98,15 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
 
         <div data-tools-list className="space-y-8 sm:space-y-12">
           {groups.map((g) => (
-            <section key={g.id} id={`g-${g.id}`} data-group={g.id} aria-labelledby={`tools-${g.id}`} className="scroll-mt-20">
+            <section
+              key={g.id}
+              id={`g-${g.id}`}
+              data-group={g.id}
+              aria-labelledby={`tools-${g.id}`}
+              // 第一屏外的分組先跳過排版（globals.css .cv-group）；在視窗裡的 auto 會照常渲染
+              className="cv-group scroll-mt-20"
+              style={{ "--r1": g.tools.length, "--r2": Math.ceil(g.tools.length / 2), "--r3": Math.ceil(g.tools.length / 3) } as CSSProperties}
+            >
               <div className="flex items-baseline justify-between gap-3">
                 <h2 id={`tools-${g.id}`} className={heading}>
                   {groupName(g)}

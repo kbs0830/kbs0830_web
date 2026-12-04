@@ -435,3 +435,7 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
   `scripts/load-trace.mjs`（導覽到 LCP 之間主執行緒各類事件花多久；`--css`、`--rewrite` 做「拿掉某個東西會不會比較快」的實驗）。
   **注意**：這台同時跑別的東西時單次 LCP 會跳 ±500 ms，只比位元組、請求數，或兩個 test-server 交錯跑多輪；擋掉襯線字型再量 LCP 沒變（字型在 LCP 之後才載）。
 - 共用 JS 193 KB gzip 裡 react-dom 73＋Next client 47 KB 動不了；LCP 之前主執行緒幾乎沒有 JS，花在 Layout（首頁 4 倍降速約 860～1050 ms）。
+- **/tools 分組 `content-visibility`**（`.cv-group`，`globals.css`＋`ToolsOverview.tsx`，同一篇草稿）：12/03 包 B 改版後 `/tools` 物件 668→788、文件 +6.7 KB，Slow 4G＋CPU×4＋390px 的 LCP 約 1,012→1,124 ms（A21s 實機 832→1,288 ms 單次）。
+  慢在「第一次 Layout」一次排完全部分組（450→519 ms）。分組是第一屏外的，加 `content-visibility:auto`＋用工具數推估的 `contain-intrinsic-size`（`--r1/--r2/--r3`＝1／2／3 欄的列數）：
+  首次 Layout 494→363 ms、物件 788→376，LCP 1,124→1,080（CPU×4）、1,504→1,420（CPU×6），拿回約一半；錨點（`#g-dev`、chip 點擊）位置跟改前一樣。剩下的是包 B 本身的 DOM／文件變大。
+  ⚠️ `load-check.mjs --css`（addInitScript 注入）對這種實驗**不會生效**，要用 `load-trace.mjs --rewrite "</head>=><style>…</style></head>"`——但 rewrite 會讓文件整包回來、不再串流，LCP 數字不能當結論（當初量到 856 ms 是假的），只看 Layout 物件數；結論一律在兩個 test-server 上量。
