@@ -13,6 +13,10 @@ import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
 const METRICS = new Set(["LCP", "INP", "CLS", "FCP", "TTFB"]);
 // 每個「頁面 × 指標」只留最近幾筆，檔案不會無限長大；算 p75 這樣就夠
 const KEEP = 200;
+// 「頁面 × 裝置 × 換頁方式」的 key 總數上限（2026-12-04 資安檢查）：PATH_PATTERN 只管形狀，/a1、/a2… 每個都合格，
+// 沒有上限的話一個偽裝成瀏覽器的腳本就能無限灌 key，檔案越長越大、每個請求都要整檔讀＋寫，最後拖垮事件迴圈。
+// 實際約 104 頁 × 最多 6 種後綴（2026-12-04 正式站 199 個 key），上限留 5 倍以上；滿了新 key 不收、已有的 key 照收
+export const MAX_KEYS = 1500;
 // 只收站上真的有的路徑形狀，擋掉亂打的字串把檔案灌爆。第三層只收字面上的 "slug"（2026-11-29）：
 // /tools/airport-distance/tpe-nrt、/blog/tags/隱私 這種三層的頁面，前端統一記成 /tools/airport-distance/slug；
 // 之前一律 400，42 頁的速度資料全丟、每個訪客 console 還多一行紅字
@@ -62,6 +66,7 @@ export async function POST(req: NextRequest) {
 
   // await 都在上面；從這裡開始到寫檔是同步的，不會跟其他 request 交錯（見 visitor-stats）
   const vitals = readVitals();
+  if (!(key in vitals) && Object.keys(vitals).length >= MAX_KEYS) return new NextResponse(null, { status: 204 });
   const values = ((vitals[key] ??= {})[name] ??= []);
   const rounded = name === "CLS" ? Math.round(value * 1000) / 1000 : Math.round(value);
   values.push(rounded);

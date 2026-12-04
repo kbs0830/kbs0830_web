@@ -19,6 +19,7 @@ process.env.NODE_ENV = "production";
 
 const path = require("node:path");
 const { redactUrl } = require("./lib/redact-url");
+const { setPeerHeader } = require("./lib/peer-header");
 const fs = require("node:fs");
 const http = require("node:http");
 const { recordRawHit } = require("./lib/raw-traffic");
@@ -205,6 +206,8 @@ function withAccessLog(inner) {
       responseTimes.record(req, Date.now() - start);
     });
     if (serveMaintenance(req, res)) return;
+    // 後台門禁要的「真正的對端位址」：單一 process 模式（Next 直接處理）在這裡蓋；前門模式在 lib/front-door.js 轉送時也會蓋（lib/peer-header.js）
+    setPeerHeader(req.headers, req.socket);
     inner(req, res);
   };
 }

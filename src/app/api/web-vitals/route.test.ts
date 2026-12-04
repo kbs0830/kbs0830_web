@@ -112,6 +112,23 @@ describe("web-vitals API route", () => {
     expect(Object.keys(await (await GET()).json())).toEqual(["/404"]);
   });
 
+  it("key 總數有上限（2026-12-04 資安檢查）：滿了不收新頁面，已經有的 key 照收，檔案不會無限長大", async () => {
+    const { POST, MAX_KEYS } = await import("./route");
+    const { readVitals } = await import("@/lib/stats/web-vitals");
+    // 先塞到只差一個：模擬有人用 /a1、/a2… 灌 key
+    const seed = Object.fromEntries(Array.from({ length: MAX_KEYS - 1 }, (_, i) => [`/p${i}`, { LCP: [1000] }]));
+    fs.writeFileSync(vitalsFile, JSON.stringify(seed));
+    expect((await POST(post({ name: "LCP", value: 1, page: "/last-one" }))).status).toBe(204); // 第 MAX_KEYS 個，收
+    expect((await POST(post({ name: "LCP", value: 1, page: "/one-too-many" }))).status).toBe(204); // 超過，丟掉
+    expect((await POST(post({ name: "LCP", value: 1, page: "/one-too-many", device: "mobile" }))).status).toBe(204); // 加後綴也是新 key
+    expect((await POST(post({ name: "LCP", value: 2, page: "/p0" }))).status).toBe(204); // 已有的 key 照收
+    const v = readVitals();
+    expect(Object.keys(v)).toHaveLength(MAX_KEYS);
+    expect(v["/last-one"]).toBeDefined();
+    expect(v["/one-too-many"]).toBeUndefined();
+    expect(v["/p0"].LCP).toEqual([1000, 2]);
+  });
+
   it("同一頁同一指標只留最近 200 筆", async () => {
     const { POST, GET } = await import("./route");
     for (let i = 0; i < 205; i++) await POST(post({ name: "TTFB", value: i, page: "/blog" }));

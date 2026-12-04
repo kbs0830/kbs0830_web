@@ -19,6 +19,7 @@ const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
 const { relaxedCacheControl } = require("./bfcache-pages");
+const { PEER_HEADER, setPeerHeader } = require("./peer-header");
 
 // RFC 9110 §7.6.1：只管這一段連線的標頭，代理不能往下傳。
 // ⚠️ 只拿掉這份固定清單，**不理會 Connection 標頭裡列出的名字**（RFC 說那些也要拿掉，但這裡刻意不照做）：
@@ -58,7 +59,7 @@ function stripHopByHop(headers) {
 function forwardHeaders(req) {
   const h = stripHopByHop(req.headers);
   if (h["x-forwarded-for"] === undefined && req.socket && req.socket.remoteAddress) h["x-forwarded-for"] = req.socket.remoteAddress;
-  return h;
+  return setPeerHeader(h, req.socket); // 後台門禁認這個（lib/peer-header.js）：外面送的一律蓋掉
 }
 
 // 上一版槽資料夾裡的靜態檔：只補 /_next/static/（檔名帶雜湊、內容不會變，所以可以 immutable）
@@ -234,10 +235,13 @@ function createProxy({ getTarget, staticFallbackDirs = () => [], log = () => {} 
       const raw = req.rawHeaders;
       let hasXff = false;
       for (let i = 0; i < raw.length; i += 2) {
-        if (raw[i].toLowerCase() === "x-forwarded-for") hasXff = true;
+        const name = raw[i].toLowerCase();
+        if (name === PEER_HEADER) continue; // 外面送的不算，下面用真實對端位址重寫
+        if (name === "x-forwarded-for") hasXff = true;
         lines.push(`${raw[i]}: ${raw[i + 1]}`);
       }
       if (!hasXff && socket.remoteAddress) lines.push(`X-Forwarded-For: ${socket.remoteAddress}`);
+      if (socket.remoteAddress) lines.push(`${PEER_HEADER}: ${socket.remoteAddress}`);
       upstream.write(lines.join("\r\n") + "\r\n\r\n");
       if (head && head.length) upstream.write(head);
       upstream.pipe(socket);

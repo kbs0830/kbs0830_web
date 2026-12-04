@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import os from "node:os";
 import { gotoReady } from "./helpers";
 
 // 站長後台（TODO A1）的門禁：本機放行、經過 Cloudflare（帶 cf-connecting-ip）一律 404，而且不能進 sitemap
@@ -13,6 +14,20 @@ test("站長後台：外部請求 404、本機 200、不進 sitemap", async ({ r
     expect(local.headers()["x-robots-tag"]).toContain("noindex");
   }
   expect(await (await request.get("/sitemap.xml")).text()).not.toMatch(/\/admin[\/<"]/);
+});
+
+// 區網直連（2026-12-04 資安檢查）：前門監聽所有網卡，區網裡的裝置沒有 Cloudflare 標頭，以前會被當成「本機」直接進後台。
+// 用這台機器自己的區網 IP 連回自己（對端位址就不是 loopback），後台、報表、雷達資料頁都要 404；偽造 x-kbs-peer／x-forwarded-for 也不行。沒有區網 IP（CI 只有 loopback）就跳過
+const lanIp = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal && !i.address.startsWith("100."))?.address;
+test("後台：從區網 IP 直連（不是 loopback）一律 404，偽造標頭也沒用", async ({ request, baseURL }) => {
+  test.skip(!lanIp || !baseURL?.startsWith("http://localhost"), "沒有區網 IP，或不是打本機的測試伺服器");
+  const origin = `http://${lanIp}:${new URL(baseURL!).port}`;
+  for (const p of ["/admin", "/admin/todo", "/api/admin/me", "/api/admin/workers", "/api/reports?period=day", "/radar-data", "/api/radar-data"]) {
+    expect((await request.get(origin + p)).status(), p).toBe(404);
+    expect((await request.get(origin + p, { headers: { "x-kbs-peer": "127.0.0.1", "x-forwarded-for": "127.0.0.1" } })).status(), `${p}（偽造標頭）`).toBe(404);
+  }
+  // 同一個伺服器從 loopback 連照樣是本機
+  expect((await request.get("/api/admin/me")).status()).toBe(200);
 });
 
 // 決策表的寫入 API：只驗「擋得住」（真的寫入在單元測試 todo-db.test.ts；E2E 不寫，免得蓋掉站長的選擇）

@@ -278,3 +278,46 @@ describe("slots：槽的寫法", () => {
     expect(resolveSlot(p, "")).toMatchObject({ appDir: p, distDir: ".next" });
   });
 });
+
+describe("x-kbs-peer（2026-12-04 資安檢查：後台門禁認的真實對端位址）", () => {
+  it("forwardHeaders：外面送來的 x-kbs-peer 一律蓋成 socket 的對端位址", () => {
+    const h = forwardHeaders({ headers: { "x-kbs-peer": "127.0.0.1", host: "x" }, socket: { remoteAddress: "192.168.50.99" } });
+    expect(h["x-kbs-peer"]).toBe("192.168.50.99");
+    // 拿不到對端位址就刪掉（門禁會當成不可信），不能留外面送的值
+    expect(forwardHeaders({ headers: { "x-kbs-peer": "127.0.0.1" }, socket: {} })["x-kbs-peer"]).toBeUndefined();
+  });
+
+  it("整條前門：worker 收到的是真實對端，不是客戶端自己填的；upgrade 也一樣", async () => {
+    let seen: unknown;
+    let seenUpgrade = "";
+    const target = await upstream((req, res) => {
+      seen = req.headers["x-kbs-peer"];
+      res.end("ok");
+    });
+    const raw = http.createServer();
+    raw.on("upgrade", (req, socket) => {
+      seenUpgrade = String(req.headers["x-kbs-peer"]);
+      socket.end("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n");
+    });
+    const rawPort = await listen(raw);
+    const port = await frontDoor(() => target);
+    await new Promise<void>((resolve, reject) => {
+      http.get({ port, host: "127.0.0.1", headers: { "x-kbs-peer": "10.9.9.9" } }, (res) => {
+        res.resume();
+        res.on("end", resolve);
+      }).on("error", reject);
+    });
+    expect(String(seen)).toMatch(/127\.0\.0\.1$/); // 測試從 loopback 連：是 127.0.0.1（或 ::ffff:127.0.0.1），不是 10.9.9.9
+    expect(String(seen)).not.toBe("10.9.9.9");
+
+    const upPort = await frontDoor(() => ({ port: rawPort, agent: new http.Agent(), inflight: 0 }));
+    await new Promise<void>((resolve) => {
+      const s = net.connect(upPort, "127.0.0.1", () => {
+        s.write("GET / HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nX-Kbs-Peer: 10.9.9.9\r\n\r\n");
+      });
+      s.on("data", () => s.end());
+      s.on("close", () => resolve());
+    });
+    expect(seenUpgrade).toMatch(/127\.0\.0\.1$/);
+  });
+});
