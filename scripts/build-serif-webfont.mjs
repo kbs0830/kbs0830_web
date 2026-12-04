@@ -47,7 +47,9 @@ const cssOut = `/* Noto Serif JP（SIL Open Font License 1.1）切片，scripts/
 const cssName = `noto-serif-jp-${hash(cssOut, 10)}.css`;
 fs.writeFileSync(path.join(outDir, cssName), cssOut);
 keep.add(cssName);
-for (const old of fs.readdirSync(outDir)) if (!keep.has(old)) fs.rmSync(path.join(outDir, old));
+// site- 開頭的是 scripts/build-serif-site-slices.py 產生的「本站用字」小切片，不在這裡清掉（那支腳本自己管）；
+// 但這支重新產生 CSS 之後，小切片的 @font-face 規則會不見 → 跑完要再跑一次那支 python（見它開頭的說明）
+for (const old of fs.readdirSync(outDir)) if (!keep.has(old) && !old.startsWith("site-")) fs.rmSync(path.join(outDir, old));
 
 fs.mkdirSync(path.join(root, "src", "generated"), { recursive: true });
 fs.writeFileSync(

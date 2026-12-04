@@ -1,2 +1,2 @@
 // scripts/build-serif-webfont.mjs 產生，不要手改
-export const SERIF_WEBFONT_CSS = "/fonts/serif/noto-serif-jp-a81524da70.css";
+export const SERIF_WEBFONT_CSS = "/fonts/serif/noto-serif-jp-88d8352c09.css";
