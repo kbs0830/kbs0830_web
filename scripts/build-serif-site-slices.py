@@ -29,6 +29,7 @@ from fontTools.ttLib import TTFont
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FONT_DIR = os.path.join(ROOT, "public", "fonts", "serif")
 GEN_TS = os.path.join(ROOT, "src", "generated", "serif-webfont.ts")
+PRISTINE = os.path.join(ROOT, "scripts", "serif-google-faces.css")
 MARK = "/* ---- site slices（scripts/build-serif-site-slices.py）---- */"
 VOID = {"br", "img", "hr", "input", "meta", "link", "source", "wbr", "area", "base", "col", "embed", "track"}
 
@@ -73,7 +74,8 @@ def scan(html_dir):
             p.feed(open(f, encoding="utf8").read())
         except Exception:
             continue
-        chars = {c for c in "".join(p.text) if not c.isspace() and ord(c) >= 0x20}
+        # 空格（U+20、U+A0、全形空白）也要算：不收的話，Google 的拉丁切片只因為一個空格就整片下載（2026-12-04 /en 實測多 33.6KB）
+        chars = {c for c in "".join(p.text) if ord(c) >= 0x20 and (not c.isspace() or c in "  　")}
         if chars:
             pages[g] = chars
     return pages
@@ -127,7 +129,13 @@ def main():
     print(f"掃 {len(pages)} 頁，襯線字 {len(df)} 種（中日文 {sum(1 for c in df if ord(c) >= 0x2E80)}）")
 
     css_path, css = current_css()
-    base_css = css.split(MARK)[0].rstrip() + "\n"
+    # Google 原本的規則（沒扣過字）：存在 scripts/serif-google-faces.css（build-serif-webfont.mjs 重新產生 CSS 時一起更新）。
+    # 目前生效的 CSS 裡 Google 規則的範圍已經扣掉小檔涵蓋的字，不能當來源
+    if os.path.exists(PRISTINE):
+        base_css = open(PRISTINE, encoding="utf8").read()
+    else:
+        base_css = css.split(MARK)[0].rstrip() + "\n"
+        open(PRISTINE, "w", encoding="utf8").write(base_css)
     # 每條 Google 規則：檔名＋範圍。site- 開頭的是本腳本自己產生的，不當來源
     faces = []
     for m in re.finditer(r"@font-face\{[^}]*?src:url\(/fonts/serif/([0-9a-f]+\.woff2)\)[^}]*?unicode-range:([^;}]+)\}", base_css):
@@ -186,6 +194,18 @@ def main():
         rules.append(
             f'@font-face{{font-family:"Noto Serif JP";font-style:normal;font-weight:300 400;font-display:swap;src:url(/fonts/serif/{out}) format("woff2");unicode-range:{fmt_ranges(cps)}}}'
         )
+    # 小檔涵蓋的字從 Google 規則的範圍扣掉：同家族範圍重疊時，Chrome 在字型還沒載好的空檔會把「所有涵蓋這個字的切片」都載下來
+    # （實測 /en：Google 的拉丁切片 33.6KB＋小檔 17.1KB 兩個都下載），所以不能靠「後面優先」，要讓範圍不重疊
+    site_cps = set().union(*by_src.values()) if by_src else set()
+
+    def subtract(m):
+        head, rng = m.group(1), m.group(2)
+        keep = set()
+        for a, b in parse_ranges(rng):
+            keep.update(c for c in range(a, b + 1) if c not in site_cps)
+        return f"{head}unicode-range:{fmt_ranges(keep)}}}" if keep else ""
+
+    base_css = re.sub(r"(@font-face\{[^}]*?src:url\(/fonts/serif/[0-9a-f]+\.woff2\)[^}]*?)unicode-range:([^;}]+)\}", subtract, base_css)
     new_css = base_css + MARK + "\n" + "\n".join(rules) + "\n"
     new_name = f"noto-serif-jp-{hashlib.sha256(new_css.encode()).hexdigest()[:10]}.css"
     open(os.path.join(FONT_DIR, new_name), "w", encoding="utf8").write(new_css)

@@ -46,6 +46,8 @@ for (const f of faces) {
 const cssOut = `/* Noto Serif JP（SIL Open Font License 1.1）切片，scripts/build-serif-webfont.mjs 產生，不要手改 */\n${rules.join("\n")}\n`;
 const cssName = `noto-serif-jp-${hash(cssOut, 10)}.css`;
 fs.writeFileSync(path.join(outDir, cssName), cssOut);
+// 給 build-serif-site-slices.py 當來源（那支會把「本站用字」從 Google 規則的範圍扣掉，所以需要沒扣過的原版）
+fs.writeFileSync(path.join(root, "scripts", "serif-google-faces.css"), cssOut);
 keep.add(cssName);
 // site- 開頭的是 scripts/build-serif-site-slices.py 產生的「本站用字」小切片，不在這裡清掉（那支腳本自己管）；
 // 但這支重新產生 CSS 之後，小切片的 @font-face 規則會不見 → 跑完要再跑一次那支 python（見它開頭的說明）
