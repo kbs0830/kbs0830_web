@@ -29,7 +29,7 @@ export default function AdminNav({ base = "/admin" }: { base?: "/admin" | "/demo
                 prefetch={false}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex items-center h-9 px-3 sm:px-3.5 rounded-full text-sm transition-colors ${
+                className={`inline-flex items-center h-9 pill-3/9 sm:pill-3.5/9 rounded-full text-sm transition-colors ${
                   active ? "bg-(--accent) text-(--bg)" : "text-(--muted) hover:text-(--text) hover:bg-(--surface)"
                 }`}
               >

@@ -178,7 +178,7 @@ export default function WallBoard({
         <button
           type="button"
           onClick={() => void document.documentElement.requestFullscreen().catch(() => {})}
-          className="fixed top-3 right-3 h-11 px-4 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--text) hover:border-(--text) transition-colors"
+          className="fixed top-3 right-3 h-11 pill-4/11 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--text) hover:border-(--text) transition-colors"
         >
           全螢幕
         </button>

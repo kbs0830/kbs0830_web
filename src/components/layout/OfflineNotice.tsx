@@ -17,7 +17,7 @@ export default function OfflineNotice() {
   return (
     <div aria-live="polite" className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-6 pointer-events-none">
       {offline && (
-        <p className="enter-up rounded-full border border-(--warn) bg-(--warn-lt) px-4 py-2 text-xs text-(--warn) shadow-sm">
+        <p className="enter-up rounded-full border border-(--warn) bg-(--warn-lt) pill-4/8.5 py-2 text-xs text-(--warn) shadow-sm">
           {t.offline}
         </p>
       )}

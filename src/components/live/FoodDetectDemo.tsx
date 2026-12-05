@@ -129,7 +129,7 @@ export default function FoodDetectDemo() {
       </p>
 
       {phase.name === "idle" && (
-        <button type="button" onClick={() => void start()} className="mt-4 px-4 py-2 text-sm border border-(--accent) text-(--accent) rounded-full hover:bg-(--accent-light) transition-colors">
+        <button type="button" onClick={() => void start()} className="mt-4 pill-4/9.5 py-2 text-sm border border-(--accent) text-(--accent) rounded-full hover:bg-(--accent-light) transition-colors">
           試試看（下載模型 36 MB）
         </button>
       )}
@@ -153,12 +153,12 @@ export default function FoodDetectDemo() {
                 type="button"
                 disabled={busy}
                 onClick={() => void sample(s.file)}
-                className="px-3 py-1.5 text-xs border border-(--border) rounded-full text-(--text) hover:border-(--accent) disabled:opacity-50 transition-colors"
+                className="pill-3/7.5 py-1.5 text-xs border border-(--border) rounded-full text-(--text) hover:border-(--accent) disabled:opacity-50 transition-colors"
               >
                 {s.label}
               </button>
             ))}
-            <label className="px-3 py-1.5 text-xs border border-(--accent) text-(--accent) rounded-full cursor-pointer hover:bg-(--accent-light) transition-colors">
+            <label className="pill-3/7.5 py-1.5 text-xs border border-(--accent) text-(--accent) rounded-full cursor-pointer hover:bg-(--accent-light) transition-colors">
               選自己的照片
               <input
                 type="file"

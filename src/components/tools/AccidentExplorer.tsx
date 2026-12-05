@@ -33,7 +33,7 @@ export interface AccidentInitial {
 }
 
 const chip =
-  "inline-flex items-center min-h-11 px-4 text-sm font-light rounded-full border border-(--border) text-(--text) cursor-pointer whitespace-nowrap transition-colors hover:border-(--accent) aria-pressed:bg-(--accent) aria-pressed:border-(--accent) aria-pressed:text-(--bg) disabled:cursor-default disabled:opacity-60";
+  "inline-flex items-center min-h-11 pill-4/11 text-sm font-light rounded-full border border-(--border) text-(--text) cursor-pointer whitespace-nowrap transition-colors hover:border-(--accent) aria-pressed:bg-(--accent) aria-pressed:border-(--accent) aria-pressed:text-(--bg) disabled:cursor-default disabled:opacity-60";
 type SpotSort = "n" | "inj" | "a1";
 const SPOT_SORT_KEYS: readonly SpotSort[] = ["n", "inj", "a1"];
 const spotSortOptions = (en: boolean): SortOption<SpotSort>[] => [

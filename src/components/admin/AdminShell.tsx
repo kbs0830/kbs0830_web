@@ -54,7 +54,7 @@ function LoginBar({ who }: { who: AdminIdentity }) {
           <KeepLoginToggle />
           <a
             href="/cdn-cgi/access/logout"
-            className="inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-(--text) hover:border-(--warn) hover:text-(--warn) transition-colors"
+            className="inline-flex items-center h-8 pill-3/8 rounded-full border border-(--border) text-(--text) hover:border-(--warn) hover:text-(--warn) transition-colors"
           >
             登出
           </a>

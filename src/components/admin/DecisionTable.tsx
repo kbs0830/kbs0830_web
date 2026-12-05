@@ -97,7 +97,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
             type="button"
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={`shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs border transition-colors ${
+            className={`shrink-0 inline-flex items-center gap-1.5 h-8 pill-3/8 rounded-full text-xs border transition-colors ${
               filter === f ? "border-(--text) text-(--text) bg-(--surface)" : "border-(--border) text-(--muted) hover:text-(--text)"
             }`}
           >
@@ -147,7 +147,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
                 <button
                   type="button"
                   onClick={() => void save(id, id.replace(/^t:/, ""), { choice: null, note: "" })}
-                  className="shrink-0 h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--warn) hover:border-(--warn)"
+                  className="shrink-0 h-8 pill-3/8 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--warn) hover:border-(--warn)"
                 >
                   清掉
                 </button>
@@ -161,7 +161,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
       <div role="status" aria-live="polite" className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-6 pointer-events-none">
         {toast && (
           <p
-            className={`enter-up pointer-events-auto max-w-full truncate rounded-full px-4 py-2 text-xs shadow-sm border ${
+            className={`enter-up pointer-events-auto max-w-full truncate rounded-full pill-4/8.5 py-2 text-xs shadow-sm border ${
               toast.kind === "ok" ? "bg-(--ok-lt) text-(--ok) border-(--ok)" : "bg-(--warn-lt) text-(--warn) border-(--warn)"
             }`}
           >

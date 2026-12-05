@@ -37,7 +37,7 @@ const deskLinkBase = "inline-block py-3 -my-3 text-sm font-light tracking-wide t
 const deskLink = `${deskLinkBase} text-(--muted) hover:text-(--accent)`;
 
 // 登入：外觀是 32px 高的膠囊，::before 往上下各擴 6px，可點範圍 44px 高（不改版面）
-const loginPill = "relative inline-flex items-center h-8 px-3 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
+const loginPill = "relative inline-flex items-center h-8 pill-3/8 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
 
 // group-hover：滑鼠移上去跟旁邊的搜尋鈕、主題鈕一樣變強調色（2026-12-01 桌機實機檢查：三顆圖示鈕只有這顆移上去沒反應）
 const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transition duration-200";

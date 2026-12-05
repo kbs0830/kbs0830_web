@@ -176,6 +176,13 @@
   --font-serif:      var(--font-serif);
 }
 
+/* 膠囊按鈕（rounded-full）的視覺留白（2026-12-05）：兩端圓弧把文字旁的四個角削掉，看起來留白少了「半徑×(1−π/4)」
+   （高 32px 的 px-3 看起來只剩約 8.6px）。用法 pill-<想要看起來的留白>/<高度>，兩個都是 spacing 單位，例 h-8 px-3 → h-8 pill-3/8。
+   1−π/4 直接寫成 0.2146（不用 CSS 的 pi 常數，舊瀏覽器也吃）。py 撐高的膠囊高度＝行高＋上下 padding＋框線，例 text-xs py-1.5 border → 7.5 */
+@utility pill-* {
+  padding-inline: calc(var(--spacing) * --value(number) + var(--spacing) * --modifier(number) * 0.5 * 0.2146);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }

@@ -70,7 +70,7 @@ function Item({ d }: { d: Draft }) {
     }
   }
 
-  const btn = "px-3 py-1.5 text-xs border rounded-full transition-colors disabled:opacity-50";
+  const btn = "pill-3/7.5 py-1.5 text-xs border rounded-full transition-colors disabled:opacity-50";
   return (
     <li className="py-5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

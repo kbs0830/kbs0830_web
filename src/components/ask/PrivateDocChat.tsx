@@ -87,7 +87,7 @@ export default function PrivateDocChat() {
   }
 
   const btn =
-    "px-3 py-1.5 text-xs border border-(--border) rounded-full text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50 disabled:hover:border-(--border) disabled:hover:text-(--text)";
+    "pill-3/7.5 py-1.5 text-xs border border-(--border) rounded-full text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50 disabled:hover:border-(--border) disabled:hover:text-(--text)";
 
   return (
     <div className="max-w-3xl">
