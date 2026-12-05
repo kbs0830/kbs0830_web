@@ -65,14 +65,15 @@ test("札幌 2 月有雪祭、沖繩 6 月有梅雨、京都 7 月有祇園祭�
   await expect(page.getByRole("heading", { name: /這個月的特色/ })).toBeVisible();
 });
 
+// 串流時「載入中外殼」跟真正內容會短暫同時在 DOM 裡（工具頁沒有 data-hydrated 可等）：一律 .first()，不然偶爾 strict mode 撞到兩個（2026-12-05 合併時 1/3 次紅）
 test("札幌頁：幾月去最好、機場距離連結、資料來源；福岡頁多了幾天與幾月去", async ({ page }) => {
   await page.goto("/tools/sapporo-weather");
-  await expect(page.getByRole("heading", { name: /札幌幾月去最好/ })).toBeVisible();
-  await expect(page.locator("main a[href='/tools/airport-distance/tpe-cts']")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /札幌幾月去最好/ }).first()).toBeVisible();
+  await expect(page.locator("main a[href='/tools/airport-distance/tpe-cts']").first()).toBeVisible();
   await expect(page.locator("main a[href^='https://www.data.jma.go.jp/']").first()).toBeAttached();
   await page.goto("/tools/fukuoka-weather");
-  await expect(page.getByRole("heading", { name: /福岡幾月去最好/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /福岡自由行要幾天/ })).toBeVisible();
-  await expect(page.getByText("2 天 1 夜", { exact: true })).toBeVisible();
-  await expect(page.locator("main a[href='/tools/airport-distance/tpe-fuk']")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /福岡幾月去最好/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /福岡自由行要幾天/ }).first()).toBeVisible();
+  await expect(page.getByText("2 天 1 夜", { exact: true }).first()).toBeVisible();
+  await expect(page.locator("main a[href='/tools/airport-distance/tpe-fuk']").first()).toBeVisible();
 });
