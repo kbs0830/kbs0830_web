@@ -186,8 +186,9 @@ export function cityMonthInfo(id: JpCityId, month: number): CityMonthInfo | null
     kaohsiung: k,
     outfit,
     rainNote: rainNoteFor(id, month, c.rainyDays, c.snowDays),
-    // 新增六城（氣象廳平年値）的標題照搜尋寫法：「札幌 12 月天氣與穿著｜平均 -4～2°C、該帶什麼」；大阪、東京維持原本的標題（已經有排名，不動）
-    title: jpCity(id).data === "jma" ? `${zh} ${month} 月天氣與穿著｜平均 ${c.low}～${c.high}°C、該帶什麼` : `${zh} ${month} 月天氣與穿搭：平均 ${c.low}～${c.high}°C，穿什麼？`,
+    // 標題照搜尋字（2026-12-05 Search Console：「廣島天氣穿著」「12月 廣島 服裝」）：氣象廳六城「12 月廣島天氣與穿著｜平均 -1～9°C、下雨 7 天」；
+    // 福岡、大阪、東京維持「<城市> <月> 月天氣與穿搭」開頭（已經有排名），只把結尾換成「怎麼穿？」
+    title: jpCity(id).data === "jma" ? `${month} 月${zh}天氣與穿著｜平均 ${c.low}～${c.high}°C、下雨 ${Math.round(c.rainyDays)} 天` : `${zh} ${month} 月天氣與穿搭：平均 ${c.low}～${c.high}°C，怎麼穿？`,
     description: jpCity(id).data === "jma" ? `${answer}日本氣象廳 1991～2020 年平年值，不是預報。` : `${answer}近 10 年平均，不是預報。`,
     answer,
   };
@@ -214,7 +215,7 @@ export function monthInfo(month: number): MonthInfo | null {
     lowGap,
     outfit,
     rainNote: rainNoteFor("fk", month, f.rainyDays),
-    title: `福岡 ${month} 月穿搭：平均 ${f.low}～${f.high}°C，該穿什麼？`,
+    title: `福岡 ${month} 月天氣與穿搭：平均 ${f.low}～${f.high}°C，怎麼穿？`,
     description: `${answer}近 10 年平均，不是預報。`,
     answer,
   };

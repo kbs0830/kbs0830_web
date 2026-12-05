@@ -80,7 +80,7 @@ for (const c of CITIES) {
 
   test(`${c.en}：英文月頁——標題照搜尋寫法、第一句是答案、有日出日落、氣象廳／Open-Meteo 出處、其他月份與其他城市連結`, async ({ page }) => {
     await gotoReady(page, `/en/tools/${c.slug}/12`);
-    expect(await page.title()).toMatch(new RegExp(`^${c.en} weather in December: average temps & what to wear — `));
+    expect(await page.title()).toMatch(new RegExp(`^${c.en} weather in December: temperature & what to wear — `));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${c.en} in December: weather & what to wear`);
     await expect(page.getByText(new RegExp(`${c.en} in December averages a low of -?[0-9.]+°C \\(-?[0-9]+°F\\) and a high of`))).toBeVisible();
     const sun = page.getByRole("region", { name: /Sunrise & sunset/ });

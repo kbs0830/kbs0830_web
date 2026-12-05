@@ -30,7 +30,7 @@ describe("每月頁（英文）", () => {
       for (const m of MONTHS) {
         const en = cityMonthInfoEn(c.id, m)!;
         const zh = cityMonthInfo(c.id, m)!;
-        expect(en.title).toBe(`${c.en} weather in ${MONTH_EN[m - 1]}: average temps & what to wear`);
+        expect(en.title).toBe(`${c.en} weather in ${MONTH_EN[m - 1]}: temperature & what to wear`);
         for (const text of [en.title, en.description, en.answer, en.outfit.tier, en.outfit.summary, ...en.outfit.items, en.rainNote ?? ""]) expect(text, `${c.id} ${m}`).not.toMatch(CJK);
         expect(en.city).toEqual(zh.city);
         expect(en.outfit.tier).toBe(OUTFIT_EN[outfitFor(zh.city.high, zh.city.low).tier].tier);

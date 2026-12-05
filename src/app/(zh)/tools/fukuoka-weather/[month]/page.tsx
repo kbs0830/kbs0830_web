@@ -5,8 +5,9 @@ import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
-import { AirportLinks, MonthButtons, MonthHighlights, SakuraLine, SameMonthNav } from "@/components/tools/CityMonthPage";
+import { AirportLinks, MonthButtons, MonthHighlights, SakuraLine, SameMonthNav, TripPrepLinks } from "@/components/tools/CityMonthPage";
 import { withShare } from "@/lib/site/share-meta";
+import { OWNER_NAME } from "@/lib/site/site";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { MONTHS, monthInfo, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
 
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const i = await info(params);
   if (!i) return {};
   return withShare({
-    title: `${i.title} · 福岡每月氣溫 — PINGWEI LI`,
+    title: `${i.title} — ${OWNER_NAME}`,
     description: i.description,
     alternates: { canonical: `/tools/fukuoka-weather/${i.month}` },
   });
@@ -102,6 +103,7 @@ export default async function FukuokaMonthPage({ params }: Props) {
       <SakuraLine id="fk" month={i.month} />
 
       <AirportLinks id="fk" />
+      <TripPrepLinks />
 
       <nav aria-label="其他月份" className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">其他月份</h2>

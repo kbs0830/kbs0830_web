@@ -85,13 +85,16 @@ export function cityMonthInfoJa(id: JpCityId, month: number): CityMonthInfoJa | 
   const highGap = Math.round((k.high - c.high) * 10) / 10;
   const lowGap = Math.round((k.low - c.low) * 10) / 10;
   const vs = highGap >= 2 ? `高雄（台湾）より、日中で約 ${Math.round(highGap)} 度、朝晩で約 ${Math.round(Math.max(lowGap, 0))} 度低めです。` : "気温は高雄（台湾）とほぼ同じで、特別な衣替えは要りません。";
+  // 福岡は「博多 天気 服装」で検索されるので、タイトルと description に「博多」を添える（本文の answer は e2e が見ているので変えない）
+  const shown = id === "fk" ? "福岡（博多）" : name;
   const answer = `${name}の${month}月は、平均気温が最低 ${c.low}°C・最高 ${c.high}°C。服装は「${outfit.tier}」が目安です：${outfit.summary}${vs}`;
   return {
     ...zh,
     outfit,
     rainNote: rainNoteJa(month, c.rainyDays, id, c.snowDays),
-    title: `${name}の${month}月の天気と服装｜平均 ${c.low}〜${c.high}°C、何を着る？`,
-    description: jpCity(id).data === "jma" ? `${answer}気象庁の平年値（1991〜2020年）で、予報ではありません。` : `${answer}過去10年の平均で、予報ではありません。`,
+    title: `${month}月の${shown}の天気と服装｜平均 ${c.low}〜${c.high}°C・雨の日数`,
+    // description は答えの一文（天気＋服装の目安）＋高雄との差＋出典。ページ本文の answer より短く（約 110 字）
+    description: `${month}月の${shown}の天気は、平均気温が最低 ${c.low}°C・最高 ${c.high}°C。服装は「${outfit.tier}」が目安です。${vs}${jpCity(id).data === "jma" ? "気象庁の平年値で、予報ではありません。" : "過去10年の平均で、予報ではありません。"}`,
     answer,
   };
 }

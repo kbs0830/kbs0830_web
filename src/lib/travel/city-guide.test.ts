@@ -33,12 +33,12 @@ describe("jma-normals.json（scripts/gen-climate-jma.mjs 從氣象廳抓的平�
 });
 
 describe("六城的月頁", () => {
-  it("12 個月都有資料，標題照搜尋寫法「札幌 12 月天氣與穿著｜平均 …、該帶什麼」，來源是氣象廳", () => {
+  it("12 個月都有資料，標題照搜尋寫法「12 月札幌天氣與穿著｜平均 …、下雨 N 天」，來源是氣象廳", () => {
     for (const c of JMA_CITIES) {
       expect(climateSource(c.id).kind).toBe("jma");
       for (const m of MONTHS) {
         const i = cityMonthInfo(c.id, m)!;
-        expect(i.title).toBe(`${c.zh} ${m} 月天氣與穿著｜平均 ${i.city.low}～${i.city.high}°C、該帶什麼`);
+        expect(i.title).toBe(`${m} 月${c.zh}天氣與穿著｜平均 ${i.city.low}～${i.city.high}°C、下雨 ${Math.round(i.city.rainyDays)} 天`);
         expect(i.answer).toMatch(new RegExp(`^${c.zh} ${m} 月平均最低 -?[0-9.]+°C、最高 -?[0-9.]+°C，穿「`));
         expect(i.description).toContain("日本氣象廳");
       }

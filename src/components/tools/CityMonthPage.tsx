@@ -153,6 +153,40 @@ export function AirportLinks({ id, locale = "zh-Hant" }: { id: JpCityId; locale?
   );
 }
 
+/** 出發前順便看：日幣匯率、日本連假（2026-12-05，Search Console 排名第 2 頁的頁面要內部連結）。三個語言各連到同語言的頁面，都有對應頁 */
+export function TripPrepLinks({ locale = "zh-Hant" }: { locale?: Locale }) {
+  const ja = locale === "ja";
+  const en = locale === "en";
+  const list = en
+    ? [
+        { href: "/tools/jpy", label: "Yen to NT$: compare 5 banks today" },
+        { href: "/tools/jp-holidays", label: "Japan long weekends: when is it least crowded?" },
+      ]
+    : ja
+      ? [
+          { href: "/tools/jpy", label: "台湾で日本円に両替：銀行5行のレート比較" },
+          { href: "/tools/jp-holidays", label: "祝日・連休カレンダー" },
+        ]
+      : [
+          { href: "/tools/jpy", label: "日幣換台幣：5 家銀行今日牌價" },
+          { href: "/tools/jp-holidays", label: "日本連假：幾月去人比較少" },
+        ];
+  return (
+    <nav aria-label={en ? "Before you go" : ja ? "出発前にチェック" : "出發前順便看"} className="mb-10">
+      <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Before you go · yen & holidays" : ja ? "出発前に・円相場と連休" : "出發前 · 匯率與連假"}</h2>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1">
+        {list.map((a) => (
+          <li key={a.href}>
+            <Link href={localeHref(locale, a.href as Route)} className={navItem}>
+              {a.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /** 所有城市的同一個月份互相連結（福岡每月頁也用這個） */
 export function SameMonthNav({ id, month, locale = "zh-Hant" }: { id: JpCityId; month: number; locale?: Locale }) {
   const others = JP_WEATHER_CITIES.filter((c) => c.id !== id);
@@ -241,6 +275,7 @@ export default function CityMonthPage({ id, month, locale = "zh-Hant" }: { id: J
       <SakuraLine id={id} month={month} />
 
       <AirportLinks id={id} />
+      <TripPrepLinks />
 
       <nav aria-label="其他月份" className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{city.zh}其他月份</h2>
@@ -365,6 +400,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
       <SakuraLine id={id} month={month} locale="ja" />
 
       <AirportLinks id={id} locale="ja" />
+      <TripPrepLinks locale="ja" />
 
       <nav aria-label="ほかの月" className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{name}のほかの月</h2>
@@ -495,6 +531,7 @@ function CityMonthPageEn({ id, month }: { id: JpCityId; month: number }) {
       <SakuraLine id={id} month={month} locale="en" />
 
       <AirportLinks id={id} locale="en" />
+      <TripPrepLinks locale="en" />
 
       <nav aria-label="Other months" className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">Other months in {city.en}</h2>

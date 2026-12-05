@@ -380,7 +380,7 @@ export const projectDetailEn: Record<string, ProjectDetail> = {
           "Timelines: each county and township shows consecutive terms, the number of party changes, and every winner with their margin",
           "Accessibility: map elements work with the keyboard and have accessible names; clicked elements don't use the browser's default focus ring (on SVG it is drawn as a huge circle covering the whole map) — a custom outline appears only for keyboard focus",
         ],
-        links: [{ href: "/tools/election-map", label: "Taiwan election map · notes and data sources (in Chinese)" }],
+        links: [{ href: "/tools/election-map", label: "Taiwan election map · notes and data sources (in Chinese)" }, { href: "/en/tools/open-data", label: "Taiwan open data: maps and charts overview" }, { href: "/en/tools/water-hardness", label: "Tap water hardness map" }, { href: "/en/tools/kaohsiung-accidents", label: "Kaohsiung traffic accident hotspot map" }],
       },
       {
         heading: "Mobile",

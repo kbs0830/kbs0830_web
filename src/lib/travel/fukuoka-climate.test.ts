@@ -43,7 +43,7 @@ describe("每月頁（V2）", () => {
   it("第一句就是答案、標題帶搜尋字；福岡比高雄冷", () => {
     for (const m of MONTHS) {
       const info = monthInfo(m)!;
-      expect(info.title).toContain(`福岡 ${m} 月穿搭`);
+      expect(info.title).toContain(`福岡 ${m} 月天氣與穿搭`);
       expect(info.description.startsWith(info.answer)).toBe(true);
     }
     // 冬天寫「比高雄冷」；夏天差不到 2 度就寫「差不多」，不硬說福岡比較冷

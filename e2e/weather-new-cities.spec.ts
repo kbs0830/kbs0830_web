@@ -16,7 +16,7 @@ for (const c of CITIES) {
     await page.goto(`/tools/${c.slug}/12`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${c.zh} 12 月天氣與穿搭`);
     await expect(page.getByText(new RegExp(`${c.zh} 12 月平均最低 -?[0-9.]+°C、最高 -?[0-9.]+°C，穿「`))).toBeVisible();
-    expect(await page.title()).toMatch(new RegExp(`^${c.zh} 12 月天氣與穿著｜平均 -?[0-9.]+～-?[0-9.]+°C、該帶什麼`));
+    expect(await page.title()).toMatch(new RegExp(`^12 月${c.zh}天氣與穿著｜平均 -?[0-9.]+～-?[0-9.]+°C、下雨 [0-9]+ 天`));
     await expect(page.getByText(/日本氣象廳 1991～2020 年的月平均（平年值），不是預報/)).toBeVisible();
     const jma = page.locator("a[href^='https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php']").first();
     await expect(jma).toBeAttached(); // ToolNote 是收合的

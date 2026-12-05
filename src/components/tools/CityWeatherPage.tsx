@@ -16,7 +16,7 @@ import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, stationEn, visitGuide, visitGui
 import { MONTH_SHORT_EN, OUTFIT_EN } from "@/lib/travel/city-guide-en";
 import { clothingAdviceEn, weatherEn } from "@/lib/travel/climate-en";
 import { sunDay, sunMethodText, type SunDay } from "@/lib/travel/sun-text";
-import { AirportLinks, MonthButtons, monthHref } from "@/components/tools/CityMonthPage";
+import { AirportLinks, MonthButtons, monthHref, TripPrepLinks } from "@/components/tools/CityMonthPage";
 import SunStrip from "@/components/tools/SunStrip";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { localeHref, type Locale } from "@/lib/i18n/config";
@@ -391,6 +391,7 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
       {id === "fk" && <TripDays locale={locale} />}
       <div className="mt-14">
         <AirportLinks id={id} locale={locale} />
+        <TripPrepLinks locale={locale} />
       </div>
       <nav aria-label={en ? "Weather in other Japanese cities" : ja ? "ほかの都市の天気と服装" : "其他城市天氣穿搭"} className="mt-2">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Other cities · what to wear now" : ja ? "ほかの都市・いま何を着る？" : "其他城市 · 現在穿什麼"}</h2>

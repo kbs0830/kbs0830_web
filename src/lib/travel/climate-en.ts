@@ -51,8 +51,8 @@ export function cityMonthInfoEn(id: JpCityId, month: number): CityMonthInfoEn | 
     ...zh,
     outfit,
     rainNote: rainNoteEn(month, c.rainyDays, id, c.snowDays),
-    title: `${name} weather in ${m}: average temps & what to wear`,
-    description: `${answer} ${jma ? "Japan Meteorological Agency 1991–2020 normals, not a forecast." : "Average of the last 10 years, not a forecast."}`,
+    title: `${name} weather in ${m}: temperature & what to wear`,
+    description: `${name} weather in ${m}: average low ${cf(c.low)}, high ${cf(c.high)}. What to wear: "${outfit.tier}". ${vs} ${jma ? "Japan Meteorological Agency 1991–2020 normals, not a forecast." : "Average of the last 10 years, not a forecast."}`,
     answer,
   };
 }

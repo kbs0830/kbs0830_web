@@ -7,7 +7,7 @@ test("月份頁：第一句是答案、有建議、有資料來源說明、標�
   await expect(page.getByText(/福岡 1 月平均最低 [\d.]+°C、最高 [\d.]+°C，穿「冬季重裝」/)).toBeVisible();
   await expect(page.getByText("這是近 10 年的月平均，不是預報")).toBeVisible();
   await expect(page.getByText(/Open-Meteo/).first()).toBeVisible();
-  expect(await page.title()).toContain("福岡 1 月穿搭");
+  expect(await page.title()).toContain("福岡 1 月天氣與穿搭");
 });
 
 test("夏天不硬說比高雄冷；梅雨與颱風的提醒在對的月份", async ({ page }) => {
