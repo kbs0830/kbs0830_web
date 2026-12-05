@@ -1,33 +1,75 @@
 import { expect, test } from "@playwright/test";
 import { gotoReady } from "./helpers";
 
-// 日本年末年始頁（2026-12-02）＋Ctrl+K 搜尋字紀錄的送出時機。子頁沒有 data-hydrated，用 page.goto
-test("中文頁：六張日期卡、官方來源連結、查證日、FAQPage", async ({ page }) => {
+// 日本年末年始頁（2026-12-02；2026-12-06 改成時間軸）＋Ctrl+K 搜尋字紀錄的送出時機。子頁沒有 data-hydrated，用 page.goto
+test("中文頁：總結句、6 天 × 6 業別時間軸、點一天展開細節與出處、查證日、FAQPage", async ({ page }) => {
   await page.goto("/tools/japan-new-year");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("日本年末年始");
-  for (const id of ["d1229", "d1230", "d1231", "d0101", "d0102", "d0103"]) await expect(page.locator(`#${id}`)).toBeVisible();
+  // 2026-12-06 健檢包 D：最上面一句總結（從資料算）
+  const summary = page.locator("[data-ny-summary]");
+  await expect(summary).toContainText("12/29～1/3 官廳休息");
+  await expect(summary).toContainText("12/31～1/3 銀行窗口休息");
+  // 時間軸：6 顆日期鈕、6 列、36 格
+  const days = page.locator("[data-ny-day]");
+  await expect(days).toHaveCount(6);
+  await expect(page.locator("[data-ny-row]")).toHaveCount(6);
+  await expect(page.locator("[data-ny-cell]")).toHaveCount(36);
+  await expect(page.locator('[data-ny-row="gov"] [data-ny-cell="closed"]')).toHaveCount(6);
+  await expect(page.locator('[data-ny-row="bank"] [data-ny-cell="open"]')).toHaveCount(2);
+  // 一開始不展開任何一天（面板在 HTML 裡但 hidden）
+  await expect(page.locator("#d1231")).toBeHidden();
+  await expect(page.locator("#d1231")).toContainText("大祓式", { useInnerText: false });
   await expect(page.getByText("資料查證日").first()).toBeVisible();
-  await expect(page.locator('a[href^="https://laws.e-gov.go.jp/law/363AC0000000091"]').first()).toBeVisible();
-  await expect(page.locator('a[href^="https://www.dazaifutenmangu.or.jp/archives/2005"]').first()).toBeVisible();
+  // 點 12/31：展開那天、按鈕 aria-pressed、出處連結看得到
+  await page.locator('[data-ny-day="d1231"]').click();
+  await expect(page.locator('[data-ny-day="d1231"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#d1231")).toBeVisible();
+  await expect(page.locator("#d1231").getByText("大祓式")).toBeVisible();
+  await expect(page.locator('#d1231 a[href^="https://laws.e-gov.go.jp/law/363AC0000000091"]').first()).toBeVisible();
+  await expect(page.locator('#d1231 a[href^="https://www.dazaifutenmangu.or.jp/archives/2005"]').first()).toBeVisible();
+  // 點格子也能換天；再點同一天收起
+  await page.locator('[data-ny-row="shrine"] [data-ny-cell]').nth(3).click();
+  await expect(page.locator("#d0101")).toBeVisible();
+  await expect(page.locator("#d1231")).toBeHidden();
+  await page.locator('[data-ny-day="d0101"]').click();
+  await expect(page.locator("#d0101")).toBeHidden();
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(ld.some((t) => t.includes('"FAQPage"'))).toBe(true);
 });
 
+test("網址 #d0101 直接展開 1/1（舊版每日卡片的錨點）", async ({ page }) => {
+  await page.goto("/tools/japan-new-year#d0101");
+  await expect(page.locator("#d0101")).toBeVisible();
+  await expect(page.locator('[data-ny-day="d0101"]')).toHaveAttribute("aria-pressed", "true");
+});
+
 for (const path of ["/tools/japan-new-year", "/en/tools/japan-new-year"]) {
-  test(`手機 390px 沒有橫向溢出、連結夠大：${path}`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(path);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll("main li a, main dd a")].filter((a) => a.getBoundingClientRect().height > 0 && a.getBoundingClientRect().height < 40).length,
-    );
-    expect(small).toBe(0);
-  });
+  for (const width of [390, 320]) {
+    test(`手機 ${width}px 沒有橫向溢出、出處連結 ≥ 44px：${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(path);
+      await expect(page.locator("[data-ny-summary]")).toBeVisible();
+      await page.locator('[data-ny-day="d0101"]').click();
+      await expect(page.locator("#d0101")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll("main li a, main article a, main section > div a")]
+          .map((a) => a.getBoundingClientRect().height)
+          .filter((h) => h > 0 && h < 44).length,
+      );
+      expect(small).toBe(0);
+      // 日期鈕高度 ≥ 44
+      for (const h of await page.locator("[data-ny-day]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);
+    });
+  }
 }
 
 test("英文版沒有漏翻的漢字、hreflang 互指", async ({ page, request }) => {
   await page.goto("/en/tools/japan-new-year");
   expect(await page.locator("html").getAttribute("lang")).toBe("en");
+  await expect(page.locator("[data-ny-summary]")).toContainText("Government offices are closed 29 Dec–3 Jan");
+  await page.locator('[data-ny-day="d0101"]').click(); // 展開一天，面板裡也不能有漢字
+  await expect(page.locator("#d0101")).toBeVisible();
   const left = await page.evaluate(() => {
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

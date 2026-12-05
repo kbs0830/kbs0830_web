@@ -11,13 +11,13 @@ import { OWNER_NAME } from "@/lib/site/site";
 // 英文版（2026-12-02）：內容與中文版共用 lib/tools/japan-new-year.ts
 export const metadata: Metadata = withShare({
   title: `Japan New Year Holidays 2026–27: Shops, Trains, Banks, Hatsumode (29 Dec–3 Jan) — ${OWNER_NAME}`,
-  description: "What is open in Japan from 29 Dec to 3 Jan: government offices, banks, post offices, trains, stores and shrine visits. Day-by-day cards, law and official notices with sources, and clear flags for what is not announced yet.",
+  description: "What is open in Japan from 29 Dec to 3 Jan: government offices, banks, post offices, trains, stores and shrine visits. A one-line summary and a day-by-type timeline, law and official notices with sources, and clear flags for what is not announced yet.",
   alternates: { canonical: "/en/tools/japan-new-year" },
 });
 
 export default function EnglishJapanNewYearPage() {
   return (
-    <PageShell locale="en" narrow backHref={toolPath("en", "/tools")} backLabel={toolUiEn.backToTools} eyebrow="Tools · Japan New Year" title={<>Japan New Year Holidays</>} intro="Is anything open in Japan between 29 Dec and 3 Jan? How do trains run, and when do banks and post offices close? One card per day, each line with its source and whether it is this year's notice.">
+    <PageShell locale="en" narrow backHref={toolPath("en", "/tools")} backLabel={toolUiEn.backToTools} eyebrow="Tools · Japan New Year" title={<>Japan New Year Holidays</>} intro="Is anything open in Japan between 29 Dec and 3 Jan? How do trains run, and when do banks and post offices close? One table shows which places close on which day; tap a day for details and official sources.">
       <ToolJsonLd href="/tools/japan-new-year" locale="en" />
       <JapanNewYearBody locale="en" />
       <ToolFaq href="/tools/japan-new-year" locale="en" />

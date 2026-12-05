@@ -43,6 +43,8 @@ export interface NyDay {
   id: string;
   /** 月/日 */
   md: string;
+  /** 英文頁的日期（29 Dec） */
+  enMd: string;
   zhWeek: string;
   enWeek: string;
   zhTag?: string;
@@ -85,6 +87,7 @@ export const NY_DAYS: NyDay[] = [
   {
     id: "d1229",
     md: "12/29",
+    enMd: "29 Dec",
     zhWeek: "二",
     enWeek: "Tue",
     zhTag: "官廳開始放假",
@@ -94,6 +97,7 @@ export const NY_DAYS: NyDay[] = [
   {
     id: "d1230",
     md: "12/30",
+    enMd: "30 Dec",
     zhWeek: "三",
     enWeek: "Wed",
     zhTag: "銀行最後營業日",
@@ -103,6 +107,7 @@ export const NY_DAYS: NyDay[] = [
   {
     id: "d1231",
     md: "12/31",
+    enMd: "31 Dec",
     zhWeek: "四",
     enWeek: "Thu",
     zhTag: "大晦日",
@@ -127,6 +132,7 @@ export const NY_DAYS: NyDay[] = [
   {
     id: "d0101",
     md: "1/1",
+    enMd: "1 Jan",
     zhWeek: "五・元日",
     enWeek: "Fri, New Year's Day",
     zhTag: "初詣",
@@ -163,6 +169,7 @@ export const NY_DAYS: NyDay[] = [
   {
     id: "d0102",
     md: "1/2",
+    enMd: "2 Jan",
     zhWeek: "六",
     enWeek: "Sat",
     facts: [
@@ -185,6 +192,7 @@ export const NY_DAYS: NyDay[] = [
   {
     id: "d0103",
     md: "1/3",
+    enMd: "3 Jan",
     zhWeek: "日",
     enWeek: "Sun",
     zhTag: "官廳最後休息日",
@@ -209,16 +217,36 @@ export const NY_AFTER = {
   src: [NY_SRC.gyoseiLaw, NY_SRC.bankLaw],
 };
 
+/** 時間軸格子的狀態：closed 休、open 開、changed 有開但時刻不同（假日班表）、unknown 沒有統一規定或今年還沒公告 */
+export type NyStatus = "closed" | "open" | "changed" | "unknown";
+
+export interface NyCell {
+  s: NyStatus;
+  kind: NyKind;
+  /** 格子裡的小註記（中英共用，不能有漢字），例：24h */
+  note?: string;
+}
+
 export interface NyGroup {
   id: string;
   zh: string;
   en: string;
+  /** 總結句裡用的短名（「官廳」「bank counters」） */
+  short: string;
+  shortEn: string;
+  /** 時間軸這一列的範圍說明（例：格子是福岡市地下鐵的做法） */
+  gridNote?: string;
+  gridNoteEn?: string;
+  /** 12/29～1/3 每天一格，順序同 NY_DAYS；跟逐日事實是同一批來源，改其中一邊要對照另一邊（單元測試會比對） */
+  grid: NyCell[];
   zhBody: string;
   enBody: string;
   src: NySrc[];
 }
 
-/** 各業一覽（跟每日卡片同一批事實，換成「按業別」看） */
+const c = (st: NyStatus, kind: NyKind, note?: string): NyCell => (note ? { s: st, kind, note } : { s: st, kind });
+
+/** 各業一覽（跟每日卡片同一批事實，換成「按業別」看）；grid 是頁面最上面時間軸的一列 */
 export const NY_GROUPS: NyGroup[] = [
   {
     id: "gov",
@@ -227,6 +255,9 @@ export const NY_GROUPS: NyGroup[] = [
     zhBody: "12/29～1/3 全部休息（法律規定）。要辦居留、證明文件的事，12/28 前或 1/4 以後。",
     enBody: "Closed from 29 Dec to 3 Jan (set by law). Do residence and certificate errands before 28 Dec or from 4 Jan.",
     src: [NY_SRC.gyoseiLaw],
+    short: "官廳",
+    shortEn: "government offices",
+    grid: [c("closed", "official"), c("closed", "official"), c("closed", "official"), c("closed", "official"), c("closed", "official"), c("closed", "official")],
   },
   {
     id: "bank",
@@ -235,6 +266,11 @@ export const NY_GROUPS: NyGroup[] = [
     zhBody: "窗口 12/31～1/3 休息（法令）。12/29、12/30 營業；ATM 與換匯時間依各銀行公告，現金先在 12/30 前備好。",
     enBody: "Counters closed 31 Dec to 3 Jan (by regulation); open 29 and 30 Dec. ATM and currency exchange hours follow each bank's notice, so get cash ready by 30 Dec.",
     src: [NY_SRC.bankLaw, NY_SRC.yucho],
+    short: "銀行窗口",
+    shortEn: "bank counters",
+    gridNote: "ATM、網銀依各銀行",
+    gridNoteEn: "ATMs and online banking: see each bank",
+    grid: [c("open", "official"), c("open", "official"), c("closed", "official"), c("closed", "official"), c("closed", "official"), c("closed", "official")],
   },
   {
     id: "post",
@@ -243,6 +279,9 @@ export const NY_GROUPS: NyGroup[] = [
     zhBody: "今年的窗口與配達公告我沒讀到，請看日本郵便。去年的配達日表可當參考，但不是今年的。",
     enBody: "I could not read this year's counter and delivery notice, so check Japan Post. Last year's delivery table is only a reference, not this year's.",
     src: [NY_SRC.japanPost, NY_SRC.japanPostHoliday],
+    short: "郵局",
+    shortEn: "post offices",
+    grid: [c("unknown", "check"), c("unknown", "check"), c("unknown", "check"), c("unknown", "check"), c("unknown", "check"), c("unknown", "check")],
   },
   {
     id: "rail",
@@ -251,6 +290,11 @@ export const NY_GROUPS: NyGroup[] = [
     zhBody: "福岡市地下鐵去年是 12/30～1/4 走休日時刻、1/1 凌晨加開臨時列車；東京、大阪與 JR、西鐵今年的運行公告我都沒讀到，請看各家官網。",
     enBody: "Last year Fukuoka City Subway ran its holiday timetable from 30 Dec to 4 Jan and added special trains after midnight on 1 Jan. I could not read this year's notices for Tokyo, Osaka, JR or Nishitetsu: check each company's site.",
     src: [NY_SRC.fukuokaSubway, NY_SRC.jrEast, NY_SRC.tokyoMetro, NY_SRC.osakaMetro, NY_SRC.jrKyushu, NY_SRC.nishitetsu],
+    short: "電車",
+    shortEn: "trains",
+    gridNote: "格子是福岡市地下鐵去年的做法；其他鐵路看各家公告",
+    gridNoteEn: "Cells show Fukuoka City Subway last year; other railways: check each notice",
+    grid: [c("unknown", "check"), c("changed", "lastYear"), c("changed", "lastYear"), c("changed", "lastYear"), c("changed", "lastYear"), c("changed", "lastYear")],
   },
   {
     id: "shops",
@@ -259,6 +303,9 @@ export const NY_GROUPS: NyGroup[] = [
     zhBody: "沒有統一規定，依店家公告。我沒讀到可引用的官方統一說明，所以不寫「一般都有開」這種說法；到店前看官網或店頭告示。",
     enBody: "No single rule: follow each store's notice. I found no official overview to cite, so I do not claim that stores are generally open. Check the store's site or in-store notice.",
     src: [],
+    short: "店家",
+    shortEn: "stores",
+    grid: [c("unknown", "check"), c("unknown", "check"), c("unknown", "check"), c("unknown", "check"), c("unknown", "check"), c("unknown", "check")],
   },
   {
     id: "shrine",
@@ -267,5 +314,56 @@ export const NY_GROUPS: NyGroup[] = [
     zhBody: "太宰府天滿宮：12/31 6:30 開門到 1/4 21:00 昼夜不閉；1/1～1/3 24 小時；初詣交通管制地圖已公告。其他神社請看各自官網。",
     enBody: "Dazaifu Tenmangu: open from 6:30 on 31 Dec to 21:00 on 4 Jan, day and night; 24 hours from 1 to 3 Jan; traffic-control maps are published. For other shrines, check their own sites.",
     src: [NY_SRC.dazaifu, NY_SRC.dazaifuTraffic],
+    short: "太宰府天滿宮",
+    shortEn: "Dazaifu Tenmangu",
+    gridNote: "格子是太宰府天滿宮；其他神社看各自官網",
+    gridNoteEn: "Cells show Dazaifu Tenmangu; other shrines: check their own sites",
+    grid: [c("unknown", "check"), c("unknown", "check"), c("open", "official", "6:30-"), c("open", "official", "24h"), c("open", "official", "24h"), c("open", "official", "24h")],
   },
 ];
+
+/** 連續的格子索引 → 「12/31～1/3」「31 Dec–3 Jan」；不連續的分段用、連起來 */
+function dayRanges(idx: number[], en: boolean): string {
+  const runs: [number, number][] = [];
+  for (const i of idx) {
+    const last = runs.at(-1);
+    if (last && last[1] === i - 1) last[1] = i;
+    else runs.push([i, i]);
+  }
+  const d = (i: number) => (en ? NY_DAYS[i].enMd : NY_DAYS[i].md);
+  return runs.map(([a, b]) => (a === b ? d(a) : `${d(a)}${en ? "–" : "～"}${d(b)}`)).join(en ? ", " : "、");
+}
+
+const joinList = (xs: string[], en: boolean) => (en ? (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`) : xs.join("、"));
+
+/**
+ * 頁面最上面的一句總結，從 NY_GROUPS 的 grid 算（2026-12-06，健檢包 D）：
+ * 有「休」的業別照休息區間分組；只有官方公告「開」的寫開放區間；完全沒有今年官方資料的列成「還沒公告」。
+ * 不寫「超商照開」這類資料裡沒有的話——店家那列是 unknown，就會落在「還沒公告」。
+ */
+export function nySummary(en: boolean): string {
+  const closed = new Map<string, string[]>();
+  const open: string[] = [];
+  const pending: string[] = [];
+  for (const g of NY_GROUPS) {
+    const name = en ? g.shortEn : g.short;
+    const shut = g.grid.flatMap((x, i) => (x.s === "closed" && x.kind === "official" ? [i] : []));
+    const openIdx = g.grid.flatMap((x, i) => (x.s === "open" && x.kind === "official" ? [i] : []));
+    if (shut.length) {
+      const r = dayRanges(shut, en);
+      closed.set(r, [...(closed.get(r) ?? []), name]);
+    } else if (openIdx.length) open.push(en ? `${name} is open ${dayRanges(openIdx, en)}` : `${name} ${dayRanges(openIdx, en)} 開放`);
+    else pending.push(name);
+  }
+  const shutParts = [...closed].map(([r, names]) => (en ? `${joinList(names, en)} are closed ${r}` : `${r} ${joinList(names, en)}休息`));
+  if (en) {
+    const first = [...shutParts, ...open];
+    const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    const lead = first.length ? `${cap(joinList(first, en))}.` : "";
+    const tail = pending.length ? ` ${cap(joinList(pending, en))}: this year's hours are not announced yet, so check each one before you go.` : "";
+    return `${lead}${tail}`.trim();
+  }
+  const lead = [...shutParts, ...open].join("；");
+  const tail = pending.length ? `${joinList(pending, en)}今年的公告還沒出，出發前看各家。` : "";
+  return `${lead ? `${lead}。` : ""}${tail}`;
+}
