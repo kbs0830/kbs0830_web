@@ -13,6 +13,7 @@ export default function TermHint({ term, children }: { term: string; children: R
         type="button"
         aria-expanded={open}
         aria-controls={id}
+        data-track="term-hint"
         onClick={() => setOpen((o) => !o)}
         className="-my-2 inline-flex min-h-11 items-center gap-1 align-baseline text-inherit underline decoration-dotted decoration-(--muted) underline-offset-4 hover:text-(--accent)"
       >

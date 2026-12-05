@@ -68,7 +68,7 @@ export default function ResultList<R>({
         ))}
       </ul>
       {rest > 0 && (
-        <button type="button" onClick={() => setAll(true)} className="mt-3 min-h-11 w-full rounded-sm border border-(--border) text-sm font-light text-(--muted) transition-colors hover:border-(--accent) hover:text-(--accent)">
+        <button type="button" data-track="result-more" onClick={() => setAll(true)} className="mt-3 min-h-11 w-full rounded-sm border border-(--border) text-sm font-light text-(--muted) transition-colors hover:border-(--accent) hover:text-(--accent)">
           {moreLabel?.(rest) ?? `+${rest}`}
         </button>
       )}

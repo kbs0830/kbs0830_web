@@ -30,7 +30,7 @@ export default function SortBar<K extends string>({
     <div role="group" aria-label={en ? "Sort" : "排序"} className="flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-(--muted) font-mono tracking-wide mr-1">{en ? "Sort" : "排序"}</span>
       {options.map((o) => (
-        <button key={o.key} type="button" aria-pressed={sortKey === o.key} data-track="sort-key" onClick={() => onChange(o.key, desc)} className={`${b} ${sortKey === o.key ? on : off}`}>
+        <button key={o.key} type="button" aria-pressed={sortKey === o.key} data-track={`sort-${o.key}`} onClick={() => onChange(o.key, desc)} className={`${b} ${sortKey === o.key ? on : off}`}>
           {o.label}
         </button>
       ))}

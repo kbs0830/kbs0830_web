@@ -31,6 +31,7 @@ export default function ChoiceGroup<V extends string | number>({
             key={o.value}
             type="button"
             aria-pressed={value === o.value}
+            data-track={`choice-${id}-${o.value}`}
             onClick={() => onChange(o.value)}
             className={`min-h-11 rounded-sm border px-1 text-sm font-light transition-colors ${
               value === o.value ? "border-(--accent) text-(--accent) bg-(--accent-light)" : "border-(--border) text-(--muted) hover:text-(--accent)"

@@ -69,7 +69,7 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
           <ul className="flex sm:flex-wrap gap-2 w-max sm:w-auto">
             {groups.map((g) => (
               <li key={g.id}>
-                <a href={`#g-${g.id}`} className={chip}>
+                <a href={`#g-${g.id}`} data-track={`tools-chip-${g.id}`} className={chip}>
                   {groupName(g)}
                   <span className="font-mono text-[11px]">{g.tools.length}</span>
                 </a>

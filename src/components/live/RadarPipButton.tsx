@@ -40,6 +40,7 @@ export default function RadarPipButton({ bg }: { bg: string }) {
   return (
     <button
       type="button"
+      data-track="radar-pip"
       onClick={() => void open()}
       title="彈出成永遠在最上層的小視窗（Chrome／Edge 桌機版）"
       className="absolute right-[2.4em] top-[0.35em] z-10 rounded-full border px-[0.9em] py-[0.25em] font-mono tracking-[0.12em] opacity-0 transition-opacity duration-300 group-hover/live:opacity-100 focus-visible:opacity-100 outline-hidden focus-visible:ring-1 focus-visible:ring-current"

@@ -20,6 +20,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..", "..");
+const { twDate } = require("./tw-time.js");
 const { readEnvFile } = require("./env-file");
 const SITE = "https://kbs0830.com";
 const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
@@ -106,7 +107,8 @@ function summarizeInspections(results) {
   return { total: results.length, indexed, states, notIndexed, pages };
 }
 
-async function run({ inspect = true } = {}) {
+/** 讀金鑰、換 token、選資源。回 { api, site } 或 { skipped } ／ { error }（金鑰內容不會印出來） */
+async function connect() {
   const env = readEnvFile();
   const keyFile = process.env.GSC_KEY_FILE || env.GSC_KEY_FILE;
   if (!keyFile) return { skipped: ".env.local 沒有 GSC_KEY_FILE" };
@@ -137,6 +139,13 @@ async function run({ inspect = true } = {}) {
   const sites = await api("https://www.googleapis.com/webmasters/v3/sites");
   const site = env.GSC_SITE || pickSite(sites.siteEntry);
   if (!site) return { error: `服務帳號 ${key.client_email} 還沒加進 Search Console 的 kbs0830.com（設定 → 使用者和權限）` };
+  return { api, site };
+}
+
+async function run({ inspect = true } = {}) {
+  const conn = await connect();
+  if (!conn.api) return conn;
+  const { api, site } = conn;
 
   const q = (range, extra) =>
     api(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
@@ -232,6 +241,103 @@ async function submitSitemap() {
   return { ok: true, feed };
 }
 
+// ── 每日存檔（2026-12-05）：Google 只留 16 個月、後台快取每天覆蓋，所以每天把「已經穩定的那一天」完整存一份，不覆蓋、不刪除 ──
+const DAILY_LAG_DAYS = 3; // Search Console 晚 2～3 天才有資料：抓 3 天前（台灣日期）那天
+const BACKFILL_DAYS = 480; // Google 保留約 16 個月
+
+/** 要存檔的那一天（台灣時區的「前 3 天」）YYYY-MM-DD @param {number} [now] */
+const dailyTarget = (now = Date.now()) => twDate(now - DAILY_LAG_DAYS * 86400_000);
+
+const dailyFile = (dir, date) => path.join(dir, `${date}.json`);
+
+/** 資料夾裡已經有的日期（只看 YYYY-MM-DD.json） @returns {Set<string>} */
+function savedDays(dir) {
+  try {
+    return new Set(fs.readdirSync(dir).flatMap((f) => (/^\d{4}-\d{2}-\d{2}\.json$/.test(f) ? [f.slice(0, 10)] : [])));
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * 還沒存的日期，由新到舊：目標日（前 3 天）往回 BACKFILL_DAYS 天，已經有檔案的跳過。
+ * 資料夾是空的＝第一次跑，會補抓整段歷史；中斷後再跑只補缺的。沒有資料的日子也會存一個空檔，所以不會天天重抓。
+ * @param {Set<string>} have @param {number} [now] @param {number} [days]
+ */
+function pendingDays(have, now = Date.now(), days = BACKFILL_DAYS) {
+  const out = [];
+  for (let i = 0; i < days; i++) {
+    const d = twDate(now - (DAILY_LAG_DAYS + i) * 86400_000);
+    if (!have.has(d)) out.push(d);
+  }
+  return out;
+}
+
+const dayRows = (resp, strip) =>
+  ((resp && resp.rows) || []).map((r) => ({
+    keys: strip ? r.keys.map((k) => (k.startsWith(SITE) ? k.slice(SITE.length) || "/" : k)) : r.keys,
+    clicks: r.clicks,
+    impressions: r.impressions,
+    ctr: Number((r.ctr || 0).toFixed(4)),
+    position: Number((r.position || 0).toFixed(2)),
+  }));
+
+/** 抓一天的資料（6 種維度），整理成要存檔的物件 */
+async function fetchDay(q, date) {
+  const one = (dimensions, rowLimit) => q({ startDate: date, endDate: date }, { dataState: "final", dimensions, rowLimit });
+  const [total, page, query, pageQuery, country, device] = await Promise.all([
+    one(["date"]),
+    one(["page"], 5000),
+    one(["query"], 5000),
+    one(["page", "query"], 5000),
+    one(["country"], 250),
+    one(["device"], 10),
+  ]);
+  const t = (total.rows && total.rows[0]) || {};
+  return {
+    date,
+    fetchedAt: new Date().toISOString(),
+    total: { clicks: t.clicks || 0, impressions: t.impressions || 0, ctr: t.ctr || 0, position: t.position || 0 },
+    page: dayRows(page, true),
+    query: dayRows(query),
+    pageQuery: dayRows(pageQuery, true),
+    country: dayRows(country),
+    device: dayRows(device),
+  };
+}
+
+/**
+ * 把缺的日子存起來。limit＝這一輪最多抓幾天（預設全部；正式站第一次補抓約 480 天要十幾分鐘，所以由 ps1 丟背景）。
+ * 一天失敗就停（多半是額度或網路），下一輪從缺的地方接著抓。
+ * @returns {Promise<{saved: number, failed?: string, pending: number}>}
+ */
+async function saveDaily({ dir, q, now = Date.now(), limit = Infinity, fetchDayFn = fetchDay }) {
+  fs.mkdirSync(dir, { recursive: true });
+  const todo = pendingDays(savedDays(dir), now);
+  let saved = 0;
+  for (const date of todo.slice(0, limit)) {
+    let data;
+    try {
+      data = await fetchDayFn(q, date);
+    } catch (e) {
+      return { saved, failed: `${date}：${e.message}`, pending: todo.length - saved };
+    }
+    const file = dailyFile(dir, date);
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify(data));
+    fs.renameSync(`${file}.tmp`, file);
+    saved++;
+  }
+  return { saved, pending: todo.length - saved };
+}
+
+/** 收錄狀態每次產生時另存一份（data/search-index-history/<台灣日期>.json；同一天重跑會覆蓋當天那份） */
+function saveIndexHistory(historyDir, payload, now = Date.now()) {
+  fs.mkdirSync(historyDir, { recursive: true });
+  const file = path.join(historyDir, `${twDate(now)}.json`);
+  fs.writeFileSync(file, JSON.stringify(payload, null, 2));
+  return file;
+}
+
 /** 這次新收錄的網址：現在已收錄、上次沒有的（Set.difference，順序照這次的頁面）；上次沒有任何已收錄頁（第一次跑或讀不到）就回空，免得整站被當成「新收錄」 */
 function newlyIndexedPaths(prevPages, pages) {
   const indexedPaths = (list) => new Set(list.filter((p) => p.indexed).map((p) => p.path));
@@ -263,7 +369,10 @@ if (require.main === module && process.argv.includes("--index")) {
       } catch {}
       const newlyIndexed = newlyIndexedPaths(before, r.index.pages);
       fs.mkdirSync(path.dirname(out), { recursive: true });
-      fs.writeFileSync(out, JSON.stringify({ fetchedAt: new Date().toISOString(), site: r.site, index: r.index, newlyIndexed }, null, 2));
+      const payload = { fetchedAt: new Date().toISOString(), site: r.site, index: r.index, newlyIndexed };
+      fs.writeFileSync(out, JSON.stringify(payload, null, 2));
+      // 歷史：每次都另存一份，之後才看得出哪天被收錄
+      saveIndexHistory(process.env.GSC_INDEX_HISTORY_DIR || path.join(path.dirname(out), "search-index-history"), payload);
       process.stdout.write(JSON.stringify({ ok: true, total: r.index.total, indexed: r.index.indexed, newlyIndexed: newlyIndexed.length }));
     })
     .catch(failCli);
@@ -285,6 +394,27 @@ if (require.main === module && process.argv.includes("--index")) {
       process.stdout.write(JSON.stringify({ ok: true, queries: r.analytics.queries.length, pages: r.analytics.pages.length }));
     })
     .catch(failCli);
+} else if (require.main === module && process.argv.includes("--daily")) {
+  // 每日存檔：data/search-console-daily/<日期>.json，每天一個檔、不覆蓋不刪除。第一次（資料夾空）會補抓 16 個月，所以由 ps1 丟背景跑。
+  // --limit N：這次最多抓 N 天（試跑用）。金鑰不會印出來
+  const dir = process.env.GSC_DAILY_DIR || path.join(REPO, "data", "search-console-daily");
+  const li = process.argv.indexOf("--limit");
+  const limit = li > 0 ? Math.max(1, Number(process.argv[li + 1]) || 1) : Infinity;
+  connect()
+    .catch((e) => ({ error: e.message }))
+    .then(async (c) => {
+      if (!c.api) {
+        process.stdout.write(JSON.stringify(c));
+        process.exitCode = 1;
+        return;
+      }
+      const q = (range, extra) =>
+        c.api(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(c.site)}/searchAnalytics/query`, { ...range, ...extra });
+      const r = await saveDaily({ dir, q, limit });
+      process.stdout.write(JSON.stringify(r));
+      if (r.failed) process.exitCode = 1;
+    })
+    .catch(failCli);
 } else if (require.main === module && process.argv.includes("--submit-sitemap")) {
   submitSitemap()
     .catch((e) => ({ error: e.message }))
@@ -297,4 +427,4 @@ if (require.main === module && process.argv.includes("--index")) {
     .catch(failCli);
 }
 
-module.exports = { newlyIndexedPaths, run, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };
+module.exports = { dailyTarget, dailyFile, savedDays, pendingDays, saveDaily, saveIndexHistory, fetchDay, newlyIndexedPaths, run, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };

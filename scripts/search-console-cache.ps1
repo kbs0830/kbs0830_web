@@ -26,7 +26,17 @@ $indexDue = $IfOlderThanHours -gt 0 -and
     (-not (Test-Path $indexFile) -or (Get-Item $indexFile).LastWriteTime -lt (Get-Date).AddDays(-7)) -and
     (-not (Test-Path $indexTry) -or (Get-Item $indexTry).LastWriteTime -lt (Get-Date).AddHours(-6))
 
-if ($cacheFresh -and -not $indexDue) { exit 0 }
+# 每日存檔（2026-12-05，使用者：「資料早點收集」）：Google 只留 16 個月、上面的快取每天覆蓋，所以把「3 天前（台灣日期）那一天」的完整資料存成
+# data\search-console-daily\<日期>.json，不覆蓋、不刪除。第一次（資料夾空）會把 16 個月逐日補抓回來，約十幾分鐘，所以也丟背景跑；中斷後下一輪只補缺的。
+# 目標日的檔案還沒有、而且 6 小時內沒試過才跑（失敗只記 log、不寄信）
+$dailyDir = Join-Path $repo "data\search-console-daily"
+$dailyTry = Join-Path $repo "data\search-console-daily.try"
+$dailyDay = (Get-Date).ToUniversalTime().AddHours(8).AddDays(-3).ToString("yyyy-MM-dd")
+$dailyDue = $IfOlderThanHours -gt 0 -and
+    -not (Test-Path (Join-Path $dailyDir "$dailyDay.json")) -and
+    (-not (Test-Path $dailyTry) -or (Get-Item $dailyTry).LastWriteTime -lt (Get-Date).AddHours(-6))
+
+if ($cacheFresh -and -not $indexDue -and -not $dailyDue) { exit 0 }
 
 . (Join-Path $PSScriptRoot "lib\logger.ps1")
 function Log($msg) { Write-TimestampedLog -LogFile $logFile -Message $msg }
@@ -36,6 +46,13 @@ if ($indexDue) {
     Start-Process -FilePath "node" -ArgumentList ('"' + (Join-Path $PSScriptRoot "lib\search-console.js") + '" --index') -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $repo "logs\search-index.out") -RedirectStandardError (Join-Path $repo "logs\search-index.err")
     Log "[OK] 收錄狀態檢查已在背景啟動（結果 data\search-index.json、輸出 logs\search-index.out）"
+}
+
+if ($dailyDue) {
+    Set-Content -Path $dailyTry -Value (Get-Date -Format o)
+    Start-Process -FilePath "node" -ArgumentList ('"' + (Join-Path $PSScriptRoot "lib\search-console.js") + '" --daily') -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $repo "logs\search-console-daily.out") -RedirectStandardError (Join-Path $repo "logs\search-console-daily.err")
+    Log "[OK] 每日存檔已在背景啟動（目標日 $dailyDay、資料夾 data\search-console-daily、輸出 logs\search-console-daily.out）"
 }
 
 if (-not $cacheFresh) {

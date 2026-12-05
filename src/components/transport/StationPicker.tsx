@@ -72,6 +72,7 @@ export default function StationPicker({
       <input
         ref={input}
         id={id}
+        data-track={`station-${id}`}
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}

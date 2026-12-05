@@ -248,6 +248,8 @@ const nextConfig: NextConfig = {
       // 隱藏的作品（projects.ts 的 hidden＋hiddenRedirect）：舊網址轉到有提到它的頁面，不拿 404（TODO R1）
       ...hiddenProjectRedirects,
       // 有些瀏覽器／工具照舊慣例要 /site.webmanifest，本站的是 /manifest.webmanifest（app/manifest.ts）
+      // Search Console 回報 /hire 404（2026-11-29 Google 發現，repo 從沒有這頁，應是外部連結）：找人／履歷的意思，轉到履歷
+      { source: "/hire", destination: "/resume", permanent: true },
       { source: "/site.webmanifest", destination: "/manifest.webmanifest", permanent: true },
       // 雷達 CSV 下載頁的好記入口（2026-12-03，給 @nkust.edu.tw 的同學）：/nkust 轉到 /radar-data，那邊才有 Cloudflare Access 登入，登入完直接落在下載頁。不是永久轉址（目的地要登入）
       { source: "/nkust", destination: "/radar-data", permanent: false },

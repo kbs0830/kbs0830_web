@@ -57,7 +57,7 @@ export default function QueryLayout({ query, children, requery, requeryLabel }: 
         >
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <p className="min-w-0 truncate text-sm font-light text-(--text)">{requery}</p>
-            <button type="button" onClick={back} aria-controls={`${id}-q`} className="min-h-11 shrink-0 rounded-sm border border-(--accent) px-4 text-sm font-light text-(--accent)">
+            <button type="button" data-track="requery" onClick={back} aria-controls={`${id}-q`} className="min-h-11 shrink-0 rounded-sm border border-(--accent) px-4 text-sm font-light text-(--accent)">
               {requeryLabel}
             </button>
           </div>

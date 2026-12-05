@@ -101,7 +101,9 @@ export function pageview(pathname: string) {
   started = true;
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("click", (e) => {
-    const name = (e.target as Element | null)?.closest?.("[data-track]")?.getAttribute("data-track");
+    const raw = (e.target as Element | null)?.closest?.("[data-track]")?.getAttribute("data-track");
+    // 名稱轉小寫、不合法字元換成 -（伺服器只收 [a-z0-9._:-]、最長 40）；元件可以直接把 id／key 接進名稱
+    const name = raw?.toLowerCase().replace(/[^a-z0-9._:-]/g, "-").slice(0, 40);
     if (name) push(["c", path, name]);
   }, true);
   addEventListener("error", (e) => onError(e.message, e.filename, e.lineno));

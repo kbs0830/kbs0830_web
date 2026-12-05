@@ -42,6 +42,7 @@ export default function ToolSearch({ items, en = false }: { items: SearchItem[];
       <input
         id={`${hint}-q`}
         type="search"
+        data-track="tools-search"
         value={q}
         onChange={(e) => setQ(e.target.value.slice(0, 40))}
         onKeyDown={(e) => {

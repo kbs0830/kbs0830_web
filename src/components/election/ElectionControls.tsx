@@ -61,7 +61,7 @@ export default function ElectionControls({
         <p>
           <b>{def.label}</b> · {cycLabel} · {metricLabel}
         </p>
-        <button type="button" className="elx-filter" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="elx-filter" aria-expanded={open} aria-controls={bodyId} data-track="elx-filter" onClick={() => setOpen((o) => !o)}>
           篩選 <span aria-hidden="true">{open ? "▴" : "▾"}</span>
         </button>
       </div>
@@ -70,7 +70,7 @@ export default function ElectionControls({
         <span className="elx-lab">選舉</span>
         <div className="elx-seg" role="group" aria-label="選舉類型">
           {DS.map((d) => (
-            <button key={d.id} type="button" aria-pressed={d.id === s.ds} onClick={() => onDs(d.id)}>
+            <button key={d.id} type="button" data-track={`elx-ds-${d.id}`} aria-pressed={d.id === s.ds} onClick={() => onDs(d.id)}>
               {d.label}
             </button>
           ))}
@@ -80,7 +80,7 @@ export default function ElectionControls({
         <span className="elx-lab">顯示</span>
         <div className="elx-seg" role="group" aria-label="顯示內容">
           {def.metrics.map((m) => (
-            <button key={m.id} type="button" aria-pressed={m.id === s.metric} onClick={() => onMetric(m.id)}>
+            <button key={m.id} type="button" data-track={`elx-metric-${m.id}`} aria-pressed={m.id === s.metric} onClick={() => onMetric(m.id)}>
               {m.label}
             </button>
           ))}
@@ -90,7 +90,7 @@ export default function ElectionControls({
         <span className="elx-lab">年份</span>
         <div className="elx-chips" role="group" aria-label="年份" ref={chipRow}>
           {(isRef ? events.map((e) => ({ k: e.k, label: e.label })) : cycles.map((c) => ({ k: c, label: c }))).map((c) => (
-            <button key={c.k} type="button" aria-pressed={c.k === s.cyc} onClick={() => onCycle(c.k)}>
+            <button key={c.k} type="button" data-track={`elx-cycle-${c.k}`} aria-pressed={c.k === s.cyc} onClick={() => onCycle(c.k)}>
               {c.label}
             </button>
           ))}
@@ -102,7 +102,7 @@ export default function ElectionControls({
             <span className="elx-lab">案件</span>
             <div className="elx-chips" role="group" aria-label="公投案件">
               {ev.cases.map((c) => (
-                <button key={c.k} type="button" aria-pressed={c.k === kase} title={c.topic} onClick={() => onKase(c.k)}>
+                <button key={c.k} type="button" data-track={`elx-case-${c.k}`} aria-pressed={c.k === kase} title={c.topic} onClick={() => onKase(c.k)}>
                   案{c.no}
                 </button>
               ))}
@@ -124,12 +124,12 @@ export default function ElectionControls({
       <div className="elx-opts">
         {!isRef && (
           <label>
-            <input type="checkbox" checked={s.flip} disabled={!canFlip} onChange={(e) => onFlip(e.target.checked)} /> 標出與上一屆不同黨的地方
+            <input type="checkbox" data-track="elx-flip" checked={s.flip} disabled={!canFlip} onChange={(e) => onFlip(e.target.checked)} /> 標出與上一屆不同黨的地方
           </label>
         )}
         <label>
           跳到{" "}
-          <select value={s.sel ?? ""} onChange={(e) => onJump(e.target.value)} aria-label="選擇縣市或鄉鎮">
+          <select data-track="elx-jump" value={s.sel ?? ""} onChange={(e) => onJump(e.target.value)} aria-label="選擇縣市或鄉鎮">
             {s.sel === null && <option value="">選擇…</option>}
             {units.map((u) => (
               <option key={u.k} value={u.k}>

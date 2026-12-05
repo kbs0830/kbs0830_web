@@ -61,6 +61,7 @@ export default function TrainInput({
               key={c.value}
               type="button"
               aria-pressed={value === c.value}
+              data-track="train-chip"
               onClick={() => onChange(c.value)}
               className={`min-h-11 min-w-14 rounded-sm border px-3 text-sm transition-colors ${
                 value === c.value ? "border-(--accent) text-(--accent) bg-(--accent-light)" : "border-(--border) text-(--muted) hover:text-(--accent)"
