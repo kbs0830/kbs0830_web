@@ -88,6 +88,18 @@ export type RouteInfo = {
 
 const nf = new Intl.NumberFormat("en-US");
 const round10 = (n: number) => Math.round(n / 10) * 10; // 距離寫到十位，避免假精準
+/** 英文標題用的短寫法：3h 20m（跟 hm() 同一個四捨五入） */
+export const hmShortEn = (h: number) => {
+  const t = Math.round(h * 60);
+  return `${Math.floor(t / 60)}h ${t % 60}m`;
+};
+
+/** 總表頁（/tools/airport-distance）的 metadata 用：桃園出發幾條代表航線的時間與距離，同一份 routeInfo()。 */
+export function hubHighlights() {
+  const pick = (to: string) => routeInfo(routeSlug("TPE", to))!;
+  const [fuk, nrt, kix, cts] = [pick("FUK"), pick("NRT"), pick("KIX"), pick("CTS")];
+  return { fuk, nrt, kix, cts };
+}
 
 /** 「台北（桃園，TPE）」「福岡（FUK）」：括號已經有了就把代碼塞進同一組括號，不要變成兩組 */
 export const withCode = (a: RouteAirport) => (a.label.includes("（") ? a.label.replace("）", `，${a.code}）`) : `${a.label}（${a.code}）`);
@@ -138,9 +150,6 @@ export function routeInfo(slug: string): RouteInfo | null {
   const zoneEn = "Japan is 1 hour ahead of Taiwan (neither has daylight saving time)";
   const flightsEn = (ROUTE_FLIGHTS[`${from.code}-${to.code}`] ?? []).map((x) => ({ ...x, airline: airlineOf(x.code, "en") }));
   const airlineNamesEn = [...new Set(flightsEn.map((x) => x.airline).filter(Boolean))] as string[];
-  const flightTextEn = flightsEn.length
-    ? `Direct flights on record: ${airlineNamesEn.join(", ")} (${flightsEn.map((x) => x.code).join(", ")}).`
-    : "This site has no direct-flight data for this route.";
 
   // 往日本是往東（通常順風、較快），回台灣是往西（通常逆風、較久）。數字是同一套粗估，不編造實測時間
   const windZh = inbound ? "這個方向是往台灣（往西），通常逆風，實際會比反方向久一些" : "這個方向是往日本（往東），通常順風，實際會比回程快一些";
@@ -152,11 +161,13 @@ export function routeInfo(slug: string): RouteInfo | null {
   const tw = inbound ? to : from;
 
   // 2026-12-02 流量第二輪：排名已在前 11 名卻沒人點，標題把「距離」放進去（搜「台北東京距離」的人），飛行時間放在說明開頭
-  const title = `${from.tn}飛${to.tn}多久？${time}｜距離 ${kmText} 公里${board ? "・時刻表" : ""}`;
+  // 2026-12-05 答案先行：<title> 用搜尋者的短說法（桃園飛成田多久），城市別名（台北、東京）放 description 跟 H1；數字都是上面算出來的
+  const title = `${from.sn}飛${to.sn}多久？${time}｜直線 ${kmText} km${board ? "・時刻表" : ""}`;
   const h1 = `${from.tn}飛${to.tn}多久？${time}`;
   const description =
-    `${from.tn}飛${to.tn}飛行時間${time}，距離約 ${kmText} 公里（${from.code}→${to.code}）。` +
-    `${airlineNames.length ? `直飛：${airlineNames.slice(0, 3).join("、")}。` : "本站沒有直飛班次資料。"}${board ? `附${inbound ? "抵達" : "起飛"}時刻表。` : ""}日本比台灣快 1 小時，時間為粗估值。`;
+    `${from.tn}飛${to.tn}飛行時間${time}，直線距離約 ${kmText} 公里（${from.code}→${to.code}），日本比台灣快 1 小時。` +
+    `${airlineNames.length ? `直飛：${airlineNames.slice(0, 3).join("、")}。` : "本站沒有直飛班次資料。"}` +
+    `頁內有${board ? `${inbound ? "抵達" : "起飛"}時刻表、` : ""}常見問答和其他機場的飛行時間比較。`;
 
   // 常見問答：有數字的都由距離算出；沒資料的照實說（不確定的不寫）
   const faq: FaqEntry[] = [
@@ -221,9 +232,12 @@ export function routeInfo(slug: string): RouteInfo | null {
     ja: { time: `約${hm(hours, "ja")}` },
     faq,
     en: {
-      title: `${from.code} to ${to.code} flight time & distance: about ${hmEn}, ${kmText} km (${from.snEn} to ${to.snEn})`,
+      title: `${from.snEn} (${from.code}) to ${to.snEn} (${to.code}) flight time: ~${hmShortEn(hours)} | ${kmText} km`,
       h1: `How long is the flight from ${from.labelEn} to ${to.labelEn}? About ${hmEn}`,
-      description: `${answerEn} ${windEn}. ${zoneEn}. ${flightTextEn} Time is estimated at 800 km/h plus 30 minutes for takeoff and landing; real flights vary with wind and routing.`,
+      description:
+        `Flight time from ${from.snEn} (${from.code}) to ${to.snEn} (${to.code}): about ${hmShortEn(hours)}, ${kmText} km straight-line. Japan is 1 hour ahead. ` +
+        `${airlineNamesEn.length ? `Direct: ${airlineNamesEn.slice(0, 2).join(", ")}.` : "No direct-flight data on this site."} ` +
+        `${board ? "Timetable, FAQ" : "FAQ"} and other airports compared.`,
       answer: answerEn,
       zone: zoneEn,
       time: timeEn,

@@ -64,9 +64,6 @@ export function routeJa(r: RouteInfo): RouteJa {
   const zone = "日本は台湾より1時間早い時刻です（どちらも夏時間はありません）";
   const flights = r.flights.map((x) => ({ code: x.code, src: x.src, airline: airlineOf(x.code, "ja") }));
   const airlineNames = [...new Set(flights.map((x) => x.airline).filter(Boolean))] as string[];
-  const flightText = flights.length
-    ? `${r.board ? "高雄（小港）空港の運航情報に記録された直行便" : "直行便の記録"}：${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）${r.board ? "。到着時刻の時刻表つき" : ""}。`
-    : "このサイトには、この路線の直行便のデータがありません。";
   const f = AIRPORT_JA[r.from.code].label;
   const t = AIRPORT_JA[r.to.code].label;
   const faq: FaqEntry[] = [
@@ -81,10 +78,12 @@ export function routeJa(r: RouteInfo): RouteJa {
     { q: "日本と台湾に時差はありますか？", a: "あります。日本は台湾より1時間早く、どちらも夏時間はありません。台湾が正午12時のとき、日本は午後1時です。" },
   ];
   return {
-    title: r.board
-      ? `${from.label}から${to.label}の直行便 時刻表・飛行時間と距離`
-      : `${from.label}から${to.label}までの飛行時間は？距離は約 ${kmText} km、${time}${flights.length ? "、直行便の航空会社" : ""}`,
-    description: `${answer}${zone}。${flightText}所要時間は時速800kmに離着陸の30分を足した概算で、実際は風向きや航路で変わります。`,
+    // 2026-12-05 答え先行：タイトルに飛行時間と距離を入れる（数字は routeInfo() と同じ計算）
+    title: `${from.label}から${to.label}の飛行時間は${time}｜距離${kmText}km${r.board ? "・時刻表" : ""}`,
+    description:
+      `${from.label}から${to.label}の飛行時間は${time}、直線距離は約 ${kmText} km（${r.from.code}→${r.to.code}）。日本は台湾より1時間早い時刻です。` +
+      `${airlineNames.length ? `直行便：${airlineNames.slice(0, 3).join("、")}。` : "直行便のデータはありません。"}` +
+      `${r.board ? "到着時刻表、" : ""}よくある質問と他の空港との比較も載せています。`,
     answer,
     zone,
     time,

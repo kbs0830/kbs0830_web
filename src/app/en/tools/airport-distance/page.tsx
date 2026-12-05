@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import AirportDistanceView from "@/components/tools/pages/AirportDistanceView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { hmShortEn, hubHighlights } from "@/lib/tools/popular-routes";
+
+// 2026-12-05 answer first: numbers come from routeInfo(), same as the route pages
+const { fuk, nrt, kix, cts } = hubHighlights();
 
 export const metadata: Metadata = withShare({
-  title: `Taiwan to Japan Flight Time & Distance by Airport, Plus Arrival Time Calculator — ${OWNER_NAME}`,
+  title: `Taiwan to Japan flight time: Taipei to Tokyo ~${hmShortEn(nrt.hours)} | Distance by airport`,
   description:
-    "Distance and flight time from every Taiwan airport to Japan, in one table. Pick the airports and departure time to see when you land in Japan (1-hour time difference, next-day flag), or enter any two 3-letter airport codes.",
+    `Taoyuan to Fukuoka ~${hmShortEn(fuk.hours)}, Tokyo Narita ~${hmShortEn(nrt.hours)}, Osaka Kansai ~${hmShortEn(kix.hours)}, Sapporo New Chitose ~${hmShortEn(cts.hours)}. ` +
+    "One table of distance and flight time from every Taiwan airport to Japan, plus an arrival-time calculator (1-hour time difference, next-day flag).",
   alternates: { canonical: "/en/tools/airport-distance" },
 });
 
