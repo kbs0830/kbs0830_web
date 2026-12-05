@@ -8,8 +8,7 @@ test("航線頁：第一句是答案、有距離跟時間、標題帶搜尋字�
   await expect(page.getByText(/台北（桃園，TPE）到福岡（FUK）的直線距離約 1,\d{3} 公里/)).toBeVisible();
   await expect(page.getByText("粗估飛行時間")).toBeVisible();
   await expect(page.getByText("日本時間比台灣快 1 小時").first()).toBeVisible();
-  expect(await page.title()).toMatch(/桃園（台北）飛福岡多久？約 \d 小時 \d+ 分｜距離 [\d,]+ 公里/);
-  expect(await page.title()).toContain("TPE FUK");
+  expect(await page.title()).toMatch(/^桃園飛福岡多久？約 \d 小時 \d+ 分｜直線 [\d,]+ km$/);
   const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)["@type"]);
   expect(types).toContain("BreadcrumbList");
   expect(types).toContain("FAQPage"); // 2026-12-02 常見問答
