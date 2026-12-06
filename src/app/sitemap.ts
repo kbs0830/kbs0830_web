@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { HIRE_ENABLED, SITE_URL } from "@/lib/site/site";
-import { POLICY_PAGES, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/site-map";
+import { JAPAN_MONTH_PAGES, POLICY_PAGES, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/site-map";
 import { allRouteSlugs } from "@/lib/tools/popular-routes";
 import { originSlugs } from "@/lib/tools/direct-flights-japan";
 import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
@@ -86,6 +86,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...JP_WEATHER_CITIES.map((c) => page(`/tools/${c.slug}`, "weekly", 0.6)),
     // 每月穿搭：福岡 12 頁（TODO V2，/tools/fukuoka-weather/3）＋大阪、東京各 12 頁（2026-12-02），三城共 36 頁
     ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => page(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
+    // 日本幾月去：索引＋12 個月頁（2026-12-07，JAPAN_MONTH_PAGES 在 site-map.ts）
+    ...JAPAN_MONTH_PAGES.map((p) => page(p.href, "monthly", 0.6)),
     // 滑雪場天氣：總覽在 TOOL_PAGES 裡，這裡是 4 個雪場各一頁（2026-12-02）
     ...SKI_RESORT_IDS.map((id) => page(`/tools/ski-weather/${id}`, "weekly", 0.6)),
     ...projects.map((p) => page(`/projects/${p.slug}`, "monthly", 0.7)),

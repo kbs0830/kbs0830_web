@@ -213,7 +213,19 @@ export const DIRECT_FLIGHT_PAGES: SitePage[] = DIRECT_FLIGHT_ORIGINS.map(([slug,
   desc: `從${zh}機場直飛日本有哪些城市、航空公司、飛多久、距離（${slug.toUpperCase()} 直達 直飛總表 航線）`,
 }));
 
-export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...DIRECT_FLIGHT_PAGES, ...POLICY_PAGES].map(pageItem);
+// 日本幾月去（2026-12-07）：索引＋12 個月頁（/tools/japan-month/3）。不在 TOOL_PAGES（那邊一個工具一筆，/tools 總覽、排序統計都吃它，由總覽那邊的工人另外決定要不要列），
+// 所以 Ctrl+K 搜「幾月」「1月 日本」先靠這裡找得到；sitemap 在 app/sitemap.ts 另外列。
+export const JAPAN_MONTH_PAGES: SitePage[] = [
+  { href: "/tools/japan-month" as Route, zh: "日本幾月去", en: "Japan by Month", desc: "日本 1～12 月去哪裡、穿什麼：9 個城市的平均氣溫與穿著、這個月的活動、日本連假、從台灣直飛多久（1月 日本 去哪裡 幾月去最好 旅遊旺季）" },
+  ...Array.from({ length: 12 }, (_, i) => ({
+    href: `/tools/japan-month/${i + 1}` as Route,
+    zh: `${i + 1} 月去日本`,
+    en: `Japan in month ${i + 1}`,
+    desc: `${i + 1}月 日本 去哪裡、穿什麼、天氣、連假、櫻花、雪、直飛（${i + 1} 月 日本旅遊）`,
+  })),
+];
+
+export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...JAPAN_MONTH_PAGES, ...DIRECT_FLIGHT_PAGES, ...POLICY_PAGES].map(pageItem);
 
 /** 多個詞 AND、不分大小寫的「包含」比對；標題開頭符合的排前面 */
 export function matchItems(items: JumpItem[], query: string): JumpItem[] {

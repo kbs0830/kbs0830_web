@@ -61,6 +61,7 @@
     { "match": ["src/app/(zh)/tools/thsr/**", "src/app/en/tools/thsr/**", "src/components/thsr/**", "src/lib/thsr/**"], "specs": ["thsr"] },
     { "match": ["src/app/(zh)/tools/tra/**", "src/app/en/tools/tra/**", "src/components/tools/Tra*.tsx", "src/components/tra/**", "src/lib/tra/**"], "specs": ["tra-tools"] },
     { "match": ["src/app/(zh)/tools/kaohsiung-transit-live/**", "src/app/api/transit/**", "src/components/transit/**", "src/lib/transit/**", "src/lib/tdx/kaohsiung-live.ts"], "specs": ["kaohsiung-transit-live"] },
+    { "match": ["src/app/(zh)/tools/japan-month/**", "src/components/tools/JapanMonthPage.tsx", "src/lib/travel/japan-month.ts"], "specs": ["japan-month"] },
     { "match": ["src/app/(zh)/tools/freeway/**", "src/components/freeway/**", "src/lib/freeway/**", "scripts/build-freeway-sections.mjs"], "specs": ["freeway"] },
     { "match": ["src/app/(zh)/tools/mrt/**", "src/app/en/tools/mrt/**", "src/components/mrt/**", "src/lib/mrt/**"], "specs": ["mrt"] },
     { "match": ["src/app/(zh)/tools/water-hardness/**", "src/app/en/tools/water-hardness/**", "src/components/water/**", "src/lib/water/**"], "specs": ["water-hardness", "election-map"] },
