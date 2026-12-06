@@ -213,9 +213,9 @@ function SectionLabel({ label, labelZh, en }: { label: string; labelZh: string; 
 }
 
 // 首頁精選（2026-12-07 第二批 #3）：使用者 2026-11-25 選的「自架 FR24 雷達站、個人網站（本站）」排最前，
-// 後面兩件挑「不同種類」：AI（FoodLens，瀏覽器端 YOLOv8）、硬體（自走車，全國專題競賽佳作）——一眼看到「AI × Web」加實體作品。
-// 這份名單是總機沒指定時我挑的，使用者要換改這一行（slug 對得到 projects.ts 才會顯示，hidden 的自動略過）
-export const FEATURED_SLUGS = ["fr24-receiver", "kbs0830-web", "foodlens-advisor", "auto-following-robot"];
+// 後面兩件挑「不同種類」：Web＋資料視覺化（台灣選舉地圖，有可玩的工具頁）、硬體（自走車，全國專題競賽佳作）。
+// FoodLens 原本排第三，專案已廢棄（GitHub 已封存），2026-12-07 使用者決定換成選舉地圖；使用者要換改這一行（slug 對得到 projects.ts 才會顯示，hidden 的自動略過）
+export const FEATURED_SLUGS = ["fr24-receiver", "kbs0830-web", "election-map", "auto-following-robot"];
 
 const toItems = (list: typeof projects, locale: Locale) =>
   list.map((p, i) => ({ slug: p.slug, tags: p.tags, card: <ProjectCard project={p} index={i} locale={locale} /> }));
