@@ -74,6 +74,8 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 - **只當顧問**：日文校對／翻譯初稿、長 log／大 diff 的第二意見、長文摘要。不改 repo、不跑指令（hookify 只擋 Claude Code）。結果由總機或工人判斷要不要用
 - **一律用 `node scripts/ask-gemini.js --model <模型> --tag <用途> [--file 檔] "要它做什麼"`**（不要直接叫 agy）：
   在暫存空資料夾跑、`--mode plan`、送出前擋金鑰樣式、額度剩 ≤5% 就不送（exit 3）、每次記一行到 `logs/gemini-usage.jsonl`
+- **後台「AI 額度」卡**（/admin/workers 最上方，2026-12-07 使用者：「在後台工人的部分幫我寫上 GEMINI 跟你 claude 的額度」）：網站只讀 `data/ai-usage.json`。總機每次回報前先 get_usage，再跑
+  `node scripts/ai-usage.js claude --five-hour <已用%> --five-hour-reset <ISO> --weekly <已用%> --weekly-reset <ISO> --fable <已用%> --fable-reset <ISO>`；Gemini 由 ask-gemini 每次呼叫後自動更新（也可 `node scripts/ai-usage.js gemini`）。超過 30 分鐘沒更新，卡片會標「舊資料」
 - **用量**：`node scripts/ask-gemini.js usage`（5 小時／每週剩餘 %＋今天、7 天每個模型幾次幾 token）。開始一批 Gemini 工作前看一次；跟 Claude 用量一起回報給使用者
   - 每次呼叫光系統提示就約 **1 萬 input tokens**：小東西集中成一次送，不要一筆一次
   - 剩 ≤20%：只送必要的；≤5%：腳本自動停（要送得 `--force`，先問使用者）
