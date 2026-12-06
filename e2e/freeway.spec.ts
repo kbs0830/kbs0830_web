@@ -48,7 +48,9 @@ test("排行可切慢→快／快→慢、壅塞條可點、連到國道客運",
 test("手機 390、320 寬都不會左右滑", async ({ page }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 800 });
-    await open(page, "/tools/freeway");
+    // 同一頁連開兩次時，測試站上首頁的 RSC 預取（/?_rsc=）會一直掛著，networkidle 等不到（2026-12-07 總機實測；正式站同樣兩次各 6.2／1.5 秒就 idle）。
+    // 這支只量版面寬度，用 load＋等內容出現就夠
+    await page.goto("/tools/freeway");
     await expect(page.locator("main")).toContainText(/現在國道|暫時拿不到/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBe(0);
   }

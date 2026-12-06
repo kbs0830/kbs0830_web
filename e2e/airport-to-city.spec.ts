@@ -8,6 +8,8 @@ test("總覽：七個機場、每個一張連結卡", async ({ page }) => {
   await page.goto("/tools/airport-to-city");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("機場到市區");
   for (const s of SLUGS) await expect(page.locator(`a[href="/tools/airport-to-city/${s}"]`).first()).toBeVisible();
+  // 出處說明在預設收合的 <ToolNote>（2026-12-07 工具頁頁尾瘦身 6d729186 起）：先展開再看
+  await page.locator("details[data-tool-footer] > summary").first().click();
   await expect(page.getByText("資料更新日").first()).toBeVisible();
 });
 

@@ -11,6 +11,8 @@ test.describe("選舉地圖入口頁", () => {
     await page.goto("/tools/election-map"); // 子頁面沒有 data-hydrated（只有首頁有），不用 gotoReady
     await expect(page.getByRole("heading", { level: 1, name: "台灣選舉地圖" })).toBeVisible();
     await expect(page.locator(".elx-map svg")).toBeVisible();
+    // 出處說明在預設收合的 <ToolNote>（2026-12-07 工具頁頁尾瘦身 6d729186 起）：先展開再看
+    await page.locator("details[data-tool-footer] > summary").first().click();
     await expect(page.getByText("政府資料開放授權條款", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("data.gov.tw/license").first()).toBeVisible(); // 中選會、戶政司各有一則顯名聲明，所以有兩個連結
   });
