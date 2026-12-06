@@ -32,6 +32,7 @@ export const TOOL_LINES: Record<string, { zh: string; en: string }> = {
   "/tools/thsr": { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" },
   "/tools/tra": { zh: "台鐵交會查詢、車次、注音略號、車種辨識", en: "Taiwan Railway crossings and train types" },
   "/tools/mrt": { zh: "捷運站號、月台、同月台轉乘", en: "Metro station codes, platforms, transfers" },
+  "/tools/freeway": { zh: "國道即時路況：哪裡塞、台北到高雄現在開多久", en: "Live freeway traffic and drive times" },
   "/tools/intercity-bus": { zh: "國道客運：六都＋桃機路線、班次、多久、票價", en: "Highway buses between big cities and fares" },
   "/tools/election-map": { zh: "選舉地圖：縣市、鄉鎮政黨版圖與投票率", en: "Party maps and turnout by township" },
   "/tools/water-hardness": { zh: "我家自來水是軟水還是硬水：硬度地圖", en: "Is your tap water soft or hard" },

@@ -72,8 +72,9 @@ describe("「新」只給 NEW_DAYS 天內上線的", () => {
     expect([...newTools(TODAY)]).toEqual(["/tools/japan-new-year", "/tools/ski-weather", "/tools/japan-entry", "/tools/sapporo-snow-festival", "/tools/tra", "/tools/thsr"]);
     const r = rankOverview({}, TODAY);
     expect(r.ranked.filter((t) => t.isNew)).toHaveLength(NEW_MAX);
-    // 12/09 起 12/02 那批滿 7 天，一個都不掛（不會為了湊滿 6 個去標舊的）
-    expect(newTools("2026-12-09").size).toBe(0);
+    // 12/09 起 12/02 那批滿 7 天、只剩 12/06 上線的 /tools/freeway 還掛；12/13 起一個都不掛（不會為了湊滿 6 個去標舊的）
+    expect([...newTools("2026-12-09")]).toEqual(["/tools/freeway"]);
+    expect(newTools("2026-12-13").size).toBe(0);
   });
 
   it("一個月後沒有新工具就一個都不標", () => {

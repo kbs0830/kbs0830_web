@@ -170,6 +170,7 @@ export const TOOL_HUBS: Record<ToolHubId, HubConfig> = {
     ],
     extras: [
       x("/tools/intercity-bus", "國道客運路線班次票價（政府開放資料）", "Taiwan highway bus routes and fares (open data)"),
+      x("/tools/freeway", "國道即時路況・城市間行車時間", "Live freeway traffic and drive times"),
       x("/tools/thsr", "高鐵待避・交會・車次", "THSR overtaking, crossings and train numbers"),
       x("/tools/tra", "台鐵小工具", "Taiwan Railway tools"),
       x("/tools/mrt", "捷運站號・月台・轉乘", "Metro station codes, platforms and transfers"),
