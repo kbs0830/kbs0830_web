@@ -8,7 +8,7 @@ import RouteTimetable from "@/components/tools/RouteTimetable";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { DESTINATIONS, ORIGINS, routeInfo, routeSlug, type RouteInfo } from "@/lib/tools/popular-routes";
 import { AIRPORT_JA, routeJa, withCodeJa } from "@/lib/tools/popular-routes-ja";
-import { BOARD_PERIOD_JA } from "@/lib/tools/route-flights";
+import { AIR_SCHEDULE_UPDATED } from "@/lib/tools/air-schedule";
 import { hm } from "@/lib/tools/flight-calc";
 
 // 熱門航線頁の日本語版（2026-12-02 日文版第一階段）：日本の空港から台湾の空港へ向かう35路線（/ja/tools/airport-distance/fuk-tpe など）。
@@ -80,15 +80,18 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
             <ul className="mb-3 divide-y divide-(--border) border-y border-(--border)">
               {flights.map((f) => (
                 <li key={f.code} className="flex items-baseline justify-between gap-4 py-2 text-sm font-light">
-                  <span className="text-(--text)">{f.airline ?? "（航空会社の対応表にありません）"}</span>
+                  <span className="text-(--text)">
+                    {f.airline ?? "（航空会社の対応表にありません）"}
+                    <span className="block text-xs text-(--muted)">
+                      {f.days} · {f.dep}→{f.arr} · 週{f.weekly}便
+                    </span>
+                  </span>
                   <span className="font-mono text-(--muted)">{f.code}</span>
                 </li>
               ))}
             </ul>
             <p className="text-xs font-light text-(--muted) leading-relaxed">
-              {flights.every((f) => f.src === "board")
-                ? `出典：高雄（小港）空港の運航情報（台湾政府のオープンデータ）に、${BOARD_PERIOD_JA}の間に実際に載った便名です。`
-                : "出典：このサイトの飛行記録（中国語のページ）に出てきた便名です。この路線が飛んだことがあるという意味で、完全な時刻表ではなく、今日も運航しているとは限りません。"}
+              {`出典：台湾交通部TDXの航空定期ダイヤ（${AIR_SCHEDULE_UPDATED}更新）。週の便数は以後4週間の平均で、コードシェア便は1便として数えています。時刻は現地時間です。`}
               ダイヤは季節で変わりますので、ご予約の前に航空会社や空港の公式サイトでご確認ください。
             </p>
           </>

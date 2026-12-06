@@ -1,5 +1,6 @@
 import { hm } from "@/lib/tools/flight-calc";
-import { airlineOf, type RouteFlight } from "@/lib/tools/route-flights";
+import { airlineOf } from "@/lib/tools/route-flights";
+import { daysLabel, scheduledFlights } from "@/lib/tools/air-schedule";
 import type { RouteInfo } from "@/lib/tools/popular-routes";
 import type { FaqEntry } from "@/lib/content/tool-faq";
 
@@ -49,7 +50,7 @@ export interface RouteJa {
   answer: string;
   zone: string;
   time: string;
-  flights: { code: string; airline: string | null; src: RouteFlight["src"] }[];
+  flights: { code: string; airline: string | null; src: "tdx"; weekly: number; dep: string; arr: string; days: string }[];
   /** よくある質問（数字は中文版と同じ計算結果。データのないことは書かない） */
   faq: FaqEntry[];
 }
@@ -62,8 +63,9 @@ export function routeJa(r: RouteInfo): RouteJa {
   const time = `約${hm(r.hours, "ja")}`;
   const answer = `${withCodeJa(r.from.code)}から${withCodeJa(r.to.code)}までの直線距離は約 ${kmText} km（${miText} マイル）、飛行時間は${time}です。`;
   const zone = "日本は台湾より1時間早い時刻です（どちらも夏時間はありません）";
-  const flights = r.flights.map((x) => ({ code: x.code, src: x.src, airline: airlineOf(x.code, "ja") }));
-  const airlineNames = [...new Set(flights.map((x) => x.airline).filter(Boolean))] as string[];
+  const daysJa = new Map(scheduledFlights(`${r.from.code}-${r.to.code}`).map((x) => [x.code, daysLabel(x.days, "ja")]));
+  const flights = r.flights.map((x) => ({ code: x.code, src: x.src, weekly: x.weekly, dep: x.dep, arr: x.arr, days: daysJa.get(x.code) ?? "", airline: airlineOf(x.code, "ja") }));
+  const airlineNames = [...new Set(flights.toSorted((a, b) => b.weekly - a.weekly).map((x) => x.airline).filter(Boolean))] as string[];
   const f = AIRPORT_JA[r.from.code].label;
   const t = AIRPORT_JA[r.to.code].label;
   const faq: FaqEntry[] = [
@@ -72,7 +74,7 @@ export function routeJa(r: RouteInfo): RouteJa {
     {
       q: `${f}から${t}への直行便はありますか？どの航空会社ですか？`,
       a: flights.length
-        ? `このサイトに記録のある直行便は、${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）です。出典はページ内の「直行便の航空会社と便名」に書いてあります。ダイヤは季節で変わるため、ご予約の前に航空会社や空港の公式サイトでご確認ください。`
+        ? `台湾交通部TDXの定期ダイヤにある直行便は、${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}）です。出典はページ内の「直行便の航空会社と便名」に書いてあります。ダイヤは季節で変わるため、ご予約の前に航空会社や空港の公式サイトでご確認ください。`
         : `このサイトには${r.from.code}から${r.to.code}への直行便のデータがないため、航空会社は載せていません（不確かなことは書かない方針です）。直行便の有無は、航空会社や空港の公式サイトでご確認ください。`,
     },
     { q: "日本と台湾に時差はありますか？", a: "あります。日本は台湾より1時間早く、どちらも夏時間はありません。台湾が正午12時のとき、日本は午後1時です。" },
@@ -82,7 +84,7 @@ export function routeJa(r: RouteInfo): RouteJa {
     title: `${from.label}から${to.label}の飛行時間は${time}｜距離${kmText}km${r.board ? "・時刻表" : ""}`,
     description:
       `${from.label}から${to.label}の飛行時間は${time}、直線距離は約 ${kmText} km（${r.from.code}→${r.to.code}）。日本は台湾より1時間早い時刻です。` +
-      `${airlineNames.length ? `直行便：${airlineNames.slice(0, 3).join("、")}。` : "直行便のデータはありません。"}` +
+      `${airlineNames.length ? `直行便：${airlineNames.slice(0, 2).join("、")}。` : "直行便のデータはありません。"}` +
       `${r.board ? "到着時刻表、" : ""}よくある質問と他の空港との比較も載せています。`,
     answer,
     zone,

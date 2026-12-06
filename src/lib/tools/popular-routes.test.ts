@@ -63,19 +63,33 @@ describe("熱門航線（V3）", () => {
     for (const bad of ["tpe-khh", "fuk-nrt"]) expect(routeInfo(bad)).toBeNull();
   });
 
-  it("直飛班號只放有出處的：每個班號的航空公司查得到、方向兩邊都是台灣／日本機場", async () => {
-    const { ROUTE_FLIGHTS, airlineOf } = await import("@/lib/tools/route-flights");
-    for (const [key, list] of Object.entries(ROUTE_FLIGHTS)) {
-      expect(routeInfo(key.toLowerCase()), key).not.toBeNull();
-      expect(new Set(list.map((f) => f.code)).size, key).toBe(list.length);
-      for (const f of list) expect(airlineOf(f.code), f.code).not.toBeNull();
+  it("直飛班次來自 TDX 表定：每個班號查得到航空公司、同一班號同時間不重複、共掛不算班次", async () => {
+    const { airlineOf } = await import("@/lib/tools/route-flights");
+    const { scheduledFlights, weeklyFlights, daysLabel, AIR_SCHEDULE_UPDATED } = await import("@/lib/tools/air-schedule");
+    expect(AIR_SCHEDULE_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const slug of allRouteSlugs()) {
+      const r = routeInfo(slug)!;
+      const list = scheduledFlights(`${r.from.code}-${r.to.code}`);
+      expect(new Set(list.map((f) => f.code)).size, slug).toBe(list.length);
+      expect(r.flights.map((f) => f.code), slug).toEqual(list.map((f) => f.code));
+      for (const f of list) {
+        expect(airlineOf(f.code), `${slug} ${f.code}`).not.toBeNull();
+        expect(f.perWeek, `${slug} ${f.code}`).toBeGreaterThan(0);
+        expect(f.perWeek, `${slug} ${f.code}`).toBeLessThanOrEqual(14 * 2); // 一個班號一週最多每天兩個時間
+        expect(f.codeshare, `${slug} ${f.code}`).not.toContain(f.code);
+      }
+      expect(weeklyFlights(`${r.from.code}-${r.to.code}`)).toBe(list.reduce((n, f) => n + f.perWeek, 0));
     }
-    expect(routeInfo("khh-fuk")!.flights.map((f) => f.code)).toEqual(["BR120", "CI138", "IT270"]);
-    expect(routeInfo("tnn-nrt")!.flights).toHaveLength(0);
-    expect(routeInfo("tnn-nrt")!.description).toContain("本站沒有直飛班次資料");
+    expect(daysLabel([true, true, true, true, true, true, true])).toBe("每天");
+    expect(daysLabel([true, false, true, false, true, false, false])).toBe("週一三五");
+    expect(daysLabel([true, false, true, false, true, false, false], "en")).toBe("Mon Wed Fri");
+    // 高雄飛福岡、東京：這幾條長年有直飛，表定一定有（具體班號會變，不寫死）
+    for (const slug of ["khh-fuk", "khh-nrt", "fuk-khh"]) expect(routeInfo(slug)!.flights.length, slug).toBeGreaterThan(0);
+    expect(routeInfo("khh-fuk")!.flights[0]).toMatchObject({ src: "tdx" });
+    expect(routeInfo("tpe-fuk")!.description).toContain("直飛：");
   });
 
-  it("小港看板有資料的航線：標題帶「時刻表」、描述寫班次；其他航線標題不帶", () => {
+  it("小港看板有時刻表的航線（高雄端、看板出現過的日本機場）：標題帶「時刻表」、描述寫班次；其他航線標題不帶", () => {
     const go = routeInfo("khh-fuk")!;
     expect(go.board).toBe(true);
     expect(go.title).toMatch(/^高雄飛福岡多久？約 \d 小時 \d+ 分｜直線 [\d,]+ km・時刻表$/);
@@ -83,7 +97,7 @@ describe("熱門航線（V3）", () => {
     expect(routeInfo("fuk-khh")!.title).toContain("福岡飛高雄多久");
     expect(routeInfo("fuk-khh")!.description).toContain("抵達時刻表");
     expect(routeInfo("tpe-fuk")!.title).not.toContain("時刻表");
-    expect(routeInfo("tpe-fuk")!.board).toBe(false); // 桃園只有飛行紀錄，沒有看板
+    expect(routeInfo("tpe-fuk")!.board).toBe(false); // 時刻表讀的是高雄小港看板，桃園沒有
     expect(routeInfo("tpe-fuk")!.title).toContain("多久");
   });
 

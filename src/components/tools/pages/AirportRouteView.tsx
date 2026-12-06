@@ -8,14 +8,14 @@ import RouteTimetable from "@/components/tools/RouteTimetable";
 import ToolFaq from "@/components/tools/ToolFaq";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { destinationsOf, originsOf, routeInfo, routeSlug, withCode, withCodeEn, type RouteInfo } from "@/lib/tools/popular-routes";
-import { BOARD_PERIOD, BOARD_PERIOD_EN } from "@/lib/tools/route-flights";
+import { AIR_SCHEDULE_UPDATED } from "@/lib/tools/air-schedule";
 import { hm } from "@/lib/tools/flight-calc";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath } from "@/lib/tools/tool-en";
 
 // 熱門航線的飛行距離頁（TODO V3，2026-11-27）：/tools/airport-distance/tpe-fuk。去程＋回程共 70 頁靜態產生，第一句就是答案；
 // 2026-12-02：小港看板有資料的航線（高雄出發／飛往高雄，22 頁）首屏加時刻表（RouteTimetable，"use cache" 每 30 分鐘重讀記錄檔；整頁有 ensureStatic，不能每次請求才讀（不能串流）），標題改「X飛Y時刻表」。
-// 2026-12-01 補那霸、回程頁、時差、直飛班次（只寫查得到出處的班號，見 lib/tools/route-flights.ts）。
+// 2026-12-01 補那霸、回程頁、時差、直飛班次（2026-12-06 起班次來自 TDX 航空表定，見 lib/tools/air-schedule.ts）。
 // 資料與算法在 lib/tools/popular-routes.ts、flight-calc.ts（跟互動工具共用）。沒有的航線 404。
 // 中英文頁共用的畫面（2026-12-02 英文版）：兩個 page.tsx 只剩 metadata 跟 notFound 判斷
 const nf = new Intl.NumberFormat("en-US");
@@ -114,23 +114,20 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
             <ul className="mb-3 divide-y divide-(--border) border-y border-(--border)">
               {flights.map((f) => (
                 <li key={f.code} className="flex items-baseline justify-between gap-4 py-2 text-sm font-light">
-                  <span className="text-(--text)">{f.airline ?? (en ? "(airline not in the lookup table)" : "（航空公司對照表沒有）")}</span>
+                  <span className="text-(--text)">
+                    {f.airline ?? (en ? "(airline not in the lookup table)" : "（航空公司對照表沒有）")}
+                    <span className="block text-xs text-(--muted)">
+                      {f.days} · {f.dep}→{f.arr} · {en ? `${f.weekly}/wk` : `每週 ${f.weekly} 班`}
+                    </span>
+                  </span>
                   <span className="font-mono text-(--muted)">{f.code}</span>
                 </li>
               ))}
             </ul>
             <p className="text-xs font-light text-(--muted) leading-relaxed">
               {en
-                ? `${
-                    flights.every((f) => f.src === "board")
-                      ? `Source: the Kaohsiung (Siaogang) Airport flight board (government open data), flight numbers that actually appeared between ${BOARD_PERIOD_EN}.`
-                      : "Source: flight numbers that appear in this site's own flight log (in Chinese). That only shows the route has been flown, not a full timetable, and doesn't guarantee it still operates today."
-                  } Schedules change by season, so check the airline or airport website before booking.`
-                : `${
-                    flights.every((f) => f.src === "board")
-                      ? `出處：高雄小港機場航班看板（政府開放資料），${BOARD_PERIOD}之間實際出現過的班號。`
-                      : "出處：本站飛行紀錄裡出現過的班號，只能說明這條航線有飛過，不是完整班表，也不保證今天還有。"
-                  }班表會依季節調整，訂票前請以航空公司或機場官網為準。`}
+                ? `Source: MOTC Transport Data eXchange (TDX) air timetable, updated ${AIR_SCHEDULE_UPDATED}. Flights per week is the average over the following four weeks; codeshare flight numbers are counted once. Times are local. Schedules change by season, so check the airline or airport website before booking.`
+                : `資料：交通部 TDX 航空表定，更新於 ${AIR_SCHEDULE_UPDATED}。每週班次是之後四週的平均，共掛班號只算一次；時間為當地時間。班表會依季節調整，訂票前請以航空公司或機場官網為準。`}
             </p>
           </>
         ) : (
@@ -145,7 +142,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
                 <Link href={href(khhAlt.slug)} className={link}>
                   {en ? `Kaohsiung to ${r.to.labelEn}` : `高雄到${r.to.label}`}
                 </Link>
-                {khhHasFlights ? (en ? ", where this site's board records show direct flights." : "，本站的看板紀錄有直飛班次。") : "."}
+                {khhHasFlights ? (en ? ", where the timetable lists direct flights." : "，表定有直飛班次。") : "."}
               </>
             )}
           </p>

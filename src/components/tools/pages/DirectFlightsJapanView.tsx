@@ -8,7 +8,7 @@ import SortableList, { type SortableItem } from "@/components/ui/SortableList";
 import type { SortOption } from "@/components/ui/SortControl";
 import ToolFaq from "@/components/tools/ToolFaq";
 import { breadcrumbLd } from "@/lib/site/json-ld";
-import { BOARD_PERIOD, BOARD_PERIOD_EN } from "@/lib/tools/route-flights";
+import { AIR_SCHEDULE_UPDATED } from "@/lib/tools/air-schedule";
 import { ORIGINS } from "@/lib/tools/popular-routes";
 import type { DirectRow, OriginSummary } from "@/lib/tools/direct-flights-japan";
 import type { Locale } from "@/lib/i18n/config";
@@ -35,7 +35,7 @@ function Row({ r, en, locale, direct }: { r: DirectRow; en: boolean; locale: Loc
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-mono text-sm text-(--text)">{(en ? r.timeEn : r.time).replace("約 ", "~").replace("about ", "~")}</span>
-          <span className="block font-mono text-[11px] text-(--muted)">{direct ? `${r.codes.length} ${en ? "flights" : "個班號"}` : r.dest.code}</span>
+          <span className="block font-mono text-[11px] text-(--muted)">{direct ? `${r.weekly} ${en ? "flights/wk" : "班/週"}` : r.dest.code}</span>
         </span>
       </Link>
     </>
@@ -46,12 +46,12 @@ function Row({ r, en, locale, direct }: { r: DirectRow; en: boolean; locale: Loc
 type SortKey = "km" | "flights";
 const sortOptions = (en: boolean, direct: boolean): SortOption<SortKey>[] => [
   { key: "km", label: en ? "Distance / flight time" : "距離／飛行時間", asc: en ? "Short → long" : "短 → 長", desc: en ? "Long → short" : "長 → 短" },
-  ...(direct ? [{ key: "flights" as const, label: en ? "Number of flights" : "班號數", asc: en ? "Fewest first" : "少 → 多", desc: en ? "Most first" : "多 → 少" }] : []),
+  ...(direct ? [{ key: "flights" as const, label: en ? "Flights per week" : "每週班次", asc: en ? "Fewest first" : "少 → 多", desc: en ? "Most first" : "多 → 少" }] : []),
 ];
 const toItems = (rows: DirectRow[], en: boolean, locale: Locale, direct: boolean): SortableItem<SortKey>[] =>
   rows.map((r) => ({
     id: r.slug,
-    values: { km: r.km, flights: r.codes.length },
+    values: { km: r.km, flights: r.weekly },
     node: <Row r={r} en={en} locale={locale} direct={direct} />,
   }));
 
@@ -79,25 +79,21 @@ export default function DirectFlightsJapanView({ s, locale = "zh-Hant" }: { s: O
       <p className="mb-6 text-sm font-light text-(--muted) leading-relaxed text-pretty">
         {en
           ? n > 0
-            ? `${n} Japanese cit${n === 1 ? "y has" : "ies have"} direct flights on record from ${o.snEn}. Tap a city for flight numbers and distance.`
+            ? `${n} Japanese cit${n === 1 ? "y has" : "ies have"} scheduled direct flights from ${o.snEn}. Tap a city for flight numbers, weekly flights and distance.`
             : `Distance and rough flight time from ${o.snEn} to Japan. No direct-flight data on this site yet.`
           : n > 0
-            ? `${o.sn}有直飛紀錄的日本城市共 ${n} 個，點城市看班號與距離。`
+            ? `${o.sn}有直飛班次的日本城市共 ${n} 個、每週約 ${s.weekly} 班，點城市看班號與距離。`
             : `${o.sn}飛日本各城市的距離與粗估時間。本站還沒有直飛班次資料。`}
       </p>
 
       {n > 0 && (
         <section className="mb-10">
-          <h2 className={sectionH}>{en ? `Direct flights on record (${n})` : `有直飛紀錄 · ${n} 個城市`}</h2>
+          <h2 className={sectionH}>{en ? `Scheduled direct flights (${n})` : `有直飛班次 · ${n} 個城市`}</h2>
           <SortableList id="sort" locale={locale} options={sortOptions(en, true)} defaultSort={{ key: "km", dir: "asc" }} items={toItems(s.withFlights, en, locale, true)} />
           <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
-            {s.source === "board"
-              ? en
-                ? `Source: the Kaohsiung (Siaogang) Airport flight board (government open data), flight numbers that actually appeared between ${BOARD_PERIOD_EN}.`
-                : `出處：高雄小港機場航班看板（政府開放資料），${BOARD_PERIOD}之間實際出現過的班號。`
-              : en
-                ? "Source: flight numbers in this site's own flight log. That only shows the route has been flown; it is not a full timetable, so other cities may also have direct flights."
-                : "出處：本站飛行紀錄出現過的班號，只能說明有飛過，不是完整班表，所以可能還有其他直飛城市。"}
+            {en
+              ? `Source: MOTC Transport Data eXchange (TDX) air timetable, updated ${AIR_SCHEDULE_UPDATED}; codeshare flights are counted once.`
+              : `資料：交通部 TDX 航空表定，更新於 ${AIR_SCHEDULE_UPDATED}；共掛班次只算一次。`}
             {en ? " Schedules change by season; check the airline before booking." : "班表依季節調整，訂票前以航空公司為準。"}
           </p>
         </section>
@@ -148,11 +144,11 @@ export default function DirectFlightsJapanView({ s, locale = "zh-Hant" }: { s: O
       <ToolNote locale={locale}>
         {en ? (
           <p>
-            Distance is the great-circle distance between airport coordinates (OurAirports, public domain) and time is a rough estimate at 800 km/h plus 30 minutes. Airlines and flight numbers are listed only where a source exists (Kaohsiung Airport board, this site&apos;s flight log); nothing is filled in from memory. Hualien, Taitung, Penghu and Kinmen are not included because no scheduled international service to Japan was found.
+            Distance is the great-circle distance between airport coordinates (OurAirports, public domain) and time is a rough estimate at 800 km/h plus 30 minutes. Airlines, flight numbers and weekly flights come from the MOTC TDX air timetable (updated by script); nothing is filled in from memory. Hualien, Taitung, Penghu and Kinmen are not included because no scheduled international service to Japan was found.
           </p>
         ) : (
           <p>
-            距離是機場座標的大圓距離（OurAirports，公共領域），時間用 800 km/h 加 30 分鐘粗估。航空公司與班號只放查得到出處的（高雄機場看板、本站飛行紀錄），不靠記憶補。花蓮、台東、澎湖、金門沒有查到飛日本的定期國際航線，所以沒有列入。
+            距離是機場座標的大圓距離（OurAirports，公共領域），時間用 800 km/h 加 30 分鐘粗估。航空公司、班號與每週班次來自交通部 TDX 航空表定（腳本定期更新），不靠記憶補。花蓮、台東、澎湖、金門沒有查到飛日本的定期國際航線，所以沒有列入。
           </p>
         )}
       </ToolNote>

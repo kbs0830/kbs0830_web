@@ -1,0 +1,67 @@
+import raw from "../../../public/air-schedule/tw-jp.json";
+import { TDX_SOURCE } from "@/lib/tdx/attribution";
+
+// 台灣 ⇄ 日本直飛班表（2026-12-06）：資料由 scripts/build-air-schedule.mjs 從交通部 TDX「航空 國際航線班表」整理成
+// public/air-schedule/tw-jp.json（排程每週更新）；網站執行時只讀這份檔案，不打 API。
+// 建置時已經把共掛班號合併（同一班只算一次，共掛班號放在 codeshare），週班次＝建置當天起 28 天裡的起飛次數 ÷ 4。
+
+type RawFlight = { f: string; a: string; dep: string; arr: string; w: number[]; n: number; cs: string[]; from: string; to: string };
+const data = raw as { generated: string; tdxUpdated: string; windowDays: number; windowTo: string; routes: Record<string, RawFlight[]> };
+
+export type ScheduledFlight = {
+  /** 營運班號（TDX 寫法，例 BR120、GK018） */
+  code: string;
+  /** 班號開頭的 IATA 航空公司代碼 */
+  iata: string;
+  /** 起降時間（當地時間）；同一班號有多種時間時依出現次數由多到少 */
+  times: { dep: string; arr: string }[];
+  /** 週一～週日有沒有飛（所有時間合併） */
+  days: boolean[];
+  /** 每週平均幾個航班（同一班號的所有時間加總） */
+  perWeek: number;
+  /** 共掛班號（行銷班號），不算班次 */
+  codeshare: string[];
+  /** 班表有效期間（TDX 這個班號的起訖日） */
+  from: string;
+  to: string;
+};
+
+export const AIR_SCHEDULE_UPDATED = data.generated;
+export const AIR_SCHEDULE_WINDOW_TO = data.windowTo;
+export const AIR_SOURCE = { ...TDX_SOURCE, zhShort: "交通部 TDX 航空表定", enShort: "MOTC TDX air timetable" };
+
+/** key＝「出發-抵達」大寫 IATA；沒有這條航線＝[] */
+export function scheduledFlights(key: string): ScheduledFlight[] {
+  const rows = data.routes[key] ?? [];
+  const by = new Map<string, RawFlight[]>();
+  for (const r of rows) by.set(r.f, [...(by.get(r.f) ?? []), r]);
+  return [...by]
+    .map(([code, list]) => {
+      const times = list.toSorted((a, b) => b.n - a.n || a.dep.localeCompare(b.dep)).map((r) => ({ dep: r.dep, arr: r.arr }));
+      const total = list.reduce((s, r) => s + r.n, 0);
+      return {
+        code,
+        iata: list[0].a,
+        times,
+        days: Array.from({ length: 7 }, (_, i) => list.some((r) => r.w[i] === 1)),
+        perWeek: Math.round((total * 7) / data.windowDays),
+        codeshare: [...new Set(list.flatMap((r) => r.cs))].toSorted(),
+        from: list.map((r) => r.from).toSorted()[0],
+        to: list.map((r) => r.to).toSorted().at(-1)!,
+      };
+    })
+    .toSorted((a, b) => a.times[0].dep.localeCompare(b.times[0].dep) || a.code.localeCompare(b.code));
+}
+
+/** 這條航線每週幾班（所有航空公司加總） */
+export const weeklyFlights = (key: string) => scheduledFlights(key).reduce((s, f) => s + f.perWeek, 0);
+
+const DAYS_ZH = ["一", "二", "三", "四", "五", "六", "日"];
+const DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** 週幾飛：全部＝每天；否則「週一三五」／"Mon Wed Fri" */
+export function daysLabel(days: boolean[], lang: "zh" | "en" | "ja" = "zh"): string {
+  if (days.every(Boolean)) return lang === "zh" ? "每天" : lang === "ja" ? "毎日" : "Daily";
+  const idx = days.flatMap((d, i) => (d ? [i] : []));
+  if (lang === "en") return idx.map((i) => DAYS_EN[i]).join(" ");
+  return `${lang === "ja" ? "" : "週"}${idx.map((i) => DAYS_ZH[i]).join("")}`;
+}
