@@ -3,13 +3,8 @@ import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { HIRE_ENABLED, SITE_URL } from "@/lib/site/site";
 import { POLICY_PAGES } from "@/lib/site/site-map";
-import { JAPAN_MONTH_PAGES, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
-import { allRouteSlugs } from "@/lib/tools/popular-routes";
-import { originSlugs } from "@/lib/tools/direct-flights-japan";
-import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
-import { MONTHS } from "@/lib/travel/fukuoka-climate";
-import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
-import { SKI_RESORT_IDS } from "@/lib/travel/ski-resorts";
+import { TOOL_PAGES } from "@/lib/site/tool-registry";
+import { UNLISTED_TOOL_SITEMAP, toolSitemap, type SitemapPage } from "@/lib/site/tool-details";
 import { englishPath, japanesePath } from "@/lib/i18n/config";
 import { sitemapLanguages } from "@/lib/i18n/seo";
 
@@ -25,6 +20,8 @@ const page = (path: string, changeFrequency: Entry["changeFrequency"], priority:
     ...(languages && { alternates: { languages } }),
   };
 };
+
+const fromTool = (p: SitemapPage): Entry => page(p.path, p.changeFrequency, p.priority);
 
 /** 有英文版的中文頁面 → 英文那一筆（優先度、更新頻率跟中文一樣） */
 const englishVersions = (entries: Entry[]): Entry[] =>
@@ -42,6 +39,7 @@ const japaneseVersions = (entries: Entry[]): Entry[] =>
     return ja ? [{ ...e, url: `${SITE_URL}${ja}` }] : [];
   });
 
+// 新增工具頁不用改這支（tool-registry.ts＋tool-details.ts 就會進來）；其他獨立頁面（不是小工具）照舊在下面手動加一行，sitemap-coverage.test 會擋漏掉的。
 // lastModified 只給有真實日期的頁面（blog 文章的 frontmatter date）。
 // 原本每頁都填 new Date()，等於每次 build 都告訴 Google「全站剛改過」；
 // Google 發現 lastmod 不可信之後會整份忽略，不如不填。
@@ -62,8 +60,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/radar", "daily", 0.5),
     page("/radar/zukan", "daily", 0.5),
     page("/airports", "hourly", 0.4),
-    // 高雄小港機場航班動態（流量待辦，2026-12-01）：也在 TOOL_PAGES 裡（/tools 總覽列得到），下面的工具清單只收 /tools/ 開頭的，這裡不會重複
-    page("/airports/khh", "hourly", 0.7),
     page("/changelog", "weekly", 0.4),
     page("/2026", "weekly", 0.4),
     page("/status", "daily", 0.4),
@@ -73,24 +69,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/developers", "monthly", 0.4),
     // /tools 有英文版（2026-12-03 包 B 起 /en/tools）跟日文版，englishVersions／japaneseVersions 自動補
     page("/tools", "monthly", 0.6),
-    // 工具清單跟 /tools、Ctrl+K 共用 site-map.ts 的 TOOL_PAGES（2026-11-25 之前這裡另外手寫一份）
-    ...TOOL_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => page(t.href, "weekly", 0.6)),
-    // 三個主題頁（機場與航班、日本旅行指南、台灣開放資料；2026-12-03 包 B 起不在 TOOL_PAGES，網址留給搜尋）
-    ...TOPIC_PAGES.map((t) => page(t.href, "weekly", 0.6)),
-    // 熱門航線距離頁 30 頁（TODO V3，/tools/airport-distance/tpe-fuk）
-    ...allRouteSlugs().map((s) => page(`/tools/airport-distance/${s}`, "monthly", 0.5)),
-    // 從台灣各機場直飛日本總表 5 頁（2026-12-02，/tools/direct-flights-japan/khh）
-    ...originSlugs().map((s) => page(`/tools/direct-flights-japan/${s}`, "weekly", 0.6)),
-    // 日本機場到市區 7 頁（總覽在 TOOL_PAGES 裡）
-    ...AIRPORT_SLUGS.map((s) => page(`/tools/airport-to-city/${s}`, "monthly", 0.6)),
-    // 日本天氣穿搭：總覽（/tools/japan-weather）在上面的 TOOL_PAGES 裡；9 個城市頁網址照舊、不在 TOOL_PAGES，這裡補上（2026-12-02 合成一個入口，城市頁不能掉）
-    ...JP_WEATHER_CITIES.map((c) => page(`/tools/${c.slug}`, "weekly", 0.6)),
-    // 每月穿搭：福岡 12 頁（TODO V2，/tools/fukuoka-weather/3）＋大阪、東京各 12 頁（2026-12-02），三城共 36 頁
-    ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => page(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
-    // 日本幾月去：索引＋12 個月頁（2026-12-07，JAPAN_MONTH_PAGES 在 site-map.ts）
-    ...JAPAN_MONTH_PAGES.map((p) => page(p.href, "monthly", 0.6)),
-    // 滑雪場天氣：總覽在 TOOL_PAGES 裡，這裡是 4 個雪場各一頁（2026-12-02）
-    ...SKI_RESORT_IDS.map((id) => page(`/tools/ski-weather/${id}`, "weekly", 0.6)),
+    // 小工具（2026-12-07 工具頁登記檔整併）：全部從 tool-registry.ts 的 TOOL_PAGES 產生，子頁（城市頁、每月頁、雪場、機場、熱門航線）
+    // 在 tool-details.ts 各工具的 subPages 自動展開；/airports/khh 也在 TOOL_PAGES 裡。新增工具不用改這支
+    ...TOOL_PAGES.flatMap((t) => toolSitemap(t.href)).map(fromTool),
+    // 不進 /tools 總覽的工具頁：三個主題頁、日本幾月去、直飛總表（tool-details.ts 的 UNLISTED_TOOL_SITEMAP）
+    ...UNLISTED_TOOL_SITEMAP().map(fromTool),
     ...projects.map((p) => page(`/projects/${p.slug}`, "monthly", 0.7)),
     ...getAllPosts().map((post) => page(`/blog/${post.slug}`, "monthly", 0.6, new Date(post.date))),
     // tag 頁 noindex（2026-11-12，見 app/blog/tags/[tag]/page.tsx），不列

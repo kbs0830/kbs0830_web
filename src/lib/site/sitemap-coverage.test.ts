@@ -87,7 +87,7 @@ describe("sitemap 完整性", () => {
       .filter((f) => !inMap.has(f.url))
       .map((f) => f.url);
     expect(missing, `沒進 sitemap 的頁面：\n${missing.join("\n")}`).toEqual([]);
-  });
+  }, TIMEOUT);
 
   it("sitemap 裡每個網址都有頁面、不是 noindex、不會轉址", async () => {
     const found = await discoverOnce();
@@ -100,7 +100,7 @@ describe("sitemap 完整性", () => {
       else if (isRedirectPage(f.text)) bad.push(`${p}：頁面會轉址`);
     }
     expect(bad, bad.join("\n")).toEqual([]);
-  });
+  }, TIMEOUT);
 
   it("標了 noindex 的頁面都在 NOINDEX 清單（有寫理由）", async () => {
     const unexpected = (await discoverOnce())

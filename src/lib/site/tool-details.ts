@@ -1,14 +1,34 @@
 import "server-only";
-import type { ToolHref } from "@/lib/site/tool-registry";
+import type { MetadataRoute, Route } from "next";
+import { JAPAN_MONTH_PAGES, TOPIC_PAGES, type ToolHref } from "@/lib/site/tool-registry";
+import { allRouteSlugs } from "@/lib/tools/popular-routes";
+import { originSlugs } from "@/lib/tools/direct-flights-japan";
+import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
+import { MONTHS } from "@/lib/travel/fukuoka-climate";
+import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
+import { SKI_RESORT_IDS } from "@/lib/travel/ski-resorts";
 
 // 小工具的 server 端細節（2026-12-07，工具頁登記檔整併）：一個工具一筆，key＝tool-registry.ts TOOL_PAGES 的 href（型別 Record<ToolHref, …>：少一筆、多一筆 tsc 都會紅）。
 // 名單本身（名稱、分組、Ctrl+K 說明）在 tool-registry.ts——那支會進 client，所以 server 才用的東西都放這裡，client bundle 不會變大。
 //
 // line：/tools（與 /en/tools）每個工具一句話，也是主題頁自動補進成員時用的那句。用大家真的會搜的字（哪家銀行、税抜、幾坪、7700），一行講完「做什麼」；
 //   手機 390px 一行約 22 個全形字，中文不超過這個長度（單元測試會量）；英文那句給 /en/tools 用，只有有英文頁的工具會顯示。
+// sitemap：這個工具頁在 sitemap.xml 的更新頻率與優先度，沒寫＝每週、0.6（DEFAULT_SITEMAP）。
+// subPages：工具底下的子頁（城市頁、每月頁、雪場頁…），app/sitemap.ts 自動展開，不用再去 sitemap.ts 加。英文、日文版照 lib/i18n/config.ts 自動補。
+
+type Freq = NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
+export interface SitemapPage {
+  path: Route;
+  changeFrequency: Freq;
+  priority: number;
+}
+const sp = (path: string, changeFrequency: Freq, priority: number): SitemapPage => ({ path: path as Route, changeFrequency, priority });
+export const DEFAULT_SITEMAP = { changeFrequency: "weekly", priority: 0.6 } as const satisfies Omit<SitemapPage, "path">;
 
 export interface ToolDetail {
   line: { zh: string; en: string };
+  sitemap?: Omit<SitemapPage, "path">;
+  subPages?: () => SitemapPage[];
 }
 
 export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
@@ -16,20 +36,39 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/japan-tax": { line: { zh: "日本消費稅換算、退稅門檻試算", en: "Japan consumption tax and tax-free refunds" } },
   "/tools/rent-cost": { line: { zh: "日本租屋初期費用：敷金、礼金、仲介費上限", en: "Move-in cost when renting in Japan" } },
   "/tools/area": { line: { zh: "日本租屋 6 畳幾坪、令和幾年？換算", en: "Tatami, tsubo and Japanese era years" } },
-  "/tools/japan-weather": { line: { zh: "9 城現在幾度、這幾天與每月穿什麼", en: "9 cities: temperature now and what to wear" } },
+  "/tools/japan-weather": {
+    line: { zh: "9 城現在幾度、這幾天與每月穿什麼", en: "9 cities: temperature now and what to wear" },
+    subPages: () => [
+      // 9 個城市頁網址照舊（2026-12-02 合成一個入口，城市頁不能掉），每城另有每月穿搭 12 頁（/tools/fukuoka-weather/3），9 城共 108 頁
+      ...JP_WEATHER_CITIES.map((c) => sp(`/tools/${c.slug}`, "weekly", 0.6)),
+      ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => sp(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
+    ],
+  },
   "/tools/japan-entry": { line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" } },
   "/tools/jp-holidays": { line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" } },
   "/tools/plug-check": { line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" } },
   "/tools/japan-new-year": { line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" } },
   "/tools/sakura": { line: { zh: "櫻花何時開：9 城開花與滿開日", en: "Cherry blossom dates in 9 cities" } },
-  "/tools/ski-weather": { line: { zh: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報", en: "Niseko, Hakuba, Zao: temperature and snow" } },
+  "/tools/ski-weather": {
+    line: { zh: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報", en: "Niseko, Hakuba, Zao: temperature and snow" },
+    subPages: () => SKI_RESORT_IDS.map((id) => sp(`/tools/ski-weather/${id}`, "weekly", 0.6)), // 4 個雪場各一頁（2026-12-02）
+  },
   "/tools/sapporo-snow-festival": { line: { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" } },
   "/tools/fukuoka-day-trips": { line: { zh: "福岡一日遊：太宰府、柳川、門司港怎麼去", en: "Day trips from Fukuoka and how to get there" } },
   "/tools/kanji-jp": { line: { zh: "日文漢字寫法、N5、羅馬字轉換", en: "Japanese kanji forms, N5 cards and romaji" } },
   "/tools/taiwan-fukuoka": { line: { zh: "今天台灣飛福岡的直飛班機、時間、延誤", en: "Today's Taiwan to Fukuoka nonstop flights" } },
-  "/airports/khh": { line: { zh: "小港機場接下來一小時的出發、抵達", en: "Kaohsiung airport flights for the next hour" } },
-  "/tools/airport-distance": { line: { zh: "兩個機場距離多遠、飛多久、幾點到", en: "Distance, flight time and local arrival time" } },
-  "/tools/airport-to-city": { line: { zh: "日本機場到市區多久：福岡、成田、關西", en: "Japanese airport to city: time and fare" } },
+  "/airports/khh": {
+    line: { zh: "小港機場接下來一小時的出發、抵達", en: "Kaohsiung airport flights for the next hour" },
+    sitemap: { changeFrequency: "hourly", priority: 0.7 }, // 即時航班（流量待辦，2026-12-01）
+  },
+  "/tools/airport-distance": {
+    line: { zh: "兩個機場距離多遠、飛多久、幾點到", en: "Distance, flight time and local arrival time" },
+    subPages: () => allRouteSlugs().map((s) => sp(`/tools/airport-distance/${s}`, "monthly", 0.5)), // 熱門航線距離頁（TODO V3，/tools/airport-distance/tpe-fuk）
+  },
+  "/tools/airport-to-city": {
+    line: { zh: "日本機場到市區多久：福岡、成田、關西", en: "Japanese airport to city: time and fare" },
+    subPages: () => AIRPORT_SLUGS.map((s) => sp(`/tools/airport-to-city/${s}`, "monthly", 0.6)), // 7 個機場各一頁
+  },
   "/tools/metar": { line: { zh: "METAR 天氣電報、Squawk 7700 翻白話", en: "METAR and squawk codes in plain English" } },
   "/tools/flight-poster": { line: { zh: "搭過的航線畫成地圖海報，下載 PNG", en: "Turn your flights into a route-map poster" } },
   "/tools/thsr": { line: { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" } },
@@ -49,6 +88,22 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/vram": { line: { zh: "顯卡跑得動幾 B 模型：本機 LLM 顯存估算", en: "How big an LLM fits on your GPU" } },
   "/tools/power-cost": { line: { zh: "家裡電腦 24 小時架站一年電費 vs VPS", en: "Home server electricity vs a VPS" } },
 };
+
+/**
+ * 不在 TOOL_PAGES（不進 /tools 總覽）、但要進 sitemap 的工具頁：三個主題頁、日本幾月去（索引＋12 個月）、從台灣各機場直飛日本總表。
+ * 這些頁 Ctrl+K 的名稱在 tool-registry.ts；這裡只決定 sitemap 怎麼列。
+ */
+export const UNLISTED_TOOL_SITEMAP = (): SitemapPage[] => [
+  ...TOPIC_PAGES.map((t) => sp(t.href, "weekly", 0.6)),
+  ...JAPAN_MONTH_PAGES.map((p) => sp(p.href, "monthly", 0.6)),
+  ...originSlugs().map((s) => sp(`/tools/direct-flights-japan/${s}`, "weekly", 0.6)),
+];
+
+/** 一個工具在 sitemap 的全部網址：工具頁本身＋子頁 */
+export function toolSitemap(href: ToolHref): SitemapPage[] {
+  const d = TOOL_DETAILS[href];
+  return [{ path: href, ...(d.sitemap ?? DEFAULT_SITEMAP) }, ...(d.subPages?.() ?? [])];
+}
 
 /** 這個工具的細節；不在名單裡回 undefined */
 export const toolDetail = (href: string): ToolDetail | undefined => (Object.hasOwn(TOOL_DETAILS, href) ? TOOL_DETAILS[href as ToolHref] : undefined);
