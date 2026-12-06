@@ -89,6 +89,7 @@ failover.test.ts  18 個 vitest
 - **⚠️ 實測踩到的坑**：一開始把 `<div>` 塞進 `<body>`、`<html>` 加 `data-failover`——React hydration 把它們**全部清掉**（只有 `<head>` 裡的 `<style>` 活下來）。改成只在 `</head>` 前塞一段 `<style>`，用 `body::before { content: "…" }` 顯示橫幅（偽元素不是 DOM 節點，React 看不到），同一段 CSS 也負責隱藏 `[data-failover-hide]`、`[data-live]`。頁面用真瀏覽器載入（備份 → Worker → 頁面 hydrate 正常，橫幅在導覽列上方、深色模式有對應色）。
 - **隱藏動態功能**：目前只有約定（元件加 `data-failover-hide`／`data-live`）。串流頁不在備份裡，所以大部分動態區塊根本不會出現；首頁／靜態頁裡還有哪些 client 元件會打 `/api`（訪客統計、Spotify、頁尾即時資料）要逐一補標記，列在 §7。
 - **Worker CPU**：備援時要讀 HTML 字串再塞 `<style>`；最大頁（首頁 1.16 MB）在 Node 上 decode＋注入 ≈ 1.0 ms、含 `Response.text()` ≈ 2.5 ms。免費額度 10 ms CPU，**餘裕夠但 Workers 的 CPU 數字會不同（?）**，`wrangler dev`／上線後看 Workers 後台的 CPU time。
+- **安全（自動審查抓到、已修）**：請求網址 `//evil.com/x` 的 pathname 是 `//evil.com/x`，`new URL(path, PAGES_ORIGIN)` 會當成 protocol-relative URL 解析到別人的網站（SSRF）。修法：`backupPath` 把開頭多個斜線收成一個（含 `/.//evil.com` 這種 dot segment 正規化後的寫法）；`worker.mjs` 的 `fetchBackup` 再檢查解析後的 origin 必須等於 Pages，不然回 400。測試已加。
 - **CSP**：Next 的標頭是 server 送的、不在 `.html` 裡，所以 Worker 補回同一組（`SECURITY_HEADERS`）。測試會比對 `next.config.ts` 的 `contentSecurityPolicy()` 裡所有外部網域都在 Worker 的 CSP 裡。注意兩份要同步（改 `next.config.ts` 的 CSP 時一起改 `core.mjs`，測試會擋漏網域，但擋不了其他指令的差異）。
 
 **本機驗證結果**（`node scripts/failover/simulate.mjs <bundle>`，用正式站目前 build 抽出的 558 MB 資料夾，假原站＋假 Pages 照 Pages 規則服務）：
@@ -156,6 +157,7 @@ Worker 路由要 `Zone` → `Workers Routes` → `Edit`（限 `kbs0830.com`）�
 
 **步驟 7：強制演練（不碰桌機）**
 `curl -sI "https://kbs0830.com/blog?__failover=1"` → 應該 `x-failover: 1`、`x-failover-reason: forced`、`cache-control: no-store`；瀏覽器開同網址看到最上面那行小字。
+- 演練完把 `wrangler.toml` 的 `FORCE_FAILOVER_ALLOWED` 改成 `"0"` 再部署一次（強制備援只會給備份、不會抓外部網址，但沒必要常開）。
 - 沒有 `x-failover`：Worker 沒接到流量（路由 pattern 打錯？）；出現 `1027` 錯誤頁：超過免費額度又沒開 fail open → 回步驟 6 檢查 Failure mode。
 
 **步驟 8：真的斷線演練（選一個不會有人用的時段，單次 < 5 分鐘）**

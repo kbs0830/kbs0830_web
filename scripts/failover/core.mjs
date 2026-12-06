@@ -73,7 +73,9 @@ export function classify(method, url, headers) {
 
 /** 網址路徑 → Pages 上的路徑（去掉結尾斜線，空的變 /）。查詢字串不帶：備份是靜態檔 */
 export function backupPath(pathname) {
-  const p = pathname.replace(/\/+$/, "");
+  // 開頭的多個斜線一律收成一個：`//evil.com/x`（或 `/.//evil.com`，URL 會把 dot segment 正規化成 `//evil.com`）
+  // 丟給 new URL(path, base) 會被當成 protocol-relative URL，Worker 就會去抓別人的網站（SSRF）
+  const p = ("/" + pathname.replace(/^\/+/, "")).replace(/\/+$/, "");
   return p === "" ? "/" : p;
 }
 

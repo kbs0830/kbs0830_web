@@ -41,6 +41,12 @@ describe("純函式", () => {
     expect(core.backupPath("/")).toBe("/");
     expect(core.backupPath("/blog/")).toBe("/blog");
     expect(core.backupPath("/en/")).toBe("/en");
+    // SSRF：開頭多個斜線不能變成 protocol-relative URL
+    for (const evil of ["//evil.com/x", "///evil.com", "/.//evil.com/x", new URL("https://kbs0830.com//evil.com/x").pathname, new URL("https://kbs0830.com/.//evil.com").pathname]) {
+      const p = core.backupPath(evil);
+      expect(p.startsWith("//"), evil).toBe(false);
+      expect(new URL(p, "https://backup.pages.dev").origin, evil).toBe("https://backup.pages.dev");
+    }
     expect(core.langOf("/en")).toBe("en");
     expect(core.langOf("/en/blog")).toBe("en");
     expect(core.langOf("/ja/tools/jpy")).toBe("ja");

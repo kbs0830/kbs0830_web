@@ -10,7 +10,13 @@ export default {
     handler ??= createHandler({
       // 原站：照原樣往下送（Cloudflare 會走 Tunnel 到桌機；快取規則照常生效）。
       fetchOrigin: (req, signal) => fetch(req, { signal }),
-      fetchBackup: (path) => fetch(new URL(path, env.PAGES_ORIGIN), { redirect: "manual", headers: { Accept: "*/*" } }),
+      fetchBackup: (path) => {
+        // 第二道防線：解析後的主機必須還是 Pages（core.backupPath 已把開頭斜線收成一個，這裡防未來有人改壞）
+        const base = new URL(env.PAGES_ORIGIN);
+        const target = new URL(path, base);
+        if (target.origin !== base.origin) return Promise.resolve(new Response("bad path", { status: 400 }));
+        return fetch(target, { redirect: "manual", headers: { Accept: "*/*" } });
+      },
       now: () => Date.now(),
     });
     try {
