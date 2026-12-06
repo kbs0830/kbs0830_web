@@ -72,8 +72,8 @@ describe("「新」只給 NEW_DAYS 天內上線的", () => {
     expect([...newTools(TODAY)]).toEqual(["/tools/japan-new-year", "/tools/ski-weather", "/tools/japan-entry", "/tools/sapporo-snow-festival", "/tools/tra", "/tools/thsr"]);
     const r = rankOverview({}, TODAY);
     expect(r.ranked.filter((t) => t.isNew)).toHaveLength(NEW_MAX);
-    // 12/09 起 12/02 那批滿 7 天、只剩 12/06 上線的國道路況、高雄即時還掛；12/20 起一個都不掛（不會為了湊滿 6 個去標舊的）
-    expect([...newTools("2026-12-09")].toSorted()).toEqual(["/tools/freeway", "/tools/kaohsiung-transit-live"]);
+    // 12/09 起 12/02 那批滿 7 天、只剩 12/06 上線的國道路況、高雄即時、12/07 上線的元旦連假頁還掛；12/20 起一個都不掛（不會為了湊滿 6 個去標舊的）
+    expect([...newTools("2026-12-09")].toSorted()).toEqual(["/tools/freeway", "/tools/kaohsiung-transit-live", "/tools/new-year-holiday-2027"]);
     expect(newTools("2026-12-20").size).toBe(0);
   });
 

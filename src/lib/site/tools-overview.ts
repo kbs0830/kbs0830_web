@@ -32,6 +32,7 @@ export const TOOL_LINES: Record<string, { zh: string; en: string }> = {
   "/tools/thsr": { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" },
   "/tools/tra": { zh: "台鐵交會查詢、車次、注音略號、車種辨識", en: "Taiwan Railway crossings and train types" },
   "/tools/mrt": { zh: "捷運站號、月台、同月台轉乘", en: "Metro station codes, platforms, transfers" },
+  "/tools/new-year-holiday-2027": { zh: "元旦連假 1/1–1/3：國道、台鐵高鐵", en: "New Year holiday 2027 traffic and rail" },
   "/tools/freeway": { zh: "國道即時路況：哪裡塞、台北到高雄現在開多久", en: "Live freeway traffic and drive times" },
   "/tools/kaohsiung-transit-live": { zh: "高雄哪裡有 YouBike、捷運有車嗎", en: "Kaohsiung YouBike and metro live status" },
   "/tools/intercity-bus": { zh: "國道客運：六都＋桃機路線、班次、多久、票價", en: "Highway buses between big cities and fares" },
