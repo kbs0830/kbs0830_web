@@ -26,6 +26,7 @@ const PROMPT = `你是資深 Next.js 16（App Router、Cache Components、React 
 每一點寫：檔案:行號（diff 的新行號）、問題、為什麼會壞、建議修法、把握度（高/中/低）。看不到上下文沒把握的標「低」。沒有問題就直說沒有。
 最後一行固定格式：「結論：可以合併」或「結論：先修再合併（N 點）」。繁體中文、精簡。`;
 
+/** @type {[RegExp, string][]} */
 const SENSITIVE = [
   [/192\.168\.\d+\.\d+/, "私人區網 IP"],
   [/RADAR_HOST\s*=/, "RADAR_HOST 設定值"],
@@ -34,8 +35,10 @@ const SENSITIVE = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "私鑰"],
 ];
 
+/** @param {string[]} argv */
 function parseArgs(argv) {
-  const a = { _: /** @type {string[]} */ ([]) };
+  /** @type {Record<string, any> & { _: string[] }} */
+  const a = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i];
     if (t.startsWith("--")) {
@@ -49,10 +52,13 @@ function parseArgs(argv) {
 }
 
 /** diff 切成每段 ≤ max 字：先照檔案，單檔太大照 hunk，單一 hunk 太大照行（每段都補上該檔的 diff 標頭） */
+/** @param {string} diff @param {number} [max] @returns {string[]} */
 function splitDiff(diff, max = MAX) {
   const files = diff.split(/(?=^diff --git )/m).filter(Boolean);
+  /** @type {string[]} */
   const chunks = [];
   let cur = "";
+  /** @param {string} s */
   const push = (s) => {
     if (cur && cur.length + s.length > max) {
       chunks.push(cur);
@@ -86,7 +92,8 @@ function splitDiff(diff, max = MAX) {
   return chunks;
 }
 
-/** 回傳第一個敏感命中 { line, why }；沒有回 null */
+/** 回傳第一個敏感命中 { line, why }；沒有回 null
+ * @param {string} diff */
 function findSensitive(diff) {
   const lines = diff.split("\n");
   for (let i = 0; i < lines.length; i++) {
