@@ -106,7 +106,7 @@ export default function PostTranslate({ articleSelector = "article.blog-article"
     "text-xs font-mono px-2.5 py-1 border border-(--border) rounded-sm text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors disabled:opacity-60 disabled:hover:text-(--muted) disabled:hover:border-(--border)";
 
   return (
-    <div className="hidden [[data-translator]_&]:flex print:hidden! mb-8 flex-wrap items-center gap-2" lang="zh-Hant">
+    <div className="hidden [[data-translator]_&]:flex print:hidden! flex-wrap items-center gap-2" lang="zh-Hant">
       <span className="text-xs text-(--muted) font-mono mr-1">翻譯 · Translate</span>
       {TARGETS.map((t) => (
         <button key={t.code} type="button" className={btn} disabled={state.phase === "busy"} onClick={() => void run(t.code)}>

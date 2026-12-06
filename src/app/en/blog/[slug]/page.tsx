@@ -105,13 +105,13 @@ export default async function EnglishBlogPostPage({ params }: PostPageProps) {
           {/* 跟中文文章頁同一個版面（2026-12-01 改版）：lg 以上右邊是目錄側欄，文末作者／上下篇／相關文章共用 PostEnd.tsx */}
           <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,13rem)] lg:gap-x-16 xl:gap-x-24">
             <div className="min-w-0 max-w-2xl print:max-w-none">
-              <p className="text-xs text-(--muted) tracking-[0.15em] mt-10 mb-4 font-mono">
-                {post.date} · {readingMinutes(post.content)} min read
-              </p>
               <p className="hidden print:block text-xs font-mono mb-2">Source: {url}</p>
               <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
-                <h1 className="text-2xl sm:text-3xl font-light text-(--text) mb-6 leading-snug font-serif">{post.title}</h1>
+                <h1 className="mt-10 text-2xl sm:text-3xl font-light text-(--text) mb-3 leading-snug font-serif">{post.title}</h1>
               </ViewTransition>
+              <p className="text-xs text-(--muted) tracking-[0.15em] mb-6 font-mono">
+                <time dateTime={post.date}>{post.date}</time> · {readingMinutes(post.content)} min read
+              </p>
 
               {/* 主題頁（/blog/tags/…）只有中文，這裡的標籤不連過去 */}
               <div className="flex flex-wrap gap-1.5 mb-6 print:hidden">

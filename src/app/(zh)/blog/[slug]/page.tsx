@@ -124,22 +124,28 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           2026-12-01 改版：桌機（lg 以上）右邊空出來的地方放目錄側欄（PostTocSide），內文欄寬不變、左緣不動 */}
       <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,13rem)] lg:gap-x-16 xl:gap-x-24">
       <div className="min-w-0 max-w-2xl print:max-w-none">
-      <p className="text-xs text-(--muted) tracking-[0.15em] mt-10 mb-4 font-mono">
-        {post.date} · 約 {readingMinutes(post.content)} 分鐘
-      </p>
       {/* 列印版（TODO B11）：紙上看不到網址列，開頭印一行原文網址；文章底下的導覽、相關文章、留言不印 */}
       <p className="hidden print:block text-xs font-mono mb-2">原文：{`${SITE_URL}/blog/${post.slug}`}</p>
       <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
-        <h1 className="text-2xl sm:text-3xl font-light text-(--text) mb-4 leading-snug font-serif"><Phrase>{post.title}</Phrase></h1>
+        <h1 className="mt-10 text-2xl sm:text-3xl font-light text-(--text) mb-4 leading-snug font-serif"><Phrase>{post.title}</Phrase></h1>
       </ViewTransition>
-      <p className="text-sm font-light text-(--muted) mb-6">{post.titleEn}</p>
+      <p className="text-sm font-light text-(--muted) mb-3">{post.titleEn}</p>
+      {/* 日期與閱讀時間跟文章列表同一個來源（post.date／readingMinutes）；文章沒有「更新日期」欄位，只有發布日 */}
+      <p className="text-xs text-(--muted) tracking-[0.15em] mb-6 font-mono">
+        <time dateTime={post.date}>{post.date}</time> · 約 {readingMinutes(post.content)} 分鐘
+      </p>
 
-      <div className="flex flex-wrap gap-1.5 mb-12 print:hidden">
-        {post.tags.map((tag) => (
-          <Link key={tag} href={`/blog/tags/${tagSlug(tag)}`} className="hover:opacity-70 transition-opacity">
-            <TagBadge>{tag}</TagBadge>
-          </Link>
-        ))}
+      {/* 分類標籤＋翻譯按鈕同一行（手機放不下就換行）；翻譯按鈕只有支援的瀏覽器才出現 */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mb-10 print:hidden">
+        <div className="flex flex-wrap gap-1.5">
+          {post.tags.map((tag) => (
+            <Link key={tag} href={`/blog/tags/${tagSlug(tag)}`} className="hover:opacity-70 transition-opacity">
+              <TagBadge>{tag}</TagBadge>
+            </Link>
+          ))}
+        </div>
+        {/* 瀏覽器內建翻譯（Q15）：不支援的瀏覽器整個不顯示 */}
+        <PostTranslate />
       </div>
 
       {/* 標籤、系列清單、目錄都是導覽，列印時不印（不然每個連結後面都印一串網址）。
@@ -150,9 +156,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <PostTocInline headings={headings} locale="zh-Hant" />
         </div>
       )}
-
-      {/* 瀏覽器內建翻譯（Q15）：不支援的瀏覽器整個不顯示 */}
-      <PostTranslate />
 
       <article className="blog-article">
         <MDXRemote source={post.content} components={postMdxComponents()} options={mdxOptions} />
