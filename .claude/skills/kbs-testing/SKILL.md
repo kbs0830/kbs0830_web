@@ -160,7 +160,8 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - **只跑改到的**：`node scripts/test-server.js e2e --changed`（`--base <ref>` 換比對基準，預設 `origin/main`；`--list` 只印要跑哪些、不跑也不需要測試站）。
   依 `git diff origin/main...HEAD`＋還沒 commit 的改動＋新檔案，查 `scripts/lib/e2e-map.json` 挑 spec：改到哪個工具頁就跑那頁的 spec、改共用元件（layout／ui／全域 CSS）跑「共用組」、改首頁區塊跑「首頁組」、改文章跑文章組；
   **固定再加 smoke**（privacy、i18n、a11y 只掃首頁＋一篇文章、theme）；只改文件／技能檔／scripts／單元測試＝一個都不跑；沒有規則涵蓋的 `src/` 檔也是 smoke；改 `e2e/helpers.ts` 或 `playwright.config.ts` 跑整套。印出每支 spec 為什麼被挑到。
-  **對照規則是資料不是程式**：新增頁面或 spec 時改 `e2e-map.json`（`scripts/lib/e2e-select.test.ts` 會擋「提到的 spec 不存在」「有 spec 沒被任何規則用到」）。**工人只跑 `--changed`，整套由總機每批合併後跑一次**（見 kbs-dispatch）
+  **對照規則是資料不是程式**：新增頁面或 spec 時改 `e2e-map.json`（`scripts/lib/e2e-select.test.ts` 會擋「提到的 spec 不存在」「有 spec 沒被任何規則用到」）。
+  **慣例（2026-12-07）**：改到 `src/app/{(zh),en,ja}/tools/<slug>/**`（或同名工具的 `src/components/<slug>/**`、`src/lib/<slug>/**`），`e2e/<slug>.spec.ts` 存在就自動加跑（`conventionSpec`，跟規則聯集）——新工具的 spec 照網址命名就不用加規則，規則只寫「同名之外還要多跑什麼」。**工人只跑 `--changed`，整套由總機每批合併後跑一次**（見 kbs-dispatch）
 - **E2E 本身**：`csp`、`a11y-sitemap` 原本各是「一個測試走完整個 sitemap」（3、5 分鐘），拆成 4 份平行跑（跟 `overflow-320` 同一招，頁面一個不少）；
 - **全站掃描平常只抽樣、每晚全掃（2026-12-02，使用者：「還能再加速嗎？」）**：量過整套（607 支、9.1 分）：`csp`（616 秒）、`a11y-sitemap`（615 秒）、`overflow-320`（550 秒）各自逐頁開 458 頁，三支佔全部工作量的 72%；
   其次 `alignment`（266 秒）、`a11y`（109 秒），其餘 50 支加起來不到 10%。所以三支掃全站的改成兩種模式（`e2e/sitemap-scan.ts` 的 `pickScanPaths`），**檢查一頁都沒拿掉**：

@@ -130,7 +130,7 @@
 - 找 port 的 PID **不要加 `-State Listen`**（dual-stack socket 會顯示 Closed）
 - E2E 用 `gotoReady(page, path)`，不要直接 `page.goto`（工具頁沒有 `data-hydrated`，照該頁現有 spec 的寫法；串流時兩份外殼會同時在 DOM，定位加 `.first()`）
 - 改 Cloudflare 設定後要 `curl -sI` 實際看到結果才算數
-- 新增獨立頁面：包 `<PageShell>`、`metadata` 加 `alternates.canonical`、加進 `sitemap.ts`
+- 新增獨立頁面：包 `<PageShell>`、`metadata` 加 `alternates.canonical`；**小工具**只登記 `lib/site/tool-registry.ts`＋`tool-details.ts`（sitemap、llms.txt、選單自動衍生，步驟在 kbs-site `parts/02.md`），其他頁加進 `sitemap.ts`
 - **雙語**：中文頁在 `src/app/(zh)/`、英文頁在 `src/app/en/`（只有翻好的才有）。頁框文字改 `lib/i18n/ui.ts` 兩種語言都要寫；區塊元件收 `locale` prop、client 元件用 `useLocale()`；英文頁看得到的地方不能有漢字（`e2e/i18n.spec.ts`）。做法在 kbs-site `parts/17.md`
 
 ---
