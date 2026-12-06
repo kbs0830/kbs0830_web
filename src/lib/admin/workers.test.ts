@@ -233,3 +233,20 @@ describe("loadWorkers（整包組裝）", () => {
     expect(snap.deploy).toBeNull();
   });
 });
+
+describe("loadAiUsage", () => {
+  it("讀不到檔：兩邊 null、不壞；有檔：算出 Gemini 每天可用", async () => {
+    const { loadAiUsage } = await import("@/lib/admin/workers");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-usage-w-"));
+    const file = path.join(dir, "x.json");
+    vi.stubEnv("AI_USAGE_FILE", file);
+    try {
+      expect(loadAiUsage(0)).toMatchObject({ claude: null, gemini: null, geminiDailyBudget: null });
+      fs.writeFileSync(file, JSON.stringify({ gemini: { updatedAt: "2026-12-07T00:00:00Z", weekly: { used: 4, resetAt: "2026-12-10T00:00:00Z" } } }));
+      expect(loadAiUsage(Date.parse("2026-12-07T00:00:00Z")).geminiDailyBudget).toBe(31);
+    } finally {
+      vi.unstubAllEnvs();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

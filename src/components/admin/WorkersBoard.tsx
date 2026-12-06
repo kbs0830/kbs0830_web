@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AdminSection, AdminTiles, type Tone } from "@/components/admin/AdminParts";
 import Collapse from "@/components/ui/Collapse";
 import { twDateTime } from "@/lib/format";
-import type { GitProgress, QueueKind, WorkerCard, WorkerState, WorkersSnapshot } from "@/lib/admin/workers";
+import type { AiUsage, GitProgress, QueueKind, UsageSide, WorkerCard, WorkerState, WorkersSnapshot } from "@/lib/admin/workers";
 
 // 工人看板的畫面（2026-12-02，使用者在外面用手機看總機派出去的工人做到哪）。
 // 每 15 秒向 /api/admin/workers 抓一次；分頁在背景（切去別的 app、螢幕關了）不抓，切回來馬上抓一次。
@@ -30,6 +30,9 @@ export function ago(ms: number | null, now: number): string {
   if (s < 86400) return `${Math.floor(s / 3600)} 小時前`;
   return `${Math.floor(s / 86400)} 天前`;
 }
+
+/** 額度快照超過 30 分鐘沒更新（跟 scripts/lib/ai-usage.js 的 STALE_MS 一樣；那支用 node:fs，不能 import 進瀏覽器） */
+const isStale = (updatedAt: string | null, now: number) => !updatedAt || now - Date.parse(updatedAt) > 30 * 60_000;
 
 const span = (ms: number) => (ms < 90_000 ? `${Math.round(ms / 1000)} 秒` : `${Math.round(ms / 60_000)} 分鐘`);
 
@@ -101,6 +104,8 @@ export default function WorkersBoard() {
         {failed ? `連不上，顯示的是 ${Math.round((t - data.generatedAt) / 1000)} 秒前的資料` : `${Math.round((t - data.generatedAt) / 1000)} 秒前更新`}
         <span className="ml-auto font-mono">{twDateTime(data.generatedAt)}</span>
       </p>
+
+      <UsageCard u={data.aiUsage} now={t} />
 
       <AdminTiles
         items={[
@@ -247,5 +252,67 @@ function QueueBox({ k, deploying }: { k: QueueKind; deploying: boolean }) {
         </ul>
       )}
     </div>
+  );
+}
+
+/** 一張卡看兩邊 AI 額度（資料來自 data/ai-usage.json；網站只讀檔）。已用 ≥ 上限的 95%（Claude）／上限（Gemini）條變 --warn */
+function UsageCard({ u, now }: { u: AiUsage; now: number }) {
+  const rows: { key: string; name: string; side: UsageSide; win: "fiveHour" | "weekly" | "fable"; cap: number; note?: string }[] = [
+    { key: "c5", name: "Claude 5 小時", side: u.claude, win: "fiveHour", cap: u.caps.claude },
+    { key: "cw", name: "Claude 每週", side: u.claude, win: "weekly", cap: u.caps.claude },
+    { key: "cf", name: "Claude Fable 每週", side: u.claude, win: "fable", cap: u.caps.claude },
+    { key: "g5", name: "Gemini 5 小時", side: u.gemini, win: "fiveHour", cap: u.caps.gemini },
+    {
+      key: "gw",
+      name: "Gemini 每週",
+      side: u.gemini,
+      win: "weekly",
+      cap: u.caps.gemini,
+      note: u.geminiDailyBudget !== null ? `到重置前平均每天可用約 ${u.geminiDailyBudget}%` : undefined,
+    },
+  ];
+  const shown = rows.filter((r) => r.win !== "fable" || r.side?.fable);
+  const none = !u.claude && !u.gemini;
+  return (
+    <AdminSection title="AI 額度" en="AI usage">
+      {none ? (
+        <p className="text-sm text-(--muted) font-light" data-testid="ai-usage-empty">還沒有資料。總機用 <code className="font-mono text-xs">node scripts/ai-usage.js claude|gemini</code> 寫入。</p>
+      ) : (
+        <ul className="bg-(--surface) rounded-sm px-4 py-3 space-y-2.5" data-testid="ai-usage">
+          {shown.map((r) => {
+            const w = r.side?.[r.win];
+            const stale = isStale(r.side?.updatedAt ?? null, now);
+            const warnAt = r.name.startsWith("Claude") ? 95 : r.cap;
+            const hot = !!w && w.used >= warnAt;
+            const resetMs = w?.resetAt ? Date.parse(w.resetAt) : NaN;
+            return (
+              <li key={r.key} data-testid={`usage-${r.key}`}>
+                <div className="flex items-baseline gap-2 text-sm">
+                  <span className="min-w-0 flex-1">{r.name}</span>
+                  {stale && w && <span className="text-[11px] text-(--warn)">舊資料</span>}
+                  <span className={`font-mono text-xs ${hot ? "text-(--warn)" : ""}`}>{w ? `${w.used}%` : "—"}</span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={`${r.name}已用`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={w?.used ?? 0}
+                  className="mt-1 h-1 rounded-full bg-(--border) overflow-hidden"
+                >
+                  <div className={`h-full ${hot ? "bg-(--warn)" : "bg-(--accent)"}`} style={{ width: `${w?.used ?? 0}%` }} />
+                </div>
+                <p className="mt-1 text-[11px] text-(--muted) leading-snug">
+                  {!w ? "沒有資料" : Number.isFinite(resetMs) ? (resetMs < now ? "已過重置時間，等下次更新" : `${twDateTime(resetMs)} 重置`) : "重置時間不明"}
+                  {r.side?.updatedAt && `・${ago(Date.parse(r.side.updatedAt), now)}更新`}
+                  {hot && r.name.startsWith("Claude") && <span className="text-(--warn)">・{r.cap}% 收尾</span>}
+                  {r.note && <span className="block">{r.note}</span>}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </AdminSection>
   );
 }

@@ -14,6 +14,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync, execFileSync } = require("node:child_process");
 const { twStamp, twDate } = require("./lib/tw-time");
+const { writeGemini } = require("./lib/ai-usage");
 const { parseUsage, geminiQuotaOk, findSecret, buildPrompt, dailyBudget, MAX_PROMPT_CHARS, MIN_REMAINING } = require("./lib/gemini");
 
 const AGY = process.env.AGY_BIN ?? path.join(os.homedir(), ".local", "bin", "agy.exe");
@@ -123,6 +124,11 @@ function main() {
     out = { status: "PARSE_ERROR", response: "" };
   }
   const after = usage();
+  try {
+    writeGemini(after); // 順手更新後台「AI 額度」卡的 Gemini 快照
+  } catch {
+    /* 寫不進去不影響問答 */
+  }
   const gem = (/** @type {string} */ w) => after.find((x) => x.group.startsWith("Gemini") && x.window.startsWith(w))?.remaining ?? null;
   const rec = {
     at: twStamp(),

@@ -7,6 +7,7 @@ import { dataFile } from "@/lib/data-file";
 import { readDeploys, type DeployResult } from "@/lib/ops/status";
 import { createQueue } from "../../../scripts/lib/build-queue.js";
 import { readWorkers, STATE_LABEL } from "../../../scripts/lib/dispatch.js";
+import { readAiUsage, dailyBudget, CLAUDE_CAP, GEMINI_CAP } from "../../../scripts/lib/ai-usage.js";
 
 // 站長後台 · 工人看板（2026-12-02）：總機派出去的工人做到哪。
 // 資料四塊，/api/admin/workers 一次給齊（頁面每 15 秒抓一次）：
@@ -58,7 +59,19 @@ export type DeployInfo = {
   commit: string | null;
   subject: string;
 } | null;
+/** 一格額度：已用 %、重置時間（ISO）；dailyBudget 只有 Gemini 每週有 */
+export type UsageWindow = { used: number; resetAt: string | null } | null;
+export type UsageSide = { updatedAt: string | null; fiveHour: UsageWindow; weekly: UsageWindow; fable?: UsageWindow } | null;
+export type AiUsage = {
+  claude: UsageSide;
+  gemini: UsageSide;
+  /** 上限：Claude 每週用到 97% 收尾、Gemini 最多 97% */
+  caps: { claude: number; gemini: number };
+  /** Gemini 每週：到重置前平均每天可用約幾 %；算不出 null */
+  geminiDailyBudget: number | null;
+};
 export type WorkersSnapshot = {
+  aiUsage: AiUsage;
   generatedAt: number;
   workers: WorkerCard[];
   others: OtherWorktree[];
@@ -270,6 +283,13 @@ async function readDeployInfo(git: GitRunner, root: string): Promise<DeployInfo>
   return { start: last.start, seconds: last.seconds ?? null, result: last.result, commit: commit?.slice(0, 7) ?? null, subject };
 }
 
+/** 讀 data/ai-usage.json（scripts/ai-usage.js、ask-gemini.js 寫）；網站只讀檔，不去問 agy。檔案不存在就兩邊都是 null */
+export function loadAiUsage(now = Date.now()): AiUsage {
+  const u = readAiUsage() as { claude: UsageSide; gemini: UsageSide };
+  const w = u.gemini?.weekly;
+  return { ...u, caps: { claude: CLAUDE_CAP, gemini: GEMINI_CAP }, geminiDailyBudget: w ? dailyBudget(w.used, w.resetAt, GEMINI_CAP, now) : null };
+}
+
 export async function loadWorkers(opts: { git?: GitRunner; now?: number; statusCache?: StatusCache } = {}): Promise<WorkersSnapshot> {
   const git = opts.git ?? runGit;
   const now = opts.now ?? Date.now();
@@ -284,7 +304,7 @@ export async function loadWorkers(opts: { git?: GitRunner; now?: number; statusC
     .map((w) => ({ ...w, stateLabel: (STATE_LABEL as Record<string, string>)[w.state] ?? w.state, git: byWorker.get(w.name) ?? null }))
     // 要你處理的排最前面，其次工作中，已合併沉到最後；同狀態新更新的在前
     .toSorted((a, b) => RANK[a.state] - RANK[b.state] || b.updatedAt - a.updatedAt);
-  return { generatedAt: now, workers, others, queue: collectQueue(queue, now), deploying: isDeploying(now), deploy };
+  return { generatedAt: now, aiUsage: loadAiUsage(now), workers, others, queue: collectQueue(queue, now), deploying: isDeploying(now), deploy };
 }
 
 const RANK: Record<WorkerState, number> = { blocked: 0, review: 1, working: 2, queued: 3, merged: 4 };
