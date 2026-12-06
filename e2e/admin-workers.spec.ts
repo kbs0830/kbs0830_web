@@ -16,6 +16,10 @@ test("/admin/workers 有摘要、工人／測試排隊／部署區塊，而且 n
   await expect(page.getByRole("heading", { name: /^部署/ })).toBeVisible();
   await expect(page.getByTestId("queue-build")).toBeVisible();
   await expect(page.getByTestId("queue-e2e")).toBeVisible();
+  // 測試排隊、部署在工人清單上面（2026-12-07 使用者：「應該在上面，比較重要」）
+  const y = async (name: RegExp) => (await page.getByRole("heading", { name }).boundingBox())!.y;
+  expect(await y(/測試排隊/)).toBeLessThan(await y(/^工人\s*Workers/));
+  expect(await y(/^部署/)).toBeLessThan(await y(/^工人\s*Workers/));
   await expect(page.locator("p[aria-live=polite]").filter({ hasText: /\d+ 秒前更新/ })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByRole("link", { name: "工人", exact: true })).toHaveAttribute("aria-current", "page");
@@ -45,6 +49,7 @@ test("登記一個工人之後，卡片顯示名字、任務、狀態、備註",
       workers: [
         { name: "e2e-worker-a", task: "測試用的任務", state: "blocked", model: "sonnet", note: "要你決定 A 或 B", updatedAt: Date.now() - 120_000 },
         { name: "e2e-worker-b", task: "另一個任務", state: "working", model: "opus", note: "", updatedAt: Date.now() },
+        { name: "e2e-worker-done", task: "做完的任務", state: "merged", model: "haiku", note: "已上線", updatedAt: Date.now() },
       ],
     }),
   );
@@ -60,6 +65,13 @@ test("登記一個工人之後，卡片顯示名字、任務、狀態、備註",
     await expect(first).toContainText("要你決定 A 或 B");
     await expect(first).toContainText("sonnet");
     await expect(list.locator("li").nth(1)).toContainText("工作中");
+    // 已合併不在上面的清單：收在「已合併」折疊列（預設關），點開才看得到（2026-12-07 使用者：「已合併收起來」）
+    await expect(list).not.toContainText("e2e-worker-done");
+    const toggle = page.getByRole("button", { name: /已合併/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toContainText("1");
+    await toggle.click();
+    await expect(page.getByTestId("merged-list")).toContainText("e2e-worker-done");
   } finally {
     fs.rmSync(file, { force: true });
   }

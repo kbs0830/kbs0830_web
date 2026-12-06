@@ -144,6 +144,9 @@ git -C .claude/worktrees/dispatch-merge push origin HEAD:main
 5. `todo done <id> --note "…"`。
 6. 收 worktree：確認 `git -C <worktree> status --porcelain` 是空的、分支已經在 origin/main 裡，才 `git worktree remove <路徑>` 跟 `git branch -d <分支>`（小寫 d）。有沒 commit 的東西就不要收，跟使用者說。
 7. 回使用者一兩句：做了什麼、上線了沒、有什麼要他看。
+8. **工人看板（`/admin/workers`，使用者在手機上看）**：開 session、封存 session 由 PostToolUse hook（`scripts/dispatch-autoreg.js`）自動登記「工作中」／補封存備註；
+   其他狀態總機自己寫：做完等合併 `node scripts/dispatch-status.js set <名字> --state review --note "<commit>"`、卡住 `--state blocked --note "要你決定…"`、上線 `--state merged --note "MM/DD HH:mm 上線（<commit>）"`。
+   2026-12-07 使用者：「後台工人看板資料不及時」——總機 03:09 後兩個多小時沒寫，freeway-archive 做完被封存卻漏合。封存時還沒標「已合併」的，hook 會改成「做完等合併」並寫「確認有沒有漏合」。
 
 一批不要等太久：有驗收好的就推，不用等最慢的那個。
 

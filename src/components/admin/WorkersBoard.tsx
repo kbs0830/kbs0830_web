@@ -41,6 +41,7 @@ export default function WorkersBoard() {
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(0);
   const [showOthers, setShowOthers] = useState(false);
+  const [showMerged, setShowMerged] = useState(false);
 
   useEffect(() => {
     let ctrl: AbortController | null = null;
@@ -92,6 +93,9 @@ export default function WorkersBoard() {
   const t = Math.max(now, data.generatedAt);
   const count = (s: WorkerState) => data.workers.filter((w) => w.state === s).length;
   const needYou = count("blocked") + count("review");
+  // 2026-12-07 使用者：「已合併收起來」「（測試排隊、部署）應該在上面，比較重要」——進行中的工人一張張列，已合併收進折疊列（預設關、展開才渲染）
+  const active = data.workers.filter((w) => w.state !== "merged");
+  const merged = data.workers.filter((w) => w.state === "merged").toSorted((a, b) => b.updatedAt - a.updatedAt);
   const q = Object.fromEntries(data.queue.map((k) => [k.kind, k])) as Record<QueueKind["kind"], QueueKind>;
   const queueLine = (k: QueueKind) => `${k.running.length} 跑／${k.waiting.length} 排`;
   const d = data.deploy;
@@ -109,24 +113,12 @@ export default function WorkersBoard() {
 
       <AdminTiles
         items={[
-          { label: "工人", value: String(data.workers.length), sub: `${count("working")} 工作中` },
+          { label: "工人", value: String(active.length), sub: `${count("working")} 工作中・${merged.length} 已合併` },
           { label: "要你處理", value: String(needYou), tone: count("blocked") > 0 ? "warn" : needYou > 0 ? "info" : "muted", sub: `${count("blocked")} 卡住／${count("review")} 等合併` },
           { label: "測試排隊", value: `${q.build.waiting.length + q.e2e.waiting.length} 個在等`, sub: `build ${queueLine(q.build)}・E2E ${queueLine(q.e2e)}` },
           { label: "最近部署", value: !d ? "—" : d.result === "ok" ? "成功" : d.result === "running" ? "部署中" : d.result === "rollback" ? "已退回" : "失敗", tone: deployTone, sub: d ? ago(new Date(d.start).getTime(), t) : undefined },
         ]}
       />
-
-      <AdminSection title="工人" en="Workers" count={data.workers.length}>
-        {data.workers.length === 0 ? (
-          <p className="text-sm text-(--muted) font-light">還沒有登記的工人。總機用 <code className="font-mono text-xs">node scripts/dispatch-status.js set …</code> 登記。</p>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2" data-testid="worker-list">
-            {data.workers.map((w) => (
-              <WorkerItem key={w.name} w={w} now={t} />
-            ))}
-          </ul>
-        )}
-      </AdminSection>
 
       <AdminSection title="測試排隊" en="Test queue">
         <div className="grid gap-2 sm:grid-cols-2">
@@ -158,6 +150,45 @@ export default function WorkersBoard() {
           <p className="text-sm text-(--muted) font-light">讀不到部署紀錄。</p>
         )}
       </AdminSection>
+
+      <AdminSection title="工人" en="Workers" count={active.length}>
+        {active.length === 0 ? (
+          <p className="text-sm text-(--muted) font-light">
+            {data.workers.length === 0 ? (
+              <>還沒有登記的工人。總機用 <code className="font-mono text-xs">node scripts/dispatch-status.js set …</code> 登記。</>
+            ) : (
+              "現在沒有進行中的工人。"
+            )}
+          </p>
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2" data-testid="worker-list">
+            {active.map((w) => (
+              <WorkerItem key={w.name} w={w} now={t} />
+            ))}
+          </ul>
+        )}
+      </AdminSection>
+
+      {merged.length > 0 && (
+        <section className="mb-8">
+          <button
+            type="button"
+            aria-expanded={showMerged}
+            aria-controls="merged-workers"
+            onClick={() => setShowMerged((v) => !v)}
+            className="flex w-full items-baseline gap-2 min-h-11 text-left text-sm text-(--text)"
+          >
+            已合併
+            <span className="font-mono text-[10px] tracking-[0.15em] uppercase text-(--muted)">Merged</span>
+            <span className="ml-auto font-mono text-[11px] text-(--muted)">{merged.length} {showMerged ? "▲" : "▼"}</span>
+          </button>
+          <Collapse open={showMerged}>
+            <ul id="merged-workers" className="grid gap-2 pt-1 sm:grid-cols-2" data-testid="merged-list">
+              {showMerged && merged.map((w) => <WorkerItem key={w.name} w={w} now={t} />)}
+            </ul>
+          </Collapse>
+        </section>
+      )}
 
       <section className="mb-8">
         <button
