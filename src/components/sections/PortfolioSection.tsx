@@ -165,7 +165,7 @@ function ProjectCard({
           </p>
           {/* 2026-11-30（美編，使用者選「兩個都做」）：桌機首頁作品集 4,904px（5.4 個畫面），每張卡中英說明、中英成果各寫一次。
               首頁只留中文說明＋中文成果，英文說明跟英文成果在作品頁；標題的「中文 · English」照舊 */}
-          <ProjectHighlight project={project} zhOnly locale={locale} className="hidden sm:block text-[11px] mt-2 mb-4" />
+          <ProjectHighlight project={project} zhOnly locale={locale} className="hidden sm:block text-xs mt-2 mb-4" />
 
           {/* Tags */}
           <div className="flex flex-wrap gap-1.5 mt-auto sm:mb-3">
@@ -176,7 +176,7 @@ function ProjectCard({
             ))}
           </div>
 
-          <p className="hidden sm:block text-[11px] text-(--muted) group-hover:text-(--accent) transition-colors font-mono">
+          <p className="hidden sm:block text-xs text-(--muted) group-hover:text-(--accent) transition-colors font-mono">
             {en ? "View details →" : "查看詳情 · View Details →"}
           </p>
           </div>

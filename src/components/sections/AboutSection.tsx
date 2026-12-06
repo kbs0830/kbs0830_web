@@ -79,7 +79,7 @@ function TierRows({ items, en }: { items: SkillItem[]; en: boolean }) {
     <dl className={`grid ${en ? "grid-cols-[4rem_1fr]" : "grid-cols-[2.5rem_1fr]"} gap-x-3 gap-y-2.5 items-baseline`}>
       {[...rows].map(([tier, list]) => (
         <Fragment key={tier.zh}>
-          <dt className="text-[11px] font-light text-(--muted) tracking-wide">{en ? tier.en : tier.zh}</dt>
+          <dt className="text-xs font-light text-(--muted) tracking-wide">{en ? tier.en : tier.zh}</dt>
           <dd className="flex flex-wrap gap-2">
             {list.map((item) => (
               <SkillChip key={item.name} item={item} en={en} dots={false} />
@@ -197,7 +197,7 @@ function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: 
               ) : (
                 <>
                   <p className="text-xs 3xl:text-[13px] font-light text-(--muted)">{item.detailZh}</p>
-                  <p className="text-[11px] 3xl:text-xs font-light text-(--muted)">{item.detailEn}</p>
+                  <p className="text-xs 3xl:text-[13px] font-light text-(--muted)">{item.detailEn}</p>
                 </>
               )}
             </div>
@@ -254,7 +254,7 @@ function TimelineRow({ en }: { en: boolean }) {
               <p className="text-xs 3xl:text-[13px] font-light text-(--muted) mt-1 leading-snug">{en ? null : item.en}</p>
               <div className="mt-4 pt-4 border-t border-(--border) space-y-1 self-start">
                 {!en && <p className="text-xs 3xl:text-[13px] font-light text-(--muted) leading-relaxed">{item.detailZh}</p>}
-                <p className={`${en ? "text-xs 3xl:text-[13px]" : "text-[11px] 3xl:text-xs"} font-light text-(--muted) leading-relaxed`}>{item.detailEn}</p>
+                <p className="text-xs 3xl:text-[13px] font-light text-(--muted) leading-relaxed">{item.detailEn}</p>
               </div>
             </Reveal>
           </li>
@@ -268,7 +268,7 @@ function SkillsPanel({ en }: { en: boolean }) {
   return (
     <>
       {/* 圖例只給桌機的小點用；手機直接寫「熟練／會用／学習中」（2026-12-02 改版） */}
-      <p className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-(--muted) font-light mb-6 font-mono">
+      <p className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-(--muted) font-light mb-6 font-mono">
         <span className="inline-flex items-center">
           <ProficiencyDots level={5} />
           <span className="ml-1.5">{en ? "Proficient" : "熟練 Proficient"}</span>
@@ -312,7 +312,7 @@ async function ActivityPanel({ en }: { en: boolean }) {
       </ScrollEnd>
         </>
       )}
-      <p className="text-[11px] text-(--muted) font-light mt-2 font-mono">github.com/kbs0830 · {en ? "public contributions" : "公開貢獻紀錄"}</p>
+      <p className="text-xs text-(--muted) font-light mt-2 font-mono">github.com/kbs0830 · {en ? "public contributions" : "公開貢獻紀錄"}</p>
     </>
   );
 }
