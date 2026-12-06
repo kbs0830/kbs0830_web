@@ -69,6 +69,15 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 - 不拿來寫程式或當 Claude Code 工人（小模型連續操作工具不穩）；不把 repo 或私人資料送外部免費 API（claude-code-router 接外部模型 2026-12-07 評估過，不用）
 - 3070 只有 8 GB，gemma3:12b 會部分退到 CPU；網站 `/api/chat`、`/ask` 共用同一張卡，大批次挑離峰跑。速度數字見文章 `rtx-3070-local-llm-benchmark`
 
+### Gemini CLI（顧問，不當工人；2026-12-07 使用者：「我有 gemini pro 幫你分擔」「Gemini CLI 你幫我安裝，並請他分工」）
+桌機全域裝了 `@google/gemini-cli` 0.72.0（`npm i -g`，在 `$HOME` 跑；用的是使用者的 Gemini Pro 帳號，登入要使用者本人做）。**還沒實測品質與額度**，第一次用完把結果記到最後「實測紀錄」。
+- **給它**：日文頁翻譯初稿／校對、很長的 log 或大 diff 的第二意見、長文摘要——總機或工人呼叫、拿結果、自己判斷要不要用
+- **不給它**：改 repo、跑指令、任何部署動作。hookify 只擋 Claude Code，Gemini 在正式站資料夾裡沒有防呆
+- **固定呼叫方式**：在 scratchpad 這種空資料夾跑（不在 repo 裡，它讀不到 `.env.local`），要它看的內容自己用 stdin 餵，唯讀模式：
+  `cd <scratchpad> && cat 要看的檔 | gemini -p "<要它做什麼>" --approval-mode plan -o text`
+- 送出前先看內容：不送金鑰、`.env.local`、`data/` 裡的訪客資料、雷達位置、本名
+- 出錯「Please set an Auth method」＝登入失效，請使用者在桌機終端機跑 `gemini` 重新登入（授權碼不經過 Claude）
+
 - 拿不準就 `sonnet`／medium。
 - 工作中途變大（例如一頁改版變成四頁共用設計系統）：用 `set_session_model`／`set_session_effort` 幫工人升級；變簡單了，之後的工作就降回去。
 - 便宜模型做壞一次（驗收沒過）：把失敗原因用 SendMessage 回給同一個工人再試一次；第二次還沒過，改用好的模型重派，並在本檔最後「實測紀錄」記一筆。
