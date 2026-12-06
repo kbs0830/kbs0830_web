@@ -12,7 +12,7 @@
     "test:e2e": "node node_modules/@playwright/test/cli.js test",
     "test:unit": "node node_modules/vitest/vitest.mjs run",
     "test:browser": "node node_modules/vitest/vitest.mjs run --config vitest.browser.config.mts",
-    "lint": "eslint",
+    "lint": "eslint --concurrency auto",
     "prepare": "husky",
     "lint:ox": "node scripts/oxlint.js"
   },
@@ -31,7 +31,7 @@
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
       "node scripts/oxlint.js",
-      "eslint --fix"
+      "eslint --fix --concurrency auto"
     ]
   },
   "devDependencies": {
