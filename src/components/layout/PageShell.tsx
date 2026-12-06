@@ -53,7 +53,7 @@ export default function PageShell({
   const width = `${pageWidth} ${printable ? "print:max-w-none" : ""}`;
   return (
     <>
-      <div className={`flex-1 bg-(--bg) px-6 ${compact ? "pb-6 sm:pb-12" : "pb-20"} ${printable ? "print:py-0 print:px-0" : ""}`}>
+      <div className={`flex-1 bg-(--bg) px-6 ${compact ? "pb-6 sm:pb-12" : "pb-12 sm:pb-20"} ${printable ? "print:py-0 print:px-0" : ""}`}>
         <div aria-hidden className="scroll-progress fixed top-0 left-0 right-0 z-50 h-[2px] bg-(--accent) print:hidden" />
         <PageTopBar width={width} sticky={!compact}>
             <Link
@@ -80,7 +80,7 @@ export default function PageShell({
           <div className={narrow ? "max-w-3xl print:max-w-none" : undefined}>
           {eyebrow && <Eyebrow className={compact ? "mt-2 mb-2" : "mt-8 mb-4"}>{eyebrow}</Eyebrow>}
           {title && <h1 className={`font-light text-(--text) font-serif ${compact ? "text-2xl sm:text-3xl mb-1" : "text-3xl sm:text-4xl mb-4"}`}>{title}</h1>}
-          {intro && <p className={`text-sm font-light text-(--muted) leading-relaxed ${compact ? "mb-5" : "mb-14"}`}>{intro}</p>}
+          {intro && <p className={`text-sm font-light text-(--muted) leading-relaxed ${compact ? "mb-5" : "mb-8 sm:mb-14"}`}>{intro}</p>}
           {children}
           </div>
         </main>

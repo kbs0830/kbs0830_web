@@ -10,11 +10,12 @@ import { homeHref, localeHref, type Locale } from "@/lib/i18n/config";
 
 const small = "text-xs text-(--muted) font-light font-mono";
 // 點擊範圍：桌機往上下各擴 4px（外觀不變，WCAG 2.2 最小 24px，TODO M12）；
-// 手機（2026-12-03 全站 UI/UX 健檢包 A）每一列撐到 44px 高、最窄 44px（「AI」只有 17px 寬），字放大到 13px——拇指點得到，頁尾多約 100px 高
-const tap = "inline-flex items-center min-h-11 sm:min-h-0 sm:py-1 sm:-my-1";
-// 「最後更新 2026-…」裡面有好幾段文字跟 <time>，inline-flex 會把中間的空格吃掉，改用 inline-block＋上下內距（12px 字的行高 16＋28＝44）
-const tapText = "inline-block py-3.5 sm:py-1 sm:-my-1";
-const navLinkBase = `text-[13px] sm:text-xs font-light font-mono ${tap} justify-center min-w-11 px-1.5 sm:min-w-0 sm:px-0 tracking-[0.1em] hover:text-(--accent) transition-colors`;
+// 手機（2026-12-03 全站 UI/UX 健檢包 A）原本每一列撐到 44px 高；2026-12-06 使用者截圖「頁底真的分行分太開了」→ 手機改 32px 高、最窄 32px
+// （仍大於 WCAG 2.2 AA 的 24px），版權與最後更新同一列、放不下才換行
+const tap = "inline-flex items-center min-h-8 sm:min-h-0 sm:py-1 sm:-my-1";
+// 「最後更新 2026-…」裡面有好幾段文字跟 <time>，inline-flex 會把中間的空格吃掉，改用 inline-block＋上下內距（12px 字的行高 16＋16＝32）
+const tapText = "inline-block py-2 sm:py-1 sm:-my-1";
+const navLinkBase = `text-[13px] sm:text-xs font-light font-mono ${tap} justify-center min-w-8 px-1.5 sm:min-w-0 sm:px-0 tracking-[0.1em] hover:text-(--accent) transition-colors`;
 const navLink = `${navLinkBase} text-(--muted)`;
 
 // 版權年份（TODO F10）：網站 2026 年開站；之後用 build 時那個 commit 的年份，明年自動變「2026–2027」
@@ -64,14 +65,14 @@ export default function SiteFooter({
       {/* 頁面索引（三欄）2026-11-29 拿掉：使用者看了桌機頁尾說「拿掉」——桌機右上角已經有同一份全站目錄（PageMenu／SiteIndex），
           頁尾再列一次是重複。選單的連結一直在 HTML 裡（收合而已），爬蟲照樣找得到 */}
       {/* 右下角固定的 ↑ 按鈕會壓到最後幾行——xl 以下右側多留按鈕的寬度，寬螢幕時按鈕在欄位外面 */}
-      <div className={`${box} ${inset === "inner" ? "sm:pr-20 xl:pr-6" : "sm:pr-14 xl:pr-0"} pt-8 pb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-4 gap-y-2`}>
+      <div className={`${box} ${inset === "inner" ? "sm:pr-20 xl:pr-6" : "sm:pr-14 xl:pr-0"} pt-5 pb-6 sm:pt-8 sm:pb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-4 gap-y-1 sm:gap-y-2`}>
         {extra && (
           <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1.5 pb-4 mb-2 border-b border-(--border) sm:order-last sm:gap-y-1 sm:p-0 sm:m-0 sm:border-0">
             {extra}
           </div>
         )}
         <div className="pr-12 sm:pr-0 flex flex-col sm:gap-2.5">
-          <div className="flex flex-col sm:gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+          <div className="flex flex-row flex-wrap items-center gap-x-3 sm:gap-1.5 sm:gap-x-4">
             <p className={`${small} tracking-[0.2em]`}>
               © {years} {OWNER_NAME} ·{" "}
               <Link href={homeHref(locale)} prefetch={pf} className={`${tap} hover:text-(--accent) transition-colors`}>kbs0830</Link>
@@ -82,7 +83,7 @@ export default function SiteFooter({
           {/* 說明頁（2026-11-29）：版權下面一排小字，手機也看得到（上面的頁面索引手機不顯示）。清單在 site-map.ts 的 POLICY_PAGES */}
           <nav aria-label={t.policyNav}>
             {/* 手機：每個連結左右 6px 內距、間距 8px（看起來跟桌機的 16px 差不多），內距算在點擊範圍裡；-ml-1.5 讓第一個字跟上面對齊 */}
-            <ul className="flex flex-wrap gap-x-2 -ml-1.5 sm:ml-0 sm:gap-x-4 sm:gap-y-1">
+            <ul className="flex flex-wrap gap-x-1 -ml-1.5 sm:ml-0 sm:gap-x-4 sm:gap-y-1">
               {/* 語言切換（2026-12-01 雙語版；使用者：「只放在選單和頁尾，我主要是被AI查詢比較好被發現」）。放最前面，英文訪客一眼看得到 */}
               <li>
                 <LanguageLink prefetch={false} className={`${navLinkBase} text-(--text)`} />
