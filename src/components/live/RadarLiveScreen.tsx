@@ -37,6 +37,11 @@ type Frame = {
   build?: string | null;
   music?: { title: string; artist: string } | null; // 正在播的背景音樂（OBS 才有；沒在播是 null）
 };
+const isFrame = (x: unknown): x is Frame => {
+  if (typeof x !== "object" || x === null) return false;
+  const f = x as { now?: unknown; delayMs?: unknown; samples?: unknown; info?: unknown; online?: unknown };
+  return typeof f.now === "number" && typeof f.delayMs === "number" && Array.isArray(f.samples) && typeof f.info === "object" && f.info !== null && typeof f.online === "boolean";
+};
 /** 航線進度：已飛／剩下的直線距離（km，大圓估算）、走了幾成、預計抵達時間（ms 時間戳，慢到不像在飛就沒有） */
 type Prog = { done: number; left: number; total: number; frac: number; eta: number | null };
 type Shown = { id: string; alt: number | null; sp: number | null; tr: number | null; vr: number | null; info: Info; prog: Prog | null };
@@ -191,6 +196,8 @@ export default function RadarLiveScreen() {
         if (!res.ok) throw new Error(String(res.status));
         const f: Frame = await res.json();
         if (!alive) return;
+        // 200 但欄位不對（例如 {}）：當成這次沒抓到，走原本的 fails → failed 離線流程（2026-12-06 邊界狀態掃描）
+        if (!isFrame(f)) throw new Error("unexpected shape");
         // 部署了新版：OBS 的瀏覽器來源不會自己刷新，這裡偵測到 build 變了就重新載入（隨機等 0～8 秒，免得同時一起重載）
         if (f.build) {
           if (buildRef.current && buildRef.current !== f.build) {

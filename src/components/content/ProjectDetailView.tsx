@@ -20,6 +20,7 @@ import ProjectArticle, { PROSE } from "@/components/content/project/ProjectArtic
 import { ProjectTocAside, ProjectTocInline } from "@/components/content/project/ProjectToc";
 import ProjectFooterNav from "@/components/content/project/ProjectFooterNav";
 import { imageAlt } from "@/lib/content/image-alt";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 作品詳細頁的內容（2026-12-01 雙語版從 app/(zh)/projects/[slug]/page.tsx 搬出來，中文 /projects/<slug> 跟英文 /en/projects/<slug> 共用）。
 // 英文版：標題、說明、案例、段落、架構圖都用 lib/content/en/projects.ts；只放英文（中文版照舊「中文大字＋英文小字」）。
@@ -117,7 +118,7 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
           <ProjectSummary project={project} en={en} className={`${PROSE} mt-8`} />
 
           {/* 課程作品的「線上版」：client 元件自己跟 /api 要資料（作品頁是預先產生的靜態頁）。英文版介面還沒翻，改成連到中文頁 */}
-          {!en && project.liveWidget === "jpy-rate" && <JpyRateLive />}
+          {!en && project.liveWidget === "jpy-rate" && <WidgetBoundary><JpyRateLive /></WidgetBoundary>}
           {!en && project.liveWidget === "air-quality" && <AirQualityLive />}
           {!en && project.liveWidget === "food-detect" && <FoodDetectDemo />}
           {en && hasLiveWidget && (

@@ -16,6 +16,12 @@ type Result = {
   crawlers: { token: string; owner: string; use: string; ai: boolean; access: Access; via: Via }[];
 };
 
+const isResult = (x: unknown): x is Result => {
+  if (typeof x !== "object" || x === null) return false;
+  const r = x as { host?: unknown; robots?: { found?: unknown; status?: unknown } | null; crawlers?: unknown };
+  return typeof r.host === "string" && typeof r.robots === "object" && r.robots !== null && typeof r.robots.found === "boolean" && Array.isArray(r.crawlers);
+};
+
 const ACCESS: Record<Access, { zh: string; cls: string }> = {
   allowed: { zh: "允許", cls: "text-(--text)" },
   partial: { zh: "部分擋", cls: "text-(--accent)" },
@@ -67,6 +73,8 @@ export default function AiCrawlers({ locale = "zh-Hant" }: { locale?: Locale }) 
     try {
       const res = await fetch(`/api/tools/robots?domain=${encodeURIComponent(q)}`, { signal: ctrl.signal });
       const json = await res.json();
+      // 200 但形狀不對（沒有 robots／crawlers）：當成查詢失敗，不要讓畫面讀 undefined 掉進錯誤邊界
+      if (res.ok && !isResult(json)) throw new Error("unexpected shape");
       setState(res.ok ? { loading: false, result: json as Result } : { loading: false, error: en ? (ERROR_EN[res.status] ?? `Check failed (${res.status}).`) : (json.error ?? `查詢失敗（${res.status}）`) });
     } catch (e) {
       if ((e as Error).name !== "AbortError") setState({ loading: false, error: en ? "Couldn't reach the server. Try again later." : "連不上伺服器，晚點再試" });

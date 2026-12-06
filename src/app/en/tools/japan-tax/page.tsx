@@ -10,6 +10,7 @@ import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import TaxFreePanel from "@/components/tools/panels/TaxFreePanel";
 import Tabs from "@/components/ui/Tabs";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 英文版（2026-12-02，待辦「英文版全部翻譯：工具頁 B 組」）：工具元件跟中文版共用，傳 locale="en"；hreflang 由 withShare 依 canonical 自動產生
 export const metadata: Metadata = withShare({
@@ -42,7 +43,7 @@ export default function EnglishJapanTaxPage() {
             labelEn: "Consumption tax",
             panel: (
               <Suspense fallback={<div className="min-h-[316px] sm:min-h-[175px]" />}>
-                <JapanTax locale="en" />
+                <WidgetBoundary><JapanTax locale="en" /></WidgetBoundary>
               </Suspense>
             ),
           },

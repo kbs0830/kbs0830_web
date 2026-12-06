@@ -47,7 +47,8 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
     try {
       const res = await fetch(`/api/metar?icao=${icao}`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
-      const d: { raw: string; at: number } = await res.json();
+      const d: { raw?: unknown; at?: unknown } = await res.json();
+      if (typeof d.raw !== "string" || typeof d.at !== "number") throw new Error("unexpected shape");
       setSrc(d.raw);
       setNote(en ? `Loaded the latest ${icao} report (fetched at ${new Date(d.at).toLocaleTimeString("en-GB", { hourCycle: "h23" })})` : `已載入 ${icao} 最新電報（${new Date(d.at).toLocaleTimeString("zh-TW", { hourCycle: "h23" })} 抓到）`);
     } catch {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { onBfcacheRestore } from "@/lib/client/bfcache";
 
 // 讀瀏覽器狀態（matchMedia、scrollY）一律走 useSyncExternalStore：
@@ -10,9 +10,10 @@ import { onBfcacheRestore } from "@/lib/client/bfcache";
 
 /**
  * 抓一次 JSON（2026-11-25 從 5 個元件各自抄的 fetch().then() 合併）：async/await＋元件卸載就 abort，HTTP 不是 2xx 也算失敗。
+ * guard：選用的型別守門，不過就當 "error"。
  * 回傳 null＝載入中、"error"＝失敗、其他＝資料。資料「合不合用」（例如 banks 是空的）由呼叫的元件自己判斷。
  */
-export function useJson<T>(url: string, initial?: T): T | null | "error" {
+export function useJson<T>(url: string, initial?: T, guard?: (x: unknown) => x is T): T | null | "error" {
   const [data, setData] = useState<{ url: string; value: T | "error" } | null>(() => (initial === undefined ? null : { url, value: initial }));
   // 伺服器先給了這個網址的資料（2026-12-04，/tools/jpy 第一屏）：第一次不重抓，之後 bfcache 回來、換網址照舊抓
   const skipFirst = useRef(initial === undefined ? null : url);
@@ -20,6 +21,7 @@ export function useJson<T>(url: string, initial?: T): T | null | "error" {
   // 重抓期間照舊顯示原本的值（url 沒變），抓到新的再換
   const [restored, setRestored] = useState(0);
   useEffect(() => onBfcacheRestore(() => setRestored((n) => n + 1)), []);
+  const accepts = useEffectEvent((x: unknown) => !guard || guard(x));
   useEffect(() => {
     const skip = skipFirst.current === url && restored === 0;
     skipFirst.current = null;
@@ -33,7 +35,10 @@ export function useJson<T>(url: string, initial?: T): T | null | "error" {
           await res.body?.cancel().catch(() => {});
           throw new Error(`HTTP ${res.status}`);
         }
-        setData({ url, value: (await res.json()) as T });
+        const json: unknown = await res.json();
+        // 200 但形狀不對（例如 {}）也算失敗，不讓元件拿到缺欄位的資料（2026-12-06 邊界狀態掃描）
+        if (!accepts(json)) throw new Error("unexpected shape");
+        setData({ url, value: json as T });
       } catch (e) {
         if ((e as Error).name !== "AbortError") setData({ url, value: "error" });
       }

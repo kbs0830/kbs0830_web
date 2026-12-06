@@ -10,6 +10,7 @@ import TaxFreePanel from "@/components/tools/panels/TaxFreePanel";
 import Tabs from "@/components/ui/Tabs";
 import ToolFaq from "@/components/tools/ToolFaq";
 import { OWNER_NAME } from "@/lib/site/site";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 日本語版（2026-12-02 日文版第一階段）
 export const metadata: Metadata = withShare({
@@ -42,7 +43,7 @@ export default function JapaneseJapanTaxPage() {
             labelEn: "Consumption tax",
             panel: (
               <Suspense fallback={<div className="min-h-[316px] sm:min-h-[175px]" />}>
-                <JapanTax locale="ja" />
+                <WidgetBoundary><JapanTax locale="ja" /></WidgetBoundary>
               </Suspense>
             ),
           },

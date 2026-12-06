@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useJson } from "@/lib/client/hooks";
+import { LiveError } from "@/components/ui/WidgetBoundary";
+import { isJpyRate } from "@/lib/live/jpy-rate-guard";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { splitTax, type TaxMode, type TaxRate } from "@/lib/tools/japan-tax";
 import type { Locale } from "@/lib/i18n/config";
@@ -26,7 +28,8 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
   const [mode, setMode] = useState<TaxMode>(() => pick(params.get("mode"), ["excl", "incl"] as const, "excl"));
   const [rate, setRate] = useState<TaxRate>(() => pick(params.get("rate"), [10, 8] as const, 10));
   // 台幣換算：各銀行最低的現金賣出；讀不到就不顯示台幣
-  const jpy = useJson<JpyRate>("/api/jpy-rate");
+  const [tries, setTries] = useState(0);
+  const jpy = useJson<JpyRate>(tries ? `/api/jpy-rate?r=${tries}` : "/api/jpy-rate", undefined, isJpyRate);
   const sells = jpy && jpy !== "error" ? jpy.banks.map((b) => b.cashSell).filter((x): x is number => x != null) : [];
   const twdPerYen = sells.length ? Math.min(...sells) : null;
 
@@ -117,6 +120,13 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
           <p className="text-sm text-(--muted) font-light">{ja ? "価格を入力してください" : en ? "Enter a price" : "輸入標價"}</p>
         )}
       </div>
+      {jpy === "error" && (
+        <LiveError
+          className="mt-3"
+          onRetry={() => setTries((n) => n + 1)}
+          message={ja ? "為替レートを取得できないため、台湾ドル換算は表示していません。" : en ? "Exchange rates could not be loaded, so the NT$ conversion is hidden." : "匯率暫時讀不到，先不顯示台幣換算。"}
+        />
+      )}
     </div>
   );
 }

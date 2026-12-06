@@ -12,6 +12,7 @@ import Tabs from "@/components/ui/Tabs";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { OWNER_NAME } from "@/lib/site/site";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 英文版（2026-12-02）：解碼器、說明文件跟中文版共用，傳 locale="en"；解碼規則在 lib/tools/metar.ts
 export const metadata: Metadata = withShare({
@@ -42,7 +43,7 @@ export default function EnglishMetarPage() {
             labelEn: "METAR decoder",
             panel: (
               <>
-                <MetarDecoder locale="en" />
+                <WidgetBoundary><MetarDecoder locale="en" /></WidgetBoundary>
                 <CollapsePanel className="mt-12" title="How to read a METAR" hint="Fields, flight categories, abbreviations and FAQ">
   <MetarGuide locale="en" />
                 </CollapsePanel>

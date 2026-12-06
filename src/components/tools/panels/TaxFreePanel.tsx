@@ -4,6 +4,7 @@ import TaxFreeCalc from "@/components/tools/TaxFreeCalc";
 import TaxFreeRules from "@/components/tools/TaxFreeRules";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath } from "@/lib/tools/tool-en";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 日本退稅試算（原 /tools/tax-free，2026-12-02 併進 /tools/japan-tax 的 #refund 分頁）：三種語言共用。
 // 2026-11-30 做的：日本免稅（退稅）試算。2026-11-01 起改成リファンド方式，規則依據在 lib/tools/japan-tax.ts
@@ -18,7 +19,7 @@ export default function TaxFreePanel({ locale = "zh-Hant" }: { locale?: Locale }
     <>
       {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[420px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
       <Suspense fallback={<div className="min-h-[832px] sm:min-h-[584px]" />}>
-        <TaxFreeCalc locale={locale} />
+        <WidgetBoundary><TaxFreeCalc locale={locale} /></WidgetBoundary>
       </Suspense>
       <TaxFreeRules locale={locale} />
       <div className={`mt-16 pt-6 border-t border-(--border) ${NOTE}`}>

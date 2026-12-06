@@ -9,6 +9,7 @@ import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import TaxFreePanel from "@/components/tools/panels/TaxFreePanel";
 import Tabs from "@/components/ui/Tabs";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 日本消費稅換算（TODO J6，2026-11-24）。2026-12-02 小工具整併：「日本退稅試算」（/tools/tax-free）併進來當第二個分頁 #refund，舊網址在 next.config.ts 轉過來
 export const metadata: Metadata = withShare({
@@ -38,7 +39,7 @@ export default function JapanTaxPage() {
             panel: (
               /* fallback＝工具載入後的實際高度（2026-12-01 實測：手機 316px、桌機 175px；元件不再有 min-h 保底） */
               <Suspense fallback={<div className="min-h-[453px] sm:min-h-[218px]" />}>
-                <JapanTax />
+                <WidgetBoundary><JapanTax /></WidgetBoundary>
               </Suspense>
             ),
           },

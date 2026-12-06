@@ -10,6 +10,7 @@ import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import YenCardPanel from "@/components/tools/panels/YenCardPanel";
 import Tabs from "@/components/ui/Tabs";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"
 export const metadata: Metadata = withShare({
@@ -42,7 +43,7 @@ export default function EnglishJpyPage() {
             labelEn: "Rate comparison",
             panel: (
               <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
-                <JpyExchangeFirst locale="en" />
+                <WidgetBoundary><JpyExchangeFirst locale="en" /></WidgetBoundary>
               </Suspense>
             ),
           },

@@ -10,6 +10,7 @@ import Tabs from "@/components/ui/Tabs";
 import { AI_BOTS, SEARCH_BOTS } from "../../../../scripts/lib/bot-patterns.js";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 中英文頁共用的畫面（2026-12-02 英文版）：zh／en 兩個 page.tsx 只剩 metadata
 // 爬蟲檢查（2026-11-30 合併，使用者：「BLOG 跟小工具現在增長有點胖」選了「爬蟲檢查合成一個」）：
@@ -62,7 +63,7 @@ export default function AiCrawlersView({ locale = "zh-Hant" }: { locale?: Locale
             panel: (
               /* fallback＝載入後還沒查詢時的高度（2026-12-01 實測）：390px 以下輸入框跟按鈕折成兩行 158px，寬一點 107px */
               <Suspense fallback={<div className="min-h-[158px] min-[390px]:min-h-[107px]" />}>
-                <AiCrawlers locale={locale} />
+                <WidgetBoundary><AiCrawlers locale={locale} /></WidgetBoundary>
               </Suspense>
             ),
           },

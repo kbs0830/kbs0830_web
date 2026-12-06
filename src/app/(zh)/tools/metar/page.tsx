@@ -11,6 +11,7 @@ import Tabs from "@/components/ui/Tabs";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // METAR 翻譯機（2026-11-29）。2026-12-02 小工具整併：「轉頻碼（Squawk）解讀」（/tools/squawk）併進來當第二個分頁 #squawk（都是讀飛機／機場的代碼），舊網址在 next.config.ts 轉過來。解碼：lib/tools/metar.ts（純函式、有測試）；最新電報：/api/metar（NOAA 航空氣象中心，伺服器 5 分鐘抓一次）
 export const metadata: Metadata = withShare({
@@ -39,7 +40,7 @@ export default function MetarPage() {
             labelEn: "METAR",
             panel: (
               <>
-                <MetarDecoder />
+                <WidgetBoundary><MetarDecoder /></WidgetBoundary>
                 <CollapsePanel className="mt-12" title="看懂每個欄位" hint="欄位怎麼讀、飛航天氣分類、常見縮寫、常見問題">
   <MetarGuide />
                 </CollapsePanel>

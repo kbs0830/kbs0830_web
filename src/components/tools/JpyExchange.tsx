@@ -7,6 +7,8 @@ import JpyQuickTable from "@/components/tools/JpyQuickTable";
 import JpyHeadline from "@/components/tools/JpyHeadline";
 import { Trend, usableJpyRate } from "@/components/live/JpyRateLive";
 import { useJson } from "@/lib/client/hooks";
+import { LiveError } from "@/components/ui/WidgetBoundary";
+import { isJpyRate } from "@/lib/live/jpy-rate-guard";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { twClock as hm } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
@@ -29,7 +31,13 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
   const [twd, setTwd] = useState(() => params.get("twd")?.replace(/[^\d]/g, "") || DEFAULT_TWD);
   // 排序切換（2026-12-02）：預設換到最多的在前，也能反過來看最少的
   const [asc, setAsc] = useState(false);
-  const data = usableJpyRate(useJson<JpyRate>("/api/jpy-rate", initial));
+  const [tries, setTries] = useState(0);
+  const fetched = usableJpyRate(useJson<JpyRate>(tries ? `/api/jpy-rate?r=${tries}` : "/api/jpy-rate", tries ? undefined : initial, isJpyRate));
+  // 重抓失敗但伺服器先給的牌價還在：沿用它、標「資料可能不是最新」，不要整塊消失（2026-12-06）
+  const fallback = fetched === "error" ? usableJpyRate(initial ?? null) : null;
+  const data = fallback && fallback !== "error" ? fallback : fetched;
+  const stale = fetched === "error" && data !== "error";
+  const retry = () => setTries((n) => n + 1);
 
   const onChange = (v: string) => {
     const clean = v.replace(/[^\d]/g, "").slice(0, 9);
@@ -39,9 +47,10 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
 
   if (data === "error") {
     return (
-      <p className="text-sm text-(--muted) font-light">
-        {ja ? "銀行のレートを取得できませんでした（各行のサイトが応答していません）。しばらくしてからもう一度お試しください。" : en ? "Bank rates are unavailable right now (the banks' sites are not responding). Please try again later." : "銀行牌價暫時讀不到（銀行網站沒有回應），晚點再試。"}
-      </p>
+      <LiveError
+        onRetry={retry}
+        message={ja ? "銀行のレートを取得できませんでした（各行のサイトが応答していません）。しばらくしてからもう一度お試しください。" : en ? "Bank rates are unavailable right now (the banks' sites are not responding). Please try again later." : "銀行牌價暫時讀不到（銀行網站沒有回應），晚點再試。"}
+      />
     );
   }
 
@@ -64,6 +73,7 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
     // 原本固定 min-h-[480px]：水合後先縮成 480、牌價到了再長回 743，下面的說明在 1080 高的螢幕上跳上來又被推下去（CLS 0.023）。
     // 只在載入中給：牌價到了之後高度交給內容，不留空白
     <div className={data === null ? "min-h-[1602px] sm:min-h-[1553px]" : undefined} aria-busy={data === null}>
+      {stale && <LiveError stale onRetry={retry} className="mb-6" />}
       {data && <JpyHeadline banks={data.banks} trend={data.trend} locale={locale} />}
       {data === null && <div aria-hidden className="mb-10 h-[170px] sm:h-[130px]" />}
       {data && data.banks.length > 0 && <JpyQuickTable banks={data.banks} locale={locale} />}

@@ -1,5 +1,6 @@
 import YenCard from "@/components/tools/YenCard";
 import type { Locale } from "@/lib/i18n/config";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
 // 日圓速算卡（原 /tools/yen-card，2026-12-02 併進 /tools/jpy 的 #card 分頁）：中英文共用（沒有日文版）。
@@ -14,7 +15,7 @@ export default function YenCardPanel({ locale = "zh-Hant" }: { locale?: Locale }
           ? "Today's exchange rate as a phone wallpaper: what ¥100 to ¥20,000 prices cost in NT$, and roughly how many yen your NT$ will buy."
           : "今天的匯率做成一張手機桌布：¥100 到 ¥20,000 的標價是幾塊台幣，手上的台幣大概換多少日圓。"}
       </p>
-      <YenCard locale={locale} />
+      <WidgetBoundary><YenCard locale={locale} /></WidgetBoundary>
       <div className="mt-16 pt-6 border-t border-(--border) text-xs text-(--muted) font-light leading-relaxed space-y-2">
         {en ? (
           <>

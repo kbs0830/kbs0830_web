@@ -8,6 +8,7 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import ToolFaq from "@/components/tools/ToolFaq";
 import { OWNER_NAME } from "@/lib/site/site";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）。hreflang は withShare が canonical から自動で出す
 export const metadata: Metadata = withShare({
@@ -31,7 +32,7 @@ export default function JapaneseJpyPage() {
     >
       <ToolJsonLd href="/tools/jpy" locale="ja" />
       <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
-        <JpyExchangeFirst locale="ja" />
+        <WidgetBoundary><JpyExchangeFirst locale="ja" /></WidgetBoundary>
       </Suspense>
       <ToolFaq href="/tools/jpy" locale="ja" />
       <ToolNote locale="ja">

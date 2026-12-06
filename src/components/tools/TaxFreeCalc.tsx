@@ -3,6 +3,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useJson } from "@/lib/client/hooks";
+import { isJpyRate } from "@/lib/live/jpy-rate-guard";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { nf } from "@/lib/format";
 import { TAX_FREE_MIN_EXCL, isRefundSystem, refundDeadline, taxFreeBasket, type TaxMode, type TaxRate } from "@/lib/tools/japan-tax";
@@ -44,7 +45,7 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
   const [dateIn, setDateIn] = useState<string | null>(() => (/^\d{4}-\d{2}-\d{2}$/.test(p.get("date") ?? "") ? p.get("date") : null));
   const date = dateIn ?? today;
 
-  const jpy = useJson<JpyRate>("/api/jpy-rate");
+  const jpy = useJson<JpyRate>("/api/jpy-rate", undefined, isJpyRate);
   const best = jpy && jpy !== "error" ? bestCashSell(jpy.banks) : null;
 
   const sync = (rs: Row[], m: TaxMode, d: string | null) =>

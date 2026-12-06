@@ -31,6 +31,11 @@ interface Answer {
   stale: boolean;
   trains: SeatRow[];
 }
+const isAnswer = (x: unknown): x is Answer => {
+  if (typeof x !== "object" || x === null) return false;
+  const a = x as { updated?: unknown; trains?: unknown };
+  return typeof a.updated === "string" && Array.isArray(a.trains);
+};
 const TONE: Record<SeatStatus, PillTone> = { O: "ok", L: "limited", X: "bad" };
 const LABEL: Record<SeatStatus, { zh: string; en: string }> = {
   O: { zh: "尚有座位", en: "Available" },
@@ -64,7 +69,7 @@ export default function SeatsTool({ locale = "zh-Hant" }: { locale?: Locale }) {
     writeHash("seats", [f, t]);
   };
 
-  const data = useJson<Answer>(`/api/thsr/seats?from=${STATION_IDS[from]}&to=${STATION_IDS[to]}&r=${tries}`);
+  const data = useJson<Answer>(`/api/thsr/seats?from=${STATION_IDS[from]}&to=${STATION_IDS[to]}&r=${tries}`, undefined, isAnswer);
   const rows =
     data && data !== "error"
       ? data.trains

@@ -1,6 +1,7 @@
 "use client";
 
 import { useJson } from "@/lib/client/hooks";
+import { isJpyRate } from "@/lib/live/jpy-rate-guard";
 import type { JpyRate } from "@/lib/live/jpy-rate";
 import { nf, twStamp } from "@/lib/format";
 import { SITE_URL } from "@/lib/site/site";
@@ -20,7 +21,7 @@ const host = SITE_URL.replace(/^https?:\/\//, "");
 
 export default function YenCard({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
-  const data = useJson<JpyRate>("/api/jpy-rate");
+  const data = useJson<JpyRate>("/api/jpy-rate", undefined, isJpyRate);
   if (data === null)
     return (
       <p className="min-h-[811px] sm:min-h-[567px] text-sm text-(--muted) font-light animate-pulse motion-reduce:animate-none">{en ? "Loading today's rate…" : "讀取今天的匯率…"}</p>

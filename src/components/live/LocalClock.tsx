@@ -56,9 +56,9 @@ export default function LocalClock() {
   return (
     // 兩個城市各自一列（頁尾外框在手機直排、桌機橫排），不再用「・」接在同一行——窄螢幕會懸在行尾
     <>
-      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">{t.kaohsiung} {times ? `${times.kh}${w("kh")}` : ""}</p>
+      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono max-w-full min-w-0 truncate">{t.kaohsiung} {times ? `${times.kh}${w("kh")}` : ""}</p>
       <p aria-hidden className="hidden sm:block text-xs text-(--muted) font-light tracking-[0.15em] font-mono">・</p>
-      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono whitespace-nowrap">{t.fukuoka} {times ? `${times.fk}${w("fk")}` : ""}</p>
+      <p className="text-xs text-(--muted) font-light tracking-wide sm:tracking-[0.15em] font-mono max-w-full min-w-0 truncate">{t.fukuoka} {times ? `${times.fk}${w("fk")}` : ""}</p>
     </>
   );
 }

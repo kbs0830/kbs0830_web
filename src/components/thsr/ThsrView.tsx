@@ -14,6 +14,7 @@ import SeatsTool from "@/components/thsr/SeatsTool";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { EFFECTIVE, PRINTED, SOURCE, ymdEn, ymdZh } from "@/lib/thsr/timetable";
+import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 高鐵小工具合在一頁（2026-12-02，使用者：「能合併的盡量合併」）：待避、車次解讀、交會查詢、剩餘座位四個分頁，網址 #overtaking／#numbers／#crossing 可直接開某一頁。
 // 資料：scripts/build-thsr-timetable.mjs（TDX 一般時刻表）→ lib/thsr/timetable.json；剩餘座位是 /api/thsr/seats（TDX 即時）；算法在 lib/thsr/*.ts（有單元測試）。中英共用，路由檔只剩 metadata。
@@ -58,7 +59,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
         panelClassName="[&:not([hidden])]:min-h-[480px]"
         items={[
           { key: "overtaking", label: en ? "Overtaking" : "待避", labelEn: "Overtaking", panel: <OvertakingTool locale={locale} /> },
-          { key: "seats", label: en ? "Seats" : "剩餘座位", labelEn: "Seats", panel: <SeatsTool locale={locale} /> },
+          { key: "seats", label: en ? "Seats" : "剩餘座位", labelEn: "Seats", panel: <WidgetBoundary><SeatsTool locale={locale} /></WidgetBoundary> },
           { key: "crossing", label: en ? "Crossings" : "交會查詢", labelEn: "Crossings", panel: <CrossingTool locale={locale} /> },
           {
             key: "numbers",

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useJson } from "@/lib/client/hooks";
 import type { JpyRate } from "@/lib/live/jpy-rate";
+import { isJpyRate } from "@/lib/live/jpy-rate-guard";
 import { monthDay as md, twClock as hm } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -14,11 +15,11 @@ import type { Locale } from "@/lib/i18n/config";
 const fmt = (n: number | null) => (n == null ? "–" : n.toFixed(4));
 /** 牌價、走勢都沒有＝這次沒抓到，整塊不顯示（JpyExchange 也用） */
 export const usableJpyRate = (r: JpyRate | null | "error"): JpyRate | null | "error" =>
-  r && r !== "error" && !r.banks.length && !r.trend.length ? "error" : r;
+  r && r !== "error" && (!isJpyRate(r) || (!r.banks.length && !r.trend.length)) ? "error" : r;
 
 
 export default function JpyRateLive() {
-  const data = usableJpyRate(useJson<JpyRate>("/api/jpy-rate"));
+  const data = usableJpyRate(useJson<JpyRate>("/api/jpy-rate", undefined, isJpyRate));
   const [price, setPrice] = useState("");
   const [budget, setBudget] = useState("");
 
