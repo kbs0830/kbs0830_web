@@ -21,7 +21,7 @@ describe("元旦連假頁資料", () => {
     for (const d of NYH_DAYS) for (const f of d.facts) if (f.text.startsWith("媒體整理")) expect(f.kind).toBe("media");
     expect(NYH_SUMMARY).toContain("1/1（五）～1/3（日）共 3 天");
     expect(NYH_FAQ.length).toBeGreaterThanOrEqual(2);
-    expect(NYH_FAQ.length).toBeLessThanOrEqual(3);
+    expect(NYH_FAQ.length).toBeLessThanOrEqual(2);
   });
 });
 

@@ -2,12 +2,14 @@ import Link from "next/link";
 import type { Route } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import JsonLd from "@/components/ui/JsonLd";
+import { faqPageLd } from "@/lib/site/json-ld";
 import LoadingBlock from "@/components/ui/LoadingBlock";
 import { getFreeway } from "@/lib/freeway/live";
 import { headline, roadDirLabel } from "@/lib/freeway/model";
 import { monthDay, twClock } from "@/lib/format";
 import { TW_LONG } from "@/lib/tools/tw-jp-holidays";
-import { NYH_CHECKED, NYH_DAYS, NYH_RELATED, NYH_SRC, NYH_SUMMARY, daysUntilHoliday, holidayPhase, taiwanYmd, type NyhFact, type NyhKind, type NyhSrc } from "@/lib/tools/new-year-holiday";
+import { NYH_CHECKED, NYH_DAYS, NYH_FAQ, NYH_RELATED, NYH_SRC, NYH_SUMMARY, daysUntilHoliday, holidayPhase, taiwanYmd, type NyhFact, type NyhKind, type NyhSrc } from "@/lib/tools/new-year-holiday";
 import { TDX_SOURCE } from "@/lib/tdx/attribution";
 
 // 2026-12-07：2027 元旦連假交通整合頁。靜態外殼＝總結句＋時間軸＋連結；<Suspense> 裡兩塊要看「今天」與即時資料：
@@ -15,7 +17,6 @@ import { TDX_SOURCE } from "@/lib/tdx/attribution";
 // Cache Components：Date.now() 放在元件外的函式 loadNow，connection() 之後才呼叫。
 
 const h2 = "text-sm font-normal text-(--text) tracking-wide";
-const srcLink = "inline-flex min-h-11 items-center text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 const KIND: Record<NyhKind, { label: string; mark: string }> = {
   official: { label: "官方公告原文", mark: "●" },
   media: { label: "媒體整理，官方頁面沒讀到", mark: "○" },
@@ -28,13 +29,13 @@ async function loadNow() {
 
 function Sources({ src }: { src: NyhSrc[] }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-3 text-xs text-(--muted) font-light">
-      <span>出處：</span>
+    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-(--muted) font-light">
       {src.map((s) => (
-        <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" data-track="nyh-source" className={srcLink}>
-          {s.label}（{s.date} 公布）
+        <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" data-track="nyh-source" className="inline-block py-3.5 -my-3.5 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+          {s.short}・{s.date.slice(5).replace("-", "/")} 公布
         </a>
       ))}
+      <span>・查證 {NYH_CHECKED.slice(5).replace("-", "/")}</span>
     </p>
   );
 }
@@ -53,7 +54,6 @@ function Fact({ f }: { f: NyhFact }) {
         {f.text}
       </p>
       <Sources src={f.src} />
-      <p className="text-xs text-(--muted) font-light">查證日 {NYH_CHECKED}</p>
     </li>
   );
 }
@@ -91,7 +91,7 @@ async function FreewayCard() {
   const data = await getFreeway();
   const worst = data ? headline(data.rows).worst : null;
   return (
-    <section aria-labelledby="nyh-live" className="mt-8 border-l-2 border-(--accent) pl-4">
+    <section aria-labelledby="nyh-live" className="mt-6 border-l-2 border-(--accent) pl-4">
       <h2 id="nyh-live" className={h2}>國道現在最塞的一段</h2>
       {data && worst ? (
         <>
@@ -121,7 +121,7 @@ export default function NewYearHolidayBody() {
         {NYH_SUMMARY}
       </p>
       <p className="mt-2 text-xs text-(--muted) font-light leading-relaxed text-pretty">
-        放假日期：高公局與台鐵公告都以 1/1～1/3 為連假；人事行政總處的 116 年辦公日曆是圖檔、我讀不到內容，所以日期以{" "}
+        日期依高公局與台鐵公告；人事總處日曆是圖檔讀不到，以{" "}
         <a href={NYH_SRC.dgpa.url} target="_blank" rel="noopener noreferrer" data-track="nyh-source" className="underline underline-offset-2 hover:text-(--accent)">
           官方日曆
         </a>
@@ -132,12 +132,12 @@ export default function NewYearHolidayBody() {
         <FreewayCard />
       </Suspense>
 
-      <section aria-labelledby="nyh-timeline" className="mt-10">
+      <section aria-labelledby="nyh-timeline" className="mt-8">
         <h2 id="nyh-timeline" className={h2}>12/31 跨年 → 1/3 收假，每天注意什麼</h2>
         <p className="mt-1 mb-4 text-xs text-(--muted) font-light leading-relaxed text-pretty">
           ● 官方公告原文　○ 只在媒體整理讀到，官方頁面沒讀到，請以官方為準。這頁沒有今年的車流預測，因為官方沒有公布。
         </p>
-        <ol className="space-y-8">
+        <ol className="space-y-6">
           {NYH_DAYS.map((d) => (
             <li key={d.id} id={d.id}>
               <article aria-labelledby={`${d.id}-h`} className="border-l-2 border-(--accent) pl-4">
@@ -147,7 +147,7 @@ export default function NewYearHolidayBody() {
                   <span className="text-xs text-(--muted) font-light">{d.tag}</span>
                 </h3>
                 <p className="mt-1 text-sm text-(--text) font-normal leading-relaxed text-pretty">{d.focus}</p>
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-2 space-y-1.5">
                   {d.facts.map((f) => (
                     <Fact key={f.text.slice(0, 24)} f={f} />
                   ))}
@@ -158,18 +158,32 @@ export default function NewYearHolidayBody() {
         </ol>
       </section>
 
-      <section aria-labelledby="nyh-related" className="mt-12">
-        <h2 id="nyh-related" className={h2}>各交通工具、跨年去日本</h2>
-        <ul className="mt-3 grid grid-cols-2 gap-2">
-          {NYH_RELATED.map((r) => (
-            <li key={r.href}>
-              <Link href={r.href as Route} data-track={r.track} className="flex h-full min-h-11 items-center border border-(--border) rounded-sm bg-(--surface) px-3 py-2 text-sm font-light leading-snug hover:border-(--accent) transition-colors">
-                {r.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label="接著看" className="mt-8 flex flex-wrap items-center gap-x-4 text-sm font-light">
+        <span className="text-(--muted)">接著看</span>
+        {NYH_RELATED.map((r) => (
+          <Link key={r.href} href={r.href as Route} data-track={r.track} className="inline-flex min-h-11 items-center text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+            {r.label}
+          </Link>
+        ))}
+      </nav>
+
+      <section aria-labelledby="nyh-faq" className="mt-2 border-y border-(--border) divide-y divide-(--border)">
+        <JsonLd data={faqPageLd(NYH_FAQ, "zh-Hant")} />
+        <h2 id="nyh-faq" className="sr-only">常見問答</h2>
+        {NYH_FAQ.map((it) => (
+          <details key={it.q} className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm font-light text-(--text) leading-relaxed [&::-webkit-details-marker]:hidden">
+              <span className="text-pretty">{it.q}</span>
+              <span aria-hidden className="shrink-0 text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">+</span>
+            </summary>
+            <p className="pb-3 text-xs text-(--muted) font-light leading-relaxed text-pretty">{it.a}</p>
+          </details>
+        ))}
       </section>
+
+      <p className="mt-4 text-xs text-(--muted) font-light leading-relaxed text-pretty">
+        出處：高公局 2026-11-25 公告、交通部台鐵新聞稿 2026-11-20、高鐵公告 2026-12-01，查證日 {NYH_CHECKED}；標「媒體整理」的官方頁面沒讀到，沒有用猜的補。
+      </p>
     </>
   );
 }

@@ -8,11 +8,16 @@ test("總結句、5 天時間軸、每項有出處與查證日、連到各交通
   await expect(page.getByText("資料查證日").first()).toBeVisible();
   for (const id of ["d1231", "d0101", "d0102", "d0103", "d0104"]) await expect(page.locator(`#${id}`).first()).toBeVisible();
   await expect(page.locator('#d0102 a[href^="https://www.freeway.gov.tw/"]').first()).toBeVisible();
-  await expect(page.locator('#d0101 a[href^="https://www.freeway.gov.tw/"]').first()).toContainText("2026-11-25");
-  await expect(page.getByText("查證日 2026-12-07").first()).toBeVisible();
-  for (const href of ["/tools/freeway", "/tools/thsr", "/tools/tra", "/tools/japan-new-year"]) {
+  await expect(page.locator('#d0101 a[href^="https://www.freeway.gov.tw/"]').first()).toContainText("11/25");
+  await expect(page.getByText("查證 12/07").first()).toBeVisible();
+  for (const href of ["/tools/freeway", "/tools/tra"]) {
     await expect(page.locator(`a[data-track^="nyh-"][href="${href}"]`).first()).toBeVisible();
   }
+  // 頁尾：接著看最多 2 個、FAQ 最多 2 題且預設收合
+  await expect(page.locator('nav[aria-label="接著看"] a')).toHaveCount(2);
+  const faq = page.locator("#nyh-faq ~ details, section[aria-labelledby=nyh-faq] details");
+  expect(await faq.count()).toBeLessThanOrEqual(2);
+  expect(await page.locator("section[aria-labelledby=nyh-faq] details[open]").count()).toBe(0);
   // 沒有 overflow
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();

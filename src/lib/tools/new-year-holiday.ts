@@ -14,17 +14,19 @@ export const ENDED_FROM = "2027-01-04";
 
 export interface NyhSrc {
   label: string;
+  /** 時間軸每項事實底下用的短名稱 */
+  short: string;
   url: string;
   /** 該來源的發布／上架日（民國年換成西元） */
   date: string;
 }
 
 export const NYH_SRC = {
-  freeway: { label: "高公局：115年行憲紀念日及116年元旦連續假期國道交通疏導措施", url: "https://www.freeway.gov.tw/Publish.aspx?cnid=193&p=45260", date: "2026-11-25" },
-  tra: { label: "交通部新聞稿（臺鐵公司）：116年元旦連續假期加開139列次", url: "https://www.motc.gov.tw/ch/app/news_list/view?module=news&id=14&serno=4e0646a6-756f-4105-9533-dff9e1401e6d", date: "2026-11-20" },
-  thsr: { label: "台灣高鐵：2027年元旦假期疏運 加開74班次列車", url: "https://www.thsrc.com.tw/ArticleContent/d9b22221-fd56-4d66-b05d-0d22e5b6b53c", date: "2026-12-01" },
-  dgpa: { label: "人事行政總處：116年政府行政機關辦公日曆表", url: "https://www.dgpa.gov.tw/information?uid=30&pid=12982", date: "2026-05-21" },
-  mediaFreeway: { label: "經理人月刊：元旦連假國道疏運措施整理（媒體，非官方）", url: "https://www.managertoday.com.tw/articles/view/73430", date: "2026-11-25" },
+  freeway: { short: "高公局", label: "高公局：115年行憲紀念日及116年元旦連續假期國道交通疏導措施", url: "https://www.freeway.gov.tw/Publish.aspx?cnid=193&p=45260", date: "2026-11-25" },
+  tra: { short: "交通部新聞稿（台鐵）", label: "交通部新聞稿（臺鐵公司）：116年元旦連續假期加開139列次", url: "https://www.motc.gov.tw/ch/app/news_list/view?module=news&id=14&serno=4e0646a6-756f-4105-9533-dff9e1401e6d", date: "2026-11-20" },
+  thsr: { short: "高鐵公告", label: "台灣高鐵：2027年元旦假期疏運 加開74班次列車", url: "https://www.thsrc.com.tw/ArticleContent/d9b22221-fd56-4d66-b05d-0d22e5b6b53c", date: "2026-12-01" },
+  dgpa: { short: "人事總處", label: "人事行政總處：116年政府行政機關辦公日曆表", url: "https://www.dgpa.gov.tw/information?uid=30&pid=12982", date: "2026-05-21" },
+  mediaFreeway: { short: "經理人月刊", label: "經理人月刊：元旦連假國道疏運措施整理（媒體，非官方）", url: "https://www.managertoday.com.tw/articles/view/73430", date: "2026-11-25" },
 } satisfies Record<string, NyhSrc>;
 
 /** official＝官方公告原文；media＝只在媒體整理讀到，官方頁面沒讀到；check＝沒資料，請查官方 */
@@ -120,13 +122,8 @@ export interface NyhRelated {
 }
 
 export const NYH_RELATED: NyhRelated[] = [
-  { href: "/tools/freeway", label: "國道即時路況：現在哪裡塞", track: "nyh-freeway" },
-  { href: "/tools/thsr", label: "高鐵待避、交會、車次", track: "nyh-thsr" },
-  { href: "/tools/tra", label: "台鐵即時誤點與車次", track: "nyh-tra" },
-  { href: "/tools/intercity-bus", label: "國道客運班次與票價", track: "nyh-bus" },
-  { href: "/tools/kaohsiung-transit-live", label: "高雄捷運、YouBike 即時", track: "nyh-khh" },
-  { href: "/tools/japan-new-year", label: "去日本跨年：年末年始店家、電車", track: "nyh-japan" },
-  { href: "/tools/jp-holidays", label: "台日連休對照（2027）", track: "nyh-jpholidays" },
+  { href: "/tools/freeway", label: "國道即時路況", track: "nyh-freeway" },
+  { href: "/tools/tra", label: "台鐵即時誤點", track: "nyh-tra" },
 ];
 
 // ---------------------------------------------------------------- 日期判斷
@@ -170,10 +167,5 @@ export const NYH_FAQ: NyhFaq[] = [
     q: "2027 元旦連假國道有高乘載管制嗎？有收費優惠嗎？",
     a: "有。1/2（六）、1/3（日）13～18 時，國 5 蘇澳、羅東、宜蘭、頭城交流道北向入口匝道高乘載管制，結束時間視交通狀況調整；1/1～1/3 採單一費率，國 3 新竹系統到燕巢系統再打 8 折，每天 0～5 時暫停收費（高公局 2026-11-25 公告）。",
     source: { label: NYH_SRC.freeway.label, url: NYH_SRC.freeway.url },
-  },
-  {
-    q: "元旦連假高鐵、台鐵有加開班次嗎？什麼時候訂票？",
-    a: "有。高鐵 12/31～1/4 加開 74 班次，12/3 凌晨 0 時起開放購票；台鐵 12/31～1/4 加開 139 列次（含跨年散場加班車 28 列次），一般對號車 12/1 零時起開放訂票、東線實名制加開列車 12/2 零時起。兩者開賣日都已過，到訂票系統看是否還有位子。",
-    source: { label: NYH_SRC.thsr.label, url: NYH_SRC.thsr.url },
   },
 ];
