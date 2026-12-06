@@ -5,11 +5,12 @@ import { faqPageLd } from "@/lib/site/json-ld";
 import { faqMarkdown, markdownPaths, renderMarkdown } from "@/lib/content/markdown";
 
 describe("工具頁常見問答", () => {
-  it("每個 /tools/ 工具都有 3～8 題，key 對得到 TOOL_PAGES", () => {
+  it("每個 /tools/ 工具都有 2 題以上，key 對得到 TOOL_PAGES", () => {
     const slugs = ALL_TOOL_PAGES.filter((t) => t.href.startsWith("/tools/")).map((t) => t.href.slice("/tools/".length));
     for (const slug of slugs) {
       const n = TOOL_FAQ[slug]?.length ?? 0;
-      expect(n, slug).toBeGreaterThanOrEqual(3);
+      // 2026-12-07 使用者：頁尾 FAQ 只留直接相關的 2～3 題（feedback_page_tail_minimal），下限從 3 降到 2
+      expect(n, slug).toBeGreaterThanOrEqual(2);
       expect(n, slug).toBeLessThanOrEqual(24); // 小工具整併後一頁有兩～五個工具的問答（csp 頁 5 個分頁共 20 題）
     }
     for (const slug of Object.keys(TOOL_FAQ)) expect(slugs, slug).toContain(slug);
