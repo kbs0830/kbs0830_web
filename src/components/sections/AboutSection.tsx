@@ -23,7 +23,7 @@ import { coreSkillNames, planningCountries, skillTierOf, skills, statusHiddenOnM
 import { projectCountForTag, tagForSkill } from "@/lib/content/projects";
 import { RADAR_LIVE_URL } from "@/lib/site/site";
 import { HOME_WIDTH } from "@/components/layout/home-width";
-import type { Locale } from "@/lib/i18n/config";
+import { localeHref, type Locale } from "@/lib/i18n/config";
 
 // 英文首頁（/en，2026-12-01 雙語版）也用這個區塊：en=true 時只放英文（中文版是「中文大字＋英文小字」），
 // 資料的英文欄位在 lib/content/about.ts（nameEn、citiesEn、statusLinesEn、時間軸的 en／detailEn）。
@@ -51,10 +51,10 @@ function SkillChip({ item, className = "inline-flex", en, dots = true }: { item:
   const tag = tagForSkill(item.name);
   const name = en ? (item.nameEn ?? item.name) : item.name;
   const level = dots && <ProficiencyDots level={item.level} />;
-  // 有作品用到的技能：點了跳到作品集並篩出那些作品（ProjectFilter 監聽 data-filter-tag，不重新載入頁面）
+  // 有作品用到的技能：點了到作品頁並篩出那些作品（2026-12-07 作品搬到 /projects；ProjectFilter 讀 ?tag=）。用一般 <a>：換頁後 URL 參數一定已經在
   return tag ? (
     <a
-      href="#portfolio"
+      href={`${en ? "/en" : ""}/projects?tag=${encodeURIComponent(tag)}`}
       data-filter-tag={tag}
       title={en ? `Projects using ${tag} (${projectCountForTag(tag)})` : `看用到 ${tag} 的作品（${projectCountForTag(tag)} 個）`}
       className={`${className} items-center ${pill} hover:border-(--accent) hover:text-(--accent) transition-colors underline decoration-dotted decoration-(--border) underline-offset-4`}
@@ -304,7 +304,7 @@ async function ActivityPanel({ en }: { en: boolean }) {
   return (
     <>
       {days ? (
-        <div className="p-4 border border-(--border) rounded-sm bg-(--bg)">
+        <div className="p-5 sm:p-6 border border-(--border) rounded-sm bg-(--bg)">
           <ContribHeatmap user="kbs0830" days={days} en={en} />
         </div>
       ) : (
@@ -438,20 +438,30 @@ function FootprintPanel({ en }: { en: boolean }) {
 
 // --cv-h（content-visibility 的高度估計，內容高度、不含 padding）2026-12-07 重新量過：預設分頁改開発活動、技能收成核心 10 項、中文頁拿掉英文之後，
 // 實際（捲過一遍、扣掉 padding）360～390px 中文 1000～1070／英文 1150～1170、640～768px 1140～1210、1024px 以上 890～930
-export default function AboutSection({ locale = "zh-Hant" }: { locale?: Locale }) {
+//
+// 兩種版本（2026-12-07 首頁改版第二批 #4）：
+//   variant="home"（首頁，預設）：精簡——照片、三句話、狀態卡、我家雷達入口，加「完整介紹 →」連到 /about。沒有分頁、沒有 Spotify
+//   variant="full"（/about、/en/about）：原本整區（照片、三句話、狀態卡、Spotify、雷達＋歷程／技能／開発活動／足跡四個分頁），沒有區塊標題（頁面的 <h1>）
+export default function AboutSection({ locale = "zh-Hant", variant = "home" }: { locale?: Locale; variant?: "home" | "full" }) {
   const en = locale === "en";
+  const full = variant === "full";
   const lines = en ? statusLinesEn : statusLines;
   // 佔滿兩欄的門檻：中文字寬，16 字就滿；英文同樣寬度大約 28 個字元
   const wideAt = en ? 28 : 16;
   return (
-    <section id="about" className="cv-auto [--cv-h:1080px] md:[--cv-h:1180px] lg:[--cv-h:900px] py-20 md:py-32 bg-(--surface)">
-      <div className={`${HOME_WIDTH} mx-auto px-6`}>
-        <Reveal>
-          <Eyebrow className="mb-4">03 — About</Eyebrow>
-          <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-10 md:mb-16 font-serif" />
-        </Reveal>
+    <section
+      id="about"
+      className={full ? "" : "cv-auto [--cv-h:800px] md:[--cv-h:760px] py-16 md:py-20 bg-(--surface)"}
+    >
+      <div className={full ? "" : `${HOME_WIDTH} mx-auto px-6`}>
+        {!full && (
+          <Reveal>
+            <Eyebrow className="mb-4">03 — About</Eyebrow>
+            <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-8 md:mb-10 font-serif" />
+          </Reveal>
+        )}
 
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 mb-14 md:mb-20">
+        <div className={`grid lg:grid-cols-2 gap-10 lg:gap-16 ${full ? "mb-14 md:mb-20" : ""}`}>
           <Reveal delay={0.1}>
             <div className="space-y-5 font-light leading-relaxed text-[15px] 3xl:text-[17px] break-keep">
               {/* 手機（TODO P1，2026-11-28）：照片縮成 64px、跟第一段並排（圖左字右），不再自己佔一行；桌機照舊照片在上 */}
@@ -538,14 +548,26 @@ export default function AboutSection({ locale = "zh-Hant" }: { locale?: Locale }
               </ul>
             </div>
             <div className="mt-4 space-y-3">
-              <SpotifyNowPlaying />
+              {full && <SpotifyNowPlaying />}
               {/* 自家 FR24 雷達即時小卡（2026-11-21） */}
               <RadarBadge />
             </div>
           </Reveal>
         </div>
 
-        <Reveal delay={0.2}>
+        {!full && (
+          <Reveal delay={0.2} className="mt-8 md:mt-10">
+            <Link
+              href={localeHref(locale, "/about")}
+              data-track="home-full-about"
+              className="inline-flex items-center min-h-11 text-sm font-light text-(--text) hover:text-(--accent) transition-colors"
+            >
+              {en ? "Full story — timeline, skills, activity, footprint →" : "完整介紹：歷程、技能、開発活動、足跡 →"}
+            </Link>
+          </Reveal>
+        )}
+
+        {full && <Reveal delay={0.2}>
           <Tabs
             label={en ? "About sections" : "關於我的分類"}
             // 各分頁高度差很多，給同一個最小高度（以最高的為準），切換時下面的作品區不會整塊上下跳（TODO P5）。
@@ -564,7 +586,7 @@ export default function AboutSection({ locale = "zh-Hant" }: { locale?: Locale }
               { key: "footprint", label: en ? "Footprint" : "足跡", labelEn: "Footprint", count: visitedCountries.length, panel: <FootprintPanel en={en} /> },
             ]}
           />
-        </Reveal>
+        </Reveal>}
       </div>
     </section>
   );

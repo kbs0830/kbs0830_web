@@ -41,11 +41,12 @@ export default function Home() {
       <JsonLd data={{ "@context": "https://schema.org", "@type": "ProfilePage", url: SITE_URL, mainEntity: { "@id": PERSON_ID } }} />
       <NavBar />
       <main id="main" tabIndex={-1} className="outline-hidden">
-        {/* 順序（2026-12-07 B1）：訪客多半是來用工具的 → 工具、作品、自介、記事、聯絡；區塊編號 01 Tools／02 Work／03 About／04 Blog／05 Contact，
-            鍵盤 1～5 對應同一組（KeyboardShortcuts） */}
+        {/* 順序（2026-12-07 第二批 #1，三家 AI 討論後的共識）：首頁訪客主要是想認識人的，Hero 已經有熱門工具快選 →
+            精選作品、工具、精簡自介、最新文章、聯絡；區塊編號 01 Work／02 Tools／03 About／04 Blog／05 Contact，鍵盤 1～5 對應同一組（KeyboardShortcuts）。
+            （第一批 B1 一度是工具、作品、自介…；完整作品在 /projects、完整自介在 /about） */}
         <HeroSection />
-        <HomeTools />
         <PortfolioSection />
+        <HomeTools />
         <AboutSection />
         <LatestPosts />
         <ContactSection />

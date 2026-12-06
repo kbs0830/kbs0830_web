@@ -18,7 +18,9 @@ const TOL = 2;
 
 type Target = { name: string; path: string; scope: string; fixme?: (w: number, phase: "靜止" | "動畫中") => string | false };
 const TARGETS: Target[] = [
-  { name: "首頁作品區", path: "/", scope: "#portfolio" },
+  { name: "首頁作品區（精選）", path: "/", scope: "#portfolio" },
+  { name: "作品頁 /projects", path: "/projects", scope: "main" },
+  { name: "自介頁 /about", path: "/about", scope: "main" },
   { name: "首頁最新記事", path: "/", scope: "section[aria-labelledby=latest-posts]" },
   { name: "記事列表", path: "/blog", scope: "main" },
   { name: "工具總覽", path: "/tools", scope: "main" },

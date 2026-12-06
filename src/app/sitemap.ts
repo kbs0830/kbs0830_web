@@ -46,6 +46,9 @@ const japaneseVersions = (entries: Entry[]): Entry[] =>
 export default function sitemap(): MetadataRoute.Sitemap {
   const zh: Entry[] = [
     page("", "monthly", 1),
+    // 全部作品、完整自介（2026-12-07 首頁改版第二批；以前是 307 回首頁錨點）。englishVersions 自動補英文那筆
+    page("/projects", "weekly", 0.8),
+    page("/about", "monthly", 0.7),
     page("/now", "weekly", 0.6),
     page("/uses", "monthly", 0.5),
     page("/ask", "monthly", 0.5),

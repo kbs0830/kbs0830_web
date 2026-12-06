@@ -39,14 +39,14 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
   const hasToc = !!project.detail && needsToc(project.detail, parts);
 
   return (
-    <PageShell locale={locale} backHref={(en ? "/en#portfolio" : "/#portfolio") as Route} backLabel={en ? "Back to work" : "返回作品集"}>
+    <PageShell locale={locale} backHref={(en ? "/en/projects" : "/projects") as Route} backLabel={en ? "Back to work" : "返回作品集"}>
       <JsonLd
         data={{
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
             { "@type": "ListItem", position: 1, name: en ? "Home" : "首頁", item: home },
-            { "@type": "ListItem", position: 2, name: en ? "Work" : "製作物", item: `${home}#portfolio` },
+            { "@type": "ListItem", position: 2, name: en ? "Work" : "製作物", item: `${home}/projects` },
             { "@type": "ListItem", position: 3, name: en ? project.title : project.titleZh, item: `${SITE_URL}${pagePath}` },
           ],
         }}

@@ -7,17 +7,17 @@ import Modal from "@/components/ui/Modal";
 import { useLocale } from "@/lib/client/use-locale";
 import type { Locale } from "@/lib/i18n/config";
 
-// 數字鍵 ＝ 首頁區塊編號（2026-12-07 B1 重排：01 Tools／02 Work／03 About／04 Blog／05 Contact）。
+// 數字鍵 ＝ 首頁區塊編號（2026-12-07 第二批 #1 重排：01 Work／02 Tools／03 About／04 Blog／05 Contact；B1 時 Tools 在 Work 前面）。
 // 日文首頁沒有最新記事，聯絡先是 04；英文、中文首頁一樣
 const sectionKeys: Record<Locale, string[]> = {
-  "zh-Hant": ["tools", "portfolio", "about", "blog", "contact"],
-  en: ["tools", "portfolio", "about", "blog", "contact"],
-  ja: ["tools", "portfolio", "about", "contact"],
+  "zh-Hant": ["portfolio", "tools", "about", "blog", "contact"],
+  en: ["portfolio", "tools", "about", "blog", "contact"],
+  ja: ["portfolio", "tools", "about", "contact"],
 };
 
 const shortcuts = [
   { key: "Ctrl K", desc: "快速跳轉：搜尋頁面、作品、文章（每一頁都能用）" },
-  { key: "1–5", desc: "跳轉至 工具 / 製作物 / 自己紹介 / 記事 / 連絡先" },
+  { key: "1–5", desc: "跳轉至 製作物 / 工具 / 自己紹介 / 記事 / 連絡先" },
   { key: "G", desc: "開啟 GitHub" },
   { key: "E", desc: "寄一封信" },
   { key: "`", desc: "呼出終端機模式" },
@@ -27,7 +27,7 @@ const shortcuts = [
 // 英文首頁（/en，2026-12-01 雙語版）：終端機模式還沒有英文版、英文首頁沒放，所以少一條
 const shortcutsEn = [
   { key: "Ctrl K", desc: "Quick jump: search pages, projects and posts (works on every page)" },
-  { key: "1–5", desc: "Jump to Tools / Work / About / Blog / Contact" },
+  { key: "1–5", desc: "Jump to Work / Tools / About / Blog / Contact" },
   { key: "G", desc: "Open GitHub" },
   { key: "E", desc: "Send me an email" },
   { key: "?", desc: "Show / hide this help" },
@@ -36,7 +36,7 @@ const shortcutsEn = [
 // 日文首頁（/ja，2026-12-02）
 const shortcutsJa = [
   { key: "Ctrl K", desc: "クイック移動：ページを検索（どのページでも使えます）" },
-  { key: "1–4", desc: "ツール / 製作物 / 自己紹介 / 連絡先へ移動" },
+  { key: "1–4", desc: "製作物 / ツール / 自己紹介 / 連絡先へ移動" },
   { key: "G", desc: "GitHub を開く" },
   { key: "E", desc: "メールを送る" },
   { key: "?", desc: "このヘルプの表示／非表示" },

@@ -29,7 +29,7 @@
   "smoke": ["privacy", "i18n", "a11y", "theme"],
   "smokeEnv": { "a11y": { "E2E_A11Y_SMOKE": "1" } },
   "groups": {
-    "home": ["about-tabs", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
+    "home": ["about-tabs", "home-layout", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
     "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta"],
     "blog": ["blog-article", "blog-features", "post-feedback", "post-translate", "offline"],
     "tools": ["tools", "tools-hubs", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "tools-rent-romaji-task", "seo-structured"],

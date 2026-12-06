@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import SceneErrorBoundary from "@/components/canvas/SceneErrorBoundary";
 import { useMediaQuery, usePrefersReducedMotion } from "@/lib/client/hooks";
 import { isNotMe } from "@/lib/client/not-me";
+import { deviceTier, type DeviceTier } from "@/lib/client/device-tier";
 
 const HeroScene = dynamic(() => import("@/components/canvas/HeroScene"), {
   ssr: false,
@@ -37,7 +38,7 @@ type Tier = "probe" | "gpu" | "gl";
 // 版本統計（決策表 B13）：每個分頁只回報一次實際拿到哪一版、WebGPU 退回時再報一次原因。只存次數（/stats 看）。
 // 本人（NotMeToggle）不記；伺服器端另外擋機器人跟沒經過 Cloudflare 的請求
 const REPORT_KEY = "hero-reported";
-function reportHero(body: { variant?: "lite" | "gl" | "gpu"; fallback?: string }) {
+function reportHero(body: { variant?: "lite" | "static" | "gl" | "gpu"; fallback?: string }) {
   try {
     if (isNotMe()) return;
     if (body.variant) {
@@ -109,21 +110,47 @@ export default function HeroBackground() {
   );
 }
 
+// 手機（< 768px）的降級（2026-12-07，首頁改版第二批 #6，只動手機、不削弱桌機 3D）：
+//   (a) 捲離 Hero 就停 requestAnimationFrame——HeroSceneLite 早就有（IntersectionObserver）
+//   (b) 中階機 DPR 上限 1（高階照舊上限 2）
+//   (c) 太低階（deviceMemory ≤ 2GB 或核心 ≤ 4）、或實測掉到 18fps 以下（HeroSceneLite 量 rAF 間隔，onSlow）→ 不跑 Canvas，
+//       只留 HeroSky 的天空色層＋靜態月相（#top 加 data-hero-static，globals.css 讓手機也顯示 .hero-moon）
+// 判斷在 lib/client/device-tier.ts（網址加 ?hero=static／?hero=lite 可強制）
+const HERO_STATIC_ATTR = "data-hero-static";
+
+const noopSubscribe = () => () => {};
+const serverTier = (): DeviceTier | null => null;
+
 function HeroBackgroundInner() {
   const isDesktop = useMediaQuery("(width >= 768px)");
   const reduced = usePrefersReducedMotion();
   const [tier, forced, fallback] = useHeroTier(isDesktop === true, reduced);
-  const variant = isDesktop === null ? null : !isDesktop ? "lite" : tier === "probe" ? null : tier;
+  // server 與水合都先是 null（不知道裝置），掛載後才量；量出來之前不畫（跟 isDesktop === null 一樣）
+  const measured = useSyncExternalStore(noopSubscribe, deviceTier, serverTier);
+  const phoneTier: DeviceTier | null = isDesktop === false ? measured : null;
+  const [slow, setSlow] = useState(false);
+  const isStatic = isDesktop === false && (phoneTier === "low" || slow);
+  const variant = isDesktop === null ? null : !isDesktop ? (phoneTier === null ? null : isStatic ? "static" : "lite") : tier === "probe" ? null : tier;
   useEffect(() => {
     if (variant) reportHero({ variant });
   }, [variant]);
+  useEffect(() => {
+    if (!isStatic) return;
+    const top = document.getElementById("top");
+    top?.setAttribute(HERO_STATIC_ATTR, "");
+    return () => top?.removeAttribute(HERO_STATIC_ATTR);
+  }, [isStatic]);
 
   if (isDesktop === null) return <HeroSceneSkeleton />;
-  if (!isDesktop) return (
-    <SceneErrorBoundary fallback={<SceneFallback />}>
-      <HeroSceneLite />
-    </SceneErrorBoundary>
-  );
+  if (!isDesktop) {
+    if (phoneTier === null) return <HeroSceneSkeleton />;
+    if (isStatic) return null; // 天空色層（HeroSky）本來就在後面，這裡什麼都不畫
+    return (
+      <SceneErrorBoundary fallback={<SceneFallback />}>
+        <HeroSceneLite maxDpr={phoneTier === "mid" ? 1 : 2} onSlow={() => setSlow(true)} />
+      </SceneErrorBoundary>
+    );
+  }
   if (tier === "probe") return <HeroSceneSkeleton />;
   const webgl = (
     <SceneErrorBoundary fallback={<SceneFallback />}>

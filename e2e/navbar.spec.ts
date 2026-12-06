@@ -50,20 +50,20 @@ test.describe("手機選單（TODO F4）", () => {
 test.describe("手機版：重點顯示、其他收進右上角選單（2026-11-24）", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("作品卡片是精簡版；個人專案只露出精選 2 個、課程專題先顯示 2 個，按了才展開", async ({ page }) => {
+  // 2026-12-07 首頁改版第二批 #3：首頁只放 4 件精選（手機小卡），完整作品在 /projects（以前首頁個人專案 2 個＋課程專題 2 個、按「顯示全部」展開）
+  test("首頁作品是 4 張精簡小卡（第一張是雷達站），「看全部」連到 /projects，那頁全部攤開", async ({ page }) => {
     await gotoReady(page, "/");
-    const visible = page.locator("#portfolio a[aria-label^='查看']:visible");
-    expect((await visible.first().locator("..").boundingBox())!.height).toBeLessThan(220);
-    // 2026-11-25：手機上個人專案先露出「個人網站」跟「FR24 雷達站」兩個精選，排在最前面
-    await expect(visible.nth(0)).toHaveAttribute("aria-label", /個人網站|FR24/);
-    await expect(visible.nth(1)).toHaveAttribute("aria-label", /個人網站|FR24/);
+    const cards = page.locator("#portfolio a[aria-label^='查看']:visible");
+    await expect(cards).toHaveCount(4);
+    expect((await cards.first().locator("..").boundingBox())!.height).toBeLessThan(220);
+    await expect(cards.nth(0)).toHaveAttribute("aria-label", /FR24|雷達/);
+    await expect(page.getByRole("button", { name: /顯示全部/ })).toHaveCount(0);
 
-    const before = await visible.count();
-    const more = page.getByRole("button", { name: /顯示全部 \d+ 個/ });
-    await expect(more).toHaveCount(2);
-    await more.first().click();
-    await expect(more).toHaveCount(1);
-    expect(await visible.count()).toBeGreaterThan(before);
+    await page.locator("#portfolio").getByRole("link", { name: /看全部 \d+ 件作品/ }).click();
+    await expect(page).toHaveURL(/\/projects$/);
+    const all = page.locator("#portfolio a[aria-label^='查看']:visible");
+    expect(await all.count()).toBeGreaterThan(10); // 沒有收合：個人專案＋課程專題都在
+    await expect(page.getByRole("button", { name: /顯示全部/ })).toHaveCount(0);
   });
 
   test("手機頁尾不列頁面；首頁選單裡有全站目錄", async ({ page }) => {
@@ -140,12 +140,13 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
   });
 });
 
-// 2026-12-07 C5：手機頂端列直接露出語言切換（繁 / JP / EN）。頂端列很擠（logo＋語言＋搜尋＋主題＋登入＋選單），
-// 之前加上去時「登入」被擠成兩行、320px 的選單鈕被推出畫面——所以量每個元素的位置，不只看有沒有橫向捲動（header 是 fixed，超出去不算進 scrollWidth）
+// 2026-12-07 C5：手機頂端列直接露出語言切換（繁 / JP / EN）。頂端列很擠（logo＋語言＋搜尋＋主題＋選單），
+// 第一批加上去時「登入」被擠成兩行、320px 的選單鈕被推出畫面——所以量每個元素的位置，不只看有沒有橫向捲動（header 是 fixed，超出去不算進 scrollWidth）。
+// 第二批 #2：登入移進選單（頂端列沒有登入膠囊了），這裡改成確認頂端列「沒有」登入、選單裡有
 test.describe("手機頂端列：語言切換不擠壓其他元素", () => {
   for (const width of [390, 375, 360]) {
     for (const path of ["/", "/en", "/ja"]) {
-      test(`${width}px ${path}：三個語言碼都看得到、目前語言是強調色、登入一行、選單鈕在畫面內`, async ({ browser }) => {
+      test(`${width}px ${path}：三個語言碼都看得到、目前語言是強調色、頂端列沒有登入、選單鈕在畫面內`, async ({ browser }) => {
         const context = await browser.newContext({ viewport: { width, height: 700 }, isMobile: true, hasTouch: true });
         const page = await context.newPage();
         await gotoReady(page, path);
@@ -162,9 +163,6 @@ test.describe("手機頂端列：語言切換不擠壓其他元素", () => {
           const logo = nav.querySelector("a")!.getBoundingClientRect();
           const bar = nav.querySelector("div.sm\\:hidden")!;
           const kids = [...bar.children].map((e) => e.getBoundingClientRect());
-          const pill = bar.querySelector('a[href="/login"]')!;
-          const range = document.createRange();
-          range.selectNodeContents(pill);
           const menu = kids[kids.length - 1];
           // 可點範圍：三個語言碼至少 24px 寬
           const links = [...bar.querySelectorAll("[aria-current], a[hreflang]")].map((e) => {
@@ -172,12 +170,12 @@ test.describe("手機頂端列：語言切換不擠壓其他元素", () => {
             const before = getComputedStyle(e, "::before");
             return r.width + parseFloat(before.left) * -2; // ::before 左右各擴 6px
           });
-          return { logoRight: logo.right, firstLeft: kids[0].left, menuRight: menu.right, vw: innerWidth, pillLines: range.getClientRects().length, hit: links, sw: document.documentElement.scrollWidth };
+          return { logoRight: logo.right, firstLeft: kids[0].left, menuRight: menu.right, vw: innerWidth, hasLogin: [...document.querySelectorAll('header nav a[href="/login"]')].some((a) => a.checkVisibility()), hit: links, sw: document.documentElement.scrollWidth };
         });
         expect(m.firstLeft - m.logoRight, "logo 跟語言碼之間至少留 4px").toBeGreaterThanOrEqual(4);
         // 選單鈕的框是 44px、左右各有 6px 負 margin：版面上的右緣 = rect.right - 6，不能超出左右各 24px 的內距（360px 時曾經超出 16px）
         expect(m.menuRight - 6, "選單鈕沒有超出頁面內距").toBeLessThanOrEqual(m.vw - 24 + 1);
-        expect(m.pillLines, "登入膠囊的字不換行").toBe(1);
+        expect(m.hasLogin, "頂端列沒有看得到的登入連結（移進選單）").toBe(false);
         for (const h of m.hit) expect(h, "語言碼可點寬度 ≥ 24px").toBeGreaterThanOrEqual(24);
         expect(m.sw).toBeLessThanOrEqual(width);
         await context.close();

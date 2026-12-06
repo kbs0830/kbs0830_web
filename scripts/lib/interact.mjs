@@ -201,43 +201,9 @@ const groups = [
         expect: async (p) => (await inView(p, "#portfolio")) || "作品區沒有捲進畫面",
         settle: 1500,
       },
-      { on: "desktop", name: "鍵盤 3：跳到連絡先", prep: (_page, h) => h.park(), act: (h) => h.key("3"), expect: async (p) => (await inView(p, "#contact")) || "連絡先沒有捲進畫面", settle: 1500 },
-      { on: "desktop", name: "鍵盤 1：跳到自己紹介", act: (h) => h.key("1"), expect: async (p) => (await inView(p, "#about")) || "自己紹介沒有捲進畫面", settle: 1500 },
-      {
-        name: "About 分頁：切到技能",
-        prep: (page) => page.locator('#about [role="tab"]', { hasText: "技能" }).first().scrollIntoViewIfNeeded(),
-        act: (h) => h.tap(h.page.locator('#about [role="tab"]', { hasText: "技能" }).first()),
-        expect: async (p) => (await p.locator('#about [role="tab"]', { hasText: "技能" }).first().getAttribute("aria-selected")) === "true" || "分頁沒切過去",
-        settle: 900,
-      },
-      {
-        name: "About 技能分類：展開",
-        prep: (page) => visible(page, "#about details.disclosure:not([open]) > summary").scrollIntoViewIfNeeded(),
-        act: (h) => h.tap(visible(h.page, "#about details.disclosure:not([open]) > summary")),
-        expect: async (p, before) => (await p.evaluate(() => [...document.querySelectorAll("#about details.disclosure[open]")].filter((d) => d.checkVisibility()).length)) > before.aboutOpen || "沒有多一個打開的 details",
-        before: (p) => p.evaluate(() => ({ aboutOpen: [...document.querySelectorAll("#about details.disclosure[open]")].filter((d) => d.checkVisibility()).length })),
-        settle: 900,
-      },
-      {
-        name: "About 分頁：切到足跡",
-        prep: (page) => page.locator('#about [role="tab"]', { hasText: "足跡" }).first().scrollIntoViewIfNeeded(),
-        act: (h) => h.tap(h.page.locator('#about [role="tab"]', { hasText: "足跡" }).first()),
-        expect: async (p) => (await p.locator('#about [role="tab"]', { hasText: "足跡" }).first().getAttribute("aria-selected")) === "true" || "分頁沒切過去",
-        settle: 1200,
-      },
-      {
-        name: "作品篩選：選一個標籤",
-        prep: (page) => visible(page, '#portfolio button[aria-pressed="false"]').scrollIntoViewIfNeeded(),
-        act: (h) => h.tap(visible(h.page, '#portfolio button[aria-pressed="false"]')),
-        expect: async (p) => (await p.evaluate(() => [...document.querySelectorAll('#portfolio button[aria-pressed="true"]')].some((b) => b.offsetParent))) || "沒有按鈕變 aria-pressed=true",
-        settle: 1000,
-      },
-      {
-        name: "作品篩選：取消",
-        act: (h) => h.tap(visible(h.page, '#portfolio button[aria-pressed="true"]')),
-        expect: async (p) => (await p.evaluate(() => ![...document.querySelectorAll('#portfolio button[aria-pressed="true"]')].some((b) => !b.textContent.trim().startsWith("全部")))) || "標籤還選著",
-        settle: 1000,
-      },
+      // 2026-12-07 首頁改版第二批：數字鍵 = 區塊編號（1 作品／2 工具／3 自介／4 記事／5 聯絡）
+      { on: "desktop", name: "鍵盤 5：跳到連絡先", prep: (_page, h) => h.park(), act: (h) => h.key("5"), expect: async (p) => (await inView(p, "#contact")) || "連絡先沒有捲進畫面", settle: 1500 },
+      { on: "desktop", name: "鍵盤 3：跳到自己紹介", act: (h) => h.key("3"), expect: async (p) => (await inView(p, "#about")) || "自己紹介沒有捲進畫面", settle: 1500 },
       {
         name: "返回頂端",
         prep: async (page) => {
@@ -266,8 +232,6 @@ const groups = [
       hoverStep("快速跳轉鈕", (p) => visible(p, 'button[aria-label^="快速跳轉"]')),
       hoverStep("主題切換鈕", (p) => visible(p, 'button[aria-label^="切換亮色"]')),
       hoverStep("選單鈕", (p) => visible(p, 'header button[aria-label="選單"]')),
-      hoverStep("About 沒選到的分頁", (p) => visible(p, '#about [role="tab"][aria-selected="false"]')),
-      hoverStep("作品篩選標籤", (p) => visible(p, '#portfolio button[aria-pressed="false"]')),
       hoverStep("作品卡", (p) => visible(p, '#portfolio a[href^="/projects/"]')),
       hoverStep("連絡先的 Email 鈕", (p) => visible(p, "#contact button")),
       hoverStep("連絡先的連結", (p) => visible(p, "#contact a[href]")),
@@ -311,6 +275,56 @@ const groups = [
         },
         settle: 400,
       },
+    ],
+  },
+  {
+    // 2026-12-07 首頁改版第二批 #4：About 的四個分頁搬到 /about（首頁只留精簡版）
+    path: "/about",
+    steps: [
+      {
+        name: "About 分頁：切到技能",
+        prep: (page) => page.locator('#about [role="tab"]', { hasText: "技能" }).first().scrollIntoViewIfNeeded(),
+        act: (h) => h.tap(h.page.locator('#about [role="tab"]', { hasText: "技能" }).first()),
+        expect: async (p) => (await p.locator('#about [role="tab"]', { hasText: "技能" }).first().getAttribute("aria-selected")) === "true" || "分頁沒切過去",
+        settle: 900,
+      },
+      {
+        name: "About 技能分類：展開",
+        prep: (page) => visible(page, "#about details.disclosure:not([open]) > summary").scrollIntoViewIfNeeded(),
+        act: (h) => h.tap(visible(h.page, "#about details.disclosure:not([open]) > summary")),
+        expect: async (p, before) => (await p.evaluate(() => [...document.querySelectorAll("#about details.disclosure[open]")].filter((d) => d.checkVisibility()).length)) > before.aboutOpen || "沒有多一個打開的 details",
+        before: (p) => p.evaluate(() => ({ aboutOpen: [...document.querySelectorAll("#about details.disclosure[open]")].filter((d) => d.checkVisibility()).length })),
+        settle: 900,
+      },
+      {
+        name: "About 分頁：切到足跡",
+        prep: (page) => page.locator('#about [role="tab"]', { hasText: "足跡" }).first().scrollIntoViewIfNeeded(),
+        act: (h) => h.tap(h.page.locator('#about [role="tab"]', { hasText: "足跡" }).first()),
+        expect: async (p) => (await p.locator('#about [role="tab"]', { hasText: "足跡" }).first().getAttribute("aria-selected")) === "true" || "分頁沒切過去",
+        settle: 1200,
+      },
+      hoverStep("About 沒選到的分頁", (p) => visible(p, '#about [role="tab"][aria-selected="false"]')),
+    ],
+  },
+  {
+    // 2026-12-07 首頁改版第二批 #3：作品篩選搬到 /projects（首頁只放 4 件精選）
+    path: "/projects",
+    steps: [
+      {
+        name: "作品篩選：選一個標籤",
+        prep: (page) => visible(page, '#portfolio button[aria-pressed="false"]').scrollIntoViewIfNeeded(),
+        act: (h) => h.tap(visible(h.page, '#portfolio button[aria-pressed="false"]')),
+        expect: async (p) => (await p.evaluate(() => [...document.querySelectorAll('#portfolio button[aria-pressed="true"]')].some((b) => b.offsetParent))) || "沒有按鈕變 aria-pressed=true",
+        settle: 1000,
+      },
+      {
+        name: "作品篩選：取消",
+        act: (h) => h.tap(visible(h.page, '#portfolio button[aria-pressed="true"]')),
+        expect: async (p) => (await p.evaluate(() => ![...document.querySelectorAll('#portfolio button[aria-pressed="true"]')].some((b) => !b.textContent.trim().startsWith("全部")))) || "標籤還選著",
+        settle: 1000,
+      },
+      hoverStep("作品篩選標籤", (p) => visible(p, '#portfolio button[aria-pressed="false"]')),
+      hoverStep("作品卡", (p) => visible(p, '#portfolio a[href^="/projects/"]')),
     ],
   },
   {

@@ -26,6 +26,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/$/,
   /^\/resume$/,
   /^\/projects\/[^/]+$/,
+  /^\/(projects|about)$/, // 2026-12-07 首頁改版第二批：全部作品、完整自介（以前是 307 回首頁錨點）
   /^\/(now|uses|developers|colophon)$/,
   // 2026-12-02 小工具 B 組（工具 A 組、其他頁各自在下面加一條）
   /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|power-cost|sakura|taiwan-fukuoka)$/,

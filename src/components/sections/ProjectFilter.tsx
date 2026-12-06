@@ -35,8 +35,7 @@ export default function ProjectFilter({
   groups: FilterGroup[];
 }) {
   // 技能 ↔ 作品互連（2026-11-09）：
-  //   - 作品詳細頁的 tag 連到 /?tag=Python#portfolio → 這裡讀網址當初始值
-  //   - 首頁 About 的技能 chip 是 <a href="#portfolio" data-filter-tag>（server 產生），點了在這裡接住，不重新載入
+  //   - 作品詳細頁的 tag、/about 的技能 chip 都連到 /projects?tag=Python（2026-12-07 作品搬到獨立頁後；原本是 /?tag=…#portfolio）→ 這裡讀網址當初始值
   // choice：使用者在這一頁自己選的（undefined＝還沒選，用網址上的）
   const [choice, setChoice] = useState<string | null | undefined>(undefined);
   const en = useLocale() === "en"; // 英文首頁（2026-12-01 雙語版）
@@ -82,15 +81,6 @@ export default function ProjectFilter({
     void scope.startViewTransition(() => flushSync(() => setChoice(next))).finished.then(done, done);
   };
 
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      const el = (e.target as Element | null)?.closest?.("[data-filter-tag]");
-      const tag = el?.getAttribute("data-filter-tag");
-      if (tag) setChoice(tag); // 預設行為（跳到 #portfolio）照常
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, []);
   const visible = groups
     .map((g) => ({ ...g, items: g.items.filter((i) => !activeTag || i.tags.includes(activeTag)) }))
     .filter((g) => g.items.length > 0);

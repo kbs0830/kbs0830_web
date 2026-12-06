@@ -7,9 +7,9 @@ import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, TOPIC_PAGES, WEATHE
 
 const HOME_SECTIONS: SitePage[] = [
   { href: "/", zh: "首頁", en: "Home", desc: `${OWNER_NAME} 個人網站首頁` },
-  // 順序跟首頁一致（2026-12-07 B1）：工具（下面）、作品、自介、聯絡
-  { href: "/#portfolio", zh: "製作物", en: "Work", desc: "作品集：個人專案、課程專題" },
-  { href: "/#about", zh: "自己紹介", en: "About", desc: "關於我、歷程、技能、足跡" },
+  // 順序跟首頁一致（2026-12-07 第二批）：作品、工具（下面）、自介、聯絡。作品、自介是獨立頁（/projects、/about），首頁區塊（#portfolio／#about）是精選／精簡版
+  { href: "/projects", zh: "製作物", en: "Work", desc: "作品集：個人專案、課程專題，可用技術標籤篩選" },
+  { href: "/about", zh: "自己紹介", en: "About", desc: "關於我、歷程、技能、開発活動、足跡" },
   { href: "/#contact", zh: "連絡先", en: "Contact", desc: "Email、GitHub、LinkedIn" },
   // 小工具總覽：選單裡小工具自己有一整區（TOOL_GROUPS 分組）＋「全部說明 →」，不再放進下面的「本站」欄；這裡留著讓 Ctrl+K 搜得到
   { href: "/tools", zh: "小工具", en: "Tools", desc: "日幣換匯、台灣⇄福岡直飛、福岡穿搭、機場距離、日本消費稅、AI 爬蟲檢查" },

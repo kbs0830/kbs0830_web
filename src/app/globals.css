@@ -1052,6 +1052,9 @@ details[open]::details-content {
 .hero-sky[data-weather="storm"] .hero-moon > g { opacity: 0.1; }
 @media (width < 768px) {
   .hero-moon { display: none; }
+  /* 低階手機的靜態版（HeroBackground 在 #top 加 data-hero-static，2026-12-07）：不跑 Canvas，月亮就用這顆靜態 SVG。
+     縮小、放右上（左上是天氣那行字、右邊中段是直書片假名） */
+  #top[data-hero-static] .hero-moon { display: block; width: 128px; height: 128px; top: 10%; right: 4%; }
 }
 .hero-sky-haze {
   position: absolute;

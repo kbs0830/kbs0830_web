@@ -64,8 +64,8 @@ test("訪客參觀的決策表：按了有變、但不送出", async ({ page }) 
 });
 
 // 登入入口（TODO G5）＋維持登入 API 的門禁（G6）
-// 入口：首頁頁首的「登入」（2026-11-29 一度移到頁尾，使用者要求放回來）（頁尾的「後台」2026-12-07 拿掉，站長用網址或書籤）
-test("/login 分成站長登入跟訪客參觀，首頁頁首有登入按鈕", async ({ page, request }) => {
+// 入口：首頁選單裡的「登入」（2026-12-07 首頁改版第二批：從頁首移進選單，手機頂端列放不下、訪客也用不到；頁尾的「後台」同一天拿掉，站長用網址或書籤）
+test("/login 分成站長登入跟訪客參觀，首頁選單裡有登入連結", async ({ page, request }) => {
   await page.goto("/login");
   await expect(page.getByRole("link", { name: "登入後台 →" })).toHaveAttribute("href", "/admin");
   await expect(page.getByRole("link", { name: "訪客參觀 →" })).toHaveAttribute("href", "/demo/admin");
@@ -73,7 +73,9 @@ test("/login 分成站長登入跟訪客參觀，首頁頁首有登入按鈕", a
   const home = await (await request.get("/")).text();
   expect(home).toContain('href="/login"');
   await gotoReady(page, "/");
-  await expect(page.locator("header").getByRole("link", { name: "登入", exact: true })).toBeVisible();
+  await expect(page.locator("header nav a[href='/login']:not([inert] a)")).toHaveCount(0); // 頁首桌機那排沒有了（選單收著時面板是 inert，不算）
+  await page.locator("header nav > ul").getByRole("button", { name: "選單" }).click();
+  await expect(page.locator("header").getByRole("link", { name: "登入", exact: true }).first()).toBeVisible();
 });
 
 test("/api/admin/session：外部 404、沒帶 Origin 的 POST 403", async ({ request }) => {

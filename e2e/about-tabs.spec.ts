@@ -1,10 +1,36 @@
-import { expect, test } from "@playwright/test";
-import { gotoReady } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { gotoIsland, gotoReady } from "./helpers";
+
+// 2026-12-07 首頁改版第二批 #4：四個分頁（歷程／技能／開発活動／足跡）搬到 /about；首頁 #about 只留精簡版
+// （照片、三句話、狀態卡、雷達入口＋「完整介紹 →」）。/about 沒有 data-hydrated，用 gotoIsland 等分頁按鈕被 React 接管
+const gotoAbout = (page: Page, path = "/about") => gotoIsland(page, path, "#about [role=tab]");
+
+test("首頁自介是精簡版：沒有分頁，有狀態卡、雷達入口、「完整介紹」連到 /about", async ({ page }) => {
+  await gotoReady(page, "/");
+  await expect(page.locator("#about [role=tab]")).toHaveCount(0);
+  await expect(page.locator("#about")).toContainText("現況");
+  // 雷達入口（RadarBadge）只在雷達有資料時才出現，測試站沒有，所以不斷言
+  const full = page.locator('#about a[href="/about"]');
+  await expect(full).toBeVisible();
+  await full.click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.locator("#about [role=tab]")).toHaveCount(4);
+});
+
+test("/about、/projects（含英文版）不再轉址回首頁；舊的 /#about、/#portfolio 錨點首頁還在", async ({ request, page }) => {
+  for (const p of ["/about", "/en/about", "/projects", "/en/projects"]) {
+    const res = await request.get(p, { maxRedirects: 0 });
+    expect(res.status(), p).toBe(200);
+  }
+  await page.goto("/");
+  await expect(page.locator("#about")).toHaveCount(1);
+  await expect(page.locator("#portfolio")).toHaveCount(1);
+});
 
 // About 的分頁（2026-11-05：歷程／技能／活動／足跡原本一路往下排，改成分頁讓首頁短一點）
 // 2026-12-07 C3：預設分頁改成「開発活動」（順序不變：歷程／技能／開発活動／足跡）
 test("About 分頁：預設顯示開発活動，點擊／方向鍵可以切換，收起來的內容仍在 HTML 裡", async ({ page }) => {
-  await gotoReady(page, "/");
+  await gotoAbout(page);
   const tabs = page.locator("#about [role=tab]");
   await expect(tabs).toHaveCount(4);
   await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
@@ -28,8 +54,8 @@ test("About 分頁：預設顯示開発活動，點擊／方向鍵可以切換�
 });
 
 // C3：技能分頁先露出約 10 項核心（熟練），其他收在「全部技能」；C4：生活連結（飛行、住宿、雷達、直播）只在「足跡」分頁，不在首頁常駐
-test("About 技能：先看 10 項核心，「全部技能」展開才有全部分類", async ({ page }) => {
-  await gotoReady(page, "/");
+test("About 技能：先看 10 項核心，「全部技能」展開才有全部分類；技能 chip 連到 /projects?tag=", async ({ page }) => {
+  await gotoAbout(page);
   await page.getByRole("tab", { name: /Skills/ }).click();
   const panel = page.locator("#about [role=tabpanel]").nth(1);
   const all = panel.locator("details.disclosure").first();
@@ -45,10 +71,12 @@ test("About 技能：先看 10 項核心，「全部技能」展開才有全部�
   expect(await groups.count()).toBeGreaterThanOrEqual(3);
   await expect(groups.first().locator(":scope > summary")).toBeVisible();
   await expect(all.locator("a[data-filter-tag]").locator("visible=true").first()).toBeVisible();
+  // 有作品用到的技能 chip 連到作品頁並帶篩選（作品搬到 /projects 之後；原本是 #portfolio 錨點）
+  await expect(core.first()).toHaveAttribute("href", /^\/projects\?tag=/);
 });
 
 test("生活連結（飛行紀錄、住宿紀錄、自家雷達、YouTube 直播）收在「足跡」分頁，預設分頁看不到", async ({ page }) => {
-  await gotoReady(page, "/");
+  await gotoAbout(page);
   const links = ["/flights", "/hotels", "/radar"];
   const footprint = page.locator("#about [role=tabpanel]").nth(3);
   for (const href of links) {
@@ -72,7 +100,7 @@ for (const [name, viewport, touch] of [
   test(`About 歷程（${name}）：點開、再點收起，aria-expanded 跟著變`, async ({ browser }) => {
     const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
     const page = await context.newPage();
-    await gotoReady(page, "/");
+    await gotoAbout(page);
     await page.getByRole("tab", { name: /Timeline/ }).click(); // 預設分頁是開発活動（2026-12-07 C3）
     const card = page.locator("#about [role=button][aria-expanded]").first();
     await card.scrollIntoViewIfNeeded();
@@ -126,16 +154,24 @@ test("prefers-reduced-motion 時名字不解碼", async ({ browser }) => {
   await context.close();
 });
 
-// C2（2026-12-07）：中文首頁的自介只放中文——歷程（2024 那兩項原本像重複）、介紹、足跡都不再中英並列；英文版（/en）照舊全英文
-test("中文首頁自介沒有中英並列的英文內文；英文首頁有英文、沒有漢字", async ({ page }) => {
-  await page.goto("/");
+// C2（2026-12-07）：中文自介只放中文——歷程（2024 那兩項原本像重複）、介紹、足跡都不再中英並列；英文版照舊全英文
+// 第二批起完整自介在 /about、/en/about；首頁（/、/en）的精簡版也要守同一條
+test("中文自介沒有中英並列的英文內文；英文自介有英文、沒有漢字", async ({ page }) => {
+  await page.goto("/about");
   const zh = (await page.locator("#about").textContent()) ?? "";
   for (const s of ["Enrolled at", "Graduated", "Joined FRC", "Student developer between", "Still building", "Japan", "Planning"]) expect(zh, s).not.toContain(s);
   expect(zh).toContain("高工畢業");
   expect(zh).toContain("日本");
 
-  await page.goto("/en");
+  await page.goto("/en/about");
   const en = (await page.locator("#about").textContent()) ?? "";
   expect(en).toContain("Graduated");
-  expect(en).not.toMatch(/[\u4e00-\u9fff]/);
+  expect(en).not.toMatch(/[一-鿿]/);
+
+  // 首頁精簡版：中文頁沒有英文內文、英文頁沒有漢字
+  await page.goto("/");
+  const zhHome = (await page.locator("#about").textContent()) ?? "";
+  for (const s of ["Student developer between", "Still building"]) expect(zhHome, s).not.toContain(s);
+  await page.goto("/en");
+  expect((await page.locator("#about").textContent()) ?? "").not.toMatch(/[一-鿿]/);
 });

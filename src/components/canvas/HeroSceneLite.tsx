@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { ensureSky, moonNow, SYNODIC_DAYS, skyNow } from "@/lib/client/sky";
 
 // 手機版 Hero 背景：桌機 HeroScene（three.js）的同一個畫面語言——稀疏細線＋靛藍粒子、慢速旋轉——
 // 改用 Canvas 2D 自己做 3D 投影，不載 three.js（這支約 2KB）。
 // 互動：手機傾斜（陀螺儀，Android 不用授權；iOS 要跳授權視窗，太打擾就不做）或手指滑過，整個場景跟著微微轉。
-// 省電：最多 30fps、捲出畫面或切到別的分頁就完全停、prefers-reduced-motion 只畫一張靜態圖、DPR 上限 2。
+// 省電：最多 30fps、捲出畫面或切到別的分頁就完全停、prefers-reduced-motion 只畫一張靜態圖、DPR 上限 maxDpr（預設 2，中階機傳 1）。
+// 實測掉幀（2026-12-07）：開始動畫後量 rAF 的實際間隔，平均超過 55ms（< 約 18fps）就呼叫 onSlow，由 HeroBackground 改成靜態版。
 
 const rand = (spread: number, offset = 0) => (Math.random() - 0.5) * spread + offset;
 
@@ -73,8 +74,14 @@ const CAMERA_Z = 6;
 const FOV = (55 * Math.PI) / 180; // 跟桌機場景同一個相機
 const FRAME_MS = 1000 / 30 - 4; // 60Hz 螢幕上 rAF 間隔約 16.7ms，留點餘裕才會穩定每兩幀畫一次（≈30fps）
 
-export default function HeroSceneLite() {
+const SLOW_SAMPLES = 40; // 約 1.3 秒（30fps 上限下每兩個 rAF 畫一張，量的是 rAF 本身的間隔）
+const SLOW_MS = 55;
+
+export default function HeroSceneLite({ maxDpr = 2, onSlow }: { maxDpr?: number; onSlow?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // effect 裡要最新值、又不該讓它們變成依賴（改 maxDpr／onSlow 不該讓畫布重掛）
+  const dprCap = useEffectEvent(() => maxDpr);
+  const reportSlow = useEffectEvent(() => onSlow?.());
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -99,7 +106,7 @@ export default function HeroSceneLite() {
 
     let w = 0, h = 0, focal = 0;
     const resize = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const dpr = Math.min(devicePixelRatio || 1, dprCap());
       w = canvas.clientWidth;
       h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr);
@@ -244,8 +251,23 @@ export default function HeroSceneLite() {
     if (reduced) return () => ro.disconnect();
 
     let raf = 0, last = 0, visible = true;
+    // 量實際幀間隔：只算連續的 rAF（切分頁、捲出去再回來的那一大段間隔不算），前 5 幀（JIT、首次繪製）丟掉
+    let prevRaw = 0, samples = 0, sum = 0, warm = 0, judged = false;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      if (!judged) {
+        const raw = now - prevRaw;
+        prevRaw = now;
+        if (raw > 300) { samples = 0; sum = 0; warm = 0; } // 中斷過，重量
+        else if (warm < 5) warm++;
+        else {
+          sum += raw;
+          if (++samples >= SLOW_SAMPLES) {
+            judged = true;
+            if (sum / samples > SLOW_MS) { reportSlow(); return; }
+          }
+        }
+      }
       const dt = now - last;
       if (dt < FRAME_MS) return;
       last = now;
@@ -293,7 +315,7 @@ export default function HeroSceneLite() {
       }
       draw();
     };
-    const start = () => { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+    const start = () => { if (!raf && visible && !document.hidden) { last = performance.now(); prevRaw = last; raf = requestAnimationFrame(loop); } };
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
 
     const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) start(); else stop(); });

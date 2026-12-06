@@ -4,6 +4,7 @@ import { CONTACT_LINKS, SITE_GROUPS } from "@/lib/site/site-map";
 import { TOOL_GROUPS, TOOL_PAGES } from "@/lib/site/tool-registry";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/lib/tools/tool-ja";
+import { ui } from "@/lib/i18n/ui";
 
 // 全站頁面目錄（右上角選單用）：每組「小標＋連結」，點擊高度約 40px。
 // 2026-11-24 使用者：「手機版多利用右上角選單做收納，重點顯示，剩下收起來」——
@@ -14,6 +15,22 @@ import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/lib/tools/tool-ja";
 // 手機上小工具太長，收成一行 <details>（重點顯示、其他收起來）；桌機直接攤開。兩份各用 sm:hidden／hidden sm:block
 const label = "mb-0.5 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono"; // 手機 11px、桌機 10px（2026-11-30）
 const link = "inline-block py-2 sm:py-1.5 text-[15px] sm:text-sm font-light text-(--text) hover:text-(--accent) transition-colors";
+
+// 站長登入入口（/login 再分「訪客參觀」跟「站長登入」）：最後一列、不預先載入（訪客幾乎不會點）
+function LoginRow({ onNavigate, locale }: { onNavigate?: () => void; locale: Locale }) {
+  return (
+    <div className="sm:pt-5 sm:border-t sm:border-(--border) sm:flex sm:items-baseline sm:gap-6">
+      <p className={label}>{locale === "en" ? "Owner" : locale === "ja" ? "管理者" : "站長 · Owner"}</p>
+      <ul className="flex flex-wrap gap-x-5">
+        <li>
+          <Link href="/login" prefetch={false} onClick={onNavigate} className={link}>
+            {ui(locale).login}
+          </Link>
+        </li>
+      </ul>
+    </div>
+  );
+}
 
 // 英文頁（2026-12-01 雙語版）：頁名、組名換英文；目前大部分頁面只有中文版，最上面一行說一次，不在每個連結後面標（太吵）。
 // 有英文版的頁面（localeHref）連英文版。
@@ -105,6 +122,8 @@ function JaIndex({ onNavigate }: { onNavigate?: () => void }) {
           ))}
         </ul>
       </div>
+      {/* 站長登入（2026-12-07 首頁改版第二批 #2）：原本在首頁頂端列（2026-11-26 G5）；手機頂端列加了語言切換後太擠、訪客也用不到，移進這份選單。頁尾的「後台」小字也還在 */}
+      <LoginRow onNavigate={onNavigate} locale="ja" />
     </div>
   );
 }
@@ -167,6 +186,8 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
           ))}
         </ul>
       </div>
+      {/* 站長登入（2026-12-07 首頁改版第二批 #2）：原本在首頁頂端列（2026-11-26 G5）；手機頂端列加了語言切換後太擠、訪客也用不到，移進這份選單。頁尾的「後台」小字也還在 */}
+      <LoginRow onNavigate={onNavigate} locale={locale} />
     </div>
   );
 }

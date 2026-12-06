@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoReady } from "./helpers";
+import { gotoIsland } from "./helpers";
+
+// 2026-12-07 首頁改版第二批 #3：作品篩選搬到 /projects（首頁只放 4 件精選、沒有篩選列）；/projects 沒有 data-hydrated，用 gotoIsland 等篩選鈕被 React 接管
+const gotoProjects = (page: Page) => gotoIsland(page, "/projects", ".filter-scroll button[aria-pressed]");
 
 // 作品篩選換分類的局部 View Transition（ProjectFilter，2026-12-01 新技術第五輪 B3）：
 // 只在卡片區 .filter-scope 呼叫 element.startViewTransition（Chrome 147 起），轉場期間卡片才有 view-transition-name。
@@ -36,7 +39,7 @@ const shownCards = (page: Page) =>
   page.locator(".filter-scope [data-index]").evaluateAll((els) => els.filter((e) => e.firstElementChild?.checkVisibility()).length);
 
 test("換分類：卡片區自己轉場（不凍住整頁），結束後拿掉名字、篩選結果正確", async ({ page }) => {
-  await gotoReady(page, "/");
+  await gotoProjects(page);
   test.skip(!(await page.evaluate(() => "startViewTransition" in Element.prototype)), "這版 Chromium 沒有 element.startViewTransition");
   await page.locator("#portfolio").scrollIntoViewIfNeeded();
   const before = await shownCards(page);
@@ -64,7 +67,7 @@ test("換分類：卡片區自己轉場（不凍住整頁），結束後拿掉�
 
 test("prefers-reduced-motion：不轉場，直接切換", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await gotoReady(page, "/");
+  await gotoProjects(page);
   await page.locator("#portfolio").scrollIntoViewIfNeeded();
   await watchScope(page);
 

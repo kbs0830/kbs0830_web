@@ -28,10 +28,10 @@ export default function JapaneseHome() {
       <JsonLd data={{ "@context": "https://schema.org", "@type": "ProfilePage", url: `${SITE_URL}/ja`, inLanguage: "ja", mainEntity: { "@id": PERSON_ID } }} />
       <NavBar />
       <main id="main" tabIndex={-1} className="outline-hidden">
-        {/* 順序同中英文首頁（2026-12-07 B1）：ツール、製作物、自己紹介、連絡先（最新記事はなし）。番号は 01 Tools／02 Work／03 About／04 Contact */}
+        {/* 順序同中英文首頁（2026-12-07 第二批 #1）：製作物、ツール、自己紹介、連絡先（最新記事はなし）。番号は 01 Work／02 Tools／03 About／04 Contact */}
         <HeroSection locale="ja" />
-        <HomeTools locale="ja" />
         <JaPortfolio />
+        <HomeTools locale="ja" />
         <JaAbout />
         <ContactSection locale="ja" />
       </main>

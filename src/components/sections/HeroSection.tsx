@@ -3,6 +3,9 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { homeTools } from "@/lib/site/home-tools";
+import { TOOL_PAGES } from "@/lib/site/site-map";
+import { getAllPosts } from "@/lib/content/blog";
+import { getAllPostsEn } from "@/lib/content/blog-en";
 import Magnetic from "@/components/ui/Magnetic";
 import Underline, { underlineLinkClass } from "@/components/ui/Underline";
 import HeroBackground from "@/components/sections/HeroBackground";
@@ -21,8 +24,8 @@ const enter = (delay: number, duration?: number) =>
 // 矮螢幕（高 < 720px，例 iPhone SE 375×667）內容本身就接近 82svh，下留白（pb-8→4）跟標語下面、按鈕、工具列上的間距收一點，不然下一區整個被擠到第一屏外。
 // ⚠️ 上留白不能收：首頁左上角有 HeroSky 的「高雄 28°…」天氣小字（y≈88），pt-20 時它跟「高雄・福岡」那行疊在一起（2026-12-07 第一版踩到，SE 截圖才看出來）；
 // 反而加到 6.5rem（兩行之間留一點氣），用名字下面 mb-5→3 補回去
-// 熱門工具的細框小標籤（A3）
-const toolTag = "inline-flex items-center min-h-11 sm:min-h-9 px-3 border border-(--border) rounded-sm hover:border-(--accent) hover:text-(--accent) transition-colors";
+// 熱門工具的細框小標籤（A3；第二批 #2：觸控高度手機桌機一律 ≥ 44px）
+const toolTag = "inline-flex items-center min-h-11 px-3 border border-(--border) rounded-sm hover:border-(--accent) hover:text-(--accent) transition-colors";
 
 const SUBTITLE_TEXT = "学生開発者  ·  AI × Web";
 // 英文首頁（/en，2026-12-01 雙語版）
@@ -44,8 +47,18 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
   const ja = locale === "ja"; // 日文首頁（/ja，2026-12-02）：標語・ボタンだけ日本語。SUBTITLE_TEXT はもともと日本語なので共通
   const subtitle = en ? SUBTITLE_TEXT_EN : SUBTITLE_TEXT;
   const tools = homeTools(locale).slice(0, 3);
+  // 數字佐證（第二批 #2，桌機第一屏）：從資料算、不寫死。筆記數往下取整到十位加「+」（每次多一篇不用改文案）；英文版只算有英文版的文章
+  const toolCount = TOOL_PAGES.length;
+  const noteCount = ja ? 0 : (en ? getAllPostsEn() : getAllPosts()).length;
+  const notesRounded = Math.floor(noteCount / 10) * 10;
+  const proof = ja
+    ? `${toolCount} のツール`
+    : en
+      ? `${toolCount} tools${notesRounded > 0 ? ` · ${notesRounded}+ notes` : ""}`
+      : `${toolCount} 個工具${notesRounded > 0 ? `・${notesRounded}+ 篇筆記` : ""}`;
   return (
-    <section id="top" className="relative min-h-[82svh] sm:min-h-svh flex flex-col justify-center overflow-hidden">
+    // 桌機高度（第二批 #2）：min(100svh, 52rem)＝1440×900 約 832px，第一屏底部露出下一區（精選作品）的頂端，暗示「下面還有」；矮螢幕（< 832px 高）照舊整屏
+    <section id="top" className="relative min-h-[82svh] sm:min-h-[min(100svh,52rem)] flex flex-col justify-center overflow-hidden">
       <HeroSky />
       <HeroBackground />
       <HeroNameScramble />
@@ -153,6 +166,10 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
             </Link>
           </div>
         )}
+        {/* 桌機才有：手機第一屏要讓位給下一區標題。字小、muted、不加框——只是佐證，不是第三個按鈕 */}
+        <p className="enter-up hidden sm:block mt-8 text-center text-xs font-mono tracking-[0.15em] text-(--muted)" style={enter(0.5, 0.5)}>
+          {proof}
+        </p>
       </div>
 
       <div

@@ -45,12 +45,12 @@ export default function ProjectSummary({ project, en, className = "" }: { projec
         </Row>
       )}
       <Row label="技術" labelEn="Stack" en={en}>
-        {/* tag 連回首頁作品集並篩好（ProjectFilter 讀 ?tag=）。用一般 <a>：client 換頁時網址參數不一定已經換好 */}
+        {/* tag 連到作品頁（/projects）並篩好（ProjectFilter 讀 ?tag=；2026-12-07 作品搬到獨立頁，原本連回首頁 /?tag=…#portfolio）。用一般 <a>：client 換頁時網址參數不一定已經換好 */}
         <span className="flex flex-wrap gap-1.5">
           {project.tags.map((tag) => (
             <a
               key={tag}
-              href={`${en ? "/en" : "/"}?tag=${encodeURIComponent(tag)}#portfolio`}
+              href={`${en ? "/en" : ""}/projects?tag=${encodeURIComponent(tag)}`}
               title={en ? `More projects using ${tagLabel(tag, true)}` : `看其他用到 ${tag} 的作品`}
               className="hover:opacity-70 transition-opacity"
             >

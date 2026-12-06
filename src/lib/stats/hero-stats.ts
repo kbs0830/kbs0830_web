@@ -3,16 +3,18 @@ import { dataFile, readJsonFile } from "@/lib/data-file";
 // 首頁 3D 背景版本統計（決策表 B13，2026-11-25）：訪客實際拿到哪一版、WebGPU 版有沒有退回、為什麼退回。
 // 每個工作階段只回報一次（HeroBackground），只存「分類 → 次數」，不存任何訪客資訊。檔案 data/hero-stats.json（不進 git）。
 
-export const HERO_VARIANTS = ["lite", "gl", "gpu"] as const;
+export const HERO_VARIANTS = ["lite", "static", "gl", "gpu"] as const;
 export type HeroVariant = (typeof HERO_VARIANTS)[number];
 export const VARIANT_NAMES: Record<HeroVariant, string> = {
   lite: "手機精簡版（Canvas 2D）",
+  static: "手機靜態版（低階機，漸層＋月相）",
   gl: "桌機線條版（WebGL）",
   gpu: "桌機粒子版（WebGPU）",
 };
 /** 英文頁（2026-12-02）用 */
 export const VARIANT_NAMES_EN: Record<HeroVariant, string> = {
   lite: "Phone lite version (Canvas 2D)",
+  static: "Phone static version (low-end, gradient + moon)",
   gl: "Desktop line version (WebGL)",
   gpu: "Desktop particle version (WebGPU)",
 };

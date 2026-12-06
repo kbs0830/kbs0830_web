@@ -41,29 +41,29 @@ function splitLong(text: string): string[] {
 function aboutChunks(): Chunk[] {
   return [
     // 「日文＝日語」：問的人常寫日文，頁面上寫日語，兩個詞不同模型就容易答「沒寫」
-    { id: "about:profile", title: `關於 ${OWNER_NAME}`, href: "/#about", text: `${statusLines.join("\n")}\n（日文能力＝日語 N5 学習中）` },
+    { id: "about:profile", title: `關於 ${OWNER_NAME}`, href: "/about", text: `${statusLines.join("\n")}\n（日文能力＝日語 N5 学習中）` },
     {
       id: "about:travel",
       title: "去過的國家與城市（足跡）",
-      href: "/#about",
+      href: "/about",
       text: `${visitedCountries.map((c) => `${c.country}${c.cities.length ? `：${c.cities.join("、")}` : ""}`).join("\n")}\n計畫前往：${planningCountries.map((c) => c.country).join("、")}`,
     },
     {
       id: "about:skills",
       title: "技能",
-      href: "/#about",
+      href: "/about",
       text: skills.map((g) => `${g.category}（${g.categoryEn}）：${g.items.map((i) => i.name).join("、")}`).join("\n"),
     },
     {
       id: "about:timeline",
       title: "經歷與時間軸",
-      href: "/#about",
+      href: "/about",
       text: timeline.map((t) => `${t.year} ${t.zh}：${t.detailZh}`).join("\n"),
     },
     {
       id: "about:projects",
       title: "作品清單（技術標籤）",
-      href: "/#portfolio",
+      href: "/projects",
       // 每個作品一行（名稱、個人／課程、技術標籤、作品頁）：問「做過哪些專案」「用過 X 的專案」直接從這裡答；細節靠檢索
       text: projects.map((p) => `${p.titleZh}（${p.isPersonal ? "個人" : "課程"}）：${p.tags.join("、")}｜/projects/${p.slug}`).join("\n"),
     },

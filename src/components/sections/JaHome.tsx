@@ -111,7 +111,7 @@ export function JaPortfolio() {
   return (
     <section id="portfolio" className="py-24 sm:py-32 bg-(--surface)">
       <div className={sectionClass}>
-        <Eyebrow className="mb-6">02 — Work</Eyebrow>
+        <Eyebrow className="mb-6">01 — Work</Eyebrow>
         <h2 className={h2Class}>製作物</h2>
         <ul className="grid gap-px bg-(--border) border border-(--border) sm:grid-cols-2">
           {WORKS.map((w) => (
@@ -127,12 +127,12 @@ export function JaPortfolio() {
         </ul>
         <p className="mt-8 text-xs font-light text-(--muted) leading-relaxed">
           作品はほかにも授業プロジェクトや学習記録があります。全作品は
-          <Link href={"/en#portfolio" as Route} className={`mx-1 ${link}`}>
-            英語版のホーム
+          <Link href="/en/projects" className={`mx-1 ${link}`}>
+            英語版の作品一覧
           </Link>
           か
-          <Link href={"/#portfolio" as Route} className={`mx-1 ${link}`}>
-            中国語版のホーム
+          <Link href="/projects" className={`mx-1 ${link}`}>
+            中国語版の作品一覧
           </Link>
           で見られます（日本語の作品ページはまだありません）。
         </p>

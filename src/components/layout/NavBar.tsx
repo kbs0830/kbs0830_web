@@ -36,8 +36,8 @@ const iconButton = `${hitArea} flex items-center justify-center text-(--muted) h
 const deskLinkBase = "inline-block py-3 -my-3 text-sm font-light tracking-wide transition-colors";
 const deskLink = `${deskLinkBase} text-(--muted) hover:text-(--accent)`;
 
-// 登入：外觀是 32px 高的膠囊，::before 往上下各擴 6px，可點範圍 44px 高（不改版面）
-const loginPill = "relative inline-flex items-center h-8 pill-3/8 max-sm:pill-2/8 whitespace-nowrap rounded-full border border-(--border) max-[374px]:pill-1.5/8 text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
+// 登入（2026-12-07 首頁改版第二批 #2）：從頂端列移進選單（SiteIndex 最後一列「站長」）——手機頂端列加了語言切換之後放不下，訪客也用不到。
+// 2026-11-29 使用者曾說「我的登陸按鈕消失了」所以放回頂端列；這次是總機轉達的決定，要放回去：加回這個膠囊＋兩處 <Link href="/login">（git 歷史有）
 
 // group-hover：滑鼠移上去跟旁邊的搜尋鈕、主題鈕一樣變強調色（2026-12-01 桌機實機檢查：三顆圖示鈕只有這顆移上去沒反應）
 const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transition duration-200";
@@ -85,7 +85,7 @@ export default function NavBar() {
       <nav className={`${HOME_WIDTH} mx-auto px-6 py-4 flex items-center justify-between`}>
         <Link
           href="#top"
-          className="inline-block py-3 -my-3 text-sm font-light tracking-[0.2em] max-[399px]:tracking-[0.12em] max-[389px]:text-[13px] max-[389px]:tracking-[0.06em] text-(--text) hover:text-(--accent) transition-colors font-mono"
+          className="inline-block py-3 -my-3 text-sm font-light tracking-[0.2em] max-[374px]:tracking-[0.12em] text-(--text) hover:text-(--accent) transition-colors font-mono"
         >
           kbs0830
         </Link>
@@ -122,27 +122,19 @@ export default function NavBar() {
           <li className="flex items-center gap-3">
             <QuickJumpButton icon className={iconButton} />
             <ThemeToggle className={iconButton} />
-            {/* 站長後台入口（2026-11-26 G5，使用者：「首頁上加一格登入後台的按鈕」）→ /login 再分訪客參觀／站長登入。
-                2026-11-29 健檢時一度移到頁尾，使用者：「我的登陸按鈕消失了!!!!」→ 放回頁首，不要再移走（頁尾的「後台」小字留著） */}
-            <Link href="/login" className={loginPill}>
-              {t.login}
-            </Link>
             {/* 2026-11-29 使用者：「電腦版右上角做一個像手機版的列表」：全站目錄＋小工具（跟子頁面同一個 PageMenu） */}
             <PageMenu className="ml-2" buttonClassName={hitArea} panelClassName="mt-5" />
           </li>
         </ul>
 
         {/* Mobile controls */}
-        <div className="flex sm:hidden items-center gap-2 max-[399px]:gap-1.5">
+        <div className="flex sm:hidden items-center gap-3 max-[374px]:gap-2">
           {/* 2026-12-07 C5：語言切換直接露出（原本只在選單裡）。選單裡那份（LanguageLink）留著。
-              寬度吃緊（logo＋四顆圖示＋語言），所以按鈕間距 12→8px（44px 可點範圍互相只重疊 4px）、400px 以下間距收到 6px、logo 字距 0.2→0.12em，389px 以下 logo 再縮成 13px／字距 0.06em，374px 以下登入膠囊左右留白再縮（390px 的日文版「ログイン」較寬，只收間距時 logo 跟語言碼只剩 3px）；
-              359px 以下放不下（320px 量過缺約 30px），那個寬度只留選單裡的語言切換 */}
+              第二批 #2：登入移進選單後頂端列寬鬆多了（原本第一批為了塞進登入膠囊把間距、logo 字距都收了），375px 以下才收間距到 8px、logo 字距 0.12em；
+              359px 以下還是放不下（logo＋語言＋三顆圖示），那個寬度只留選單裡的語言切換 */}
           <LanguageCompact className="max-[359px]:hidden" />
           <QuickJumpButton icon className={iconButton} />
           <ThemeToggle className={iconButton} />
-          <Link href="/login" className={loginPill}>
-            {t.login}
-          </Link>
           <button
             ref={buttonRef}
             onClick={() => setMenuOpen((v) => !v)}

@@ -28,7 +28,7 @@ export function PostAuthor({ locale }: { locale: Locale }) {
   const t = T[biLocale(locale)];
   const en = locale === "en";
   const links: { href: Route; label: string }[] = [
-    { href: (en ? "/en#about" : "/#about") as Route, label: t.about },
+    { href: (en ? "/en/about" : "/about") as Route, label: t.about },
     { href: en ? "/en/blog" : "/blog", label: t.all },
   ];
   return (

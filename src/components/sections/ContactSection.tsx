@@ -7,6 +7,9 @@
 //   - 捲到時從內縮的圓角卡片推成滿版（globals.css .contact-stage，CSS 捲動動畫，區塊填滿螢幕時剛好展開完）。
 //     NavBar／封面的「聯絡我」只負責捲下來，展開是捲動自己播的；用滾輪捲的人也看得到
 //   - 標題保留「連絡先 · Get in Touch」（決定 1），放大；Email 當主角；最底下高雄 → 福岡的航線收尾
+// 2026-12-07 首頁改版第二批 #5：「一整屏（約 900px）」縮成約 450px 的一條——訪客 49% 十秒內離開、只有 16% 捲到底，
+//   最底下不需要一整屏；保留 Email（主角）、社群、高雄 ✈ 福岡航線。拿掉 min-h-svh、說明句留一行（中文頁的英文那句拿掉）、標題縮小。
+//   捲動展開動畫（.contact-stage）照留：區塊整個進到畫面時剛好展開完，短區塊一樣成立
 // 信箱 EMAIL＝系統信箱 otemon（使用者 2026-11-30：「Contact 跟 llms.txt 也改 otemon」，之後全站都改；值在 site.config.ts）
 import type { ReactNode } from "react";
 import Magnetic from "@/components/ui/Magnetic";
@@ -37,12 +40,13 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
   const en = locale === "en";
   const ja = locale === "ja"; // 日文首頁（/ja，2026-12-02）
   return (
-    <section id="contact" className="contact-stage relative min-h-svh flex bg-(--bg) text-(--text)">
-      <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-28 pb-24 flex flex-col`}>
-        <div className="flex-1 flex flex-col justify-center">
-          {/* 編號：中英文首頁 05（工具／作品／自介／記事之後），日文首頁沒有記事 → 04 */}
-          <Eyebrow className="mb-6 sm:mb-8">{ja ? "04" : "05"} — Contact</Eyebrow>
-          <h2 className="contact-title font-serif font-light leading-[1.1] text-[clamp(2.75rem,11vw,6rem)] tracking-[0.01em] mb-8 sm:mb-10">
+    <section id="contact" className="contact-stage relative flex bg-(--bg) text-(--text)">
+      {/* pb-20：右下角「↑ 回頂端」（bottom-8＋40px 高）不會蓋到最底下的航線 */}
+      <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-14 sm:pt-16 pb-20 flex flex-col`}>
+        <div className="flex flex-col">
+          {/* 編號：中英文首頁 05（作品／工具／自介／記事之後），日文首頁沒有記事 → 04 */}
+          <Eyebrow className="mb-4 sm:mb-5">{ja ? "04" : "05"} — Contact</Eyebrow>
+          <h2 className="contact-title font-serif font-light leading-[1.1] text-[clamp(2rem,8vw,3.5rem)] tracking-[0.01em] mb-4 sm:mb-5">
             {ja ? (
               <span className="block sm:inline">連絡先</span>
             ) : en ? (
@@ -56,22 +60,17 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
             )}
           </h2>
           {ja ? (
-            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-12 sm:mb-16">
+            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-6 sm:mb-8">
               共同制作や技術の話、あるいは AI・Web・飛行機の雑談まで、お気軽にメールをください。
             </p>
           ) : en ? (
-            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-12 sm:mb-16">
+            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-6 sm:mb-8">
               Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
             </p>
           ) : (
-            <>
-              <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed break-keep mb-2">
-                想合作、聊技術，或只是聊聊 AI、網頁跟飛機——都歡迎寫信來。
-              </p>
-              <p className="text-(--muted) font-light text-sm 3xl:text-[15px] max-w-xl leading-relaxed mb-12 sm:mb-16">
-                Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
-              </p>
-            </>
+            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed break-keep mb-6 sm:mb-8">
+              想合作、聊技術，或只是聊聊 AI、網頁跟飛機——都歡迎寫信來。
+            </p>
           )}
 
           {/* Email 是主角：大字，點一下複製；其他連結小字放下面。
@@ -84,7 +83,7 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
               className="group relative inline-flex items-center gap-3 sm:gap-4 pb-2 text-[clamp(1.125rem,calc((100cqi_-_1rem)/14),3rem)] font-light tracking-wide text-(--text) hover:text-(--accent) transition-colors whitespace-nowrap [&>svg]:size-[0.7em]"
             />
           </div>
-          <div className="flex flex-wrap gap-x-8 gap-y-3 mt-8">
+          <div className="flex flex-wrap gap-x-8 gap-y-3 mt-5 sm:mt-6">
             {links.map(({ href, label, icon, download, rel }) => (
               <Magnetic key={href}>
                 <a
@@ -101,7 +100,7 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
           </div>
         </div>
 
-        <div className="mt-16">
+        <div className="mt-8 sm:mt-10">
           <ContactRoute />
         </div>
       </div>

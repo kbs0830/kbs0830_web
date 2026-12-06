@@ -23,7 +23,9 @@ describe("網址轉換", () => {
     expect(hasEnglish("/uses/extra")).toBe(false);
     expect(englishPath("/resume")).toBe("/en/resume");
     expect(englishPath("/projects/kbs0830-web")).toBe("/en/projects/kbs0830-web");
-    expect(hasEnglish("/projects")).toBe(false);
+    // 2026-12-07 首頁改版第二批：/projects、/about 是真的頁面（以前 307 回首頁錨點），有英文版
+    expect(hasEnglish("/projects")).toBe(true);
+    expect(englishPath("/about")).toBe("/en/about");
     expect(hasEnglish("/projects/a/b")).toBe(false);
   });
 

@@ -294,13 +294,11 @@ const nextConfig: NextConfig = {
         { source: `/blog/tags/${from}`, destination: `/blog/tags/${to}`, permanent: true },
         { source: `/blog/tags/${from}.md`, destination: `/blog/tags/${to}.md`, permanent: true },
       ]),
-      // 作品沒有獨立的列表頁，在首頁的作品區（2026-11-29）：把網址刪到 /projects 的人原本拿到 404
-      { source: "/projects", destination: "/#portfolio", permanent: false },
-      // 404 紀錄裡有人手打的（2026-12-02 後台 404 統計）：聯絡、關於都在首頁的區塊裡（/en/tools 2026-12-03 包 B 起是真的頁面，轉址拿掉）
+      // 404 紀錄裡有人手打的（2026-12-02 後台 404 統計）：聯絡在首頁的區塊裡（/en/tools 2026-12-03 包 B 起是真的頁面，轉址拿掉）
+      // 2026-12-07 首頁改版第二批：/projects（全部作品）、/about（完整自介）、/en/projects、/en/about 都是真的頁面了，轉址拿掉；
+      // 舊的 /#portfolio、/#about 錨點仍然有效（首頁留著精選作品、精簡自介兩個區塊，id 沒變）
       { source: "/contact", destination: "/#contact", permanent: false },
-      { source: "/about", destination: "/#about", permanent: false },
       { source: "/en/contact", destination: "/en#contact", permanent: false },
-      { source: "/en/about", destination: "/en#about", permanent: false },
     ];
   },
 };
