@@ -1,5 +1,5 @@
 // 首頁的最新文章（TODO「首頁顯示最新文章」，2026-11-09）：部落格原本只靠頁尾一個小連結。
-// Server Component，零 JS。不編號、不進 NavBar——它是作品集的延伸，不是新的一區。
+// Server Component，零 JS。2026-12-07 B1：編號 04 — Blog（id="blog" 給鍵盤快捷鍵 4）；NavBar 的「記事」連到 /blog 頁。
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { getAllPosts } from "@/lib/content/blog";
@@ -45,14 +45,14 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
   if (posts.length === 0) return null;
 
   return (
-    <section aria-labelledby="latest-posts" className="pb-20 md:pb-32">
+    <section id="blog" aria-labelledby="latest-posts" className="pb-20 md:pb-32">
       <style href="post-carousel-markers" precedence="default">{CAROUSEL_MARKERS}</style>
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         {/* flex-wrap＋連結 ml-auto（2026-11-30）：320px 寬時標題（不換行）＋「全部 N 篇 →」放不下，連結被擠出畫面 26px、整頁能左右滑；
             現在放不下就換到下一行、照樣靠右。360px 以上跟原本一樣在同一行 */}
         <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-8 border-t border-(--border) pt-12">
           <div>
-            <Eyebrow className="mb-3">Blog</Eyebrow>
+            <Eyebrow className="mb-3">04 — Blog</Eyebrow>
             <h2 id="latest-posts" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
               {en ? "Latest notes" : "最新記事 · Latest Notes"}
             </h2>
@@ -83,7 +83,7 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
                       {en ? post.title : <Phrase>{post.title}</Phrase>}
                     </span>
                   </ViewTransition>
-                  <span className="text-xs 3xl:text-[13px] text-(--muted) font-light leading-relaxed line-clamp-3">{post.description}</span>
+                  <span className="text-xs 3xl:text-[13px] text-(--muted) font-light leading-relaxed line-clamp-2">{post.description}</span>
                 </Link>
               </div>
             </Reveal>

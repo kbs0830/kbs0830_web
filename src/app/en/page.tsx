@@ -33,10 +33,11 @@ export default function EnglishHome() {
       <JsonLd data={{ "@context": "https://schema.org", "@type": "ProfilePage", url: `${SITE_URL}/en`, inLanguage: "en", mainEntity: { "@id": PERSON_ID } }} />
       <NavBar />
       <main id="main" tabIndex={-1} className="outline-hidden">
+        {/* 順序同中文首頁（2026-12-07 B1）：工具、作品、自介、記事、聯絡 */}
         <HeroSection locale="en" />
-        <AboutSection locale="en" />
-        <PortfolioSection locale="en" />
         <HomeTools locale="en" />
+        <PortfolioSection locale="en" />
+        <AboutSection locale="en" />
         <LatestPosts locale="en" />
         <ContactSection locale="en" />
       </main>

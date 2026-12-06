@@ -69,7 +69,7 @@ export function JaAbout() {
   return (
     <section id="about" className="py-24 sm:py-32">
       <div className={sectionClass}>
-        <Eyebrow className="mb-6">01 — About</Eyebrow>
+        <Eyebrow className="mb-6">03 — About</Eyebrow>
         <h2 className={h2Class}>自己紹介</h2>
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
           <Reveal>

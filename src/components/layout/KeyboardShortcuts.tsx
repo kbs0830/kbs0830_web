@@ -5,16 +5,19 @@ import { isTyping } from "@/lib/client/is-typing";
 import { EMAIL, GITHUB_URL } from "@/lib/site/site";
 import Modal from "@/components/ui/Modal";
 import { useLocale } from "@/lib/client/use-locale";
+import type { Locale } from "@/lib/i18n/config";
 
-const sectionKeys: Record<string, string> = {
-  "1": "about",
-  "2": "portfolio",
-  "3": "contact",
+// 數字鍵 ＝ 首頁區塊編號（2026-12-07 B1 重排：01 Tools／02 Work／03 About／04 Blog／05 Contact）。
+// 日文首頁沒有最新記事，聯絡先是 04；英文、中文首頁一樣
+const sectionKeys: Record<Locale, string[]> = {
+  "zh-Hant": ["tools", "portfolio", "about", "blog", "contact"],
+  en: ["tools", "portfolio", "about", "blog", "contact"],
+  ja: ["tools", "portfolio", "about", "contact"],
 };
 
 const shortcuts = [
   { key: "Ctrl K", desc: "快速跳轉：搜尋頁面、作品、文章（每一頁都能用）" },
-  { key: "1 / 2 / 3", desc: "跳轉至 自己紹介 / 製作物 / 連絡先" },
+  { key: "1–5", desc: "跳轉至 工具 / 製作物 / 自己紹介 / 記事 / 連絡先" },
   { key: "G", desc: "開啟 GitHub" },
   { key: "E", desc: "寄一封信" },
   { key: "`", desc: "呼出終端機模式" },
@@ -24,7 +27,7 @@ const shortcuts = [
 // 英文首頁（/en，2026-12-01 雙語版）：終端機模式還沒有英文版、英文首頁沒放，所以少一條
 const shortcutsEn = [
   { key: "Ctrl K", desc: "Quick jump: search pages, projects and posts (works on every page)" },
-  { key: "1 / 2 / 3", desc: "Jump to About / Work / Contact" },
+  { key: "1–5", desc: "Jump to Tools / Work / About / Blog / Contact" },
   { key: "G", desc: "Open GitHub" },
   { key: "E", desc: "Send me an email" },
   { key: "?", desc: "Show / hide this help" },
@@ -33,7 +36,7 @@ const shortcutsEn = [
 // 日文首頁（/ja，2026-12-02）
 const shortcutsJa = [
   { key: "Ctrl K", desc: "クイック移動：ページを検索（どのページでも使えます）" },
-  { key: "1 / 2 / 3", desc: "自己紹介 / 製作物 / 連絡先へ移動" },
+  { key: "1–4", desc: "ツール / 製作物 / 自己紹介 / 連絡先へ移動" },
   { key: "G", desc: "GitHub を開く" },
   { key: "E", desc: "メールを送る" },
   { key: "?", desc: "このヘルプの表示／非表示" },
@@ -54,7 +57,7 @@ export default function KeyboardShortcuts() {
       if (key === "?") setShowHelp((v) => !v);
       else if (key === "g") window.open(GITHUB_URL, "_blank", "noopener,noreferrer");
       else if (key === "e") window.location.href = `mailto:${EMAIL}`;
-      else if (sectionKeys[key]) document.getElementById(sectionKeys[key])?.scrollIntoView({ behavior: "smooth" });
+      else if (/^[1-9]$/.test(key)) document.getElementById(sectionKeys[locale][Number(key) - 1] ?? "")?.scrollIntoView({ behavior: "smooth" });
     };
     window.addEventListener("keydown", onKeyDown);
     // 給 E2E 用的「已經可以互動」標記（e2e/helpers.ts gotoReady）：同一次 commit 的
@@ -62,7 +65,7 @@ export default function KeyboardShortcuts() {
     // 測試如果 goto 完馬上按鍵，按鍵可能比 hydration 早到、直接被丟掉。
     document.documentElement.dataset.hydrated = "";
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [locale]);
 
   return (
     <Modal open={showHelp} onClose={() => setShowHelp(false)} label={ja ? "キーボードショートカット" : en ? "Keyboard shortcuts" : "鍵盤快捷鍵"} className="w-[calc(100%-3rem)] max-w-sm">

@@ -10,7 +10,7 @@ import QuickJumpButton from "@/components/layout/QuickJumpButton";
 import ThemeToggle from "@/components/layout/ThemeToggle";
 import { useMediaQuery, useScrolledPast } from "@/lib/client/hooks";
 import { HOME_WIDTH } from "@/components/layout/home-width";
-import LanguageLink from "@/components/layout/LanguageLink";
+import LanguageLink, { LanguageCompact } from "@/components/layout/LanguageLink";
 import { useLocale } from "@/lib/client/use-locale";
 import { ui } from "@/lib/i18n/ui";
 import type { Locale } from "@/lib/i18n/config";
@@ -37,7 +37,7 @@ const deskLinkBase = "inline-block py-3 -my-3 text-sm font-light tracking-wide t
 const deskLink = `${deskLinkBase} text-(--muted) hover:text-(--accent)`;
 
 // 登入：外觀是 32px 高的膠囊，::before 往上下各擴 6px，可點範圍 44px 高（不改版面）
-const loginPill = "relative inline-flex items-center whitespace-nowrap h-8 pill-3/8 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
+const loginPill = "relative inline-flex items-center h-8 pill-3/8 max-sm:pill-2/8 whitespace-nowrap rounded-full border border-(--border) max-[374px]:pill-1.5/8 text-xs text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']";
 
 // group-hover：滑鼠移上去跟旁邊的搜尋鈕、主題鈕一樣變強調色（2026-12-01 桌機實機檢查：三顆圖示鈕只有這顆移上去沒反應）
 const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transition duration-200";
@@ -85,7 +85,7 @@ export default function NavBar() {
       <nav className={`${HOME_WIDTH} mx-auto px-6 py-4 flex items-center justify-between`}>
         <Link
           href="#top"
-          className="inline-block py-3 -my-3 text-sm font-light tracking-[0.2em] text-(--text) hover:text-(--accent) transition-colors font-mono"
+          className="inline-block py-3 -my-3 text-sm font-light tracking-[0.2em] max-[399px]:tracking-[0.12em] max-[389px]:text-[13px] max-[389px]:tracking-[0.06em] text-(--text) hover:text-(--accent) transition-colors font-mono"
         >
           kbs0830
         </Link>
@@ -133,7 +133,11 @@ export default function NavBar() {
         </ul>
 
         {/* Mobile controls */}
-        <div className="flex sm:hidden items-center gap-3">
+        <div className="flex sm:hidden items-center gap-2 max-[399px]:gap-1.5">
+          {/* 2026-12-07 C5：語言切換直接露出（原本只在選單裡）。選單裡那份（LanguageLink）留著。
+              寬度吃緊（logo＋四顆圖示＋語言），所以按鈕間距 12→8px（44px 可點範圍互相只重疊 4px）、400px 以下間距收到 6px、logo 字距 0.2→0.12em，389px 以下 logo 再縮成 13px／字距 0.06em，374px 以下登入膠囊左右留白再縮（390px 的日文版「ログイン」較寬，只收間距時 logo 跟語言碼只剩 3px）；
+              359px 以下放不下（320px 量過缺約 30px），那個寬度只留選單裡的語言切換 */}
+          <LanguageCompact className="max-[359px]:hidden" />
           <QuickJumpButton icon className={iconButton} />
           <ThemeToggle className={iconButton} />
           <Link href="/login" className={loginPill}>

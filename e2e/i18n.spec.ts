@@ -77,13 +77,14 @@ test("英文首頁：JSON-LD 是英文、同一個 Person @id，本名只在 alt
   expect(graph.find((n) => n["@type"] === "ProfilePage")?.url).toBe("https://kbs0830.com/en");
 });
 
-test("語言切換在頁尾跟選單、頁首沒有；點了切到另一種語言", async ({ page }) => {
+test("語言切換在頁尾跟選單、桌機頁首沒有（手機頂端列有精簡版，見 navbar.spec）；點了切到另一種語言", async ({ page }) => {
   await gotoReady(page, "/");
   const footerLink = page.locator("footer").getByRole("link", { name: "English", exact: true });
   await expect(footerLink).toHaveAttribute("href", "/en");
   await expect(footerLink).toHaveAttribute("hreflang", "en");
-  // 頁首看不到：頁首裡的語言連結只能在收起的選單面板裡（Collapse 收起時是 inert＋透明；Playwright 的可見判斷不看 overflow 裁切）
-  const exposed = await page.locator("header a[hreflang]").evaluateAll((els) => els.filter((e) => !e.closest("[inert]")).length);
+  // 桌機頁首看不到：頁首裡的語言連結只能在收起的選單面板裡（Collapse 收起時是 inert＋透明；Playwright 的可見判斷不看 overflow 裁切）。
+  // 2026-12-07 C5：手機頂端列多了精簡版（sm:hidden），DOM 裡有但桌機 display:none，所以多算「真的看得到」這個條件
+  const exposed = await page.locator("header a[hreflang]").evaluateAll((els) => els.filter((e) => !e.closest("[inert]") && e.checkVisibility()).length);
   expect(exposed).toBe(0);
 
   // 桌機右上角選單

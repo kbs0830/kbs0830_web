@@ -66,7 +66,15 @@ export default function ContribHeatmap({ user, days, en = false }: { user: strin
   const label = en ? `GitHub contributions by ${user} over the past year: ${total} in total` : `${user} 在 GitHub 過去一年的貢獻熱力圖，共 ${total} 次`;
   return (
     <div>
-      <div dir="rtl" className="overflow-x-auto sm:overflow-visible [scrollbar-width:none]">
+      {/* tabIndex＋role＋名稱：手機上這格會左右捲，鍵盤要能對焦（axe scrollable-region-focusable）。
+          2026-12-07 首頁預設分頁改成開発活動、熱力圖一載入就在畫面上，a11y 手機掃描才抓到；之前它在沒選中的分頁裡（hidden）掃不到 */}
+      <div
+        dir="rtl"
+        role="region"
+        tabIndex={0}
+        aria-label={en ? "Contribution heatmap (scrolls sideways)" : "貢獻熱力圖（可左右捲動）"}
+        className="overflow-x-auto sm:overflow-visible [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-(--accent)"
+      >
         <Chart weeks={weeks} label={label} en={en} />
       </div>
       <p className="text-[11px] text-(--muted) font-light mt-3 font-mono">

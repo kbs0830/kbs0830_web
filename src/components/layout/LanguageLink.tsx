@@ -13,7 +13,7 @@ import { chinesePath, englishPath, japanesePath, localeOf, type Locale } from "@
 // 連結文字本身就是目標語言，加 lang／hrefLang，螢幕閱讀器才會用對的發音念。
 type Target = { locale: Locale; label: string; htmlLang: string; href: string; title?: string };
 
-function targets(path: string): Target[] {
+function targets(path: string, withCurrent = false): Target[] {
   const here = localeOf(path);
   const zh = here === "zh-Hant" ? path : chinesePath(path);
   // Route 是很大的聯集，三元／?? 會對它做子型別化簡（頁數多了 TS2590 too complex）：中間值先當 string，最後才轉 Route
@@ -24,7 +24,7 @@ function targets(path: string): Target[] {
     { locale: "en", label: "English", htmlLang: "en", href: (en ?? "/en") as Route, title: en ? "English version of this page" : here === "ja" || ja ? "This page has no English version — go to the English home page" : "This page is only in Chinese — go to the English home page" },
     { locale: "ja", label: "日本語", htmlLang: "ja", href: (ja ?? "/ja") as Route, title: ja ? "このページの日本語版" : "このページは日本語版がありません — 日本語のホームへ" },
   ];
-  return all.filter((t) => t.locale !== here);
+  return withCurrent ? all : all.filter((t) => t.locale !== here);
 }
 
 export default function LanguageLink({ className = "", onNavigate, prefetch }: { className?: string; onNavigate?: () => void; /** false＝不預先載入（後台頁尾用，見 SiteFooter） */ prefetch?: false }) {
@@ -36,6 +36,44 @@ export default function LanguageLink({ className = "", onNavigate, prefetch }: {
           {t.label}
         </Link>
       ))}
+    </span>
+  );
+}
+
+// 手機頂端列的精簡語言切換（2026-12-07 C5）：原本手機要打開選單才切得到語言，英日訪客（約 18% 來自日本）在第一屏看不到出口。
+// 三個短碼 `繁 / JP / EN` 全部列出，目前語言用強調色（不是連結、aria-current），其他是連結（aria-label 寫全名給讀屏）。
+// 字本身只佔內容寬（繁 16px、JP／EN 約 18px；頂端列的寬度很吃緊，390px 剩不到 10px），可點範圍用 ::before 左右各擴 6px（≥ 24px 寬，WCAG 2.5.8）、上下擴到 44px 高；
+// 只在手機頂端列用（sm 以下），桌機照舊只在右上角選單跟頁尾。
+const SHORT: Record<Locale, string> = { "zh-Hant": "繁", ja: "JP", en: "EN" };
+const SHORT_ORDER: Locale[] = ["zh-Hant", "ja", "en"];
+const FULL: Record<Locale, string> = { "zh-Hant": "中文", ja: "日本語", en: "English" };
+// 可及名稱要包含看得到的字（WCAG 2.5.3 label in name）：「EN — English」
+const nameOf = (loc: Locale) => `${SHORT[loc]} — ${FULL[loc]}`;
+
+export function LanguageCompact({ className = "" }: { className?: string }) {
+  const path = usePathname() || "/";
+  const here = localeOf(path);
+  const all = targets(path, true);
+  return (
+    <span className={`inline-flex items-center text-xs font-mono tracking-wide ${className}`}>
+      {SHORT_ORDER.map((loc, i) => {
+        const t = all.find((x) => x.locale === loc)!;
+        const cell = "relative inline-flex items-center justify-center h-6 px-0.5 max-[374px]:px-px before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-['']";
+        return (
+          <span key={loc} className="inline-flex items-center">
+            {i > 0 && <span aria-hidden className="text-(--border) px-px max-[374px]:px-0">/</span>}
+            {loc === here ? (
+              <span lang={t.htmlLang} aria-label={nameOf(loc)} aria-current="true" className={`${cell} text-(--accent)`}>
+                {SHORT[loc]}
+              </span>
+            ) : (
+              <Link href={t.href as Route} prefetch={false} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} aria-label={nameOf(loc)} className={`${cell} text-(--muted) hover:text-(--accent) transition-colors`}>
+                {SHORT[loc]}
+              </Link>
+            )}
+          </span>
+        );
+      })}
     </span>
   );
 }

@@ -112,8 +112,8 @@ test("日文首頁：頁尾語言切換有中文・English、日文頁的 JSON-L
   await expect(enLink).toHaveAttribute("href", "/en");
   await expect(enLink).toHaveAttribute("hreflang", "en");
   await expect(footer.getByRole("link", { name: "日本語", exact: true })).toHaveCount(0); // 自己這一種不列
-  // 頁首沒有語言切換（使用者：只放選單和頁尾）
-  const exposed = await page.locator("header a[hreflang]").evaluateAll((els) => els.filter((e) => !e.closest("[inert]")).length);
+  // 桌機頁首沒有語言切換（使用者：只放選單和頁尾；2026-12-07 C5 起手機頂端列有精簡版，桌機 display:none，見 navbar.spec）
+  const exposed = await page.locator("header a[hreflang]").evaluateAll((els) => els.filter((e) => !e.closest("[inert]") && e.checkVisibility()).length);
   expect(exposed).toBe(0);
   // 選單裡有
   await page.getByRole("button", { name: "メニュー" }).first().click();

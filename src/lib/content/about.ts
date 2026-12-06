@@ -74,6 +74,10 @@ export const skills = [
   },
 ];
 
+// 首頁技能分頁先露出來的核心技能（2026-12-07 C3，使用者：「首頁只顯示約 10 項核心」）：全部是「熟練」（level ≥ 4）、跟作品最相關的；
+// 其他在「全部技能」裡展開。名稱要跟上面 skills 的 name 一致（about.test.ts 會擋打錯字）
+export const coreSkillNames = ["Python", "FastAPI", "Flask", "YOLOv8", "Gemini API", "Next.js 16", "React 19", "TypeScript", "Tailwind CSS v4", "Git"] as const;
+
 interface VisitedCountry {
   flag: string;
   country: string;

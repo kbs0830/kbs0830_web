@@ -1,6 +1,6 @@
 // 首頁的「旅行工具」入口（2026-12-02）：現在流量主要來自工具頁（機場飛多久、福岡天氣、消費稅、小港航班），
 // 首頁原本沒有任何入口。Server Component、零 JS；排序是 /tools 同一份「近 30 天最常用」（lib/site/home-tools.ts）。
-// 不編號、不進 NavBar（跟 LatestPosts 一樣是延伸，不是新的一區）。手機：整列可點的清單（列高 ≥ 60px），sm 以上兩欄、lg 三欄的細框卡片。
+// 2026-12-07 B1：移到 Hero 正下方、編號 01 — Tools（原本不編號）；id="tools" 給鍵盤快捷鍵 1。手機：整列可點的清單（列高 ≥ 60px），sm 以上兩欄、lg 三欄的細框卡片。
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 import { TOOL_PAGES } from "@/lib/site/tool-registry";
@@ -9,6 +9,7 @@ import Reveal from "@/components/ui/Reveal";
 import Eyebrow from "@/components/ui/Eyebrow";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 
+// pb-8／md:pb-12：下面接作品區（自己有 pt-20／md:py-32），原本 pb-20／md:pb-32 兩個加起來手機 160px、桌機 256px（2026-12-07 B1 排到作品前面時量到的）
 export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
   const tools = homeTools(locale);
   if (tools.length === 0) return null;
@@ -16,11 +17,11 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
   const ja = locale === "ja";
 
   return (
-    <section aria-labelledby="home-tools" className="pb-20 md:pb-32">
+    <section id="tools" aria-labelledby="home-tools" className="pb-8 md:pb-12">
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-8 border-t border-(--border) pt-12">
           <div>
-            <Eyebrow className="mb-3">Tools</Eyebrow>
+            <Eyebrow className="mb-3">01 — Tools</Eyebrow>
             <h2 id="home-tools" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
               {ja ? "旅行ツール" : en ? "Travel tools" : "旅行工具 · Travel Tools"}
             </h2>

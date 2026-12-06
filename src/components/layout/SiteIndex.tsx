@@ -50,8 +50,8 @@ function JaIndex({ onNavigate }: { onNavigate?: () => void }) {
           <ul className="flex flex-wrap gap-x-5 sm:flex-col">
             {([
               ["/ja", "ホーム"],
-              ["/ja#about", "自己紹介"],
               ["/ja#portfolio", "製作物"],
+              ["/ja#about", "自己紹介"],
               ["/ja#contact", "連絡先"],
               ["/ja/tools", "旅行ツール一覧"],
             ] as const).map(([href, text]) => (
