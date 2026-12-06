@@ -1,4 +1,5 @@
-import { ALL_TOOL_PAGES, POLICY_PAGES, SITE_GROUPS } from "./site-map";
+import { POLICY_PAGES, SITE_GROUPS } from "./site-map";
+import { ALL_TOOL_PAGES } from "./tool-registry";
 import { projects } from "@/lib/content/projects";
 import { getAllPosts } from "@/lib/content/blog";
 import { getAllPostsEn } from "@/lib/content/blog-en";

@@ -3,6 +3,7 @@ import { MANUAL_ORDER, MIN_TOTAL_VIEWS, NEW_DAYS, NEW_MAX, NEW_PRIORITY, POPULAR
 import { PAGE_ITEMS, SITE_GROUPS, matchItems } from "@/lib/site/site-map";
 import { ALL_TOOL_PAGES, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES } from "@/lib/site/tool-registry";
 import { countToolViews, toolOf } from "@/lib/stats/tool-views";
+import { TOOL_DETAILS } from "@/lib/site/tool-details";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { hasEnglish } from "@/lib/i18n/config";
 
@@ -42,7 +43,7 @@ describe("一套分類（TOOL_GROUPS）", () => {
       expect(width(l.zh), t.href).toBeLessThanOrEqual(22);
       expect(l.en, t.href).not.toMatch(HAN);
       expect(l.en.length, t.href).toBeLessThanOrEqual(48);
-      expect(t.added, t.href).toMatch(/^2026-\d\d-\d\d$/);
+      expect(TOOL_DETAILS[t.href].added, t.href).toMatch(/^2026-\d\d-\d\d$/);
     }
     for (const h of MANUAL_ORDER) expect(hrefs).toContain(h);
   });
@@ -69,17 +70,17 @@ describe("「新」只給 NEW_DAYS 天內上線的", () => {
     expect(NEW_MAX).toBe(6);
     for (const h of NEW_PRIORITY) expect(hrefs, h).toContain(h);
     // 2026-12-03：7 天內上線的有 23 個，只掛 12/02 那批裡重要度最高的 6 個
-    expect(TOOL_PAGES.filter((t) => isNewTool(t.added, TODAY)).length).toBeGreaterThan(NEW_MAX);
+    expect(TOOL_PAGES.filter((t) => isNewTool(TOOL_DETAILS[t.href].added, TODAY)).length).toBeGreaterThan(NEW_MAX);
     expect([...newTools(TODAY)]).toEqual(["/tools/japan-new-year", "/tools/ski-weather", "/tools/japan-entry", "/tools/sapporo-snow-festival", "/tools/tra", "/tools/thsr"]);
     const r = rankOverview({}, TODAY);
     expect(r.ranked.filter((t) => t.isNew)).toHaveLength(NEW_MAX);
-    // 12/09 起 12/02 那批滿 7 天、一個都不掛，只剩之後上線的（期望值從 TOOL_PAGES 的 added 算：新增工具不用回來改這支，2026-12-07 登記檔整併）
-    const later = TOOL_PAGES.filter((t) => t.added > "2026-12-02" && isNewTool(t.added, "2026-12-09")).map((t) => t.href as string);
+    // 12/09 起 12/02 那批滿 7 天、一個都不掛，只剩之後上線的（期望值從 TOOL_DETAILS 的 added 算：新增工具不用回來改這支，2026-12-07 登記檔整併）
+    const later = TOOL_PAGES.filter((t) => TOOL_DETAILS[t.href].added > "2026-12-02" && isNewTool(TOOL_DETAILS[t.href].added, "2026-12-09")).map((t) => t.href as string);
     const on1209 = [...newTools("2026-12-09")];
     expect(on1209.length).toBe(Math.min(later.length, NEW_MAX));
     for (const h of on1209) expect(later, h).toContain(h);
     // 最後一個工具上線滿 NEW_DAYS 天後一個都不掛（不會為了湊滿 6 個去標舊的）
-    const last = TOOL_PAGES.map((t) => t.added).toSorted().at(-1)!;
+    const last = Object.values(TOOL_DETAILS).map((d) => d.added).toSorted().at(-1)!;
     const expired = new Date(Date.parse(`${last}T00:00:00Z`) + NEW_DAYS * 864e5).toISOString().slice(0, 10);
     expect(newTools(expired).size).toBe(0);
   });

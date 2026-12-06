@@ -65,6 +65,8 @@ const sp = (path: string, changeFrequency: Freq, priority: number): SitemapPage 
 export const DEFAULT_SITEMAP = { changeFrequency: "weekly", priority: 0.6 } as const satisfies Omit<SitemapPage, "path">;
 
 export interface ToolDetail {
+  /** 第一次上線的日子（git 第一次出現頁面的那天；合併來的工具算最早那個）。「新」標籤只給 NEW_DAYS 天內上線的（tools-overview.ts），不用手動標、不會忘了拿掉 */
+  added: string;
   line: { zh: string; en: string };
   sitemap?: Omit<SitemapPage, "path">;
   subPages?: () => SitemapPage[];
@@ -75,11 +77,12 @@ export interface ToolDetail {
 }
 
 export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
-  "/tools/jpy": { line: { zh: "日幣換匯哪家銀行便宜、速算卡桌布", en: "Which Taiwan bank sells yen cheapest today" }, faq: JPY_FAQ },
-  "/tools/japan-tax": { line: { zh: "日本消費稅換算、退稅門檻試算", en: "Japan consumption tax and tax-free refunds" }, faq: JAPAN_TAX_FAQ },
-  "/tools/rent-cost": { line: { zh: "日本租屋初期費用：敷金、礼金、仲介費上限", en: "Move-in cost when renting in Japan" }, faq: RENT_COST_FAQ },
-  "/tools/area": { line: { zh: "日本租屋 6 畳幾坪、令和幾年？換算", en: "Tatami, tsubo and Japanese era years" }, faq: AREA_FAQ },
+  "/tools/jpy": { added: "2026-11-24", line: { zh: "日幣換匯哪家銀行便宜、速算卡桌布", en: "Which Taiwan bank sells yen cheapest today" }, faq: JPY_FAQ },
+  "/tools/japan-tax": { added: "2026-11-24", line: { zh: "日本消費稅換算、退稅門檻試算", en: "Japan consumption tax and tax-free refunds" }, faq: JAPAN_TAX_FAQ },
+  "/tools/rent-cost": { added: "2026-12-02", line: { zh: "日本租屋初期費用：敷金、礼金、仲介費上限", en: "Move-in cost when renting in Japan" }, faq: RENT_COST_FAQ },
+  "/tools/area": { added: "2026-11-29", line: { zh: "日本租屋 6 畳幾坪、令和幾年？換算", en: "Tatami, tsubo and Japanese era years" }, faq: AREA_FAQ },
   "/tools/japan-weather": {
+    added: "2026-11-24",
     line: { zh: "9 城現在幾度、這幾天與每月穿什麼", en: "9 cities: temperature now and what to wear" },
     faq: JAPAN_WEATHER_FAQ,
     subPages: () => [
@@ -89,52 +92,56 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
     ],
     llms: () => `城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}`,
   },
-  "/tools/japan-entry": { line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
-  "/tools/jp-holidays": { line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
-  "/tools/plug-check": { line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
-  "/tools/japan-new-year": { line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ },
-  "/tools/sakura": { line: { zh: "櫻花何時開：9 城開花與滿開日", en: "Cherry blossom dates in 9 cities" }, faq: sakuraFaq() },
+  "/tools/japan-entry": { added: "2026-12-02", line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
+  "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
+  "/tools/plug-check": { added: "2026-11-30", line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
+  "/tools/japan-new-year": { added: "2026-12-02", line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ },
+  "/tools/sakura": { added: "2026-12-02", line: { zh: "櫻花何時開：9 城開花與滿開日", en: "Cherry blossom dates in 9 cities" }, faq: sakuraFaq() },
   "/tools/ski-weather": {
+    added: "2026-12-02",
     line: { zh: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報", en: "Niseko, Hakuba, Zao: temperature and snow" },
     faq: skiOverviewFaq(),
     subPages: () => SKI_RESORT_IDS.map((id) => sp(`/tools/ski-weather/${id}`, "weekly", 0.6)), // 4 個雪場各一頁（2026-12-02）
   },
-  "/tools/sapporo-snow-festival": { line: { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" }, faq: SNOW_FAQ },
-  "/tools/fukuoka-day-trips": { line: { zh: "福岡一日遊：太宰府、柳川、門司港怎麼去", en: "Day trips from Fukuoka and how to get there" }, faq: FUKUOKA_DAY_TRIPS_FAQ },
-  "/tools/kanji-jp": { line: { zh: "日文漢字寫法、N5、羅馬字轉換", en: "Japanese kanji forms, N5 cards and romaji" }, faq: KANJI_JP_FAQ },
-  "/tools/taiwan-fukuoka": { line: { zh: "今天台灣飛福岡的直飛班機、時間、延誤", en: "Today's Taiwan to Fukuoka nonstop flights" }, faq: TAIWAN_FUKUOKA_FAQ },
+  "/tools/sapporo-snow-festival": { added: "2026-12-02", line: { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" }, faq: SNOW_FAQ },
+  "/tools/fukuoka-day-trips": { added: "2026-12-02", line: { zh: "福岡一日遊：太宰府、柳川、門司港怎麼去", en: "Day trips from Fukuoka and how to get there" }, faq: FUKUOKA_DAY_TRIPS_FAQ },
+  "/tools/kanji-jp": { added: "2026-11-25", line: { zh: "日文漢字寫法、N5、羅馬字轉換", en: "Japanese kanji forms, N5 cards and romaji" }, faq: KANJI_JP_FAQ },
+  "/tools/taiwan-fukuoka": { added: "2026-11-24", line: { zh: "今天台灣飛福岡的直飛班機、時間、延誤", en: "Today's Taiwan to Fukuoka nonstop flights" }, faq: TAIWAN_FUKUOKA_FAQ },
   "/airports/khh": {
+    added: "2026-12-02",
     line: { zh: "小港機場接下來一小時的出發、抵達", en: "Kaohsiung airport flights for the next hour" },
     sitemap: { changeFrequency: "hourly", priority: 0.7 }, // 即時航班（流量待辦，2026-12-01）
   },
   "/tools/airport-distance": {
+    added: "2026-11-24",
     line: { zh: "兩個機場距離多遠、飛多久、幾點到", en: "Distance, flight time and local arrival time" },
     faq: AIRPORT_DISTANCE_FAQ,
     subPages: () => allRouteSlugs().map((s) => sp(`/tools/airport-distance/${s}`, "monthly", 0.5)), // 熱門航線距離頁（TODO V3，/tools/airport-distance/tpe-fuk）
   },
   "/tools/airport-to-city": {
+    added: "2026-12-02",
     line: { zh: "日本機場到市區多久：福岡、成田、關西", en: "Japanese airport to city: time and fare" },
     faq: AIRPORT_TO_CITY_FAQ,
     subPages: () => AIRPORT_SLUGS.map((s) => sp(`/tools/airport-to-city/${s}`, "monthly", 0.6)), // 7 個機場各一頁
   },
-  "/tools/metar": { line: { zh: "METAR 天氣電報、Squawk 7700 翻白話", en: "METAR and squawk codes in plain English" }, faq: METAR_FAQ },
-  "/tools/flight-poster": { line: { zh: "搭過的航線畫成地圖海報，下載 PNG", en: "Turn your flights into a route-map poster" }, faq: FLIGHT_POSTER_FAQ },
-  "/tools/thsr": { line: { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" }, faq: THSR_FAQ },
-  "/tools/tra": { line: { zh: "台鐵交會查詢、車次、注音略號、車種辨識", en: "Taiwan Railway crossings and train types" }, faq: TRA_FAQ },
-  "/tools/mrt": { line: { zh: "捷運站號、月台、同月台轉乘", en: "Metro station codes, platforms, transfers" }, faq: MRT_FAQ },
-  "/tools/new-year-holiday-2027": { line: { zh: "元旦連假 1/1–1/3：國道、台鐵高鐵", en: "New Year holiday 2027 traffic and rail" }, faq: NYH_FAQ },
-  "/tools/freeway": { line: { zh: "國道即時路況：哪裡塞、台北到高雄現在開多久", en: "Live freeway traffic and drive times" }, faq: FREEWAY_FAQ },
-  "/tools/kaohsiung-transit-live": { line: { zh: "高雄哪裡有 YouBike、捷運有車嗎", en: "Kaohsiung YouBike and metro live status" }, faq: KHH_TRANSIT_FAQ },
-  "/tools/intercity-bus": { line: { zh: "國道客運：六都＋桃機路線、班次、多久、票價", en: "Highway buses between big cities and fares" }, faq: INTERCITY_BUS_FAQ },
-  "/tools/election-map": { line: { zh: "選舉地圖：縣市、鄉鎮政黨版圖與投票率", en: "Party maps and turnout by township" }, faq: ELECTION_MAP_FAQ },
-  "/tools/water-hardness": { line: { zh: "我家自來水是軟水還是硬水：硬度地圖", en: "Is your tap water soft or hard" }, faq: WATER_FAQ },
-  "/tools/kaohsiung-accidents": { line: { zh: "高雄交通事故熱點、時段與肇因", en: "Kaohsiung traffic-accident hot spots" }, faq: KAOHSIUNG_ACCIDENTS_FAQ },
-  "/tools/air-travel-stats": { line: { zh: "台灣人去日本有多瘋：訪日旅客逐月", en: "Taiwanese visitors to Japan, month by month" }, faq: AIR_TRAVEL_STATS_FAQ },
-  "/tools/ai-crawlers": { line: { zh: "網站有沒有擋 GPTBot、ClaudeBot 等 AI 爬蟲", en: "Does a site block GPTBot or ClaudeBot" }, faq: AI_CRAWLERS_FAQ },
-  "/tools/csp": { line: { zh: "CSP、Tunnel、排程 XML、PS1 亂碼檢查", en: "CSP, Tunnel config and other self-host checks" }, faq: CSP_FAQ },
-  "/tools/timestamp": { line: { zh: "時間戳記、Base64／JWT、Cron 翻白話", en: "Timestamps, Base64, JWT and cron" }, faq: TIMESTAMP_FAQ },
-  "/tools/vram": { line: { zh: "顯卡跑得動幾 B 模型：本機 LLM 顯存估算", en: "How big an LLM fits on your GPU" }, faq: VRAM_FAQ },
-  "/tools/power-cost": { line: { zh: "家裡電腦 24 小時架站一年電費 vs VPS", en: "Home server electricity vs a VPS" }, faq: POWER_COST_FAQ },
+  "/tools/metar": { added: "2026-11-29", line: { zh: "METAR 天氣電報、Squawk 7700 翻白話", en: "METAR and squawk codes in plain English" }, faq: METAR_FAQ },
+  "/tools/flight-poster": { added: "2026-11-29", line: { zh: "搭過的航線畫成地圖海報，下載 PNG", en: "Turn your flights into a route-map poster" }, faq: FLIGHT_POSTER_FAQ },
+  "/tools/thsr": { added: "2026-12-02", line: { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" }, faq: THSR_FAQ },
+  "/tools/tra": { added: "2026-12-02", line: { zh: "台鐵交會查詢、車次、注音略號、車種辨識", en: "Taiwan Railway crossings and train types" }, faq: TRA_FAQ },
+  "/tools/mrt": { added: "2026-12-02", line: { zh: "捷運站號、月台、同月台轉乘", en: "Metro station codes, platforms, transfers" }, faq: MRT_FAQ },
+  "/tools/new-year-holiday-2027": { added: "2026-12-07", line: { zh: "元旦連假 1/1–1/3：國道、台鐵高鐵", en: "New Year holiday 2027 traffic and rail" }, faq: NYH_FAQ },
+  "/tools/freeway": { added: "2026-12-06", line: { zh: "國道即時路況：哪裡塞、台北到高雄現在開多久", en: "Live freeway traffic and drive times" }, faq: FREEWAY_FAQ },
+  "/tools/kaohsiung-transit-live": { added: "2026-12-06", line: { zh: "高雄哪裡有 YouBike、捷運有車嗎", en: "Kaohsiung YouBike and metro live status" }, faq: KHH_TRANSIT_FAQ },
+  "/tools/intercity-bus": { added: "2026-12-02", line: { zh: "國道客運：六都＋桃機路線、班次、多久、票價", en: "Highway buses between big cities and fares" }, faq: INTERCITY_BUS_FAQ },
+  "/tools/election-map": { added: "2026-11-29", line: { zh: "選舉地圖：縣市、鄉鎮政黨版圖與投票率", en: "Party maps and turnout by township" }, faq: ELECTION_MAP_FAQ },
+  "/tools/water-hardness": { added: "2026-12-02", line: { zh: "我家自來水是軟水還是硬水：硬度地圖", en: "Is your tap water soft or hard" }, faq: WATER_FAQ },
+  "/tools/kaohsiung-accidents": { added: "2026-11-30", line: { zh: "高雄交通事故熱點、時段與肇因", en: "Kaohsiung traffic-accident hot spots" }, faq: KAOHSIUNG_ACCIDENTS_FAQ },
+  "/tools/air-travel-stats": { added: "2026-11-30", line: { zh: "台灣人去日本有多瘋：訪日旅客逐月", en: "Taiwanese visitors to Japan, month by month" }, faq: AIR_TRAVEL_STATS_FAQ },
+  "/tools/ai-crawlers": { added: "2026-11-24", line: { zh: "網站有沒有擋 GPTBot、ClaudeBot 等 AI 爬蟲", en: "Does a site block GPTBot or ClaudeBot" }, faq: AI_CRAWLERS_FAQ },
+  "/tools/csp": { added: "2026-11-26", line: { zh: "CSP、Tunnel、排程 XML、PS1 亂碼檢查", en: "CSP, Tunnel config and other self-host checks" }, faq: CSP_FAQ },
+  "/tools/timestamp": { added: "2026-11-29", line: { zh: "時間戳記、Base64／JWT、Cron 翻白話", en: "Timestamps, Base64, JWT and cron" }, faq: TIMESTAMP_FAQ },
+  "/tools/vram": { added: "2026-11-25", line: { zh: "顯卡跑得動幾 B 模型：本機 LLM 顯存估算", en: "How big an LLM fits on your GPU" }, faq: VRAM_FAQ },
+  "/tools/power-cost": { added: "2026-11-25", line: { zh: "家裡電腦 24 小時架站一年電費 vs VPS", en: "Home server electricity vs a VPS" }, faq: POWER_COST_FAQ },
 };
 
 /**

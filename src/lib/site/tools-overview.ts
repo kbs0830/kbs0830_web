@@ -57,8 +57,8 @@ export function newTools(today: string): Set<string> {
     return i === -1 ? NEW_PRIORITY.length + TOOL_PAGES.findIndex((t) => t.href === href) : i;
   };
   return new Set(
-    TOOL_PAGES.filter((t) => isNewTool(t.added, today))
-      .toSorted((a, b) => b.added.localeCompare(a.added) || prio(a.href) - prio(b.href))
+    TOOL_PAGES.filter((t) => isNewTool(TOOL_DETAILS[t.href].added, today))
+      .toSorted((a, b) => TOOL_DETAILS[b.href].added.localeCompare(TOOL_DETAILS[a.href].added) || prio(a.href) - prio(b.href))
       .slice(0, NEW_MAX)
       .map((t) => t.href as string),
   );

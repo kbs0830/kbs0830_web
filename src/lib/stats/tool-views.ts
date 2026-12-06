@@ -1,5 +1,6 @@
 import "server-only";
 import { TOOL_PAGES } from "@/lib/site/tool-registry";
+import { TOOL_DETAILS } from "@/lib/site/tool-details";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { readDetail, taipeiTime, type DayDetail } from "@/lib/stats/visit-detail";
 
@@ -74,7 +75,7 @@ export function readToolViews(): Record<string, number> {
  */
 export function toolsToday(): string {
   const latest = Object.keys(readDetail()?.daily ?? {}).toSorted().at(-1);
-  const newest = TOOL_PAGES.map((p) => p.added).toSorted().at(-1) ?? "1970-01-01";
+  const newest = Object.values(TOOL_DETAILS).map((d) => d.added).toSorted().at(-1) ?? "1970-01-01";
   return latest && latest > newest ? latest : newest;
 }
 
