@@ -62,6 +62,11 @@ test("手機 390px：工具頁頁尾（接著用到出處）≤ 844px、連結 �
       return { footer: main.getBoundingClientRect().bottom + scrollY - start };
     });
     expect(m.footer, path).toBeLessThanOrEqual(844);
-    for (const a of await page.locator("nav[aria-label='接著用'] a").all()) expect((await a.boundingBox())!.height, path).toBeGreaterThanOrEqual(44);
+    // 串流頁（tra、freeway）載入中會同時有兩份外殼、其中一份 hidden：只量看得到的那份，而且一次在瀏覽器裡量完（不會量到一半被換掉）
+    const heights = await page
+      .locator("nav[aria-label='接著用'] a")
+      .evaluateAll((as) => as.filter((a) => a.checkVisibility()).map((a) => a.getBoundingClientRect().height));
+    expect(heights.length, path).toBeGreaterThan(0);
+    for (const h of heights) expect(h, path).toBeGreaterThanOrEqual(44);
   }
 });
