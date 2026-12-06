@@ -19,6 +19,7 @@ export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; o
 
 // 有英文版的中文網址。作品頁全部都有（lib/content/en/projects.ts 的型別保證每個作品都翻了），所以用規則判斷、不列清單；
 // 新增英文頁時加一條，並記得在 app/en/ 底下建頁面、sitemap 會自動跟上（lib/i18n/seo.ts）。
+// 這支會進 client、不能在執行時讀 src/app，所以手寫；lib/i18n/routes.test.ts 掃 src/app/en、ja 兩個方向比對，漏登記或登記了沒頁面都會紅（2026-12-07）。
 // 作品頁：hidden 的作品中英文都是 404（sitemap 只列看得到的），所以這裡用規則就好
 // 2026-12-01 第三階段：/now、/uses、/developers、/colophon
 const HAS_ENGLISH: RegExp[] = [
