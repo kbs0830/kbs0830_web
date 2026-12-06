@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useScrolledPast } from "@/lib/client/hooks";
 import { useLocale } from "@/lib/client/use-locale";
 import { ui } from "@/lib/i18n/ui";
@@ -20,12 +21,46 @@ const btn =
   "fixed right-6 z-40 w-11 h-11 flex items-center justify-center border border-(--border) bg-(--bg) text-(--muted) hover:border-(--accent) hover:text-(--accent) rounded-sm transition-[opacity,translate,visibility,color,border-color] duration-250";
 const shown = (on: boolean) => (on ? "opacity-100 translate-y-0" : "invisible opacity-0 translate-y-2");
 
+/** 頁尾進到「按鈕那一帶」（距視窗底 76px 內）就回 true。頁尾可能比這個元件晚才出現（串流），所以用 MutationObserver 補掃 */
+function useFooterInView(): boolean {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const seen = new Map<Element, boolean>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen.set(e.target, e.isIntersecting);
+        setInView([...seen.values()].some(Boolean));
+      },
+      { rootMargin: "0px 0px -76px 0px" },
+    );
+    const scan = () => {
+      for (const f of document.querySelectorAll("footer")) {
+        if (!seen.has(f)) {
+          seen.set(f, false);
+          io.observe(f);
+        }
+      }
+    };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io.disconnect();
+    };
+  }, []);
+  return inView;
+}
+
 export default function BackToTop() {
   const visible = useScrolledPast(oneScreen);
+  const atFooter = useFooterInView();
   const t = ui(useLocale());
 
   return (
-    <>
+    // 頁尾在畫面時整顆淡出（2026-12-07，使用者「甲」）：外層只管 opacity／visibility／inert，不跟按鈕自己的捲動動畫（.back-to-top-fade 會蓋過按鈕的 opacity）搶；
+    // inert＝不能點、不能 Tab、螢幕閱讀器也讀不到
+    <div inert={atFooter} className={`transition-[opacity,visibility] duration-250 ${atFooter ? "invisible opacity-0" : "opacity-100"}`}>
       <button
         type="button"
         id="back-to-top"
@@ -37,6 +72,6 @@ export default function BackToTop() {
           <path d="M18 15l-6-6-6 6" />
         </svg>
       </button>
-    </>
+    </div>
   );
 }

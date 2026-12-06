@@ -64,7 +64,7 @@ test("訪客參觀的決策表：按了有變、但不送出", async ({ page }) 
 });
 
 // 登入入口（TODO G5）＋維持登入 API 的門禁（G6）
-// 入口：首頁頁首的「登入」（2026-11-29 一度移到頁尾，使用者要求放回來）＋頁尾說明頁那排的「後台」
+// 入口：首頁頁首的「登入」（2026-11-29 一度移到頁尾，使用者要求放回來）（頁尾的「後台」2026-12-07 拿掉，站長用網址或書籤）
 test("/login 分成站長登入跟訪客參觀，首頁頁首有登入按鈕", async ({ page, request }) => {
   await page.goto("/login");
   await expect(page.getByRole("link", { name: "登入後台 →" })).toHaveAttribute("href", "/admin");

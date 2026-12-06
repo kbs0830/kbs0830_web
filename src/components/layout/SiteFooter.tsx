@@ -18,6 +18,9 @@ const tapText = "inline-block py-2 sm:py-1 sm:-my-1";
 const navLinkBase = `text-[13px] sm:text-xs font-light font-mono ${tap} justify-center min-w-8 px-1.5 sm:min-w-0 sm:px-0 tracking-[0.1em] hover:text-(--accent) transition-colors`;
 const navLink = `${navLinkBase} text-(--muted)`;
 
+// 手機頁尾直接顯示的說明頁（其餘收進「更多」）
+const MOBILE_KEEP: ReadonlySet<string> = new Set(["/privacy", "/accessibility"]);
+
 // 版權年份（TODO F10）：網站 2026 年開站；之後用 build 時那個 commit 的年份，明年自動變「2026–2027」
 const FIRST_YEAR = 2026;
 const buildYear = new Date(process.env.BUILD_COMMIT_TIME || Date.now()).getFullYear();
@@ -59,19 +62,25 @@ export default function SiteFooter({
   // （其中 /ja、/en/radar 是另一個 root layout，切過去本來就是整頁載入，預取的 RSC 完全用不到；首頁 43KB、/ja 33KB、/en/radar 33KB）。
   // 這些連結點的人少，桌機滑過去時 Speculation Rules 會 prerender（SiteDocument），點下去照樣快；只有「kbs0830」（回首頁）維持預設預取
   const en = locale !== "zh-Hant"; // 説明頁の名前は英文版・日文版とも英語表記（日文版は英文版の頁へ連結）
+  const policyLink = (p: (typeof POLICY_PAGES)[number]) => (
+    <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} prefetch={false} lang={locale === "ja" ? "en" : undefined} className={navLink}>
+      {en ? p.en : p.short}
+    </Link>
+  );
   const box = inset === "inner" ? `${width} mx-auto px-6` : `${width} mx-auto`;
   return (
     <footer className={`border-t border-(--border) print:hidden ${inset === "outer" ? "px-6" : ""} ${className}`}>
       {/* 頁面索引（三欄）2026-11-29 拿掉：使用者看了桌機頁尾說「拿掉」——桌機右上角已經有同一份全站目錄（PageMenu／SiteIndex），
           頁尾再列一次是重複。選單的連結一直在 HTML 裡（收合而已），爬蟲照樣找得到 */}
-      {/* 右下角固定的 ↑ 按鈕會壓到最後幾行——xl 以下右側多留按鈕的寬度，寬螢幕時按鈕在欄位外面 */}
+      {/* 右下角固定的 ↑ 按鈕（BackToTop）會壓到最後幾行——sm 以上右側多留按鈕的寬度，寬螢幕時按鈕在欄位外面；
+          手機不用留：頁尾進到畫面時按鈕自己淡出（2026-12-07，使用者「甲」） */}
       <div className={`${box} ${inset === "inner" ? "sm:pr-20 xl:pr-6" : "sm:pr-14 xl:pr-0"} pt-5 pb-6 sm:pt-8 sm:pb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-4 gap-y-1 sm:gap-y-2`}>
         {extra && (
           <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1.5 pb-4 mb-2 border-b border-(--border) sm:order-last sm:gap-y-1 sm:p-0 sm:m-0 sm:border-0">
             {extra}
           </div>
         )}
-        <div className="pr-12 sm:pr-0 flex flex-col sm:gap-2.5">
+        <div className="flex flex-col sm:gap-2.5">
           <div className="flex flex-row flex-wrap items-center gap-x-3 sm:gap-1.5 sm:gap-x-4">
             <p className={`${small} tracking-[0.2em]`}>
               © {years} {OWNER_NAME} ·{" "}
@@ -89,17 +98,20 @@ export default function SiteFooter({
                 <LanguageLink prefetch={false} className={`${navLinkBase} text-(--text)`} />
               </li>
               {POLICY_PAGES.map((p) => (
-                <li key={p.href}>
-                  <Link href={(locale === "ja" ? (localeHref(locale, p.href) as string) : (p.href as string)) as Route} prefetch={false} lang={locale === "ja" ? "en" : undefined} className={navLink}>
-                    {en ? p.en : p.short}
-                  </Link>
+                <li key={p.href} className={MOBILE_KEEP.has(p.href) ? undefined : "hidden sm:block"}>
+                  {policyLink(p)}
                 </li>
               ))}
-              {/* 後台入口（原本在頁首的「登入」，2026-11-29 移來）：/login 分站長登入跟訪客參觀，所以寫「後台」不寫「登入」 */}
-              <li>
-                <Link href="/login" prefetch={false} className={navLink}>
-                  {t.admin}
-                </Link>
+              {/* 手機（2026-12-07，使用者「丙」）：只直接放隱私權、無障礙，其餘收進「更多」；展開時這一格撐滿一列。桌機整格不顯示（上面的連結全部直接列出） */}
+              <li className="sm:hidden has-[details[open]]:basis-full">
+                <details className="group">
+                  <summary className={`${navLink} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{t.more}</summary>
+                  <ul className="flex flex-wrap gap-x-1">
+                    {POLICY_PAGES.filter((p) => !MOBILE_KEEP.has(p.href)).map((p) => (
+                      <li key={p.href}>{policyLink(p)}</li>
+                    ))}
+                  </ul>
+                </details>
               </li>
             </ul>
           </nav>
