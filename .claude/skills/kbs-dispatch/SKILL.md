@@ -77,7 +77,7 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 - **用量**：`node scripts/ask-gemini.js usage`（5 小時／每週剩餘 %＋今天、7 天每個模型幾次幾 token）。開始一批 Gemini 工作前看一次；跟 Claude 用量一起回報給使用者
   - 每次呼叫光系統提示就約 **1 萬 input tokens**：小東西集中成一次送，不要一筆一次
   - 剩 ≤20%：只送必要的；≤5%：腳本自動停（要送得 `--force`，先問使用者）
-- 安裝：`%USERPROFILE%\.localingy.exe` 1.5.25（會自己背景更新）。**不要裝到 `%LOCALAPPDATA%`**：Claude app 會把它轉存到 `Packages\Claude_*\LocalCache`，使用者看不到。登入失效＝請使用者本人在桌機跑一次 agy 登入
+- 安裝：`%USERPROFILE%\.local\bin\agy.exe` 1.5.25（會自己背景更新）。**不要裝到 `%LOCALAPPDATA%`**：Claude app 會把它轉存到 `Packages\Claude_*\LocalCache`，使用者看不到。登入失效＝請使用者本人在桌機跑一次 agy 登入
 - Gemini CLI（`@google/gemini-cli`）**不能用**：Google 2026-06-18 起停掉個人／AI Pro 帳號登入，已移除
 
 挑模型（跟 Claude 一樣「剛好夠用」，**`--model` 每次自己選**；不指定時預設自稱 Gemini 4 Neon，會想很久）：
