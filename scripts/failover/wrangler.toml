@@ -1,0 +1,16 @@
+# A2 備援 Worker 的 wrangler 設定（原型，尚未部署；專案沒有安裝 wrangler，上線時用 `npx wrangler@4`，見 docs/failover-design.md）
+name = "kbs0830-failover"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false # 不開 *.workers.dev 網址：這個 Worker 只掛在 kbs0830.com 的路由上
+
+[vars]
+PAGES_ORIGIN = "https://kbs0830-failover.pages.dev" # 建好 Pages 專案後確認實際網址
+FORCE_FAILOVER_ALLOWED = "1"                         # 驗證階段開著（?__failover=1 強制看備份）；上線穩定後改 "0"
+
+# 路由先不寫進來：第一次部署只用 `wrangler deploy --dry-run`／`wrangler dev` 驗證，
+# 確定 OK 之後才加路由（加了才會真的接管 kbs0830.com 的流量）。上線時加：
+# routes = [
+#   { pattern = "kbs0830.com/*", zone_name = "kbs0830.com", failure_mode = "fail_open" },
+# ]
+# failure_mode = "fail_open"：Worker 超過免費額度（每天 10 萬次）或當掉時，請求直接送原站，不會變 1027 錯誤頁。
