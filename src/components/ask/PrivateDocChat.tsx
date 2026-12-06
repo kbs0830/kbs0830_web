@@ -101,7 +101,7 @@ export default function PrivateDocChat() {
         onChange={(e) => setDoc(e.target.value)}
         rows={10}
         placeholder="在這裡貼上文件內容…"
-        className="mt-3 w-full px-3 py-3 text-sm font-light leading-relaxed bg-transparent border border-(--border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden resize-y"
+        className="mt-3 w-full px-3 py-3 text-sm font-light leading-relaxed bg-transparent border border-(--field-border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden resize-y"
       />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className={btn} onClick={() => setDoc(SAMPLE)}>
@@ -141,7 +141,7 @@ export default function PrivateDocChat() {
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={MAX_QUESTION_CHARS}
             placeholder="例如：週日有營業嗎？"
-            className="min-w-0 flex-1 px-3 py-2 text-sm font-light bg-transparent border border-(--border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden"
+            className="min-w-0 flex-1 px-3 py-2 text-sm font-light bg-transparent border border-(--field-border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden"
           />
           <button type="submit" disabled={busy || docLen < MIN_DOC_CHARS || tooLong || !question.trim()} className={`${btn} px-5`}>
             {busy ? "思考中…" : "問"}

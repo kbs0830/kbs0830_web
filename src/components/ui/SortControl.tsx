@@ -15,7 +15,7 @@ export type SortOption<K extends string> = {
 };
 
 // 欄位下拉跟方向鈕共用同一組外觀（2026-12-07，U9：同一排兩個控制項字級、底色、hover 不一致，看起來不是同一組）
-const CONTROL = "min-h-11 rounded-sm border border-(--border) bg-(--surface) px-3 text-base sm:text-sm font-light text-(--text) transition-colors hover:border-(--accent) focus-visible:border-(--accent) outline-hidden";
+const CONTROL = "min-h-11 rounded-sm border border-(--field-border) bg-(--surface) px-3 text-base sm:text-sm font-light text-(--text) transition-colors hover:border-(--accent) focus-visible:border-(--accent) outline-hidden";
 
 const T: Record<Locale, { sort: string; asc: string; desc: string; toggle: string }> = {
   "zh-Hant": { sort: "排序", asc: "低 → 高", desc: "高 → 低", toggle: "切換排序方向" },

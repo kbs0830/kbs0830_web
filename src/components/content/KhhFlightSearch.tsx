@@ -70,7 +70,7 @@ export default function KhhFlightSearch({ rows, en }: { rows: SearchRow[]; en: b
             placeholder={en ? "Flight no., city or airline (e.g. CI110, Tokyo)" : "航班號、城市或航空公司（例：CI110、東京）"}
             autoComplete="off"
             enterKeyHint="search"
-            className="w-full bg-transparent border border-(--border) rounded-sm px-3 min-h-11 text-base sm:text-sm font-light text-(--text) placeholder:text-(--muted) focus-visible:border-(--accent) outline-hidden"
+            className="w-full bg-transparent border border-(--field-border) rounded-sm px-3 min-h-11 text-base sm:text-sm font-light text-(--text) placeholder:text-(--muted) focus-visible:border-(--accent) outline-hidden"
           />
         </label>
       </div>

@@ -264,7 +264,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
               if (e.key === "Enter") e.currentTarget.blur();
               if (e.key === "Escape") { setDraft(note); setEditing(false); }
             }}
-            className="mt-2 w-full rounded-sm bg-(--surface) border border-(--border) focus:border-(--accent) outline-hidden px-2 py-1.5 text-sm font-light text-(--text) placeholder:text-(--muted)"
+            className="mt-2 w-full rounded-sm bg-(--surface) border border-(--field-border) focus:border-(--accent) outline-hidden px-2 py-1.5 text-sm font-light text-(--text) placeholder:text-(--muted)"
           />
         )}
       </div>

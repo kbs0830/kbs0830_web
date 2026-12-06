@@ -158,7 +158,7 @@ export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }
             setSelKey(null);
             if (e.target.value) save(no, 0, e.target.value);
           }}
-          className="min-h-11 w-full rounded-sm border border-(--border) bg-transparent px-3 text-base font-light text-(--text) focus:border-(--accent) focus:outline-hidden"
+          className="min-h-11 w-full rounded-sm border border-(--field-border) bg-transparent px-3 text-base font-light text-(--text) focus:border-(--accent) focus:outline-hidden"
         />
       </div>
     </>

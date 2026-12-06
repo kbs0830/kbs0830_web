@@ -34,7 +34,7 @@ export default function PowerCost({ locale = "zh-Hant" }: { locale?: Locale }) {
         inputMode="decimal"
         value={value}
         onChange={(e) => set(e.target.value.replace(/[^\d.]/g, "").slice(0, 8))}
-        className="w-32 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
+        className="w-32 bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
       />
       <span className="font-sans font-light">{hint}</span>
     </label>

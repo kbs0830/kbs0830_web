@@ -101,7 +101,7 @@ function CodeInput({ label, value, onChange }: { label: string; value: string; o
         autoCapitalize="characters"
         spellCheck={false}
         maxLength={3}
-        className="w-24 min-h-11 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono uppercase focus:outline-hidden focus:border-(--accent)"
+        className="w-24 min-h-11 bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono uppercase focus:outline-hidden focus:border-(--accent)"
       />
     </label>
   );

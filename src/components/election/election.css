@@ -134,7 +134,7 @@
 .elx-stat dd { margin: 0 0 0.5rem; color: var(--muted); line-height: 1.7; }
 .elx-caveat { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.78rem; line-height: 1.7; color: var(--muted); display: grid; gap: 0.25rem; }
 .elx-caveat b { color: var(--text); font-weight: 600; }
-.elx-seg button:disabled { opacity: 0.5; cursor: default; }
+.elx-seg button:disabled { opacity: 0.5; cursor: not-allowed; background: var(--surface); text-decoration: line-through; text-decoration-color: var(--muted); }
 .elx-tblwrap { margin-top: 2.25rem; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; padding: 0.875rem 1rem; }
 .elx-list { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .elx-list caption { text-align: left; font: 600 1.05rem var(--font-serif); padding-bottom: 0.5rem; }

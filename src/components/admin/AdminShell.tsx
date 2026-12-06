@@ -28,7 +28,7 @@ export default async function AdminShell({ title, intro, children }: { title: st
           name="q"
           aria-label="搜尋後台（待辦、完成紀錄、操作紀錄）"
           placeholder="搜尋待辦、完成紀錄…"
-          className="h-9 w-full rounded-sm border border-(--border) bg-(--bg) px-3 text-sm text-(--text) placeholder:text-(--muted)"
+          className="h-9 w-full rounded-sm border border-(--field-border) bg-(--bg) px-3 text-sm text-(--text) placeholder:text-(--muted)"
         />
       </form>
       <AdminNav />

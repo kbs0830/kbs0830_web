@@ -92,6 +92,9 @@
   --bg:        #fafaf8;
   --surface:   #f0ede8;
   --border:    #e0ddd8;
+  /* 表單欄位專用外框（2026-12-07 hallmark audit，WCAG 1.4.11 要 3:1）：--border 對底色只有 1.30:1，分隔線／卡片照舊用它。
+     淺色 #8a8780：對 --bg #fafaf8 3.43:1、對 --surface #f0ede8 3.07:1 */
+  --field-border: #8a8780;
   --text:      #1a1a1a;
   --muted:     #6b6b6b;
   --accent:    #2d5a8e;
@@ -128,6 +131,8 @@
   --bg:        #0f0f0d;
   --surface:   #1a1917;
   --border:    #2e2c29;
+  /* 深色 #6e6c67：對 --bg #0f0f0d 3.66:1、對 --surface #1a1917 3.35:1（--border 只有 1.38:1） */
+  --field-border: #6e6c67;
   --text:      #e8e6e1;
   --muted:     #8a8880;
   --accent:    #6295cc; /* 比 light mode 手動微調亮一點：#5b8fc7 在 --accent-lt 背景上

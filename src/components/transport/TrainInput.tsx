@@ -47,7 +47,7 @@ export default function TrainInput({
         }}
         aria-describedby={[hint ? hintId : "", describedBy ?? ""].filter(Boolean).join(" ") || undefined}
         aria-invalid={hintTone === "warn" || undefined}
-        className="min-h-12 w-full rounded-sm border border-(--border) bg-transparent px-4 py-2 font-mono text-2xl tracking-[0.2em] text-(--text) focus:border-(--accent) focus:outline-hidden"
+        className="min-h-12 w-full rounded-sm border border-(--field-border) bg-transparent px-4 py-2 font-mono text-2xl tracking-[0.2em] text-(--text) focus:border-(--accent) focus:outline-hidden"
       />
       {hint && (
         <p id={hintId} className={`mt-1.5 text-xs font-light leading-relaxed ${hintTone === "warn" ? "text-(--warn)" : "text-(--muted)"}`}>

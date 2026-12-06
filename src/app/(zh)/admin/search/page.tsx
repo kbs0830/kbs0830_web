@@ -64,7 +64,7 @@ async function AdminSearch({ searchParams }: { searchParams: Promise<{ q?: strin
           defaultValue={q}
           aria-label="搜尋待辦、完成紀錄、操作紀錄"
           placeholder="例：住宿紀錄、Search Console、雷達…"
-          className="h-10 w-full max-w-md rounded-sm border border-(--border) bg-(--bg) px-3 text-sm text-(--text) placeholder:text-(--muted)"
+          className="h-10 w-full max-w-md rounded-sm border border-(--field-border) bg-(--bg) px-3 text-sm text-(--text) placeholder:text-(--muted)"
         />
         <button type="submit" className="h-10 shrink-0 rounded-sm border border-(--border) px-4 text-sm text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors">
           搜尋

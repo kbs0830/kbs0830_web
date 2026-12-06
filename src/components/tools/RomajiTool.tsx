@@ -46,7 +46,7 @@ export default function RomajiTool({ locale = "zh-Hant" }: { locale?: Locale }) 
           spellCheck={false}
           aria-invalid={!r.ok && kana.trim() !== ""}
           aria-describedby="romaji-out"
-          className="w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2.5 text-xl text-(--text) focus:outline-hidden focus:border-(--accent)"
+          className="w-full min-h-12 bg-transparent border border-(--field-border) rounded-sm px-3 py-2.5 text-xl text-(--text) focus:outline-hidden focus:border-(--accent)"
         />
         <div className="flex flex-wrap gap-2" role="group" aria-label={en ? "Examples" : "範例"}>
           {SAMPLES.map((s) => (

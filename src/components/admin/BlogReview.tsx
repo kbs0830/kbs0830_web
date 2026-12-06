@@ -124,7 +124,7 @@ function Item({ d }: { d: Draft }) {
               }}
           maxLength={1000}
           placeholder="備註（要改哪裡、哪段不要放…），離開欄位自動存"
-          className="w-full px-3 py-2 text-sm font-light bg-transparent border border-(--border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden"
+          className="w-full px-3 py-2 text-sm font-light bg-transparent border border-(--field-border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden"
         />
       </label>
     </li>

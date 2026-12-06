@@ -118,14 +118,14 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
             onChange={(e) => setSrc(e.target.value)}
             rows={3}
             spellCheck={false}
-            className="w-full rounded-sm border border-(--border) bg-(--bg) px-3 py-2 text-base text-(--text) font-mono leading-relaxed focus:border-(--accent) outline-hidden"
+            className="w-full rounded-sm border border-(--field-border) bg-(--bg) px-3 py-2 text-base text-(--text) font-mono leading-relaxed focus:border-(--accent) outline-hidden"
           />
         </label>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm font-light">
           <label className={`flex max-w-full min-w-0 items-center gap-2 text-(--muted) ${en ? "max-sm:flex-col max-sm:items-start" : ""}`}>
             {en ? "Load the latest:" : "載入最新："}
-            <select value={icao} onChange={(e) => setIcao(e.target.value)} className="max-w-full min-w-0 min-h-11 rounded-sm border border-(--border) bg-(--bg) px-2 py-1 text-base text-(--text) font-mono">
+            <select value={icao} onChange={(e) => setIcao(e.target.value)} className="max-w-full min-w-0 min-h-11 rounded-sm border border-(--field-border) bg-(--bg) px-2 py-1 text-base text-(--text) font-mono">
               {METAR_STATIONS.map((c) => (
                 <option key={c} value={c}>
                   {c} {stationName(c, locale)}

@@ -27,7 +27,7 @@ export default function KanjiLookup({ locale = "zh-Hant" }: { locale?: Locale })
           lang="zh-Hant"
           autoComplete="off"
           aria-label={en ? "Character to look up" : "要查的字"}
-          className="min-h-12 w-full bg-transparent border border-(--border) rounded-sm px-3 py-2 text-2xl text-(--text) font-serif focus:outline-hidden focus:border-(--accent)"
+          className="min-h-12 w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-2xl text-(--text) font-serif focus:outline-hidden focus:border-(--accent)"
         />
       </label>
 

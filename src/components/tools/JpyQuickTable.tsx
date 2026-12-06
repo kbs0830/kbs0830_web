@@ -85,7 +85,7 @@ export default function JpyQuickTable({ banks, locale = "zh-Hant" }: { banks: Ba
         <>
           <label className="mt-4 flex flex-col gap-2 text-xs text-(--muted) font-mono tracking-wide sm:max-w-xs">
             {t.bank}
-            <select value={bank.id} onChange={(e) => setPickedId(e.target.value)} className="min-h-12 w-full bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)">
+            <select value={bank.id} onChange={(e) => setPickedId(e.target.value)} className="min-h-12 w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)">
               {usable.map((b) => (
                 <option key={b.id} value={b.id}>
                   {bankName(b, locale)} · {sell(b, kind)!.toFixed(4)}

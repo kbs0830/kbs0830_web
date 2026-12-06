@@ -46,7 +46,7 @@ export default function EraConverter({ locale = "zh-Hant" }: { locale?: Locale }
           inputMode="numeric"
           value={n}
           onChange={(e) => sync(sys, e.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="w-32 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
+          className="w-32 bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
         />
       </label>
 

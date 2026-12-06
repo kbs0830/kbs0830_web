@@ -63,7 +63,7 @@ export default function TaskXmlExplainer({ locale = "zh-Hant" }: { locale?: Loca
           placeholder={en ? "Paste the XML here" : "把 XML 貼在這裡"}
           aria-invalid={r ? !r.ok : false}
           aria-describedby="task-xml-out"
-          className="w-full bg-transparent border border-(--border) rounded-sm px-3 py-2.5 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent) resize-y"
+          className="w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2.5 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent) resize-y"
         />
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setXml(en ? SAMPLE_TASK_XML_EN : SAMPLE_TASK_XML)} className={btn}>

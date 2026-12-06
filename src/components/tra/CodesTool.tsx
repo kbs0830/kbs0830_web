@@ -71,7 +71,7 @@ export default function CodesTool({ locale = "zh-Hant" }: { locale?: Locale }) {
         style={ZHUYIN_FONT}
         placeholder={en ? "Type a Chinese station name or Bopomofo" : "例：臺北、ㄊㄞ"}
         aria-describedby="cd-out"
-        className="min-h-12 w-full rounded-sm border border-(--border) bg-transparent px-4 py-2 text-xl font-light text-(--text) focus:border-(--accent) focus:outline-hidden"
+        className="min-h-12 w-full rounded-sm border border-(--field-border) bg-transparent px-4 py-2 text-xl font-light text-(--text) focus:border-(--accent) focus:outline-hidden"
       />
       <div role="group" aria-label={en ? "Examples" : "範例"} className="mt-2 flex flex-wrap gap-1.5">
         {EXAMPLES.map((x) => (

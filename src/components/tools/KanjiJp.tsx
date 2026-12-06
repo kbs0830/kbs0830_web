@@ -35,7 +35,7 @@ export default function KanjiJp({ locale = "zh-Hant" }: { locale?: Locale }) {
           rows={3}
           onFocus={(e) => e.currentTarget.select()}
           lang="zh-Hant"
-          className="bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)"
+          className="bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)"
         />
       </label>
       <div>

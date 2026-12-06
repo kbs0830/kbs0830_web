@@ -87,7 +87,7 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
           inputMode="numeric"
           value={twd}
           onChange={(e) => onChange(e.target.value)}
-          className="w-48 min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
+          className="w-48 min-h-12 bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
         />
       </label>
 

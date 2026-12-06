@@ -166,7 +166,7 @@ export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
           placeholder={t.placeholder}
           // 全站 :focus-visible 的粗外框沒包 layer，壓過 focus:outline-hidden（深色模式是一圈白粗框）；跟 QuickJump 一樣關掉，改用強調色邊框＋細 ring 表示聚焦
           style={{ outline: "none" }}
-          className="w-full resize-y bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-sans font-light tracking-normal focus:border-(--accent) focus:ring-1 focus:ring-(--accent)"
+          className="w-full resize-y bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-base text-(--text) font-sans font-light tracking-normal focus:border-(--accent) focus:ring-1 focus:ring-(--accent)"
         />
       </label>
       <p className="text-xs text-(--muted) font-light leading-relaxed">

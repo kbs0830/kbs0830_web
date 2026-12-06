@@ -54,7 +54,7 @@ export default function ToolSearch({ items, en = false }: { items: SearchItem[];
         placeholder={en ? "e.g. tatami, tax refund, METAR" : "例如「畳」「退稅」「METAR」「電費」"}
         enterKeyHint="go"
         autoComplete="off"
-        className="w-full min-h-11 bg-transparent border border-(--border) rounded-sm px-3 py-2.5 text-base text-(--text) font-sans font-light focus:outline-hidden focus:border-(--accent)"
+        className="w-full min-h-11 bg-transparent border border-(--field-border) rounded-sm px-3 py-2.5 text-base text-(--text) font-sans font-light focus:outline-hidden focus:border-(--accent)"
       />
       {/* 手機省一行：提示只給螢幕閱讀器（aria-describedby 照樣念），桌機才顯示 */}
       <p id={`${hint}-hint`} className="sr-only sm:not-sr-only text-[11px] text-(--muted) font-mono">

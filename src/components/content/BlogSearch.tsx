@@ -72,7 +72,7 @@ export default function BlogSearch() {
         }}
         placeholder="搜尋文章（標題、內文、指令…）"
         autoComplete="off"
-        className="w-full bg-transparent border-b border-(--border) focus:border-(--accent) outline-hidden py-2 text-sm font-light text-(--text) placeholder:text-(--muted) transition-colors"
+        className="w-full bg-transparent border-b border-(--field-border) focus:border-(--accent) outline-hidden py-2 text-sm font-light text-(--text) placeholder:text-(--muted) transition-colors"
       />
       <p aria-live="polite" className="text-xs text-(--muted) font-mono mt-2 min-h-4">
         {searching && (failed ? "搜尋索引載入失敗" : !index ? "載入中…" : `${hits.length} 篇`)}

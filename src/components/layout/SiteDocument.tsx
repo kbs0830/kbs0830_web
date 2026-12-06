@@ -80,6 +80,8 @@ export default function SiteDocument({
         />
         <noscript>
           <link rel="stylesheet" href={SERIF_WEBFONT_CSS} />
+          {/* 沒 JS 又不支援 CSS 捲動時間軸時，[data-reveal] 預設 opacity:0 會整頁空白（hallmark A4）；!important 蓋過 [data-reveal="up"] 的 translate */}
+          <style>{`[data-reveal]{opacity:1!important;translate:none!important}`}</style>
         </noscript>
         {jsonLd && <JsonLd data={jsonLd} />}
       </head>

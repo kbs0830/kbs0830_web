@@ -126,7 +126,7 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
             onChange={(e) => setText(e.target.value)}
             rows={8}
             spellCheck={false}
-            className="w-full bg-transparent border border-(--border) focus:border-(--accent) outline-hidden rounded-sm p-3 text-base font-mono text-(--text) transition-colors"
+            className="w-full bg-transparent border border-(--field-border) focus:border-(--accent) outline-hidden rounded-sm p-3 text-base font-mono text-(--text) transition-colors"
             placeholder={"TPE-NRT\nNRT-LAX"}
           />
           <p className="text-[11px] text-(--muted) font-light mt-1 leading-relaxed">

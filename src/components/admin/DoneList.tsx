@@ -74,7 +74,7 @@ export default function DoneList({ items }: { items: DoneItem[] }) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="搜尋標題或內容…"
           aria-label="搜尋完成紀錄"
-          className="h-9 w-full max-w-sm rounded-sm border border-(--border) bg-(--bg) px-3 text-sm text-(--text) placeholder:text-(--muted)"
+          className="h-9 w-full max-w-sm rounded-sm border border-(--field-border) bg-(--bg) px-3 text-sm text-(--text) placeholder:text-(--muted)"
         />
         <span className="shrink-0 font-mono text-xs text-(--muted)">
           {searching ? "搜尋中…" : active ? `${visible.length}／${items.length}` : items.length} {searching ? "" : "筆"}
