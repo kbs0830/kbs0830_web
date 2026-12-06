@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { CONTACT_LINKS, SITE_GROUPS, TOOL_GROUPS, TOOL_PAGES } from "@/lib/site/site-map";
+import { CONTACT_LINKS, SITE_GROUPS } from "@/lib/site/site-map";
+import { TOOL_GROUPS, TOOL_PAGES } from "@/lib/site/tool-registry";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/lib/tools/tool-ja";
 

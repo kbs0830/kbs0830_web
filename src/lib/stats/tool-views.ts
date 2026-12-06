@@ -1,5 +1,5 @@
 import "server-only";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { TOOL_PAGES } from "@/lib/site/tool-registry";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { readDetail, taipeiTime, type DayDetail } from "@/lib/stats/visit-detail";
 

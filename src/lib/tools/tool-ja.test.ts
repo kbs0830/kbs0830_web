@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { hasJapanese } from "@/lib/i18n/config";
 import { zhOnlyChar } from "@/lib/i18n/zh-only-chars";
 import { TOOL_JA, TOOL_JA_GROUPS, bankJa, moreToolsJa } from "@/lib/tools/tool-ja";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 import { CITY_JA, CLOTHING_JA, OUTFIT_JA, WEATHER_JA, cityMonthInfoJa, clothingAdviceJa } from "@/lib/travel/climate-ja";
 import { cityMonthInfo, outfitFor, MONTHS } from "@/lib/travel/fukuoka-climate";
 import { clothingAdvice } from "@/lib/live/weather";

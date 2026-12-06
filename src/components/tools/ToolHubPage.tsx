@@ -5,7 +5,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { TOOL_GROUPS, TOOL_PAGES, type ToolHubId } from "@/lib/site/site-map";
+import { TOOL_GROUPS, TOOL_PAGES, type ToolHubId } from "@/lib/site/tool-registry";
 import { TOOL_HUBS } from "@/lib/site/tool-hubs";
 import { TOOL_EN, toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { hasEnglish, type Locale } from "@/lib/i18n/config";

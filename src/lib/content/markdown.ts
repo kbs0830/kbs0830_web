@@ -21,7 +21,7 @@ import { travelPlaces, travelStats } from "@/lib/travel/travel";
 import { TOOLS } from "@/lib/api/mcp";
 import { siteConfig as cfg } from "@/config/site.config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 
 const SITE_DESCRIPTION = cfg.longTagline;
 

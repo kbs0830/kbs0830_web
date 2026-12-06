@@ -1,8 +1,10 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ALL_TOOL_PAGES, PAGE_ITEMS, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, matchItems } from "@/lib/site/site-map";
-import { HUB_IDS, TOOL_HUBS, hubOfHref, hubOfMember } from "@/lib/site/tool-hubs";
+import { PAGE_ITEMS, matchItems } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
+import { HUB_IDS, TOOL_HUBS, fillGroup, hubOfHref, hubOfMember } from "@/lib/site/tool-hubs";
+import { TOOL_DETAILS } from "@/lib/site/tool-details";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { toolFaq } from "@/lib/content/tool-faq";
@@ -37,6 +39,16 @@ describe("三個總覽入口", () => {
       const listed = TOOL_HUBS[id].sections.flatMap((s) => s.members.map((m) => m.href as string)).toSorted();
       expect(listed, id).toEqual(TOOL_PAGES.filter((p) => p.group === group.id).map((p) => p.href as string).toSorted());
     }
+  });
+
+  it("同組的新工具沒排進任何一段 → 自動補到最後一段、用 tool-details 的一句話（新增工具不用改 tool-hubs.ts）", () => {
+    const air = TOOL_HUBS.air;
+    const trimmed = { ...air, sections: air.sections.map((s) => ({ ...s, members: s.members.filter((x) => x.href !== "/tools/metar") })) };
+    const last = fillGroup(trimmed).sections.at(-1)!.members.at(-1)!;
+    expect(last.href).toBe("/tools/metar");
+    expect([last.line, last.lineEn]).toEqual([TOOL_DETAILS["/tools/metar"].line.zh, TOOL_DETAILS["/tools/metar"].line.en]);
+    // 日本旅行指南是挑選過的（不是同組全部），不自動補
+    expect(fillGroup({ ...TOOL_HUBS["japan-guide"], sections: [] }).sections).toEqual([]);
   });
 
   it("中英文頁面檔案都在、英文版登記、名稱說明有英文、英文字串沒有漢字", () => {

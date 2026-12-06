@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AIRPORTS, AS_OF, ENTRY_SRC, airportBySlug, fareText, minutesText, srcLabel } from "@/lib/tools/airport-city";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_FAQ } from "@/lib/content/tool-faq";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 
 // 日本機場到市區（2026-12-02）：資料完整、每個交通方式都有官方來源、英文字串沒有漢字、不寫沒把握的數字
 const HAN = /\p{Script=Han}/u;

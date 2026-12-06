@@ -6,7 +6,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { hasEnglish } from "@/lib/i18n/config";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS, toolJa } from "@/lib/tools/tool-ja";
 import { OWNER_NAME } from "@/lib/site/site";

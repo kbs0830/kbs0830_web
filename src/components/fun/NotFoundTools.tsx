@@ -3,7 +3,7 @@ import type { Route } from "next";
 import QuickJumpButton from "@/components/layout/QuickJumpButton";
 import type { Locale } from "@/lib/i18n/config";
 import { MANUAL_ORDER, TOOL_LINES } from "@/lib/site/tools-overview";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { TOOL_PAGES } from "@/lib/site/tool-registry";
 import { TOOL_EN, toolPath } from "@/lib/tools/tool-en";
 import { jaToolPath, toolJa } from "@/lib/tools/tool-ja";
 

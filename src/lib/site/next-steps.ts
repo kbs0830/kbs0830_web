@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import { hasEnglish, hasJapanese, type Locale } from "@/lib/i18n/config";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { toolJa } from "@/lib/tools/tool-ja";
 

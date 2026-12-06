@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MANUAL_ORDER, MIN_TOTAL_VIEWS, NEW_DAYS, NEW_MAX, NEW_PRIORITY, POPULAR_COUNT, TOOL_LINES, isNewTool, newTools, rankOverview } from "@/lib/site/tools-overview";
-import { ALL_TOOL_PAGES, PAGE_ITEMS, SITE_GROUPS, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES, matchItems } from "@/lib/site/site-map";
+import { PAGE_ITEMS, SITE_GROUPS, matchItems } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES } from "@/lib/site/tool-registry";
 import { countToolViews, toolOf } from "@/lib/stats/tool-views";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { hasEnglish } from "@/lib/i18n/config";
@@ -72,9 +73,15 @@ describe("「新」只給 NEW_DAYS 天內上線的", () => {
     expect([...newTools(TODAY)]).toEqual(["/tools/japan-new-year", "/tools/ski-weather", "/tools/japan-entry", "/tools/sapporo-snow-festival", "/tools/tra", "/tools/thsr"]);
     const r = rankOverview({}, TODAY);
     expect(r.ranked.filter((t) => t.isNew)).toHaveLength(NEW_MAX);
-    // 12/09 起 12/02 那批滿 7 天、只剩 12/06 上線的國道路況、高雄即時、12/07 上線的元旦連假頁還掛；12/20 起一個都不掛（不會為了湊滿 6 個去標舊的）
-    expect([...newTools("2026-12-09")].toSorted()).toEqual(["/tools/freeway", "/tools/kaohsiung-transit-live", "/tools/new-year-holiday-2027"]);
-    expect(newTools("2026-12-20").size).toBe(0);
+    // 12/09 起 12/02 那批滿 7 天、一個都不掛，只剩之後上線的（期望值從 TOOL_PAGES 的 added 算：新增工具不用回來改這支，2026-12-07 登記檔整併）
+    const later = TOOL_PAGES.filter((t) => t.added > "2026-12-02" && isNewTool(t.added, "2026-12-09")).map((t) => t.href as string);
+    const on1209 = [...newTools("2026-12-09")];
+    expect(on1209.length).toBe(Math.min(later.length, NEW_MAX));
+    for (const h of on1209) expect(later, h).toContain(h);
+    // 最後一個工具上線滿 NEW_DAYS 天後一個都不掛（不會為了湊滿 6 個去標舊的）
+    const last = TOOL_PAGES.map((t) => t.added).toSorted().at(-1)!;
+    const expired = new Date(Date.parse(`${last}T00:00:00Z`) + NEW_DAYS * 864e5).toISOString().slice(0, 10);
+    expect(newTools(expired).size).toBe(0);
   });
 
   it("一個月後沒有新工具就一個都不標", () => {

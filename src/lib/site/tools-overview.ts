@@ -1,51 +1,14 @@
 import type { Route } from "next";
-import { TOOL_GROUPS, TOOL_PAGES, type ToolGroup, type ToolGroupId } from "@/lib/site/site-map";
+import { TOOL_GROUPS, TOOL_PAGES, type ToolGroup, type ToolGroupId } from "@/lib/site/tool-registry";
+import { TOOL_DETAILS } from "@/lib/site/tool-details";
 
 // /tools（與 /en/tools）總覽：每個工具一句話、排序、「最常用」、「新」（2026-12-01 改版；2026-12-03 包 B 統一分類）。
 //
-// 分組不在這裡：只有一套，site-map.ts 的 TOOL_GROUPS（選單、/tools、工具頁尾「同組小工具」共用）。這裡只決定「怎麼排、怎麼講」。
-// 一句話照 V1 的精神：用大家真的會搜的字（哪家銀行、税抜、幾坪、7700），一行講完「做什麼」。
-// 手機 390px 一行約 22 個全形字，中文句子不超過這個長度（單元測試會量）；英文那句給 /en/tools 用，只有有英文頁的工具會顯示。
-// 新增工具：TOOL_PAGES 加一筆後，這裡也要補一句（單元測試 tools-overview.test.ts 會擋漏掉的）。
+// 分組不在這裡：只有一套，tool-registry.ts 的 TOOL_GROUPS（選單、/tools、工具頁尾「同組小工具」共用）。這裡只決定「怎麼排、怎麼講」。
+// 一句話在 tool-details.ts（每個工具的 line）；新增工具：tool-registry.ts 加一筆、tool-details.ts 加一句（單元測試 tools-overview.test.ts 會擋漏掉的）。
 
-export const TOOL_LINES: Record<string, { zh: string; en: string }> = {
-  "/tools/jpy": { zh: "日幣換匯哪家銀行便宜、速算卡桌布", en: "Which Taiwan bank sells yen cheapest today" },
-  "/tools/japan-tax": { zh: "日本消費稅換算、退稅門檻試算", en: "Japan consumption tax and tax-free refunds" },
-  "/tools/rent-cost": { zh: "日本租屋初期費用：敷金、礼金、仲介費上限", en: "Move-in cost when renting in Japan" },
-  "/tools/area": { zh: "日本租屋 6 畳幾坪、令和幾年？換算", en: "Tatami, tsubo and Japanese era years" },
-  "/tools/japan-weather": { zh: "9 城現在幾度、這幾天與每月穿什麼", en: "9 cities: temperature now and what to wear" },
-  "/tools/japan-entry": { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" },
-  "/tools/jp-holidays": { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" },
-  "/tools/plug-check": { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" },
-  "/tools/japan-new-year": { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" },
-  "/tools/sakura": { zh: "櫻花何時開：9 城開花與滿開日", en: "Cherry blossom dates in 9 cities" },
-  "/tools/ski-weather": { zh: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報", en: "Niseko, Hakuba, Zao: temperature and snow" },
-  "/tools/sapporo-snow-festival": { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" },
-  "/tools/fukuoka-day-trips": { zh: "福岡一日遊：太宰府、柳川、門司港怎麼去", en: "Day trips from Fukuoka and how to get there" },
-  "/tools/kanji-jp": { zh: "日文漢字寫法、N5、羅馬字轉換", en: "Japanese kanji forms, N5 cards and romaji" },
-  "/tools/taiwan-fukuoka": { zh: "今天台灣飛福岡的直飛班機、時間、延誤", en: "Today's Taiwan to Fukuoka nonstop flights" },
-  "/airports/khh": { zh: "小港機場接下來一小時的出發、抵達", en: "Kaohsiung airport flights for the next hour" },
-  "/tools/airport-distance": { zh: "兩個機場距離多遠、飛多久、幾點到", en: "Distance, flight time and local arrival time" },
-  "/tools/airport-to-city": { zh: "日本機場到市區多久：福岡、成田、關西", en: "Japanese airport to city: time and fare" },
-  "/tools/metar": { zh: "METAR 天氣電報、Squawk 7700 翻白話", en: "METAR and squawk codes in plain English" },
-  "/tools/flight-poster": { zh: "搭過的航線畫成地圖海報，下載 PNG", en: "Turn your flights into a route-map poster" },
-  "/tools/thsr": { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" },
-  "/tools/tra": { zh: "台鐵交會查詢、車次、注音略號、車種辨識", en: "Taiwan Railway crossings and train types" },
-  "/tools/mrt": { zh: "捷運站號、月台、同月台轉乘", en: "Metro station codes, platforms, transfers" },
-  "/tools/new-year-holiday-2027": { zh: "元旦連假 1/1–1/3：國道、台鐵高鐵", en: "New Year holiday 2027 traffic and rail" },
-  "/tools/freeway": { zh: "國道即時路況：哪裡塞、台北到高雄現在開多久", en: "Live freeway traffic and drive times" },
-  "/tools/kaohsiung-transit-live": { zh: "高雄哪裡有 YouBike、捷運有車嗎", en: "Kaohsiung YouBike and metro live status" },
-  "/tools/intercity-bus": { zh: "國道客運：六都＋桃機路線、班次、多久、票價", en: "Highway buses between big cities and fares" },
-  "/tools/election-map": { zh: "選舉地圖：縣市、鄉鎮政黨版圖與投票率", en: "Party maps and turnout by township" },
-  "/tools/water-hardness": { zh: "我家自來水是軟水還是硬水：硬度地圖", en: "Is your tap water soft or hard" },
-  "/tools/kaohsiung-accidents": { zh: "高雄交通事故熱點、時段與肇因", en: "Kaohsiung traffic-accident hot spots" },
-  "/tools/air-travel-stats": { zh: "台灣人去日本有多瘋：訪日旅客逐月", en: "Taiwanese visitors to Japan, month by month" },
-  "/tools/ai-crawlers": { zh: "網站有沒有擋 GPTBot、ClaudeBot 等 AI 爬蟲", en: "Does a site block GPTBot or ClaudeBot" },
-  "/tools/csp": { zh: "CSP、Tunnel、排程 XML、PS1 亂碼檢查", en: "CSP, Tunnel config and other self-host checks" },
-  "/tools/timestamp": { zh: "時間戳記、Base64／JWT、Cron 翻白話", en: "Timestamps, Base64, JWT and cron" },
-  "/tools/vram": { zh: "顯卡跑得動幾 B 模型：本機 LLM 顯存估算", en: "How big an LLM fits on your GPU" },
-  "/tools/power-cost": { zh: "家裡電腦 24 小時架站一年電費 vs VPS", en: "Home server electricity vs a VPS" },
-};
+/** href → 一句話（資料在 tool-details.ts 的 line；這裡留同名匯出給舊的呼叫端） */
+export const TOOL_LINES: Record<string, { zh: string; en: string }> = Object.fromEntries(Object.entries(TOOL_DETAILS).map(([href, d]) => [href, d.line]));
 
 /**
  * 沒有足夠瀏覽資料時的「最常用」順序（站長判斷：帶搜尋流量的旅行類在前）。沒列到的照 TOOL_PAGES 的順序排在後面。

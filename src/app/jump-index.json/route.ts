@@ -1,7 +1,8 @@
 import { getAllPosts } from "@/lib/content/blog";
 import { getAllPostsEn, topicLabelEn } from "@/lib/content/blog-en";
 import { listedProjects as projects } from "@/lib/content/projects";
-import { ALL_TOOL_PAGES, DIRECT_FLIGHT_PAGES, type JumpItem } from "@/lib/site/site-map";
+import { type JumpItem } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES, DIRECT_FLIGHT_PAGES } from "@/lib/site/tool-registry";
 import { hasEnglish, localeHref } from "@/lib/i18n/config";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 

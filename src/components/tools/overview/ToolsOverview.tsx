@@ -8,7 +8,7 @@ import ToolSearch from "@/components/tools/overview/ToolSearch";
 import FavTools from "@/components/tools/overview/FavTools";
 import { rankOverview, type OverviewTool } from "@/lib/site/tools-overview";
 import { readToolViews, toolsToday } from "@/lib/stats/tool-views";
-import { HUB_HREF, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/site-map";
+import { HUB_HREF, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
 import { hasEnglish } from "@/lib/i18n/config";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 

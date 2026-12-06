@@ -3,7 +3,7 @@
 // 不編號、不進 NavBar（跟 LatestPosts 一樣是延伸，不是新的一區）。手機：整列可點的清單（列高 ≥ 60px），sm 以上兩欄、lg 三欄的細框卡片。
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { TOOL_PAGES } from "@/lib/site/tool-registry";
 import { homeTools } from "@/lib/site/home-tools";
 import Reveal from "@/components/ui/Reveal";
 import Eyebrow from "@/components/ui/Eyebrow";

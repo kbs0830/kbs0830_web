@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hasEnglish } from "@/lib/i18n/config";
 import { MAX_STEPS, NEXT_STEPS, nextSteps } from "@/lib/site/next-steps";
-import { TOOL_PAGES } from "@/lib/site/site-map";
+import { TOOL_PAGES } from "@/lib/site/tool-registry";
 import { TOOL_EN } from "@/lib/tools/tool-en";
 import { TOOL_JA } from "@/lib/tools/tool-ja";
 

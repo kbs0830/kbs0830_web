@@ -5,7 +5,7 @@ import { getAllPostsEn } from "@/lib/content/blog-en";
 import { EN_POSTS, hasEnglish, type Locale } from "@/lib/i18n/config";
 import { TOOL_EN, toolUiEn } from "@/lib/tools/tool-en";
 import { postsForTool, toolsForPost } from "@/lib/site/related";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 
 // 文章 ↔ 工具互相連結的那一塊（TODO V8，2026-11-27）。對應表在 lib/site/related.ts。沒有對應就什麼都不顯示。
 // 樣式沿用文章頁「下一篇」那種細框卡片，不新增設計。列印不印。

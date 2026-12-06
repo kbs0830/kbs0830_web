@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 import { faqPageLd } from "@/lib/site/json-ld";
 import { faqMarkdown, markdownPaths, renderMarkdown } from "@/lib/content/markdown";
 

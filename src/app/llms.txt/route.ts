@@ -5,7 +5,7 @@ import { statusLines } from "@/lib/content/about";
 import { GITHUB_URL, LINKEDIN_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
 import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/site-map";
+import { TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
 import { TOOL_JA, TOOL_JA_CITIES } from "@/lib/tools/tool-ja";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 

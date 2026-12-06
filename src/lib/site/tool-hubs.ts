@@ -1,5 +1,6 @@
 import type { Route } from "next";
-import { HUB_HREF, TOPIC_PAGES, type ToolHubId } from "@/lib/site/site-map";
+import { HUB_HREF, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, type ToolHubId } from "@/lib/site/tool-registry";
+import { TOOL_DETAILS } from "@/lib/site/tool-details";
 
 // 三個總覽入口的內容（2026-12-03，小工具整併第二輪；方案在 content/drafts/_research/tools-consolidation-2026-12.md「第二輪」）。
 // 機場與航班（/tools/air-tools）、日本旅行指南（/tools/japan-guide）、台灣開放資料（/tools/open-data）：
@@ -29,14 +30,17 @@ export type HubConfig = {
   sections: HubSection[];
   /** 「也可以看」：不是成員、但同主題的別的工具或頁面 */
   extras: HubExtra[];
+  /** 同組（TOOL_GROUPS.topic 指到這頁的那組）的工具一定全部列出：沒排進任何一段的自動補到最後一段（見 fillGroup） */
+  fillGroup?: boolean;
 };
 
 const m = (href: string, line: string, lineEn: string, nameEn?: string): HubMember => ({ href: href as Route, line, lineEn, nameEn });
 const x = (href: string, zh: string, en: string): HubExtra => ({ href: href as Route, zh, en });
 
-export const TOOL_HUBS: Record<ToolHubId, HubConfig> = {
+const HUBS: Record<ToolHubId, HubConfig> = {
   air: {
     id: "air",
+    fillGroup: true,
     href: HUB_HREF.air,
     slug: "air-tools",
     eyebrow: "Tools · Airports & Flights",
@@ -139,6 +143,7 @@ export const TOOL_HUBS: Record<ToolHubId, HubConfig> = {
   },
   "open-data": {
     id: "open-data",
+    fillGroup: true,
     href: HUB_HREF["open-data"],
     slug: "open-data",
     eyebrow: "Tools · Taiwan Open Data",
@@ -178,6 +183,20 @@ export const TOOL_HUBS: Record<ToolHubId, HubConfig> = {
     ],
   },
 };
+
+// 2026-12-07 工具頁登記檔整併：新增一個「飛機與機場」「台灣資料地圖」組的工具，不用回來改這支——
+// 同組還沒排進任何一段的工具自動補到最後一段，一句話用 tool-details.ts 的 line。想放到別段、改寫法，再到上面手動加一筆 m(...)。
+export function fillGroup(h: HubConfig): HubConfig {
+  if (!h.fillGroup) return h;
+  const group = TOOL_GROUPS.find((g) => g.topic === h.id)?.id;
+  const listed = new Set<string>(h.sections.flatMap((s) => s.members.map((x) => x.href)));
+  const missing = TOOL_PAGES.filter((t) => t.group === group && !listed.has(t.href)).map((t) => m(t.href, TOOL_DETAILS[t.href].line.zh, TOOL_DETAILS[t.href].line.en));
+  if (missing.length === 0) return h;
+  const last = h.sections.at(-1)!;
+  return { ...h, sections: [...h.sections.slice(0, -1), { ...last, members: [...last.members, ...missing] }] };
+}
+
+export const TOOL_HUBS = Object.fromEntries(Object.entries(HUBS).map(([id, h]) => [id, fillGroup(h)])) as Record<ToolHubId, HubConfig>;
 
 export const HUB_IDS = Object.keys(TOOL_HUBS) as ToolHubId[];
 

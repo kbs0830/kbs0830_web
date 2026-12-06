@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getAllPosts } from "@/lib/content/blog";
 import { breadcrumbLd, webApplicationLd } from "@/lib/site/json-ld";
 import { POST_TOOLS, postsForTool, toolsForPost } from "@/lib/site/related";
-import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
+import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
 
 describe("文章 ↔ 工具對應表（V8）", () => {
   it("對應表裡的文章、工具都真的存在（改名、刪掉會在這裡抓到）", () => {

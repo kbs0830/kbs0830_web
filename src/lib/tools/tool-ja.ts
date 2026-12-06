@@ -1,5 +1,6 @@
 import type { Route } from "next";
-import { TOOL_GROUPS, type JumpItem, type ToolGroupId } from "@/lib/site/site-map";
+import { type JumpItem } from "@/lib/site/site-map";
+import { TOOL_GROUPS, type ToolGroupId } from "@/lib/site/tool-registry";
 
 // 日文版（/ja）の小工具一覧（2026-12-02，待辦「日文版（先做旅行工具）」）。key は「中文網址」。
 // 用途：/ja/tools の一覧、日文頁の選單（SiteIndex）・Ctrl+K・「ほかのツール」（MoreTools）・JSON-LD・sitemap。
