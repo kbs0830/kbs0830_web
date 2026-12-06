@@ -48,5 +48,5 @@ test("相關文章：語意最像的排前面（related.json）", async ({ page 
   await page.goto("/blog/axe-opacity-contrast");
   const links = page.locator("section", { hasText: "相關文章" }).locator("a[href^='/blog/']");
   await expect(links.first()).toHaveAttribute("href", "/blog/lighthouse-wcag-contrast");
-  await expect(links).toHaveCount(3);
+  await expect(links).toHaveCount(2); // 2026-12-07 使用者：推薦只留 1～2 個，文章末尾相關文章最多 2 篇
 });

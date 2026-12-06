@@ -12,7 +12,10 @@ for (const { slug, zh } of CITIES) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${zh} 1 月天氣與穿搭`);
     await expect(page.getByText(new RegExp(`${zh} 1 月平均最低 -?[0-9.]+°C、最高 [0-9.]+°C，穿「冬季重裝」`))).toBeVisible();
     await expect(page.getByText("這是近 10 年的月平均，不是預報")).toBeVisible();
-    await expect(page.getByText(/Open-Meteo/).first()).toBeVisible();
+    // 2026-12-07 頁尾瘦身：出處收在預設收合的「出處與說明」，點開才看得到
+    const note = page.locator("details", { hasText: "出處與說明" }).first();
+    await note.locator("summary").click();
+    await expect(note.getByText(/Open-Meteo/).first()).toBeVisible();
     expect(await page.title()).toContain(`${zh} 1 月天氣與穿搭`);
     expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain(`/tools/${slug}/1`);
     const same = page.getByRole("navigation", { name: "其他城市同月份" }).getByRole("link");

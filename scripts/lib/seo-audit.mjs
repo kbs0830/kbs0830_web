@@ -88,7 +88,8 @@ export async function audit(base, { concurrency = 6, log = () => {} } = {}) {
     if (faq[0]) {
       const q = faq[0].mainEntity?.length ?? 0;
       const sec = /<section[^>]*aria-labelledby="tool-faq-title"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
-      const visible = (sec.match(/<details\b/g) ?? []).length;
+      // 2026-12-07 頁尾整併：整區外面多包一層可收合的 <details class="group/faq">，那層不是題目，不算
+      const visible = (sec.match(/<details\b(?![^>]*group\/faq)/g) ?? []).length;
       if (visible !== q) add("faq-count", e.path, `JSON-LD ${q}／畫面 ${visible}`);
     }
     if (!nodes.some((n) => n["@type"] === "BreadcrumbList") && e.path.replace(/^\/(en|ja)(?=\/)/, "").split("/").length > 2) add("no-breadcrumb", e.path);
