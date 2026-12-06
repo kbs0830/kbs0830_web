@@ -157,7 +157,8 @@ test.describe("手機頂端列：語言切換不擠壓其他元素", () => {
         await expect(codes).toContainText("JP");
         await expect(codes).toContainText("EN");
         const current = path === "/en" ? "EN" : path === "/ja" ? "JP" : "繁";
-        await expect(codes.locator("[aria-current]")).toHaveText(current);
+        await expect(codes.locator("[aria-current] > [aria-hidden]")).toHaveText(current);
+        await expect(codes.locator("[aria-current] > .sr-only")).toContainText(current); // 讀屏念得到的名稱含短碼＋全名
         const m = await page.evaluate(() => {
           const nav = document.querySelector("header nav")!;
           const logo = nav.querySelector("a")!.getBoundingClientRect();
@@ -168,15 +169,17 @@ test.describe("手機頂端列：語言切換不擠壓其他元素", () => {
           const links = [...bar.querySelectorAll("[aria-current], a[hreflang]")].map((e) => {
             const r = e.getBoundingClientRect();
             const before = getComputedStyle(e, "::before");
-            return r.width + parseFloat(before.left) * -2; // ::before 左右各擴 6px
+            return { left: r.left + parseFloat(before.left), right: r.right - parseFloat(before.right) }; // ::before 的可點範圍（left／right 是往外擴的負值）
           });
-          return { logoRight: logo.right, firstLeft: kids[0].left, menuRight: menu.right, vw: innerWidth, hasLogin: [...document.querySelectorAll('header nav a[href="/login"]')].some((a) => a.checkVisibility()), hit: links, sw: document.documentElement.scrollWidth };
+          return { logoRight: logo.right, firstLeft: kids[0].left, menuRight: menu.right, vw: innerWidth, hasLogin: [...document.querySelectorAll('header nav a[href="/login"]')].some((a) => a.checkVisibility()), hit: links.map((l) => l.right - l.left), gaps: links.slice(1).map((l, i) => l.left - links[i].right), sw: document.documentElement.scrollWidth };
         });
         expect(m.firstLeft - m.logoRight, "logo 跟語言碼之間至少留 4px").toBeGreaterThanOrEqual(4);
         // 選單鈕的框是 44px、左右各有 6px 負 margin：版面上的右緣 = rect.right - 6，不能超出左右各 24px 的內距（360px 時曾經超出 16px）
         expect(m.menuRight - 6, "選單鈕沒有超出頁面內距").toBeLessThanOrEqual(m.vw - 24 + 1);
         expect(m.hasLogin, "頂端列沒有看得到的登入連結（移進選單）").toBe(false);
         for (const h of m.hit) expect(h, "語言碼可點寬度 ≥ 24px").toBeGreaterThanOrEqual(24);
+        expect(m.gaps, "三個語言碼有 2 個間隔").toHaveLength(2);
+        for (const g of m.gaps) expect(g, "相鄰語言碼的可點範圍不重疊（「/」上不疊在一起）").toBeGreaterThanOrEqual(0);
         expect(m.sw).toBeLessThanOrEqual(width);
         await context.close();
       });

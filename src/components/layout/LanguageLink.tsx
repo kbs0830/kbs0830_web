@@ -42,7 +42,9 @@ export default function LanguageLink({ className = "", onNavigate, prefetch }: {
 
 // 手機頂端列的精簡語言切換（2026-12-07 C5）：原本手機要打開選單才切得到語言，英日訪客（約 18% 來自日本）在第一屏看不到出口。
 // 三個短碼 `繁 / JP / EN` 全部列出，目前語言用強調色（不是連結、aria-current），其他是連結（aria-label 寫全名給讀屏）。
-// 字本身只佔內容寬（繁 16px、JP／EN 約 18px；頂端列的寬度很吃緊，390px 剩不到 10px），可點範圍用 ::before 左右各擴 6px（≥ 24px 寬，WCAG 2.5.8）、上下擴到 44px 高；
+// 字本身只佔內容寬（繁 16px、JP／EN 約 18px；頂端列的寬度很吃緊，390px 剩不到 10px），每個語言碼用 min-w-7（28px 寬 ≥ 24px，WCAG 2.5.8；24px 時「/」會貼到 JP／EN 的字）撐出可點範圍、上下用 ::before 擴到 44px 高；
+// 「/」是零寬、疊在兩個語言碼的交界上：相鄰的可點範圍剛好貼齊、不重疊（之前左右各外擴 6px，在「/」上會疊在一起，後面的蓋掉前面的右半邊），
+// e2e/navbar.spec.ts 量相鄰不重疊。
 // 只在手機頂端列用（sm 以下），桌機照舊只在右上角選單跟頁尾。
 const SHORT: Record<Locale, string> = { "zh-Hant": "繁", ja: "JP", en: "EN" };
 const SHORT_ORDER: Locale[] = ["zh-Hant", "ja", "en"];
@@ -58,13 +60,19 @@ export function LanguageCompact({ className = "" }: { className?: string }) {
     <span className={`inline-flex items-center text-xs font-mono tracking-wide ${className}`}>
       {SHORT_ORDER.map((loc, i) => {
         const t = all.find((x) => x.locale === loc)!;
-        const cell = "relative inline-flex items-center justify-center h-6 px-0.5 max-[374px]:px-px before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-['']";
+        const cell = "relative inline-flex items-center justify-center h-6 min-w-7 before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']";
         return (
           <span key={loc} className="inline-flex items-center">
-            {i > 0 && <span aria-hidden className="text-(--border) px-px max-[374px]:px-0">/</span>}
+            {i > 0 && (
+              <span aria-hidden className="relative inline-block w-0 text-(--border)">
+                <span className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2">/</span>
+              </span>
+            )}
             {loc === here ? (
-              <span lang={t.htmlLang} aria-label={nameOf(loc)} aria-current="true" className={`${cell} text-(--accent)`}>
-                {SHORT[loc]}
+              // aria-label 放在沒有語意的 span 上讀屏不一定會念：短碼 aria-hidden、全名用 sr-only 文字（名稱仍含看得到的字）
+              <span lang={t.htmlLang} aria-current="true" className={`${cell} text-(--accent)`}>
+                <span aria-hidden>{SHORT[loc]}</span>
+                <span className="sr-only">{nameOf(loc)}</span>
               </span>
             ) : (
               <Link href={t.href as Route} prefetch={false} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} aria-label={nameOf(loc)} className={`${cell} text-(--muted) hover:text-(--accent) transition-colors`}>
