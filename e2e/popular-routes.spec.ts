@@ -13,8 +13,11 @@ test("航線頁：第一句是答案、有距離跟時間、標題帶搜尋字�
   expect(types).toContain("BreadcrumbList");
   expect(types).toContain("FAQPage"); // 2026-12-02 常見問答
   await expect(page.getByRole("heading", { name: "別名與代碼 · Names & codes" })).toBeVisible();
-  await expect(page.getByText("桃園飛福岡要多久？").first()).toBeVisible();
-  await expect(page.getByText("台北有幾個機場？桃園跟松山差在哪？")).toBeVisible();
+  // 常見問答整區預設收合（2026-12-07 頁尾瘦身）：點開標題才看到題目，第一題直接打開
+  await page.getByRole("heading", { name: /常見問答/ }).click();
+  await expect(page.getByText("桃園飛福岡要多久？")).toBeVisible();
+  // 頁面只放前 3 題（同一次瘦身）；第 4 題「台北有幾個機場？」不在頁面上了，這裡改看第 2 題
+  await expect(page.getByText("從福岡回桃園要多久？")).toBeVisible();
 });
 
 test("別名與同城市機場：成田頁連到羽田與松山；札幌＝新千歲；地方機場只有桃園出發", async ({ page }) => {

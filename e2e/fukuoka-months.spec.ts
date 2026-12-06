@@ -6,7 +6,10 @@ test("月份頁：第一句是答案、有建議、有資料來源說明、標�
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("福岡 1 月穿搭");
   await expect(page.getByText(/福岡 1 月平均最低 [\d.]+°C、最高 [\d.]+°C，穿「冬季重裝」/)).toBeVisible();
   await expect(page.getByText("這是近 10 年的月平均，不是預報")).toBeVisible();
-  await expect(page.getByText(/Open-Meteo/).first()).toBeVisible();
+  // 出處在頁尾預設收合的「出處與說明」（2026-12-07 頁尾瘦身）：點開才看得到，所以先點開再找，只在那一區裡找
+  const note = page.locator("details[data-tool-footer]");
+  await note.locator("summary").click();
+  await expect(note.getByText(/Open-Meteo/).first()).toBeVisible();
   expect(await page.title()).toContain("福岡 1 月天氣與穿搭");
 });
 
