@@ -1,6 +1,8 @@
 // Server Component：文字在 server 產生，進場淡入是純 CSS（globals.css .enter-up），
 // HTML 一到就開始播、不必等 hydration。需要瀏覽器的只有 3D 背景、打字效果、磁吸按鈕。
 import type { CSSProperties } from "react";
+import Link from "next/link";
+import { homeTools } from "@/lib/site/home-tools";
 import Magnetic from "@/components/ui/Magnetic";
 import Underline, { underlineLinkClass } from "@/components/ui/Underline";
 import HeroBackground from "@/components/sections/HeroBackground";
@@ -31,6 +33,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
   const en = locale === "en";
   const ja = locale === "ja"; // 日文首頁（/ja，2026-12-02）：標語・ボタンだけ日本語。SUBTITLE_TEXT はもともと日本語なので共通
   const subtitle = en ? SUBTITLE_TEXT_EN : SUBTITLE_TEXT;
+  const tools = homeTools(locale).slice(0, 3);
   return (
     <section id="top" className="relative min-h-svh flex flex-col justify-center overflow-hidden">
       <HeroSky />
@@ -123,6 +126,22 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
             </a>
           </Magnetic>
         </div>
+
+        {/* 熱門工具一列（流量主要來自工具頁，第一屏就要有入口）：排序＝/tools 近 30 天最常用（lib/site/home-tools.ts），一行精簡連結、不加區塊。
+            手機桌機共用；data-track 讓匿名使用數據記到點擊 */}
+        {tools.length > 0 && (
+          <p className="enter-up mt-6 sm:mt-8 flex flex-wrap items-center sm:justify-center gap-x-4 gap-y-1 text-xs font-light text-(--muted)" style={enter(0.8)}>
+            <span className="font-mono tracking-wide opacity-70">{ja ? "よく使う" : en ? "Popular" : "熱門工具"}</span>
+            {tools.map((t, i) => (
+              <Link key={t.href} href={t.href} data-track={`hero-tool-${i + 1}`} className="inline-flex items-center min-h-9 hover:text-(--accent) transition-colors">
+                {t.name}
+              </Link>
+            ))}
+            <Link href={ja ? "/ja/tools" : en ? "/en/tools" : "/tools"} data-track="hero-tools-all" className="inline-flex items-center min-h-9 font-mono hover:text-(--accent) transition-colors">
+              {ja ? "すべて →" : en ? "All →" : "全部 →"}
+            </Link>
+          </p>
+        )}
       </div>
 
       <div

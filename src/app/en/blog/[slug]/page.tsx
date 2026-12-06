@@ -64,7 +64,7 @@ export default async function EnglishBlogPostPage({ params }: PostPageProps) {
     .map((p) => ({ p, shared: p.tags.filter((t) => post.tags.includes(t)).length }))
     .filter(({ shared }) => shared > 0)
     .toSorted((a, b) => b.shared - a.shared || b.p.date.localeCompare(a.p.date))
-    .slice(0, 3)
+    .slice(0, 2)
     .map(({ p }) => ({ slug: p.slug, title: p.title, meta: p.tags.map(topicLabelEn).join(" · ") }));
 
   return (

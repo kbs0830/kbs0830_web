@@ -52,7 +52,7 @@ export function PostNav({ older, newer, base, locale }: { older?: PostRef; newer
   if (!older && !newer) return null;
   const t = T[biLocale(locale)];
   const item = (p: PostRef, label: string, direction: "nav-back" | "nav-forward", className = "") => (
-    <Link href={`${base}/${p.slug}` as Route} transitionTypes={[direction]} className={`group block ${className}`}>
+    <Link href={`${base}/${p.slug}` as Route} transitionTypes={[direction]} data-track={`post-${direction === "nav-back" ? "older" : "newer"}`} className={`group block ${className}`}>
       <span className={`block ${END_LABEL} mb-2`}>{label}</span>
       {/* block text-balance：標題折兩行時平均分，不會剩「20／處」一個字掛在第二行（2026-12-01 手機寬度掃描） */}
       <span className={`block text-balance ${TITLE}`}>{title(p.title, locale)}</span>
@@ -72,12 +72,12 @@ export function RelatedPosts({ posts, base, locale }: { posts: (PostRef & { meta
   return (
     <section className="mt-12 print:hidden">
       <h2 className={`${END_LABEL} mb-4`}>{T[biLocale(locale)].related}</h2>
-      <ul className="space-y-4">
-        {posts.map((p) => (
+      <ul className="space-y-1">
+        {posts.map((p, i) => (
           <li key={p.slug}>
-            <Link href={`${base}/${p.slug}` as Route} className="group block">
-              <span className={`block ${TITLE}`}>{title(p.title, locale)}</span>
-              <span className="block text-xs text-(--muted) font-mono mt-0.5">{p.meta}</span>
+            {/* 一行標題（使用者：太複雜、相關比內文還多）：不放主題小字，最多 3 篇 */}
+            <Link href={`${base}/${p.slug}` as Route} data-track={`post-related-${i + 1}`} className="group flex min-h-11 items-center">
+              <span className={TITLE}>{title(p.title, locale)}</span>
             </Link>
           </li>
         ))}

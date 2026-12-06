@@ -78,7 +78,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   // 相關文章不重複列上一篇／下一篇（2026-12-01 改版：turbopack 那篇的「下一篇」跟相關文章第一篇是同一篇，同一個連結在文末出現兩次）
   const related = getRelatedPosts(post, 5)
     .filter((p) => p.slug !== older?.slug && p.slug !== newer?.slug)
-    .slice(0, 3);
+    .slice(0, 2);
   const series = post.series ? getSeriesPosts(post.series) : [];
   const seriesNext = series[series.findIndex((p) => p.slug === post.slug) + 1];
   const headings = getHeadings(post.content);
@@ -197,6 +197,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {seriesNext && (
         <Link
           href={`/blog/${seriesNext.slug}`}
+          data-track="post-series-next"
           className="group mt-12 block border border-(--border) rounded-sm bg-(--surface) px-5 py-4 hover:border-(--accent) transition-colors print:hidden"
         >
           <span className={`block ${END_LABEL} mb-2`}>系列「{post.series}」下一篇 →</span>

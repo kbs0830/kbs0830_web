@@ -10,16 +10,17 @@ import { ALL_TOOL_PAGES } from "@/lib/site/site-map";
 // 文章 ↔ 工具互相連結的那一塊（TODO V8，2026-11-27）。對應表在 lib/site/related.ts。沒有對應就什麼都不顯示。
 // 樣式沿用文章頁「下一篇」那種細框卡片，不新增設計。列印不印。
 
-function Block({ label, items }: { label: string; items: { href: Route; title: string; sub?: string }[] }) {
+function Block({ label, items, track }: { label: string; track: string; items: { href: Route; title: string; sub?: string }[] }) {
   if (items.length === 0) return null;
   return (
     <aside className="mt-12 print:hidden">
       <p className="mb-3 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{label}</p>
       <ul className="space-y-2">
-        {items.map((it) => (
+        {items.map((it, i) => (
           <li key={it.href}>
             <Link
               href={it.href}
+              data-track={`${track}-${i + 1}`}
               className="group block min-h-11 border border-(--border) rounded-sm bg-(--surface) px-4 py-3 hover:border-(--accent) transition-colors"
             >
               <span className="text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors">{it.title}</span>
@@ -39,13 +40,13 @@ export function RelatedTools({ slug, locale = "zh-Hant" }: { slug: string; local
       const e = TOOL_EN[href];
       return e && hasEnglish(href) ? [{ href: `/en${href}` as Route, title: e.name, sub: e.desc }] : [];
     });
-    return <Block label="Related tools" items={items} />;
+    return <Block label="Related tools" track="rel-tool" items={items} />;
   }
   const items = toolsForPost(slug).flatMap((href) => {
     const t = ALL_TOOL_PAGES.find((p) => p.href === href);
     return t ? [{ href, title: `${t.zh} · ${t.en}`, sub: t.desc }] : [];
   });
-  return <Block label="相關工具 · Related tools" items={items} />;
+  return <Block label="相關工具 · Related tools" track="rel-tool" items={items} />;
 }
 
 /** 工具頁：寫過這個工具背後的故事的文章 */
@@ -57,12 +58,12 @@ export function RelatedPostsForTool({ href, locale = "zh-Hant" }: { href: string
       const p = EN_POSTS.includes(slug) ? enBySlug.get(slug) : undefined;
       return p ? [{ href: `/en/blog/${p.slug}` as Route, title: p.title, sub: p.description }] : [];
     });
-    return <Block label={toolUiEn.relatedPosts} items={items} />;
+    return <Block label={toolUiEn.relatedPosts} track="rel-post" items={items} />;
   }
   const bySlug = new Map(getAllPosts().map((p) => [p.slug, p]));
   const items = postsForTool(href).flatMap((slug) => {
     const p = bySlug.get(slug);
     return p ? [{ href: `/blog/${p.slug}` as Route, title: p.title, sub: p.description }] : [];
   });
-  return <Block label="相關記事 · Related posts" items={items} />;
+  return <Block label="相關記事 · Related posts" track="rel-post" items={items} />;
 }
