@@ -137,6 +137,7 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - **E2E 卡住自動放行（2026-12-07）**：有一支 E2E 卡了 44 分鐘，底下早就沒有 Playwright 子行程卻一直佔名額，全隊排到逾時。現在拿到 E2E 名額後每 30 秒（`TEST_E2E_CHECK_SEC`）檢查，任一條成立就判定卡住：(a) Playwright 子行程不在了但還沒結束 (b) 自己的測試 server 連續兩次沒回應 (c) 連續 `TEST_E2E_STALL_MIN`（預設 16）分鐘 line reporter 沒有新輸出——全站掃描三支各是一個 10～15 分鐘的長測試、中間不印新行，門檻低於 15 分鐘會誤殺；子行程消失那種卡死靠 (a) 30 秒內就抓到。
   判定後只砍**自己 spawn 的那棵行程樹**（Windows 用 `/T /F /PID <子行程 pid>`，絕不按名稱砍 node.exe）、放掉名額、exit 1 並印原因。排隊端本來就會把「持有名額但 pid 已不在」的牌子立刻當過期（`build-queue.test.ts` 有測）。
   模擬：`TEST_QUEUE_DIR=<暫存> TEST_SERVER_FAKE_E2E=60 TEST_E2E_CHECK_SEC=3 TEST_E2E_FAKE_GHOST=2`（子行程 2 秒後被砍，實測 4 秒內放行、exit 1、牌子 0 張）；`TEST_E2E_FAKE_SILENT=1 TEST_E2E_STALL_MIN=0.1`（不輸出，實測 7 秒放行）
+- **E2E 進度寫在號碼牌上（2026-12-07）**：`runWatched` 解析 line reporter 的 `[n/N]`，最多每 5 秒寫進自己的牌子（`progress`），跑完把項數記進 `history.json` 的 `runs`；`list` 會印 `130/604`，工人看板畫進度條（細節在 kbs-site `parts/15.md`）。不是 line reporter（`TEST_E2E_REPORTER=json`）就沒有進度，其他照常。假 E2E 加 `TEST_E2E_FAKE_TOTAL=<項數>` 會印 `[n/N]`
 - 只想測排隊本身：`TEST_QUEUE_DIR=<暫存資料夾> TEST_SERVER_FAKE_BUILD=<秒> node scripts/test-server.js start`（build 換成等幾秒、不開 server、不碰真的隊伍；`TEST_SERVER_FAKE_E2E=<秒> … test-server.js e2e` 同理）。單元測試 `scripts/lib/build-queue.test.ts`
 
 **驗證變快（2026-12-02，使用者：「你有沒有辦法加速 E2E 之類的，感覺好久喔」）**：十個工人各 build 一次（約 3～4 分鐘）、各跑一次整套（360 支約 10 分鐘），全卡在排隊。三招：

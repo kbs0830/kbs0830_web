@@ -76,3 +76,78 @@ test("登記一個工人之後，卡片顯示名字、任務、狀態、備註",
     fs.rmSync(file, { force: true });
   }
 });
+
+// 進度條（2026-12-07，使用者：「E2E 同時 1 台・平常約 21 秒——這東西有進度條可以看嗎？」）：
+// 測試站讀自己的暫存隊伍（test-server start 設的 WORKERS_QUEUE_DIR＝<tmp>/kbs0830-test/<port>/queue）跟暫存 logs，
+// 放假的號碼牌（E2E 有 [n/N] 進度、build 只有已跑時間）跟假的 deploy.log（最後一輪停在 next build），看進度條跟數字。
+test("測試排隊跟部署的進度條：假號碼牌＋假部署紀錄", async ({ page }, info) => {
+  const port = new URL(String(info.project.use.baseURL ?? "http://localhost")).port;
+  const base = path.join(os.tmpdir(), "kbs0830-test", port);
+  test.skip(!port || !fs.existsSync(path.join(base, "data")), "不是 test-server 起的 server：沒有暫存資料夾可以寫");
+  const queue = path.join(base, "queue");
+  const now = Date.now();
+  const ticket = (kind: string, t: object) => {
+    fs.mkdirSync(path.join(queue, kind), { recursive: true });
+    const file = path.join(queue, kind, "00000001.json");
+    // pid 用這個 Playwright worker（活著），不然看板會把牌子當成死掉的清掉
+    fs.writeFileSync(file, JSON.stringify({ kind, pid: process.pid, enqueuedAt: now - 300_000, ...t }));
+    return file;
+  };
+  // 號碼牌最後寫：看板 API 先讀 deploy.log、等 git 跑完才讀隊伍，號碼牌先寫的話可能拿到「有牌子、沒部署紀錄」的半套快照（再快取 5 秒）
+  fs.mkdirSync(queue, { recursive: true });
+  const files = [path.join(queue, "history.json"), path.join(base, "logs", "deploy.log")];
+  // 歷史：build 平常 60 秒；E2E 兩次（整套 600 項 10 分鐘、小測試 3 項 9 秒）
+  fs.writeFileSync(files[0], JSON.stringify({ build: [60_000, 60_000, 60_000], e2e: [600_000, 9000], runs: { e2e: [{ ms: 600_000, items: 600 }, { ms: 9000, items: 3 }] } }));
+  const at = (agoMs: number) => new Date(now - agoMs).toISOString();
+  fs.writeFileSync(
+    files[1],
+    [
+      `[${at(600_000)}] ===== Deploy started =====`,
+      `[${at(480_000)}] ===== Deploy succeeded — https://kbs0830.com updated =====`,
+      `[${at(20_000)}] ===== Deploy started =====`,
+      `[${at(19_000)}] git fetch origin main`,
+      `[${at(18_000)}]   verifying deployment（子程式的輸出，不算步驟）`,
+      `[${at(15_000)}] next build → .live/.next-a（線上是 .live/.next-b，照常服務）`,
+      `[${at(5_000)}]   ✓ Compiled successfully`,
+      "",
+    ].join("\n"),
+  );
+  files.push(
+    ticket("e2e", { port: 3298, root: "/x/.claude/worktrees/e2e-fake", startedAt: now - 260_000, progress: { done: 130, total: 604, at: now } }),
+    ticket("build", { port: 3297, root: "/x/.claude/worktrees/build-fake", startedAt: now - 10_000 }),
+  );
+  try {
+    await page.goto("/admin/workers");
+    // 看板 API 有 5 秒共用快取＋15 秒輪詢：兩塊都等到出現
+    await expect(page.getByTestId("deploy-progress")).toBeVisible({ timeout: 25_000 });
+    // E2E：130／604，這一輪每項 2 秒 × 剩 474 項 ≈ 16 分鐘
+    const e2eBar = page.getByTestId("progress-e2e");
+    await expect(e2eBar).toBeVisible({ timeout: 25_000 }); // 看板 API 有 5 秒共用快取＋15 秒輪詢
+    await expect(e2eBar).toHaveAttribute("role", "progressbar");
+    await expect(e2eBar).toHaveAttribute("aria-valuenow", "22");
+    await expect(page.getByTestId("progress-text-e2e")).toHaveText(/^130／604・約剩 1[56] 分鐘$/);
+    await expect(page.getByTestId("queue-e2e")).toContainText("e2e-fake :3298");
+    // 「平常約 N」註明樣本：最近 2 次的中位數、每次 3～600 項、每項平均（609 秒 ÷ 603 項）
+    await expect(page.getByTestId("typical-e2e")).toHaveText("平常約 10 分鐘（最近 2 次的中位數，每次 3～600 項）・每項約 1.0 秒");
+    // build：已跑 10 秒 ÷ 平常 60 秒（看板 API 最多晚 20 秒拿到資料，留餘裕）
+    const buildBar = page.getByTestId("progress-build");
+    await expect(buildBar).toBeVisible();
+    const pct = Number(await buildBar.getAttribute("aria-valuenow"));
+    expect(pct).toBeGreaterThanOrEqual(15);
+    expect(pct).toBeLessThan(100);
+    await expect(page.getByTestId("progress-text-build")).toHaveText(/^\d+%・約剩 \d+ 秒$/);
+    await expect(page.getByTestId("typical-build")).toHaveText("平常約 60 秒（最近 3 次的中位數）");
+    // 部署：停在第 2 步 next build；已跑 20 秒 ÷ 上一次成功的 120 秒
+    const deploy = page.getByTestId("deploy-progress");
+    await expect(deploy).toBeVisible();
+    await expect(deploy.locator('[aria-current="step"]')).toHaveText("next build");
+    await expect(deploy.getByRole("listitem")).toHaveText(["抓程式碼", "next build", "切換槽", "驗證", "完成"]);
+    const dPct = Number(await page.getByTestId("deploy-time").getAttribute("aria-valuenow"));
+    expect(dPct).toBeGreaterThanOrEqual(15);
+    expect(dPct).toBeLessThan(100);
+    await expect(page.getByTestId("deploy-time-text")).toHaveText(/^已跑 \d+ 秒・約剩 \d+ 秒（平常約 2 分鐘，最近 1 次成功的平均）$/);
+    await expect(page.getByText("部署中", { exact: true }).first()).toBeVisible();
+  } finally {
+    for (const f of files) fs.rmSync(f, { force: true });
+  }
+});

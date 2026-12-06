@@ -4,8 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dataFile } from "@/lib/data-file";
-import { readDeploys, type DeployResult } from "@/lib/ops/status";
+import { DEPLOY_STEPS, readDeploys, readLastDeployRun, recentDeployAverage, type DeployResult } from "@/lib/ops/status";
 import { createQueue } from "../../../scripts/lib/build-queue.js";
+import { remainingMs } from "../../../scripts/lib/e2e-progress.js";
 import { readWorkers, STATE_LABEL } from "../../../scripts/lib/dispatch.js";
 import { readAiUsage, dailyBudget, CLAUDE_CAP, GEMINI_CAP } from "../../../scripts/lib/ai-usage.js";
 
@@ -50,14 +51,40 @@ export type GitProgress = {
 };
 export type WorkerCard = RegisteredWorker & { stateLabel: string; git: GitProgress | null };
 export type OtherWorktree = GitProgress & { worktree: string };
-export type QueueEntry = { port: number | null; who: string; ms: number };
-export type QueueKind = { kind: "build" | "e2e"; slots: number; typicalMs: number; running: QueueEntry[]; waiting: QueueEntry[] };
+export type QueueEntry = {
+  port: number | null;
+  who: string;
+  /** 跑了／等了多久 */
+  ms: number;
+  /** E2E 真進度（line reporter 的 [n/N]，test-server 寫在號碼牌上）；沒有 null。只有跑的才有 */
+  progress?: { done: number; total: number } | null;
+  /** 0～1：E2E＝done/total；build＝已跑時間 ÷ 平常要多久（沒有歷史 null）。超過 1 夾在 1 */
+  ratio?: number | null;
+  /** 估計還要多久；估不出來 null */
+  remainingMs?: number | null;
+};
+/** 「平常約 N」是怎麼來的：最近 n 次的中位數；n＝0 是沒有紀錄、用預設值。E2E 另外記每次跑了幾項（項數範圍、每項中位數） */
+/** itemRuns＝n 次裡有記到項數的幾次（2026-12-07 以前的紀錄沒有） */
+export type QueueSample = { n: number; itemRuns: number; minItems: number | null; maxItems: number | null; perItemMs: number | null };
+export type QueueKind = { kind: "build" | "e2e"; slots: number; typicalMs: number; sample: QueueSample; running: QueueEntry[]; waiting: QueueEntry[] };
+export type DeployProgress = {
+  /** 0～4，對 steps */
+  step: number;
+  steps: string[];
+  elapsedMs: number;
+  /** 最近幾次成功部署的平均（毫秒）；沒有 null */
+  avgMs: number | null;
+  /** 平均用了幾次 */
+  samples: number;
+};
 export type DeployInfo = {
   start: string;
   seconds: number | null;
   result: DeployResult;
   commit: string | null;
   subject: string;
+  /** 部署中才有：做到哪一步、已跑多久、平常要多久 */
+  progress: DeployProgress | null;
 } | null;
 /** 一格額度：已用 %、重置時間（ISO）；dailyBudget 只有 Gemini 每週有 */
 export type UsageWindow = { used: number; resetAt: string | null } | null;
@@ -238,23 +265,86 @@ type QueueLike = {
   status(kind: string): {
     slots: number;
     typicalMs: number;
-    running: { port?: number; root?: string; startedAt?: number }[];
+    /** progress 是別的行程寫在號碼牌上的 JSON，形狀不保證：讀的時候再檢查 */
+    running: { port?: number; root?: string; startedAt?: number; progress?: unknown }[];
     waiting: { port?: number; root?: string; enqueuedAt?: number }[];
   };
+  /** 沒有（舊版 build-queue）就當沒歷史 */
+  history?(kind: string): { ms: number[]; runs: { ms: number; items: number | null }[] };
 };
+
+/**
+ * 歷史 → 樣本說明（幾次、每次幾項、每項平均）。
+ * 每項平均用「總時間 ÷ 總項數」（加權），不用每次各自相除再取中位數：只跑 4 項的小測試大半是啟動時間（實測 20 秒／4 項＝每項 5 秒），
+ * 中位數會被它們拉到每項 5 秒，整套 192 項其實每項 0.2 秒
+ */
+export function sampleOf(h: { ms: number[]; runs: { ms: number; items: number | null }[] } | undefined): QueueSample {
+  const ms = h?.ms ?? [];
+  const runs = (h?.runs ?? []).filter((r) => r.items !== null && r.items > 0) as { ms: number; items: number }[];
+  const items = runs.map((r) => r.items);
+  return {
+    n: ms.length,
+    itemRuns: runs.length,
+    minItems: items.length ? Math.min(...items) : null,
+    maxItems: items.length ? Math.max(...items) : null,
+    perItemMs: runs.length ? Math.round(runs.reduce((a, r) => a + r.ms, 0) / runs.reduce((a, r) => a + r.items, 0)) : null,
+  };
+}
+
+/** 號碼牌上的 progress 欄位（別的行程寫的 JSON）→ 檢查過的數字；不對就 null */
+function ticketProgress(raw: unknown): { done: number; total: number; at: number } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as { done?: unknown; total?: unknown; at?: unknown };
+  if (typeof p.done !== "number" || typeof p.total !== "number" || typeof p.at !== "number") return null;
+  const { done, total, at } = p;
+  if (!Number.isInteger(total) || total <= 0 || !Number.isInteger(done) || done < 0 || !Number.isFinite(at)) return null;
+  return { done: Math.min(done, total), total, at };
+}
 
 export function collectQueue(queue: QueueLike, now: number): QueueKind[] {
   const who = (root?: string) => (root ? (root.replaceAll("\\", "/").split("/").filter(Boolean).at(-1) ?? "?") : "?");
   return (["build", "e2e"] as const).map((kind) => {
     const s = queue.status(kind);
+    const sample = sampleOf(queue.history?.(kind));
     return {
       kind,
       slots: s.slots,
       typicalMs: s.typicalMs,
-      running: s.running.map((t) => ({ port: t.port ?? null, who: who(t.root), ms: Math.max(0, now - (t.startedAt ?? now)) })),
+      sample,
+      running: s.running.map((t) => {
+        const startedAt = t.startedAt ?? now;
+        const ms = Math.max(0, now - startedAt);
+        const base = { port: t.port ?? null, who: who(t.root), ms };
+        const p = kind === "e2e" ? ticketProgress(t.progress) : null;
+        if (p) {
+          // E2E 有真進度：每項平均（這一輪；剛開始用歷史的每項中位數）× 剩下項數
+          return { ...base, progress: { done: p.done, total: p.total }, ratio: p.done / p.total, remainingMs: remainingMs(p, startedAt, now, { perItemMs: sample.perItemMs }) };
+        }
+        // build（或還沒印出進度的 E2E）：已跑時間 ÷ 平常要多久；沒有歷史就只給已跑時間
+        if (sample.n === 0) return { ...base, progress: null, ratio: null, remainingMs: null };
+        return { ...base, progress: null, ratio: kind === "build" ? Math.min(1, ms / s.typicalMs) : null, remainingMs: Math.max(0, s.typicalMs - ms) };
+      }),
       waiting: s.waiting.map((t) => ({ port: t.port ?? null, who: who(t.root), ms: Math.max(0, now - (t.enqueuedAt ?? now)) })),
     };
   });
+}
+
+/**
+ * 部署進度：最後一輪還在跑（log 沒有結束行）、而且部署鎖還在或開始不到 30 分鐘，才算部署中
+ * （重開機之類中途斷掉的那輪，log 會一直停在 running，不能永遠顯示進度條）
+ */
+export function deployProgress(
+  run: { start: string; step: number; result: DeployResult } | null,
+  avg: { seconds: number; samples: number } | null,
+  deploying: boolean,
+  now: number,
+): DeployProgress | null {
+  if (!run || run.result !== "running") return null;
+  const start = new Date(run.start).getTime();
+  if (!Number.isFinite(start)) return null;
+  const elapsedMs = Math.max(0, now - start);
+  if (!deploying && elapsedMs > 30 * 60_000) return null;
+  return { step: run.step, steps: [...DEPLOY_STEPS], elapsedMs, avgMs: avg ? avg.seconds * 1000 : null, samples: avg?.samples ?? 0 };
 }
 
 function isDeploying(now: number): boolean {
@@ -267,8 +357,9 @@ function isDeploying(now: number): boolean {
 
 const subjectCache = new Map<string, string>(); // commit sha → 標題（commit 不會變，永久記）
 
-async function readDeployInfo(git: GitRunner, root: string): Promise<DeployInfo> {
-  const last = readDeploys().at(0);
+async function readDeployInfo(git: GitRunner, root: string, now: number): Promise<DeployInfo> {
+  const deploys = readDeploys();
+  const last = deploys.at(0);
   if (!last) return null;
   let commit: string | null = null;
   try {
@@ -280,7 +371,8 @@ async function readDeployInfo(git: GitRunner, root: string): Promise<DeployInfo>
     subject = (await git(root, ["log", "-1", "--format=%s", commit]))?.trim().slice(0, 200) ?? "";
     if (subject) subjectCache.set(commit, subject);
   }
-  return { start: last.start, seconds: last.seconds ?? null, result: last.result, commit: commit?.slice(0, 7) ?? null, subject };
+  const progress = deployProgress(readLastDeployRun(), recentDeployAverage(deploys), isDeploying(now), now);
+  return { start: last.start, seconds: last.seconds ?? null, result: last.result, commit: commit?.slice(0, 7) ?? null, subject, progress };
 }
 
 /** 讀 data/ai-usage.json（scripts/ai-usage.js、ask-gemini.js 寫）；網站只讀檔，不去問 agy。檔案不存在就兩邊都是 null */
@@ -296,10 +388,11 @@ export async function loadWorkers(opts: { git?: GitRunner; now?: number; statusC
   const root = repoRoot();
   const registered = readWorkers() as RegisteredWorker[];
   const queue = createQueue({
-    dir: process.env.TEST_QUEUE_DIR || path.join(os.tmpdir(), "kbs0830-test", "queue"),
+    // WORKERS_QUEUE_DIR：test-server 起的測試站讀自己的暫存隊伍（E2E 可以放假號碼牌，不碰真的隊伍）
+    dir: process.env.WORKERS_QUEUE_DIR || process.env.TEST_QUEUE_DIR || path.join(os.tmpdir(), "kbs0830-test", "queue"),
     slots: { build: Number(process.env.TEST_BUILD_SLOTS) > 0 ? Number(process.env.TEST_BUILD_SLOTS) : 1, e2e: Number(process.env.TEST_E2E_SLOTS) > 0 ? Number(process.env.TEST_E2E_SLOTS) : 1 },
   }) as QueueLike;
-  const [{ byWorker, others }, deploy] = await Promise.all([collectGit(registered, git, root, { now, statusCache: opts.statusCache }), readDeployInfo(git, root)]);
+  const [{ byWorker, others }, deploy] = await Promise.all([collectGit(registered, git, root, { now, statusCache: opts.statusCache }), readDeployInfo(git, root, now)]);
   const workers = registered
     .map((w) => ({ ...w, stateLabel: (STATE_LABEL as Record<string, string>)[w.state] ?? w.state, git: byWorker.get(w.name) ?? null }))
     // 要你處理的排最前面，其次工作中，已合併沉到最後；同狀態新更新的在前

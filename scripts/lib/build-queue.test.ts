@@ -174,3 +174,53 @@ describe("build-queue", () => {
     (await p).release();
   });
 });
+
+describe("build-queue：號碼牌上的進度與歷史項數（2026-12-07，工人看板的進度條）", () => {
+  it("update() 把 progress 寫進自己的牌子，status() 讀得到；牌子其他欄位不變", async () => {
+    const q = createQueue({ dir, slots: { e2e: 1 } });
+    const s = await q.acquire("e2e", { port: 3208, root: "/x/worktrees/a" }, fast);
+    expect(s.update({ progress: { done: 130, total: 604, at: 123 } })).toBe(true);
+    const [t] = q.status("e2e").running;
+    expect(t).toMatchObject({ port: 3208, root: "/x/worktrees/a", pid: process.pid, progress: { done: 130, total: 604, at: 123 } });
+    expect(t.startedAt).toBeGreaterThan(0);
+    // 沒有留下暫存檔
+    expect(fs.readdirSync(path.join(dir, "e2e"))).toEqual(["00000001.json"]);
+    s.release();
+  });
+
+  it("release 之後 update 不會把牌子建回來", async () => {
+    const q = createQueue({ dir, slots: { e2e: 1 } });
+    const s = await q.acquire("e2e", {}, fast);
+    s.release();
+    expect(s.update({ progress: { done: 1, total: 2, at: 1 } })).toBe(false);
+    expect(fs.readdirSync(path.join(dir, "e2e"))).toEqual([]);
+  });
+
+  it("寫到一半被砍留下的暫存檔：超過 2 分鐘才清，不會被當成號碼牌", () => {
+    const q = createQueue({ dir, slots: { e2e: 1 } });
+    fs.mkdirSync(path.join(dir, "e2e"), { recursive: true });
+    const old = path.join(dir, "e2e", "00000001.json.999.tmp");
+    const fresh = path.join(dir, "e2e", "00000002.json.998.tmp");
+    fs.writeFileSync(old, "{");
+    fs.writeFileSync(fresh, "{");
+    const t = new Date(Date.now() - 3 * 60_000);
+    fs.utimesSync(old, t, t);
+    expect(q.tickets("e2e")).toEqual([]);
+    expect(fs.existsSync(old)).toBe(false);
+    expect(fs.existsSync(fresh)).toBe(true);
+  });
+
+  it("record 帶項數：history() 給 ms 跟 runs（舊的歷史沒有 runs 也讀得到）；typicalMs 照舊是中位數", () => {
+    fs.writeFileSync(path.join(dir, "history.json"), JSON.stringify({ e2e: [20_000, 30_000] }));
+    const q = createQueue({ dir });
+    q.record("e2e", 600_000, { items: 604 });
+    q.record("e2e", 10_000, { items: 3 });
+    q.record("e2e", 15_000);
+    expect(q.history("e2e")).toEqual({
+      ms: [20_000, 30_000, 600_000, 10_000, 15_000],
+      runs: [{ ms: 600_000, items: 604 }, { ms: 10_000, items: 3 }, { ms: 15_000, items: null }],
+    });
+    expect(q.typicalMs("e2e")).toBe(20_000);
+    expect(q.history("build")).toEqual({ ms: [], runs: [] });
+  });
+});

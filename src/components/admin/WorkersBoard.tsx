@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AdminSection, AdminTiles, type Tone } from "@/components/admin/AdminParts";
 import Collapse from "@/components/ui/Collapse";
 import { twDateTime } from "@/lib/format";
-import type { AiUsage, GitProgress, QueueKind, UsageSide, WorkerCard, WorkerState, WorkersSnapshot } from "@/lib/admin/workers";
+import type { AiUsage, DeployProgress, GitProgress, QueueEntry, QueueKind, UsageSide, WorkerCard, WorkerState, WorkersSnapshot } from "@/lib/admin/workers";
 
 // 工人看板的畫面（2026-12-02，使用者在外面用手機看總機派出去的工人做到哪）。
 // 每 15 秒向 /api/admin/workers 抓一次；分頁在背景（切去別的 app、螢幕關了）不抓，切回來馬上抓一次。
@@ -35,6 +35,8 @@ export function ago(ms: number | null, now: number): string {
 const isStale = (updatedAt: string | null, now: number) => !updatedAt || now - Date.parse(updatedAt) > 30 * 60_000;
 
 const span = (ms: number) => (ms < 90_000 ? `${Math.round(ms / 1000)} 秒` : `${Math.round(ms / 60_000)} 分鐘`);
+/** 「約剩 6 分鐘」；剩不到 10 秒說「快好了」 */
+const left = (ms: number) => (ms < 10_000 ? "快好了" : `約剩 ${span(ms)}`);
 
 export default function WorkersBoard() {
   const [data, setData] = useState<WorkersSnapshot | null>(null);
@@ -116,7 +118,12 @@ export default function WorkersBoard() {
           { label: "工人", value: String(active.length), sub: `${count("working")} 工作中・${merged.length} 已合併` },
           { label: "要你處理", value: String(needYou), tone: count("blocked") > 0 ? "warn" : needYou > 0 ? "info" : "muted", sub: `${count("blocked")} 卡住／${count("review")} 等合併` },
           { label: "測試排隊", value: `${q.build.waiting.length + q.e2e.waiting.length} 個在等`, sub: `build ${queueLine(q.build)}・E2E ${queueLine(q.e2e)}` },
-          { label: "最近部署", value: !d ? "—" : d.result === "ok" ? "成功" : d.result === "running" ? "部署中" : d.result === "rollback" ? "已退回" : "失敗", tone: deployTone, sub: d ? ago(new Date(d.start).getTime(), t) : undefined },
+          {
+            label: "最近部署",
+            value: !d ? "—" : d.result === "ok" ? "成功" : d.result === "running" ? "部署中" : d.result === "rollback" ? "已退回" : "失敗",
+            tone: deployTone,
+            sub: d?.progress ? `${d.progress.steps[d.progress.step]}・已跑 ${span(d.progress.elapsedMs)}` : d ? ago(new Date(d.start).getTime(), t) : undefined,
+          },
         ]}
       />
 
@@ -139,8 +146,10 @@ export default function WorkersBoard() {
                 {twDateTime(new Date(d.start).getTime())}（{ago(new Date(d.start).getTime(), t)}）{d.seconds !== null && `・花 ${span(d.seconds * 1000)}`}
               </span>
             </p>
+            {d.progress && <DeploySteps p={d.progress} />}
             {d.commit && (
               <p className="mt-1 text-xs text-(--muted) break-words">
+                {d.progress && "上一次上線："}
                 <span className="font-mono">{d.commit}</span> {d.subject}
               </p>
             )}
@@ -254,24 +263,77 @@ function GitLine({ g, now }: { g: GitProgress; now: number }) {
   );
 }
 
+/** 「平常約 N」是什麼樣本（2026-12-07：只跑 1、2 支 spec 的小測試也平均進去，「平常約 21 秒」看起來很不準） */
+function sampleText(k: QueueKind): string {
+  const s = k.sample;
+  if (s.n === 0) return `平常約 ${span(k.typicalMs)}（沒有紀錄，預設值）`;
+  const range = s.minItems === s.maxItems ? `${s.minItems}` : `${s.minItems}～${s.maxItems}`;
+  // 舊紀錄沒記項數：只說有記到的那幾次，不要讓人以為全部都是
+  const items = s.minItems === null ? "" : s.itemRuns >= s.n ? `，每次 ${range} 項` : `，其中 ${s.itemRuns} 次記到項數：${range} 項`;
+  return `平常約 ${span(k.typicalMs)}（最近 ${s.n} 次的中位數${items}）`;
+}
+
+/** 細線進度條：唯一強調色、寬度慢慢走（不閃不跳；減少動態效果時直接跳到位） */
+function Bar({ ratio, label, text, testId }: { ratio: number; label: string; text: string; testId?: string }) {
+  const pct = Math.round(Math.min(1, Math.max(0, ratio)) * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-valuetext={text}
+      data-testid={testId}
+      className="mt-1.5 h-1 rounded-full bg-(--border) overflow-hidden"
+    >
+      <div className="h-full bg-(--accent) transition-[width] duration-700 ease-(--ease-ma) motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** 一台在跑的 build／E2E：名字＋已跑時間，底下進度條＋「130／604・約剩 6 分鐘」 */
+function RunningItem({ r, k }: { r: QueueEntry; k: QueueKind }) {
+  const name = k.kind === "build" ? "build" : "E2E";
+  let text: string | null = null;
+  if (r.progress) {
+    text = `${r.progress.done}／${r.progress.total}${r.remainingMs != null ? `・${left(r.remainingMs)}` : ""}`;
+  } else if (r.ratio != null && r.remainingMs != null) {
+    text = r.ms > k.typicalMs ? `比平常久 ${span(r.ms - k.typicalMs)}` : `${Math.round(r.ratio * 100)}%・${left(r.remainingMs)}`;
+  } else if (k.kind === "e2e") {
+    text = "還沒有進度（測試還沒開始，或不是 line reporter）";
+  }
+  return (
+    <li data-testid={`running-${k.kind}`}>
+      <div className="flex gap-2">
+        <span className="text-(--accent) shrink-0">跑</span>
+        <span className="font-mono break-all min-w-0 flex-1">{r.who}{r.port && ` :${r.port}`}</span>
+        <span className="text-(--muted) shrink-0">已跑 {span(r.ms)}</span>
+      </div>
+      {r.ratio != null && text && <Bar ratio={r.ratio} label={`${name} ${r.who} 進度`} text={text} testId={`progress-${k.kind}`} />}
+      {text && <p className="mt-1 font-mono text-[11px] text-(--muted)" data-testid={`progress-text-${k.kind}`}>{text}</p>}
+    </li>
+  );
+}
+
 function QueueBox({ k, deploying }: { k: QueueKind; deploying: boolean }) {
   const name = k.kind === "build" ? "build" : "E2E";
   return (
     <div className="bg-(--surface) rounded-sm px-4 py-3" data-testid={`queue-${k.kind}`}>
-      <p className="flex items-baseline gap-2 text-sm">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="font-mono">{name}</span>
-        <span className="text-[11px] text-(--muted)">同時 {k.slots} 台・平常約 {span(k.typicalMs)}</span>
+        <span className="text-[11px] text-(--muted)">同時 {k.slots} 台</span>
+      </p>
+      <p className="mt-0.5 text-[11px] text-(--muted) leading-snug" data-testid={`typical-${k.kind}`}>
+        {sampleText(k)}
+        {k.kind === "e2e" && k.sample.perItemMs !== null && `・每項約 ${(k.sample.perItemMs / 1000).toFixed(1)} 秒`}
       </p>
       {k.running.length === 0 && k.waiting.length === 0 ? (
         <p className="mt-1.5 text-xs text-(--muted)">{deploying ? "部署中，新的先等" : "空閒"}</p>
       ) : (
-        <ul className="mt-1.5 space-y-1 text-xs">
+        <ul className="mt-2 space-y-2 text-xs">
           {k.running.map((r) => (
-            <li key={`r${r.port}${r.who}`} className="flex gap-2">
-              <span className="text-(--accent) shrink-0">跑</span>
-              <span className="font-mono break-all min-w-0 flex-1">{r.who}{r.port && ` :${r.port}`}</span>
-              <span className="text-(--muted) shrink-0">{span(r.ms)}</span>
-            </li>
+            <RunningItem key={`r${r.port}${r.who}`} r={r} k={k} />
           ))}
           {k.waiting.map((r, i) => (
             <li key={`w${r.port}${r.who}${i}`} className="flex gap-2">
@@ -282,6 +344,34 @@ function QueueBox({ k, deploying }: { k: QueueKind; deploying: boolean }) {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** 部署做到哪一步（五段細線：做完、正在做＝強調色，還沒到＝灰）＋已跑時間 ÷ 最近幾次成功的平均 */
+function DeploySteps({ p }: { p: DeployProgress }) {
+  const over = p.avgMs !== null && p.elapsedMs > p.avgMs;
+  const text =
+    p.avgMs === null
+      ? `已跑 ${span(p.elapsedMs)}`
+      : `已跑 ${span(p.elapsedMs)}・${over ? `比平常久 ${span(p.elapsedMs - p.avgMs)}` : left(p.avgMs - p.elapsedMs)}`;
+  return (
+    <div className="mt-2" data-testid="deploy-progress">
+      <ol className="grid grid-cols-5 gap-1" aria-label="部署步驟">
+        {p.steps.map((s, i) => (
+          <li key={s} aria-current={i === p.step ? "step" : undefined} className="min-w-0">
+            <span aria-hidden className={`block h-0.5 rounded-full ${i <= p.step ? "bg-(--accent)" : "bg-(--border)"}`} />
+            <span className={`mt-1 block text-[11px] leading-tight ${i === p.step ? "text-(--accent)" : i < p.step ? "text-(--text)" : "text-(--muted)"}`}>
+              {s}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {p.avgMs !== null && <Bar ratio={p.elapsedMs / p.avgMs} label="部署進度（已跑時間 ÷ 平常）" text={text} testId="deploy-time" />}
+      <p className="mt-1 font-mono text-[11px] text-(--muted)" data-testid="deploy-time-text">
+        {text}
+        {p.avgMs !== null && `（平常約 ${span(p.avgMs)}，最近 ${p.samples} 次成功的平均）`}
+      </p>
     </div>
   );
 }

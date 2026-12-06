@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueue } from "../../../scripts/lib/build-queue.js";
-import { branchTable, collectGit, collectQueue, loadWorkers, matchWorktree, parseWorktrees, type GitRunner, type StatusCache } from "@/lib/admin/workers";
+import { branchTable, collectGit, collectQueue, deployProgress, loadWorkers, sampleOf, matchWorktree, parseWorktrees, type GitRunner, type StatusCache } from "@/lib/admin/workers";
 
 const PORCELAIN = [
   "worktree C:/Users/user/Desktop/kbs0830_web-master\nHEAD aaa\nbranch refs/heads/main",
@@ -168,7 +168,9 @@ describe("collectQueue", () => {
       }),
     };
     const [b, e] = collectQueue(fake, now);
-    expect(b.running).toEqual([{ port: 3201, who: "alpha", ms: 30_000 }]);
+    // 沒有歷史：只給已跑時間，不估
+    expect(b.running).toEqual([{ port: 3201, who: "alpha", ms: 30_000, progress: null, ratio: null, remainingMs: null }]);
+    expect(b.sample).toEqual({ n: 0, itemRuns: 0, minItems: null, maxItems: null, perItemMs: null });
     expect(b.waiting).toEqual([{ port: 3202, who: "beta", ms: 5000 }]);
     expect(e.running).toEqual([]);
   });
@@ -183,6 +185,87 @@ describe("collectQueue", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("collectQueue：進度與估算（2026-12-07，工人看板的進度條）", () => {
+  const now = 1_000_000;
+  const history = {
+    // 最近 4 次：小測試 3 項 9 秒、10 項 20 秒、整套 600 項 600 秒；一次沒記到項數
+    ms: [9000, 20_000, 600_000, 15_000],
+    runs: [
+      { ms: 9000, items: 3 },
+      { ms: 20_000, items: 10 },
+      { ms: 600_000, items: 600 },
+      { ms: 15_000, items: null },
+    ],
+  };
+  const fake = (progress?: unknown) => ({
+    status: (kind: string) => ({
+      slots: 1,
+      typicalMs: kind === "build" ? 60_000 : 20_000,
+      running: [{ port: 3201, root: "/w/.claude/worktrees/alpha", startedAt: now - 260_000, progress }],
+      waiting: [],
+    }),
+    history: (kind: string) => (kind === "e2e" ? history : { ms: [50_000, 60_000, 70_000], runs: [] }),
+  });
+
+  it("E2E 有 [n/N]：130／604，這一輪每項 2 秒 × 剩 474 項", () => {
+    const [, e] = collectQueue(fake({ done: 130, total: 604, at: now }), now);
+    expect(e.running[0]).toMatchObject({ progress: { done: 130, total: 604 }, ratio: 130 / 604, remainingMs: 948_000 });
+  });
+
+  it("E2E 才剛開始（不到 3 項）：用歷史的每項平均（總時間 629 秒 ÷ 613 項，不被小測試的啟動時間拉高）", () => {
+    const [, e] = collectQueue(fake({ done: 1, total: 100, at: now }), now);
+    expect(e.sample).toEqual({ n: 4, itemRuns: 3, minItems: 3, maxItems: 600, perItemMs: 1026 });
+    expect(e.running[0].remainingMs).toBe(99 * 1026);
+  });
+
+  it("號碼牌上的 progress 不對（別的行程寫壞、數字不合理）就當沒有", () => {
+    for (const bad of [{ done: "x", total: 3, at: 1 }, { done: 1, total: 0, at: 1 }, { done: -1, total: 3, at: 1 }, "130/604", null]) {
+      const [, e] = collectQueue(fake(bad), now);
+      expect(e.running[0].progress).toBeNull();
+      expect(e.running[0].ratio).toBeNull(); // E2E 沒有進度不畫條（「平常」是各種大小混在一起的中位數，拿來估會很不準）
+    }
+  });
+
+  it("build：已跑時間 ÷ 平常（歷史中位數）；超過平常夾在 1、剩 0", () => {
+    const [b] = collectQueue(fake(), now);
+    expect(b.running[0]).toMatchObject({ progress: null, ratio: 1, remainingMs: 0 }); // 跑了 260 秒、平常 60 秒
+    const mid = { ...fake(), status: () => ({ slots: 1, typicalMs: 60_000, running: [{ port: 1, root: "/a", startedAt: now - 15_000 }], waiting: [] }) };
+    expect(collectQueue(mid, now)[0].running[0]).toMatchObject({ ratio: 0.25, remainingMs: 45_000 });
+  });
+});
+
+describe("deployProgress：部署中才有進度", () => {
+  const now = Date.parse("2026-12-07T05:11:00+08:00");
+  const run = { start: "2026-12-07T05:10:00+08:00", step: 1, result: "running" as const };
+  it("第 2 步 next build、已跑 60 秒、平常 66 秒（最近 5 次）", () => {
+    expect(deployProgress(run, { seconds: 66, samples: 5 }, true, now)).toEqual({
+      step: 1,
+      steps: ["抓程式碼", "next build", "切換槽", "驗證", "完成"],
+      elapsedMs: 60_000,
+      avgMs: 66_000,
+      samples: 5,
+    });
+  });
+  it("沒有成功紀錄：avgMs null（只顯示已跑時間）", () => {
+    expect(deployProgress(run, null, true, now)).toMatchObject({ avgMs: null, samples: 0 });
+  });
+  it("做完了、或中途斷掉（log 停在 running、沒有部署鎖、超過 30 分鐘）不顯示", () => {
+    expect(deployProgress({ ...run, result: "ok" }, null, false, now)).toBeNull();
+    expect(deployProgress(run, null, false, now + 31 * 60_000)).toBeNull();
+    expect(deployProgress(run, null, true, now + 31 * 60_000)).not.toBeNull(); // 鎖還在：真的還在部署
+    expect(deployProgress(null, null, true, now)).toBeNull();
+  });
+});
+
+describe("sampleOf：「平常約 N」的樣本說明", () => {
+  it("沒有歷史", () => {
+    expect(sampleOf(undefined)).toEqual({ n: 0, itemRuns: 0, minItems: null, maxItems: null, perItemMs: null });
+  });
+  it("舊的歷史（沒有 runs）：只有次數", () => {
+    expect(sampleOf({ ms: [1, 2, 3], runs: [] })).toEqual({ n: 3, itemRuns: 0, minItems: null, maxItems: null, perItemMs: null });
   });
 });
 
@@ -219,10 +302,32 @@ describe("loadWorkers（整包組裝）", () => {
     expect(snap.workers.map((w) => w.name)).toEqual(["b", "r", "a", "m"]);
     expect(snap.workers.find((w) => w.name === "a")?.git).toMatchObject({ worktree: "alpha", ahead: 3, dirty: 2 });
     expect(snap.workers.find((w) => w.name === "b")?.stateLabel).toBe("卡住要你決定");
-    expect(snap.deploy).toEqual({ start: "2026-12-02T07:40:00+08:00", seconds: 144, result: "ok", commit: "aaaaaaa", subject: "修好東西" });
+    expect(snap.deploy).toEqual({ start: "2026-12-02T07:40:00+08:00", seconds: 144, result: "ok", commit: "aaaaaaa", subject: "修好東西", progress: null });
     expect(snap.queue.map((k) => k.kind)).toEqual(["build", "e2e"]);
     expect(snap.deploying).toBe(false);
     expect(JSON.stringify(snap)).not.toMatch(/[A-Za-z]:[\\/]/);
+  });
+
+  it("部署中（log 最後一輪在 next build、有部署鎖）：帶步驟、已跑時間、上一次成功的時間；號碼牌上的 E2E 進度也帶出來", async () => {
+    fs.appendFileSync(
+      path.join(dir, "logs", "deploy.log"),
+      "[2026-12-02T07:59:00+08:00] ===== Deploy started =====\n[2026-12-02T07:59:01+08:00] git fetch origin main\n" +
+        "[2026-12-02T07:59:02+08:00]   Updating 1..2\n[2026-12-02T07:59:05+08:00] next build → .live/.next-a（線上是 .live/.next-b，照常服務）\n" +
+        "[2026-12-02T07:59:30+08:00]   ✓ Compiled successfully\n",
+    );
+    fs.writeFileSync(path.join(dir, "data", "deploying.lock"), "");
+    // E2E 號碼牌（test-server 寫的格式），pid 用自己（活著）
+    fs.mkdirSync(path.join(dir, "queue", "e2e"), { recursive: true });
+    const now = Date.parse("2026-12-02T08:00:00+08:00");
+    fs.writeFileSync(
+      path.join(dir, "queue", "e2e", "00000001.json"),
+      JSON.stringify({ kind: "e2e", pid: process.pid, port: 3205, root: "/r/.claude/worktrees/beta", enqueuedAt: now - 300_000, startedAt: now - 260_000, progress: { done: 130, total: 604, at: now } }),
+    );
+    const snap = await loadWorkers({ git: fakeGit, now, statusCache: new Map() });
+    expect(snap.deploying).toBe(true);
+    expect(snap.deploy).toMatchObject({ result: "running", progress: { step: 1, elapsedMs: 60_000, avgMs: 144_000, samples: 1 } });
+    const e2e = snap.queue.find((k) => k.kind === "e2e")!;
+    expect(e2e.running[0]).toMatchObject({ who: "beta", port: 3205, progress: { done: 130, total: 604 }, remainingMs: 948_000 });
   });
 
   it("什麼都沒有也不會壞", async () => {

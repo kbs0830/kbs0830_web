@@ -32,6 +32,9 @@
 //   現在每個 worktree 在自己的 .next-test-cache/ 留一份：build 前搬進 .next-test-<port>/cache、build 成功後搬回來（同一顆磁碟 rename，不複製），
 //   同一個 worktree 第二次以後的 build 就吃得到快取。**不同 worktree 不共用**（程式不同、12/01 發生過快取被污染部署壞掉）；build 失敗就把快取丟掉（跟 deploy.ps1 一樣）；--no-cache 這次不用也不留
 //   只想測排隊本身：TEST_SERVER_FAKE_BUILD=<秒> 把 build 換成等幾秒、不開 server（TEST_SERVER_FAKE_E2E=<秒> 同理，子行程會真的被壓成低優先順序）；TEST_QUEUE_DIR=<暫存資料夾> 跟真的隊伍分開
+// E2E 進度（2026-12-07，工人看板的進度條）：E2E 跑的時候解析 line reporter 的 [n/N]，數字有變最多每 TEST_E2E_PROGRESS_SEC（預設 5）秒
+//   寫進自己的號碼牌（progress: { done, total, at }），跑完把項數記進歷史（history.json 的 runs，看板說明「平常約 N」的樣本、算每項平均）。
+//   假 E2E 加 TEST_E2E_FAKE_TOTAL=<項數> 會照 line reporter 的格式印 [n/N]。測試站讀的是 <暫存>/<port>/queue（WORKERS_QUEUE_DIR），不是真的隊伍
 "use strict";
 
 const fs = require("node:fs");
@@ -41,6 +44,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
+const { createProgressTracker } = require("./lib/e2e-progress.js");
 const { sampleCpuPct, pickWorkers } = require("./lib/cpu-load.js");
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
@@ -63,13 +67,17 @@ const queue = createQueue({
 });
 const queueTimeoutMs = envNum("TEST_QUEUE_TIMEOUT_MIN", 30) * 60_000;
 
-/** 排隊拿名額 → 做 → 記下花多久（下次估等待時間用）→ 放掉名額 */
+/**
+ * 排隊拿名額 → 做 → 記下花多久（下次估等待時間用）→ 放掉名額。
+ * work 會拿到 ctx：ctx.update(patch) 在自己的號碼牌上多寫欄位（E2E 進度）；ctx.items＝這次跑了幾項（記進歷史，看板算每項平均）
+ */
 async function heavy(kind, info, work, { recordHistory = true } = {}) {
   const slot = await queue.acquire(kind, info, { timeoutMs: queueTimeoutMs });
   if (slot.waitedMs >= 5000) console.log(`輪到了（排了 ${Math.round(slot.waitedMs / 1000)} 秒）`);
+  const ctx = { update: slot.update, items: null };
   try {
-    const r = await work();
-    if (recordHistory) queue.record(kind, Date.now() - slot.startedAt);
+    const r = await work(ctx);
+    if (recordHistory) queue.record(kind, Date.now() - slot.startedAt, { items: ctx.items });
     return r;
   } finally {
     slot.release();
@@ -102,6 +110,21 @@ function killTree(pid) {
   }
 }
 
+/**
+ * E2E 進度寫進自己的號碼牌（2026-12-07，工人看板的進度條）：解析 line reporter 的 [n/N]，數字有變最多每 5 秒寫一次。
+ * 寫不進去就算了（只是顯示用），排隊跟卡住偵測不看這個欄位
+ */
+function progressWriter(ctx) {
+  const tracker = createProgressTracker({
+    throttleMs: envNum("TEST_E2E_PROGRESS_SEC", 5) * 1000,
+    onUpdate: (p) => {
+      ctx.items = p.total;
+      ctx.update?.({ progress: p });
+    },
+  });
+  return { onOutput: (d) => tracker.feed(d), done: () => tracker.flush() };
+}
+
 const stallMin = () => envNum("TEST_E2E_STALL_MIN", 16);
 const checkSec = () => envNum("TEST_E2E_CHECK_SEC", 30);
 
@@ -110,7 +133,7 @@ const checkSec = () => envNum("TEST_E2E_CHECK_SEC", 30);
  * 每 checkMs 檢查：(a) 子行程不在了但還沒結束 (b) 自己的測試 server 連兩次沒回應 (c) stallMs 內輸出都沒有新的一行。
  * 判定卡住就砍整棵子行程樹並回傳 { code: 1, stalled: 原因 }
  */
-function runWatched(args, { port, stallMs, checkMs, onSpawn, ...opts }) {
+function runWatched(args, { port, stallMs, checkMs, onSpawn, onOutput, ...opts }) {
   return new Promise((resolve) => {
     const c = spawn(process.execPath, args, { windowsHide: true, ...opts, stdio: ["ignore", "pipe", "pipe"] });
     try {
@@ -129,7 +152,12 @@ function runWatched(args, { port, stallMs, checkMs, onSpawn, ...opts }) {
       clearInterval(timer);
       resolve(r);
     };
-    c.stdout.on("data", (d) => { lastOut = Date.now(); process.stdout.write(d); });
+    // onOutput（進度解析）包 try：不管它出什麼錯，都不能影響卡住偵測跟輸出
+    c.stdout.on("data", (d) => {
+      lastOut = Date.now();
+      process.stdout.write(d);
+      try { onOutput?.(d); } catch { /* 進度只是顯示用 */ }
+    });
     c.stderr.on("data", (d) => { lastOut = Date.now(); process.stderr.write(d); });
     c.on("error", () => finish({ code: 1 }));
     // TEST_E2E_FAKE_GHOST（測試用）：假裝收不到 exit 事件，模擬「子行程早就不在、卻一直沒結束」
@@ -337,6 +365,9 @@ async function start(a) {
     AIRPORT_DELAY_RECORDER: "0",
     OLLAMA_PREWARM: "0",
     SERVER_TTL_MIN: String(a.ttl ?? 120),
+    // 工人看板讀的測試排隊：測試站讀自己的暫存隊伍（E2E 放假號碼牌不會卡到真的隊伍）；
+    // 要讓看板看到假的 E2E：TEST_QUEUE_DIR=<這個資料夾> TEST_SERVER_FAKE_E2E=<秒> node scripts/test-server.js e2e
+    WORKERS_QUEUE_DIR: path.join(base, "queue"),
   };
   if (!a.radar) env.RADAR_HOST = ""; // 空字串＝不讀真的雷達（server.js 不會再從 .env.local 補回來）
   const nextBin = path.join(resolveFrom("next"), "dist", "bin", "next");
@@ -466,18 +497,26 @@ async function e2e(a) {
   const fakeE2e = Number(process.env.TEST_SERVER_FAKE_E2E) > 0 ? Number(process.env.TEST_SERVER_FAKE_E2E) : 0;
   if (fakeE2e) {
     // 只測排隊與優先順序：E2E 換成一個睡幾秒的子行程（跟真的一樣走 runChild），不需要開著的 server
-    process.exitCode = await heavy("e2e", { root: repo }, async () => {
+    process.exitCode = await heavy("e2e", { root: repo }, async (ctx) => {
       const pct = await sampleCpuPct(300);
       console.log(`[假 e2e] 開始（${fakeE2e} 秒）CPU ${pct}% → worker ${pickWorkers(pct, 3)}`);
       // TEST_E2E_FAKE_GHOST=<秒>：這麼久之後把子行程砍掉並假裝收不到 exit（模擬子行程消失）；TEST_E2E_FAKE_SILENT=1：子行程不輸出（模擬沒進度）
-      const noisy = process.env.TEST_E2E_FAKE_SILENT ? "" : `const i=setInterval(()=>console.log('tick'),1000);setTimeout(()=>clearInterval(i),${fakeE2e * 1000});`;
+      // TEST_E2E_FAKE_TOTAL=<項數>：子行程照 line reporter 的格式印 [n/N]（看板的進度條用），fakeE2e 秒內平均印完
+      const fakeTotal = Number(process.env.TEST_E2E_FAKE_TOTAL) > 0 ? Math.floor(Number(process.env.TEST_E2E_FAKE_TOTAL)) : 0;
+      const tick = fakeTotal
+        ? `let n=0;const i=setInterval(()=>{n++;console.log('\x1b[1A\x1b[2K['+n+'/${fakeTotal}] [chromium] › e2e/fake.spec.ts:1:1 › 假測試 '+n);if(n>=${fakeTotal})clearInterval(i)},${Math.max(10, Math.floor((fakeE2e * 1000) / fakeTotal))});`
+        : `const i=setInterval(()=>console.log('tick'),1000);setTimeout(()=>clearInterval(i),${fakeE2e * 1000});`;
+      const noisy = process.env.TEST_E2E_FAKE_SILENT ? "" : tick;
+      const prog = progressWriter(ctx);
       const ghost = Number(process.env.TEST_E2E_FAKE_GHOST);
       const r = await runWatched(["-e", `${noisy}setTimeout(()=>{},${fakeE2e * 1000})`], {
         cwd: repo,
         stallMs: stallMin() * 60_000,
         checkMs: checkSec() * 1000,
         onSpawn: (c) => { if (ghost > 0) setTimeout(() => killTree(c.pid), ghost * 1000).unref(); },
+        onOutput: prog.onOutput,
       });
+      prog.done();
       if (r.stalled) console.error(`E2E 因卡住被中止（名額已釋放）：${r.stalled}`);
       return r.code;
     }, { recordHistory: !!process.env.TEST_QUEUE_DIR });
@@ -511,7 +550,7 @@ async function e2e(a) {
   try {
     const cli = path.join(resolveFrom("@playwright/test"), "cli.js");
     // 失敗的 E2E 也記進歷史：花的時間一樣是別人要等的時間
-    process.exitCode = await heavy("e2e", { port: s.port, root: repo }, async () => {
+    process.exitCode = await heavy("e2e", { port: s.port, root: repo }, async (ctx) => {
       // 拿到名額後才量 CPU（排隊等了多久都不影響）：忙的時候 Playwright worker 從 5 降成 1～2；TEST_E2E_WORKERS 可強制指定
       // 預設 5（2026-12-02：base config 的 3 是 CI 跑 next dev 時量的；對 production build 測，實測 3→5.7 分、5→3.8 分、6→3.7 分整套）
       const base = 5;
@@ -530,13 +569,16 @@ async function e2e(a) {
 export default { ...base, workers: ${workers}, use: { ...base.use, ${process.env.TEST_E2E_TRACE ? "" : 'trace: "off", '}baseURL: "http://localhost:${s.port}" }, webServer: undefined };
 `,
       );
+      const prog = progressWriter(ctx);
       const r = await runWatched([cli, "test", "-c", cfg, `--reporter=${process.env.TEST_E2E_REPORTER || "line"}`, ...targets], {
         cwd: repo,
         env: { ...process.env, ...extraEnv },
         port: s.port,
         stallMs: stallMin() * 60_000,
         checkMs: checkSec() * 1000,
+        onOutput: prog.onOutput,
       });
+      prog.done();
       if (r.stalled) console.error(`E2E 因卡住被中止（名額已釋放）：${r.stalled}`);
       return r.code;
     });
@@ -590,7 +632,10 @@ function list() {
     const q = queue.status(kind);
     if (q.running.length === 0 && q.waiting.length === 0) continue;
     console.log(`\n${kind}（同時 ${q.slots} 台，平常一次約 ${dur(q.typicalMs)}）${deploying() ? "　⚠ 正式站正在部署，新的先等" : ""}`);
-    for (const t of q.running) console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}  ${t.root ?? ""}`);
+    for (const t of q.running) {
+      const p = t.progress && t.progress.total > 0 ? `  ${t.progress.done}/${t.progress.total}` : "";
+      console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}${p}  ${t.root ?? ""}`);
+    }
     q.waiting.forEach((t, i) => console.log(`  排 ${i + 1} :${t.port ?? "?"}  pid ${t.pid}  已等 ${ago(t.enqueuedAt)}  ${t.root ?? ""}`));
   }
 }

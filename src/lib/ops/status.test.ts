@@ -1,5 +1,8 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { availability, parseDeploys, parseRestarts, parseUptime } from "@/lib/ops/status";
+import { availability, DEPLOY_STEPS, deployStepOf, parseDeploys, parseLastDeployRun, parseRestarts, parseUptime, readTail, recentDeployAverage } from "@/lib/ops/status";
 import { incidents } from "@/lib/ops/incidents";
 
 describe("status：可用率", () => {
@@ -112,5 +115,96 @@ describe("status：頁面數字", () => {
     );
     expect(s).toMatchObject({ deploys90: 4, okDeploys90: 3, rollbacks90: 1, autoRestarts90: 1, medianDeploySeconds: 40 });
     expect(s.lastDeploy?.start).toBe("2026-11-20T10:00:00+08:00");
+  });
+});
+
+describe("status：部署做到哪一步（工人看板的部署進度條，2026-12-07）", () => {
+  const log = (lines: [string, string][]) => lines.map(([t, m]) => `[2026-12-07T05:${t}+08:00] ${m}`).join("\r\n");
+  const prev = log([
+    ["00:00", "===== Deploy started ====="],
+    ["01:00", "===== Deploy succeeded — https://kbs0830.com updated ====="],
+  ]);
+  // deploy.ps1 實際的頂層訊息順序（2026-12-07 的 deploy.log）
+  const flow = [
+    "git fetch origin main",
+    "build 的是 71f18cc5 feat(admin/workers): …（.live：只有已 push 的程式碼）",
+    "render architecture diagrams",
+    "next build → .live/.next-b（線上是 .live/.next-a，照常服務）",
+    "TypeScript 型別檢查通過",
+    "switching .live/.next-a → .live/.next-b",
+    "前門已切到 .live/.next-b（沒有停站；舊版還開著，等健檢結果決定 commit 或 rollback）",
+    "Cloudflare 快取已清除（首頁＋52 個路徑 prefix，保留 /_next/static）",
+    "verifying deployment",
+  ];
+  const expected = [0, 0, 0, 1, 1, 2, 2, 2, 3];
+
+  it.each(flow.map((m, i) => [m, expected[i], i] as const))("最後一行是「%s」→ 第 %i 步，還在跑", (_m, step, i) => {
+    const upto = flow.slice(0, i + 1);
+    const raw = `${prev}\r\n${log([["10:00", "===== Deploy started ====="], ...upto.map((m, i) => [`10:${String(i + 1).padStart(2, "0")}`, m] as [string, string])])}`;
+    const run = parseLastDeployRun(raw);
+    expect(run).toMatchObject({ start: "2026-12-07T05:10:00+08:00", step, result: "running" });
+    expect(run!.lastAt).toBe(`2026-12-07T05:10:${String(upto.length).padStart(2, "0")}+08:00`);
+  });
+
+  it("五步的名字", () => {
+    expect([...DEPLOY_STEPS]).toEqual(["抓程式碼", "next build", "切換槽", "驗證", "完成"]);
+  });
+
+  it("成功＝第 4 步「完成」；失敗停在出事那一步、有 ROLLBACK 是 rollback", () => {
+    expect(parseLastDeployRun(prev)).toMatchObject({ step: 4, result: "ok" });
+    const failed = log([
+      ["00:00", "===== Deploy started ====="],
+      ["00:05", "next build → .live/.next-a"],
+      ["00:50", "[FAILED] build 失敗"],
+      ["00:51", "===== Deploy FAILED ====="],
+    ]);
+    expect(parseLastDeployRun(failed)).toMatchObject({ step: 1, result: "failed" });
+    const rolled = log([
+      ["00:00", "===== Deploy started ====="],
+      ["00:05", "next build → .live/.next-a"],
+      ["01:00", "switching .live/.next-b → .live/.next-a"],
+      ["01:10", "verifying deployment"],
+      ["01:20", "[ROLLBACK] 健檢沒過，指回 .live/.next-b"],
+      ["01:30", "===== Deploy FAILED ====="],
+    ]);
+    expect(parseLastDeployRun(rolled)).toMatchObject({ step: 3, result: "rollback" });
+  });
+
+  it("子程式的輸出（兩格縮排）不算步驟；清快取重 build 不會退回去", () => {
+    const raw = log([
+      ["00:00", "===== Deploy started ====="],
+      ["00:01", "  verifying deployment 這是子程式印的"],
+      ["00:02", "  switching 也是"],
+      ["00:03", "next build → .live/.next-a"],
+      ["00:30", "[WARN] build 失敗（exit 1），清掉 .live/.next-a 的快取，從頭再 build 一次"],
+      ["00:31", "清掉快取重 build 成功（上一次失敗是快取壞掉）"],
+    ]);
+    expect(parseLastDeployRun(raw)).toMatchObject({ step: 1, result: "running" });
+    expect(deployStepOf("  next build")).toBeNull();
+  });
+
+  it("沒有 Deploy started 回 null", () => {
+    expect(parseLastDeployRun("")).toBeNull();
+    expect(parseLastDeployRun("[2026-12-07T05:00:00+08:00] git fetch origin main")).toBeNull();
+  });
+
+  it("recentDeployAverage：最近 5 次成功的平均，失敗的、還在跑的不算", () => {
+    const d = (seconds: number | undefined, result: "ok" | "failed" | "running" = "ok") => ({ start: "x", seconds, result });
+    expect(recentDeployAverage([d(undefined, "running"), d(60), d(999, "failed"), d(80), d(70), d(50), d(90), d(1000)])).toEqual({ seconds: 70, samples: 5 });
+    expect(recentDeployAverage([d(undefined, "running")])).toBeNull();
+  });
+
+  it("readTail：從尾巴讀到包含 marker 為止（log 比 256KB 大、最後一輪在很前面也讀得到）", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "status-tail-"));
+    try {
+      const file = path.join(dir, "deploy.log");
+      const filler = "[2026-12-07T05:00:01+08:00]   pnpm 輸出一行很長的字".repeat(4) + "\n";
+      fs.writeFileSync(file, `old\n[2026-12-07T05:00:00+08:00] ===== Deploy started =====\n${filler.repeat(4000)}`);
+      expect(fs.statSync(file).size).toBeGreaterThan(256 << 10);
+      expect(readTail(file, "===== Deploy started")).toContain("===== Deploy started");
+      expect(Buffer.byteLength(readTail(file, "找不到的字", 300 << 10))).toBeLessThanOrEqual(300 << 10);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

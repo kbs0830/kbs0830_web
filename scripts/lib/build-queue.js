@@ -61,7 +61,17 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
     const out = [];
     for (const name of names) {
       const seq = seqOf(name);
-      if (seq === null) continue;
+      if (seq === null) {
+        // update() 寫到一半被硬砍留下的暫存檔：放超過 2 分鐘就清掉
+        if (name.endsWith(".tmp")) {
+          try {
+            if (now() - fs.statSync(path.join(d, name)).mtimeMs > STALE_MS) fs.rmSync(path.join(d, name), { force: true });
+          } catch {
+            // 剛被刪
+          }
+        }
+        continue;
+      }
       const file = path.join(d, name);
       let st;
       try {
@@ -123,9 +133,23 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
     return xs[Math.floor(xs.length / 2)];
   }
 
-  function record(kind, ms) {
+  /**
+   * 這種步驟的歷史：ms＝最近 10 次花的毫秒（typicalMs 用這個）；runs＝同樣最近 10 次，多記這次跑了幾項（E2E 的測試數；沒記到是 null）。
+   * 2026-12-07 起才記 runs：看板要說明「平常約 N 秒」是什麼樣本（只跑 1、2 支的小測試也平均進去會失真），並算每項平均幾秒
+   */
+  function history(kind) {
+    const h = readHistory();
+    const ms = (h[kind] ?? []).filter((x) => typeof x === "number" && x > 0);
+    const runs = ((h.runs ?? {})[kind] ?? []).filter((r) => r && r.ms > 0).map((r) => ({ ms: r.ms, items: r.items > 0 ? r.items : null }));
+    return { ms, runs };
+  }
+
+  /** @param {{ items?: number | null }} [extra]  這次跑了幾項（E2E 的測試數） */
+  function record(kind, ms, extra = {}) {
     const h = readHistory();
     h[kind] = [...(h[kind] ?? []), Math.round(ms)].slice(-HISTORY_KEEP);
+    h.runs = { ...(h.runs ?? {}) };
+    h.runs[kind] = [...(h.runs[kind] ?? []), { ms: Math.round(ms), items: extra.items > 0 ? extra.items : null }].slice(-HISTORY_KEEP);
     fs.mkdirSync(dir, { recursive: true });
     const tmp = `${historyFile}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(h));
@@ -203,8 +227,27 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
         const dep = deploying();
         if (idx >= 0 && idx < slotsOf(kind) && !dep) {
           const startedAt = now();
-          fs.writeFileSync(me.file, JSON.stringify({ kind, pid: process.pid, enqueuedAt: me.enqueuedAt, ...info, startedAt }));
-          return { release, waitedMs: startedAt - t0, startedAt };
+          let cur = { kind, pid: process.pid, enqueuedAt: me.enqueuedAt, ...info, startedAt };
+          fs.writeFileSync(me.file, JSON.stringify(cur));
+          /**
+           * 在牌子上多寫幾個欄位（2026-12-07：E2E 進度 progress: { done, total, at }，看板讀）。
+           * 先寫暫存檔再改名：別的行程讀到的一定是完整的 JSON（讀到一半會被當成「剛建好還沒寫內容」）。
+           * 已經 release、或牌子不在了就不寫（不然會把刪掉的牌子又建回來）；寫不進去（例如被鎖）回 false，下一次再寫
+           */
+          const update = (patch) => {
+            if (released || !fs.existsSync(me.file)) return false;
+            cur = { ...cur, ...patch };
+            const tmp = `${me.file}.${process.pid}.tmp`;
+            try {
+              fs.writeFileSync(tmp, JSON.stringify(cur));
+              fs.renameSync(tmp, me.file);
+              return true;
+            } catch {
+              fs.rmSync(tmp, { force: true });
+              return false;
+            }
+          };
+          return { release, update, waitedMs: startedAt - t0, startedAt };
         }
         if (now() - t0 >= timeoutMs) {
           const s = status(kind, me.seq);
@@ -223,7 +266,7 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
     }
   }
 
-  return { acquire, status, tickets, record, typicalMs, slotsOf };
+  return { acquire, status, tickets, record, history, typicalMs, slotsOf };
 }
 
 const minutes = (ms) => (ms < 60_000 ? "不到 1" : String(Math.round(ms / 60_000)));
