@@ -1,0 +1,71 @@
+---
+title: "一個沒讀完的 503 回應，讓 E2E 等不到 networkidle：6 個測試逾時 30 秒"
+titleEn: "An unread 503 response kept Playwright from reaching networkidle: six tests timed out at 30 s"
+date: "2026-12-07"
+description: "高鐵剩餘座位 API 回 503 時，頁面的 useJson 直接丟錯、沒有處理回應內容，瀏覽器一直把那個請求算成進行中，Playwright 的 networkidle 等了 30 秒逾時，6 個測試失敗。修法是丟錯前先 res.body?.cancel()，修完 19 項全過。附除錯過程。"
+tags: ["Debugging", "Next.js"]
+---
+
+12/03 高鐵加了「剩餘座位」分頁，資料來自 TDX，額度很小（每分鐘 5 次），所以抓不到就回 503 是正常設計。結果跑 E2E 時，高鐵頁的測試一個接一個逾時。
+
+## 症狀
+
+| | |
+|---|---|
+| 測試做什麼 | `gotoReady(page, "/tools/thsr")`，等頁面載入到 `networkidle` |
+| 結果 | 30 秒逾時 |
+| 失敗數 | 6 個測試 |
+| 頁面看起來 | 內容正常顯示，只是測試一直等 |
+
+頁面本身沒壞，是「等不到安靜」。
+
+## 除錯過程
+
+先把可能的原因一個一個排除：
+
+| 檢查 | 結果 | 代表什麼 |
+|---|---|---|
+| `curl` 打 `/api/thsr/seats` | 正常（回 503 時也正常結束） | 伺服器沒有卡住 |
+| 瀏覽器開頁後，在頁面內手動 `fetch` 同一個 API | 正常 | 瀏覽器到伺服器這條路沒問題 |
+| 把這個請求在 Playwright 看 | **只有元件發的那一個請求一直是「進行中」** | 問題在元件怎麼處理這個回應 |
+
+差別只剩一個：元件用的是共用 hook `useJson`，手動 `fetch` 時我會順手讀 body。看那支 hook：
+
+```ts
+const res = await fetch(url, { signal: ctrl.signal });
+if (!res.ok) throw new Error(`HTTP ${res.status}`);   // ← 這裡
+setData({ url, value: (await res.json()) as T });
+```
+
+`!res.ok` 就直接丟錯，**沒有碰 `res.body`**。回應標頭已經到了，但內容串流沒有被讀完、也沒有被取消，瀏覽器就把這個請求一直當作「還在進行」。Playwright 的 `networkidle` 是「500 ms 內沒有進行中的網路請求」，所以永遠等不到。
+
+## 修法
+
+```ts
+if (!res.ok) {
+  // 錯誤回應也要把 body 處理掉
+  await res.body?.cancel().catch(() => {});
+  throw new Error(`HTTP ${res.status}`);
+}
+```
+
+丟錯之前先 `cancel()` 掉 body：不需要內容，但要明確告訴瀏覽器「這個請求結束了」。
+
+## 改前 → 改後
+
+| | 改前 | 改後 |
+|---|---|---|
+| 高鐵座位 API 回 503 時，請求狀態 | 一直「進行中」 | 結束 |
+| `networkidle` | 30 秒逾時 | 正常達成 |
+| 失敗的測試 | 6 個 | 0 個 |
+| 高鐵 E2E | — | 19 項全過 |
+
+## 為什麼之前沒發現
+
+- 這是第一次有端點「正常運作時就可能回 503」：TDX 額度小，抓不到就回 503 是設計的一部分，所以 `useJson` 的錯誤分支第一次被頻繁走到。
+- 錯誤回應沒讀完的影響，在一般瀏覽使用上不明顯；是測試的 `networkidle`（沒有進行中的請求）把它顯露出來。
+- 同一天稍早，台鐵即時誤點抓不到時也改成回 200＋`live: false`（見[TDX 用戶端那篇](/blog/tdx-shared-client-rate-budget)），目的是不製造錯誤；這篇的修法是錯誤真的發生時也要乾淨結束。兩個方向不衝突。
+
+## 規則
+
+只要拿了 `Response` 又不打算 `.json()`／`.text()`，就要 `body.cancel()`。這條我寫進了 `useJson` 的註解，其他自己寫 `fetch` 判斷 `!res.ok` 就丟錯的地方，下次看到也一樣處理。
