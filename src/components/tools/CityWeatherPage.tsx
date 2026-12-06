@@ -16,7 +16,10 @@ import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, stationEn, visitGuide, visitGui
 import { MONTH_SHORT_EN, OUTFIT_EN } from "@/lib/travel/city-guide-en";
 import { clothingAdviceEn, weatherEn } from "@/lib/travel/climate-en";
 import { sunDay, sunMethodText, type SunDay } from "@/lib/travel/sun-text";
-import { AirportLinks, MonthButtons, monthHref, TripPrepLinks } from "@/components/tools/CityMonthPage";
+import { MonthButtons, monthHref, TripPrepLinks } from "@/components/tools/CityMonthPage";
+import AnswerLayout from "@/components/tools/route-weather/AnswerLayout";
+import CityFlightCard from "@/components/tools/route-weather/CityFlightCard";
+import { AsideLinks, AsideSummary } from "@/components/tools/route-weather/cards";
 import SunStrip from "@/components/tools/SunStrip";
 import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
 import { localeHref, type Locale } from "@/lib/i18n/config";
@@ -24,6 +27,8 @@ import { localeHref, type Locale } from "@/lib/i18n/config";
 // 福岡／大阪／東京共用的「現在去○○要穿什麼」頁（福岡 2026-11-24 TODO J4；大阪、東京 2026-12-02 流量待辦）。
 // 現在的溫度跟頁尾時鐘旁的天氣同一份（30 分鐘快取、一次請求），這幾天的最高／最低三個城市一起抓（3 小時快取）。
 // 都是伺服器端抓，訪客的瀏覽器不連第三方。穿著建議的規則只有一份：lib/live/weather.ts 的 clothingAdvice。
+// 2026-12-07（流量分析：拿到答案就走、桌機 44%）：答案下面接「從台灣飛過去多久」卡（連航線頁）；桌機 ≥1024px 雙欄、右側欄 sticky（AnswerLayout）。
+// 手機版面不變（< 1024px 仍是 max-w-3xl 單欄），只是答案下面多一張卡；原本頁尾的「從台灣飛過去」連結併進這張卡。
 
 // 日本中午 12 點＝UTC 凌晨 3 點，同一天，getUTCDay 就是當地星期幾
 const dayLabel = (date: string, locale: Locale = "zh-Hant") => {
@@ -204,18 +209,57 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
   const jmaUrl = jmaNormalsUrl(id);
   const today = loadSunToday(id);
 
-  return (
-    <Shell id={id} locale={locale}>
-      <NowSentence id={id} here={here} kh={kh} locale={locale} />
+  const todayF = days?.value[0];
+  const others = JP_WEATHER_CITIES.filter((c) => c.id !== id);
+  const tempOf = (cid: string) => now?.value.find((c) => c.id === cid)?.temp;
+  const wx = (label: string) => (en ? weatherEn(label) : ja ? weatherJa(label) : label);
+  const advice = (t: number) => (en ? clothingAdviceEn(t) : ja ? clothingAdviceJa(t) : clothingAdvice(t));
 
-      {/* 冬季（11～3 月）：首屏答案下面直接接「這個月穿什麼」（流量研究第二輪，2026-12-02） */}
-      {(today.month >= 11 || today.month <= 3) && (
-        <p className="-mt-8 mb-12 text-sm font-light">
-          <Link href={monthHref(id, today.month, locale)} className="inline-block py-2 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-            {en ? `What to wear in ${city.en} in ${MONTH_SHORT_EN[today.month - 1]} →` : ja ? `${nameJa}の${today.month}月は何を着る？ →` : `${city.zh} ${today.month} 月穿什麼 →`}
-          </Link>
-        </p>
-      )}
+  return (
+    <Shell
+      id={id}
+      locale={locale}
+      top={
+        <>
+          <NowSentence id={id} here={here} kh={kh} locale={locale} />
+
+          {/* 冬季（11～3 月）：首屏答案下面直接接「這個月穿什麼」（流量研究第二輪，2026-12-02） */}
+          {(today.month >= 11 || today.month <= 3) && (
+            <p className="-mt-8 mb-12 text-sm font-light">
+              <Link href={monthHref(id, today.month, locale)} className="inline-block py-2 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                {en ? `What to wear in ${city.en} in ${MONTH_SHORT_EN[today.month - 1]} →` : ja ? `${nameJa}の${today.month}月は何を着る？ →` : `${city.zh} ${today.month} 月穿什麼 →`}
+              </Link>
+            </p>
+          )}
+        </>
+      }
+      aside={
+        <CityAside
+          id={id}
+          locale={locale}
+          summary={
+            here && (
+              <AsideSummary
+                label={en ? "Right now" : ja ? "いま" : "現在 · Now"}
+                big={`${en ? city.en : ja ? nameJa : city.zh} ${here.temp}°C`}
+                lines={[
+                  // 福岡頁照舊不寫體感（跟 NowSentence 同一個規則，e2e weather-cities 會擋）
+                  id === "fk" ? wx(here.label) : en ? `${wx(here.label)}, feels like ${here.feels}°C` : ja ? `${wx(here.label)}・体感 ${here.feels}°C` : `${wx(here.label)}，體感 ${here.feels}°C`,
+                  ...(todayF ? [en ? `Today: high ${todayF.max}°, low ${todayF.min}°` : ja ? `今日：最高 ${todayF.max}°・最低 ${todayF.min}°` : `今天：最高 ${todayF.max}°、最低 ${todayF.min}°`] : []),
+                  en ? `Wear: ${advice(here.temp)}` : ja ? `服装：${advice(here.temp)}` : `出門穿：${advice(here.temp)}`,
+                ]}
+              />
+            )
+          }
+          others={others.map((c) => ({
+            href: path(locale, `/tools/${c.slug}`),
+            label: en ? c.en : ja ? CITY_JA[c.id] : c.zh,
+            sub: tempOf(c.id) != null ? `${tempOf(c.id)}°C` : undefined,
+            track: `side-city:${c.id}`,
+          }))}
+        />
+      }
+    >
 
       {days && (
         <section>
@@ -296,6 +340,21 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
   );
 }
 
+const path = (locale: Locale, p: string): Route => (locale === "zh-Hant" ? p : (localeHref(locale, p as Route) as string)) as Route;
+
+/** 側欄（手機在答案下面）：桌機才有的答案摘要、「從台灣飛過去多久」卡、桌機才有的其他城市清單（有即時溫度就附上） */
+function CityAside({ id, locale, summary, others }: { id: JpCityId; locale: Locale; summary?: React.ReactNode; others?: { href: Route; label: string; sub?: string; track: string }[] }) {
+  const ja = locale === "ja";
+  const en = locale === "en";
+  return (
+    <>
+      {summary}
+      <CityFlightCard id={id} locale={locale} />
+      {others && <AsideLinks title={en ? "Other cities now" : ja ? "ほかの都市のいまの気温" : "其他城市現在幾度"} items={others} cols={2} />}
+    </>
+  );
+}
+
 /** 「幾月去最好」＋「每個月穿什麼」一覽：數字全是從每月資料算出來的（lib/travel/city-guide.ts）。外殼的一部分，build 時就畫好 */
 function VisitSection({ id, locale }: { id: JpCityId; locale: Locale }) {
   const ja = locale === "ja";
@@ -353,20 +412,33 @@ function TripDays({ locale }: { locale: Locale }) {
 const switchChip = "flex min-h-11 shrink-0 items-center rounded-sm border px-4 text-sm font-light transition-colors";
 
 // 頁首（標題、說明）是 build 時就畫好的外殼；內容讀即時資料，訪客打開時才串流補進來（Cache Components）
-function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNode; locale: Locale }) {
+function Shell({ id, top, aside, children, locale }: { id: JpCityId; top: React.ReactNode; aside: React.ReactNode; children: React.ReactNode; locale: Locale }) {
   const city = jpCity(id);
   const ja = locale === "ja";
   const en = locale === "en";
   const text = en ? cityPageTextEn(id) : ja ? cityPageTextJa(id) : cityPageText(id);
   const others = JP_WEATHER_CITIES.filter((c) => c.id !== id);
-  const path = (p: string): Route => (locale === "zh-Hant" ? p : (localeHref(locale, p as Route) as string)) as Route;
+  // 2026-12-07：不用 PageShell 的 narrow（max-w-3xl 會把桌機側欄擠掉）。標題、說明、內容各自收 max-w-3xl，
+  // 內容到 ≥1024px 才放寬成雙欄——1024px 以下的寬度、換行跟原本 narrow 一模一樣
   return (
-    <PageShell locale={locale} narrow backHref={(ja ? "/ja/tools" : (toolPath(locale, "/tools") as string)) as Route} backLabel={en ? toolUiEn.backToTools : ja ? "旅行ツール一覧" : "返回小工具"} eyebrow={text.eyebrow} title={<>{text.title}</>} intro={text.intro}>
+    <PageShell
+      locale={locale}
+      backHref={(ja ? "/ja/tools" : (toolPath(locale, "/tools") as string)) as Route}
+      backLabel={en ? toolUiEn.backToTools : ja ? "旅行ツール一覧" : "返回小工具"}
+      eyebrow={text.eyebrow}
+      title={<span className="block max-w-3xl">{text.title}</span>}
+      intro={<span className="block max-w-3xl">{text.intro}</span>}
+    >
       <ToolJsonLd href={`/tools/${city.slug}`} locale={locale} />
+      <div className="max-w-3xl lg:max-w-none">
+      <AnswerLayout
+        asideLabel={en ? "Summary and related" : ja ? "要点と関連ページ" : "重點與相關"}
+        top={
+          <>
       {/* 其他城市切換（2026-12-02，9 城合成一個入口）：第一顆連到總覽（切換城市、9 城今天溫度一覽），後面是 9 個城市，目前這個不是連結。
           一排可橫向捲動，每顆至少 44px 高；城市頁網址照舊，這排只是換城市的捷徑 */}
       <nav aria-label={en ? "Switch city" : ja ? "都市を切り替える" : "切換城市"} className="filter-scroll -mx-6 mb-8 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-        <Link href={path("/tools/japan-weather")} className={`${switchChip} border-(--border) text-(--muted) hover:border-(--accent) hover:text-(--accent)`}>
+        <Link href={path(locale, "/tools/japan-weather")} className={`${switchChip} border-(--border) text-(--muted) hover:border-(--accent) hover:text-(--accent)`}>
           {en ? "All 9 cities" : ja ? "9都市まとめ" : "9 城總覽"}
         </Link>
         {JP_WEATHER_CITIES.map((c) =>
@@ -375,12 +447,17 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
               {en ? c.en : ja ? CITY_JA[c.id] : c.zh}
             </span>
           ) : (
-            <Link key={c.id} href={path(`/tools/${c.slug}`)} className={`${switchChip} border-(--border) text-(--text) hover:border-(--accent) hover:text-(--accent)`}>
+            <Link key={c.id} href={path(locale, `/tools/${c.slug}`)} className={`${switchChip} border-(--border) text-(--text) hover:border-(--accent) hover:text-(--accent)`}>
               {en ? c.en : ja ? CITY_JA[c.id] : c.zh}
             </Link>
           ),
         )}
       </nav>
+            {top}
+          </>
+        }
+        aside={aside}
+      >
       {children}
       {/* 每個月的穿搭（福岡 TODO V2，2026-11-27；大阪、東京 2026-12-02；新增六城同日）：手機優先，12 顆按鈕每顆至少 44px 高 */}
       <nav aria-label={en ? `${city.en} weather by month` : ja ? `${CITY_JA[id]}の月別の服装` : `${city.zh}每月穿搭`} className="mt-14">
@@ -390,7 +467,6 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
       <VisitSection id={id} locale={locale} />
       {id === "fk" && <TripDays locale={locale} />}
       <div className="mt-14">
-        <AirportLinks id={id} locale={locale} />
         <TripPrepLinks locale={locale} />
       </div>
       <nav aria-label={en ? "Weather in other Japanese cities" : ja ? "ほかの都市の天気と服装" : "其他城市天氣穿搭"} className="mt-2">
@@ -398,13 +474,15 @@ function Shell({ id, children, locale }: { id: JpCityId; children: React.ReactNo
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {others.map((c) => (
             <li key={c.id}>
-              <Link href={path(`/tools/${c.slug}`)} className="flex min-h-11 items-center justify-center rounded-sm border border-(--border) px-2 text-center text-sm font-light text-(--text) transition-colors hover:border-(--accent) hover:text-(--accent)">
+              <Link href={path(locale, `/tools/${c.slug}`)} className="flex min-h-11 items-center justify-center rounded-sm border border-(--border) px-2 text-center text-sm font-light text-(--text) transition-colors hover:border-(--accent) hover:text-(--accent)">
                 {en ? `${c.en} weather` : ja ? `${CITY_JA[c.id]}の天気と服装` : `${c.zh}天氣與穿搭`}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
+      </AnswerLayout>
+      </div>
     </PageShell>
   );
 }
@@ -415,9 +493,13 @@ export default function CityWeatherPage({ id, locale = "zh-Hant" }: { id: JpCity
   return (
     <Suspense
       fallback={
-        <Shell id={id} locale={locale}>
-          {/* LCP（2026-12-02）：真正的那段（現在幾度、差幾度、怎麼穿）要等即時天氣才串流進來，而且比說明文字大，LCP 原本被它往後推約 1 秒。
-              先放一段同字級、行數不少於它的文字，LCP 在外殼就定下來（福岡手機降速 4 倍 LCP 中位數 2404 → 1832ms） */}
+        <Shell
+          id={id}
+          locale={locale}
+          aside={<CityAside id={id} locale={locale} />}
+          top={
+          /* LCP（2026-12-02）：真正的那段（現在幾度、差幾度、怎麼穿）要等即時天氣才串流進來，而且比說明文字大，LCP 原本被它往後推約 1 秒。
+              先放一段同字級、行數不少於它的文字，LCP 在外殼就定下來（福岡手機降速 4 倍 LCP 中位數 2404 → 1832ms） */
           <p className="text-lg font-light text-(--muted) leading-relaxed mb-12">
             {en
               ? `How warm is ${jpCity(id).en} right now, how far is that from Kaohsiung, and what should you wear if you head out now? The latest weather is loading; it usually appears within a second or two, along with the table below.`
@@ -425,6 +507,8 @@ export default function CityWeatherPage({ id, locale = "zh-Hant" }: { id: JpCity
               ? `${CITY_JA[id]}はいま何度で、高雄（台湾）と何度違うか、いま何を着て出かければいいか。最新の天気を読み込んでいます。たいてい1〜2秒以内に表示され、下の表も一緒に出ます。`
               : `${jpCity(id).zh}現在幾度、跟高雄差幾度、現在出門該穿什麼，正在讀取最新的天氣，通常不到一兩秒就好，下面的表格也會一起出現。`}
           </p>
+          }
+        >
           <LoadingBlock label={en ? "Loading the weather…" : ja ? "天気を読み込み中…" : "讀取天氣中…"} minHeight={600} />
         </Shell>
       }

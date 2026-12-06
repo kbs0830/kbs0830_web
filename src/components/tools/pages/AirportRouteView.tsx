@@ -12,12 +12,17 @@ import { AIR_SCHEDULE_UPDATED } from "@/lib/tools/air-schedule";
 import { hm } from "@/lib/tools/flight-calc";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath } from "@/lib/tools/tool-en";
+import AnswerLayout from "@/components/tools/route-weather/AnswerLayout";
+import RouteCards from "@/components/tools/route-weather/RouteCards";
+import { AsideLinks, AsideSummary } from "@/components/tools/route-weather/cards";
+import { minutesText, scheduledMinutes } from "@/lib/travel/route-weather-links";
 
 // 熱門航線的飛行距離頁（TODO V3，2026-11-27）：/tools/airport-distance/tpe-fuk。去程＋回程共 70 頁靜態產生，第一句就是答案；
 // 2026-12-02：小港看板有資料的航線（高雄出發／飛往高雄，22 頁）首屏加時刻表（RouteTimetable，"use cache" 每 30 分鐘重讀記錄檔；整頁有 ensureStatic，不能每次請求才讀（不能串流）），標題改「X飛Y時刻表」。
 // 2026-12-01 補那霸、回程頁、時差、直飛班次（2026-12-06 起班次來自 TDX 航空表定，見 lib/tools/air-schedule.ts）。
 // 資料與算法在 lib/tools/popular-routes.ts、flight-calc.ts（跟互動工具共用）。沒有的航線 404。
 // 中英文頁共用的畫面（2026-12-02 英文版）：兩個 page.tsx 只剩 metadata 跟 notFound 判斷
+// 2026-12-07（流量分析：拿到答案就走、桌機訪客 44%）：答案下面接互連卡片（目的地天氣、日幣），桌機 ≥1024px 改雙欄、右側欄 sticky（AnswerLayout）
 const nf = new Intl.NumberFormat("en-US");
 const link = "inline-block py-2 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
@@ -47,6 +52,14 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
   // 相關工具：福岡 → 台灣⇄福岡直飛班機與福岡天氣；東京、大阪 → 天氣；日幣
   const wx = jp.code === "FUK" ? "/tools/fukuoka-weather" : jp.code === "NRT" || jp.code === "HND" ? "/tools/tokyo-weather" : jp.code === "KIX" ? "/tools/osaka-weather" : null;
   const wxName = jp.code === "FUK" ? "福岡" : jp.code === "KIX" ? "大阪" : "東京";
+  // 桌機側欄：答案摘要＋同目的地的其他機場（表定時間，沒有直飛寫粗估）
+  const sched = scheduledMinutes(r);
+  const weekly = flights.reduce((n, f) => n + f.weekly, 0);
+  const arrow = (x: RouteInfo) => (en ? `${x.from.snEn} → ${x.to.snEn}` : `${x.from.sn}→${x.to.sn}`);
+  const sideTime = (x: RouteInfo) => {
+    const m = scheduledMinutes(x);
+    return m !== null ? minutesText(m, locale) : `${en ? "~" : "粗估 "}${minutesText(Math.round(x.hours * 60), locale)}`;
+  };
 
   return (
     <PageShell
@@ -64,7 +77,11 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           { name: en ? `${r.from.labelEn} to ${r.to.labelEn}` : `${r.from.label}飛${r.to.label}`, path: toolPath(locale, `/tools/airport-distance/${r.slug}`) },
         ])}
       />
-      <dl className="grid grid-cols-2 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
+      <AnswerLayout
+        asideLabel={en ? "Summary and related" : "重點與相關"}
+        top={
+          <>
+      <dl className="grid grid-cols-2 lg:grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
         {(en
           ? [
               ["Straight-line distance", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
@@ -104,7 +121,32 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
             ? "This site has no direct-flight data for this route (see below)."
             : "本站沒有這條航線的直飛班次資料（見下方說明）。"}
       </p>
-
+          </>
+        }
+        aside={
+          <>
+            <AsideSummary
+              label={en ? "In short" : "重點 · Summary"}
+              big={`${arrow(r)} ${en ? r.en.time : r.time}`}
+              lines={[
+                en ? `${nf.format(Math.round(r.km))} km in a straight line` : `直線 ${nf.format(Math.round(r.km))} km`,
+                weekly > 0
+                  ? en
+                    ? `Direct: ${weekly} flights/week${sched !== null ? `, scheduled ${minutesText(sched, locale)}` : ""}`
+                    : `直飛每週 ${weekly} 班${sched !== null ? `，表定約 ${minutesText(sched, locale)}` : ""}`
+                  : en
+                    ? "No direct flights on record here"
+                    : "本站沒有直飛資料",
+              ]}
+            />
+            <RouteCards r={r} locale={locale} />
+            <AsideLinks
+              title={en ? `Other airports → ${r.to.snEn}` : `其他機場→${r.to.sn}`}
+              items={sameDest.map((x) => ({ href: href(x.slug), label: arrow(x), sub: sideTime(x), track: `side-route:${x.slug}` }))}
+            />
+          </>
+        }
+      >
       {r.board && <RouteTimetable r={r} locale={locale} />}
 
       <section className="mb-10">
@@ -281,6 +323,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           </>
         )}
       </ToolNote>
+      </AnswerLayout>
     </PageShell>
   );
 }

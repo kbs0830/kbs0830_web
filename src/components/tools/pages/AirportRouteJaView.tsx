@@ -10,10 +10,15 @@ import { DESTINATIONS, ORIGINS, routeInfo, routeSlug, type RouteInfo } from "@/l
 import { AIRPORT_JA, routeJa, withCodeJa } from "@/lib/tools/popular-routes-ja";
 import { AIR_SCHEDULE_UPDATED } from "@/lib/tools/air-schedule";
 import { hm } from "@/lib/tools/flight-calc";
+import AnswerLayout from "@/components/tools/route-weather/AnswerLayout";
+import RouteCards from "@/components/tools/route-weather/RouteCards";
+import { AsideLinks, AsideSummary } from "@/components/tools/route-weather/cards";
+import { minutesText, scheduledMinutes } from "@/lib/travel/route-weather-links";
 
 // 熱門航線頁の日本語版（2026-12-02 日文版第一階段）：日本の空港から台湾の空港へ向かう35路線（/ja/tools/airport-distance/fuk-tpe など）。
 // 中文・英文版の AirportRouteView と同じ構成（答え → 時刻表 → 数字 → 直行便 → ほかの路線 → 説明）で、文章だけ日本語。
 // 往路（台湾発）の日本語版はないので、「反対方向」のリンクは英語版へ（言語を明記）。
+// 2026-12-07：答えの下に「円⇄台湾ドル」カード（到着地が台湾なので天気カードはなし）。1024px 以上は2段組み・右側を sticky（AnswerLayout）
 const nf = new Intl.NumberFormat("en-US");
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 const href = (slug: string) => `/ja/tools/airport-distance/${slug}` as Route;
@@ -29,6 +34,13 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
   const sameDest = DESTINATIONS.filter((d) => d.code !== r.from.code).map((d) => routeInfo(routeSlug(d.code, r.to.code))).filter((x) => x !== null);
   const reverse = routeInfo(routeSlug(r.to.code, r.from.code))!;
   const airlines = [...new Set(flights.map((x) => x.airline).filter(Boolean))].join("、");
+  const sched = scheduledMinutes(r);
+  const weekly = flights.reduce((n, f) => n + f.weekly, 0);
+  const arrow = (x: RouteInfo) => `${AIRPORT_JA[x.from.code].label}→${AIRPORT_JA[x.to.code].label}`;
+  const sideTime = (x: RouteInfo) => {
+    const m = scheduledMinutes(x);
+    return m !== null ? minutesText(m, "ja") : `約${minutesText(Math.round(x.hours * 60), "ja")}`;
+  };
   const title = r.board ? `${from.label}から${to.label}の直行便 時刻表・飛行時間と距離` : `${from.label}から${to.label}までの飛行時間と距離`;
 
   return (
@@ -46,15 +58,34 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
           { name: `${from.label}から${to.label}`, path: `/ja/tools/airport-distance/${r.slug}` },
         ])}
       />
+      <AnswerLayout
+        asideLabel="要点と関連ページ"
+        top={
       <p className="text-lg font-light text-(--text) leading-relaxed mb-10">
         {ja.answer}
         {ja.zone}。
         {flights.length > 0 ? `直行便：${airlines}（便名は下にあります）。` : "このサイトにはこの路線の直行便のデータがありません（下の説明をご覧ください）。"}
       </p>
+        }
+        aside={
+          <>
+            <AsideSummary
+              label="要点"
+              big={`${arrow(r)} ${ja.time}`}
+              lines={[
+                `直線距離 ${nf.format(Math.round(r.km))} km`,
+                weekly > 0 ? `直行便 週${weekly}便${sched !== null ? `・時刻表で約${minutesText(sched, "ja")}` : ""}` : "直行便のデータなし",
+              ]}
+            />
+            <RouteCards r={r} locale="ja" />
+            <AsideLinks title={`ほかの空港→${to.label}`} items={sameDest.map((x) => ({ href: href(x.slug), label: arrow(x), sub: sideTime(x), track: `side-route:${x.slug}` }))} />
+          </>
+        }
+      >
 
       {r.board && <RouteTimetable r={r} locale="ja" />}
 
-      <dl className="grid grid-cols-2 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
+      <dl className="grid grid-cols-2 lg:grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
         {[
           ["直線距離", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
           ["飛行時間の目安", hm(r.hours, "ja"), "離着陸・地上走行を含む"],
@@ -159,6 +190,7 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
         </p>
         <p>距離・時間・時差はプログラムで計算した値です。航空会社と便名は出典を確認できたものだけを載せています（出典は「直行便の航空会社と便名」の欄に書いてあります）。データのない路線は、記憶で補わず何も載せません。</p>
       </ToolNote>
+      </AnswerLayout>
     </PageShell>
   );
 }

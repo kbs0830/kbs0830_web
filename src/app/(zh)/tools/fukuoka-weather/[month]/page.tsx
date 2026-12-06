@@ -5,7 +5,8 @@ import JsonLd from "@/components/ui/JsonLd";
 import PageShell from "@/components/layout/PageShell";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
-import { AirportLinks, MonthButtons, MonthHighlights, SakuraLine, SameMonthNav, TripPrepLinks } from "@/components/tools/CityMonthPage";
+import { MonthAside, MonthButtons, MonthHighlights, SakuraLine, SameMonthNav, TripPrepLinks } from "@/components/tools/CityMonthPage";
+import AnswerLayout from "@/components/tools/route-weather/AnswerLayout";
 import { withShare } from "@/lib/site/share-meta";
 import { OWNER_NAME } from "@/lib/site/site";
 import { breadcrumbLd } from "@/lib/site/json-ld";
@@ -14,6 +15,7 @@ import { MONTHS, monthInfo, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/
 // 福岡每月穿搭（TODO V2，2026-11-27）：/tools/fukuoka-weather/3。12 頁靜態產生，第一句就是答案。
 // 數字來自 lib/travel/climate-data.json（Open-Meteo 歷史天氣、近 10 年平均，scripts/gen-climate.mjs 產生）；穿著建議的規則在 lib/travel/fukuoka-climate.ts。
 // 不是預報；現在去要看即時的 /tools/fukuoka-weather。月份不是 1～12 回 404。
+// 2026-12-07：答案與數字下面接「從台灣飛過去多久」卡、桌機 ≥1024px 雙欄（跟其他城市的 CityMonthPage 共用 MonthAside、AnswerLayout）
 export const ensureStatic = "navigation";
 
 type Props = { params: Promise<{ month: string }> };
@@ -58,6 +60,10 @@ export default async function FukuokaMonthPage({ params }: Props) {
           { name: `福岡 ${i.month} 月穿搭`, path: `/tools/fukuoka-weather/${i.month}` },
         ])}
       />
+      <AnswerLayout
+        asideLabel="重點與相關"
+        top={
+          <>
       <p className="text-lg font-light text-(--text) leading-relaxed mb-10">{i.answer}</p>
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
@@ -76,6 +82,10 @@ export default async function FukuokaMonthPage({ params }: Props) {
           </div>
         ))}
       </dl>
+          </>
+        }
+        aside={<MonthAside id="fk" month={i.month} />}
+      >
 
       <section className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">穿什麼 · What to wear</h2>
@@ -102,7 +112,6 @@ export default async function FukuokaMonthPage({ params }: Props) {
       <MonthHighlights id="fk" month={i.month} />
       <SakuraLine id="fk" month={i.month} />
 
-      <AirportLinks id="fk" />
       <TripPrepLinks />
 
       <nav aria-label="其他月份" className="mb-10">
@@ -130,6 +139,7 @@ export default async function FukuokaMonthPage({ params }: Props) {
         </p>
         <p>穿著建議是照平均最高溫、最低溫分區間給的一般建議，每個人怕冷怕熱不同；梅雨、颱風的說明是九州的一般氣候。這頁的數字都由程式從資料算出，不是手寫的。</p>
       </ToolNote>
+      </AnswerLayout>
     </PageShell>
   );
 }

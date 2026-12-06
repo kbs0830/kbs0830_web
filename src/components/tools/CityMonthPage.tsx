@@ -6,7 +6,7 @@ import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import { breadcrumbLd } from "@/lib/site/json-ld";
 import { cityMonthInfo, climateSource, MONTHS } from "@/lib/travel/fukuoka-climate";
-import { airportLinks, HIGHLIGHT_NOTE, highlightsFor, JMA_BAIU, JMA_SAKURA, jmaNormalsUrl, stationEn } from "@/lib/travel/city-guide";
+import { HIGHLIGHT_NOTE, highlightsFor, JMA_BAIU, JMA_SAKURA, jmaNormalsUrl, stationEn } from "@/lib/travel/city-guide";
 import { HIGHLIGHT_NOTE_EN, highlightsEn, MONTH_EN, MONTH_SHORT_EN } from "@/lib/travel/city-guide-en";
 import { cityMonthInfoEn } from "@/lib/travel/climate-en";
 import { clockText, daylightText, sunMethodText, sunMid, sunNote, type SunDay } from "@/lib/travel/sun-text";
@@ -16,9 +16,13 @@ import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/lib/travel/weather-c
 import { CITY_JA, cityMonthInfoJa } from "@/lib/travel/climate-ja";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 import { dayOfYear, fmtMD, SAKURA_NORMALS } from "@/lib/travel/sakura";
+import AnswerLayout from "@/components/tools/route-weather/AnswerLayout";
+import CityFlightCard from "@/components/tools/route-weather/CityFlightCard";
+import { AsideLinks, AsideSummary } from "@/components/tools/route-weather/cards";
 
 // 大阪、東京每月天氣與穿搭（流量待辦，2026-12-02）：/tools/osaka-weather/3、/tools/tokyo-weather/12，各 12 頁。
 // 照福岡每月頁（app/(zh)/tools/fukuoka-weather/[month]/page.tsx）的做法：第一句就是答案，數字來自 climate-data.json（Open-Meteo 近 10 年平均，不是預報）。
+// 2026-12-07：答案與數字下面接「從台灣飛過去多久」卡（MonthAside）；桌機 ≥1024px 雙欄、右側欄 sticky（AnswerLayout）。原本下方的 AirportLinks 併進這張卡。
 
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 const navItem = "inline-block py-1.5 text-sm font-light text-(--muted) hover:text-(--accent) transition-colors";
@@ -131,25 +135,38 @@ function sunFaq(id: JpCityId, month: number, locale: Locale): { q: string; a: st
   return { q: `${c.zh} ${month} 月幾點天黑？`, a: `${c.zh} ${month} 月中旬日出約 ${sun.sunrise}、日落約 ${sun.sunset}（日本時間，比台灣快 1 小時），白天約 ${daylightText(sun.daylight, "zh-Hant")}。${note ?? ""}`.trim() };
 }
 
-/** 「桃園飛札幌多久」：連到機場距離頁（日文頁連日本發的那幾條） */
-export function AirportLinks({ id, locale = "zh-Hant" }: { id: JpCityId; locale?: Locale }) {
+/** 月份頁的側欄（手機在答案下面）：桌機才有的這個月重點、「從台灣飛過去多久」卡、桌機才有的其他城市同月份（附平均溫度）。
+ *  中英日、福岡中文月份頁（app/(zh)/tools/fukuoka-weather/[month]）共用 */
+export function MonthAside({ id, month, locale = "zh-Hant" }: { id: JpCityId; month: number; locale?: Locale }) {
   const ja = locale === "ja";
   const en = locale === "en";
-  const list = airportLinks(id, ja, en);
-  if (list.length === 0) return null;
+  const i = cityMonthInfo(id, month)!;
+  const tier = en ? cityMonthInfoEn(id, month)!.outfit.tier : ja ? cityMonthInfoJa(id, month)!.outfit.tier : i.outfit.tier;
+  const { city: c, kaohsiung: k } = i;
+  const others = JP_WEATHER_CITIES.filter((x) => x.id !== id);
   return (
-    <nav aria-label={en ? "Flight time" : ja ? "フライト時間" : "飛行時間"} className="mb-10">
-      <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Flying from Taiwan · flight time" : ja ? "台湾との飛行時間" : "從台灣飛過去 · Flight time"}</h2>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1">
-        {list.map((a) => (
-          <li key={a.slug}>
-            <Link href={localeHref(locale, `/tools/airport-distance/${a.slug}` as Route)} className={navItem}>
-              {ja ? `${a.label}：${a.time}` : `${a.label}：${a.time}`}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      <AsideSummary
+        label={en ? `${MONTH_SHORT_EN[month - 1]} in short` : ja ? `${month}月の要点` : `${month} 月重點 · Summary`}
+        big={`${c.low}～${c.high}°C`}
+        lines={
+          en
+            ? [`Pack for “${tier}”`, `Rain on about ${c.rainyDays} days`, `Kaohsiung: ${k.low}–${k.high}°C`]
+            : ja
+              ? [`服装の目安：${tier}`, `雨の日 約${c.rainyDays}日`, `高雄（台湾）：${k.low}〜${k.high}°C`]
+              : [`建議穿：${tier}`, `下雨約 ${c.rainyDays} 天`, `高雄同月：${k.low}～${k.high}°C`]
+        }
+      />
+      <CityFlightCard id={id} locale={locale} />
+      <AsideLinks
+        cols={2}
+        title={en ? `${MONTH_EN[month - 1]}: other cities` : ja ? `${month}月・ほかの都市の気温` : `${month} 月其他城市幾度`}
+        items={others.map((x) => {
+          const o = cityMonthInfo(x.id, month)!.city;
+          return { href: monthHref(x.id, month, locale), label: en ? x.en : ja ? CITY_JA[x.id] : x.zh, sub: `${Math.round(o.low)}～${Math.round(o.high)}°`, track: `side-month:${x.id}` };
+        })}
+      />
+    </>
   );
 }
 
@@ -232,6 +249,10 @@ export default function CityMonthPage({ id, month, locale = "zh-Hant" }: { id: J
           { name: `${city.zh} ${month} 月天氣與穿搭`, path: `${base}/${month}` },
         ])}
       />
+      <AnswerLayout
+        asideLabel="重點與相關"
+        top={
+          <>
       <p className="text-lg font-light text-(--text) leading-relaxed mb-10">{i.answer}</p>
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
@@ -250,6 +271,10 @@ export default function CityMonthPage({ id, month, locale = "zh-Hant" }: { id: J
           </div>
         ))}
       </dl>
+          </>
+        }
+        aside={<MonthAside id={id} month={month} locale="zh-Hant" />}
+      >
 
       <section className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">穿什麼 · What to wear</h2>
@@ -274,7 +299,6 @@ export default function CityMonthPage({ id, month, locale = "zh-Hant" }: { id: J
       <MonthHighlights id={id} month={month} />
       <SakuraLine id={id} month={month} />
 
-      <AirportLinks id={id} />
       <TripPrepLinks />
 
       <nav aria-label="其他月份" className="mb-10">
@@ -328,6 +352,7 @@ export default function CityMonthPage({ id, month, locale = "zh-Hant" }: { id: J
         )}
         <p>{sunMethodText("zh-Hant")}</p>
       </ToolNote>
+      </AnswerLayout>
     </PageShell>
   );
 }
@@ -357,6 +382,10 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
           { name: `${name}の${month}月の天気と服装`, path: `${base}/${month}` },
         ])}
       />
+      <AnswerLayout
+        asideLabel="要点と関連ページ"
+        top={
+          <>
       <p className="text-lg font-light text-(--text) leading-relaxed mb-10">{i.answer}</p>
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
@@ -375,6 +404,10 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
           </div>
         ))}
       </dl>
+          </>
+        }
+        aside={<MonthAside id={id} month={month} locale="ja" />}
+      >
 
       <section className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">何を着る？</h2>
@@ -399,7 +432,6 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
       <MonthHighlights id={id} month={month} locale="ja" />
       <SakuraLine id={id} month={month} locale="ja" />
 
-      <AirportLinks id={id} locale="ja" />
       <TripPrepLinks locale="ja" />
 
       <nav aria-label="ほかの月" className="mb-10">
@@ -454,6 +486,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
         )}
         <p>{sunMethodText("ja")}</p>
       </ToolNote>
+      </AnswerLayout>
     </PageShell>
   );
 }
@@ -488,6 +521,10 @@ function CityMonthPageEn({ id, month }: { id: JpCityId; month: number }) {
           { name: `${city.en} weather in ${m}`, path: `${base}/${month}` },
         ])}
       />
+      <AnswerLayout
+        asideLabel="Summary and related"
+        top={
+          <>
       <p className="text-lg font-light text-(--text) leading-relaxed mb-10">{i.answer}</p>
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
@@ -506,6 +543,10 @@ function CityMonthPageEn({ id, month }: { id: JpCityId; month: number }) {
           </div>
         ))}
       </dl>
+          </>
+        }
+        aside={<MonthAside id={id} month={month} locale="en" />}
+      >
 
       <section className="mb-10">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">What to wear</h2>
@@ -530,7 +571,6 @@ function CityMonthPageEn({ id, month }: { id: JpCityId; month: number }) {
       <MonthHighlights id={id} month={month} locale="en" />
       <SakuraLine id={id} month={month} locale="en" />
 
-      <AirportLinks id={id} locale="en" />
       <TripPrepLinks locale="en" />
 
       <nav aria-label="Other months" className="mb-10">
@@ -588,6 +628,7 @@ function CityMonthPageEn({ id, month }: { id: JpCityId; month: number }) {
         )}
         <p>{sunMethodText("en")}</p>
       </ToolNote>
+      </AnswerLayout>
     </PageShell>
   );
 }

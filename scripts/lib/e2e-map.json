@@ -42,6 +42,7 @@
 
     { "match": ["src/app/globals.css", "src/app/layout.tsx", "src/app/(zh)/layout.tsx", "src/app/en/layout.tsx", "next.config.ts", "src/proxy.ts", "src/middleware.ts"], "groups": ["shared", "api"] },
     { "match": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "postcss.config.mjs"], "groups": ["shared"] },
+    { "match": ["src/components/tools/pages/AirportRoute*View.tsx", "src/components/tools/route-weather/**", "src/lib/live/route-cards.ts", "src/lib/travel/route-weather-links*.ts"], "specs": ["popular-routes", "i18n-ja", "i18n", "weather-cities", "weather-new-cities", "city-months", "weather-en", "fukuoka-months", "overflow-320"] },
     { "match": ["src/app/en/tools/*-weather/**", "src/lib/travel/climate-en.ts", "src/lib/travel/city-guide-en.ts", "src/lib/travel/sun.ts", "src/lib/travel/sun-text.ts", "src/components/tools/SunStrip.tsx", "src/lib/tools/tool-en-weather.ts"], "specs": ["weather-en", "city-months", "weather-new-cities", "i18n", "privacy"] },
     { "match": ["src/app/en/tools/**"], "specs": ["i18n-tools-b", "i18n", "privacy"] },
     { "match": ["src/app/ja/**", "src/components/sections/JaHome.tsx", "src/lib/tools/tool-ja.ts", "src/lib/tools/popular-routes-ja.ts", "src/lib/travel/climate-ja.ts", "src/lib/travel/board-ja.ts"], "specs": ["i18n-ja", "i18n", "privacy"] },
