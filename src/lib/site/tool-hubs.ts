@@ -174,6 +174,7 @@ export const TOOL_HUBS: Record<ToolHubId, HubConfig> = {
       x("/tools/thsr", "高鐵待避・交會・車次", "THSR overtaking, crossings and train numbers"),
       x("/tools/tra", "台鐵小工具", "Taiwan Railway tools"),
       x("/tools/mrt", "捷運站號・月台・轉乘", "Metro station codes, platforms and transfers"),
+      x("/tools/kaohsiung-transit-live", "高雄捷運到站・YouBike 即時", "Kaohsiung metro and YouBike live status"),
     ],
   },
 };

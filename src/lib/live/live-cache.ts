@@ -13,7 +13,9 @@ interface Entry<T> {
   pending: Promise<T | null> | null;
 }
 
-const entries = new Map<string, Entry<unknown>>();
+// 掛在 globalThis 上（2026-12-06）：Next 的頁面與 API route 是分開打包的，各自 import 這個模組會各有一份 Map，
+// 同一個 key 在頁面與 API 各抓一次（實測：YouBike 3 分鐘 TTL 內，頁面抓完、按「離我最近」又多打一次 TDX，吃共用額度）。共用同一張表就只抓一次
+const entries = ((globalThis as { __kbsLiveCache?: Map<string, Entry<unknown>> }).__kbsLiveCache ??= new Map<string, Entry<unknown>>());
 
 interface Cached<T> {
   value: T;

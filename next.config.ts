@@ -183,6 +183,12 @@ const nextConfig: NextConfig = {
         source: "/admin/:path*",
         headers: [{ key: "Content-Security-Policy-Report-Only", value: "script-src * 'unsafe-inline' 'unsafe-eval' blob: data:" }],
       },
+      // 高雄 YouBike「離我最近」（/tools/kaohsiung-transit-live，2026-12-06）：使用者按了按鈕才用定位，座標只在瀏覽器比對、不送伺服器。
+      // 只有這一頁放行 geolocation=(self)（沒有它 getCurrentPosition 一律被擋），其他頁全關。後面的規則蓋掉前面的，所以整串寫出來
+      {
+        source: "/tools/kaohsiung-transit-live",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" }],
+      },
       // 直播畫面的塔台音量條（AtcMeter，網址 ?audio=1 才會用到）要讀「音訊輸入」：只有這一頁放行麥克風（只量音量，不錄音不上傳），全站其他頁仍然全關
       {
         source: "/radar/live",
