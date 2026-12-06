@@ -45,6 +45,12 @@ describe("buildPrompt", () => {
     expect(p.startsWith("不要使用任何工具")).toBe(true);
     expect(p).toContain("===== 內容開始 =====\n本文\n===== 內容結束 =====");
   });
+  it("有截圖：只准 view_file 看列出的那幾張，其他工具一樣不准", () => {
+    const p = buildPrompt("看版面", "", ["1-a.png", "2-b.png"]);
+    expect(p.startsWith("只准用 view_file 看工作資料夾裡的這幾張圖：1-a.png、2-b.png")).toBe(true);
+    expect(p).toContain("不要執行指令");
+    expect(p).not.toContain("內容開始");
+  });
 });
 
 describe("dailyBudget", () => {

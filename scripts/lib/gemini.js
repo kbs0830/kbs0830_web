@@ -52,8 +52,12 @@ const MAX_PROMPT_CHARS = 30_000;
  * 組 prompt：內容直接放進文字（agy 在 headless 模式會想用工具讀 stdin，被自動拒絕後回空字串——2026-12-07 實測）
  * @param {string} task @param {string} [content]
  */
-function buildPrompt(task, content) {
-  const head = "不要使用任何工具、不要讀檔或執行指令，只根據這段訊息回答。\n" + task;
+function buildPrompt(task, content, images = []) {
+  // 有圖：只准用 view_file 看工作資料夾裡這幾張（工作資料夾是只放這些圖的暫存資料夾；plan 模式下 view_file 讀工作資料夾不用另外開權限，2026-12-07 實測）
+  const rule = images.length
+    ? `只准用 view_file 看工作資料夾裡的這幾張圖：${images.join("、")}。不要用其他工具、不要執行指令、不要開瀏覽器、不要上網。\n`
+    : "不要使用任何工具、不要讀檔或執行指令，只根據這段訊息回答。\n";
+  const head = rule + task;
   return content ? `${head}\n===== 內容開始 =====\n${content}\n===== 內容結束 =====` : head;
 }
 

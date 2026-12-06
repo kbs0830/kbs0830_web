@@ -5,6 +5,7 @@
 // 用法（只在桌機跑；agy 裝在 %USERPROFILE%\.local\bin\agy.exe，使用者本人登入過）：
 //   node scripts/ask-gemini.js --model gemini-4-hydrogen-low --tag ja-proofread --file 文字.txt "要它做什麼"
 //   cat x.log | node scripts/ask-gemini.js --model gemini-4-neon-medium --tag log-review "找出異常"
+//   node scripts/ask-gemini.js --model gemini-4-neon-medium --tag uiux --image a.png --image b.png "看截圖給版面建議"   # 截圖（可多張）
 //   node scripts/ask-gemini.js usage        # 現在剩多少額度＋今天／7 天用了多少（從紀錄算）
 // --model 必填（逼自己每次選）；--force 額度低於 3% 也送；--timeout 秒（預設 300）。
 // 每次呼叫記一行到 logs/gemini-usage.jsonl（正式站資料夾那份）：時間、標籤、模型、token、秒數、呼叫後剩餘額度。
@@ -66,11 +67,12 @@ function main() {
   fs.mkdirSync(CWD, { recursive: true });
   if (args[0] === "usage") return summary();
 
-  const opt = { model: "", tag: "", file: "", force: false, timeout: 300 };
+  const opt = { model: "", tag: "", file: "", force: false, timeout: 300, images: /** @type {string[]} */ ([]) };
   const rest = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--model") opt.model = args[++i];
+    else if (a === "--image") opt.images.push(args[++i]);
     else if (a === "--tag") opt.tag = args[++i];
     else if (a === "--file") opt.file = args[++i];
     else if (a === "--timeout") opt.timeout = Number(args[++i]);
@@ -83,14 +85,30 @@ function main() {
     process.exit(2);
   }
   let content = opt.file ? fs.readFileSync(opt.file, "utf8") : "";
-  if (!process.stdin.isTTY) {
+  // 有 --file／--image 就不讀 stdin：背景執行時 stdin 是一直不關的 pipe，會卡住（2026-12-07 踩過）；只靠 stdin 餵內容時要 `< 檔案` 或 `| `
+  if (!process.stdin.isTTY && !opt.file && !opt.images.length) {
     try {
       content += fs.readFileSync(0, "utf8");
     } catch {
       /* 沒有 stdin */
     }
   }
-  const prompt = buildPrompt(task, content.trim());
+  // 截圖：每次另開一個只放這些圖的暫存資料夾當工作資料夾（讀不到別的檔案），用完刪掉
+  let cwd = CWD;
+  const imageNames = [];
+  if (opt.images.length) {
+    cwd = fs.mkdtempSync(path.join(os.tmpdir(), "kbs-gemini-img-"));
+    for (const img of opt.images) {
+      if (!/\.(png|jpe?g|webp)$/i.test(img)) {
+        console.error(`--image 只收 png／jpg／webp：${img}`);
+        process.exit(2);
+      }
+      const name = `${imageNames.length + 1}-${path.basename(img)}`;
+      fs.copyFileSync(img, path.join(cwd, name));
+      imageNames.push(name);
+    }
+  }
+  const prompt = buildPrompt(task, content.trim(), imageNames);
   const secret = findSecret(prompt);
   if (secret) {
     console.error(`內容像有金鑰（規則 ${secret}），不送。先把那段拿掉。`);
@@ -110,12 +128,13 @@ function main() {
 
   const t0 = Date.now();
   const r = spawnSync(AGY, ["-p", prompt, "--model", opt.model, "--mode", "plan", "--output-format", "json"], {
-    cwd: CWD,
+    cwd,
     encoding: "utf8",
     timeout: opt.timeout * 1000,
     maxBuffer: 32 * 1024 * 1024,
   });
   const seconds = (Date.now() - t0) / 1000;
+  if (cwd !== CWD) fs.rmSync(cwd, { recursive: true, force: true });
   /** @type {any} */
   let out = {};
   try {
@@ -138,6 +157,7 @@ function main() {
     status: r.error ? `ERROR ${r.error.message}` : out.status,
     seconds: Math.round(seconds * 10) / 10,
     promptChars: prompt.length,
+    images: imageNames.length || undefined,
     inputTokens: out.usage?.input_tokens ?? null,
     outputTokens: out.usage?.output_tokens ?? null,
     thinkingTokens: out.usage?.thinking_tokens ?? null,
