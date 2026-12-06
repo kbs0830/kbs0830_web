@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import MiniMarkdown from "@/components/admin/MiniMarkdown";
 
 // 完成紀錄（data/admin.db 的 done_log 表）：依月份分組、可搜尋（標題＋全文）、點標題展開全文。
@@ -82,44 +82,59 @@ export default function DoneList({ items }: { items: DoneItem[] }) {
       </div>
       {active && visible.length === 0 && !searching && <p className="py-8 text-center text-sm font-light text-(--muted)">沒有符合的紀錄。</p>}
       <div className="space-y-3">
-        {groups.map(([month, list]) => (
-          <details key={month} open={!!active || month === groups[0][0]} className="group/sec rounded-sm border border-(--border) bg-(--bg)">
-            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 px-3 py-2.5 bg-(--surface) rounded-sm group-open/sec:rounded-b-none">
-              <span aria-hidden className="text-(--muted) text-xs transition-transform group-open/sec:rotate-90">▸</span>
-              <span className="text-sm text-(--text)">{month}</span>
-              <span className="ml-auto font-mono text-[11px] text-(--muted)">{list.length}</span>
-            </summary>
-            <ul className="divide-y divide-(--border)">
-              {list.map((i) => (
-                <li key={i.id}>
-                  <details
-                    open={!!active && visible.length <= 5}
-                    className="group/item"
-                    onToggle={(e) => {
-                      if (e.currentTarget.open) void loadBody(i.id);
-                    }}
-                  >
-                    <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-baseline gap-2 px-3 py-2.5">
-                      <span aria-hidden className="text-(--muted) text-[10px] transition-transform group-open/item:rotate-90">▸</span>
-                      {i.day && <span className="shrink-0 font-mono text-[11px] text-(--muted)">{i.day.slice(5)}</span>}
-                      <span className="text-sm text-(--text) font-light">{i.title}</span>
-                    </summary>
-                    <div className="mx-3 mb-3 rounded-sm bg-(--surface) px-3 py-2.5">
-                      {bodies[i.id] === undefined ? (
-                        <p className="text-xs text-(--muted)">讀取中…</p>
-                      ) : bodies[i.id] ? (
-                        <MiniMarkdown text={bodies[i.id]} />
-                      ) : (
-                        <p className="text-xs text-(--muted)">（沒有內文）</p>
-                      )}
-                    </div>
-                  </details>
-                </li>
-              ))}
-            </ul>
-          </details>
+        {groups.map(([month, list], gi) => (
+          <MonthGroup key={month} month={month} list={list} defaultOpen={!!active || gi === 0}>
+            {(i) => (
+              <li key={i.id}>
+                <details
+                  open={!!active && visible.length <= 5}
+                  className="group/item"
+                  onToggle={(e) => {
+                    if (e.currentTarget.open) void loadBody(i.id);
+                  }}
+                >
+                  <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-baseline gap-2 px-3 py-2.5">
+                    <span aria-hidden className="text-(--muted) text-[10px] transition-transform group-open/item:rotate-90">▸</span>
+                    {i.day && <span className="shrink-0 font-mono text-[11px] text-(--muted)">{i.day.slice(5)}</span>}
+                    <span className="text-sm text-(--text) font-light">{i.title}</span>
+                  </summary>
+                  <div className="mx-3 mb-3 rounded-sm bg-(--surface) px-3 py-2.5">
+                    {bodies[i.id] === undefined ? (
+                      <p className="text-xs text-(--muted)">讀取中…</p>
+                    ) : bodies[i.id] ? (
+                      <MiniMarkdown text={bodies[i.id]} />
+                    ) : (
+                      <p className="text-xs text-(--muted)">（沒有內文）</p>
+                    )}
+                  </div>
+                </details>
+              </li>
+            )}
+          </MonthGroup>
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * 一個月份：收合時不渲染底下的列，點開（或搜尋中）才渲染。
+ * 2026-12-07 量到：完成頁 385 列全部進 DOM，HTML 1.0MB（其他後台頁 0.65～0.85MB）、手機 4× 降速 TBT 600ms；
+ * 預設只有最新月份展開，舊月份（252 列）不用送、不用 hydrate。
+ * 伺服器端 HTML 也依 defaultOpen 少畫一大截；使用者手動收合再展開不會重抓（列留著）。
+ */
+function MonthGroup({ month, list, defaultOpen, children }: { month: string; list: DoneItem[]; defaultOpen: boolean; children: (i: DoneItem) => ReactNode }) {
+  const [opened, setOpened] = useState(defaultOpen);
+  // 搜尋時 defaultOpen 變 true：用「只升不降」的方式跟著開（render 期間 setState 是 React 的官方寫法）
+  if (defaultOpen && !opened) setOpened(true);
+  return (
+    <details open={defaultOpen} onToggle={(e) => e.currentTarget.open && setOpened(true)} className="group/sec rounded-sm border border-(--border) bg-(--bg)">
+      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 px-3 py-2.5 bg-(--surface) rounded-sm group-open/sec:rounded-b-none">
+        <span aria-hidden className="text-(--muted) text-xs transition-transform group-open/sec:rotate-90">▸</span>
+        <span className="text-sm text-(--text)">{month}</span>
+        <span className="ml-auto font-mono text-[11px] text-(--muted)">{list.length}</span>
+      </summary>
+      {opened && <ul className="divide-y divide-(--border)">{list.map(children)}</ul>}
+    </details>
   );
 }
