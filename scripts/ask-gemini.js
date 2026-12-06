@@ -6,7 +6,7 @@
 //   node scripts/ask-gemini.js --model gemini-4-hydrogen-low --tag ja-proofread --file 文字.txt "要它做什麼"
 //   cat x.log | node scripts/ask-gemini.js --model gemini-4-neon-medium --tag log-review "找出異常"
 //   node scripts/ask-gemini.js usage        # 現在剩多少額度＋今天／7 天用了多少（從紀錄算）
-// --model 必填（逼自己每次選）；--force 額度低於 5% 也送；--timeout 秒（預設 300）。
+// --model 必填（逼自己每次選）；--force 額度低於 3% 也送；--timeout 秒（預設 300）。
 // 每次呼叫記一行到 logs/gemini-usage.jsonl（正式站資料夾那份）：時間、標籤、模型、token、秒數、呼叫後剩餘額度。
 // 安全：在暫存空資料夾跑（讀不到 repo、.env.local）、--mode plan、工具要求一律被 headless 自動拒絕；送出前擋金鑰樣式。
 const fs = require("node:fs");
@@ -14,7 +14,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync, execFileSync } = require("node:child_process");
 const { twStamp, twDate } = require("./lib/tw-time");
-const { parseUsage, geminiQuotaOk, findSecret, buildPrompt, MAX_PROMPT_CHARS } = require("./lib/gemini");
+const { parseUsage, geminiQuotaOk, findSecret, buildPrompt, dailyBudget, MAX_PROMPT_CHARS, MIN_REMAINING } = require("./lib/gemini");
 
 const AGY = process.env.AGY_BIN ?? path.join(os.homedir(), ".local", "bin", "agy.exe");
 // worktree 裡跑也寫到正式站資料夾的 logs/（git common dir 的上一層）
@@ -37,6 +37,11 @@ function usage() {
 function summary() {
   const rows = usage();
   for (const r of rows) console.log(`${r.group}｜${r.window}：剩 ${r.remaining}%（${r.resetAt} 重置）`);
+  const weekly = rows.find((r) => r.group.startsWith("Gemini") && r.window.startsWith("Weekly"));
+  if (weekly) {
+    const b = dailyBudget(weekly.remaining, weekly.resetAt);
+    console.log(`分配：每週額度還有 ${b.days} 天重置，用到 ${100 - MIN_REMAINING}% 為止，平均每天可用約 ${b.perDay}%（5 小時額度另計）`);
+  }
   if (!fs.existsSync(LOG)) return console.log("還沒有呼叫紀錄");
   const lines = fs.readFileSync(LOG, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
   const today = twDate();

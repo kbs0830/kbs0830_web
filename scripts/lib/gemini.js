@@ -2,8 +2,8 @@
 // Antigravity CLI（agy）呼叫 Gemini 的純函式：解析額度、擋金鑰、組 prompt。給 scripts/ask-gemini.js 用（2026-12-07）。
 // 為什麼要包一層：使用者要求「每次調動 gemini 都要跟 claude 一樣思考用量跟模型，並且監控 gemini 用量」。
 
-/** 額度低於這個百分比（剩餘）就不送，跟 Claude 的「用到 95% 收手」對齊 */
-const MIN_REMAINING = 5;
+/** 剩餘額度低於這個百分比就不送。2026-12-07 使用者：「在 google 重置時間到之前合理的分配使用，最多 97%」 */
+const MIN_REMAINING = 3;
 
 /**
  * 解析 `agy usage` 的輸出（每行：分類\t項目\t剩餘%\t重置時間）
@@ -57,4 +57,13 @@ function buildPrompt(task, content) {
   return content ? `${head}\n===== 內容開始 =====\n${content}\n===== 內容結束 =====` : head;
 }
 
-module.exports = { MIN_REMAINING, MAX_PROMPT_CHARS, parseUsage, geminiQuotaOk, findSecret, buildPrompt };
+/**
+ * 每週額度怎麼分：到重置前平均每天還能用幾 %（留 MIN_REMAINING 不用）
+ * @param {number} remaining 每週剩餘 % @param {string} resetAt ISO 時間 @param {number} [now]
+ */
+function dailyBudget(remaining, resetAt, now = Date.now()) {
+  const days = Math.max((Date.parse(resetAt) - now) / 86400_000, 0.25);
+  return { days: Math.round(days * 10) / 10, perDay: Math.max(Math.floor(((remaining - MIN_REMAINING) / days) * 10) / 10, 0) };
+}
+
+module.exports = { MIN_REMAINING, dailyBudget, MAX_PROMPT_CHARS, parseUsage, geminiQuotaOk, findSecret, buildPrompt };

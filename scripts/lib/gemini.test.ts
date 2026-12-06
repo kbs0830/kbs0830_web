@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPrompt, findSecret, geminiQuotaOk, parseUsage } from "./gemini";
+import { buildPrompt, dailyBudget, findSecret, geminiQuotaOk, parseUsage } from "./gemini";
 
 // 2026-12-07 agy 1.5.25 的實際輸出
 const SAMPLE = [
@@ -15,7 +15,7 @@ describe("parseUsage／geminiQuotaOk", () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toEqual({ group: "Gemini Models", window: "Weekly Limit Remaining", remaining: 98, resetAt: "2026-12-13T17:32:41Z" });
   });
-  it("5 小時只剩 4% → 不送，理由寫出哪一項", () => {
+  it("5 小時只剩 3% → 不送，理由寫出哪一項", () => {
     const r = geminiQuotaOk(parseUsage(SAMPLE));
     expect(r.ok).toBe(false);
     expect(r.reason).toContain("Five Hour");
@@ -44,5 +44,15 @@ describe("buildPrompt", () => {
     const p = buildPrompt("校對", "本文");
     expect(p.startsWith("不要使用任何工具")).toBe(true);
     expect(p).toContain("===== 內容開始 =====\n本文\n===== 內容結束 =====");
+  });
+});
+
+describe("dailyBudget", () => {
+  it("剩 97%、還有 6 天 → 用到 97%（留 3%）平均每天約 15.6%", () => {
+    const now = Date.parse("2026-12-07T17:32:41Z");
+    expect(dailyBudget(97, "2026-12-13T17:32:41Z", now)).toEqual({ days: 6, perDay: 15.6 });
+  });
+  it("已經到 3% 以下 → 每天 0", () => {
+    expect(dailyBudget(2, "2026-12-13T17:32:41Z", Date.parse("2026-12-12T00:00:00Z")).perDay).toBe(0);
   });
 });
