@@ -4,9 +4,7 @@ import PageShell from "@/components/layout/PageShell";
 import MetarDecoder from "@/components/tools/MetarDecoder";
 import CollapsePanel from "@/components/ui/CollapsePanel";
 import MetarGuide from "@/components/tools/MetarGuide";
-import MoreTools from "@/components/tools/MoreTools";
 import ToolFaq from "@/components/tools/ToolFaq";
-import { RelatedPostsForTool } from "@/components/content/RelatedLinks";
 import SquawkPanel from "@/components/tools/panels/SquawkPanel";
 import Tabs from "@/components/ui/Tabs";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
@@ -67,8 +65,6 @@ export default function EnglishMetarPage() {
         ]}
       />
       <ToolFaq href="/tools/metar" locale="en" />
-      <RelatedPostsForTool href="/tools/metar" locale="en" />
-      <MoreTools />
     </PageShell>
   );
 }

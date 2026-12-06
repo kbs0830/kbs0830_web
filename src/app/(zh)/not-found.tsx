@@ -3,6 +3,7 @@ import DotList from "@/components/ui/DotList";
 import PageShell from "@/components/layout/PageShell";
 import LostPlane from "@/components/fun/LostPlane";
 import FlowLines from "@/components/fun/FlowLines";
+import NotFoundTools from "@/components/fun/NotFoundTools";
 import NotFoundSuggest from "@/components/fun/NotFoundSuggest";
 
 export default function NotFound() {
@@ -24,6 +25,7 @@ export default function NotFound() {
       <FlowLines />
       <LostPlane />
       <NotFoundSuggest />
+      <NotFoundTools />
       <Link
         href="/"
         className="inline-flex items-center gap-2 text-sm font-light tracking-wide text-(--accent) hover:opacity-70 transition-opacity"

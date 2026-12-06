@@ -3,6 +3,7 @@ import DotList from "@/components/ui/DotList";
 import PageShell from "@/components/layout/PageShell";
 import LostPlane from "@/components/fun/LostPlane";
 import FlowLines from "@/components/fun/FlowLines";
+import NotFoundTools from "@/components/fun/NotFoundTools";
 
 // 日本語ページで notFound() を呼んだときの 404（2026-12-02）。対応するルートがない URL（/ja/xyz）は app/global-not-found.tsx へ。
 export default function NotFound() {
@@ -16,6 +17,7 @@ export default function NotFound() {
       <span hidden data-not-found />
       <FlowLines />
       <LostPlane />
+      <NotFoundTools locale="ja" />
       <Link href="/ja" className="inline-flex items-center gap-2 text-sm font-light tracking-wide text-(--accent) hover:opacity-70 transition-opacity">
         ホームへ戻る →
       </Link>

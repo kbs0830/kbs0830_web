@@ -1,8 +1,6 @@
 import PageShell from "@/components/layout/PageShell";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import MoreTools from "@/components/tools/MoreTools";
-import { RelatedPostsForTool } from "@/components/content/RelatedLinks";
 import Tabs from "@/components/ui/Tabs";
 import CspView from "@/components/tools/pages/CspView";
 import TunnelConfigView from "@/components/tools/pages/TunnelConfigView";
@@ -45,8 +43,6 @@ export default function ServerChecksView({ locale = "zh-Hant" }: { locale?: Loca
         ]}
       />
       <ToolFaq href="/tools/csp" locale={locale} />
-      <RelatedPostsForTool href="/tools/csp" locale={locale} />
-      <MoreTools />
     </PageShell>
   );
 }

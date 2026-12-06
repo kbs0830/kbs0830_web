@@ -1,8 +1,6 @@
 import PageShell from "@/components/layout/PageShell";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import MoreTools from "@/components/tools/MoreTools";
-import { RelatedPostsForTool } from "@/components/content/RelatedLinks";
 import Tabs from "@/components/ui/Tabs";
 import TimestampView from "@/components/tools/pages/TimestampView";
 import EncodeView from "@/components/tools/pages/EncodeView";
@@ -41,8 +39,6 @@ export default function DevConvertView({ locale = "zh-Hant" }: { locale?: Locale
         ]}
       />
       <ToolFaq href="/tools/timestamp" locale={locale} />
-      <RelatedPostsForTool href="/tools/timestamp" locale={locale} />
-      <MoreTools />
     </PageShell>
   );
 }

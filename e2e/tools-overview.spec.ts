@@ -92,15 +92,6 @@ test("手機 390px：第一個畫面就看得到工具（≥ 3 個），可點�
   expect(r.navScrolls).toBe(true);
   expect(r.fade).toBe(true);
 });
-
-test("工具頁尾「同組小工具」跟 /tools 同一組，連到 /tools 的那一組", async ({ page }) => {
-  await page.goto("/tools/tra");
-  const aside = page.getByRole("complementary", { name: "其他小工具" });
-  await expect(aside).toContainText("同組小工具 · 台灣交通");
-  await expect(aside.locator('a[href="/tools/thsr"]')).toBeVisible();
-  await expect(aside.locator('a[href="/tools#g-transport"]')).toBeVisible();
-});
-
 test.describe("英文總覽 /en/tools", () => {
   test("200 不轉址、標題、分組、沒有漢字、連到英文工具頁、hreflang 三語互指", async ({ page, request }) => {
     const res = await request.get("/en/tools", { maxRedirects: 0 });

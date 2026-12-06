@@ -1,4 +1,5 @@
 import JsonLd from "@/components/ui/JsonLd";
+import NextSteps from "@/components/tools/NextSteps";
 import { toolFaq, type FaqEntry } from "@/lib/content/tool-faq";
 import { faqPageLd } from "@/lib/site/json-ld";
 import type { Locale } from "@/lib/i18n/config";
@@ -13,19 +14,32 @@ const tagCjk = (text: string, en: boolean) => (en ? text.split(CJK).map((part, i
 // 原生 <details>，第一題預設展開；沒有資料（或英文版欄位還沒填）就什麼都不畫。Server Component，沒有 JS。
 export default function ToolFaq({ href, locale = "zh-Hant", items: given }: { href: string; locale?: Locale; items?: FaqEntry[] }) {
   // items：頁面自己算出的問答（例：每月天氣頁，數字來自資料）；沒給就用資料檔裡這個網址的
-  const items = given ?? toolFaq(href, locale);
-  if (items.length === 0) return null;
+  // 只顯示前 3 題（2026-12-07 瘦身）；資料檔裡的完整問答仍用在 llms.txt、Markdown 版
+  const items = (given ?? toolFaq(href, locale)).slice(0, 3);
   const en = locale === "en";
   const ja = locale === "ja";
+  // 「接著用」（2026-12-07）：常見問答前面一定先放，沒有問答的頁面也要有；查不到這個網址的（航線頁、天氣頁等 href 不在工具表）自己不畫
+  const next = <NextSteps href={href} locale={locale} />;
+  if (items.length === 0) return next;
   return (
-    <section aria-labelledby="tool-faq-title" className="mt-16">
+    <>
+    {next}
+    <section aria-labelledby="tool-faq-title" data-tool-footer className="mt-4 border-t border-(--border)">
       <JsonLd data={faqPageLd(items, locale)} />
-      <h2 id="tool-faq-title" className="text-sm font-normal text-(--text) tracking-wide">
-        {en ? "FAQ" : ja ? "よくある質問" : "常見問答 · FAQ"}
-      </h2>
-      <div className="mt-3 divide-y divide-(--border) border-y border-(--border)">
-        {items.map((it, i) => (
-          <details key={it.q} open={i === 0} className="group">
+      {/* 整區預設收合、只占一行標題（2026-12-07 頁尾整併）；展開才看到題目。第一題在展開時直接打開 */}
+      <details className="group/faq">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-sm font-normal text-(--text) tracking-wide [&::-webkit-details-marker]:hidden">
+        <h2 id="tool-faq-title" className="text-sm font-normal">
+          {en ? "FAQ" : ja ? "よくある質問" : "常見問答 · FAQ"}
+          <span className="ml-2 text-xs font-light text-(--muted)">{items.length}</span>
+        </h2>
+        <span aria-hidden className="shrink-0 text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open/faq:rotate-45">
+          +
+        </span>
+      </summary>
+      <div className="divide-y divide-(--border) border-t border-(--border)">
+        {items.map((it) => (
+          <details key={it.q} className="group">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm font-light text-(--text) leading-relaxed [&::-webkit-details-marker]:hidden">
               <span className="text-pretty">{tagCjk(it.q, en)}</span>
               <span aria-hidden className="shrink-0 text-(--muted) transition-transform duration-300 ease-(--ease-ma) group-open:rotate-45">
@@ -44,6 +58,8 @@ export default function ToolFaq({ href, locale = "zh-Hant", items: given }: { hr
           </details>
         ))}
       </div>
+      </details>
     </section>
+    </>
   );
 }

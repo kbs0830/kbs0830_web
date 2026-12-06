@@ -78,8 +78,8 @@ export default function PageShell({
         <main id="main" tabIndex={-1} className={`outline-hidden ${width} mx-auto`}>
           {/* narrow：2026-11-30 美編——日幣比價的銀行名在最左、金額在 1,296px，消費稅三個結果各隔 400px，眼睛要橫跨整個畫面才對得上 */}
           <div className={narrow ? "max-w-3xl print:max-w-none" : undefined}>
-          {eyebrow && <Eyebrow className={compact ? "mt-2 mb-2" : "mt-8 mb-4"}>{eyebrow}</Eyebrow>}
-          {title && <h1 className={`font-light text-(--text) font-serif ${compact ? "text-2xl sm:text-3xl mb-1" : "text-3xl sm:text-4xl mb-4"}`}>{title}</h1>}
+          {eyebrow && <Eyebrow className={compact ? "mt-2 mb-2" : "mt-6 mb-3 sm:mt-8 sm:mb-4"}>{eyebrow}</Eyebrow>}
+          {title && <h1 className={`font-light text-(--text) font-serif ${compact ? "text-2xl sm:text-3xl mb-1" : "text-3xl sm:text-4xl mb-3 sm:mb-4"}`}>{title}</h1>}
           {intro && <p className={`text-sm font-light text-(--muted) leading-relaxed ${compact ? "mb-5" : "mb-8 sm:mb-14"}`}>{intro}</p>}
           {children}
           </div>

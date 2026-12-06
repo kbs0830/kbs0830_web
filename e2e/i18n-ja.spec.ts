@@ -274,8 +274,9 @@ test("日本発の航路ページ：福岡から台北（桃園）、日本語�
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/福岡から台北（桃園）までの飛行時間と距離/);
   await expect(page.getByText(/直線距離は約 [\d,]+ km/).first()).toBeVisible();
   await expect(page.getByText("日本は台湾より1時間早い時刻です", { exact: false }).first()).toBeVisible();
-  // 日本語のよくある質問（4題）
+  // 日本語のよくある質問（2026-12-07 から全体が折りたたみ・表示は最大3題）
   await expect(page.getByRole("heading", { name: "よくある質問" })).toBeVisible();
+  await page.getByRole("heading", { name: "よくある質問" }).click();
   await expect(page.getByText("福岡から台北（桃園）まで、飛行時間はどのくらいですか？")).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /台湾⇄福岡 直行便/ })).toHaveAttribute("href", "/ja/tools/taiwan-fukuoka");
   // 反対方向（台湾発）は日本語版がないので英語版へ、言語を明記
