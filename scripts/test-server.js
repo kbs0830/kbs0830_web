@@ -42,7 +42,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
 const { sampleCpuPct, pickWorkers } = require("./lib/cpu-load.js");
-const { loadMap, selectSpecs, listSpecs, changedFiles, scanScope } = require("./lib/e2e-select.js");
+const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
 /** 總機模式：--merge、或資料夾名是 dispatch-merge。其餘（工人）不跑整套、不自動全掃 */
@@ -446,7 +446,7 @@ function mine(a) {
 function changedSpecs(a) {
   const files = changedFiles(repo, typeof a.base === "string" ? a.base : undefined);
   const merge = isMerge(a);
-  const r = selectSpecs(files, loadMap(), listSpecs(repo), { deferAll: !merge });
+  const r = selectSpecs(files, loadMap(), listSpecs(repo), listTools(repo), { deferAll: !merge });
   console.log(`模式：${merge ? "總機（--merge）" : "工人"}`);
   if (r.deferredAll) console.log("改到 e2e/helpers.ts 或 playwright 設定：整套留給總機合併後跑（--merge），這邊只跑挑得到的 spec＋smoke。");
   console.log(`改到 ${files.length} 個檔案（${r.ignored.length} 個是文件／設定類，不影響 E2E）`);

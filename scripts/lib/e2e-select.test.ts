@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { pickScanPaths } from "../../e2e/sitemap-scan";
 
 const require = createRequire(import.meta.url);
-const { globToRegExp, loadMap, selectSpecs, listSpecs, scanScope } = require("./e2e-select.js") as typeof import("./e2e-select.js");
+const { globToRegExp, loadMap, selectSpecs, listSpecs, listTools, scanScope } = require("./e2e-select.js") as typeof import("./e2e-select.js");
 const repo = new URL("../..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 
 const map = loadMap();
 const available = listSpecs(repo);
-const pick = (...files: string[]) => selectSpecs(files, map, available);
+const tools = listTools(repo);
+const pick = (...files: string[]) => selectSpecs(files, map, available, tools);
 
 describe("globToRegExp", () => {
   it("* 不跨資料夾、** 跨資料夾、括號是字面文字", () => {
@@ -32,6 +33,8 @@ describe("e2e-map.json", () => {
   it("每個 spec 至少被規則用到一次（perf-budget 預設跳過，不算）", () => {
     const used = new Set<string>([...map.smoke, ...Object.values<string[]>(map.groups).flat()]);
     for (const r of map.rules) for (const s of r.specs ?? []) used.add(s);
+    // 跟工具目錄同名的 spec 由慣例挑到（conventionSpec），不用寫規則
+    for (const t of tools) used.add(t);
     expect(available.filter((s) => !used.has(s) && s !== "perf-budget")).toEqual([]);
   });
 });
@@ -76,6 +79,21 @@ describe("selectSpecs", () => {
   it("Windows 路徑反斜線也認得", () => {
     expect(pick("src\\app\\(zh)\\tools\\area\\page.tsx").specs).toContain("tools-new");
   });
+  it("慣例：改到工具目錄（中英日）或同名的 components／lib，自動跑同名 spec；新工具不用加規則", () => {
+    // 假裝新增一個工具 foo：沒有任何規則提到它，只要有 e2e/foo.spec.ts、src/app/(zh)/tools/foo
+    const avail = [...available, "foo"];
+    const r = selectSpecs(["src/app/(zh)/tools/foo/page.tsx", "src/components/foo/FooView.tsx", "src/lib/foo/model.ts"], map, avail, [...tools, "foo"]);
+    expect(r.specs).toContain("foo");
+    expect(r.reasons.foo).toHaveLength(3);
+    for (const s of map.smoke) expect(r.specs).toContain(s);
+    // 英文、日文頁也算；以前 src/app/en/tools/** 的規則排在前面，改英文版 /tools/mrt 只跑 i18n、不跑 mrt
+    expect(pick("src/app/en/tools/mrt/page.tsx").specs).toEqual(expect.arrayContaining(["mrt", "i18n-tools-b"]));
+    expect(pick("src/app/(zh)/tools/japan-weather/page.tsx").specs).toContain("japan-weather");
+    // components／lib 底下不是工具名的資料夾不套（src/lib/i18n 不會因為有 i18n.spec 就算慣例）
+    expect(pick("src/lib/i18n/config.ts").reasons.i18n?.some((x) => x.includes("慣例"))).toBeFalsy();
+    // 沒有同名 spec 的工具不會冒出不存在的 spec
+    expect(selectSpecs(["src/app/(zh)/tools/bar/page.tsx"], map, available, tools).specs).not.toContain("bar");
+  });
   it("理由有記錄", () => {
     expect(pick("src/app/(zh)/tools/area/page.tsx").reasons["tools-new"]).toEqual(["src/app/(zh)/tools/area/page.tsx"]);
   });
@@ -84,7 +102,7 @@ describe("selectSpecs", () => {
 describe("工人模式（deferAll／quick）", () => {
   it("改到 e2e/helpers.ts：總機回 all，工人不跑整套、只有 smoke 加對照表挑到的", () => {
     const m = selectSpecs(["e2e/helpers.ts"], map, available);
-    const w = selectSpecs(["e2e/helpers.ts"], map, available, { deferAll: true });
+    const w = selectSpecs(["e2e/helpers.ts"], map, available, undefined, { deferAll: true });
     expect(m.all).toBe(true);
     expect(w).toMatchObject({ all: false, deferredAll: true });
     expect(w.specs.length).toBeGreaterThan(0);
@@ -92,7 +110,7 @@ describe("工人模式（deferAll／quick）", () => {
   });
   it("一般改動 deferAll 不影響結果", () => {
     const f = ["src/app/(zh)/tools/area/page.tsx"];
-    expect(selectSpecs(f, map, undefined, { deferAll: true }).specs).toEqual(selectSpecs(f, map).specs);
+    expect(selectSpecs(f, map, undefined, undefined, { deferAll: true }).specs).toEqual(selectSpecs(f, map).specs);
   });
   it("scanScope quick：共用元件有改也不升成 full，記在 deferred，改到的頁照收", () => {
     const r = scanScope(["src/components/ui/Modal.tsx", "src/app/(zh)/tools/jpy/page.tsx"], map, { quick: true });

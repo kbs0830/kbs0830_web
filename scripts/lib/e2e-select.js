@@ -1,5 +1,5 @@
 // `node scripts/test-server.js e2e --changed` 的挑選邏輯（2026-12-02）：依改到的檔案，從 scripts/lib/e2e-map.json 挑出要跑的 spec。
-// 對照規則全在 JSON（改規則不用動這支）；這裡只有「glob 比對、第一條符合的規則、合併 smoke」。純函式，單元測試 e2e-select.test.ts。
+// 對照規則在 JSON（改規則不用動這支）；這裡只有「glob 比對、第一條符合的規則、同名 spec 的慣例（conventionSpec）、合併 smoke」。純函式，單元測試 e2e-select.test.ts。
 "use strict";
 
 const fs = require("node:fs");
@@ -27,6 +27,27 @@ function globToRegExp(glob) {
 const compile = (globs) => globs.map(globToRegExp);
 const hit = (res, file) => res.some((r) => r.test(file));
 
+/**
+ * 慣例（2026-12-07 工具頁登記檔整併）：改到某個工具底下的檔案、而且有同名的 e2e/<名字>.spec.ts，就加跑那支——新工具不用再到 e2e-map.json 加規則。
+ * 跟 rules 是聯集（規則照舊第一條符合的算），rules 只需要寫「同名之外還要多跑什麼」。
+ * - src/app/{(zh),en,ja}/tools/<名字>/**
+ * - src/components/<名字>/**、src/lib/<名字>/**：<名字> 也要是一個工具目錄（tools），免得 src/lib/i18n 這種共用資料夾撞到同名 spec
+ * 沒給 available（不知道哪些 spec 存在）就不套慣例。
+ */
+function conventionSpec(file, avail, toolSet) {
+  if (!avail) return null;
+  const app = /^src\/app\/(?:\(zh\)|en|ja)\/tools\/([^/]+)\//.exec(file);
+  if (app) return avail.has(app[1]) ? app[1] : null;
+  const lib = /^src\/(?:components|lib)\/([^/]+)\//.exec(file);
+  return lib && toolSet.has(lib[1]) && avail.has(lib[1]) ? lib[1] : null;
+}
+
+/** src/app/(zh)/tools 底下的工具目錄名（慣例比對用） */
+function listTools(repo) {
+  const dir = path.join(repo, "src", "app", "(zh)", "tools");
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 function loadMap(file = MAP_FILE) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
@@ -35,11 +56,12 @@ function loadMap(file = MAP_FILE) {
  * @param {string[]} files 改到的檔案（相對 repo 根目錄、正斜線）
  * @param {object} map e2e-map.json 的內容
  * @param {string[]} [available] 實際存在的 spec 名稱（不含 .spec.ts）；有給就會濾掉不存在的
+ * @param {string[]} [tools] src/app/(zh)/tools 底下的工具目錄名（listTools）；慣例比對 src/components/<名字>、src/lib/<名字> 時只認這些名字
  * @returns {{ specs: string[], all: boolean, ignored: string[], reasons: Record<string,string[]>, env: Record<string,string> }}
  *   deferAll（工人模式）：規則要求「整套」時不回 all，只回挑得到的 spec＋smoke，並設 deferredAll=true（整套留給總機 --merge 跑）
  *   env：只因為「固定 smoke」才被挑到的 spec，可以用精簡模式跑（map.smokeEnv，例：a11y 只掃兩頁）；被別的規則挑到就照完整跑
  */
-function selectSpecs(files, map, available, { deferAll = false } = {}) {
+function selectSpecs(files, map, available, tools, { deferAll = false } = {}) {
   const ignore = compile(map.ignore ?? []);
   const rules = (map.rules ?? []).map((r) => ({ ...r, res: compile(r.match) }));
   const picked = new Set();
@@ -52,9 +74,13 @@ function selectSpecs(files, map, available, { deferAll = false } = {}) {
     (reasons[name] ??= []).push(why);
   };
 
+  const avail = available ? new Set(available) : null;
+  const toolSet = new Set(tools ?? []);
   for (const raw of files) {
     const file = raw.replaceAll("\\", "/");
     if (hit(ignore, file)) { ignored.push(file); continue; }
+    const conv = conventionSpec(file, avail, toolSet);
+    if (conv) { add(conv, `${file}（慣例：e2e/${conv}.spec.ts）`); needSmoke = true; }
     const rule = rules.find((r) => hit(r.res, file));
     if (!rule) { needSmoke = true; continue; } // 規則沒涵蓋到的：保守跑 smoke
     if (rule.all) all = true;
@@ -148,4 +174,4 @@ function scanScope(files, map, { quick = false } = {}) {
   return { full: false, routes: [...routes].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)), why: "", deferred };
 }
 
-module.exports = { globToRegExp, loadMap, selectSpecs, listSpecs, changedFiles, scanScope, MAP_FILE };
+module.exports = { globToRegExp, loadMap, selectSpecs, listSpecs, listTools, conventionSpec, changedFiles, scanScope, MAP_FILE };

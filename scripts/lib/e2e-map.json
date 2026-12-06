@@ -1,5 +1,6 @@
 {
   "_說明": "node scripts/test-server.js e2e --changed 用的對照表（2026-12-02）。每個改到的檔案由上往下找第一條符合的 rules；ignore 先判斷。改這份不用動程式，單元測試 e2e-select.test.ts 會檢查 spec 檔都存在、每個 spec 都至少被一條規則用到。",
+  "_慣例": "2026-12-07 起：改到 src/app/{(zh),en,ja}/tools/<名字>/**（或同名工具的 src/components/<名字>/**、src/lib/<名字>/**），e2e/<名字>.spec.ts 存在就自動加跑（e2e-select.js 的 conventionSpec，跟下面的規則聯集）。新工具的 spec 照工具網址命名就不用來這裡加規則；下面的規則只寫「同名之外還要多跑什麼」。",
   "_規則": "match 是 glob（* 不跨資料夾、** 跨資料夾，括號當字面文字）。specs 是 e2e/ 底下的檔名（不含 .spec.ts）；groups 是下面 groups 的名字；smoke:true 表示這條只要求跑 smoke；all:true 表示整套。沒有任何規則符合的檔案（src 底下新東西）預設跑 smoke。",
   "ignore": [
     "**/*.md",
