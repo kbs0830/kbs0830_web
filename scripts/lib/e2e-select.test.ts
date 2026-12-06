@@ -81,6 +81,25 @@ describe("selectSpecs", () => {
   });
 });
 
+describe("工人模式（deferAll／quick）", () => {
+  it("改到 e2e/helpers.ts：總機回 all，工人不跑整套、只有 smoke 加對照表挑到的", () => {
+    const m = selectSpecs(["e2e/helpers.ts"], map, available);
+    const w = selectSpecs(["e2e/helpers.ts"], map, available, { deferAll: true });
+    expect(m.all).toBe(true);
+    expect(w).toMatchObject({ all: false, deferredAll: true });
+    expect(w.specs.length).toBeGreaterThan(0);
+    expect(w.specs.length).toBeLessThan(available.length);
+  });
+  it("一般改動 deferAll 不影響結果", () => {
+    const f = ["src/app/(zh)/tools/area/page.tsx"];
+    expect(selectSpecs(f, map, undefined, { deferAll: true }).specs).toEqual(selectSpecs(f, map).specs);
+  });
+  it("scanScope quick：共用元件有改也不升成 full，記在 deferred，改到的頁照收", () => {
+    const r = scanScope(["src/components/ui/Modal.tsx", "src/app/(zh)/tools/jpy/page.tsx"], map, { quick: true });
+    expect(r).toMatchObject({ full: false, routes: ["/tools/jpy"], deferred: "src/components/ui/Modal.tsx" });
+  });
+});
+
 describe("scanScope（全站掃描 csp／a11y-sitemap／overflow-320 的範圍）", () => {
   it("全域樣式、layout、共用元件、依賴有改：每頁都掃", () => {
     for (const f of ["src/app/globals.css", "src/app/layout.tsx", "src/components/ui/Modal.tsx", "src/components/layout/NavBar.tsx", "src/lib/i18n/ui.ts", "pnpm-lock.yaml", "e2e/sitemap-scan.ts"]) {

@@ -109,7 +109,7 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 範圍：<可以動的檔案／資料夾；不能動的也寫>
 要讀的技能：<只列一個，並指到 parts/NN.md；真的不用就寫「不用」>
 完成條件：<看得到的結果，例：node scripts/test-server.js e2e --changed 通過、390px 截圖沒有橫向捲動>
-驗證：工人只跑 `node scripts/test-server.js start`＋`e2e --changed`（只挑改到的頁面相關 spec＋固定的 smoke，純文件不跑）；**不要跑整套**——整套由總機每批合併後跑一次
+驗證：工人只跑 `node scripts/test-server.js start`＋`e2e --changed`（**工人模式**：只挑改到的頁面相關 spec＋固定的 smoke，純文件不跑；改到 helpers／共用元件也不跑整套、不全站掃描）；**不要帶 `--merge`、不要跑整套**——整套與全站掃描由總機（`dispatch-merge`）每批合併後用 `e2e --changed --merge` 跑一次
 交付：在自己的 worktree commit（訊息照專案慣例），**不要 push**——總機會統一推。
 　　　Stop hook 問為什麼沒推時回答「總機統一推」。
 　　　最後回報：改了哪些檔、跑了什麼驗證與輸出、還沒做到的地方。

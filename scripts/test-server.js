@@ -2,6 +2,12 @@
 //
 //   node scripts/test-server.js start [--if-needed] [--port 3207] [--no-build] [--no-cache] [--real-data] [--radar] [--ttl 120]
 //   node scripts/test-server.js e2e [--port 3207] [e2e/xxx.spec.ts …]   對自己開的 server 跑 Playwright（暫時的 config，跑完刪）
+//   工人模式 vs 總機模式（2026-12-07）：沒帶 --merge ＝工人模式；帶 --merge、或 repo 資料夾名叫 dispatch-merge ＝總機模式。
+//     工人模式：e2e --changed 永遠不跑整套（改到 e2e/helpers.ts、playwright 設定也只跑對照表挑得到的 spec＋smoke，印「整套留給總機」）；
+//       全站掃描固定 quick（抽樣＋改到的頁），改到全域樣式／layout／共用元件也不升成 full（印「全站掃描留給總機」）；--full 照舊可手動強制
+//     總機模式（--merge）：整套、共用元件自動全掃，維持原本行為。start --if-needed 也用同一套規則
+//   E2E 卡住自動放行：拿到名額後每 30 秒檢查（TEST_E2E_CHECK_SEC），(a) Playwright 子行程不在了但還沒結束 (b) 自己的測試 server 連兩次沒回應
+//     (c) 連續 TEST_E2E_STALL_MIN（預設 5）分鐘 line reporter 沒有新輸出 → 只砍自己 spawn 的那棵行程樹、放掉名額、exit 非 0 並印原因
 //   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
 //   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
 //   node scripts/test-server.js stop [--port 3207] [--keep-build]       沒給 port＝停掉「這個資料夾」開的全部
@@ -39,6 +45,8 @@ const { sampleCpuPct, pickWorkers } = require("./lib/cpu-load.js");
 const { loadMap, selectSpecs, listSpecs, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
+/** 總機模式：--merge、或資料夾名是 dispatch-merge。其餘（工人）不跑整套、不自動全掃 */
+const isMerge = (a) => !!a.merge || path.basename(repo) === "dispatch-merge";
 // 在 .claude/worktrees/<名字> 裡跑時，正式站資料夾在上三層（部署鎖在那邊的 data/）
 const main = /[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/.test(repo) ? path.resolve(repo, "../../..") : repo;
 const registry = path.join(os.tmpdir(), "kbs0830-test");
@@ -80,6 +88,68 @@ function runChild(args, opts) {
     }
     c.on("error", () => resolve(1));
     c.on("exit", (code) => resolve(code ?? 1));
+  });
+}
+
+/** 砍掉自己 spawn 的那棵行程樹。只用在自己的子行程 pid，絕對不按名稱砍 node.exe */
+function killTree(pid) {
+  if (!pid) return;
+  try {
+    if (process.platform === "win32") require("node:child_process").spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, stdio: "ignore" });
+    else process.kill(pid, "SIGKILL");
+  } catch {
+    // 已經不在了
+  }
+}
+
+const stallMin = () => envNum("TEST_E2E_STALL_MIN", 5);
+const checkSec = () => envNum("TEST_E2E_CHECK_SEC", 30);
+
+/**
+ * 跑 E2E 子行程並盯著它（2026-12-07）：有 E2E 卡了 44 分鐘、底下早沒有 Playwright 子行程卻一直佔名額，全隊等。
+ * 每 checkMs 檢查：(a) 子行程不在了但還沒結束 (b) 自己的測試 server 連兩次沒回應 (c) stallMs 內輸出都沒有新的一行。
+ * 判定卡住就砍整棵子行程樹並回傳 { code: 1, stalled: 原因 }
+ */
+function runWatched(args, { port, stallMs, checkMs, onSpawn, ...opts }) {
+  return new Promise((resolve) => {
+    const c = spawn(process.execPath, args, { windowsHide: true, ...opts, stdio: ["ignore", "pipe", "pipe"] });
+    try {
+      if (c.pid) os.setPriority(c.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+    } catch {
+      // 改不了也照跑
+    }
+    onSpawn?.(c);
+    let lastOut = Date.now();
+    let portFails = 0;
+    let done = false;
+    let timer;
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      resolve(r);
+    };
+    c.stdout.on("data", (d) => { lastOut = Date.now(); process.stdout.write(d); });
+    c.stderr.on("data", (d) => { lastOut = Date.now(); process.stderr.write(d); });
+    c.on("error", () => finish({ code: 1 }));
+    // TEST_E2E_FAKE_GHOST（測試用）：假裝收不到 exit 事件，模擬「子行程早就不在、卻一直沒結束」
+    if (!process.env.TEST_E2E_FAKE_GHOST) c.on("exit", (code) => finish({ code: code ?? 1 }));
+    timer = setInterval(() => {
+      void (async () => {
+        if (done) return;
+        let why = "";
+        if (!alive(c.pid)) why = `Playwright 子行程（pid ${c.pid}）已經不在了，但 E2E 還沒結束`;
+        else if (Date.now() - lastOut >= stallMs) why = `連續 ${Math.round(((Date.now() - lastOut) / 60_000) * 10) / 10} 分鐘沒有新的輸出（測試進度沒前進）`;
+        else if (port) {
+          portFails = (await get(port)) === 0 ? portFails + 1 : 0;
+          if (portFails >= 2) why = `測試 server :${port} 連續沒有回應`;
+        }
+        if (!why || done) return;
+        console.error(`\n⚠ E2E 卡住，自動放行名額：${why}。砍掉子行程樹（pid ${c.pid}）。`);
+        killTree(c.pid);
+        finish({ code: 1, stalled: why });
+      })();
+    }, checkMs);
   });
 }
 
@@ -375,7 +445,10 @@ function mine(a) {
 /** --changed：依改到的檔案挑 spec。回傳要跑的 spec 路徑；空陣列＝不用跑 */
 function changedSpecs(a) {
   const files = changedFiles(repo, typeof a.base === "string" ? a.base : undefined);
-  const r = selectSpecs(files, loadMap(), listSpecs(repo));
+  const merge = isMerge(a);
+  const r = selectSpecs(files, loadMap(), listSpecs(repo), { deferAll: !merge });
+  console.log(`模式：${merge ? "總機（--merge）" : "工人"}`);
+  if (r.deferredAll) console.log("改到 e2e/helpers.ts 或 playwright 設定：整套留給總機合併後跑（--merge），這邊只跑挑得到的 spec＋smoke。");
   console.log(`改到 ${files.length} 個檔案（${r.ignored.length} 個是文件／設定類，不影響 E2E）`);
   if (r.all) return { all: true, specs: [] };
   if (r.specs.length === 0) console.log("沒有需要跑的 E2E（只改文件、技能檔、腳本或單元測試）。");
@@ -393,10 +466,20 @@ async function e2e(a) {
   const fakeE2e = Number(process.env.TEST_SERVER_FAKE_E2E) > 0 ? Number(process.env.TEST_SERVER_FAKE_E2E) : 0;
   if (fakeE2e) {
     // 只測排隊與優先順序：E2E 換成一個睡幾秒的子行程（跟真的一樣走 runChild），不需要開著的 server
-    await heavy("e2e", { root: repo }, async () => {
+    process.exitCode = await heavy("e2e", { root: repo }, async () => {
       const pct = await sampleCpuPct(300);
       console.log(`[假 e2e] 開始（${fakeE2e} 秒）CPU ${pct}% → worker ${pickWorkers(pct, 3)}`);
-      return runChild(["-e", `setTimeout(()=>{},${fakeE2e * 1000})`], { cwd: repo, stdio: "inherit" });
+      // TEST_E2E_FAKE_GHOST=<秒>：這麼久之後把子行程砍掉並假裝收不到 exit（模擬子行程消失）；TEST_E2E_FAKE_SILENT=1：子行程不輸出（模擬沒進度）
+      const noisy = process.env.TEST_E2E_FAKE_SILENT ? "" : `const i=setInterval(()=>console.log('tick'),1000);setTimeout(()=>clearInterval(i),${fakeE2e * 1000});`;
+      const ghost = Number(process.env.TEST_E2E_FAKE_GHOST);
+      const r = await runWatched(["-e", `${noisy}setTimeout(()=>{},${fakeE2e * 1000})`], {
+        cwd: repo,
+        stallMs: stallMin() * 60_000,
+        checkMs: checkSec() * 1000,
+        onSpawn: (c) => { if (ghost > 0) setTimeout(() => killTree(c.pid), ghost * 1000).unref(); },
+      });
+      if (r.stalled) console.error(`E2E 因卡住被中止（名額已釋放）：${r.stalled}`);
+      return r.code;
     }, { recordHistory: !!process.env.TEST_QUEUE_DIR });
     return;
   }
@@ -404,23 +487,24 @@ async function e2e(a) {
   let extraEnv = {};
   if (a.changed) {
     const c = changedSpecs(a);
-    if (c.all) console.log("改到 e2e/helpers.ts 或 playwright 設定：所有 spec 都會用到，跑整套。");
+    if (c.all) console.log("改到 e2e/helpers.ts 或 playwright 設定：所有 spec 都會用到，跑整套（總機模式）。");
     else {
       if (c.specs.length === 0) return;
       targets = [...new Set([...targets, ...c.specs])];
       extraEnv = c.env;
     }
-    if (a.list) return;
   }
   // 掃整份 sitemap 的 spec 平常只掃抽樣＋這批改到的頁（e2e/sitemap-scan.ts）；全域樣式／layout／共用元件有改、或 --full 就每頁都掃
-  const scan = scanScope(changedFiles(repo, typeof a.base === "string" ? a.base : undefined), loadMap());
+  const scan = scanScope(changedFiles(repo, typeof a.base === "string" ? a.base : undefined), loadMap(), { quick: !isMerge(a) });
+  if (scan.deferred) console.log(`全站掃描留給總機：這批改到 ${scan.deferred}（影響每一頁），工人只掃抽樣＋改到的頁；合併後由總機 --merge 全掃`);
   if (a.full || scan.full) {
     console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：每一頁都掃（${a.full ? "--full" : `改到 ${scan.why}，影響每一頁`}）`);
     extraEnv = { ...extraEnv, E2E_SCAN_MODE: "full" };
   } else {
-    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：抽樣＋這批改到的頁${scan.routes.length ? `（${scan.routes.join("、")}）` : ""}；完整掃描每晚跑，要現在全掃加 --full`);
+    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：抽樣＋這批改到的頁${scan.routes.length ? `（${scan.routes.join("、")}）` : ""}；完整掃描每晚跑／總機 --merge 跑，要現在全掃加 --full`);
     extraEnv = { ...extraEnv, E2E_SCAN_MODE: "quick", E2E_SCAN_ROUTES: scan.routes.join(",") };
   }
+  if (a.list) return; // --list：只印要跑哪些 spec 跟掃描模式
   const [s] = mine(a);
   if (!s || !alive(s.pid)) throw new Error("找不到自己開著的測試 server：先 node scripts/test-server.js start");
   const cfg = path.join(repo, `playwright.local-${s.port}.config.ts`);
@@ -446,7 +530,15 @@ async function e2e(a) {
 export default { ...base, workers: ${workers}, use: { ...base.use, ${process.env.TEST_E2E_TRACE ? "" : 'trace: "off", '}baseURL: "http://localhost:${s.port}" }, webServer: undefined };
 `,
       );
-      return runChild([cli, "test", "-c", cfg, `--reporter=${process.env.TEST_E2E_REPORTER || "line"}`, ...targets], { cwd: repo, stdio: "inherit", env: { ...process.env, ...extraEnv } });
+      const r = await runWatched([cli, "test", "-c", cfg, `--reporter=${process.env.TEST_E2E_REPORTER || "line"}`, ...targets], {
+        cwd: repo,
+        env: { ...process.env, ...extraEnv },
+        port: s.port,
+        stallMs: stallMin() * 60_000,
+        checkMs: checkSec() * 1000,
+      });
+      if (r.stalled) console.error(`E2E 因卡住被中止（名額已釋放）：${r.stalled}`);
+      return r.code;
     });
   } finally {
     fs.rmSync(cfg, { force: true });

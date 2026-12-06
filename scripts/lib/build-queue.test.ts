@@ -33,6 +33,17 @@ function plant(kind: string, seq: number, ticket: object, mtimeAgoMs = 0) {
 }
 
 describe("build-queue", () => {
+  it("持有名額（已 startedAt）的行程 pid 不在了：心跳還新鮮也立刻當過期，下一位馬上上", async () => {
+    const q = createQueue({ dir, slots: { e2e: 1 } });
+    plant("e2e", 1, { kind: "e2e", pid: deadPid(), startedAt: Date.now() - 44 * 60_000, enqueuedAt: Date.now() - 44 * 60_000, port: 3207 });
+    expect(q.status("e2e").running).toEqual([]);
+    const t0 = Date.now();
+    const s = await q.acquire("e2e", { port: 3208 }, fast);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(q.status("e2e").running.map((t) => t.port)).toEqual([3208]);
+    s.release();
+  });
+
   it("名額 2：前兩個馬上跑，第三個等到有人放掉", async () => {
     const q = createQueue({ dir, slots: { build: 2 } });
     const a = await q.acquire("build", { port: 3201 }, fast);

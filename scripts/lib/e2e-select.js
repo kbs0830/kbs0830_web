@@ -36,9 +36,10 @@ function loadMap(file = MAP_FILE) {
  * @param {object} map e2e-map.json 的內容
  * @param {string[]} [available] 實際存在的 spec 名稱（不含 .spec.ts）；有給就會濾掉不存在的
  * @returns {{ specs: string[], all: boolean, ignored: string[], reasons: Record<string,string[]>, env: Record<string,string> }}
+ *   deferAll（工人模式）：規則要求「整套」時不回 all，只回挑得到的 spec＋smoke，並設 deferredAll=true（整套留給總機 --merge 跑）
  *   env：只因為「固定 smoke」才被挑到的 spec，可以用精簡模式跑（map.smokeEnv，例：a11y 只掃兩頁）；被別的規則挑到就照完整跑
  */
-function selectSpecs(files, map, available) {
+function selectSpecs(files, map, available, { deferAll = false } = {}) {
   const ignore = compile(map.ignore ?? []);
   const rules = (map.rules ?? []).map((r) => ({ ...r, res: compile(r.match) }));
   const picked = new Set();
@@ -71,6 +72,8 @@ function selectSpecs(files, map, available) {
   // 有任何非文件的改動就加固定的 smoke；只有文件（或什麼都沒改）就一個都不跑
   if (needSmoke || all) for (const s of map.smoke ?? []) add(s, "smoke");
 
+  const deferredAll = deferAll && all;
+  if (deferredAll) all = false;
   let specs = [...picked].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   if (available) {
     const set = new Set(available);
@@ -82,7 +85,7 @@ function selectSpecs(files, map, available) {
       if (reasons[s].every((r) => r === "smoke")) Object.assign(env, map.smokeEnv?.[s]);
     }
   }
-  return { specs, all, ignored, reasons, env };
+  return { specs, all, deferredAll, ignored, reasons, env };
 }
 
 function listSpecs(repo) {
@@ -109,15 +112,21 @@ function changedFiles(repo, base) {
 /**
  * 掃整份 sitemap 的三支 spec（csp、a11y-sitemap、overflow-320）這次要掃多少（2026-12-02，細節在 e2e/sitemap-scan.ts）：
  * - full：改到會影響每一頁的東西（全域樣式、layout、共用元件、i18n、依賴…，清單在 e2e-map.json 的 scanFull）→ 每頁都掃
+ * - quick 選項（工人模式）：永遠不升成 full，改在 deferred 回報「本來會全掃的檔案」，由總機合併後 --merge 跑
  * - 否則 quick＋routes：只掃抽樣，再加上這批「改到的頁」。src/app/(zh)/blog/[slug]/page.tsx → /blog、src/app/en/tools/jpy/** → /en/tools/jpy、
  *   content/blog/foo.mdx → /blog/foo＋/en/blog/foo、首頁區塊（src/components/sections/**）→ / 跟 /en。/ 跟 /en 只算那一頁本身，不含底下的頁
  */
-function scanScope(files, map) {
+function scanScope(files, map, { quick = false } = {}) {
   const full = compile(map.scanFull ?? []);
   const routes = new Set();
+  let deferred = ""; // quick 模式：碰到本來會升成 full 的檔案，記下第一個、不升級（工人模式用，全掃留給總機）
   for (const raw of files) {
     const file = raw.replaceAll("\\", "/");
-    if (hit(full, file)) return { full: true, routes: [], why: file };
+    if (hit(full, file)) {
+      if (!quick) return { full: true, routes: [], why: file };
+      deferred ||= file;
+      continue;
+    }
     let m;
     if ((m = /^src\/app\/(?:\(zh\)\/)?(en\/)?(.*)$/.exec(file)) && !file.startsWith("src/app/api/")) {
       const segs = m[2].split("/");
@@ -136,7 +145,7 @@ function scanScope(files, map) {
       routes.add("/en");
     }
   }
-  return { full: false, routes: [...routes].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)), why: "" };
+  return { full: false, routes: [...routes].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)), why: "", deferred };
 }
 
 module.exports = { globToRegExp, loadMap, selectSpecs, listSpecs, changedFiles, scanScope, MAP_FILE };
