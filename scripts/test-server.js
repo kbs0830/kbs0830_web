@@ -7,7 +7,7 @@
 //       全站掃描固定 quick（抽樣＋改到的頁），改到全域樣式／layout／共用元件也不升成 full（印「全站掃描留給總機」）；--full 照舊可手動強制
 //     總機模式（--merge）：整套、共用元件自動全掃，維持原本行為。start --if-needed 也用同一套規則
 //   E2E 卡住自動放行：拿到名額後每 30 秒檢查（TEST_E2E_CHECK_SEC），(a) Playwright 子行程不在了但還沒結束 (b) 自己的測試 server 連兩次沒回應
-//     (c) 連續 TEST_E2E_STALL_MIN（預設 5）分鐘 line reporter 沒有新輸出 → 只砍自己 spawn 的那棵行程樹、放掉名額、exit 非 0 並印原因
+//     (c) 連續 TEST_E2E_STALL_MIN（預設 16）分鐘 line reporter 沒有新輸出（要大於最長單一測試的 timeout：a11y-sitemap 15 分鐘） → 只砍自己 spawn 的那棵行程樹、放掉名額、exit 非 0 並印原因
 //   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
 //   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
 //   node scripts/test-server.js stop [--port 3207] [--keep-build]       沒給 port＝停掉「這個資料夾」開的全部
@@ -102,7 +102,7 @@ function killTree(pid) {
   }
 }
 
-const stallMin = () => envNum("TEST_E2E_STALL_MIN", 5);
+const stallMin = () => envNum("TEST_E2E_STALL_MIN", 16);
 const checkSec = () => envNum("TEST_E2E_CHECK_SEC", 30);
 
 /**

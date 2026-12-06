@@ -134,7 +134,7 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 - **工人模式 vs 總機模式（2026-12-07，使用者：「工人改完先不排全站 E2E」「同一時間只准跑一台」）**：沒帶 `--merge` ＝工人模式；帶 `--merge`、或 repo 資料夾名叫 `dispatch-merge` ＝總機模式（名額仍維持 E2E 1 台、build 1 台，不依負載開第 2 台）。
   - 工人：`e2e --changed` **永遠不跑整套**（改到 `e2e/helpers.ts`／playwright 設定也只跑對照表挑到的 spec＋smoke，印「整套留給總機」）；全站掃描（csp、a11y-sitemap、overflow-320）固定 quick＝抽樣＋改到的頁，改到全域樣式／layout／共用元件也**不升 full**，印「全站掃描留給總機」；`--full` 照舊可手動強制。實測同一份 diff（改 `ui/Modal.tsx`＋`e2e/helpers.ts`）：工人 10 支 spec、掃描 quick；`--merge` 整套（86 支）、掃描 full
   - 總機：`node scripts/test-server.js e2e --changed --merge`，整套＋共用元件自動全掃（合併多個工人之後統一跑一次）；`start --if-needed` 同一套規則
-- **E2E 卡住自動放行（2026-12-07）**：有一支 E2E 卡了 44 分鐘，底下早就沒有 Playwright 子行程卻一直佔名額，全隊排到逾時。現在拿到 E2E 名額後每 30 秒（`TEST_E2E_CHECK_SEC`）檢查，任一條成立就判定卡住：(a) Playwright 子行程不在了但還沒結束 (b) 自己的測試 server 連續兩次沒回應 (c) 連續 `TEST_E2E_STALL_MIN`（預設 5）分鐘 line reporter 沒有新輸出。
+- **E2E 卡住自動放行（2026-12-07）**：有一支 E2E 卡了 44 分鐘，底下早就沒有 Playwright 子行程卻一直佔名額，全隊排到逾時。現在拿到 E2E 名額後每 30 秒（`TEST_E2E_CHECK_SEC`）檢查，任一條成立就判定卡住：(a) Playwright 子行程不在了但還沒結束 (b) 自己的測試 server 連續兩次沒回應 (c) 連續 `TEST_E2E_STALL_MIN`（預設 16）分鐘 line reporter 沒有新輸出——全站掃描三支各是一個 10～15 分鐘的長測試、中間不印新行，門檻低於 15 分鐘會誤殺；子行程消失那種卡死靠 (a) 30 秒內就抓到。
   判定後只砍**自己 spawn 的那棵行程樹**（Windows 用 `/T /F /PID <子行程 pid>`，絕不按名稱砍 node.exe）、放掉名額、exit 1 並印原因。排隊端本來就會把「持有名額但 pid 已不在」的牌子立刻當過期（`build-queue.test.ts` 有測）。
   模擬：`TEST_QUEUE_DIR=<暫存> TEST_SERVER_FAKE_E2E=60 TEST_E2E_CHECK_SEC=3 TEST_E2E_FAKE_GHOST=2`（子行程 2 秒後被砍，實測 4 秒內放行、exit 1、牌子 0 張）；`TEST_E2E_FAKE_SILENT=1 TEST_E2E_STALL_MIN=0.1`（不輸出，實測 7 秒放行）
 - 只想測排隊本身：`TEST_QUEUE_DIR=<暫存資料夾> TEST_SERVER_FAKE_BUILD=<秒> node scripts/test-server.js start`（build 換成等幾秒、不開 server、不碰真的隊伍；`TEST_SERVER_FAKE_E2E=<秒> … test-server.js e2e` 同理）。單元測試 `scripts/lib/build-queue.test.ts`
