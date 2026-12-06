@@ -87,7 +87,11 @@ export async function audit(base, { concurrency = 6, log = () => {} } = {}) {
     if (faq.length > 1) add("faq-duplicate", e.path, `${faq.length}`);
     if (faq[0]) {
       const q = faq[0].mainEntity?.length ?? 0;
-      const sec = /<section[^>]*aria-labelledby="tool-faq-title"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+      // 畫面上的題目：裝著 FAQPage JSON-LD 的那個 <section>（共用的 ToolFaq 是 tool-faq-title；專題頁自己畫的也算，2026-12-07 元旦連假頁）
+      const at = html.search(/"@type":\s*"FAQPage"/);
+      const start = at < 0 ? -1 : html.lastIndexOf("<section", at);
+      const end = start < 0 ? -1 : html.indexOf("</section>", at);
+      const sec = start >= 0 && end > start ? html.slice(start, end) : "";
       // 2026-12-07 頁尾整併：整區外面多包一層可收合的 <details class="group/faq">，那層不是題目，不算
       const visible = (sec.match(/<details\b(?![^>]*group\/faq)/g) ?? []).length;
       if (visible !== q) add("faq-count", e.path, `JSON-LD ${q}／畫面 ${visible}`);
