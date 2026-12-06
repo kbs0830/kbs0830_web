@@ -1,0 +1,72 @@
+import type { FaqItem } from "@/lib/content/faq/sources";
+import { METI_FREQ } from "@/lib/content/faq/sources";
+
+export const PLUG_CHECK_FAQ: FaqItem[] = [
+  {
+    q: "吹風機可以帶去日本用嗎？",
+    a: "可以用，但會比較弱：台灣 110V 的吹風機插日本 100V，功率剩約 83%（1,200W 變約 1,000W），風力與熱度略低。標 220–240V 的不要直接插。三孔插頭要帶轉接頭，因為日本插座多是兩孔。",
+    qEn: "Can I take a hair dryer to Japan?",
+    aEn: "Yes, but it will be weaker: a 110V dryer on Japan's 100V runs at about 83% power (1,200W becomes roughly 1,000W). Do not plug in one rated for 220–240V. A three-pin plug needs an adapter because most Japanese sockets have two holes.",
+    qJa: "日本のドライヤーは台湾で使えますか？",
+    aJa: "使えますが熱くなりやすいです。100V用を台湾の110Vで使うと出力が約121%（1,200Wなら約1,450W）になります。「海外対応」「100–240V」表示のものが安心です。",
+    source: METI_FREQ,
+  },
+  {
+    q: "電鍋、電子鍋可以帶去日本嗎？",
+    a: "110V 的電鍋可以用，但功率剩約 83%，煮得比較久、水量要自己抓；插頭多半是三孔，需要轉接頭。日本一般插座標示 15A（約 1,500W），不要同時插其他大功率電器。",
+    qEn: "Can I take a rice cooker to Japan?",
+    aEn: "A 110V cooker works but runs at about 83% power, so it cooks slower and you will need to judge the water yourself; most have a three-pin plug and need an adapter. A Japanese outlet is usually rated 15A (about 1,500W), so avoid running other high-power appliances on it.",
+    qJa: "日本の炊飯器は台湾で使えますか？",
+    aJa: "電圧が約10%高くなり、出力は約121%になります。IH式などマイコン制御の炊飯器は電圧の違いで誤作動・故障することがあるため、「海外対応」モデルをおすすめします。",
+    source: METI_FREQ,
+  },
+  {
+    q: "日本插座是幾孔？台灣的三孔插頭可以插嗎？",
+    a: "日本的插座多是兩孔扁插（A 型），台灣的兩孔扁插頭可以直接插；三孔（有圓形接地腳的 B 型）插頭插不進兩孔插座，要帶三轉二轉接頭。",
+    qEn: "What sockets does Japan use? Will my three-pin plug fit?",
+    aEn: "Most Japanese sockets are two flat holes (type A), so a Taiwanese two-flat-pin plug fits directly. A three-pin plug with a round ground pin (type B) will not go into a two-hole socket; bring a 3-to-2 adapter.",
+    qJa: "台湾のコンセントの形は日本と同じですか？",
+    aJa: "台湾のコンセントは日本と同じ平行2ピン（A型）で、日本のプラグはそのまま差せます。アース付きの3本足（B型）のコンセントもあるため、アース付きプラグも使えます。",
+  },
+  {
+    q: "日本的電壓是多少？",
+    a: "日本一般家庭是 100V，頻率東日本（東京、仙台）50Hz、西日本（大阪、福岡）60Hz，台灣是 110V／60Hz。",
+    qEn: "What is the voltage in Japan?",
+    aEn: "Japanese homes run on 100V, at 50Hz in eastern Japan (Tokyo, Sendai) and 60Hz in western Japan (Osaka, Fukuoka). Taiwan is 110V/60Hz.",
+    qJa: "台湾の電圧は何ボルトですか？",
+    aJa: "台湾の家庭用は110V・60Hzです（日本は100V・東日本50Hz／西日本60Hz）。",
+    source: METI_FREQ,
+  },
+  {
+    q: "台灣的電器可以在日本用嗎？",
+    a: "台灣是 110V／60Hz，日本是 100V（東日本 50Hz、西日本 60Hz）。電壓差 5% 內正常，10% 內可用，但電熱器具的功率跟電壓平方成正比，110V 電器插日本 100V 大約只剩 83% 的功率。",
+    qEn: "Can Taiwanese appliances be used in Japan?",
+    aEn: "Taiwan is 110V/60Hz and Japan is 100V (50Hz in the east, 60Hz in the west). A voltage difference within 5% is normal and within 10% is usable, but a heating appliance's power scales with the square of the voltage: a 110V appliance on Japan's 100V gets about 83% of its power.",
+    qJa: "日本の家電は台湾で使えますか？",
+    aJa: "台湾は110V・60Hz、日本は100V（東日本50Hz・西日本60Hz）で、日本のプラグ（A型）はそのまま差せます。日本の100V用の家電を台湾の110Vで使うと電圧は約10%高くなり、ドライヤーなどの電熱機器は出力が約121%になります。スマホやノートPCの充電器のように100〜240V対応のものは、そのまま使えます。",
+  },
+  {
+    q: "日本的電源頻率是 50Hz 還是 60Hz？",
+    a: "兩種都有：東日本 50Hz、西日本 60Hz，大致以新潟縣糸魚川到靜岡縣一帶為界。",
+    qEn: "Is Japan's power 50Hz or 60Hz?",
+    aEn: "Both: 50Hz in eastern Japan and 60Hz in western Japan, with the dividing line running roughly from Itoigawa in Niigata Prefecture to the Shizuoka area.",
+    qJa: "日本の電源の周波数は50Hzと60Hzのどちらですか？",
+    aJa: "両方あります。東日本は50Hz、西日本は60Hzで、おおよそ新潟県の糸魚川から静岡県のあたりが境です。",
+  },
+  {
+    q: "手機、筆電的充電器去日本要帶變壓器嗎？",
+    a: "多半不用。這類充電器常標 100–240V，只要插頭插得進去就能用，最好看一下充電器上的標示。",
+    qEn: "Do phone and laptop chargers need a transformer in Japan?",
+    aEn: "Usually not. These chargers are often marked 100–240V, so they work as long as the plug fits; check the label on the charger.",
+    qJa: "スマホやノートPCの充電器は、変圧器が必要ですか？",
+    aJa: "たいていは不要です。こうした充電器は「100–240V」と表示されていることが多く、プラグの形が合えばそのまま使えます。充電器の表示を確認してください。",
+  },
+  {
+    q: "吹風機、電棒夾能帶去日本嗎？",
+    a: "高瓦數電熱器具出國前請看說明書或問廠商。工具用的是電壓差的經驗法則，不是安規認證。",
+    qEn: "Can I take a hair dryer or curling iron to Japan?",
+    aEn: "For high-wattage heating appliances, read the manual or ask the manufacturer before you travel. The tool uses a voltage-difference rule of thumb, not a safety certification.",
+    qJa: "ドライヤーやヘアアイロンは持っていけますか？",
+    aJa: "消費電力の大きい電熱機器は、出発前に取扱説明書で確認するか、メーカーに問い合わせてください。このツールは電圧差の経験則で判定するもので、安全規格の認証ではありません。",
+  },
+];

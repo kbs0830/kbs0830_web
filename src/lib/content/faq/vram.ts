@@ -1,0 +1,20 @@
+import type { FaqItem } from "@/lib/content/faq/sources";
+
+export const VRAM_FAQ: FaqItem[] = [
+  {
+    q: "跑一個 7B 的 LLM 要多少 VRAM？",
+    a: "權重 = 參數量 × 量化平均位元數 ÷ 8，7B 以 4-bit 估約 3.5 GB；再加 KV cache（隨 context 長度增加）和約 0.8 GB 的執行環境開銷。選顯存、量化、context，工具直接算出總量。",
+  },
+  {
+    q: "KV cache 佔多少顯存？",
+    a: "KV cache = 2 × 層數 × KV head 數 × head 維度 × context 長度 × 2 bytes（FP16），context 越長越大。",
+  },
+  {
+    q: "工具用的模型架構數字從哪來？",
+    a: "取自各模型公開的 config.json。",
+  },
+  {
+    q: "這是估算還是實測？",
+    a: "是用公式估算，不是實測；實際用量以你跑的程式為準。",
+  },
+];
