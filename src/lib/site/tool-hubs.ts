@@ -189,7 +189,9 @@ const HUBS: Record<ToolHubId, HubConfig> = {
 export function fillGroup(h: HubConfig): HubConfig {
   if (!h.fillGroup) return h;
   const group = TOOL_GROUPS.find((g) => g.topic === h.id)?.id;
+  // 放在「也可以看」（extras）的也算已列：刻意不當成員的工具不會被補成成員、重複出現
   const listed = new Set<string>(h.sections.flatMap((s) => s.members.map((x) => x.href)));
+  for (const e of h.extras) listed.add(e.href);
   const missing = TOOL_PAGES.filter((t) => t.group === group && !listed.has(t.href)).map((t) => m(t.href, TOOL_DETAILS[t.href].line.zh, TOOL_DETAILS[t.href].line.en));
   if (missing.length === 0) return h;
   const last = h.sections.at(-1)!;

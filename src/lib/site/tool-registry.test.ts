@@ -41,6 +41,12 @@ describe("工具名單完整性", () => {
     expect(Object.keys(TOOL_DETAILS).toSorted()).toEqual(TOOL_PAGES.map((t) => t.href as string).toSorted());
   });
 
+  it("不在 /tools/ 底下的工具，問答不能寫在 TOOL_DETAILS.faq（TOOL_FAQ 以 /tools/ 後面那段當 key，會被略過）", () => {
+    // 這種頁（例：/airports/khh）問答放自己的檔，登記在 tool-faq.ts 的 OTHER_FAQ
+    const bad = TOOL_PAGES.filter((t) => !t.href.startsWith("/tools/") && TOOL_DETAILS[t.href].faq).map((t) => t.href as string);
+    expect(bad, `改登記到 lib/content/tool-faq.ts 的 OTHER_FAQ：\n${bad.join("\n")}`).toEqual([]);
+  });
+
   it("直飛總表：Ctrl+K 的機場跟實際頁面（originSlugs）是同一組", () => {
     expect(DIRECT_FLIGHT_PAGES.map((p) => p.href.slice(p.href.lastIndexOf("/") + 1)).toSorted()).toEqual(originSlugs().toSorted());
   });

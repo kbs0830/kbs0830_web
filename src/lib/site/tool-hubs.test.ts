@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -49,6 +50,9 @@ describe("三個總覽入口", () => {
     expect([last.line, last.lineEn]).toEqual([TOOL_DETAILS["/tools/metar"].line.zh, TOOL_DETAILS["/tools/metar"].line.en]);
     // 日本旅行指南是挑選過的（不是同組全部），不自動補
     expect(fillGroup({ ...TOOL_HUBS["japan-guide"], sections: [] }).sections).toEqual([]);
+    // 刻意放在「也可以看」的同組工具不補成成員（不重複列）
+    const asExtra = { ...trimmed, extras: [...air.extras, { href: "/tools/metar" as Route, zh: "METAR", en: "METAR" }] };
+    expect(fillGroup(asExtra).sections.flatMap((s) => s.members.map((x) => x.href as string))).not.toContain("/tools/metar");
   });
 
   it("中英文頁面檔案都在、英文版登記、名稱說明有英文、英文字串沒有漢字", () => {
