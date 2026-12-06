@@ -20,6 +20,7 @@ import { FREEWAY_FAQ } from "@/lib/freeway/faq";
 import { NYH_FAQ } from "@/lib/tools/new-year-holiday";
 import { KHH_TRANSIT_FAQ } from "@/lib/transit/khh-faq";
 import { HUB_FAQ as INTERCITY_BUS_FAQ } from "@/lib/tools/intercity-bus";
+import { khhFaq } from "@/lib/travel/khh-faq";
 
 export interface FaqSource {
   label: string;
@@ -1156,6 +1157,16 @@ TOOL_FAQ["sapporo-snow-festival"] = SNOW_FAQ; // 2027 札幌雪祭 × 春節（2
 // 2026-12-02 櫻花開花時間總覽：問答由氣象廳平年值算出（lib/travel/sakura-faq.ts）
 TOOL_FAQ.sakura = sakuraFaq();
 TOOL_FAQ["ski-weather"] = skiOverviewFaq();
+
+// 不在 /tools/ 底下的工具頁（2026-12-07）：問答在自己的檔，這裡只登記給 llms.txt 這類「全部工具一起列」的地方用
+const OTHER_FAQ: Record<string, () => FaqEntry[]> = {
+  "/airports/khh": () => khhFaq("zh-Hant"),
+};
+
+/** 任何工具頁（含 /airports/khh 這種不在 /tools/ 底下的）的中文問答；沒有回空陣列 */
+export function faqFor(href: string): FaqEntry[] {
+  return href.startsWith("/tools/") ? toolFaq(href) : (OTHER_FAQ[href]?.() ?? []);
+}
 
 /** 這個工具網址（/tools/xxx）的問答；沒有資料回空陣列。locale 是 en 時只回兩個英文欄位都有的 */
 export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant"): FaqEntry[] {

@@ -7,6 +7,7 @@ import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 import { SKI_RESORT_IDS } from "@/lib/travel/ski-resorts";
+import { SITE_URL } from "@/lib/site/site";
 
 // 小工具的 server 端細節（2026-12-07，工具頁登記檔整併）：一個工具一筆，key＝tool-registry.ts TOOL_PAGES 的 href（型別 Record<ToolHref, …>：少一筆、多一筆 tsc 都會紅）。
 // 名單本身（名稱、分組、Ctrl+K 說明）在 tool-registry.ts——那支會進 client，所以 server 才用的東西都放這裡，client bundle 不會變大。
@@ -14,6 +15,7 @@ import { SKI_RESORT_IDS } from "@/lib/travel/ski-resorts";
 // line：/tools（與 /en/tools）每個工具一句話，也是主題頁自動補進成員時用的那句。用大家真的會搜的字（哪家銀行、税抜、幾坪、7700），一行講完「做什麼」；
 //   手機 390px 一行約 22 個全形字，中文不超過這個長度（單元測試會量）；英文那句給 /en/tools 用，只有有英文頁的工具會顯示。
 // sitemap：這個工具頁在 sitemap.xml 的更新頻率與優先度，沒寫＝每週、0.6（DEFAULT_SITEMAP）。
+// llms：llms.txt「工具常見問答」該工具段落後面多加的一段，沒有就不寫。
 // subPages：工具底下的子頁（城市頁、每月頁、雪場頁…），app/sitemap.ts 自動展開，不用再去 sitemap.ts 加。英文、日文版照 lib/i18n/config.ts 自動補。
 
 type Freq = NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
@@ -29,6 +31,8 @@ export interface ToolDetail {
   line: { zh: string; en: string };
   sitemap?: Omit<SitemapPage, "path">;
   subPages?: () => SitemapPage[];
+  /** llms.txt 這個工具的問答後面多加的一段（例：日本天氣穿搭列出 9 個城市頁） */
+  llms?: () => string;
 }
 
 export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
@@ -43,6 +47,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
       ...JP_WEATHER_CITIES.map((c) => sp(`/tools/${c.slug}`, "weekly", 0.6)),
       ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => sp(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
     ],
+    llms: () => `城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}`,
   },
   "/tools/japan-entry": { line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" } },
   "/tools/jp-holidays": { line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" } },

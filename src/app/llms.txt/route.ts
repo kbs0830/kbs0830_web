@@ -4,10 +4,10 @@ import { getAllPostsEn } from "@/lib/content/blog-en";
 import { statusLines } from "@/lib/content/about";
 import { GITHUB_URL, LINKEDIN_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
 import { englishPath } from "@/lib/i18n/config";
-import { TOOL_FAQ, toolFaq } from "@/lib/content/tool-faq";
-import { TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
+import { faqFor } from "@/lib/content/tool-faq";
+import { HUB_HREF, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
+import { toolDetail } from "@/lib/site/tool-details";
 import { TOOL_JA, TOOL_JA_CITIES } from "@/lib/tools/tool-ja";
-import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
 // 雙語版（2026-12-01，待辦 A4）：摘要下面加一段英文（使用者：「我主要是被AI查詢比較好被發現」），英文問的 AI 也對得上；
 // 作品有英文頁就連英文頁（englishPath），還沒有就連中文頁。llmstxt.org 慣例只有根目錄一份，不另外開 /en/llms.txt。
@@ -19,15 +19,27 @@ const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 // （CLAUDE.md Key Constraints 1）——AI 被問到「李秉威是誰」時才對得上這個網站。
 
 // 工具常見問答（2026-12-02）：跟工具頁底部、FAQPage JSON-LD 同一份資料（lib/content/tool-faq.ts）；每個工具也有自己的 Markdown 版（網址加 .md）
+// 2026-12-07 工具頁登記檔整併：工具＋主題頁全部從 tool-registry.ts 來，有問答就列（/airports/khh 這種不在 /tools/ 底下的也算），
+// 工具自己要多寫的一段（例：日本天氣穿搭的 9 個城市頁）在 tool-details.ts 的 llms
 function toolFaqText() {
-  return [...TOOL_PAGES, ...TOPIC_PAGES].filter((t) => t.href.startsWith("/tools/") && t.href.slice("/tools/".length) in TOOL_FAQ)
-    .map((t) => {
-      const qa = toolFaq(t.href).map((i) => `- Q：${i.q}\n  A：${i.a}${i.source ? `（出處：${i.source.label} ${i.source.url}）` : ""}`);
-      // 日本天氣穿搭：一項總覽＋9 個城市頁清單（2026-12-02 合成一個入口，城市頁網址照舊）
-      const cities = t.href === "/tools/japan-weather" ? `\n\n城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}` : "";
-      return `### [${t.zh}](${SITE_URL}${t.href})\n\n${qa.join("\n")}${cities}`;
+  return [...TOOL_PAGES, ...TOPIC_PAGES]
+    .flatMap((t) => {
+      const items = faqFor(t.href);
+      if (items.length === 0) return [];
+      const qa = items.map((i) => `- Q：${i.q}\n  A：${i.a}${i.source ? `（出處：${i.source.label} ${i.source.url}）` : ""}`);
+      const extra = toolDetail(t.href)?.llms?.();
+      return [`### [${t.zh}](${SITE_URL}${t.href})\n\n${qa.join("\n")}${extra ? `\n\n${extra}` : ""}`];
     })
     .join("\n\n");
+}
+
+// 小工具清單（2026-12-07）：以前手寫一長串（工具合併、改名後沒跟上，還列著已經併掉的工具），改成照 TOOL_GROUPS 分組從名單產生
+function toolListText() {
+  return TOOL_GROUPS.map((g) => {
+    const tools = TOOL_PAGES.filter((t) => t.group === g.id).map((t) => `- [${t.zh}](${SITE_URL}${t.href})：${t.desc}`);
+    const topic = g.topic ? `（主題整理：${SITE_URL}${HUB_HREF[g.topic]}）` : "";
+    return `### ${g.zh}${topic}\n\n${tools.join("\n")}`;
+  }).join("\n\n");
 }
 
 export function GET() {
@@ -82,7 +94,13 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [維運狀態](${SITE_URL}/status)：可用率、部署紀錄、事故報告
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
-- [小工具](${SITE_URL}/tools)：三個總覽入口：機場與航班（${SITE_URL}/tools/air-tools）、日本旅行指南（${SITE_URL}/tools/japan-guide）、台灣開放資料（${SITE_URL}/tools/open-data），底下各工具網址不變；日幣換匯比價、台灣⇄福岡直飛、日本天氣與穿搭（福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台 9 城，總覽 ${SITE_URL}/tools/japan-weather）、機場距離（含「高雄／桃園／台中…直飛日本有哪些」總表 ${SITE_URL}/tools/direct-flights-japan/khh）、日本消費稅、AI 爬蟲檢查、User-Agent 判斷、日本元號・民國・西元換算、坪畳㎡換算、航班時差換算、時間戳記轉換、日本退稅試算、出國電器相容檢查、日圓速算卡、Cron 表達式解讀、Base64／URL／JWT 編解碼、Cloudflare Tunnel 設定檢查、日本祝日・連假、日本櫻花開花時間（9 城平年值）、轉頻碼（Squawk）解讀、色彩對比度檢查、日本租屋初期費用試算（仲介手数料法定上限）、日文姓名羅馬字轉換（護照式）、Windows 排程工作 XML 解讀、日本機場到市區（福岡、成田、羽田、關西、中部、新千歲、那霸）、滑雪場天氣（二世谷、白馬、藏王、輕井澤：山上現在幾度與未來 3 天降雪，網址 ${SITE_URL}/tools/ski-weather）、福岡穿搭、西部國道客運班次（台北、桃園、新竹、台中、嘉義、台南、高雄：一天幾班、行車時間、業者，網址 ${SITE_URL}/tools/intercity-bus）、國道客運路線班次票價（六都＋桃園機場：路線、一天幾班、票價，網址 ${SITE_URL}/tools/intercity-bus）、台灣選舉地圖（縣市長／總統／立委／議員／村里長／公投，細到鄉鎮）
+- [小工具](${SITE_URL}/tools)：${TOOL_PAGES.length} 個，分成下面「小工具」那段的 ${TOOL_GROUPS.length} 組；另有 ${TOPIC_PAGES.length} 個主題整理頁：${TOPIC_PAGES.map((t) => `${t.zh}（${SITE_URL}${t.href}）`).join("、")}
+
+## 小工具
+
+每個工具一行：名稱、網址、做什麼。日本天氣穿搭另有 9 個城市頁、機場距離另有熱門航線頁、機場到市區與滑雪場天氣各有分頁（都列在 sitemap.xml）。
+
+${toolListText()}
 
 ## 工具常見問答
 
