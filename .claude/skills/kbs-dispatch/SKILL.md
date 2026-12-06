@@ -69,11 +69,29 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 - 不拿來寫程式或當 Claude Code 工人（小模型連續操作工具不穩）；不把 repo 或私人資料送外部免費 API（claude-code-router 接外部模型 2026-12-07 評估過，不用）
 - 3070 只有 8 GB，gemma3:12b 會部分退到 CPU；網站 `/api/chat`、`/ask` 共用同一張卡，大批次挑離峰跑。速度數字見文章 `rtx-3070-local-llm-benchmark`
 
-### Gemini（目前不能用；2026-12-07 使用者：「我有 gemini pro 幫你分擔」）
-- 2026-12-07 裝了 `@google/gemini-cli` 0.72.0、使用者也登入了，但實測回「This client is no longer supported for Gemini Code Assist for individuals」：
-  Google 2026-06-18 起停掉 AI Pro／個人帳號在 Gemini CLI 的「Login with Google」（官方 deprecation 頁 developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals）。
-- 官方替代是 **Antigravity CLI（`agy`）**：支援 AI Pro 額度、`agy -p` 非互動、`--output-format json`、`--mode=plan`。**還沒裝**，要不要裝等使用者決定。
-- 裝了之後的定位不變：只當顧問（日文翻譯校對、長 log／diff 第二意見、長文摘要），不改 repo、不跑指令；在 scratchpad 空資料夾跑、stdin 餵內容；不送金鑰、`.env.local`、訪客資料、雷達位置、本名。品質與額度實測後記到「實測紀錄」。
+### Gemini（Antigravity CLI，用使用者的 Google AI Pro 額度；2026-12-07）
+使用者：「我有 gemini pro 幫你分擔」「每次調動 gemini 模型都要跟 claude 一樣要思考用量跟模型使用，並且監控 gemini 用量」。
+- **只當顧問**：日文校對／翻譯初稿、長 log／大 diff 的第二意見、長文摘要。不改 repo、不跑指令（hookify 只擋 Claude Code）。結果由總機或工人判斷要不要用
+- **一律用 `node scripts/ask-gemini.js --model <模型> --tag <用途> [--file 檔] "要它做什麼"`**（不要直接叫 agy）：
+  在暫存空資料夾跑、`--mode plan`、送出前擋金鑰樣式、額度剩 ≤5% 就不送（exit 3）、每次記一行到 `logs/gemini-usage.jsonl`
+- **用量**：`node scripts/ask-gemini.js usage`（5 小時／每週剩餘 %＋今天、7 天每個模型幾次幾 token）。開始一批 Gemini 工作前看一次；跟 Claude 用量一起回報給使用者
+  - 每次呼叫光系統提示就約 **1 萬 input tokens**：小東西集中成一次送，不要一筆一次
+  - 剩 ≤20%：只送必要的；≤5%：腳本自動停（要送得 `--force`，先問使用者）
+- 安裝：`%USERPROFILE%\.localingy.exe` 1.5.25（會自己背景更新）。**不要裝到 `%LOCALAPPDATA%`**：Claude app 會把它轉存到 `Packages\Claude_*\LocalCache`，使用者看不到。登入失效＝請使用者本人在桌機跑一次 agy 登入
+- Gemini CLI（`@google/gemini-cli`）**不能用**：Google 2026-06-18 起停掉個人／AI Pro 帳號登入，已移除
+
+挑模型（跟 Claude 一樣「剛好夠用」，**`--model` 每次自己選**；不指定時預設自稱 Gemini 4 Neon，會想很久）：
+
+| 工作 | 模型 | 實測（2026-12-07，同一頁日文校對 8,200 字） |
+|---|---|---|
+| 日文校對、摘要、分類、短翻譯（預設） | `gemini-4-hydrogen-low`（不夠再 `-medium`） | 13 秒、14,000 tokens（思考 778）、9 條，大多合理 |
+| 長 log／大 diff 第二意見、多檔一起看 | `gemini-4-neon-medium` | 預設（Neon）105 秒、25,040 tokens（思考 12,232）、10 條，比較細 |
+| 架構、資安這種最難的第二意見 | `gemini-4-carbon-medium`／`-high` | 未實測 |
+| Orchestrator 系列 | 不用（那是代理模式） | — |
+
+- 同一題本機 Ollama gemma3:12b：88 秒、建議寫成中文、還**編了一個原文沒有的錯字**——日文校對不用 Ollama
+- `agy models` 也列了 Claude Opus／Sonnet 5.5（另一份額度「Claude and GPT models」）；目前不用，要用先問使用者
+- 實測紀錄：使用者那句完整的模型清單（Gemini 3／2.5、Omni、Veo、Lyria、Gemma）是 Vertex／AI Studio 的，**agy 只有上表那幾個**，以 `agy models` 為準
 
 - 拿不準就 `sonnet`／medium。
 - 工作中途變大（例如一頁改版變成四頁共用設計系統）：用 `set_session_model`／`set_session_effort` 幫工人升級；變簡單了，之後的工作就降回去。
