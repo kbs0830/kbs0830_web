@@ -95,6 +95,7 @@ function main() {
   }
   // 截圖：每次另開一個只放這些圖的暫存資料夾當工作資料夾（讀不到別的檔案），用完刪掉
   let cwd = CWD;
+  /** @type {string[]} */
   const imageNames = [];
   if (opt.images.length) {
     cwd = fs.mkdtempSync(path.join(os.tmpdir(), "kbs-gemini-img-"));

@@ -50,7 +50,7 @@ const MAX_PROMPT_CHARS = 30_000;
 
 /**
  * 組 prompt：內容直接放進文字（agy 在 headless 模式會想用工具讀 stdin，被自動拒絕後回空字串——2026-12-07 實測）
- * @param {string} task @param {string} [content]
+ * @param {string} task @param {string} [content] @param {string[]} [images] 截圖檔名（已複製到工作資料夾）
  */
 function buildPrompt(task, content, images = []) {
   // 有圖：只准用 view_file 看工作資料夾裡這幾張（工作資料夾是只放這些圖的暫存資料夾；plan 模式下 view_file 讀工作資料夾不用另外開權限，2026-12-07 實測）
