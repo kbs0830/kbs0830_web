@@ -10,6 +10,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__ccd_session__start_session|mcp__ccd_session_mgmt__archive_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/dispatch-autoreg.js\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
