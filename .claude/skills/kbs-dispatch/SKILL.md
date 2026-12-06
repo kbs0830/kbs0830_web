@@ -51,6 +51,24 @@ description: kbs0830_web 的「總機」模式：使用者只跟這一個 sessio
 | 設計系統、資訊架構、共用元件、跨很多頁的版面判斷、難除錯、動部署或排程腳本 | `opus`／high |
 | 最難的，或 Opus 卡住 | Fable：總機開 session 只能選同級或更便宜的模型，要請使用者在選單切 |
 
+### Haiku 工人（2026-12-07 使用者：「把 Haiku 用在哪些工作寫進派工規則」）
+Haiku 不只當子代理，**照清單改、做完能用指令驗證**的寫入工作也可以直接開 `haiku`／low～medium 的工人 session：
+- 照總機給的「檔案＋改前→改後」清單改文字、日期、數字、連結（例：FAQ 文字、`site-map.ts`／`sitemap.ts` 加一條、`tools-overview` 的日期斷言）
+- 補 `scripts/lib/e2e-map.json` 對照、把測試的預期值改成總機已確認的新值、照錯誤訊息修明顯的 tsc／lint 錯誤
+- 刪掉**總機已經點名**的區塊或連結（要刪哪個是總機或 Sonnet 判斷，Haiku 只執行）
+- 搬檔、改名、更新技能檔或文章裡的 slug／路徑
+
+**不給 Haiku**：要判斷留什麼刪什麼（「推薦只留 1～2 個」的取捨）、版面與手機間距、新功能、翻譯、雙語頁、合併衝突、`scripts/*.ps1`／部署／排程、TDX 用量估算——這些照下表用 Sonnet 以上。
+
+Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→改後**、驗證指令（tsc、指定的 vitest 檔、`e2e --changed`）、`git commit -m … -- <檔案>`、不要 push；清單外的東西一律不動、回報問總機。做壞照下面「便宜模型做壞」那條升級。
+
+### 本機 Ollama（免費，不開 session）
+一次幾十筆的**文字初稿**交給本機 Ollama 腳本，不派 Claude 工人：替代文字、文章摘要、標籤／分類建議、log 分類。
+- 現成腳本：`scripts/gen-alt.js`（視覺模型 gemma3:12b 寫作品圖 alt）、`scripts/gen-related.js`（embedding 算相關文章）；新的批次照這兩支的寫法（`OLLAMA_URL`、`AbortSignal.timeout`、輸出 JSON 給人看過再用）
+- 產出一定要過目：總機或 Sonnet 工人抽查／修過才進 repo，模型會看錯、會編
+- 不拿來寫程式或當 Claude Code 工人（小模型連續操作工具不穩）；不把 repo 或私人資料送外部免費 API（claude-code-router 接外部模型 2026-12-07 評估過，不用）
+- 3070 只有 8 GB，gemma3:12b 會部分退到 CPU；網站 `/api/chat`、`/ask` 共用同一張卡，大批次挑離峰跑。速度數字見文章 `rtx-3070-local-llm-benchmark`
+
 - 拿不準就 `sonnet`／medium。
 - 工作中途變大（例如一頁改版變成四頁共用設計系統）：用 `set_session_model`／`set_session_effort` 幫工人升級；變簡單了，之後的工作就降回去。
 - 便宜模型做壞一次（驗收沒過）：把失敗原因用 SendMessage 回給同一個工人再試一次；第二次還沒過，改用好的模型重派，並在本檔最後「實測紀錄」記一筆。
