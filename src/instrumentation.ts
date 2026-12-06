@@ -17,6 +17,11 @@ export async function register() {
       });
     }, 60_000).unref();
   }
+  // 國道路況歷史（2026-12-07，lib/freeway/recorder.ts）：沒人看頁面時也維持 5 分鐘一筆；跟頁面共用同一份快取，TDX 用量不變。測試站的 DATA_DIR 是暫存區；FREEWAY_RECORDER=0 可關
+  if (process.env.NODE_ENV === "production" && process.env.FREEWAY_RECORDER !== "0") {
+    const { startFreewayRecorder } = await import("@/lib/freeway/recorder");
+    startFreewayRecorder();
+  }
   // 機場延誤記錄器也只在正式環境跑（2026-11-29）：next dev 在正式站資料夾裡開時，cwd/data 就是正式的 data/，會跟正式站一起寫 airport-delays.json
   if (process.env.NODE_ENV !== "production" || process.env.AIRPORT_DELAY_RECORDER === "0") return;
   const { startAirportDelayRecorder } = await import("@/lib/travel/airport-delay-recorder");

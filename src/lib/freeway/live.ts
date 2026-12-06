@@ -2,6 +2,7 @@ import "server-only";
 import { tdxCached } from "@/lib/tdx/client";
 import { joinRows, parseLive, type Row, type Snapshot, type Section, type LiveSection } from "./model";
 import sectionsFile from "./sections.json";
+import { recordSnapshot } from "./history";
 
 // 國道即時路況的取得（2026-12-06，/tools/freeway）。
 // 端點：TDX /v2/Road/Traffic/Live/Freeway，一次回全國 464 段（約 220KB），來源每 60 秒更新。
@@ -13,6 +14,7 @@ import sectionsFile from "./sections.json";
 //     但 client.ts 的滑動視窗把每分鐘上限壓在 4；收到 429 後整把金鑰冷卻，這支直接給上一次的資料
 //   → 正常時只佔 4%（0.2／5），不會擠到台鐵即時（每 3 分鐘 1 次）與高鐵座位
 // 失敗給上一次的資料，並帶 stale＋資料時間，頁面標「更新於 HH:MM」。
+// 每次抓成功順便附加寫一筆歷史（lib/freeway/history.ts）；沒訪客時由 recorder.ts 每 60 秒呼叫本函式維持 5 分鐘一筆。
 // 路段名稱、起訖、里程來自 sections.json（scripts/build-freeway-sections.mjs 建置時抓，執行時不打）。
 export const FREEWAY_TTL_MS = 300_000;
 
@@ -35,6 +37,10 @@ export async function getFreeway(): Promise<FreewayData | null> {
     const snap = parseLive(raw);
     // 每次真的打到 TDX 就記一行（量用量用：一小時應該只有 12 行）
     console.info(`[freeway] TDX 國道即時路況抓取成功：${snap.sections.length} 段`);
+    // 歷史存檔（history.ts）：只存這次抓到的那份，排到回應之後寫，不多打 TDX
+    const at = Date.now();
+    // next dev 在正式站資料夾開時 cwd/data 是正式的，不寫（跟機場延誤記錄器同理）
+    if (process.env.NODE_ENV === "production" || process.env.FREEWAY_HISTORY_DIR) setImmediate(() => recordSnapshot(snap, at));
     return snap;
   });
   if (!hit) return null;
