@@ -138,6 +138,8 @@ git -C .claude/worktrees/dispatch-merge push origin HEAD:main
 ```
 
    cherry-pick 衝突：停下來，請原本的工人 rebase 後重交，不要自己解。
+   **commit 信箱（2026-12-07 起）**：GitHub 開了「Keep my email private＋擋下會露出信箱的推送」，作者是帳號私人信箱的 commit 推不上去。桌機 git 全域信箱已改成 GitHub 代發信箱（`<id>+kbs0830@users.noreply.github.com`）；12/07 以前做的工人 commit 還是舊信箱，push 前在 dispatch-merge 用
+   `git filter-branch -f --env-filter …  origin/main..HEAD` 只改作者欄位（內容不變）。不要用 `--no-verify` 重 commit，hook 會擋。
 4. 回查：`gh run list --workflow "Deploy to Desktop" --limit 1`、`logs/deploy.log` 最後幾行、`curl -sI` 正式站。
 5. `todo done <id> --note "…"`。
 6. 收 worktree：確認 `git -C <worktree> status --porcelain` 是空的、分支已經在 origin/main 裡，才 `git worktree remove <路徑>` 跟 `git branch -d <分支>`（小寫 d）。有沒 commit 的東西就不要收，跟使用者說。
