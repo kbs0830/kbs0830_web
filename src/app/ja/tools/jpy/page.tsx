@@ -23,19 +23,20 @@ export default function JapaneseJpyPage() {
   return (
     <PageShell
       locale="ja"
-      narrow
       backHref="/ja/tools"
       backLabel="旅行ツール一覧"
       eyebrow="Tools · 日本円レート"
       title={<>台湾の銀行 日本円レート比較</>}
-      intro="まずは早見表で1000円・1万円などが台湾ドルでいくらか確認し、両替したい台湾ドルを入力すると、台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レートを比べて、いちばん多く円を受け取れる銀行が一番上に並びます。入力した金額は URL に残るので、そのまま共有できます。"
+      intro={<span className="block max-w-3xl">まずは早見表で1000円・1万円などが台湾ドルでいくらか確認し、両替したい台湾ドルを入力すると、台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レートを比べて、いちばん多く円を受け取れる銀行が一番上に並びます。入力した金額は URL に残るので、そのまま共有できます。</span>}
     >
       <ToolJsonLd href="/tools/jpy" locale="ja" />
-      <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
+      <Suspense fallback={<div className="min-h-[1717px] sm:min-h-[1561px] lg:min-h-[1116px]" />}>
         <WidgetBoundary><JpyExchangeFirst locale="ja" /></WidgetBoundary>
       </Suspense>
-      <ToolFaq href="/tools/jpy" locale="ja" />
-      <ToolNote locale="ja">
+      <div className="max-w-3xl">
+        <ToolFaq href="/tools/jpy" locale="ja" />
+      </div>
+      <div className="max-w-3xl"><ToolNote locale="ja">
         <p>
           表示しているのは各銀行が公表している「売りレート」（銀行から円を買うときのレート）で、10分ごとに更新されます。推移グラフは Yahoo Finance の市場の仲値で、いまが円安か円高かを見る目安です（銀行のレートではありません）。
           実際に受け取れる金額は、その時点の窓口やネットバンキングのレートで決まります。兆豊・永豊・華南のデータは、各行のレート表示ページが使っている取得先（利用規約の公開なし）から10分ごとに取得していて、取得できなかった銀行は表示から外しています。
@@ -50,7 +51,7 @@ export default function JapaneseJpyPage() {
           </Link>
           ）のWeb版です。元のシステムは6行をスクレイピングしていましたが、Web版は安定して取得できる5行に絞っています：台湾銀行（公式CSV）、玉山、兆豊、永豊、華南（即期レートのみで現金レートはありません）。国泰・中信・台新・富邦はレートを JavaScript で計算していたり、スクレイピングを遮断していたりして、安定した取得先が見つからなかったため含めていません。
         </p>
-      </ToolNote>
+      </ToolNote></div>
     </PageShell>
   );
 }

@@ -72,24 +72,26 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
     // 牌價還沒到的時候佔的高度跟頁面的 Suspense 佔位（tools/jpy/page.tsx）一樣、也跟載入後差不多（2026-12-01 量：桌機 743px、手機 684px）。
     // 原本固定 min-h-[480px]：水合後先縮成 480、牌價到了再長回 743，下面的說明在 1080 高的螢幕上跳上來又被推下去（CLS 0.023）。
     // 只在載入中給：牌價到了之後高度交給內容，不留空白
-    <div className={data === null ? "min-h-[1602px] sm:min-h-[1553px]" : undefined} aria-busy={data === null}>
+    // 牌價還沒到的時候佔的高度＝載入後的實際高度（2026-12-07 重排後量：390px 1717、768px 1561、1440px 1116）；只在載入中給，牌價到了之後高度交給內容
+    <div className={data === null ? "min-h-[1717px] sm:min-h-[1561px] lg:min-h-[1116px]" : undefined} aria-busy={data === null}>
       {stale && <LiveError stale onRetry={retry} className="mb-6" />}
       {data && <JpyHeadline banks={data.banks} trend={data.trend} locale={locale} />}
       {data === null && <div aria-hidden className="mb-10 h-[170px] sm:h-[130px]" />}
-      {data && data.banks.length > 0 && <JpyQuickTable banks={data.banks} locale={locale} />}
-      {/* 常用金額對照表在牌價到了才出現，會把下面整塊推下去（2026-12-02 量：手機 905px、桌機 810～830px，CLS 0.153）：載入中先佔同樣高度 */}
-      {data === null && <div aria-hidden className="h-[905px] sm:h-[820px]" />}
+      {/* 2026-12-07（U2、U7）：結論句 → 輸入台幣＋銀行比價 → 常用金額對照表＋走勢。手機單欄照這個順序（輸入框原本在 9 列對照表下面，要滑 1,556px）；
+          lg 以上雙欄：左＝輸入＋比價、右＝對照表＋走勢，第一屏同時看到。 */}
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-14">
+      <div className="min-w-0">
       <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
         {ja ? "両替したい台湾ドル · TWD" : en ? "NT$ to exchange · TWD" : "要換的台幣 · TWD"}
         <input
           inputMode="numeric"
           value={twd}
           onChange={(e) => onChange(e.target.value)}
-          className="w-48 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
+          className="w-48 min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-lg text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
         />
       </label>
 
-      <div className="mt-8 flex flex-wrap items-center gap-2" role="group" aria-label={ja ? "並び順" : en ? "Sort order" : "排序"}>
+      <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label={ja ? "並び順" : en ? "Sort order" : "排序"}>
         {([false, true] as const).map((a) => (
           <button
             key={String(a)}
@@ -107,8 +109,8 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
           <thead>
             <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
               <th className="py-2 font-normal">{ja ? "銀行" : en ? "Bank" : "銀行"}</th>
-              <th className="py-2 font-normal text-right">{ja ? "現金（窓口）" : en ? "Cash (at the counter)" : "換現鈔（櫃台）"}</th>
-              <th className="py-2 font-normal text-right">{ja ? "外貨口座（即期）" : en ? "Foreign-currency account (spot)" : "換到外幣帳戶（即期）"}</th>
+              <th className="py-2 pl-4 font-normal text-right">{ja ? "現金（窓口）" : en ? "Cash (at the counter)" : "換現鈔（櫃台）"}</th>
+              <th className="py-2 pl-4 font-normal text-right">{ja ? "外貨口座（即期）" : en ? "Foreign-currency account (spot)" : "換到外幣帳戶（即期）"}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-(--border)">
@@ -121,7 +123,7 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
             ) : (
               rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="py-3 text-(--text)">
+                  <td className="py-3 whitespace-nowrap text-(--text)">
                     {/* 「華南銀行（只有即期）」：手機上括號那段自己一行、小字（2026-11-30 A21s 截圖：被斷成「只有即／期）」）；桌機照舊同一行 */}
                     {ja ? bankJa(r.name).name : en ? bankEn(r.name).name : r.name.split("（")[0]}
                     {ja
@@ -140,7 +142,14 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
         </table>
       </div>
 
-      {data && data.trend.length > 1 && <Trend points={data.trend} locale={locale} />}
+      </div>
+      <div className="mt-12 min-w-0 lg:mt-0">
+        {data && data.banks.length > 0 && <JpyQuickTable banks={data.banks} locale={locale} />}
+        {/* 對照表在牌價到了才出現：載入中先佔高度，下面不會被推（CLS）。高度＝量到的實際值 */}
+        {data === null && <div aria-hidden className="h-[667px] sm:h-[591px] lg:h-[781px]" />}
+        {data && data.trend.length > 1 && <Trend points={data.trend} locale={locale} />}
+      </div>
+      </div>
     </div>
   );
 }
@@ -148,13 +157,16 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
 function Cell({ value, best, rate, locale }: { value: number | null; best: number; rate: number | null; locale: Locale }) {
   const en = locale === "en";
   const ja = locale === "ja";
-  if (value == null) return <td className="py-3 text-right text-(--muted) font-mono">–</td>;
+  if (value == null) return <td className="py-3 pl-4 text-right text-(--muted) font-mono"><span aria-hidden>–</span><span className="sr-only">{ja ? "レートなし" : en ? "No rate" : "沒有牌價"}</span></td>;
   const isBest = Math.floor(value) === Math.floor(best);
   return (
-    <td className="py-3 text-right">
+    <td className="py-3 pl-4 text-right">
       <span className={`font-mono ${isBest ? "text-(--accent)" : "text-(--text)"}`}>{yen(value)}</span>
-      <span className="block text-[11px] text-(--muted) font-mono">
-        {ja ? (isBest ? "最も多い" : `${yen(best - value)} 少ない`) : en ? (isBest ? "Most" : `${yen(best - value)} less`) : isBest ? "最多" : `少 ${yen(best - value)}`} · {ja ? "レート" : en ? "rate" : "牌價"} {rate4(rate)}
+      {/* 2026-12-07（U1）：手機兩欄各 ~160px，「少 ¥206 · 牌價 0.2090」兩段黏在隔壁欄的小字上：手機斷成兩行（差額一行、牌價一行），桌機照舊同一行用 · 隔開 */}
+      <span className="block text-xs text-(--muted) font-mono">
+        <span className="block sm:inline">{ja ? (isBest ? "最も多い" : `${yen(best - value)} 少ない`) : en ? (isBest ? "Most" : `${yen(best - value)} less`) : isBest ? "最多" : `少 ${yen(best - value)}`}</span>
+        <span aria-hidden className="hidden sm:inline"> · </span>
+        <span className="block sm:inline">{ja ? "レート" : en ? "rate" : "牌價"} {rate4(rate)}</span>
       </span>
     </td>
   );

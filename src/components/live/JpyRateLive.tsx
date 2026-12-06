@@ -148,17 +148,21 @@ export function Trend({ points, locale = "zh-Hant" }: { points: { date: string; 
         <path d={d} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         <circle cx={x(points.length - 1)} cy={y(last.rate)} r={3} style={{ fill: "var(--accent)" }} />
       </svg>
-      <div className="flex justify-between text-[11px] text-(--muted) font-mono mt-2">
+      {/* 2026-12-07（U1）：日期（頭尾）跟「最低／最高／最新」摘要原本在同一個 flex 列，手機上日期撞進摘要（「最 12/4 新 0.2046」）：日期自己一列、摘要在下面一列，三段各自不斷行 */}
+      <div className="flex justify-between text-xs text-(--muted) font-mono mt-2">
         <span>{md(points[0].date)}</span>
-        <span>
-          {ja
-            ? `最安 ${lo.rate.toFixed(4)}（${md(lo.date)}）· 最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）· 最新 ${last.rate.toFixed(4)}`
-            : en
-            ? `Low ${lo.rate.toFixed(4)} (${md(lo.date)}) · High ${hi.rate.toFixed(4)} (${md(hi.date)}) · Latest ${last.rate.toFixed(4)}`
-            : `最低 ${lo.rate.toFixed(4)}（${md(lo.date)}）· 最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）· 最新 ${last.rate.toFixed(4)}`}
-        </span>
         <span>{md(last.date)}</span>
       </div>
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--muted) font-mono">
+        {(ja
+          ? [`最安 ${lo.rate.toFixed(4)}（${md(lo.date)}）`, `最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）`, `最新 ${last.rate.toFixed(4)}`]
+          : en
+          ? [`Low ${lo.rate.toFixed(4)} (${md(lo.date)})`, `High ${hi.rate.toFixed(4)} (${md(hi.date)})`, `Latest ${last.rate.toFixed(4)}`]
+          : [`最低 ${lo.rate.toFixed(4)}（${md(lo.date)}）`, `最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）`, `最新 ${last.rate.toFixed(4)}`]
+        ).map((t) => (
+          <span key={t} className="whitespace-nowrap">{t}</span>
+        ))}
+      </p>
     </figure>
   );
 }

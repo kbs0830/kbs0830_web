@@ -56,8 +56,8 @@ export default function JpyHeadline({ banks, trend, locale = "zh-Hant" }: { bank
   const last = trend.at(-1);
   const sparkLabel = last ? (ja ? `過去90日の円レートの推移、最新 ${last.rate}` : en ? `Yen market rate over the last 90 days, latest ${last.rate}` : `近 90 天日圓市場價走勢，最新 ${last.rate}`) : "";
   return (
-    <section aria-label={ja ? "今日のまとめ" : en ? "Today in one line" : "今天的重點"} className="mb-10 border-l-2 border-(--accent) pl-4 sm:pl-6">
-      <p className="text-lg sm:text-xl font-light text-(--text) leading-relaxed">
+    <section aria-label={ja ? "今日のまとめ" : en ? "Today in one line" : "今天的重點"} className="mb-8 border-l-2 border-(--accent) pl-4 sm:pl-6 lg:mb-10 lg:flex lg:items-end lg:justify-between lg:gap-12">
+      <p className="max-w-3xl text-lg sm:text-xl font-light text-(--text) leading-relaxed">
         {best &&
           (ja ? (
             <>
@@ -82,7 +82,7 @@ export default function JpyHeadline({ banks, trend, locale = "zh-Hant" }: { bank
           ))}
       </p>
       {trend.length > 1 && (
-        <div className="mt-3">
+        <div className="mt-3 lg:mt-0 lg:shrink-0">
           <Spark points={trend} label={sparkLabel} />
           <p className="text-xs text-(--muted) font-mono">{ja ? "過去90日の市場レート" : en ? "90-day market rate" : "近 90 天市場價"}</p>
         </div>

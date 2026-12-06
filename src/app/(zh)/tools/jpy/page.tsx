@@ -21,12 +21,12 @@ export const metadata: Metadata = withShare({
 
 export default function JpyToolPage() {
   return (
-    <PageShell narrow
+    <PageShell
       backHref="/tools"
       backLabel="返回小工具"
       eyebrow="Tools · JPY"
       title={<>日幣換匯比價</>}
-      intro="先看常用金額（¥1,000、¥10,000…）要多少台幣；再輸入要換的台幣，比較台灣銀行、玉山、兆豐、永豐、華南今天的日幣牌價，最划算的排在最上面。網址會記住金額，可以直接分享。逛街想快速換算，到「速算卡」分頁存一張手機桌布。"
+      intro={<span className="block max-w-3xl">先看常用金額（¥1,000、¥10,000…）要多少台幣；再輸入要換的台幣，比較台灣銀行、玉山、兆豐、永豐、華南今天的日幣牌價，最划算的排在最上面。網址會記住金額，可以直接分享。逛街想快速換算，到「速算卡」分頁存一張手機桌布。</span>}
     >
       <ToolJsonLd href="/tools/jpy" />
       <Tabs
@@ -38,17 +38,19 @@ export default function JpyToolPage() {
             label: "匯率比價",
             labelEn: "Rate comparison",
             panel: (
-              /* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */
-              <Suspense fallback={<div className="min-h-[1602px] sm:min-h-[1553px]" />}>
+              /* 佔位高度＝工具載入後的實際高度（2026-12-07 重排後量：390px 1717、768px 1561、1440px 1116）：原本 min-h-[480px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */
+              <Suspense fallback={<div className="min-h-[1717px] sm:min-h-[1561px] lg:min-h-[1116px]" />}>
                 <WidgetBoundary><JpyExchangeFirst /></WidgetBoundary>
               </Suspense>
             ),
           },
-          { key: "card", label: "速算卡", labelEn: "Yen card", panel: <YenCardPanel /> },
+          { key: "card", label: "速算卡", labelEn: "Yen card", panel: <div className="max-w-3xl"><YenCardPanel /></div> },
         ]}
       />
-      <ToolFaq href="/tools/jpy" />
-      <ToolNote>
+      <div className="max-w-3xl">
+        <ToolFaq href="/tools/jpy" />
+      </div>
+      <div className="max-w-3xl"><ToolNote>
         <p>
           牌價是銀行公告的「本行賣出」（你跟銀行買日幣的價格），10 分鐘更新一次；走勢是 Yahoo Finance 的市場中價，用來看現在算便宜還是貴，不是銀行牌價。
           實際換匯以銀行櫃台、網銀當下的價格為準。兆豐、永豐、華南的資料來自各銀行匯率網頁自己用的資料接口（沒有公開的使用條款），每家 10 分鐘抓一次，哪家抓不到就不顯示那家。
@@ -65,7 +67,7 @@ export default function JpyToolPage() {
           <Link href="/tools/japan-tax" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本消費稅計算機</Link>，買多少能退稅看{" "}
           <Link href="/tools/japan-tax#refund" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本退稅試算</Link>。
         </p>
-      </ToolNote>
+      </ToolNote></div>
     </PageShell>
   );
 }
