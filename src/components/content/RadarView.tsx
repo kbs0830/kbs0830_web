@@ -33,6 +33,7 @@ const loadRadar = () => detail(readState(radarFile()), Date.now());
 // 第一屏那句話用的「近 7 天捕捉率」：只有比例，沒有位置（Date.now 一樣放在元件外面）
 const loadWeekCapture = () => captureSummary(Date.now()).week.capturePct;
 /** detail().flightsNow 的一筆（radar.js 是 JS，型別在這裡補） */
+type DailyRow = { date: string; unique: number | null; peak: number | null; uptime: number | null };
 type NowFlight = { flight: string; airline?: string | null; alt: number | null; airlineName: string | null; typeName: string | null };
 
 async function RadarContent({ locale }: { locale: Locale }) {
@@ -44,6 +45,12 @@ async function RadarContent({ locale }: { locale: Locale }) {
   const d = loadRadar();
   const weekCapture = loadWeekCapture();
   const todayAircraft = d.today?.unique ?? 0;
+  // 「近 30 天」只畫有資料的天數（2026-12-07，U9）：記錄是 11/21 才開始，前兩週整片空白看起來像壞掉；等滿 30 天自然變回 30 天。
+  // 只去掉最前面還沒開始記錄的日子，中間漏記的日子照樣留空（那是真的沒資料）
+  const daily: DailyRow[] = "daily" in d ? d.daily : [];
+  const firstData = daily.findIndex((v) => v.unique != null);
+  const recorded = firstData > 0 ? daily.slice(firstData) : daily;
+  const dailyTop = Math.max(0, ...recorded.map((v) => v.unique ?? 0));
   const dexCount = (dex(readState(radarFile())) as { code: string }[]).filter((e) => !DEX_HIDDEN.has(e.code)).length;
 
   return (
@@ -148,15 +155,16 @@ async function RadarContent({ locale }: { locale: Locale }) {
 
           <section className="mb-12">
             <SectionHeading en={en ? undefined : "Hourly"}>{en ? "Rhythm of the day" : "一天的節奏"}</SectionHeading>
-            <RadarHourly hours={d.hours} en={en} />
+            <RadarHourly hours={d.hours} en={en} showMax />
             <p className="text-xs text-(--muted) font-light mt-3">{en ? "The most aircraft received at once in each hour, averaged over the last 7 days. There are few flights late at night anyway." : "每小時最多同時收到幾架，近 7 天平均。深夜航班本來就少。"}</p>
           </section>
 
           <section className="mb-12">
-            <SectionHeading en={en ? undefined : "Daily"}>{en ? "Last 30 days" : "近 30 天"}</SectionHeading>
+            <SectionHeading en={en ? undefined : "Daily"}>{en ? (recorded.length < 30 ? `Last ${recorded.length} days` : "Last 30 days") : `近 ${recorded.length} 天`}</SectionHeading>
             <BarChart
-              label={en ? "Aircraft received per day over the last 30 days" : "近 30 天每天收到幾架飛機"}
-              bars={d.daily.map((v) => ({
+              label={en ? `Aircraft received per day over the last ${recorded.length} days` : `近 ${recorded.length} 天每天收到幾架飛機`}
+              maxLabel={dailyTop > 0 ? (en ? `Max ${nf.format(dailyTop)}` : `最多 ${nf.format(dailyTop)} 架`) : undefined}
+              bars={recorded.map((v) => ({
                 key: v.date,
                 value: v.unique ?? 0,
                 title: en
@@ -165,8 +173,8 @@ async function RadarContent({ locale }: { locale: Locale }) {
               }))}
               caption={
                 <>
-                  <span>{md(d.daily[0].date)}</span>
-                  <span>{md(d.daily.at(-1)!.date)}</span>
+                  <span>{md(recorded[0].date)}</span>
+                  <span>{md(recorded.at(-1)!.date)}</span>
                 </>
               }
             />

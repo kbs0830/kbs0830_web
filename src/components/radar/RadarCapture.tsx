@@ -45,6 +45,7 @@ export default async function RadarCapture({ locale }: { locale: Locale }) {
       ) : (
         <>
           <Tiles
+            phoneRows
             idPrefix="capture"
             lang={en ? "en" : undefined}
             items={[
@@ -130,6 +131,7 @@ function Trend({ days, today, en }: { days: CaptureDay[]; today: string; en: boo
       <p className="text-[13px] text-(--muted) font-mono tracking-wide mb-3">{label}</p>
       <BarChart
         label={label}
+        maxLabel={en ? `Highest ${Math.max(...list.map((d) => d.capturePct ?? 0))}%` : `最高 ${Math.max(...list.map((d) => d.capturePct ?? 0))}%`}
         bars={list.map((d) => ({
           key: d.date,
           value: d.capturePct ?? 0,

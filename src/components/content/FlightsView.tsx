@@ -1,3 +1,4 @@
+import type { Route as AppRoute } from "next";
 import Link from "next/link";
 import DotList from "@/components/ui/DotList";
 import PageShell from "@/components/layout/PageShell";
@@ -14,6 +15,12 @@ import { localeHref, type Locale } from "@/lib/i18n/config";
 
 // /flights 跟 /en/flights 共用的畫面（2026-12-02）。metadata 在各自的 page.tsx。
 // 個人資料只翻譯現有內容：一樣只有航班代碼＋起降機場，不記日期（flights.ts 開頭的隱私規則）。
+
+const LINKS: [AppRoute, string, string][] = [
+  ["/travel", "在地球上看 →", "See it on the globe →"],
+  ["/airports", "小港・福岡機場時刻表 →", "Kaohsiung & Fukuoka airport timetables →"],
+  ["/airports/khh", "小港機場航班動態 →", "Kaohsiung airport live flights →"],
+];
 
 const TOP_ROUTES = 10; // 預設只列最常飛的前 10 條，其餘收在 <details>
 
@@ -49,17 +56,18 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
       intro={
         <>
           {en
-            ? "An aviation fan's notebook: the routes, airports and airlines I have flown. Only flight codes and the airports of departure and arrival are recorded, never dates. "
-            : "航迷小筆記：搭過的航線、機場跟航空公司。只記航班代碼跟起降機場，不記日期。"}{" "}
-          <Link href={localeHref(locale, "/travel")} className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-            {en ? "See it on the globe →" : "在地球上看 →"}
-          </Link>{" "}
-          <Link href={localeHref(locale, "/airports")} className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-            {en ? "Kaohsiung & Fukuoka airport timetables →" : "小港・福岡機場時刻表 →"}
-          </Link>{" "}
-          <Link href={localeHref(locale, "/airports/khh")} className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-            {en ? "Kaohsiung airport live flights →" : "小港機場航班動態 →"}
-          </Link>
+            ? "An aviation fan's notebook: the routes, airports and airlines I have flown. Only flight codes and the airports of departure and arrival are recorded, never dates."
+            : "航迷小筆記：搭過的航線、機場跟航空公司。只記航班代碼跟起降機場，不記日期。"}
+          {/* 三個連結用「·」隔開、各自不斷行（2026-12-07 Gemini 截圖：原本黏成一串，手機還在詞中間斷行）；DotList 讓「·」換行時不掛在行尾 */}
+          <span className="mt-2 block">
+            <DotList
+              items={LINKS.map(([href, zh, enText]) => (
+                <Link key={href} href={localeHref(locale, href)} className="whitespace-nowrap text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                  {en ? enText : zh}
+                </Link>
+              ))}
+            />
+          </span>
         </>
       }
     >
@@ -88,9 +96,6 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
           ? stats.km < MOON_DISTANCE_KM ? `: another ${nf.format(MOON_DISTANCE_KM - stats.km)} km and I would be there.` : ", so I could already fly to the Moon."
           : stats.km < MOON_DISTANCE_KM ? `——再飛 ${nf.format(MOON_DISTANCE_KM - stats.km)} km 就到了。` : "，已經可以飛到月球了。"}
       </p>
-
-      {/* 自家雷達：2026-11-21 從頁面最下面搬上來（使用者：「FR24 自架站點是一個特色」） */}
-      <RadarStatus className="mb-12" />
 
       <section className="mb-12">
         <SectionHeading>{en ? "Route Map" : "航線圖 · Route Map"}</SectionHeading>
@@ -126,6 +131,10 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
           </details>
         )}
       </section>
+
+      {/* 自家雷達：2026-11-21 從最下面搬到最上面（使用者：「FR24 自架站點是一個特色」）；
+          2026-12-07（U3）航線圖才是這頁的主角：雷達縮成一行即時狀態，放在航線列表之後，完整數字在 /radar */}
+      <RadarStatus className="mb-12" />
 
       <section className="mb-12">
         <SectionHeading>{en ? "Airports" : "機場 · Airports"}</SectionHeading>

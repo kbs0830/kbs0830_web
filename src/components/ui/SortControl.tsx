@@ -14,6 +14,9 @@ export type SortOption<K extends string> = {
   desc?: string;
 };
 
+// 欄位下拉跟方向鈕共用同一組外觀（2026-12-07，U9：同一排兩個控制項字級、底色、hover 不一致，看起來不是同一組）
+const CONTROL = "min-h-11 rounded-sm border border-(--border) bg-(--surface) px-3 text-base sm:text-sm font-light text-(--text) transition-colors hover:border-(--accent) focus-visible:border-(--accent) outline-hidden";
+
 const T: Record<Locale, { sort: string; asc: string; desc: string; toggle: string }> = {
   "zh-Hant": { sort: "排序", asc: "低 → 高", desc: "高 → 低", toggle: "切換排序方向" },
   en: { sort: "Sort", asc: "Low → high", desc: "High → low", toggle: "Reverse sort order" },
@@ -47,7 +50,7 @@ export default function SortControl<K extends string>({
             value={value.key}
             // 換欄位時沿用目前的方向；方向的白話隨欄位變，意思不會反
             onChange={(e) => onChange({ key: e.target.value as K, dir: value.dir })}
-            className="min-h-11 rounded-sm border border-(--border) bg-(--surface) px-3 text-base sm:text-sm font-light text-(--text) outline-hidden focus-visible:border-(--accent)"
+            className={CONTROL}
           >
             {options.map((o) => (
               <option key={o.key} value={o.key}>
@@ -61,7 +64,7 @@ export default function SortControl<K extends string>({
         type="button"
         onClick={() => onChange({ key: value.key, dir: value.dir === "asc" ? "desc" : "asc" })}
         aria-label={`${t.toggle}：${dirText(current, value.dir)}`}
-        className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-(--border) bg-(--surface) px-3 text-sm font-light text-(--text) transition-colors hover:border-(--accent) hover:text-(--accent)"
+        className={`inline-flex items-center gap-2 ${CONTROL}`}
       >
         <span aria-hidden="true" className="font-mono text-xs">{value.dir === "asc" ? "↑" : "↓"}</span>
         <span>{dirText(current, value.dir)}</span>

@@ -9,17 +9,22 @@ export default function RadarHourly({
   height,
   en = false,
   sparse = false,
+  showMax = false,
 }: {
   hours: (number | null)[];
   height?: string;
   en?: boolean;
   sparse?: boolean;
+  /** 圖的右上角標最大值（2026-12-07，/radar 用） */
+  showMax?: boolean;
 }) {
+  const top = Math.max(0, ...hours.map((v) => v ?? 0));
   const hourLabel = (h: number) => (en ? `${h}:00` : `${h} 時`);
   return (
     <BarChart
       label={en ? "Peak aircraft tracked at once, by hour (7-day average)" : "每小時最多同時收到幾架飛機（近 7 天平均）"}
       height={height}
+      maxLabel={showMax && top > 0 ? (en ? `Max ${top}` : `最多 ${top} 架`) : undefined}
       bars={hours.map((v, h) => ({
         key: String(h),
         value: v ?? 0,

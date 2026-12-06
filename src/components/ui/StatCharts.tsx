@@ -8,7 +8,8 @@ import DotList from "@/components/ui/DotList";
 
 
 /** height：給定高度（例 "h-40"）時圖表不再跟著寬度等比放大，寬版面裡才不會變成一大片（雷達站作品頁的小圖，TODO M14） */
-export function BarChart({ bars, caption, label, height }: { bars: { key: string; value: number; title: string }[]; caption: ReactNode; label: string; height?: string }) {
+/** maxLabel：最高柱的數值標尺（例「最多 7 架」），畫在圖的右上角，最高柱頂端對一條淡虛線（2026-12-07，沒有標尺看不出一根柱子代表多少） */
+export function BarChart({ bars, caption, label, height, maxLabel }: { bars: { key: string; value: number; title: string }[]; caption: ReactNode; label: string; height?: string; maxLabel?: string }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const W = 600;
   const H = 140;
@@ -16,6 +17,7 @@ export function BarChart({ bars, caption, label, height }: { bars: { key: string
   const bw = (W - gap * (bars.length - 1)) / bars.length;
   return (
     <figure>
+      {maxLabel && <p className="mb-1 text-right text-[11px] font-mono text-(--muted)">{maxLabel}</p>}
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={`w-full ${height ?? "h-auto"}`}
@@ -31,6 +33,7 @@ export function BarChart({ bars, caption, label, height }: { bars: { key: string
             </rect>
           );
         })}
+        {maxLabel && <line x1={0} x2={W} y1={4} y2={4} strokeDasharray="3 4" style={{ stroke: "var(--border)" }} vectorEffect="non-scaling-stroke" />}
         <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} style={{ stroke: "var(--border)" }} vectorEffect="non-scaling-stroke" />
       </svg>
       <figcaption className="flex justify-between text-[11px] text-(--muted) font-mono mt-2">{caption}</figcaption>
@@ -71,23 +74,26 @@ export function ShareList({ entries, total }: { entries: [string, number][]; tot
 const SM_COLS = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-4"] as const;
 const SM_SPAN = ["", "sm:col-span-1", "sm:col-span-2", "sm:col-span-3", "sm:col-span-4"] as const;
 
-function tileLayout(n: number) {
+function tileLayout(n: number, phoneRows: boolean) {
   const cols = n <= 4 ? n : n % 4 === 0 ? 4 : n % 3 === 0 ? 3 : 4;
   const rest = n % cols;
   // 手機固定 2 欄：奇數格最後一格佔整列；桌機最後一列剩幾格，最後一格就補滿剩下的欄
-  const last = `${n % 2 ? "col-span-2" : ""} ${SM_SPAN[rest ? cols - rest + 1 : 1]}`;
+  // phoneRows：手機一格一列，不需要佔兩欄
+  const last = `${n % 2 && !phoneRows ? "col-span-2" : ""} ${SM_SPAN[rest ? cols - rest + 1 : 1]}`;
   return { grid: SM_COLS[cols], last };
 }
 
 /** items：[數字, 標籤, 說明?]——有說明的話標籤旁邊多一個「?」（Hint，TODO O2）；idPrefix 讓同一頁兩組 Tiles 的泡泡 id 不撞 */
 // lang（工具 B 組）跟 locale（工具 A 組）是同一件事：英文頁給 "en"，兩種寫法都收
-export function Tiles({ items, idPrefix = "tile", lang: langProp, locale }: { items: [string, string, ReactNode?][]; idPrefix?: string; lang?: "en"; locale?: "zh-Hant" | "en" }) {
+// phoneRows（2026-12-07）：手機（<640px）一格一列、標籤在左數字在右。3 格卡片在 2 欄裡會排成「上二下一」，
+// 欄寬只剩約 150px，「停機時間 · Downtime」被迫換行；桌機照舊
+export function Tiles({ items, idPrefix = "tile", lang: langProp, locale, phoneRows = false }: { items: [string, string, ReactNode?][]; idPrefix?: string; lang?: "en"; locale?: "zh-Hant" | "en"; phoneRows?: boolean }) {
   const lang = langProp ?? (locale === "en" ? "en" : undefined);
-  const { grid, last } = tileLayout(items.length);
+  const { grid, last } = tileLayout(items.length, phoneRows);
   return (
-    <dl className={`grid grid-cols-2 ${grid} gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-12`}>
+    <dl className={`grid ${phoneRows ? "grid-cols-1" : "grid-cols-2"} ${grid} gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-12`}>
       {items.map(([value, label, hint], i) => (
-        <div key={label} className={`bg-(--bg) px-4 py-4 flex flex-col-reverse ${i === items.length - 1 ? last : ""}`}>
+        <div key={label} className={`bg-(--bg) px-4 py-4 flex flex-col-reverse ${phoneRows ? "max-sm:flex-row max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:py-3" : ""} ${i === items.length - 1 ? last : ""}`}>
           {/* balance：兩行的標籤平均分（「訪日台灣旅／客」→「2026 年 1–10 月／訪日台灣旅客」）；pretty 遇到後面的「?」會判斷錯 */}
           <dt className="text-[11px] text-(--muted) font-mono tracking-wide text-balance">
             {/* 「A · B」放不下時「·」不掛在行尾／行首（320px，2026-12-01 Chrome 檢查）：用 DotList；「?」跟在最後一段後面 */}
@@ -107,7 +113,7 @@ export function Tiles({ items, idPrefix = "tile", lang: langProp, locale }: { it
             />
           </dt>
           {/* break-keep：「1,106 架次」窄的時候只在空白折，不會變成「1,106 架／次」 */}
-          <dd className="text-xl font-light text-(--text) font-mono mb-1 break-keep">{value}</dd>
+          <dd className={`text-xl font-light text-(--text) font-mono mb-1 break-keep ${phoneRows ? "max-sm:mb-0 max-sm:shrink-0" : ""}`}>{value}</dd>
         </div>
       ))}
     </dl>
