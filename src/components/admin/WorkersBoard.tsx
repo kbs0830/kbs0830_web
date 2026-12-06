@@ -307,7 +307,11 @@ function RunningItem({ r, k }: { r: QueueEntry; k: QueueKind }) {
     <li data-testid={`running-${k.kind}`}>
       <div className="flex gap-2">
         <span className="text-(--accent) shrink-0">跑</span>
-        <span className="font-mono break-all min-w-0 flex-1">{r.who}{r.port && ` :${r.port}`}</span>
+        <span className="font-mono break-all min-w-0 flex-1">
+          {r.who}
+          {r.port && ` :${r.port}`}
+          {r.exclusive && <span className="font-sans text-(--accent)">・總機完整 E2E（獨佔）</span>}
+        </span>
         <span className="text-(--muted) shrink-0">已跑 {span(r.ms)}</span>
       </div>
       {r.ratio != null && text && <Bar ratio={r.ratio} label={`${name} ${r.who} 進度`} text={text} testId={`progress-${k.kind}`} />}
@@ -322,8 +326,15 @@ function QueueBox({ k, deploying }: { k: QueueKind; deploying: boolean }) {
     <div className="bg-(--surface) rounded-sm px-4 py-3" data-testid={`queue-${k.kind}`}>
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="font-mono">{name}</span>
-        <span className="text-[11px] text-(--muted)">同時 {k.slots} 台</span>
+        <span className="text-[11px] text-(--muted)" data-testid={`slots-${k.kind}`}>
+          {k.basis ? `同時最多 ${k.slots} 台（${k.basis}）` : `同時 ${k.slots} 台`}
+        </span>
       </p>
+      {k.load && (
+        <p className="text-[11px] text-(--muted)" data-testid={`load-${k.kind}`}>
+          現在{k.load.cpuPct !== null && ` CPU ${k.load.cpuPct}%、`}可用記憶體 {k.load.freeGb} GB
+        </p>
+      )}
       <p className="mt-0.5 text-[11px] text-(--muted) leading-snug" data-testid={`typical-${k.kind}`}>
         {sampleText(k)}
         {k.kind === "e2e" && k.sample.perItemMs !== null && `・每項約 ${(k.sample.perItemMs / 1000).toFixed(1)} 秒`}
@@ -336,10 +347,17 @@ function QueueBox({ k, deploying }: { k: QueueKind; deploying: boolean }) {
             <RunningItem key={`r${r.port}${r.who}`} r={r} k={k} />
           ))}
           {k.waiting.map((r, i) => (
-            <li key={`w${r.port}${r.who}${i}`} className="flex gap-2">
-              <span className="text-(--muted) shrink-0">排 {i + 1}</span>
-              <span className="font-mono break-all min-w-0 flex-1">{r.who}{r.port && ` :${r.port}`}</span>
-              <span className="text-(--muted) shrink-0">等 {span(r.ms)}</span>
+            <li key={`w${r.port}${r.who}${i}`} data-testid={`waiting-${k.kind}`}>
+              <div className="flex gap-2">
+                <span className="text-(--muted) shrink-0">排 {i + 1}</span>
+                <span className="font-mono break-all min-w-0 flex-1">
+                  {r.who}
+                  {r.port && ` :${r.port}`}
+                  {r.exclusive && <span className="font-sans text-(--accent)">・總機完整 E2E（獨佔）</span>}
+                </span>
+                <span className="text-(--muted) shrink-0">等 {span(r.ms)}</span>
+              </div>
+              {r.wait && <p className="mt-0.5 pl-8 text-[11px] text-(--muted)">{r.wait}</p>}
             </li>
           ))}
         </ul>

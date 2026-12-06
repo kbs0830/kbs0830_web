@@ -124,14 +124,30 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 
 **build／E2E 排隊（2026-12-02，`scripts/lib/build-queue.js`）**：總機同時派十個工人，12/02 凌晨 7 台 test-server 一起 build＋E2E，CPU 連續 100%、RAM 85%、138 個 node 行程，
 同一段時間正式站部署的「產生靜態頁」從 7.6 秒變成 111 秒（`next build` 一台就開 19 個 worker 吃滿 i7-12700）。使用者：「讓他們 10 個人跑程式，編譯少一點人排隊不錯！」所以：
-- `start` 的 build、`e2e` 各自排隊：同時最多 **build 1 台、E2E 1 台**（12/02 當天從 2 台收緊：使用者說電腦很卡，CPU 90%、部署從 66 秒拖到 206 秒；`TEST_BUILD_SLOTS`／`TEST_E2E_SLOTS` 可調高）。E2E 的 Playwright 跟它開的 Chrome 一樣壓成 BelowNormal（spawn 後明確 `os.setPriority`，不只靠繼承），拿到名額後量 3 秒 CPU：>70% worker 降成 2、>85% 降成 1（`TEST_E2E_WORKERS` 強制指定；`scripts/lib/cpu-load.js`）；已經開著讓人看的 server、`start --no-build` 不佔名額
-- 排隊中每 30 秒印一次「排隊等 build（同時 1 台，已等 3 分鐘）：前面還有 2 個，在跑的 :3203、:3205，大約再等 6 分鐘」——**是在排隊不是卡住**，不要 Ctrl+C 重來（重來會排到最後）
+- `start` 的 build、`e2e` 各自排隊：同時最多 **build 1 台**（12/02 當天從 2 台收緊：使用者說電腦很卡，CPU 90%、部署從 66 秒拖到 206 秒；`TEST_BUILD_SLOTS` 可調），**E2E 依 CPU**（見下一條）。E2E 的 Playwright 跟它開的 Chrome 一樣壓成 BelowNormal（spawn 後明確 `os.setPriority`，不只靠繼承），拿到名額後量 3 秒 CPU：>70% worker 降成 2、>85% 降成 1（`TEST_E2E_WORKERS` 強制指定；`scripts/lib/cpu-load.js`）；已經開著讓人看的 server、`start --no-build` 不佔名額
+- **E2E 名額依 CPU（2026-12-07，使用者：「一次只能跑一台 E2E改成照CPU性能」；`cpu-load.js` 的 `e2eSlotsFor`／`createLoadGate`、`build-queue.js` 的 `decide`）**：
+  - 上限 `clamp(floor(os.availableParallelism()/6), 1, 4)`：桌機 20 執行緒＝**3 台**、A14 若 12 執行緒＝2 台。`TEST_E2E_SLOTS` 有設＝硬上限（直接用它）
+  - 排在名額內、**而且已經有別台 E2E 在跑**時，開始前量 3 秒 CPU（`os.cpus()` 差值）＜`TEST_E2E_CPU_MAX`（預設 70%）、`os.freemem()`＞`TEST_E2E_MEM_MIN_GB`（預設 4）兩個都過才開始，沒過就下一輪（2 秒後）再量；**沒有任何 E2E 在跑時一律放行、根本不量**（不會因為 build 吃滿 CPU 就永遠等）。部署優先照舊
+  - 等的原因寫進號碼牌（`wait`）：終端、`list`、看板都看得到「CPU 82%，等降到 70% 以下」「可用記憶體 3.2 GB，等到 4 GB 以上」
+  - **總機模式（`--merge`／`dispatch-merge`）獨佔**：等其他 E2E 都跑完才開始；它在排或在跑時，後來的工人 E2E 一律等（不插隊，避免總機被工人一直擠掉）。排在它前面的工人照常跑
+  - 單元測試 `scripts/lib/e2e-slots.test.ts`（CPU／記憶體量法都用注入的假函式）
+  - **實測（2026-12-07 07:17，BIOS PL1 125W、排程原則「所有處理器」之後；工人模式 `e2e --changed`，11 支 spec／192 項，兩個測試站各跑一台）**：
+    單跑 29.6 秒（Playwright 25.6 秒），整機 CPU 平均 42%、尖峰 82%；**兩台並跑 38.1／43.3 秒**（Playwright 33.9／35.8 秒），整機平均 68%、尖峰 99%。
+    兩台排隊依序跑要 59 秒，並跑 43 秒做完（省 27%），單台看慢 1.3～1.5 倍；兩台都 188 過、4 跳過，沒有 flaky。每核：P 核平均 69%、E 核 68%（P 4.42 GHz、E 3.40 GHz），沒有被塞到 E 核
+  - 假 E2E 實測（`TEST_QUEUE_DIR=<暫存> TEST_SERVER_FAKE_E2E=25`，同時開 4 台）：3 台一起跑、第 4 台排 27 秒；`--merge` 那台等第 1 台跑完才單獨跑，後面兩台等它跑完才一起開始；`TEST_E2E_CPU_MAX=1` 時第 2 台印「CPU 48%，等降到 1% 以下」，第 1 台跑完（沒人在跑）就放行
+- 排隊中每 30 秒印一次「排隊等 E2E（同時最多 3 台（依 CPU：20 執行緒），現在 CPU 82%、可用記憶體 12.3 GB，已等 2 分鐘）：CPU 82%，等降到 70% 以下；前面還有 0 個…」；build 是「排隊等 build（同時 1 台，已等 3 分鐘）：前面還有 2 個，在跑的 :3203、:3205，大約再等 6 分鐘」——**是在排隊不是卡住**，不要 Ctrl+C 重來（重來會排到最後）
 - 估計時間＝最近 10 次實際 build／E2E 時間的中位數（`%TEMP%\kbs0830-test\queue\history.json`；沒紀錄時 build 3 分、E2E 5 分）
 - 部署優先：`data/deploying.lock` 在的時候還沒開始的一律等（已經在跑的不打斷）
+- **stop 跟 start 搶同一個 port（2026-12-07，`scripts/lib/test-registry.js`）**：A `stop` 3200（殺 server → port 空出來 → 刪 `%TEMP%\kbs0830-test\3200`），B 同時 `start` 挑到 3200、清掉重建資料夾開始 build，A 收尾時把 B 的 data／logs／build.log 一起刪了（B 的 tsc.log ENOENT）。兩道防線：
+  1. stop 殺 server **之前**在資料夾放 `stopping.json`；start 自動挑 port 時跳過「有人正在停」的（放標記的行程活著、不到 2 分鐘，停的人被硬砍也不會永遠佔著），印「跳過正在關的 port：:3200」；`--port 3200` 指定時直接報錯請你等幾秒
+  2. start 一建好資料夾就寫 `reserve.json`（start 行程 pid），server 開好寫 `state.json` 後拿掉；stop 刪資料夾前再讀一次，pid 不是要停的那一台、或讀不到就**不刪**（build 資料夾也不刪：接手的可能是同一個 worktree），印「3200 已被新的測試站接手，不刪它的資料夾」
+  - 沒選「每次 start 用唯一資料夾（3200-<pid>）」：`<tmp>/kbs0830-test/<port>` 被 `e2e/admin-workers.spec.ts`（從 baseURL 的 port 找測試站 data／queue）、`host-health.js`、維修旗標說明寫死，改名要動一串，上面兩道已經把競態關掉
+  - 實測（假 server 佔 :3204、A stop 同時 B `TEST_SERVER_FAKE_BUILD=8 start`）：撞到的那次 B 印「跳過正在關的 port：:3204」改挑 :3205、A 印「已被新的測試站接手」；其餘幾次 A 先停完 B 才挑到 :3204，資料夾都在。交錯順序由 `scripts/lib/test-registry.test.ts` 固定
+- **`list` 列孤兒**：在聽 3200～3299、但沒有登記的 port（沒有 state.json／reserve.json／排隊號碼牌對得上 port＋pid），附行程名稱與開始時間；**只列不砍**（例：pid 49988 從 03:24 起佔著 :3203）。舊版 test-server（沒有 reserve.json）build 中佔著 port 時，靠號碼牌上的 port＋pid 認，不會被當孤兒
 - 等超過 30 分鐘放棄（`TEST_QUEUE_TIMEOUT_MIN` 可調），錯誤訊息會列出誰在跑、跑了多久；`node scripts/test-server.js list` 也會列出在跑跟在排的
 - 做法：`%TEMP%\kbs0830-test\queue\<build|e2e>\<序號>.json` 號碼牌（獨佔建檔拿號、序號小的 N 張可以跑），持有者每 10 秒心跳；
   pid 不在或心跳 2 分鐘沒更新就自動清掉（行程被硬砍也不會卡死別人，實測 1 秒內接上）。Ctrl+C 會正常刪牌子
-- **工人模式 vs 總機模式（2026-12-07，使用者：「工人改完先不排全站 E2E」「同一時間只准跑一台」）**：沒帶 `--merge` ＝工人模式；帶 `--merge`、或 repo 資料夾名叫 `dispatch-merge` ＝總機模式（名額仍維持 E2E 1 台、build 1 台，不依負載開第 2 台）。
+- **工人模式 vs 總機模式（2026-12-07，使用者：「工人改完先不排全站 E2E」「同一時間只准跑一台」）**：沒帶 `--merge` ＝工人模式；帶 `--merge`、或 repo 資料夾名叫 `dispatch-merge` ＝總機模式（總機的 E2E 獨佔，見上面「E2E 名額依 CPU」）。
   - 工人：`e2e --changed` **永遠不跑整套**（改到 `e2e/helpers.ts`／playwright 設定也只跑對照表挑到的 spec＋smoke，印「整套留給總機」）；全站掃描（csp、a11y-sitemap、overflow-320）固定 quick＝抽樣＋改到的頁，改到全域樣式／layout／共用元件也**不升 full**，印「全站掃描留給總機」；`--full` 照舊可手動強制。實測同一份 diff（改 `ui/Modal.tsx`＋`e2e/helpers.ts`）：工人 10 支 spec、掃描 quick；`--merge` 整套（86 支）、掃描 full
   - 總機：`node scripts/test-server.js e2e --changed --merge`，整套＋共用元件自動全掃（合併多個工人之後統一跑一次）；`start --if-needed` 同一套規則
 - **E2E 卡住自動放行（2026-12-07）**：有一支 E2E 卡了 44 分鐘，底下早就沒有 Playwright 子行程卻一直佔名額，全隊排到逾時。現在拿到 E2E 名額後每 30 秒（`TEST_E2E_CHECK_SEC`）檢查，任一條成立就判定卡住：(a) Playwright 子行程不在了但還沒結束 (b) 自己的測試 server 連續兩次沒回應 (c) 連續 `TEST_E2E_STALL_MIN`（預設 16）分鐘 line reporter 沒有新輸出——全站掃描三支各是一個 10～15 分鐘的長測試、中間不印新行，門檻低於 15 分鐘會誤殺；子行程消失那種卡死靠 (a) 30 秒內就抓到。

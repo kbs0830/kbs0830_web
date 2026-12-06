@@ -171,8 +171,30 @@ describe("collectQueue", () => {
     // 沒有歷史：只給已跑時間，不估
     expect(b.running).toEqual([{ port: 3201, who: "alpha", ms: 30_000, progress: null, ratio: null, remainingMs: null }]);
     expect(b.sample).toEqual({ n: 0, itemRuns: 0, minItems: null, maxItems: null, perItemMs: null });
-    expect(b.waiting).toEqual([{ port: 3202, who: "beta", ms: 5000 }]);
+    expect(b.waiting).toEqual([{ port: 3202, who: "beta", ms: 5000, wait: null }]);
     expect(e.running).toEqual([]);
+    // 固定名額（沒有 basis）：不給負載
+    expect(b).toMatchObject({ basis: null, load: null });
+  });
+  it("E2E 依 CPU：帶名額依據、現在負載、獨佔標記、等待原因（截到 120 字）", () => {
+    const now = 1_000_000;
+    const fake = {
+      status: (kind: string) => ({
+        slots: kind === "e2e" ? 3 : 1,
+        basis: kind === "e2e" ? "依 CPU：20 執行緒" : null,
+        typicalMs: 60_000,
+        running: kind === "e2e" ? [{ port: 3299, root: "/w/dispatch-merge", startedAt: now - 1000, exclusive: true }] : [],
+        waiting: kind === "e2e" ? [{ port: 3201, root: "/w/a", enqueuedAt: now - 2000, wait: "總機的完整 E2E 獨佔中，等它跑完" }, { port: 3202, root: "/w/b", enqueuedAt: now, wait: "x".repeat(300), exclusive: "yes" }] : [],
+      }),
+    };
+    const [b, e] = collectQueue(fake, now, { cpuPct: 42, freeGb: 12.3 });
+    expect(b).toMatchObject({ basis: null, load: null });
+    expect(e).toMatchObject({ slots: 3, basis: "依 CPU：20 執行緒", load: { cpuPct: 42, freeGb: 12.3 } });
+    expect(e.running[0]).toMatchObject({ port: 3299, exclusive: true });
+    expect(e.waiting[0]).toEqual({ port: 3201, who: "a", ms: 2000, wait: "總機的完整 E2E 獨佔中，等它跑完" });
+    // 不是 true 的 exclusive 不算；太長的原因截掉
+    expect(e.waiting[1]).not.toHaveProperty("exclusive");
+    expect(e.waiting[1].wait).toHaveLength(120);
   });
   it("真的號碼牌資料夾：createQueue 寫的牌子讀得出來", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "workers-queue-"));

@@ -11,7 +11,9 @@
 //   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
 //   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
 //   node scripts/test-server.js stop [--port 3207] [--keep-build]       沒給 port＝停掉「這個資料夾」開的全部
-//   node scripts/test-server.js list                                    列出所有 session 開著的測試 server
+//   node scripts/test-server.js list                                    列出所有 session 開著的測試 server（＋在聽 3200～3299 但沒登記的孤兒，只列不砍）
+//   stop／start 搶同一個 port（2026-12-07）：stop 先放 stopping.json 再殺 server、start 跳過正在停的 port；start 一建資料夾就寫 reserve.json，
+//     stop 刪資料夾前確認 pid 還是要停的那一台才刪（scripts/lib/test-registry.js）
 //
 // 為什麼要這支（2026-11-29 實際發生的事）：
 // - 大家都手動 `next build`＋`node scripts/server.js &`：port 跟 build 資料夾（.next-test、.next-test3）撞在一起，
@@ -25,9 +27,14 @@
 // - 自己跟底下的 build／server／Playwright 都用「低於正常」的 CPU 優先順序（Windows 的子程序會繼承），部署的 build 優先
 // - 正在部署（data/deploying.lock）就先等部署做完再 build
 // - server 預設 120 分鐘後自己關（scripts/server.js 的 SERVER_TTL_MIN）
-// - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 1，2026-12-02 從 2 收緊）台 build、TEST_E2E_SLOTS（預設 1）台 E2E，
+// - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 1，2026-12-02 從 2 收緊）台 build，
 //   其他照先來後到等，每 30 秒印「前面還有 N 個，大約等 M 分鐘」，等超過 TEST_QUEUE_TIMEOUT_MIN（預設 30）分鐘放棄。
 //   開著讓人看的 server 不佔名額；部署優先（有部署在跑就不開始新的）。12/02 凌晨 7 台一起 build＋E2E，正式站部署的「產生靜態頁」從 7.6 秒變 111 秒
+// - E2E 名額依 CPU（2026-12-07，使用者：「一次只能跑一台 E2E 改成照 CPU 性能」；scripts/lib/cpu-load.js）：
+//   上限 clamp(floor(執行緒/6), 1, 4)（桌機 20 執行緒＝3 台），TEST_E2E_SLOTS 有設就當硬上限。排在名額內、而且已經有別台在跑時，
+//   開始前再量一次負載：3 秒 CPU 低於 TEST_E2E_CPU_MAX（預設 70%）、可用記憶體高於 TEST_E2E_MEM_MIN_GB（預設 4）兩個都過才開始，
+//   沒過就下一輪再看（原因寫在號碼牌 wait，看板跟 list 都看得到）。**沒有任何 E2E 在跑時一律放行**（不量，不會餓死）。
+//   總機模式（--merge／dispatch-merge）的 E2E 獨佔：等其他 E2E 都跑完才開始，它在排或在跑時後來的工人 E2E 都等（不插隊）
 // build 快取（2026-12-02）：Turbopack 的編譯快取放在 <distDir>/cache，以前每次 build 都用全新的 .next-test-<port>（stop 還整個刪掉），次次冷 build。
 //   現在每個 worktree 在自己的 .next-test-cache/ 留一份：build 前搬進 .next-test-<port>/cache、build 成功後搬回來（同一顆磁碟 rename，不複製），
 //   同一個 worktree 第二次以後的 build 就吃得到快取。**不同 worktree 不共用**（程式不同、12/01 發生過快取被污染部署壞掉）；build 失敗就把快取丟掉（跟 deploy.ps1 一樣）；--no-cache 這次不用也不留
@@ -44,8 +51,9 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
+const { markStopping, beingStopped, firstFreePort, removeIfOwned, markReserved, RESERVE, readReservations, parseListeners, findOrphans } = require("./lib/test-registry.js");
 const { createProgressTracker } = require("./lib/e2e-progress.js");
-const { sampleCpuPct, pickWorkers } = require("./lib/cpu-load.js");
+const { sampleCpuPct, pickWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow } = require("./lib/cpu-load.js");
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
@@ -60,10 +68,17 @@ const PORT_MIN = 3200;
 const PORT_MAX = 3299;
 const { setTimeout: sleep } = require("node:timers/promises");
 const envNum = (name, def) => (Number(process.env[name]) > 0 ? Number(process.env[name]) : def);
+// E2E 名額依 CPU（floor(執行緒/6)，1～4；TEST_E2E_SLOTS＝硬上限），輪到時再看一次負載；build 固定 1 台
+const e2eCap = e2eSlotsFor(os.availableParallelism(), process.env.TEST_E2E_SLOTS);
+const loadGate = createLoadGate();
+const cpuMeter = createCpuMeter();
 const queue = createQueue({
   dir: process.env.TEST_QUEUE_DIR || path.join(registry, "queue"),
-  slots: { build: envNum("TEST_BUILD_SLOTS", 1), e2e: envNum("TEST_E2E_SLOTS", 1) },
+  slots: { build: envNum("TEST_BUILD_SLOTS", 1), e2e: e2eCap.slots },
   deploying,
+  gate: async (kind) => (kind === "e2e" ? loadGate.check() : { ok: true }),
+  basis: { e2e: e2eCap.basis },
+  current: () => ({ cpuPct: cpuMeter.pct(), freeGb: freeGbNow() }),
 });
 const queueTimeoutMs = envNum("TEST_QUEUE_TIMEOUT_MIN", 30) * 60_000;
 
@@ -235,13 +250,16 @@ async function pickPort(wanted) {
   if (wanted) {
     const p = Number(wanted);
     if (!(p >= PORT_MIN && p <= PORT_MAX)) throw new Error(`--port 只能 ${PORT_MIN}～${PORT_MAX}（3000 是正式站、3100 是 CI）`);
+    if (beingStopped(path.join(registry, String(p)))) throw new Error(`port ${p} 正在被關（stop 還在清資料夾），等幾秒再試或換一個 port`);
     const holder = await reserve(p);
     if (!holder) throw new Error(`port ${p} 已經有人在用：node scripts/test-server.js list`);
     return { port: p, holder };
   }
-  for (let p = PORT_MIN; p <= PORT_MAX; p++) {
-    const holder = await reserve(p);
-    if (holder) return { port: p, holder };
+  // 有人正在 stop 的 port 跳過（2026-12-07：A 停 3200、B 同時挑到 3200，A 收尾時把 B 的資料夾刪了）
+  const got = await firstFreePort({ min: PORT_MIN, max: PORT_MAX, registry, reserve });
+  if (got) {
+    if (got.skipped.length) console.log(`跳過正在關的 port：${got.skipped.map((x) => `:${x}`).join("、")}`);
+    return { port: got.port, holder: got.holder };
   }
   throw new Error(`${PORT_MIN}～${PORT_MAX} 全滿：node scripts/test-server.js list 看看誰沒關`);
 }
@@ -349,6 +367,8 @@ async function start(a) {
   fs.rmSync(base, { recursive: true, force: true });
   fs.mkdirSync(dataDir, { recursive: true });
   fs.mkdirSync(logsDir, { recursive: true });
+  // 資料夾是我的（server 開好、寫 state.json 後拿掉）：別人的 stop 收尾看到不是它要停的那台，就不會刪（scripts/lib/test-registry.js）
+  markReserved(base);
   if (a["real-data"]) {
     // 正式資料的 JSON 複製一份來測（admin.db 是 WAL 模式不能直接複製，要的話用 node scripts/admin-db.js backup <檔>）
     for (const f of fs.readdirSync(path.join(main, "data"))) {
@@ -445,6 +465,7 @@ async function start(a) {
   fs.closeSync(out);
   const state = { port, pid: child.pid, root: repo, distDir, base, startedAt: Date.now(), ttlMin: Number(env.SERVER_TTL_MIN) };
   fs.writeFileSync(stateFile(port), JSON.stringify(state, null, 2));
+  fs.rmSync(path.join(base, RESERVE), { force: true });
   for (let i = 0; i < 60; i++) {
     if (!alive(child.pid)) break; // 自己的 server 已經結束（例如 EADDRINUSE）：不要被別人的 server 回 200 騙過
     const code = await get(port);
@@ -497,7 +518,7 @@ async function e2e(a) {
   const fakeE2e = Number(process.env.TEST_SERVER_FAKE_E2E) > 0 ? Number(process.env.TEST_SERVER_FAKE_E2E) : 0;
   if (fakeE2e) {
     // 只測排隊與優先順序：E2E 換成一個睡幾秒的子行程（跟真的一樣走 runChild），不需要開著的 server
-    process.exitCode = await heavy("e2e", { root: repo }, async (ctx) => {
+    process.exitCode = await heavy("e2e", { root: repo, ...(isMerge(a) ? { exclusive: true } : {}) }, async (ctx) => {
       const pct = await sampleCpuPct(300);
       console.log(`[假 e2e] 開始（${fakeE2e} 秒）CPU ${pct}% → worker ${pickWorkers(pct, 3)}`);
       // TEST_E2E_FAKE_GHOST=<秒>：這麼久之後把子行程砍掉並假裝收不到 exit（模擬子行程消失）；TEST_E2E_FAKE_SILENT=1：子行程不輸出（模擬沒進度）
@@ -550,7 +571,9 @@ async function e2e(a) {
   try {
     const cli = path.join(resolveFrom("@playwright/test"), "cli.js");
     // 失敗的 E2E 也記進歷史：花的時間一樣是別人要等的時間
-    process.exitCode = await heavy("e2e", { port: s.port, root: repo }, async (ctx) => {
+    // 總機合併模式的完整 E2E 獨佔：等別人跑完才開始、它在跑（或在排）時新的工人 E2E 都等
+    if (isMerge(a)) console.log("總機模式：這輪 E2E 獨佔（等其他 E2E 跑完才開始，跑的時候新的工人 E2E 先等）");
+    process.exitCode = await heavy("e2e", { port: s.port, root: repo, ...(isMerge(a) ? { exclusive: true } : {}) }, async (ctx) => {
       // 拿到名額後才量 CPU（排隊等了多久都不影響）：忙的時候 Playwright worker 從 5 降成 1～2；TEST_E2E_WORKERS 可強制指定
       // 預設 5（2026-12-02：base config 的 3 是 CI 跑 next dev 時量的；對 production build 測，實測 3→5.7 分、5→3.8 分、6→3.7 分整套）
       const base = 5;
@@ -588,6 +611,8 @@ export default { ...base, workers: ${workers}, use: { ...base.use, ${process.env
 }
 
 async function stopOne(s, a) {
+  // 殺 server「之前」先放「正在停」的標記：port 空出來的那一刻，別人的 start 也不會挑到這個 port
+  markStopping(s.base);
   if (alive(s.pid)) {
     try {
       process.kill(s.pid);
@@ -597,13 +622,23 @@ async function stopOne(s, a) {
   }
   for (let i = 0; i < 20 && !(await portFree(s.port)); i++) await sleep(500);
   const free = await portFree(s.port);
-  // build 資料夾一個 300～800MB：預設一起刪（--keep-build 留著，下次可以 --no-build）
-  for (const dir of [a["keep-build"] ? null : path.join(s.root, s.distDir), s.base]) {
-    if (!dir) continue;
+  // 刪資料夾前再確認一次還是要停的那一台（state.json／reserve.json 的 pid）：換人了、讀不到都不刪
+  let removed = false;
+  try {
+    const r = removeIfOwned(s.base, s.pid);
+    removed = r.removed;
+    if (!r.removed) console.log(`${s.port} 已被新的測試站接手，不刪它的資料夾（現在登記的是 pid ${r.owner ?? "（讀不到）"}，要停的是 pid ${s.pid}）`);
+  } catch (e) {
+    console.warn(`刪不掉 ${s.base}：${e.message}`);
+  }
+  // build 資料夾一個 300～800MB：預設一起刪（--keep-build 留著，下次可以 --no-build）。
+  // 資料夾換人了就不刪：接手的如果是同一個 worktree，用的是同一個 .next-test-<port>
+  const dist = a["keep-build"] || !removed ? null : path.join(s.root, s.distDir);
+  if (dist) {
     try {
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+      fs.rmSync(dist, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
     } catch (e) {
-      console.warn(`刪不掉 ${dir}：${e.message}`);
+      console.warn(`刪不掉 ${dist}：${e.message}`);
     }
   }
   console.log(`${free ? "✓ 已關" : "⚠ 還沒關掉"} :${s.port}（pid ${s.pid}）`);
@@ -618,26 +653,71 @@ async function stop(a) {
   for (const s of list) await stopOne(s, a);
 }
 
-function list() {
+async function list() {
   const states = readStates();
-  if (states.length === 0) console.log("沒有測試 server");
+  const reserved = readReservations(registry);
+  if (states.length === 0 && reserved.length === 0) console.log("沒有測試 server");
   for (const s of states.toSorted((x, y) => x.port - y.port)) {
     const min = Math.round((Date.now() - s.startedAt) / 60_000);
     console.log(`:${s.port}  ${alive(s.pid) ? "執行中" : "已結束"}  pid ${s.pid}  開了 ${min} 分鐘（${s.ttlMin} 分鐘自動關）  ${s.root}`);
   }
+  for (const r of reserved) console.log(`:${r.port}  排隊／build 中（還沒開 server）  test-server pid ${r.pid}  ${Math.round((Date.now() - r.at) / 60_000)} 分鐘前開始`);
+  // 排隊號碼牌上也有 port＋pid（build 中的 start 行程佔著 port）：一起算登記過的
+  const tickets = ["build", "e2e"].flatMap((k) => queue.tickets(k)).filter((t) => t.port && t.pid).map((t) => ({ port: t.port, pid: t.pid }));
+  listOrphans([...states.filter((s) => alive(s.pid)), ...reserved, ...tickets]);
   // 排隊中的 build／E2E（開著的 server 不佔名額，不在這裡）
   const dur = (ms) => (ms < 120_000 ? `${Math.round(ms / 1000)} 秒` : `${Math.round(ms / 60_000)} 分鐘`);
   const ago = (t) => dur(Date.now() - t);
   for (const kind of ["build", "e2e"]) {
     const q = queue.status(kind);
     if (q.running.length === 0 && q.waiting.length === 0) continue;
-    console.log(`\n${kind}（同時 ${q.slots} 台，平常一次約 ${dur(q.typicalMs)}）${deploying() ? "　⚠ 正式站正在部署，新的先等" : ""}`);
+    // list 是一次性的：取樣 1 秒（不阻塞的 meter 剛建好量不到）
+    const cap = q.basis ? `同時最多 ${q.slots} 台（${q.basis}），現在 CPU ${await sampleCpuPct(1000)}%、可用記憶體 ${freeGbNow()} GB` : `同時 ${q.slots} 台`;
+    console.log(`\n${kind}（${cap}，平常一次約 ${dur(q.typicalMs)}）${deploying() ? "　⚠ 正式站正在部署，新的先等" : ""}`);
     for (const t of q.running) {
       const p = t.progress && t.progress.total > 0 ? `  ${t.progress.done}/${t.progress.total}` : "";
-      console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}${p}  ${t.root ?? ""}`);
+      console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}${p}${t.exclusive ? "  獨佔" : ""}  ${t.root ?? ""}`);
     }
-    q.waiting.forEach((t, i) => console.log(`  排 ${i + 1} :${t.port ?? "?"}  pid ${t.pid}  已等 ${ago(t.enqueuedAt)}  ${t.root ?? ""}`));
+    q.waiting.forEach((t, i) => console.log(`  排 ${i + 1} :${t.port ?? "?"}  pid ${t.pid}  已等 ${ago(t.enqueuedAt)}${t.exclusive ? "  獨佔" : ""}${t.wait ? `  （${t.wait}）` : ""}  ${t.root ?? ""}`));
   }
+}
+
+/**
+ * 孤兒（2026-12-07）：在聽 3200～3299、但沒有登記的（例如 pid 49988 從 03:24 起一直佔著 :3203，list 卻看不到）。
+ * 只列出來、不砍：可能是別人手動開的、或另一個工具。要關先確認是什麼，再用 Stop-Process -Id <pid>（不要按名稱砍 node.exe）
+ * @param {{ port: number, pid: number }[]} registered
+ */
+function listOrphans(registered) {
+  if (process.platform !== "win32") return;
+  const cp = require("node:child_process");
+  let text = "";
+  try {
+    text = cp.execFileSync("netstat", ["-ano", "-p", "TCP"], { encoding: "utf8", windowsHide: true });
+  } catch {
+    return;
+  }
+  const orphans = findOrphans(parseListeners(text, PORT_MIN, PORT_MAX), registered);
+  if (orphans.length === 0) return;
+  // 行程名稱、開始時間：一次問完（PowerShell 約 0.5 秒，只有真的有孤兒才問）
+  /** @type {Map<number, string>} */
+  const info = new Map();
+  try {
+    const ids = [...new Set(orphans.map((o) => o.pid))].join(",");
+    const ps = `Get-Process -Id ${ids} -ErrorAction SilentlyContinue | ForEach-Object { '{0}|{1}|{2:MM-dd HH:mm}' -f $_.Id, $_.ProcessName, $_.StartTime }`;
+    const out = cp.execFileSync("powershell.exe", ["-NoProfile", "-Command", ps], { encoding: "utf8", windowsHide: true, timeout: 10_000 });
+    for (const line of out.split(/\r?\n/)) {
+      const [id, name, at] = line.trim().split("|");
+      if (id && name) info.set(Number(id), `${name}，從 ${at} 起`);
+    }
+  } catch {
+    // 查不到名稱就只印 pid
+  }
+  console.log("\n⚠ 孤兒（在聽 3200～3299、但沒有登記；只列出來，沒有關）");
+  for (const o of orphans) {
+    const why = o.registeredPid ? `登記的是 pid ${o.registeredPid}` : "沒有登記";
+    console.log(`  :${o.port}  pid ${o.pid}（${info.get(o.pid) ?? "查不到行程"}）  ${why}`);
+  }
+  console.log("  確認是誰開的再處理：Get-Process -Id <pid> | Format-List *；要關用 Stop-Process -Id <pid>（不要按名稱砍 node.exe）");
 }
 
 const [cmd, ...rest] = process.argv.slice(2);

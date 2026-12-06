@@ -7,6 +7,7 @@ import { dataFile } from "@/lib/data-file";
 import { DEPLOY_STEPS, readDeploys, readLastDeployRun, recentDeployAverage, type DeployResult } from "@/lib/ops/status";
 import { createQueue } from "../../../scripts/lib/build-queue.js";
 import { remainingMs } from "../../../scripts/lib/e2e-progress.js";
+import { createCpuMeter, e2eSlotsFor, freeGbNow } from "../../../scripts/lib/cpu-load.js";
 import { readWorkers, STATE_LABEL } from "../../../scripts/lib/dispatch.js";
 import { readAiUsage, dailyBudget, CLAUDE_CAP, GEMINI_CAP } from "../../../scripts/lib/ai-usage.js";
 
@@ -62,11 +63,26 @@ export type QueueEntry = {
   ratio?: number | null;
   /** 估計還要多久；估不出來 null */
   remainingMs?: number | null;
+  /** 總機合併模式的完整 E2E（獨佔） */
+  exclusive?: boolean;
+  /** 排隊的原因（排隊端寫在牌子上，例如「CPU 82%，等降到 70% 以下」）；只有排的才有 */
+  wait?: string | null;
 };
 /** 「平常約 N」是怎麼來的：最近 n 次的中位數；n＝0 是沒有紀錄、用預設值。E2E 另外記每次跑了幾項（項數範圍、每項中位數） */
 /** itemRuns＝n 次裡有記到項數的幾次（2026-12-07 以前的紀錄沒有） */
 export type QueueSample = { n: number; itemRuns: number; minItems: number | null; maxItems: number | null; perItemMs: number | null };
-export type QueueKind = { kind: "build" | "e2e"; slots: number; typicalMs: number; sample: QueueSample; running: QueueEntry[]; waiting: QueueEntry[] };
+export type QueueKind = {
+  kind: "build" | "e2e";
+  slots: number;
+  /** 名額怎麼來的（E2E：「依 CPU：20 執行緒」）；固定名額 null */
+  basis: string | null;
+  /** 現在的負載（只有依負載排的 E2E 給）；CPU 量不到 null */
+  load: { cpuPct: number | null; freeGb: number } | null;
+  typicalMs: number;
+  sample: QueueSample;
+  running: QueueEntry[];
+  waiting: QueueEntry[];
+};
 export type DeployProgress = {
   /** 0～4，對 steps */
   step: number;
@@ -266,8 +282,9 @@ type QueueLike = {
     slots: number;
     typicalMs: number;
     /** progress 是別的行程寫在號碼牌上的 JSON，形狀不保證：讀的時候再檢查 */
-    running: { port?: number; root?: string; startedAt?: number; progress?: unknown }[];
-    waiting: { port?: number; root?: string; enqueuedAt?: number }[];
+    basis?: string | null;
+    running: { port?: number; root?: string; startedAt?: number; progress?: unknown; exclusive?: unknown }[];
+    waiting: { port?: number; root?: string; enqueuedAt?: number; exclusive?: unknown; wait?: unknown }[];
   };
   /** 沒有（舊版 build-queue）就當沒歷史 */
   history?(kind: string): { ms: number[]; runs: { ms: number; items: number | null }[] };
@@ -301,7 +318,10 @@ function ticketProgress(raw: unknown): { done: number; total: number; at: number
   return { done: Math.min(done, total), total, at };
 }
 
-export function collectQueue(queue: QueueLike, now: number): QueueKind[] {
+/** 看板的 CPU：距離上一次輪詢這段時間的平均（不阻塞；剛開機、區間太短時 null） */
+const boardCpu = createCpuMeter();
+
+export function collectQueue(queue: QueueLike, now: number, load: QueueKind["load"] = null): QueueKind[] {
   const who = (root?: string) => (root ? (root.replaceAll("\\", "/").split("/").filter(Boolean).at(-1) ?? "?") : "?");
   return (["build", "e2e"] as const).map((kind) => {
     const s = queue.status(kind);
@@ -309,12 +329,14 @@ export function collectQueue(queue: QueueLike, now: number): QueueKind[] {
     return {
       kind,
       slots: s.slots,
+      basis: s.basis ?? null,
+      load: s.basis ? load : null,
       typicalMs: s.typicalMs,
       sample,
       running: s.running.map((t) => {
         const startedAt = t.startedAt ?? now;
         const ms = Math.max(0, now - startedAt);
-        const base = { port: t.port ?? null, who: who(t.root), ms };
+        const base = { port: t.port ?? null, who: who(t.root), ms, ...(t.exclusive === true ? { exclusive: true } : {}) };
         const p = kind === "e2e" ? ticketProgress(t.progress) : null;
         if (p) {
           // E2E 有真進度：每項平均（這一輪；剛開始用歷史的每項中位數）× 剩下項數
@@ -324,7 +346,13 @@ export function collectQueue(queue: QueueLike, now: number): QueueKind[] {
         if (sample.n === 0) return { ...base, progress: null, ratio: null, remainingMs: null };
         return { ...base, progress: null, ratio: kind === "build" ? Math.min(1, ms / s.typicalMs) : null, remainingMs: Math.max(0, s.typicalMs - ms) };
       }),
-      waiting: s.waiting.map((t) => ({ port: t.port ?? null, who: who(t.root), ms: Math.max(0, now - (t.enqueuedAt ?? now)) })),
+      waiting: s.waiting.map((t) => ({
+        port: t.port ?? null,
+        who: who(t.root),
+        ms: Math.max(0, now - (t.enqueuedAt ?? now)),
+        ...(t.exclusive === true ? { exclusive: true } : {}),
+        wait: typeof t.wait === "string" && t.wait ? t.wait.slice(0, 120) : null,
+      })),
     };
   });
 }
@@ -387,17 +415,20 @@ export async function loadWorkers(opts: { git?: GitRunner; now?: number; statusC
   const now = opts.now ?? Date.now();
   const root = repoRoot();
   const registered = readWorkers() as RegisteredWorker[];
+  // 名額跟 test-server.js 同一個算法（E2E 依 CPU：floor(執行緒/6)，1～4；TEST_E2E_SLOTS＝硬上限）
+  const e2eCap = e2eSlotsFor(os.availableParallelism(), process.env.TEST_E2E_SLOTS);
   const queue = createQueue({
     // WORKERS_QUEUE_DIR：test-server 起的測試站讀自己的暫存隊伍（E2E 可以放假號碼牌，不碰真的隊伍）
     dir: process.env.WORKERS_QUEUE_DIR || process.env.TEST_QUEUE_DIR || path.join(os.tmpdir(), "kbs0830-test", "queue"),
-    slots: { build: Number(process.env.TEST_BUILD_SLOTS) > 0 ? Number(process.env.TEST_BUILD_SLOTS) : 1, e2e: Number(process.env.TEST_E2E_SLOTS) > 0 ? Number(process.env.TEST_E2E_SLOTS) : 1 },
+    slots: { build: Number(process.env.TEST_BUILD_SLOTS) > 0 ? Number(process.env.TEST_BUILD_SLOTS) : 1, e2e: e2eCap.slots },
+    basis: { e2e: e2eCap.basis },
   }) as QueueLike;
   const [{ byWorker, others }, deploy] = await Promise.all([collectGit(registered, git, root, { now, statusCache: opts.statusCache }), readDeployInfo(git, root, now)]);
   const workers = registered
     .map((w) => ({ ...w, stateLabel: (STATE_LABEL as Record<string, string>)[w.state] ?? w.state, git: byWorker.get(w.name) ?? null }))
     // 要你處理的排最前面，其次工作中，已合併沉到最後；同狀態新更新的在前
     .toSorted((a, b) => RANK[a.state] - RANK[b.state] || b.updatedAt - a.updatedAt);
-  return { generatedAt: now, aiUsage: loadAiUsage(now), workers, others, queue: collectQueue(queue, now), deploying: isDeploying(now), deploy };
+  return { generatedAt: now, aiUsage: loadAiUsage(now), workers, others, queue: collectQueue(queue, now, { cpuPct: boardCpu.pct(), freeGb: freeGbNow() }), deploying: isDeploying(now), deploy };
 }
 
 const RANK: Record<WorkerState, number> = { blocked: 0, review: 1, working: 2, queued: 3, merged: 4 };

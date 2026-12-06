@@ -11,6 +11,12 @@
 // - 心跳：持有者每 10 秒摸一下自己的牌子（mtime）。pid 不在了、或心跳超過 2 分鐘沒更新（pid 被別的程式重用）＝死掉的牌子，誰看到誰刪
 // - 部署優先：data/deploying.lock 存在時，還沒開始的一律不開始（已經在跑的不打斷）
 // - 等待時間用歷史（最近 10 次的中位數）估；每 30 秒印一次「前面還有 N 個，大約等 M 分鐘」；逾時放棄並說是誰擋著
+// - E2E 依 CPU（2026-12-07，使用者：「一次只能跑一台 E2E 改成照 CPU 性能」）：名額由呼叫端算（test-server：floor(執行緒/6)，1～4），
+//   輪到時（排在前 N 名）再問 gate 一次負載夠不夠（CPU、可用記憶體），不夠就下一輪再看；**目前沒有人在跑時一律放行**（不會餓死）。
+//   build 不受影響（固定 1 台，next build 一台就吃滿 CPU）
+// - 獨佔（exclusive，總機合併模式的完整 E2E）：等前面的都跑完才開始、它在跑或在排時後面的都等（排在它前面的照常跑）；
+//   上線前那一輪不能被別人搶 CPU，計時類測試才不會誤報
+// - 等待的原因寫在自己的牌子上（wait），看板跟終端機講的是同一件事
 "use strict";
 
 const fs = require("node:fs");
@@ -37,14 +43,56 @@ const ticketName = (seq) => `${String(seq).padStart(8, "0")}.json`;
 const seqOf = (name) => (/^\d{8}\.json$/.test(name) ? Number(name.slice(0, 8)) : null);
 
 /**
+ * 輪不輪得到（不含負載檢查）：純函式，給 acquire 跟測試用。
+ * @param {{ seq: number, startedAt?: number, exclusive?: boolean }[]} list  照序號排好的牌子
+ * @param {number} mySeq
+ * @param {{ slots: number, deploying?: boolean }} o
+ * contended＝有別人在跑、或排在我前面（同一刻一起輪到的）：這時才要量負載。
+ *   只有「排第一、而且沒人在跑」的那一台免量直接開始（不會餓死）；同時排進來的第二台要等第一台真的開始、再量一次負載
+ *   （2026-12-07 實測：兩台同一秒排隊，以前兩台都看到「沒人在跑」一起免量開始，CPU 衝到 100%）
+ * @returns {{ ok: boolean, why: "deploying" | "exclusive-running" | "exclusive-ahead" | "exclusive-wait" | "slots" | "gone" | null, othersRunning: number, contended?: boolean }}
+ */
+function decide(list, mySeq, { slots, deploying = false }) {
+  const idx = list.findIndex((t) => t.seq === mySeq);
+  const others = list.filter((t) => t.seq !== mySeq);
+  const othersRunning = others.filter((t) => t.startedAt).length;
+  if (idx < 0) return { ok: false, why: "gone", othersRunning };
+  if (deploying) return { ok: false, why: "deploying", othersRunning };
+  if (others.some((t) => t.startedAt && t.exclusive)) return { ok: false, why: "exclusive-running", othersRunning };
+  if (others.some((t) => t.exclusive && t.seq < mySeq)) return { ok: false, why: "exclusive-ahead", othersRunning };
+  const me = list[idx];
+  // 獨佔：前面沒有人（在跑的、在排的都沒有）才開始
+  if (me.exclusive) return idx === 0 && othersRunning === 0 ? { ok: true, why: null, othersRunning, contended: false } : { ok: false, why: "exclusive-wait", othersRunning };
+  if (idx >= slots || othersRunning >= slots) return { ok: false, why: "slots", othersRunning };
+  return { ok: true, why: null, othersRunning, contended: othersRunning > 0 || idx > 0 };
+}
+
+/** 先寫暫存檔再改名：別的行程讀到的一定是完整的 JSON（讀到一半會被當成「剛建好還沒寫內容」）。成功回 true */
+function writeTicket(file, obj) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(obj));
+    fs.renameSync(tmp, file);
+    return true;
+  } catch {
+    fs.rmSync(tmp, { force: true });
+    return false;
+  }
+}
+
+/**
  * @param {object} o
  * @param {string} o.dir        排隊資料夾（底下每種步驟一個子資料夾，加上 history.json）
  * @param {Record<string, number>} [o.slots]  每種步驟的名額，預設 build 2、e2e 2
  * @param {() => boolean} [o.deploying]       正在部署嗎（部署時不開始新的）
+ * @param {(kind: string) => Promise<{ ok: boolean, reason?: string, cpuPct?: number, freeGb?: number }>} [o.gate]
+ *        輪到時再看一次負載（有別人在跑才問；沒人在跑一律放行）。沒給＝不看負載
+ * @param {Record<string, string>} [o.basis]  名額怎麼來的（e2e：「依 CPU：20 執行緒」），等待訊息、看板用
+ * @param {() => { cpuPct: number | null, freeGb: number }} [o.current]  現在的負載（不阻塞的量法），有 basis 的步驟等待時一起印
  * @param {(pid: number) => boolean} [o.isAlive]
  * @param {() => number} [o.now]
  */
-function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAlive, now = Date.now }) {
+function createQueue({ dir, slots = {}, deploying = () => false, gate = null, basis = {}, current = null, isAlive = pidAlive, now = Date.now }) {
   const slotsOf = (kind) => Math.max(1, Math.floor(slots[kind] ?? 2));
   const kindDir = (kind) => path.join(dir, kind);
   const historyFile = path.join(dir, "history.json");
@@ -163,11 +211,12 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
   function status(kind, mySeq = Infinity) {
     const list = tickets(kind);
     const n = slotsOf(kind);
-    const running = list.slice(0, n).filter((t) => t.startedAt);
+    // 在跑＝有 startedAt 的（不看位置：名額依 CPU 算，各行程算出來的 N 可能不同）
+    const running = list.filter((t) => t.startedAt);
     const waiting = list.filter((t) => !running.includes(t));
     const ahead = waiting.filter((t) => t.seq < mySeq);
     const typ = typicalMs(kind);
-    const free = list.slice(0, n).map((t) => (t.startedAt ? Math.max(30_000, typ - (now() - t.startedAt)) : 0));
+    const free = running.slice(0, n).map((t) => Math.max(30_000, typ - (now() - t.startedAt)));
     while (free.length < n) free.push(0);
     for (let i = 0; i < ahead.length; i++) {
       free.sort((a, b) => a - b);
@@ -175,7 +224,7 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
     }
     free.sort((a, b) => a - b);
     // 前 n 張裡還沒開始的（例如等部署）不算「在我前面排隊」，但我也還沒輪到：等時間照上面算
-    return { kind, slots: n, running, waiting, ahead: ahead.length, etaMs: list.findIndex((t) => t.seq === mySeq) < n ? 0 : free[0], typicalMs: typ };
+    return { kind, slots: n, basis: basis[kind] ?? null, running, waiting, ahead: ahead.length, etaMs: list.findIndex((t) => t.seq === mySeq) < n ? 0 : free[0], typicalMs: typ };
   }
 
   /**
@@ -214,6 +263,13 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
 
     const t0 = now();
     let lastReport = -Infinity;
+    let lastWait = "";
+    /** 等待的原因寫在牌子上（看板讀）；原因沒變不重寫 */
+    const noteWait = (reason) => {
+      if (reason === lastWait) return;
+      lastWait = reason;
+      writeTicket(me.file, { kind, pid: process.pid, enqueuedAt: me.enqueuedAt, ...info, ...(reason ? { wait: reason } : {}) });
+    };
     try {
       for (;;) {
         if (!fs.existsSync(me.file)) {
@@ -222,40 +278,43 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
           me.seq = again.seq;
           me.file = again.file;
         }
-        const list = tickets(kind);
-        const idx = list.findIndex((t) => t.seq === me.seq);
         const dep = deploying();
-        if (idx >= 0 && idx < slotsOf(kind) && !dep) {
+        const d = decide(tickets(kind), me.seq, { slots: slotsOf(kind), deploying: dep });
+        /** @type {{ ok: boolean, reason?: string, cpuPct?: number, freeGb?: number } | null} */
+        let load = null;
+        // 輪到了而且有別人在跑（或排在我前面、同一刻輪到）：再看一次負載（排第一又沒人在跑一律放行，不會餓死）
+        if (d.ok && d.contended && gate) {
+          load = await gate(kind);
+          // 量負載要幾秒：量完再確認一次還輪得到（這段時間可能有獨佔的排進來、或名額被別人拿走）
+          if (load.ok) Object.assign(d, decide(tickets(kind), me.seq, { slots: slotsOf(kind), deploying: deploying() }));
+        }
+        if (d.ok && (!load || load.ok)) {
           const startedAt = now();
           let cur = { kind, pid: process.pid, enqueuedAt: me.enqueuedAt, ...info, startedAt };
           fs.writeFileSync(me.file, JSON.stringify(cur));
           /**
            * 在牌子上多寫幾個欄位（2026-12-07：E2E 進度 progress: { done, total, at }，看板讀）。
-           * 先寫暫存檔再改名：別的行程讀到的一定是完整的 JSON（讀到一半會被當成「剛建好還沒寫內容」）。
            * 已經 release、或牌子不在了就不寫（不然會把刪掉的牌子又建回來）；寫不進去（例如被鎖）回 false，下一次再寫
            */
           const update = (patch) => {
             if (released || !fs.existsSync(me.file)) return false;
             cur = { ...cur, ...patch };
-            const tmp = `${me.file}.${process.pid}.tmp`;
-            try {
-              fs.writeFileSync(tmp, JSON.stringify(cur));
-              fs.renameSync(tmp, me.file);
-              return true;
-            } catch {
-              fs.rmSync(tmp, { force: true });
-              return false;
-            }
+            return writeTicket(me.file, cur);
           };
           return { release, update, waitedMs: startedAt - t0, startedAt };
         }
+        const why = d.ok ? "load" : d.why;
+        noteWait(waitReason(why, load));
         if (now() - t0 >= timeoutMs) {
           const s = status(kind, me.seq);
           throw new Error(timeoutMessage(s, timeoutMs, dep, now()));
         }
         if (now() - lastReport >= reportMs) {
           lastReport = now();
-          onWait({ ...status(kind, me.seq), deploying: dep, waitedMs: now() - t0 });
+          // 現在的負載：不阻塞的量法量不到（剛開始、區間太短）就用剛剛負載檢查量到的
+          let cur = basis[kind] && current ? current() : null;
+          if (cur && cur.cpuPct === null && load) cur = { cpuPct: load.cpuPct, freeGb: load.freeGb };
+          onWait({ ...status(kind, me.seq), deploying: dep, waitedMs: now() - t0, why, load, reason: waitReason(why, load), current: cur });
         }
         touch();
         await sleep(pollMs);
@@ -269,15 +328,43 @@ function createQueue({ dir, slots = {}, deploying = () => false, isAlive = pidAl
   return { acquire, status, tickets, record, history, typicalMs, slotsOf };
 }
 
+/** 等的原因 → 一句話（寫在牌子上、終端機也印這句） */
+function waitReason(why, load) {
+  switch (why) {
+    case "deploying":
+      return "正式站正在部署，部署優先";
+    case "exclusive-running":
+      return "總機的完整 E2E 獨佔中，等它跑完";
+    case "exclusive-ahead":
+      return "前面有總機的完整 E2E（要獨佔），排在它後面";
+    case "exclusive-wait":
+      return "總機的完整 E2E 要獨佔：等前面的都跑完";
+    case "load":
+      return load?.reason ?? "機器太忙，等負載降下來";
+    case "slots":
+      return "名額滿了";
+    default:
+      return "";
+  }
+}
+
 const minutes = (ms) => (ms < 60_000 ? "不到 1" : String(Math.round(ms / 60_000)));
 const etaMinutes = (ms) => (ms < 60_000 ? "不到 1" : String(Math.ceil(ms / 60_000))); // 估計寧可多報
 const label = { build: "build", e2e: "E2E" };
 
+/**
+ * 排隊中每 30 秒印的那句。s.basis＝名額怎麼來的（「依 CPU：20 執行緒」）、s.current＝現在的負載（{ cpuPct, freeGb }），有給才印
+ */
 function describeWait(s) {
-  const head = `排隊等 ${label[s.kind] ?? s.kind}（同時 ${s.slots} 台，已等 ${minutes(s.waitedMs)} 分鐘）`;
+  const cap = s.basis ? `同時最多 ${s.slots} 台（${s.basis}）` : `同時 ${s.slots} 台`;
+  // CPU 量不到（剛開始排、區間太短）就只印記憶體
+  const cpu = s.current && s.current.cpuPct !== null && s.current.cpuPct !== undefined ? ` CPU ${s.current.cpuPct}%、` : "";
+  const now = s.current ? `，現在${cpu}可用記憶體 ${s.current.freeGb} GB` : "";
+  const head = `排隊等 ${label[s.kind] ?? s.kind}（${cap}${now}，已等 ${minutes(s.waitedMs)} 分鐘）`;
   if (s.deploying) return `${head}：正式站正在部署，部署優先，做完才開始`;
-  const who = s.running.map((t) => `:${t.port ?? "?"}`).join("、") || "無";
-  return `${head}：前面還有 ${s.ahead} 個，在跑的 ${who}，大約再等 ${etaMinutes(s.etaMs)} 分鐘`;
+  const who = s.running.map((t) => `:${t.port ?? "?"}${t.exclusive ? "（獨佔）" : ""}`).join("、") || "無";
+  const reason = s.reason && s.why !== "slots" ? `${s.reason}；` : "";
+  return `${head}：${reason}前面還有 ${s.ahead} 個，在跑的 ${who}，大約再等 ${etaMinutes(s.etaMs)} 分鐘`;
 }
 
 function timeoutMessage(s, timeoutMs, dep, now) {
@@ -290,4 +377,4 @@ function timeoutMessage(s, timeoutMs, dep, now) {
     `急的話可以 TEST_QUEUE_TIMEOUT_MIN=60 再跑一次`;
 }
 
-module.exports = { createQueue, pidAlive, describeWait, HEARTBEAT_MS, STALE_MS };
+module.exports = { createQueue, decide, waitReason, pidAlive, describeWait, HEARTBEAT_MS, STALE_MS };
