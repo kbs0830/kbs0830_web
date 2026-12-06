@@ -4,7 +4,7 @@ import { buildPrompt, dailyBudget, findSecret, geminiQuotaOk, parseUsage } from 
 // 2026-12-07 agy 1.5.25 的實際輸出
 const SAMPLE = [
   "Gemini Models\tWeekly Limit Remaining\t98%\t2026-12-13T17:32:41Z",
-  "Gemini Models\tFive Hour Limit Remaining\t4%\t2026-12-06T22:32:41Z",
+  "Gemini Models\tFive Hour Limit Remaining\t3%\t2026-12-06T22:32:41Z",
   "Claude and GPT models\tWeekly Limit Remaining\t100%\t1970-01-01T00:00:00Z",
   "",
 ].join("\r\n");
@@ -21,7 +21,7 @@ describe("parseUsage／geminiQuotaOk", () => {
     expect(r.reason).toContain("Five Hour");
   });
   it("都夠 → 可以送；讀不到 Gemini 那幾行 → 不送", () => {
-    expect(geminiQuotaOk(parseUsage(SAMPLE.replace("\t4%", "\t60%"))).ok).toBe(true);
+    expect(geminiQuotaOk(parseUsage(SAMPLE.replace("\t3%", "\t60%"))).ok).toBe(true);
     expect(geminiQuotaOk(parseUsage("Fetching…")).ok).toBe(false);
   });
 });
