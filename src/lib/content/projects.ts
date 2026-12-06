@@ -185,10 +185,10 @@ const allProjects: Project[] = [
     titleJa: "イベント受付システム",
     titleZh: "活動報名系統",
     description:
-      "Event registration system for a cultural event organizer. Handles registration, LINE & email payment confirmation, Google Sheets storage, and retry queue.",
+      "Event registration system for a cultural event organizer. Handles registration, bank-transfer payment confirmed over LINE or email, Google Sheets storage, and an email retry queue.",
     descriptionZh:
-      "文化活動線上報名系統。支援 LINE／Email 付款確認、Google Sheets 資料儲存、Email 重試機制，部署至 Render。",
-    tags: ["Python", "Flask", "JavaScript", "Google Sheets API", "LINE Pay", "Gunicorn"],
+      "文化活動線上報名系統。匯款付款、參加者用 LINE／Email 回報帳號後五碼對帳，Google Sheets 資料儲存、Email 重試機制，部署至 Render。",
+    tags: ["Python", "Flask", "JavaScript", "Google Sheets API", "SMTP", "Gunicorn"],
     github: "",
     highlight: "Full registration flow: form → payment → email notification",
     highlightZh: "完整報名流程：填表 → 付款確認 → Email 通知",

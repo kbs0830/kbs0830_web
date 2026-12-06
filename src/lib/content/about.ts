@@ -57,7 +57,6 @@ export const skills = [
       { name: "Windows 11", level: 5 },
       { name: "Arduino", level: 3 },
       { name: "Gunicorn", level: 3 },
-      { name: "LINE Pay API", level: 2 },
       { name: "丙級電腦硬體裝修", nameEn: "Computer Hardware Repair (Level C)", level: 3 },
     ],
   },
@@ -130,8 +129,8 @@ export const timeline = [
   },
   {
     year: "2025", zh: "完成 FoodLens Advisor & 活動報名系統",              en: "Shipped FoodLens Advisor & event registration system",
-    detailZh: "FoodLens Advisor（YOLOv8 ＋ Gemini）與活動報名系統（Flask ＋ LINE Pay）皆完成部署。",
-    detailEn: "Shipped FoodLens Advisor (YOLOv8 + Gemini) and a Flask + LINE Pay event registration system.",
+    detailZh: "FoodLens Advisor（YOLOv8 ＋ Gemini）與活動報名系統（Flask ＋ Google Sheets）皆完成部署。",
+    detailEn: "Shipped FoodLens Advisor (YOLOv8 + Gemini) and a Flask + Google Sheets event registration system.",
   },
   {
     year: "2026", zh: "持續製作中",                                  en: "Still building",
