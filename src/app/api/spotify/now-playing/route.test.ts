@@ -15,6 +15,8 @@ function setSpotifyEnv() {
 describe("GET /api/spotify/now-playing", () => {
   beforeEach(() => {
     vi.resetModules();
+    // live-cache 的表掛在 globalThis（2026-12-06，頁面與 API route 共用一份）：resetModules 清不掉，每個測試要自己清
+    delete (globalThis as { __kbsLiveCache?: unknown }).__kbsLiveCache;
     process.env = { ...ORIGINAL_ENV };
   });
 
