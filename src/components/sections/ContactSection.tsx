@@ -22,7 +22,8 @@ import { GITHUB_URL, INSTAGRAM_URL, LINKEDIN_URL, EMAIL } from "@/lib/site/site"
 import { HOME_WIDTH } from "@/components/layout/home-width";
 import type { Locale } from "@/lib/i18n/config";
 
-const linkClass = `${underlineLinkClass} text-(--muted) hover:text-(--text)`;
+// 手機點擊範圍（2026-12-07 A21s／桌機 390px 量到文字連結只有 28px 高）：用透明偽元素把可點區上下各撐 8px（≥ 44px），版面與底線位置不變
+const linkClass = `${underlineLinkClass} text-(--muted) hover:text-(--text) max-sm:after:absolute max-sm:after:-inset-y-2.5 max-sm:after:inset-x-0 max-sm:after:content-['']`;
 
 // 「下載履歷 · Resume」按鈕 2026-11-05 依使用者要求先隱藏（public/resume.pdf 照常在部署時自動重印）。
 // 要恢復：把下面這行加回 links 最前面，並 import DownloadIcon
@@ -80,7 +81,7 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
           <div className="@container">
             <CopyEmailButton
               email={EMAIL}
-              className="group relative inline-flex items-center gap-3 sm:gap-4 pb-2 text-[clamp(1.125rem,calc((100cqi_-_1rem)/14),3rem)] font-light tracking-wide text-(--text) hover:text-(--accent) transition-colors whitespace-nowrap [&>svg]:size-[0.7em]"
+              className="group relative inline-flex items-center gap-3 sm:gap-4 pb-2 max-sm:min-h-11 text-[clamp(1.125rem,calc((100cqi_-_1rem)/14),3rem)] font-light tracking-wide text-(--text) hover:text-(--accent) transition-colors whitespace-nowrap [&>svg]:size-[0.7em]"
             />
           </div>
           <div className="flex flex-wrap gap-x-8 gap-y-3 mt-5 sm:mt-6">

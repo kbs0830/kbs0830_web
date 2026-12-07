@@ -59,7 +59,7 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
           </div>
           <Link
             href={en ? "/en/blog" : "/blog"}
-            className="ml-auto shrink-0 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
+            className="ml-auto shrink-0 inline-flex items-center min-h-11 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
           >
             {en ? `All ${all.length} in English →` : `全部 ${all.length} 篇 →`}
           </Link>

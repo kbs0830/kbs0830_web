@@ -21,19 +21,20 @@ const STATUS: { label: string; value: string }[] = [
 
 const SKILLS = ["Python", "FastAPI", "Flask", "YOLOv8", "ONNX Runtime", "Gemini API", "Next.js", "React", "TypeScript", "Tailwind CSS", "Three.js", "Raspberry Pi"];
 
-// 代表作品（projects.ts から6つ）：説明は日本語で書き下ろし。数字は projects.ts の highlight と同じ
+// 代表作品（中英文首頁の FEATURED_SLUGS と同じ 4 件）：説明は日本語で書き下ろし。数字は projects.ts の highlight と同じ。
+// 2026-12-07：6 件（円相場分析・FoodLens 含む）だとスマホで 5,400px まで伸びていた／FoodLens Advisor は廃止済みなので首頁から外した（全作品は /en/projects、/projects）
 const WORKS: { slug: string; title: string; desc: string; note: string }[] = [
-  {
-    slug: "kbs0830-web",
-    title: "本サイト（kbs0830.com）",
-    desc: "自宅のデスクトップPCで動かし、Cloudflare Tunnel で公開しているこのサイト。push すると自動でデプロイされ、失敗したら自動で元に戻ります。落ちたサービスを再起動してメールで知らせる監視と、毎日の暗号化バックアップも自作。",
-    note: "デプロイ中の停止時間 5〜40 秒 → 1〜2 秒",
-  },
   {
     slug: "fr24-receiver",
     title: "自宅レーダー（ADS-B 受信機）",
     desc: "Raspberry Pi と SDR で、飛行機が発する 1090 MHz の電波（ADS-B）を自分で受信し、Flightradar24 に提供。受信状況はこのサイトの /radar で見られます。",
     note: "ゲイン調整後、41 分でデコード 0 → 6,663 件",
+  },
+  {
+    slug: "kbs0830-web",
+    title: "本サイト（kbs0830.com）",
+    desc: "自宅のデスクトップPCで動かし、Cloudflare Tunnel で公開しているこのサイト。push すると自動でデプロイされ、失敗したら自動で元に戻ります。落ちたサービスを再起動してメールで知らせる監視と、毎日の暗号化バックアップも自作。",
+    note: "デプロイ中の停止時間 5〜40 秒 → 1〜2 秒",
   },
   {
     slug: "election-map",
@@ -42,22 +43,10 @@ const WORKS: { slug: string; title: string; desc: string; note: string }[] = [
     note: "622 の県市レベル集計をすべて郷鎮の合計と照合 — 全件一致",
   },
   {
-    slug: "yen-rate-analyzer",
-    title: "円相場分析システム",
-    desc: "台湾の銀行の日本円レートをリアルタイムで取得して比べる授業プロジェクト。並列クローラーと Yahoo Finance の履歴で「今買うか、待つか」の目安を出します。旅行ツール「日本円レート比較」の元になりました。",
-    note: "最後に取得できた値で動き続ける仕組み（LKG）＋購入判断エンジン",
-  },
-  {
     slug: "auto-following-robot",
     title: "自動追従ロボット",
     desc: "Jetson Nano と YOLOv8 で人をリアルタイムに追跡し、Arduino とモータードライバで FRC 用のシャーシを動かすロボット。",
     note: "2024 年 全国専題競賽（動力機械群）佳作",
-  },
-  {
-    slug: "foodlens-advisor",
-    title: "フードレンズ（FoodLens Advisor）",
-    desc: "ブラウザ内の YOLOv8（ONNX Runtime）で料理を検出し、画像は端末から出さず、文字ラベルだけを Gemini に送って食事の分析をします。",
-    note: "画像は端末内のまま。分析 1 回あたり約 50〜150 トークン（画像だと 5,000〜10,000）",
   },
 ];
 
@@ -77,7 +66,7 @@ export function JaAbout() {
               <p>高雄の大学に通いながら、よく福岡との間を行き来しています。専門は AI と Web。小さくても最後まで動くシステムを、画面からサーバーまで自分で作るのが好きです。</p>
               <p>福岡と高雄を往復するなかで「あったら便利」と感じたものを、旅行ツールとして公開しています。日本円レートの比較、消費税や免税の計算、福岡・大阪・東京の天気と服装など。日本の方にも使っていただけるよう、日本語版を少しずつ増やしています。</p>
               <p>
-                <Link href="/ja/tools" className={link}>
+                <Link href="/ja/tools" className={`inline-flex items-center min-h-11 ${link}`}>
                   旅行ツール一覧へ →
                 </Link>
               </p>
@@ -118,7 +107,7 @@ export function JaPortfolio() {
             <li key={w.slug} className="bg-(--bg)">
               <Link href={`/en/projects/${w.slug}` as Route} className="group flex h-full flex-col gap-3 p-6 sm:p-8 hover:bg-(--accent-lt) transition-colors">
                 <span className="font-serif text-xl font-light text-(--text) group-hover:text-(--accent) transition-colors">{w.title}</span>
-                <span className="text-sm font-light leading-[1.8] text-(--muted) text-pretty">{w.desc}</span>
+                <span className="text-sm font-light leading-[1.8] text-(--muted) text-pretty max-sm:line-clamp-4">{w.desc}</span>
                 <span className="mt-auto pt-2 text-xs font-light text-(--accent) leading-relaxed">{w.note}</span>
                 <span className="text-[11px] font-mono text-(--muted) tracking-wider">詳細（英語）→</span>
               </Link>
