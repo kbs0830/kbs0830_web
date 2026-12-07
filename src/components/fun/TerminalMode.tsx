@@ -34,7 +34,7 @@ const ABOUT_TXT = [
   "高雄 🇹🇼 ↔ 福岡 🇯🇵",
   "AI 工程師 · 網頁開發者",
   "日本語 N5 学習中",
-  "國立高雄科技大學 智慧商務系 三年級 · 20 歲",
+  "國立高雄科技大學 智慧商務系 大三",
 ].join("\n");
 
 const HERO_SHAPES = ["stars", "name", "routes", "icon", "cities"] as const;

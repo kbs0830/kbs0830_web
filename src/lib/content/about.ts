@@ -127,7 +127,7 @@ export const timeline = [
     detailEn: "Built a Jetson Nano + Arduino real-time vision-tracking system.",
   },
   {
-    year: "2024", zh: "高工畢業 · 升讀國立高科大 智慧商務系",          en: "Graduated · Enrolled at NKUST Intelligent Commerce",
+    year: "2024", zh: "高工畢業 · 升讀國立高雄科技大學 智慧商務系",          en: "Graduated · Enrolled at NKUST Intelligent Commerce",
     detailZh: "從高工資訊科畢業，升讀國立高雄科技大學智慧商務系。",
     detailEn: "Graduated from the vocational IT program and enrolled at NKUST Intelligent Commerce.",
   },
@@ -146,7 +146,7 @@ export const timeline = [
 // 2026-11-26 文案統一（TODO N11）：標籤一律兩個中文字＋全形空格，值裡才放日文點綴、分隔一律「 · 」。
 // 開發環境那行使用者要拿掉（/uses 有完整清單）；Claude Code 是主力工具，放這裡（TODO N2：副標不放工具名）
 export const statusLines = [
-  "就讀　國立高科大 智慧商務系 · 三年級（燕巢）· 20 歲",
+  "就讀　國立高雄科技大學 智慧商務系 · 大三",
   "所在　高雄 🇹🇼 ⇄ 福岡 🇯🇵",
   "專長　AI × Web",
   "工具　Claude Code",
@@ -171,7 +171,7 @@ export const skillTierOf = (level: number): SkillTier => skillTiers.find((t) => 
 
 // 英文首頁的同一張卡（2026-12-01 雙語版）：格式一樣「標籤＋全形空格＋值」，值用「 · 」分段（AboutSection 照這個切）
 export const statusLinesEn = [
-  "Study　NKUST Intelligent Commerce · 3rd year · age 20",
+  "Study　NKUST Intelligent Commerce · 3rd year",
   "Based　Kaohsiung 🇹🇼 ⇄ Fukuoka 🇯🇵",
   "Focus　AI × Web",
   "Tools　Claude Code",

@@ -6,7 +6,7 @@
 // 改完記得更新 nowUpdated，頁面會顯示「這幾行最後更新」。
 export const nowUpdated = "2026-11-28";
 export const nowItems = [
-  "就讀國立高科大 智慧商務系 三年級（燕巢）",
+  "就讀國立高雄科技大學 智慧商務系 大三",
   "持續打磨這個個人網站，累積 side project",
   "11 月開始用學校的 iAI（OpenAI 相容 API）輔助學校專案",
   "學習 WebGPU／TSL（首頁封面用 compute shader 做的）、React Three Fiber",
@@ -15,7 +15,7 @@ export const nowItems = [
 ];
 // 英文版 /en/now（2026-12-01 雙語版第三階段）：跟上面同一份、同樣順序（page-content.test.ts 擋條數不一樣）
 export const nowItemsEn = [
-  "Third-year student in Intelligent Commerce at National Kaohsiung University of Science and Technology (Yanchao campus)",
+  "Third-year student in Intelligent Commerce at National Kaohsiung University of Science and Technology",
   "Polishing this personal site and building up side projects",
   "Since November, using the university's iAI service (an OpenAI-compatible API) on school projects",
   "Learning WebGPU / TSL (the home page hero is drawn with a compute shader) and React Three Fiber",

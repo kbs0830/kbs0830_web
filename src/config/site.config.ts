@@ -18,7 +18,7 @@ export const siteConfig = {
   /** 首頁 <title>／分享卡的標題與一句話介紹（JSON-LD description 也用） */
   headline: "学生開発者 · Portfolio",
   tagline: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。",
-  longTagline: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系，使用 Claude & Gemini 打造 AI × Web 專案。",
+  longTagline: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高雄科技大學智慧商務系，使用 Claude & Gemini 打造 AI × Web 專案。",
   /** 英文版（/en，2026-12-01 雙語版）的同三項：意譯不是逐字翻 */
   headlineEn: "Student Developer · Portfolio",
   taglineEn: "Student developer from Kaohsiung, Taiwan, building AI tools and web apps.",
@@ -37,7 +37,7 @@ export const siteConfig = {
     { kind: "highschool", name: "高雄市立中正高級工業職業學校", nameEn: "Kaohsiung Municipal Chung-Cheng Industrial High School", nameJa: "高雄市立中正高級工業職業学校" },
   ],
   /** JSON-LD 的人物簡介（比 tagline 多一句學校） */
-  personDescription: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高科大智慧商務系。",
+  personDescription: "高雄出身的學生開發者，專注於 AI 工具應用與網頁開發。就讀國立高雄科技大學智慧商務系。",
   personDescriptionJa: "高雄出身の学生開発者。AI の活用と Web 開発が専門。国立高雄科技大学 智慧商務系に在学中。",
   personDescriptionEn: "Student developer from Kaohsiung, Taiwan, focused on applied AI and web development. Studies Intelligent Commerce at National Kaohsiung University of Science and Technology.",
 

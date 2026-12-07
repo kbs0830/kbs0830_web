@@ -10,7 +10,7 @@ import { HOME_WIDTH } from "@/components/layout/home-width";
 
 // 「ラベル　値」の現況カード（about.ts の statusLines の日本語版）。値の区切りは「 · 」
 const STATUS: { label: string; value: string }[] = [
-  { label: "在学", value: "国立高雄科技大学 智慧商務系 · 3年生（燕巣キャンパス）· 20歳" },
+  { label: "在学", value: "国立高雄科技大学 智慧商務系 · 3年生" },
   { label: "拠点", value: "高雄 🇹🇼 ⇄ 福岡 🇯🇵" },
   { label: "専門", value: "AI × Web" },
   { label: "道具", value: "Claude Code" },

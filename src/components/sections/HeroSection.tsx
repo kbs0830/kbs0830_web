@@ -16,7 +16,7 @@ import { HOME_WIDTH } from "@/components/layout/home-width";
 import type { Locale } from "@/lib/i18n/config";
 
 // 進場節奏（2026-12-07 A1，首頁 10 秒內離開 49%）：整組壓在約 0.5 秒內開始出現。
-// 只用現有的 fade-in＋Y 位移與 --ease-ma；h1 是 LCP，維持 0 延遲、0.3 秒淡入。後面幾行（按鈕、熱門工具、Scroll）淡入縮成 0.5 秒，動畫類型不變
+// 只用現有的 fade-in＋Y 位移與 --ease-ma；h1 是 LCP，維持 0 延遲、0.3 秒淡入。後面幾行（按鈕、熱門工具［僅桌機］、Scroll）淡入縮成 0.5 秒，動畫類型不變
 const enter = (delay: number, duration?: number) =>
   ({ "--enter-delay": `${delay}s`, ...(duration ? { "--enter-duration": `${duration}s` } : {}) }) as CSSProperties;
 
@@ -24,7 +24,7 @@ const enter = (delay: number, duration?: number) =>
 // 矮螢幕（高 < 720px，例 iPhone SE 375×667）內容本身就接近 82svh，下留白（pb-8→4）跟標語下面、按鈕、工具列上的間距收一點，不然下一區整個被擠到第一屏外。
 // ⚠️ 上留白不能收：首頁左上角有 HeroSky 的「高雄 28°…」天氣小字（y≈88），pt-20 時它跟「高雄・福岡」那行疊在一起（2026-12-07 第一版踩到，SE 截圖才看出來）；
 // 反而加到 6.5rem（兩行之間留一點氣），用名字下面 mb-5→3 補回去
-// 熱門工具的細框小標籤（A3；第二批 #2：觸控高度手機桌機一律 ≥ 44px）
+// 熱門工具的細框小標籤（A3；第二批 #2：觸控高度 ≥ 44px；這一列只有桌機顯示，手機已拿掉）
 const toolTag = "inline-flex items-center min-h-11 px-3 border border-(--border) rounded-sm hover:border-(--accent) hover:text-(--accent) transition-colors";
 
 const SUBTITLE_TEXT = "学生開発者  ·  AI × Web";
@@ -152,9 +152,10 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
 
         {/* 熱門工具一列（流量主要來自工具頁，第一屏就要有入口）：排序＝/tools 近 30 天最常用（lib/site/home-tools.ts），不加區塊。
             2026-12-07 A3：上面一條細線跟按鈕隔開；每個工具是細框小標籤（border＋rounded-sm，hover 只換 --accent，不加色塊）、字改正文色（原本 --muted 太淡）。
-            觸控高度手機 44px、桌機 36px。手機桌機共用；data-track 讓匿名使用數據記到點擊（hero-tool-1～3、hero-tools-all，不能改名） */}
+            觸控高度桌機 44px。**手機（< 640px）整列拿掉**（2026-12-07 使用者：「手機版首頁把熱門工具拿掉，首頁就是門面要好看」）：手機第一屏只留名字、標語、兩顆按鈕；
+            工具入口在往下兩個區塊的 HomeTools（#home-tools），選單也有「工具」。data-track 讓匿名使用數據記到點擊（hero-tool-1～3、hero-tools-all，不能改名） */}
         {tools.length > 0 && (
-          <div className="enter-up mt-6 sm:mt-8 pt-5 max-sm:[@media(height<720px)]:mt-4 max-sm:[@media(height<720px)]:pt-4 border-t border-(--border) w-full max-w-xl sm:mx-auto flex flex-wrap items-center sm:justify-center gap-x-2 gap-y-2 text-xs font-light text-(--text)" style={enter(0.45, 0.5)}>
+          <div className="enter-up hidden sm:flex mt-8 pt-5 border-t border-(--border) w-full max-w-xl sm:mx-auto flex-wrap items-center sm:justify-center gap-x-2 gap-y-2 text-xs font-light text-(--text)" style={enter(0.45, 0.5)}>
             <span className="mr-1 font-mono tracking-wide text-(--muted)">{ja ? "よく使う" : en ? "Popular" : "熱門工具"}</span>
             {tools.map((t, i) => (
               <Link key={t.href} href={t.href} data-track={`hero-tool-${i + 1}`} className={toolTag}>
