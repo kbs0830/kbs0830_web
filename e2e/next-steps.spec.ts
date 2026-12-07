@@ -56,6 +56,8 @@ test("手機 390px：工具頁頁尾（接著用到出處）≤ 844px、連結 �
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["/tools/japan-entry", "/tools/jpy", "/tools/tra", "/tools/freeway"]) {
     await page.goto(path);
+    // 串流頁（tra、freeway）load 時內容可能還沒串完、看得到的只有載入中外殼：等看得到的「接著用」出現再量
+    await expect(page.locator("nav[aria-label='接著用'] a").filter({ visible: true }).first()).toBeVisible();
     const m = await page.evaluate(() => {
       const main = document.querySelector("main")!;
       const start = Math.min(...[...main.querySelectorAll("[data-tool-footer]")].map((e) => e.getBoundingClientRect().top + scrollY));

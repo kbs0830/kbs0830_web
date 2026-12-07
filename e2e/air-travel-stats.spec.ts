@@ -11,6 +11,7 @@ test("台日航空旅客統計：兩張圖、逐年表、各機場表、資料�
   // 逐年表 2016～2025 共 10 列、各機場表有桃園與高雄
   await expect(page.getByRole("row", { name: /^2019 / })).toBeVisible();
   await expect(page.getByRole("cell", { name: "高雄國際機場" })).toBeVisible();
+  await page.locator("details[data-tool-footer] > summary").first().click(); // 出處在預設收合的 <ToolNote>（6d729186 起）：先展開
   // 出處（授權要求顯名）
   await expect(page.getByText(/出典：日本政府観光局/)).toBeVisible();
   await expect(page.getByText(/政府資料開放授權條款/).first()).toBeVisible();

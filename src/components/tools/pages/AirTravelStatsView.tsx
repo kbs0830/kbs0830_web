@@ -422,7 +422,7 @@ export default function AirTravelStatsView({ locale = "zh-Hant" }: { locale?: Lo
       </ul>
 
       <ToolFaq href="/tools/air-travel-stats" />
-      <ToolNote href="/tools/air-travel-stats">
+      <ToolNote href="/tools/air-travel-stats" locale={locale}>
         <p>
           台灣機場資料：交通部民用航空局「民航運輸各機場營運量－按國際、兩岸及國內航線分」（政府資料開放平臺資料集 33238，目前版本 {data.caa.period.slice(0, 4)} 年 {Number(data.caa.period.slice(5))} 月）。已整理、加總並換算成指數。
         </p>

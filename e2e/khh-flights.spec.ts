@@ -44,7 +44,8 @@ test("從 /airports、/flights、/tools 都連得到", async ({ page }) => {
 test("常見問答：FAQPage 結構化資料＋搜尋框找得到航班（沒資料時是說明）", async ({ page, request }) => {
   const html = await (await request.get("/airports/khh")).text();
   const faq = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map((m) => JSON.parse(m[1])).find((d) => d["@type"] === "FAQPage");
-  expect(faq?.mainEntity.length).toBeGreaterThanOrEqual(5);
+  // 工具頁 FAQ 只顯示前 3 題（2026-12-07 頁尾瘦身 6d729186，JSON-LD 跟畫面同一份）
+  expect(faq?.mainEntity.length).toBeGreaterThanOrEqual(3);
   expect(html).toContain("高雄市小港區中山四路 2 號");
   await page.goto("/airports/khh");
   const main = page.locator("main");

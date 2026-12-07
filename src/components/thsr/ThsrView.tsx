@@ -87,7 +87,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
         ]}
       />
       <ToolFaq href={href} locale={locale} />
-      <ToolNote>
+      <ToolNote locale={locale}>
         <MethodNote summary={en ? `How it is worked out · data effective ${ymdEn(EFFECTIVE)}` : `怎麼算的・資料出處（${ymdZh(EFFECTIVE)} 起適用）`}>
         {en ? (
           <>

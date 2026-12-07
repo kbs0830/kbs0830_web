@@ -51,6 +51,8 @@ test("手機 390、320 寬都不會左右滑", async ({ page }) => {
     // 同一頁連開兩次時，測試站上首頁的 RSC 預取（/?_rsc=）會一直掛著，networkidle 等不到（2026-12-07 總機實測；正式站同樣兩次各 6.2／1.5 秒就 idle）。
     // 這支只量版面寬度，用 load＋等內容出現就夠
     await page.goto("/tools/freeway");
+    // 串流沒結束前載入中外殼和內容外殼兩個 <main> 同時在 DOM：等剩一個再看內容
+    await expect(page.locator("main")).toHaveCount(1);
     await expect(page.locator("main")).toContainText(/現在國道|暫時拿不到/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBe(0);
   }

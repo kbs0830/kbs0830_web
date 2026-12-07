@@ -18,6 +18,7 @@ test.describe("高雄交通事故地圖", () => {
     await expect(page.getByRole("img", { name: /熱點地圖/ })).toBeVisible();
     await expect(page.locator("ol li button")).toHaveCount(15);
     await expect(page.getByText("件數多≠危險")).toBeVisible();
+    await page.locator("details[data-tool-footer] > summary").first().click(); // 出處在預設收合的 <ToolNote>（6d729186 起）：先展開
     await expect(page.getByText(/政府資料開放授權條款/).first()).toBeVisible();
     await expect(page.getByText("座標不是每筆都能用")).toBeVisible();
     expect(errors).toEqual([]);

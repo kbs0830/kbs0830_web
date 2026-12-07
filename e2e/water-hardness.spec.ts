@@ -21,6 +21,7 @@ test.describe("自來水硬度地圖（中文）", () => {
     await expect(page.locator(".wh-legend")).toContainText("軟水 ≤ 60");
     await expect(page.locator(".wh-legend")).toContainText("很硬 > 180");
     await expect(page.locator(".wh-legend")).toContainText("沒有資料");
+    await page.locator("details[data-tool-footer] > summary").first().click(); // 出處在預設收合的 <ToolNote>（6d729186 起）：先展開
     await expect(page.getByText("政府資料開放授權條款").first()).toBeVisible();
     await expect(page.locator("#tool-faq-title")).toBeVisible();
     expect((await page.content()).match(/"@type":"Dataset"/g)).toHaveLength(1);
