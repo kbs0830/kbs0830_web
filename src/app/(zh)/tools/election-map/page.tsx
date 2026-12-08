@@ -42,57 +42,62 @@ export default function Page() {
       {/* 第一張圖（預設狀態）build 時先算好，HTML 一到就有地圖（2026-12-04，lib/election/first-view.ts） */}
       <ElectionApp first={electionFirstView()} />
 
-      <h2 className={h2}>可以看什麼 · What</h2>
-      <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
-        <li>
-          <b className="font-medium">縣市長</b>（{span(D.M)}）、<b className="font-medium">總統</b>（{span(D.P)}）、<b className="font-medium">立委</b>（區域 {span(D.L)}，不分區政黨票 2008 起）、<b className="font-medium">議員</b>（{span(D.C)}）、<b className="font-medium">村里長</b>（{span(D.V)}）、<b className="font-medium">公投</b>（全國性 {D.R.n} 案，{span(D.R)}）
-        </li>
-        <li>每一種都能看<b className="font-medium">縣市</b>和<b className="font-medium">鄉鎮市區</b>（368 個）；顏色可切成政黨、投票率（公投另有同意率）</li>
-        <li>點開縣市或鄉鎮：前幾名得票、領先票數、<b className="font-medium">歷屆時間軸</b>（連續執政幾屆、換黨幾次）</li>
-        <li>
-          <b className="font-medium">人口結構</b>（2018 年起）：「顯示」選<b className="font-medium">老年人口占比</b>，地圖直接畫 65 歲以上的比例；明細多一塊戶籍人口、65 歲以上、20–39 歲、中位年齡；地圖下方的「<b className="font-medium">人口與結果的關係</b>」是散布圖，每個鄉鎮市區一個點，可選橫軸（65 歲以上占比、20–39 歲占比、中位年齡）與縱軸（投票率、民進黨或國民黨得票率、公投同意率），附相關係數
-        </li>
-        <li>手機版：地圖在第一屏，選舉類型、年份收在「篩選」鈕裡，明細在地圖下方（捲到地圖時黏在畫面底部）；選到的縣市、年份會寫進網址，可以直接分享</li>
-        <li>鍵盤：地圖只佔一個 Tab 停靠點，進到地圖後用方向鍵往東西南北移動、Home／End 跳到最北／最南、Enter 選取；太小點不到的縣市可以用「跳到」選單或下面的列表</li>
-      </ul>
+      {/* 地圖下面的說明（2026-12-08，桌機 LCP）：載入時地圖先留 3,080px 高，這段一定在第一屏外，先跳過排版。
+          LCP＝第一次繪製，前面那次 Layout 在 CPU×4 下 ~430ms（大多是中文字 shaping）；注入同樣的 content-visibility 交錯 7 輪：
+          Layout 428→343ms、LCP 1,100→1,008ms（1366×768）。--cv-h＝實際內容高（2026-12-08 量：390px 寬 1,232、1366／1440 寬 648） */}
+      <div className="cv-auto [--cv-h:1232px] md:[--cv-h:648px]">
+        <h2 className={h2}>可以看什麼 · What</h2>
+        <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
+          <li>
+            <b className="font-medium">縣市長</b>（{span(D.M)}）、<b className="font-medium">總統</b>（{span(D.P)}）、<b className="font-medium">立委</b>（區域 {span(D.L)}，不分區政黨票 2008 起）、<b className="font-medium">議員</b>（{span(D.C)}）、<b className="font-medium">村里長</b>（{span(D.V)}）、<b className="font-medium">公投</b>（全國性 {D.R.n} 案，{span(D.R)}）
+          </li>
+          <li>每一種都能看<b className="font-medium">縣市</b>和<b className="font-medium">鄉鎮市區</b>（368 個）；顏色可切成政黨、投票率（公投另有同意率）</li>
+          <li>點開縣市或鄉鎮：前幾名得票、領先票數、<b className="font-medium">歷屆時間軸</b>（連續執政幾屆、換黨幾次）</li>
+          <li>
+            <b className="font-medium">人口結構</b>（2018 年起）：「顯示」選<b className="font-medium">老年人口占比</b>，地圖直接畫 65 歲以上的比例；明細多一塊戶籍人口、65 歲以上、20–39 歲、中位年齡；地圖下方的「<b className="font-medium">人口與結果的關係</b>」是散布圖，每個鄉鎮市區一個點，可選橫軸（65 歲以上占比、20–39 歲占比、中位年齡）與縱軸（投票率、民進黨或國民黨得票率、公投同意率），附相關係數
+          </li>
+          <li>手機版：地圖在第一屏，選舉類型、年份收在「篩選」鈕裡，明細在地圖下方（捲到地圖時黏在畫面底部）；選到的縣市、年份會寫進網址，可以直接分享</li>
+          <li>鍵盤：地圖只佔一個 Tab 停靠點，進到地圖後用方向鍵往東西南北移動、Home／End 跳到最北／最南、Enter 選取；太小點不到的縣市可以用「跳到」選單或下面的列表</li>
+        </ul>
 
-      <h2 className={h2}>讀圖前要知道 · Notes</h2>
-      <ul className="space-y-2 text-sm text-(--muted) font-light leading-relaxed list-disc pl-5">
-        <li>「換黨」是看當選人登記的政黨欄，不等於陣營真的變了（例：同一人從黨籍改登記無黨籍也算）。</li>
-        <li>議員只計區域議員的政黨得票；原住民議員、原住民立委是另一張選票，不放進鄉鎮得票。村里長一個村里一場選舉，所以用占比呈現。</li>
-        <li>台中、台南、高雄 2010 年縣市合併：縣市長與議員 2010 前的縣市邊界不同，地圖標灰色不比較；總統、立委、公投把合併前的縣與市加總。</li>
-        {meta.caveats.map((c) => (
-          <li key={c}>{c}</li>
-        ))}
-        <li>鄉鎮界是 2010 年版、經過簡化，之後的行政區微調沒反映；離島位置與大小是示意。</li>
-        <li>
-          人口是<b className="font-medium">戶籍人口</b>（登記在那裡的人，不是實際住在那裡的人），取投票日前最後一個月底；戶政司的月資料從 2018 年起，更早的屆次沒有人口圖層。散布圖是地區層級的關係，<b className="font-medium">不能推論個人怎麼投</b>，也不是因果。烏坵鄉人口很少、地圖沒畫，只算進金門縣的縣市數字。
-        </li>
-      </ul>
+        <h2 className={h2}>讀圖前要知道 · Notes</h2>
+        <ul className="space-y-2 text-sm text-(--muted) font-light leading-relaxed list-disc pl-5">
+          <li>「換黨」是看當選人登記的政黨欄，不等於陣營真的變了（例：同一人從黨籍改登記無黨籍也算）。</li>
+          <li>議員只計區域議員的政黨得票；原住民議員、原住民立委是另一張選票，不放進鄉鎮得票。村里長一個村里一場選舉，所以用占比呈現。</li>
+          <li>台中、台南、高雄 2010 年縣市合併：縣市長與議員 2010 前的縣市邊界不同，地圖標灰色不比較；總統、立委、公投把合併前的縣與市加總。</li>
+          {meta.caveats.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+          <li>鄉鎮界是 2010 年版、經過簡化，之後的行政區微調沒反映；離島位置與大小是示意。</li>
+          <li>
+            人口是<b className="font-medium">戶籍人口</b>（登記在那裡的人，不是實際住在那裡的人），取投票日前最後一個月底；戶政司的月資料從 2018 年起，更早的屆次沒有人口圖層。散布圖是地區層級的關係，<b className="font-medium">不能推論個人怎麼投</b>，也不是因果。烏坵鄉人口很少、地圖沒畫，只算進金門縣的縣市數字。
+          </li>
+        </ul>
 
-      <ToolFaq href="/tools/election-map" />
-      <ToolNote href="/tools/election-map">
-        <p>
-          資料來源：中央選舉委員會「選舉資料庫」與「115年選舉計票資訊查詢網站」。選舉資料庫在政府資料開放平臺的資料集為「選舉資料庫(含選舉區資料)」，授權為政府資料開放授權條款－第1版，已整理、加總、重新計算占比與投票率。
-        </p>
-        <p>
-          顯名聲明：中央選舉委員會 2024 選舉資料庫(含選舉區資料)。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：
-          <a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">https://data.gov.tw/license</a>
-          。本頁不構成中央選舉委員會的推薦、同意或核准；結果與通過與否以中選會公告為準。
-        </p>
-        <p>
-          人口結構：內政部戶政司「村里戶數、單一年齡人口（新增區域代碼）」（政府資料開放平臺資料集 77132，API 逐月取得），已加總到鄉鎮市區並換算占比、中位年齡。
-          顯名聲明：內政部戶政司，村里戶數、單一年齡人口（新增區域代碼）。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：
-          <a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">https://data.gov.tw/license</a>
-          。本頁不構成內政部戶政司的推薦、同意或核准。
-        </p>
-        <p>
-          地圖邊界：
-          <a href="https://github.com/g0v/twgeojson" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">g0v/twgeojson</a>
-          （CC0 1.0，原始資料為內政部的行政區界線），已再簡化。
-        </p>
-        <p>個人興趣專案，資料處理用 Python，整理過程與驗證數字放在 GitHub 的 election-analysis 專案。</p>
-      </ToolNote>
+        <ToolFaq href="/tools/election-map" />
+        <ToolNote href="/tools/election-map">
+          <p>
+            資料來源：中央選舉委員會「選舉資料庫」與「115年選舉計票資訊查詢網站」。選舉資料庫在政府資料開放平臺的資料集為「選舉資料庫(含選舉區資料)」，授權為政府資料開放授權條款－第1版，已整理、加總、重新計算占比與投票率。
+          </p>
+          <p>
+            顯名聲明：中央選舉委員會 2024 選舉資料庫(含選舉區資料)。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：
+            <a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">https://data.gov.tw/license</a>
+            。本頁不構成中央選舉委員會的推薦、同意或核准；結果與通過與否以中選會公告為準。
+          </p>
+          <p>
+            人口結構：內政部戶政司「村里戶數、單一年齡人口（新增區域代碼）」（政府資料開放平臺資料集 77132，API 逐月取得），已加總到鄉鎮市區並換算占比、中位年齡。
+            顯名聲明：內政部戶政司，村里戶數、單一年齡人口（新增區域代碼）。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：
+            <a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">https://data.gov.tw/license</a>
+            。本頁不構成內政部戶政司的推薦、同意或核准。
+          </p>
+          <p>
+            地圖邊界：
+            <a href="https://github.com/g0v/twgeojson" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">g0v/twgeojson</a>
+            （CC0 1.0，原始資料為內政部的行政區界線），已再簡化。
+          </p>
+          <p>個人興趣專案，資料處理用 Python，整理過程與驗證數字放在 GitHub 的 election-analysis 專案。</p>
+        </ToolNote>
+      </div>
     </PageShell>
   );
 }
