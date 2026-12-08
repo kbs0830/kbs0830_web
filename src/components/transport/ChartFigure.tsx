@@ -22,7 +22,7 @@ export default function ChartFigure({
       {title && <p className="mb-3 text-sm font-normal text-(--text)">{title}</p>}
       {scroll ? (
         <>
-          <div className="-mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0">{children}</div>
+          <div className="filter-scroll -mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0">{children}</div>
           {scrollHint && <p className="mt-1 text-xs font-mono text-(--muted) sm:hidden">{scrollHint}</p>}
         </>
       ) : (

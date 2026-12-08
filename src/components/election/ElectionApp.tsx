@@ -208,7 +208,7 @@ export default function ElectionApp({ first }: { first?: ElectionFirstView }) {
             </p>
           )}
           {!s.county && (
-            <div className="elx-quick" aria-label="小區塊快速選擇">
+            <div className="elx-quick filter-scroll" aria-label="小區塊快速選擇">
               <span>小區塊</span>
               {["台北市", "基隆市", "新竹市", "嘉義市", "澎湖縣", "金門縣", "連江縣"].map((k) => (
                 <button key={k} type="button" aria-pressed={k === (pre ? pre.sel : sel)} onClick={() => select(k)}>

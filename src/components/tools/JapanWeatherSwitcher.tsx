@@ -37,8 +37,8 @@ export default function JapanWeatherSwitcher({ items, label }: { items: Item[]; 
 
   return (
     <div>
-      {/* 手機：chip 一排橫向捲動（-mx-6 讓它貼到螢幕邊，捲到哪裡都看得到）；桌機：換行排滿 */}
-      <div ref={list} role="tablist" aria-label={label} className="filter-scroll -mx-6 mb-6 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      {/* 9 個城市手機也折行排滿（2026-12-08 U10：原本手機一排橫捲，只看得到前 3～4 個、其餘要滑才知道有）；fallback（JapanWeatherPage 的 Suspense）同一組 class，串流前後高度一致 */}
+      <div ref={list} role="tablist" aria-label={label} className="mb-6 flex flex-wrap gap-2">
         {items.map((t, i) => {
           const selected = t.key === active;
           return (
@@ -53,7 +53,7 @@ export default function JapanWeatherSwitcher({ items, label }: { items: Item[]; 
               tabIndex={selected ? 0 : -1}
               onClick={() => pick(t.key)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`flex min-h-11 shrink-0 items-center rounded-sm border px-4 text-sm font-light transition-colors ${
+              className={`flex min-h-11 items-center rounded-sm border px-4 text-sm font-light transition-colors ${
                 selected ? "border-(--accent) bg-(--accent-light) text-(--accent)" : "border-(--border) text-(--text) hover:border-(--accent) hover:text-(--accent)"
               }`}
             >

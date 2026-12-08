@@ -242,9 +242,9 @@ export default function JapanWeatherPage({ locale = "zh-Hant" }: { locale?: Loca
         fallback={
           <>
             {/* 先放城市名單（不讀即時資料）＋一段同字級的說明文字，LCP 在外殼就定下來（跟城市頁同一個做法） */}
-            <ul className="-mx-6 mb-6 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <ul className="mb-6 flex flex-wrap gap-2">
               {JP_WEATHER_CITIES.map((c) => (
-                <li key={c.id} className="flex min-h-11 shrink-0 items-center rounded-sm border border-(--border) px-4 text-sm font-light text-(--text)">
+                <li key={c.id} className="flex min-h-11 items-center rounded-sm border border-(--border) px-4 text-sm font-light text-(--text)">
                   {cityName(c, locale)}
                 </li>
               ))}

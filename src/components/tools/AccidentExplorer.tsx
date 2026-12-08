@@ -222,7 +222,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
           年份列是 overflow-x-auto 的捲動容器，flex 子項的自動最小寬度本來就是 0。文章 overflow-320-every-page */}
       <div className="flex items-center gap-3 min-w-0">
         <span className={`shrink-0 ${en ? "w-16" : "w-12"} text-xs text-(--muted) font-mono tracking-wide`}>{en ? "Year" : "年份"}</span>
-        <div role="group" aria-label={en ? "Year" : "年份"} className="flex gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none]">
+        <div role="group" aria-label={en ? "Year" : "年份"} className="filter-scroll flex gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none]">
           <button type="button" className={chip} aria-pressed={year === null} disabled={!d} onClick={() => (setYear(null), setSel(null))}>
             {en ? "All" : "全部"}
           </button>
