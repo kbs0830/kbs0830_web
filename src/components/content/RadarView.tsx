@@ -18,7 +18,9 @@ import { nf, monthDay as md } from "@/lib/format";
 import { Suspense } from "react";
 import { after, connection } from "next/server";
 import LoadingBlock from "@/components/ui/LoadingBlock";
-import { RADAR_LIVE_URL } from "@/lib/site/site";
+import { RADAR_LIVE_URL, SITE_URL } from "@/lib/site/site";
+import JsonLd from "@/components/ui/JsonLd";
+import { loadLiveJsonLd } from "@/lib/live/live-stream";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 
 // /radar 跟 /en/radar 共用的畫面（2026-12-02）。metadata 在各自的 page.tsx。
@@ -45,6 +47,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
   const d = loadRadar();
   const weekCapture = loadWeekCapture();
   const todayAircraft = d.today?.unique ?? 0;
+  const liveLd = loadLiveJsonLd(en, `${SITE_URL}${localeHref(locale, "/radar")}`);
   // 「近 30 天」只畫有資料的天數（2026-12-07，U9）：記錄是 11/21 才開始，前兩週整片空白看起來像壞掉；等滿 30 天自然變回 30 天。
   // 只去掉最前面還沒開始記錄的日子，中間漏記的日子照樣留空（那是真的沒資料）
   const daily: DailyRow[] = "daily" in d ? d.daily : [];
@@ -53,10 +56,25 @@ async function RadarContent({ locale }: { locale: Locale }) {
   const dailyTop = Math.max(0, ...recorded.map((v) => v.unique ?? 0));
   const dexCount = (dex(readState(radarFile())) as { code: string }[]).filter((e) => !DEX_HIDDEN.has(e.code)).length;
 
+  // 看直播入口（資料讀不到時也要有）
+  const watchLive = (
+    <>
+      {liveLd && <JsonLd data={liveLd} />}
+      {/* 看直播的入口放在第一屏（2026-12-08）：原本只在頁尾「怎麼看」區塊裡 */}
+      <p className="mb-6">
+        <a href={RADAR_LIVE_URL} target="_blank" rel="noopener noreferrer" data-testid="radar-watch-live" className="inline-block py-3 -my-3 text-sm text-(--accent) font-mono tracking-wide underline underline-offset-4">
+          {en ? "24-hour live map stream · YouTube ↗" : "24 小時即時地圖直播 · YouTube Live ↗"}
+        </a>
+      </p>
+    </>
+  );
   return (
     <Shell locale={locale}>
       {!("daily" in d) ? (
-        <p className="text-sm text-(--muted) font-light">{en ? "The radar data is unavailable right now. Please check back later." : "雷達資料暫時讀不到，晚點再來看看。"}</p>
+        <>
+          <p className="mb-6 text-sm text-(--muted) font-light">{en ? "The radar data is unavailable right now. Please check back later." : "雷達資料暫時讀不到，晚點再來看看。"}</p>
+          {watchLive}
+        </>
       ) : (
         <>
           {/* 第一屏的一句話（UX 包 G）：大數字與圖之前先講結論。「現在幾架」是上面的即時大數字，這句不重複，避免跟 2 秒更新的數字對不上 */}
@@ -65,6 +83,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
               ? `${nf.format(todayAircraft)} aircraft received today${weekCapture == null ? "." : `; over the last 7 days the receiver picked up ${weekCapture}% of the scheduled flights.`}`
               : `今天收到 ${nf.format(todayAircraft)} 架飛機${weekCapture == null ? "。" : `，近 7 天時刻表上的航班收到了 ${weekCapture}%（捕捉率）。`}`}
           </p>
+          {watchLive}
           <RadarLive locale={locale} initial={{ online: Boolean(d.online), aircraftNow: d.aircraftNow ?? 0, lastAircraftAt: d.lastAircraftAt ?? null }} />
 
           <Tiles

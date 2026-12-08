@@ -35,3 +35,14 @@ test("/radar/live：沒帶金鑰顯示「畫面延遲約 5 分鐘」，帶金鑰
     expect(r.url).not.toContain("k=");
   }
 });
+
+test("/radar 第一屏有看直播入口（連到 YouTube），沒有直播資料時不輸出 VideoObject", async ({ page }) => {
+  for (const p of ["/radar", "/en/radar"]) {
+    await page.goto(p);
+    const a = page.getByTestId("radar-watch-live").first();
+    await expect(a).toBeVisible();
+    await expect(a).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\//);
+    // 測試站沒有 data/radar-live-stream.json → 不編結構化資料
+    expect(await page.locator('script[type="application/ld+json"]').filter({ hasText: "BroadcastEvent" }).count()).toBe(0);
+  }
+});
