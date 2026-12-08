@@ -33,6 +33,18 @@ describe("Markdown for Agents", () => {
     expect(md).toContain("```mermaid\n" + withDiagram.detail!.architectureDiagram);
   });
 
+  it("段落附圖（2026-12-08）也放進 Markdown：圖的標題、mermaid 區塊、圖說，中英兩版都有", () => {
+    const p = projects.find((x) => x.detail?.sections.some((s) => s.diagram))!;
+    const zh = renderMarkdown(`projects/${p.slug}`)!;
+    const en = renderMarkdown(`en/projects/${p.slug}`)!;
+    for (const s of p.detail!.sections.filter((x) => x.diagram)) {
+      expect(zh).toContain(`**${s.diagram!.title}**`);
+      expect(zh).toContain("```mermaid\n" + s.diagram!.chart + "\n```");
+      if (s.diagram!.caption) expect(zh).toContain(s.diagram!.caption);
+    }
+    expect(en.match(/```mermaid/g)?.length).toBe(zh.match(/```mermaid/g)?.length);
+  });
+
   it("不存在的頁面回 null（route 會回 404）", () => {
     for (const path of ["nope", "projects/nope", "blog/nope", "projects/a/b", "api"]) {
       expect(renderMarkdown(path), path).toBeNull();

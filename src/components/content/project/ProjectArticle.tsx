@@ -53,12 +53,27 @@ function BlockView({ block, locale }: { block: Block; locale: Locale }) {
         </ol>
       );
     case "diagram":
-      return <ArchitectureDiagram chart={block.chart} />;
+      return (
+        <ArchitectureDiagram
+          chart={block.chart}
+          // 有編號（整頁好幾張圖）時架構圖也要有標題，六張圖格式才一致
+          title={block.figure ? (locale === "en" ? "Overall architecture" : "整體架構") : undefined}
+          caption={block.caption}
+          figure={block.figure}
+          en={locale === "en"}
+        />
+      );
     case "section": {
       const { section } = block;
       const images = section.images;
       return (
         <>
+          {/* 段落附圖（2026-12-08）：先看圖、再讀條列；圖照舊用整欄寬，條列收在 PROSE 寬 */}
+          {section.diagram && (
+            <div className="pt-1 mb-6">
+              <ArchitectureDiagram chart={section.diagram.chart} title={section.diagram.title} caption={section.diagram.caption} figure={block.figure} en={locale === "en"} />
+            </div>
+          )}
           <BulletList items={section.body} className={`${PROSE} space-y-2.5`} />
           {images && (
             <div className={`mt-5 grid gap-3 ${images.length > 1 ? "sm:grid-cols-2" : ""}`}>

@@ -14,6 +14,8 @@ describe("作品頁英文內容", () => {
         expect(en.sections[i].body.length, `第 ${i + 1} 段的條數`).toBe(s.body.length);
         expect(en.sections[i].links?.length ?? 0, `第 ${i + 1} 段的連結`).toBe(s.links?.length ?? 0);
         expect(en.sections[i].images?.map((img) => img.src) ?? [], `第 ${i + 1} 段的圖`).toEqual(s.images?.map((img) => img.src) ?? []);
+        // 段落附圖（2026-12-08）：中文有圖的段落英文也要有，而且 Mermaid 標籤也要是英文（下面的漢字檢查涵蓋）
+        expect(!!en.sections[i].diagram, `第 ${i + 1} 段的 Mermaid 圖`).toBe(!!s.diagram);
       });
       expect(!!en.caseStudy).toBe(!!zh.caseStudy);
       if (zh.caseStudy) {
@@ -23,6 +25,7 @@ describe("作品頁英文內容", () => {
         expect(en.caseStudy!.lessons?.length ?? 0).toBe(zh.caseStudy.lessons?.length ?? 0);
       }
       expect(!!en.architectureDiagram).toBe(!!zh.architectureDiagram);
+      expect(!!en.architectureCaption).toBe(!!zh.architectureCaption);
       expect(!!en.context).toBe(!!zh.context);
       expect(JSON.stringify(en)).not.toMatch(/\p{Script=Han}/u);
       if (p.live) expect(projectLiveEn[p.slug], "live 連結的英文").toBeDefined();

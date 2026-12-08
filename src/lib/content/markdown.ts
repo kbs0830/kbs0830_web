@@ -4,7 +4,7 @@
 //   2. 網址後面加 `.md`：/projects/foodlens-advisor.md、首頁是 /index.md
 // 內容跟頁面一致、只換格式；另外**加上中文本名**：這是只有 AI 工具會讀、人在網頁上看不到的地方，
 // 使用者 2026-11-05 確認「AI 跟爬蟲要找得到名字，只是不要顯示在網頁上」（CLAUDE.md Key Constraints 1）
-import { projects, type Project } from "@/lib/content/projects";
+import { projects, type Project, type ProjectDiagram } from "@/lib/content/projects";
 import { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug } from "@/lib/content/blog";
 import { getAllPostsEn, getPostEnBySlug, topicLabelEn } from "@/lib/content/blog-en";
 import { skills, statusLines, statusLinesEn, timeline } from "@/lib/content/about";
@@ -87,6 +87,12 @@ ${course.map(projectLine).join("\n")}
 ${footer("")}`;
 }
 
+/** 段落附圖（2026-12-08）：標題粗體＋mermaid 區塊＋圖說，接在段落標題下、條列前面（跟網頁同一個順序）。沒有圖回空字串 */
+function diagramMd(d: ProjectDiagram | undefined): string {
+  if (!d) return "";
+  return `**${d.title}**\n\n\`\`\`mermaid\n${d.chart}\n\`\`\`\n\n${d.caption ? `${d.caption}\n\n` : ""}`;
+}
+
 function project(p: Project) {
   const d = p.detail;
   const parts = [
@@ -104,11 +110,11 @@ function project(p: Project) {
       if (c.tradeoffs?.length) parts.push(`## 取捨與限制 · Trade-offs\n\n${list(c.tradeoffs)}`);
       parts.push(`## 成果 · Results\n\n${list(c.results)}`);
     }
-    if (d.architectureDiagram) parts.push(`## 架構圖 · Architecture\n\n\`\`\`mermaid\n${d.architectureDiagram}\n\`\`\``);
+    if (d.architectureDiagram) parts.push(`## 架構圖 · Architecture\n\n\`\`\`mermaid\n${d.architectureDiagram}\n\`\`\`${d.architectureCaption ? `\n\n${d.architectureCaption}` : ""}`);
     for (const s of d.sections) {
       // 站內連結（例：課程 → 那門課的期末專題作品頁）接在條列後面，給完整網址
       const links = (s.links ?? []).map((l) => `- ${l.label.replace(/\s*→$/, "")}：${htmlUrl(l.href.slice(1))}`);
-      parts.push(`## ${s.heading}${s.headingEn ? ` · ${s.headingEn}` : ""}\n\n${[list(s.body), ...links].join("\n")}`);
+      parts.push(`## ${s.heading}${s.headingEn ? ` · ${s.headingEn}` : ""}\n\n${diagramMd(s.diagram)}${[list(s.body), ...links].join("\n")}`);
     }
     if (d.context) parts.push(`> ${d.context}`);
   }
@@ -378,10 +384,10 @@ function projectEn(p: Project) {
       if (c.tradeoffs?.length) parts.push(`## Trade-offs\n\n${list(c.tradeoffs)}`);
       parts.push(`## Results\n\n${list(c.results)}`);
     }
-    if (d.architectureDiagram) parts.push(`## Architecture\n\n\`\`\`mermaid\n${d.architectureDiagram}\n\`\`\``);
+    if (d.architectureDiagram) parts.push(`## Architecture\n\n\`\`\`mermaid\n${d.architectureDiagram}\n\`\`\`${d.architectureCaption ? `\n\n${d.architectureCaption}` : ""}`);
     for (const sec of d.sections) {
       const links = (sec.links ?? []).map((l) => `- ${l.label.replace(/\s*→$/, "")}: ${SITE_URL}${l.href.startsWith("/projects/") ? `/en${l.href}` : l.href}`);
-      parts.push(`## ${sec.heading}\n\n${[list(sec.body), ...links].join("\n")}`);
+      parts.push(`## ${sec.heading}\n\n${diagramMd(sec.diagram)}${[list(sec.body), ...links].join("\n")}`);
     }
     if (d.context) parts.push(`> ${d.context}`);
   }

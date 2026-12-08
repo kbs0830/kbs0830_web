@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { projects } from "@/lib/content/projects";
+import { detailCharts, projects } from "@/lib/content/projects";
 import { projectDetailEn } from "@/lib/content/en/projects";
-import { buildProjectOutline, needsToc } from "./project-outline";
+import { buildProjectOutline, detailTextLength, needsToc } from "./project-outline";
 
 // 作品頁 case study 版型（2026-12-01 改版）：既有內容只歸位、不能掉段落；中英兩版結構（含 #錨點）一樣
 
@@ -49,6 +49,29 @@ describe("作品頁的段落歸位", () => {
       }
     });
   }
+
+  it("多張圖的作品（kbs0830-web，2026-12-08）：架構圖是圖 1，段落附圖接著編號；中英一樣；圖的原始碼不算進字數", () => {
+    const p = projects.find((x) => x.slug === "kbs0830-web")!;
+    const zh = p.detail!;
+    const figuresOf = (parts: ReturnType<typeof buildProjectOutline>) =>
+      parts.flatMap((x) => [x.lead, ...x.subs.map((s) => s.block)]).flatMap((b) => (b && (b.type === "diagram" || b.type === "section") && b.figure ? [b.figure] : []));
+    const total = zh.sections.filter((s) => s.diagram).length + (zh.architectureDiagram ? 1 : 0);
+    expect(total).toBeGreaterThan(1);
+    expect(figuresOf(buildProjectOutline(zh, zh))).toEqual(Array.from({ length: total }, (_, i) => i + 1));
+    expect(figuresOf(buildProjectOutline(zh, projectDetailEn[p.slug]))).toEqual(Array.from({ length: total }, (_, i) => i + 1));
+    const withoutCharts = { ...zh, sections: zh.sections.map((s) => ({ ...s, diagram: s.diagram ? { ...s.diagram, chart: "" } : undefined })) };
+    expect(detailTextLength(zh)).toBe(detailTextLength(withoutCharts));
+  });
+
+  it("只有一張圖的作品不編號（版面跟以前一樣）", () => {
+    for (const p of projects) {
+      const d = p.detail!;
+      if (detailCharts(d).length !== 1) continue;
+      const parts = buildProjectOutline(d, d);
+      const blocks = parts.flatMap((x) => [x.lead, ...x.subs.map((s) => s.block)]);
+      for (const b of blocks) if (b && (b.type === "diagram" || b.type === "section")) expect(b.figure).toBeUndefined();
+    }
+  });
 
   it("標了 result 的段落放進「結果」", () => {
     const aqi = projects.find((p) => p.slug === "aqi-classification")!.detail!;

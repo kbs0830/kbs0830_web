@@ -6,7 +6,7 @@ import { mermaidConfig } from "@/lib/content/mermaid-config";
 // 瀏覽器端即時渲染，只當 ArchitectureDiagram 的備援：架構圖還沒被 scripts/render-diagrams.mjs
 // 預先畫成 SVG 時才會用到（例如剛改了圖、本機開發沒跑腳本）。mermaid 用動態 import，
 // 正常情況下這個 chunk 根本不會被下載。
-export default function MermaidDiagram({ chart }: { chart: string }) {
+export default function MermaidDiagram({ chart, en = false }: { chart: string; en?: boolean }) {
   const id = useId().replace(/:/g, "");
   const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -34,7 +34,7 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
   if (!svg) {
     return (
       <div className="my-2 rounded-sm border border-(--border) bg-(--surface) p-4">
-        <p className="text-xs text-(--muted) font-light">載入架構圖…</p>
+        <p className="text-xs text-(--muted) font-light">{en ? "Loading diagram…" : "載入架構圖…"}</p>
       </div>
     );
   }
