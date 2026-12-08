@@ -10,6 +10,7 @@
 // 參數（--base、--paths、--sitemap、--quick、--cold、--dark、--axe、--shots、--css、--reduced-motion、--as-visitor、--out）兩邊一樣，說明在各自的進入點。
 
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -28,6 +29,8 @@ import { deploying, waitForDeploy } from "./deploy-lock.mjs";
  * @property {boolean} [heroGpu] Hero 是 WebGL／WebGPU 畫的（桌機）：多裝一組計數器（heroGpuCounter）。手機的 Canvas 2D 版不需要
  * @property {(file: string, page: import("@playwright/test").Page) => any} [screencap] 第一頁拍一張「裝置自己看到的畫面」
  * @property {(page: import("@playwright/test").Page, getCdp: () => Promise<import("@playwright/test").CDPSession>) => Promise<void>} [beforeLoad] 開頁之前（桌機：CPU 降速）
+ * @property {RegExp} [ignoreConsole] 符合的 console 訊息不算網站的（iPhone：BrowserStack 的 evaluate 會建 script 元素，站上 Trusted Types 的 report-only 政策每次都印一則）
+ * @property {boolean} [noCdp] 沒有 CDP（iPhone Safari：遠端 WebKit，不能 newCDPSession）：不做靠 CDP 的觸控捲動量測，其他照做
  */
 
 export const DEFAULT_PATHS = "/,/blog,/blog/task-scheduler-72-hours,/radar,/tools/election-map";
@@ -140,6 +143,43 @@ export async function runPages(context, o, target) {
   return { rows, pageCaps };
 }
 
+/**
+ * BrowserStack 的 iPhone（2026-12-08 實測）：evaluate 的參數會被丟掉（它把函式包成 `const fn = …; return fn();`）；
+ * 字串運算式回傳物件會變 null、回傳 Promise 會變 {}。只有「沒有參數的箭頭函式」（可以是 async）正常 → 把參數寫進箭頭函式裡再送出去
+ */
+export function bake(fn, arg) {
+  return arrowFrom(`${fn.constructor.name === "AsyncFunction" ? "async " : ""}() => (${fn})(${arg === undefined ? "" : JSON.stringify(arg)})`);
+}
+
+/** 程式碼字串 → 函式（Playwright 送出去的是 fn.toString()，只有這樣才能把參數、axe 設定寫進函式本體）。字串全是這支檔案自己組的，沒有外部輸入 */
+function arrowFrom(code) {
+  return new Function(`return ${code}`)(); // oxlint-disable-line typescript/no-implied-eval
+}
+
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** 違規清單整理成 { id, impact, n, targets, why }。在頁面裡跑（axeRemote，用 toString 送過去）也在 node 這邊跑（axeLocal）用同一份——不能用到這支檔案的其他東西 */
+const slim = (v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, targets: v.nodes.slice(0, 4).map((x) => String(x.target.at(-1)).slice(0, 80)), why: v.nodes[0]?.any?.[0]?.message?.slice(0, 160) ?? "" });
+
+async function axeLocal(page) {
+  const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).exclude("canvas").analyze();
+  return axe.violations.map(slim);
+}
+
+/**
+ * iPhone（BrowserStack 遠端 WebKit）：@axe-core/playwright 會另開空白分頁（只允許 1 個）、而且它的 evaluate 參數會被丟掉
+ * → 自己把 axe-core 原始碼塞進頁面（字串 evaluate），再用字串呼叫 axe.run，回來的只有整理過的違規清單
+ */
+async function axeRemote(page) {
+  const source = createRequire(createRequire(import.meta.url).resolve("@axe-core/playwright"))("axe-core").source;
+  await page.evaluate(source);
+  const opts = JSON.stringify({ runOnly: { type: "tag", values: AXE_TAGS } });
+  const run = arrowFrom(`async () => { const r = await axe.run({ exclude: [["canvas"]] }, ${opts}); return JSON.stringify({ passes: r.passes.length, v: r.violations.map(${slim}) }); }`);
+  const res = JSON.parse(await page.evaluate(run));
+  if (!(res.passes > 0)) throw new Error("axe 沒有跑起來（passes 0）"); // 沒跑也會是空陣列＝「0 個違規」，所以要確認它真的檢查了東西
+  return res.v;
+}
+
 /** @param {PageTarget} target */
 export async function checkPage(context, p, first, o, target) {
   const page = await target.newTab(context);
@@ -149,7 +189,7 @@ export async function checkPage(context, p, first, o, target) {
   // 開始關之後的都不算（2026-12-01 A21s 全站 174 頁每頁「失敗請求 5」＝presence×2＋web-vitals×2＋rum×1，正常瀏覽不會發生）
   let closing = false;
   page.on("console", (m) => {
-    if (probing || closing) return;
+    if (probing || closing || target.ignoreConsole?.test(m.text())) return;
     if (m.type() === "error") row.consoleErrors.push(m.text().slice(0, 300));
     else if (m.type() === "warning") row.consoleWarnings.push(m.text().slice(0, 300));
   });
@@ -166,10 +206,16 @@ export async function checkPage(context, p, first, o, target) {
   });
   let cdp;
   const getCdp = async () => (cdp ??= await context.newCDPSession(page));
+  const ev = (fn, arg) => (target.noCdp ? page.evaluate(bake(fn, arg)) : page.evaluate(fn, arg));
   try {
-    await page.addInitScript(instrument, { notMe: o.notMe, css: o.extraCss, dark: o.dark });
-    if (target.heroGpu) await page.addInitScript(heroGpuCounter);
-    if (o.reducedMotion || o.dark) await page.emulateMedia({ reducedMotion: o.reducedMotion ? "reduce" : null, colorScheme: o.dark ? "dark" : null });
+    // noCdp（iPhone，BrowserStack 遠端 WebKit）：不支援 addInitScript、emulateMedia（"Unsupported Playwright command on iOS"）→ 載入後再裝觀察器（LCP、paint 都有 buffered），
+    // 不計入統計、深色要在載入前先寫進 localStorage（iphone-check.mjs 開頭做）。同一個分頁重複使用時 init script 只裝一次（每次導航都會重跑、window.__pc 每次重建）
+    if (!target.noCdp && !page.__kbsInit) {
+      page.__kbsInit = true;
+      await page.addInitScript(instrument, { notMe: o.notMe, css: o.extraCss, dark: o.dark });
+      if (target.heroGpu) await page.addInitScript(heroGpuCounter);
+      if (o.reducedMotion || o.dark) await page.emulateMedia({ reducedMotion: o.reducedMotion ? "reduce" : null, colorScheme: o.dark ? "dark" : null });
+    }
     if (o.cold) {
       // 第一次造訪：這個分頁不用 HTTP 快取、不經過 service worker（只影響這個分頁的連線，不會清掉裝置上的快取）
       const c = await getCdp();
@@ -182,10 +228,11 @@ export async function checkPage(context, p, first, o, target) {
     const res = await page.goto(o.base + p, { waitUntil: "load", timeout: 60_000 });
     row.status = res?.status();
     row.loadMs = Date.now() - t0;
+    if (target.noCdp) await ev(instrument, { notMe: false, css: "", dark: false });
     await sleep(o.quick ? 1500 : 3000); // 讓進場動畫、Hero 第一幀、即時資料先跑完
 
     Object.assign(row, await page.evaluate(snapshot));
-    row.ux = await page.evaluate(uxChecks, target.minFontPx);
+    row.ux = await ev(uxChecks, target.minFontPx);
     if (first && !o.quick) {
       probing = true;
       row.caps = await page.evaluate(capabilities);
@@ -202,7 +249,7 @@ export async function checkPage(context, p, first, o, target) {
 
       // 捲動：往下捲最多 3000px（1200px/秒），走瀏覽器真的輸入路徑（合成器捲動），不是 window.scrollTo
       const dist = Math.min(3000, row.pageHeight - row.height);
-      if (dist > 200) {
+      if (dist > 200 && !target.noCdp) {
         const c = await getCdp();
         const gesture = { x: Math.round(row.width / 2), y: Math.round(row.height * 0.75), yDistance: -dist, speed: 1200, gestureSourceType: target.gesture };
         const sf = await target.frames(page, getCdp);
@@ -233,16 +280,25 @@ export async function checkPage(context, p, first, o, target) {
     }
     if (o.runAxe) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: o.dark ? "dark" : null });
-      await sleep(800);
-      const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).exclude("canvas").analyze();
-      row.axe = axe.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, targets: v.nodes.slice(0, 4).map((x) => String(x.target.at(-1)).slice(0, 80)), why: v.nodes[0]?.any?.[0]?.message?.slice(0, 160) ?? "" }));
-      await page.emulateMedia({ reducedMotion: o.reducedMotion ? "reduce" : null, colorScheme: o.dark ? "dark" : null });
+      if (target.noCdp) {
+        // 不能開「減少動態效果」→ 把整頁捲過一遍讓捲動淡入（opacity 0.01 起點）都播完，不然 axe 會把還沒顯示的區塊當淡字報對比不足
+        for (let y = 0; y < row.pageHeight; y += row.height) {
+          await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+          await sleep(250);
+        }
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await sleep(2500);
+      } else {
+        await page.emulateMedia({ reducedMotion: "reduce", colorScheme: o.dark ? "dark" : null });
+        await sleep(800);
+      }
+      row.axe = target.noCdp ? await axeRemote(page) : await axeLocal(page);
+      if (!target.noCdp) await page.emulateMedia({ reducedMotion: o.reducedMotion ? "reduce" : null, colorScheme: o.dark ? "dark" : null });
     }
     row.theme = await page.evaluate(() => document.documentElement.dataset.theme ?? "");
     Object.assign(row, await page.evaluate(() => ({ heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null })));
   } catch (e) {
-    row.error = String(e.message ?? e).slice(0, 200);
+    row.error = String(e.message ?? e).slice(0, 400);
   } finally {
     closing = true;
     await cdp?.detach().catch(() => {});
@@ -402,6 +458,9 @@ function snapshot() {
     lcpEl: v.lcpEl ?? "",
     cls: Math.round((v.cls ?? 0) * 1000) / 1000,
     shifts: (v.shifts ?? []).slice(0, 5),
+    // Safari 沒有 LCP 觀察器的版本（17／18）lcp 會是 0：fcp 是它們都有的替代指標
+    lcpSupported: (PerformanceObserver.supportedEntryTypes ?? []).includes("largest-contentful-paint"),
+    fcp: Math.round(performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0),
     ttfb: nav ? Math.round(nav.responseStart) : null,
     dcl: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
     requests: res.length + 1,
