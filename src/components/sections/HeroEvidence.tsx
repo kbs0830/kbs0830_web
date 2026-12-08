@@ -1,6 +1,9 @@
 // 首頁 Hero 的即時證據列（2026-12-08 首頁大改版第二輪；資料在 lib/site/home-evidence.ts）。Server Component。
 //   ● 稼働中 · 上次部署 12 分鐘前　　雷達 今天收到 104 架　　製作 15 作品 · 36 工具 · 99 篇
-// 只有桌機 lg（≥ 1024px）顯示：一行不換行（英文最長約 760px），平板放不下；手機照使用者決定不放。
+// 平板以上（md，≥ 768px）顯示、手機（< 640px）不放（使用者決定）。一行不換行、固定一行高：
+//   lg（≥ 1024px）三格全放（英文最長約 760px）；md（768～1023px，內容寬最窄 720px）放不下三格，只留前兩格（稼働中、雷達）——
+//   「製作 N 作品・N 工具・N 篇」是靜態數字，下面 01 Work／03 Tools 區塊跟導覽列本來就看得到，砍它不損失即時證據。
+//   （2026-12-08 平板評估：原本 lg 以上才有，平板第一屏少了一整列）
 // 不跳版（CLS 0）：外框、淡入動畫、作品／工具／文章數都在靜態外殼裡；前兩格包在 <Suspense> 裡，fallback 是同一個排版、數字畫「—」，
 // 整列固定一行高（h-6），數字長短不影響高度。淡入（.enter-up）放在 Suspense 外面那層：放裡面的話，內容進來時會重新淡入一次（閃一下）。
 //
@@ -84,13 +87,13 @@ export default function HeroEvidence({ locale, style }: { locale: Locale; style?
     <div
       role="group"
       aria-label={label}
-      className="enter-up hidden lg:flex flex-nowrap items-center h-6 w-fit max-w-full gap-x-9 mt-10 pt-5 box-content border-t border-(--border) whitespace-nowrap font-mono text-xs tracking-[0.08em] text-(--muted)"
+      className="enter-up hidden md:flex flex-nowrap items-center h-6 w-fit max-w-full gap-x-9 mt-10 pt-5 box-content border-t border-(--border) whitespace-nowrap font-mono text-xs tracking-[0.08em] text-(--muted)"
       style={style}
     >
       <Suspense fallback={<LiveCells locale={locale} live={null} />}>
         <LiveCellsCached locale={locale} />
       </Suspense>
-      <span className="inline-flex items-center gap-2">
+      <span className="max-lg:hidden inline-flex items-center gap-2">
         <span className={keyClass}>{w.made}</span>
         {counts.map((c, i) => (
           <span key={c.track} className="inline-flex items-center gap-2">

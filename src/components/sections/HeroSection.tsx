@@ -12,7 +12,7 @@ import { HOME_WIDTH } from "@/components/layout/home-width";
 import type { Locale } from "@/lib/i18n/config";
 
 // 進場節奏（2026-12-07 A1，首頁 10 秒內離開 49%）：整組壓在約 0.5 秒內開始出現。
-// 只用現有的 fade-in＋Y 位移與 --ease-ma；h1 是 LCP，維持 0 延遲、0.3 秒淡入。後面幾行（按鈕、證據列［桌機 lg，2026-12-08 取代熱門工具列］、Scroll）淡入縮成 0.5 秒，動畫類型不變
+// 只用現有的 fade-in＋Y 位移與 --ease-ma；h1 是 LCP，維持 0 延遲、0.3 秒淡入。後面幾行（按鈕、證據列［平板 md 以上，2026-12-08 取代熱門工具列］、Scroll）淡入縮成 0.5 秒，動畫類型不變
 const enter = (delay: number, duration?: number) =>
   ({ "--enter-delay": `${delay}s`, ...(duration ? { "--enter-duration": `${duration}s` } : {}) }) as CSSProperties;
 
@@ -136,7 +136,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
           </Magnetic>
         </div>
 
-        {/* 即時證據列（2026-12-08）：桌機 lg 以上、按鈕下面一行；Suspense 串流、固定一行高不跳版。h1 在它前面、早就畫好，不受影響 */}
+        {/* 即時證據列（2026-12-08）：平板（md）以上、按鈕下面一行（md 兩格、lg 三格）；Suspense 串流、固定一行高不跳版。h1 在它前面、早就畫好，不受影響 */}
         <HeroEvidence locale={locale} style={enter(0.45, 0.5)} />
       </div>
 

@@ -119,6 +119,67 @@ test.describe("手機 390×844", () => {
     expect(m.doc, "整頁 ≤ 4 屏（改前 4,337px＝5.1 屏）").toBeLessThanOrEqual(844 * 4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
+
+  // 2026-12-08（Gemini：回頂端按鈕壓到頁尾的時間文字）：按鈕占視窗底往上 32～76px，頁尾、聯絡區最底下的兩地時刻列一碰到這一帶按鈕就要淡出
+  test("回頂端按鈕：頁尾／兩地時刻列進到按鈕那一帶時淡出，不壓到字", async ({ page }) => {
+    await gotoReady(page, "/");
+    await scrollThrough(page);
+    const hidden = () =>
+      page.evaluate(() => {
+        const wrap = document.querySelector("#back-to-top")!.parentElement!;
+        return wrap.inert && getComputedStyle(wrap).visibility !== "visible";
+      });
+    // 把某個元素的上緣捲到「視窗底往上 gap px」的位置
+    const align = (selector: string, gap: number) =>
+      page.evaluate(
+        ([sel, g]) => {
+          const el = document.querySelector(sel as string)!;
+          scrollBy({ top: el.getBoundingClientRect().top - (innerHeight - (g as number)), behavior: "instant" });
+        },
+        [selector, gap] as const,
+      );
+    await align("footer", 60); // 頁尾第一行字（上緣 +22px 起）剛好在按鈕那一帶
+    await expect.poll(hidden).toBe(true);
+    await align("[data-back-to-top-clear]", 50); // 兩地時刻列在按鈕那一帶
+    await expect.poll(hidden).toBe(true);
+    // 往上捲到離頁尾還很遠：按鈕回來（可以點）
+    await page.evaluate(() => scrollTo({ top: document.querySelector("#portfolio")!.getBoundingClientRect().top + scrollY, behavior: "instant" }));
+    await expect.poll(hidden).toBe(false);
+  });
+});
+
+// 2026-12-08：證據列平板（md，768～1023px）也看得到，但只放前兩格（稼働中、雷達）；「製作 N 作品…」留給 lg 以上
+test.describe("平板 820×1180", () => {
+  test.use({ viewport: { width: 820, height: 1180 } });
+
+  test("Hero 證據列：兩格（沒有作品工具文章數）、一行高、不超出版面；中英文都一樣", async ({ page }) => {
+    for (const [path, label, made] of [["/", "即時狀態", /作品/], ["/en", "Live proof", /projects/]] as const) {
+      await gotoReady(page, path);
+      const strip = page.locator(`#top [role=group][aria-label='${label}']`);
+      await expect(strip).toBeVisible();
+      await expect(strip.locator("a[data-track='hero-proof-status']")).toBeVisible();
+      await expect(strip.locator("a[data-track='hero-proof-radar']")).toBeVisible();
+      for (const t of ["hero-proof-projects", "hero-proof-tools", "hero-proof-blog"]) await expect(strip.locator(`a[data-track='${t}']`)).toBeHidden();
+      expect(await strip.innerText(), "看得見的字裡沒有作品／工具／文章數（toContainText 會連 display:none 的字一起算）").not.toMatch(made);
+      const box = (await strip.boundingBox())!;
+      expect(box.height, "固定一行高").toBeLessThanOrEqual(46);
+      expect(box.x + box.width, "不超出視窗").toBeLessThanOrEqual(820 - 24);
+      // 不蓋到按鈕（證據列在按鈕下面）
+      const btn = (await page.locator("#top a[href='#contact']").first().boundingBox())!;
+      expect(box.y, "證據列在按鈕下面").toBeGreaterThanOrEqual(btn.y + btn.height);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(820);
+    }
+  });
+
+  test("最窄的平板 768：英文證據列也放得下", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await gotoReady(page, "/en");
+    const strip = page.locator("#top [role=group][aria-label='Live proof']");
+    await expect(strip).toBeVisible();
+    const box = (await strip.boundingBox())!;
+    expect(box.x + box.width, "不超出內容寬（768－左右各 24）").toBeLessThanOrEqual(768 - 24);
+    expect(box.height).toBeLessThanOrEqual(46);
+  });
 });
 
 test("/projects：全部作品（個人＋課程）攤開，技能 ?tag= 篩得到；英文版沒有漢字", async ({ page }) => {

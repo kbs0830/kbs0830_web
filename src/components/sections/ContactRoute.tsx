@@ -15,7 +15,7 @@ export default function ContactRoute() {
   // 英文版用機場代號（2026-12-01）：Kaohsiung／Fukuoka 太長，320px 會撐出畫面 6px（overflow-320.spec 抓到）；代號本來就是全站的飛機主題
   const city = (code: string, name: string) => (locale === "en" ? <abbr title={name} className="no-underline">{code}</abbr> : name);
   return (
-    <div className="flex items-center gap-3 sm:gap-5 text-xs text-(--muted) font-mono tracking-[0.15em]">
+    <div data-back-to-top-clear className="flex items-center gap-3 sm:gap-5 text-xs text-(--muted) font-mono tracking-[0.15em]">
       <span className="flex items-center gap-2 shrink-0">
         <span aria-hidden className="size-1.5 rounded-full bg-(--accent)" />
         {city("KHH", t.kaohsiung)} <time className="text-(--text)">{kh}</time>

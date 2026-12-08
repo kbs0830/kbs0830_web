@@ -21,7 +21,14 @@ const btn =
   "fixed right-6 z-40 w-11 h-11 flex items-center justify-center border border-(--border) bg-(--bg) text-(--muted) hover:border-(--accent) hover:text-(--accent) rounded-sm transition-[opacity,translate,visibility,color,border-color] duration-250";
 const shown = (on: boolean) => (on ? "opacity-100 translate-y-0" : "invisible opacity-0 translate-y-2");
 
-/** 頁尾進到「按鈕那一帶」（距視窗底 76px 內）就回 true。頁尾可能比這個元件晚才出現（串流），所以用 MutationObserver 補掃 */
+/**
+ * 頁尾（或標了 data-back-to-top-clear 的那一列）碰到按鈕就回 true：按鈕占視窗底往上 32～76px，
+ * 所以元素的上緣一進到「視窗底往上 32px」就算（rootMargin -32px）。
+ * 2026-12-08 修：原本是 -76px（元素進到按鈕「上緣」才淡出），頁尾第一行字（頁尾上緣 +22px 起）在上緣離視窗底 54～76px 之間
+ * 會跟還亮著的按鈕疊在一起（Gemini 看首頁截圖：按鈕壓到頁尾時間文字）；連絡先最底下的「高雄／福岡 時刻」那一列在頁尾上面，
+ * 手機最右邊的「福岡 20:16 ●」同樣會被壓到，所以那一列也標記。
+ * 頁尾可能比這個元件晚才出現（串流），所以用 MutationObserver 補掃
+ */
 function useFooterInView(): boolean {
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -31,10 +38,10 @@ function useFooterInView(): boolean {
         for (const e of entries) seen.set(e.target, e.isIntersecting);
         setInView([...seen.values()].some(Boolean));
       },
-      { rootMargin: "0px 0px -76px 0px" },
+      { rootMargin: "0px 0px -32px 0px" },
     );
     const scan = () => {
-      for (const f of document.querySelectorAll("footer")) {
+      for (const f of document.querySelectorAll("footer, [data-back-to-top-clear]")) {
         if (!seen.has(f)) {
           seen.set(f, false);
           io.observe(f);

@@ -6,7 +6,7 @@
 
 用法：python3 scripts/frame-project-covers.py <原圖資料夾> <輸出資料夾> [slug ...]
   原圖：commit 77d121a 的 public/image/projects/*.jpg（`git archive 77d121a public/image/projects | tar -x -C <暫存>`）
-  kbs0830-web 用的是重截的 Hero：1100×619、deviceScaleFactor 1.25、淺色、reducedMotion reduce，
+  kbs0830-web 用的是重截的 Hero（2026-12-08 首頁改版後重拍）：正式站 1440×810（16:9）、deviceScaleFactor 1、淺色、reducedMotion reduce、等打字效果跑完再拍，
   路徑用環境變數 HERO_PNG 傳進來。
 輸出放 public/image/projects/cover/<slug>.webp；換圖記得換檔名（next/image 跟 Cloudflare 會快取舊網址）。
 """

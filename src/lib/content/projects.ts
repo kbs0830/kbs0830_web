@@ -487,7 +487,7 @@ const allProjects: Project[] = [
       "multiple-ai-sessions-one-folder",
     ],
     // 2026-11-25 圖：正式站首頁截圖
-    image: "/image/projects/cover/kbs0830-web.webp",
+    image: "/image/projects/cover/kbs0830-web-left.webp",
     isPersonal: true,
     live: { href: "/colophon", label: "看架構圖（即時數字）· Colophon" },
     detail: {
