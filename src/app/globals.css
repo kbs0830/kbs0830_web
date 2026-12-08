@@ -313,6 +313,12 @@ body::after {
   /* 中英混排自動留 1/8 字寬的間隙（TODO M9）。實測（Chromium 156）：只補在「中文緊貼英數」的地方，
      已經手打半形空格的不會變兩倍。標點擠壓 text-spacing-trim 瀏覽器預設就是 normal，不用另外設 */
   html { text-autospace: normal; }
+  /* Mermaid 圖（render-diagrams.mjs 預先畫好的 SVG、MermaidDiagram 備援）的標籤：框的寬高是 mermaid 照「不換行（div 的 white-space: nowrap）、
+     中英之間不加間隙」量的，剛好等於字寬。上面的 p { pretty } 會把 nowrap 蓋回可換行、autospace 會讓中英混排變寬，
+     字就折成兩行、第二行跑到框外被切掉（2026-12-08 kbs0830-web 案例研究：「健檢、重啟」只剩「健檢、」、「伺服器抓＋快取」只剩「伺服器抓＋」）。
+     這裡讓 p 跟著 mermaid 寫在 div 上的換行設定走、框內不自動加間隙 */
+  foreignObject p { text-wrap: inherit; }
+  foreignObject { text-autospace: no-autospace; }
   /* textarea 隨內容長高（2026-11-30，field-sizing）：貼一大段 CSP、METAR、聊天打長句不用在小框框裡捲。
      field-sizing 一開 rows 就不管用了，最少高度改從 rows 屬性讀（typed attr()）＋上下 padding 1rem（py-2）＋框線 2px；
      兩個都支援才套用（Chromium 159、WebKit 27.2 實測都有），其他瀏覽器照舊是 rows 的固定高度。最高半個畫面，再多就框內捲動 */

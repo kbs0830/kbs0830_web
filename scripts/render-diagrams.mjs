@@ -50,9 +50,21 @@ if (todo.length === 0) {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
+  // 量字的環境要跟網站一模一樣，方框才會剛好裝得下（2026-12-08：之前框小了 7%，標籤後半被切掉）：
+  // - 網站的 Geist Mono 是 next/font 只載 latin 子集（fonts.ts），「→」「·」「＋」這些不在子集裡的字會掉到 next/font 產生的
+  //   Geist Mono Fallback（調過大小的 Arial），再掉到系統的等寬／中文字。這裡只留 Google 回傳的 /* latin */ 那幾段，Fallback 照抄 build 出來的 CSS
+  // - 中文字用哪套系統字看 lang：網站中文頁 lang="zh-Hant"（一個字 14px），沒設 lang 時 Chromium 挑的字一個 13px。下面每張圖畫之前照語言設 lang
+  // 改這段量法時把 diagram-key.ts 的 MEASURE_VERSION 加 1，全部重畫
+  const fontCss = await fetch("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400&display=block", {
+    headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36" },
+    signal: AbortSignal.timeout(30_000),
+  }).then((r) => r.text());
+  const latinOnly = [...fontCss.matchAll(/\/\* (\S+) \*\/\s*(@font-face\s*\{[^}]*\})/g)].filter((m) => m[1] === "latin").map((m) => m[2]).join("\n");
+  if (!latinOnly) throw new Error("Google Fonts 回傳的 CSS 找不到 Geist Mono 的 latin 子集，不產生 SVG");
   await page.setContent(`<!doctype html><html><head>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400&display=block">
-    <style>:root { --font-mono: "Geist Mono"; }</style>
+    <style>${latinOnly}
+    @font-face { font-family: "Geist Mono Fallback"; src: local("Arial"); ascent-override: 74.67%; descent-override: 21.92%; line-gap-override: 0%; size-adjust: 134.59%; }
+    :root { --font-mono: "Geist Mono", "Geist Mono Fallback"; }</style>
   </head><body></body></html>`, { waitUntil: "networkidle" });
   await page.addScriptTag({ path: mermaidJs });
 
@@ -66,11 +78,12 @@ try {
   for (const [key, { slug, chart }] of todo) {
     for (const theme of ["light", "dark"]) {
       const svg = await page.evaluate(
-        async ({ chart, config, id }) => {
+        async ({ chart, config, id, lang }) => {
+          document.documentElement.lang = lang;
           window.mermaid.initialize(config);
           return (await window.mermaid.render(id, chart)).svg;
         },
-        { chart, config: mermaidConfig(theme === "dark"), id: `diagram-${key}-${theme}` }
+        { chart, config: mermaidConfig(theme === "dark"), id: `diagram-${key}-${theme}`, lang: slug.startsWith("en/") ? "en" : "zh-Hant" }
       );
       fs.writeFileSync(path.join(outDir, `${key}-${theme}.svg`), svg);
     }

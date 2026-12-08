@@ -20,5 +20,8 @@ export function mermaidConfig(dark: boolean): MermaidConfig {
       fontSize: "13px",
     },
     securityLevel: "strict",
+    // 節點文字超過多寬就自動折行。Mermaid 12 預設降到 120px（約 15 個英數字／8 個漢字），中文會斷在詞中間（「維／修模式」）；
+    // 圖的原始碼都自己用 <br/> 分行、每行抓 ≤ 10 個漢字／約 22 個英數字，照舊版的 200px 設計（2026-12-08 實測 12.4：init 指令、頂層 wrappingWidth 都沒用，只有 flowchart.wrappingWidth 有效）
+    flowchart: { wrappingWidth: 200 },
   };
 }
