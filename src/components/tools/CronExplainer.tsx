@@ -65,7 +65,7 @@ export default function CronExplainer({ locale = "zh-Hant" }: { locale?: Locale 
           autoComplete="off"
           aria-invalid={!!error}
           aria-describedby="cron-msg"
-          className="w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2.5 text-xl text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+          className="w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2.5 text-xl text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
         />
         <div className="flex flex-wrap gap-2" role="group" aria-label={en ? "Common examples" : "常見範例"}>
           {CRON_PRESETS.map((p) => (
@@ -118,7 +118,7 @@ export default function CronExplainer({ locale = "zh-Hant" }: { locale?: Locale 
                   setZone(e.target.value as typeof zone);
                   sync(expr, e.target.value);
                 }}
-                className="bg-transparent border border-(--field-border) rounded-sm px-2 py-1 text-sm text-(--text) font-sans focus:outline-none focus:border-(--accent)"
+                className="bg-transparent border border-(--field-border) rounded-sm px-2 py-1 text-sm text-(--text) font-sans focus:outline-hidden focus:border-(--accent)"
               >
                 {ZONE_OFFSETS.map((z) => (
                   <option key={z.id} value={z.id}>

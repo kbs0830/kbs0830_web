@@ -35,14 +35,17 @@ export default function QuickJump() {
     if (loading.current) return;
     const ctrl = new AbortController();
     loading.current = ctrl;
-    fetch("/jump-index.json", { signal: ctrl.signal })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((data: Index) => setIndex(data))
-      .catch((e: Error) => {
-        if (e.name === "AbortError") return;
+    void (async () => {
+      try {
+        const res = await fetch("/jump-index.json", { signal: ctrl.signal });
+        if (!res.ok) throw new Error(String(res.status));
+        setIndex((await res.json()) as Index);
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
         setFailed(true);
         loading.current = null; // 下次打開再試一次
-      });
+      }
+    })();
   };
   const showFromEffect = useEffectEvent(show);
 
@@ -101,12 +104,16 @@ export default function QuickJump() {
     if (!wantSemantic) return;
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
-        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-        .then((data: { results?: { title: string; href: string }[] }) =>
-          setSemantic({ q: term, items: (data.results ?? []).map((r) => ({ ...r, sub: "" })) }),
-        )
-        .catch(() => {}); // AI 沒開或被限流：安靜地只顯示字面結果
+      void (async () => {
+        try {
+          const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
+          if (!res.ok) return;
+          const data: { results?: { title: string; href: string }[] } = await res.json();
+          setSemantic({ q: term, items: (data.results ?? []).map((r) => ({ ...r, sub: "" })) });
+        } catch {
+          // AI 沒開或被限流：安靜地只顯示字面結果
+        }
+      })();
     }, 500);
     return () => {
       clearTimeout(timer);

@@ -17,7 +17,7 @@ const TABS: { id: Tab; label: string; labelEn: string }[] = [
 const noop = () => () => {};
 let loadedAt = 0;
 const nowMs = () => (loadedAt ||= Date.now());
-const area = "w-full bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono focus:outline-none focus:border-(--accent)";
+const area = "w-full bg-transparent border border-(--border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
 const lbl = "text-[11px] text-(--muted) font-mono tracking-wide";
 const btn = (on: boolean) => `px-3 py-1.5 text-xs border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
 

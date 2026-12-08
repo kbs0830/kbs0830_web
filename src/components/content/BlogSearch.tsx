@@ -43,10 +43,16 @@ export default function BlogSearch() {
     if (!wantSemantic) return;
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
-        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-        .then((data: { results?: { title: string; href: string }[] }) => setSemantic({ q: term, items: data.results ?? [] }))
-        .catch(() => {});
+      void (async () => {
+        try {
+          const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
+          if (!res.ok) return;
+          const data: { results?: { title: string; href: string }[] } = await res.json();
+          setSemantic({ q: term, items: data.results ?? [] });
+        } catch {
+          // AI 沒開、被限流、已中止：安靜地只顯示字面結果
+        }
+      })();
     }, 500);
     return () => {
       clearTimeout(timer);

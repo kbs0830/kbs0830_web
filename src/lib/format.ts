@@ -29,6 +29,22 @@ export const twDay = plain(new Intl.DateTimeFormat("zh-TW", { timeZone: TZ, mont
 /** ISO／毫秒 → 台灣時間 "2026-11-25 14:05"（sv-SE 的格式剛好是 ISO 樣子） */
 export const twStamp = plain(new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
 
+/** ISO／毫秒 → 台灣日期 "2026-11-25"（sv-SE 的格式剛好是 ISO 樣子；不要自己加 8 小時） */
+export const twYmd = plain(new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }));
+
+const twMonthFmt = new Intl.DateTimeFormat("en", { timeZone: TZ, month: "numeric" });
+/** ISO／毫秒 → 台灣的月份數字 1～12 */
+export const twMonth = (t: string | number | Date) => Number(twMonthFmt.format(new Date(t)));
+
+const twWeekMinFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** ISO／毫秒 → 台灣的星期（0＝週一）與當天第幾分鐘 */
+export function twWeekMinute(t: string | number | Date): { day: number; min: number } {
+  const p = twWeekMinFmt.formatToParts(new Date(t));
+  const get = (type: string) => p.find((x) => x.type === type)?.value ?? "";
+  return { day: WEEKDAYS.indexOf(get("weekday")), min: Number(get("hour")) * 60 + Number(get("minute")) };
+}
+
 // 經過／剩下的時間（2026-12-01，新技術第四輪 C1）：原本 colophon、status、終端機、雷達輪播各寫一份「X 天 Y 小時」。
 // 只留最大的兩個單位；Intl.DurationFormat 會省掉 0 的單位（「2 天 0 小時」→「2 天」）。Node 26、Chromium 159、WebKit 27 輸出逐字相同。
 // Chrome 128／Safari 16.3 以前沒有 DurationFormat：模組載入時不能直接 new（整個 format.ts 會丟錯），沒有就退回手寫，字一樣

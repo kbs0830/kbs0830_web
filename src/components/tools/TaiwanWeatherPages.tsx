@@ -27,6 +27,7 @@ import {
   twMonths,
   type TwCityId,
 } from "@/lib/travel/taiwan-weather";
+import { twMonth } from "@/lib/format";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 
 // 台北・台中・高雄的「現在天氣與穿著」「每月天氣與穿著」（2026-12-08，日文版需求：要來台灣的日本人看）。
@@ -169,7 +170,7 @@ async function TaiwanCityContent({ id, locale }: { id: TwCityId; locale: Locale 
   const advice = (t: number) => (ja ? clothingAdviceJa(t) : clothingAdvice(t));
   const best = twBestMonths(id);
   const ex = twExtremes(id);
-  const nowMonth = Number(new Intl.DateTimeFormat("en", { month: "numeric", timeZone: "Asia/Taipei" }).format(new Date()));
+  const nowMonth = twMonth(new Date());
 
   return (
     <Shell id={id} locale={locale}>

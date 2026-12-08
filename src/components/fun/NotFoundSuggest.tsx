@@ -19,10 +19,16 @@ export default function NotFoundSuggest() {
     const words = last.replace(/[_.-]+/g, " ").trim();
     if (words.length < 2) return;
     const ctrl = new AbortController();
-    fetch(`/api/search?q=${encodeURIComponent(words)}`, { signal: ctrl.signal })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((data: { results?: Result[] }) => setFound({ path, items: (data.results ?? []).slice(0, 3) }))
-      .catch(() => {});
+    void (async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(words)}`, { signal: ctrl.signal });
+        if (!res.ok) return;
+        const data: { results?: Result[] } = await res.json();
+        setFound({ path, items: (data.results ?? []).slice(0, 3) });
+      } catch {
+        // AI 沒開、已中止：什麼都不顯示
+      }
+    })();
     return () => ctrl.abort();
   }, [path]);
 

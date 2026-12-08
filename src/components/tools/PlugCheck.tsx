@@ -24,7 +24,7 @@ const MARK: Record<Level, { sym: string; word: string; wordEn: string; wordJa: s
   no: { sym: "✕", word: "不行", wordEn: "No", wordJa: "使えない", cls: "text-(--warn)" },
 };
 // min-w-0／w-full：選項文字很長，手機上不加會把整頁撐寬（406px > 375px，2026-11-30 實測）
-const field = "w-full min-w-0 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) focus:outline-none focus:border-(--accent)";
+const field = "w-full min-w-0 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) focus:outline-hidden focus:border-(--accent)";
 const lbl = "flex min-w-0 flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
 const pick = <T extends string>(v: string | null, ok: readonly { id: T }[], d: T): T => ok.find((x) => x.id === v)?.id ?? d;
 

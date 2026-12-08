@@ -38,7 +38,7 @@ export default function SquawkDecoder({ locale = "zh-Hant" }: { locale?: Locale 
             onChange={(e) => set(e.target.value)}
             autoComplete="off"
             aria-describedby="sq-out"
-            className="w-44 bg-transparent border border-(--field-border) rounded-sm px-4 py-2.5 text-3xl tracking-[0.3em] text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+            className="w-44 bg-transparent border border-(--field-border) rounded-sm px-4 py-2.5 text-3xl tracking-[0.3em] text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
           <div className="flex flex-wrap gap-2" role="group" aria-label={en ? "Common codes" : "常見代碼"}>
             {SQUAWKS.map((s) => (

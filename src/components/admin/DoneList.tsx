@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import MiniMarkdown from "@/components/admin/MiniMarkdown";
 
 // 完成紀錄（data/admin.db 的 done_log 表）：依月份分組、可搜尋（標題＋全文）、點標題展開全文。
@@ -48,12 +48,12 @@ export default function DoneList({ items }: { items: DoneItem[] }) {
 
   // 清空搜尋字時直接回到全部（不用另外把 hits 清掉）
   const active = query ? hits : null;
-  const visible = useMemo(() => (active ? items.filter((i) => active.has(i.id)) : items), [items, active]);
-  const groups = useMemo(() => {
+  const visible = active ? items.filter((i) => active.has(i.id)) : items;
+  const groups = (() => {
     const m = new Map<string, DoneItem[]>();
     for (const i of visible) m.set(monthOf(i), [...(m.get(monthOf(i)) ?? []), i]);
     return [...m];
-  }, [visible]);
+  })();
 
   const loadBody = async (id: number) => {
     if (bodies[id] !== undefined) return;

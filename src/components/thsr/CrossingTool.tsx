@@ -5,6 +5,7 @@ import { buildChainage, crossingsFor, positionAt, type CrossEvent } from "@/lib/
 import { fmtMin, runsOn, type Train } from "@/lib/thsr/overtaking";
 import { crossingAnswer } from "@/lib/thsr/answers";
 import { DAYS_EN, DAYS_ZH, DIR_LABEL, first, last, STATIONS, TRAINS } from "@/lib/thsr/timetable";
+import { twWeekMinute } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 import AnswerLead from "@/components/transport/AnswerLead";
 import ChartFigure from "@/components/transport/ChartFigure";
@@ -33,13 +34,6 @@ const KIND = {
 const EXAMPLES = ["803", "612", "1531", "1202"];
 const validDay = (d: number) => Number.isInteger(d) && d >= 0 && d < 7;
 
-/** 台灣現在的星期（0＝週一）與分鐘數 */
-function taipeiNow(): { day: number; min: number } {
-  const p = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
-  const get = (t: string) => p.find((x) => x.type === t)?.value ?? "";
-  return { day: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(get("weekday")), min: Number(get("hour")) * 60 + Number(get("minute")) };
-}
-
 export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const [text, setText] = useState("803");
@@ -51,10 +45,10 @@ export default function CrossingTool({ locale = "zh-Hant" }: { locale?: Locale }
   // 載入後用台灣現在的星期當預設（網址有指定星期時下面那個 effect 會蓋過），並每 30 秒更新「現在」（背景分頁不更新）
   useEffect(() => {
     const tick = () => {
-      if (document.visibilityState !== "hidden") setNow(taipeiNow());
+      if (document.visibilityState !== "hidden") setNow(twWeekMinute(Date.now()));
     };
     const init = setTimeout(() => {
-      const n = taipeiNow();
+      const n = twWeekMinute(Date.now());
       setNow(n);
       const fromHash = Number(decodeURIComponent(location.hash.slice(1)).split("/")[2]);
       setDay(validDay(fromHash) ? fromHash : n.day);

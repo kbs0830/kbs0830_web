@@ -3,6 +3,8 @@
 // 日期星期：2026-12-31 四、2027-01-01 五（開國紀念日）、01-02 六、01-03 日、01-04 一。
 // 路徑帶年份：內容是這一次連假的，明年另開新頁；過期後頂部自動改成「這次連假已結束」。
 
+import { twYmd } from "@/lib/format";
+
 export const NYH_CHECKED = "2026-12-07";
 export const NYH_PATH = "/tools/new-year-holiday-2027";
 /** 連假（放假日）第一天、最後一天；疏運（鐵路）期間 12/31～1/4 */
@@ -132,7 +134,7 @@ export type NyhPhase = "before" | "during" | "ended";
 
 /** 台灣今天的日期 YYYY-MM-DD（Intl 的 sv-SE 格式剛好是這個樣子；不要自己加 8 小時） */
 export function taiwanYmd(ms: number): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+  return twYmd(ms);
 }
 
 /** 疏運（12/31）起算算「進行中」，收假隔天（1/4）起算「已結束」 */

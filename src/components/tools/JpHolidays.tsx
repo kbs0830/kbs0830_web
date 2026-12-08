@@ -81,7 +81,7 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
             value={year}
             onChange={(e) => go(Number(e.target.value.replace(/\D/g, "").slice(0, 4)))}
             aria-label={ja ? "西暦の年" : en ? "Year" : "年份"}
-            className="w-24 bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-2xl text-(--text) font-mono focus:outline-none focus:border-(--accent)"
+            className="w-24 bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-2xl text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
         </label>
         <button type="button" className={btn} aria-label={ja ? "次の年" : en ? "Next year" : "後一年"} disabled={year >= MAX_YEAR} onClick={() => go(year + 1)}>

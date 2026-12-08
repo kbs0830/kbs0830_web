@@ -18,7 +18,7 @@ import { ownParams, replaceQuery } from "@/lib/client/tab-params";
 const noop = () => () => {};
 const jpToday = () => formatIn(new Date(), "Asia/Tokyo").slice(0, 10);
 const yen = (n: number) => `¥${nf.format(n)}`;
-const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 min-h-11 text-base text-(--text) font-mono focus:outline-none focus:border-(--accent)";
+const field = "bg-transparent border border-(--border) rounded-sm px-3 py-2 min-h-11 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
 const lbl = "flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide";
 const seg = (on: boolean) => `px-3 py-1.5 min-h-11 text-sm border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
 

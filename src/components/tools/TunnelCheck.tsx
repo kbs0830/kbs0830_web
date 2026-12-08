@@ -37,7 +37,7 @@ export default function TunnelCheck({ locale = "zh-Hant" }: { locale?: Locale })
           onChange={(e) => setText(e.target.value.slice(0, 20000))}
           rows={12}
           spellCheck={false}
-          className="w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono leading-relaxed focus:outline-none focus:border-(--accent)"
+          className="w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-sm text-(--text) font-mono leading-relaxed focus:outline-hidden focus:border-(--accent)"
         />
       </div>
 
