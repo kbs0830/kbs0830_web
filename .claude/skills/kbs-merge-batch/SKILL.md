@@ -35,6 +35,7 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
    node scripts/test-server.js start > <s>/mergeN-start.log 2>&1
    node scripts/test-server.js e2e --changed > <s>/mergeN-e2e.log 2>&1   # dispatch-merge＝總機模式：挑 spec＋改到共用檔自動全站掃描、優先（旁邊最多再 1 台）、預設 8 worker
    ```
+   **看 log 開頭確認全站掃描真的有跑**：印「每一頁都掃」時，csp／a11y-sitemap／overflow-320 要出現在跑的清單裡（12/08 以前只設環境變數、規則沒挑到就沒跑：首頁改版那批 495 項 1.5 分鐘、0 項掃描；已修，全掃時強制加這三支）。
    **等的時候平行做**：讀工人的詳細回報、`kbs-gemini-review` 請 Gemini 審大 diff、準備下一批——不要乾等。
 6. **E2E 失敗，照這個順序**：
    - 先看是不是負載型不穩（`gotoReady` 等 `data-hydrated` 超過 5 秒、`toBeVisible` timeout、跟這批改動無關的頁）：

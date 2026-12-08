@@ -58,6 +58,8 @@ const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, c
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
+// 掃整份 sitemap 的三支：全站掃描（scan.full）時一定要跑，不管規則有沒有挑到
+const SCAN_SPECS = ["csp", "a11y-sitemap", "overflow-320"];
 /** 總機模式：--merge、或資料夾名是 dispatch-merge。其餘（工人）不跑整套、不自動全掃 */
 const isMerge = (a) => !!a.merge || path.basename(repo) === "dispatch-merge";
 // 在 .claude/worktrees/<名字> 裡跑時，正式站資料夾在上三層（部署鎖在那邊的 data/）
@@ -587,6 +589,8 @@ async function e2e(a) {
   if (a.full || scan.full) {
     console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：每一頁都掃（${a.full ? "--full" : `改到 ${scan.why}，影響每一頁`}）`);
     extraEnv = { ...extraEnv, E2E_SCAN_MODE: "full" };
+    // 2026-12-08 修：以前只設 E2E_SCAN_MODE，沒被規則挑到的掃描 spec 根本沒跑（首頁改版那批印了「每一頁都掃」卻 0 項掃描）
+    if (a.changed && targets.length > 0) targets = [...new Set([...targets, ...SCAN_SPECS.map((n) => `e2e/${n}.spec.ts`)])];
   } else {
     console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：抽樣＋這批改到的頁${scan.routes.length ? `（${scan.routes.join("、")}）` : ""}；完整掃描每晚跑／總機 --merge 跑，要現在全掃加 --full`);
     extraEnv = { ...extraEnv, E2E_SCAN_MODE: "quick", E2E_SCAN_ROUTES: scan.routes.join(",") };
