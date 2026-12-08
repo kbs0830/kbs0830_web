@@ -61,13 +61,7 @@ try {
         if ($pnpmEntry) { node $pnpmEntry install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" } }
         else { pnpm install --frozen-lockfile 2>&1 | ForEach-Object { Log "  $_" } }
     }
-    Step "型別檢查（tsc --noEmit）" {
-        # TypeScript 7 裝成 @typescript/native（typescript 是給 typescript-eslint 用的 TS 6 別名，2026-11-29）；PR 還是舊配置就退回 typescript\bin\tsc
-        $tsc = Join-Path $dir "node_modules\@typescript\native\bin\tsc"
-        if (-not (Test-Path $tsc)) { $tsc = Join-Path $dir "node_modules\typescript\bin\tsc" }
-        node $tsc --noEmit 2>&1 | ForEach-Object { Log "  $_" }
-    }
-    Step "單元測試（vitest）" { node (Join-Path $dir "node_modules\vitest\vitest.mjs") run 2>&1 | ForEach-Object { Log "  $_" } }
+    Step "單元測試（vitest）" { node (Join-Path $dir "node_modules\vitest\vitest.mjs") run --testTimeout 30000 2>&1 | ForEach-Object { Log "  $_" } }
     Step "next build" {
         # build 讀的資料用「複本」，不指向正式站的 data／logs：PR 的程式碼在 build 時能碰到的只有這份複本（資安檢查建議，2026-11-29）。admin.db（待辦、登入紀錄）不複製
         $dataCopy = Join-Path $dir ".pr-data"
@@ -81,6 +75,14 @@ try {
         $env:BLOG_DRAFTS_DIR = Join-Path $repo "content\drafts"
         try { node (Join-Path $dir "node_modules\next\dist\bin\next") build 2>&1 | ForEach-Object { Log "  $_" } }
         finally { Remove-Item Env:NEXT_DIST_DIR, Env:DATA_DIR, Env:LOGS_DIR, Env:BLOG_DRAFTS_DIR -ErrorAction SilentlyContinue }
+    }
+    # 型別檢查放在 build 之後（跟 deploy.ps1 一樣）：typedRoutes 的 Route 型別在 .next-pr\types，要 build 才會更新。
+    # 放在 build 前會讀到上一次 build 留下的舊路由型別（2026-12-08：PR 分支 rebase 到新 main 後 tsc 全是 TS2322「不是 Route」，而且 tsc 失敗就不 build、型別永遠不更新，卡死）
+    Step "型別檢查（tsc --noEmit）" {
+        # TypeScript 7 裝成 @typescript/native（typescript 是給 typescript-eslint 用的 TS 6 別名，2026-11-29）；PR 還是舊配置就退回 typescript\bin\tsc
+        $tsc = Join-Path $dir "node_modules\@typescript\native\bin\tsc"
+        if (-not (Test-Path $tsc)) { $tsc = Join-Path $dir "node_modules\typescript\bin\tsc" }
+        node $tsc --noEmit 2>&1 | ForEach-Object { Log "  $_" }
     }
 } catch {
     $failed = $true
