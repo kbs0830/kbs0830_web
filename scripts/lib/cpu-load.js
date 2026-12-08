@@ -156,4 +156,22 @@ function createLoadGate({ sampleCpu = sampleCpuPct, freeMem = os.freemem, cpuMax
 /** 現在的可用記憶體（GB，一位小數） */
 const freeGbNow = (freeMem = os.freemem) => round1(freeMem() / GB);
 
-module.exports = { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow };
+// Windows 的「可認可記憶體」（commit）剩多少 GB：12/08 實測可用 RAM 還有 9.7 GB、commit 只剩 6.2 GB 時，
+// Next build 的 static worker 一樣 OOM（FATAL ERROR: AlignedAlloc … out of memory）；閒置的 Claude session 與 MCP 的 node 吃掉大部分 commit。
+// 讀不到（非 Windows、PowerShell 逾時）回 null，呼叫端當成「不擋」。
+function freeCommitGb() {
+  if (process.platform !== "win32") return null;
+  try {
+    const out = require("node:child_process").execFileSync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", "(Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory"],
+      { encoding: "utf8", timeout: 8000, windowsHide: true },
+    );
+    const kb = Number(out.trim());
+    return Number.isFinite(kb) && kb > 0 ? round1(kb / 1024 / 1024) : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, freeCommitGb };

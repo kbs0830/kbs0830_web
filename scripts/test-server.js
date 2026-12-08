@@ -54,7 +54,7 @@ const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
 const { markStopping, beingStopped, firstFreePort, removeIfOwned, markReserved, RESERVE, readReservations, parseListeners, findOrphans } = require("./lib/test-registry.js");
 const { createProgressTracker } = require("./lib/e2e-progress.js");
-const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow } = require("./lib/cpu-load.js");
+const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, freeCommitGb } = require("./lib/cpu-load.js");
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
@@ -75,10 +75,15 @@ const envNum = (name, def) => (Number(process.env[name]) > 0 ? Number(process.en
 const e2eCap = e2eSlotsFor(os.availableParallelism(), process.env.TEST_E2E_SLOTS);
 const loadGate = createLoadGate();
 const buildMemMinGb = envNum("TEST_BUILD_MEM_MIN_GB", 6);
-/** 第二台 build：只看可用記憶體 */
+const buildCommitMinGb = envNum("TEST_BUILD_COMMIT_MIN_GB", 10);
+/** 第二台 build：看可用記憶體＋Windows commit（12/08 RAM 9.7 GB、commit 6.2 GB 時 build 照樣 OOM） */
 async function buildGate() {
   const freeGb = freeGbNow();
-  return freeGb >= buildMemMinGb ? { ok: true, freeGb } : { ok: false, freeGb, reason: `可用記憶體 ${freeGb} GB，第二台 build 等到 ${buildMemMinGb} GB 以上` };
+  if (freeGb < buildMemMinGb) return { ok: false, freeGb, reason: `可用記憶體 ${freeGb} GB，第二台 build 等到 ${buildMemMinGb} GB 以上` };
+  const commitGb = freeCommitGb();
+  if (commitGb !== null && commitGb < buildCommitMinGb)
+    return { ok: false, freeGb, reason: `可認可記憶體（commit）只剩 ${commitGb} GB，第二台 build 等到 ${buildCommitMinGb} GB 以上（關掉閒置的 session 可以騰出來）` };
+  return { ok: true, freeGb };
 }
 const cpuMeter = createCpuMeter();
 const queue = createQueue({
