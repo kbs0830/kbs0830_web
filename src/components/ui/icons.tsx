@@ -73,8 +73,7 @@ export const PlaneIcon = ({ size = 16, className }: IconProps) => (
   />
 );
 
-// ---- IconScout（2026-12）：免費素材，Unicons Font／Phosphor／Feather 等；Unicons 是填色輪廓、Phosphor 是 stroke（已統一成 1.5 粗）----
-// copy 是 Feather 版，授權要求標示作者（/colophon）。
+// ---- IconScout（2026-12）：免費素材，Unicons（填色）、Phosphor（stroke，統一 1.5 粗）----
 
 export const CloudIcon = ({ size = 16, className }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden><path d="M18.42,9.21a7,7,0,0,0-13.36,1.9A4,4,0,0,0,6,19H17a5,5,0,0,0,1.42-9.79ZM17,17H6a2,2,0,0,1,0-4,1,1,0,0,0,1-1,5,5,0,0,1,9.73-1.61,1,1,0,0,0,.78.66A3,3,0,0,1,17,17Z" /></svg>
@@ -129,7 +128,7 @@ export const PlaneArrivalIcon = ({ size = 16, className }: IconProps) => (
 );
 
 export const CopyIcon = ({ size = 16, className }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden><g fillRule="evenodd" strokeLinecap="round" strokeLinejoin="round" transform="translate(1 1)"><rect width="13" height="13" x="7" y="7" rx="2" /><path d="M3 13H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></g></svg>
+  <svg width={size} height={size} viewBox="0 0 256 256" fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden><polyline points="168 168 216 168 216 40 88 40 88 88" /><rect x="40" y="88" width="128" height="128" rx="8" /></svg>
 );
 
 export const BookOpenIcon = ({ size = 16, className }: IconProps) => (
