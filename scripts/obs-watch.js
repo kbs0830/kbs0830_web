@@ -9,6 +9,7 @@
 // 2026-12-02：部署（data/deploying.lock）或前門 pid 變了（data/frontdoor-code.json）一律在結束後刷新一次，不靠探到錯誤（重啟只有幾秒，會漏探）。
 // 2026-12-02 另加「看畫面」：每 2 分鐘從 OBS 抓一張小圖（GetSourceScreenshot），畫面是錯誤頁（大片白底）而網站回 200 就刷新；
 // 連刷 3 次還是錯誤頁就寄告警信（scripts/obs-alert.ps1，走 watchdog 同一套 Send-Alert 冷卻）。判斷在 scripts/lib/obs-screen-check.js。
+// 2026-12-08 另加「直播金鑰檢查」：每 5 分鐘讀 OBS 瀏覽器來源網址，沒帶 k= 或不對就補回（scripts/lib/obs-key-fix.js），狀態寫 data/obs-live-key.json。
 // 同時只會跑一份（綁本機 port 47833 當鎖；舊版用 47831，新版啟動時若偵測到舊版還在就並行，不去殺它）。CommonJS，不要改成 ESM。
 
 "use strict";
@@ -20,6 +21,8 @@ const { execFile } = require("node:child_process");
 const { setTimeout: sleep } = require("node:timers/promises");
 const { isDeploying, readFrontdoorPid, createDeployTracker } = require("./lib/obs-deploy-watch");
 const { analyzePng, createScreenTracker } = require("./lib/obs-screen-check");
+const { checkAndFix, createKeyTracker, writeStatus } = require("./lib/obs-key-fix");
+const { readEnvFile } = require("./lib/env-file");
 
 const WS_URL = process.env.OBS_WS || "ws://localhost:4455";
 const SOURCE = process.env.OBS_SOURCE || "瀏覽器";
@@ -33,6 +36,9 @@ const LOCK_PORT = Number(process.env.WATCH_LOCK_PORT) || 47833;
 const OLD_LOCK_PORT = Number(process.env.WATCH_OLD_LOCK_PORT) || 47831; // 舊版（2026-12-02 之前）的鎖
 const SHOT_EVERY_MS = Number(process.env.WATCH_SHOT_EVERY_MS) || 120_000; // 看畫面的間隔
 const SHOT_RECHECK_MS = Number(process.env.WATCH_SHOT_RECHECK_MS) || 30_000; // 畫面刷新後多久再看一次
+const KEY_EVERY_MS = Number(process.env.WATCH_KEY_EVERY_MS) || 300_000; // 直播金鑰檢查間隔（2026-12-08）
+const KEY_FIRST_MS = Number(process.env.WATCH_KEY_FIRST_MS) || 45_000; // 開機後第一次檢查（OBS 通常已經起來）
+const KEY_RETRY_MS = Number(process.env.WATCH_KEY_RETRY_MS) || 60_000; // 沒好的時候縮短重試間隔
 const LAST_SHOT = path.join(os.tmpdir(), "kbs-obs-watch-last.png"); // 只留最後一張，方便除錯
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -87,6 +93,39 @@ function sendStuckAlert(detail) {
   });
 }
 
+/**
+ * 直播金鑰檢查（2026-12-08）：OBS 瀏覽器來源網址指向 /radar/live 但沒有 k= 或 k= 不對，就補回 RADAR_LIVE_KEY。
+ * 金鑰不進 log／信／data：只記代碼。補不回來連續超過 10 分鐘寄告警信（scripts/obs-key-alert.ps1，冷卻 6 小時）。
+ */
+async function keyCheck(keyTracker) {
+  const key = String(readEnvFile().RADAR_LIVE_KEY ?? "");
+  const obs = {
+    getUrl: async () => {
+      const r = await obsRequest("GetInputSettings", { inputName: SOURCE });
+      return String(r.inputSettings?.url ?? "");
+    },
+    setUrl: async (url) => {
+      await obsRequest("SetInputSettings", { inputName: SOURCE, inputSettings: { url }, overlay: true });
+    },
+  };
+  const r = await checkAndFix(obs, key, { dry: DRY });
+  const now = Date.now();
+  const t = keyTracker.observe(r, now);
+  writeStatus(DATA_DIR, r, now, t.fixedAt);
+  if (r.status !== "ok") log(`直播金鑰：${r.status}（${r.reason}）`);
+  if (t.alert) sendKeyAlert(r.reason);
+  return r.status === "fail";
+}
+
+/** 補不回直播金鑰：呼叫 obs-key-alert.ps1（Windows PowerShell 5.1，Send-Alert 有冷卻）。只傳代碼 */
+function sendKeyAlert(reason) {
+  if (DRY) { log("（dry-run）會寄金鑰告警信：", reason); return; }
+  const script = path.join(__dirname, "obs-key-alert.ps1");
+  execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Reason", reason], { windowsHide: true, timeout: 60_000 }, (err, out) => {
+    log("金鑰告警信：", err ? `失敗 ${err.message}` : String(out).trim() || "已呼叫");
+  });
+}
+
 async function probe() {
   try {
     const res = await fetch(URL_TO_WATCH, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(8_000), headers: { "user-agent": "kbs-obs-watch" } });
@@ -121,6 +160,8 @@ async function main() {
   const screen = createScreenTracker({ maxRefresh: 3 });
   let wasBusy = false;
   let nextShotAt = Date.now() + SHOT_EVERY_MS;
+  const keyTracker = createKeyTracker();
+  let nextKeyAt = Date.now() + KEY_FIRST_MS;
   for (;;) {
     const state = tracker.observe({ deploying: isDeploying(DATA_DIR), pid: readFrontdoorPid(DATA_DIR) });
     if (state.busy && !wasBusy) log("偵測到部署開始，探測改成每 2 秒，部署結束後刷新 OBS");
@@ -159,6 +200,12 @@ async function main() {
       } catch (err) {
         log("看畫面失敗（略過這次）：", err.message);
       }
+    }
+    // 直播金鑰：不管網站狀態，只看 OBS 那側的網址（沒好就每分鐘重試，OBS 還在開的時候也會自己好）
+    if (Date.now() >= nextKeyAt) {
+      let failed = true;
+      try { failed = await keyCheck(keyTracker); } catch (err) { log("金鑰檢查失敗（略過這次）：", err.message); }
+      nextKeyAt = Date.now() + (failed ? KEY_RETRY_MS : KEY_EVERY_MS);
     }
     await sleep(state.busy || state.pending || badSince ? FAST_MS : EVERY_MS);
   }

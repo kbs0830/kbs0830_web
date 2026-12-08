@@ -10,6 +10,7 @@ import { piHealthLine } from "@/lib/admin/pi-health";
 import { deploySeries, responseSeries } from "@/lib/admin/response-times";
 import { readSiteFacts } from "@/lib/ops/colophon";
 import { readCspCounts, trustedTypesSummary } from "@/lib/ops/csp-reports";
+import { readLiveKeyTile } from "@/lib/ops/live-key";
 import { readServerErrors } from "@/lib/ops/server-errors";
 import { readDeploys, readRestarts } from "@/lib/ops/status";
 import { presenceCount } from "@/lib/stats/presence";
@@ -130,6 +131,7 @@ export function opsModel(): ViewModel {
       { label: "這次啟動多久", value: days > 0 ? `${days} 天` : `${Math.round(facts.processUptime / 3600)} 小時` },
       { label: "上次備份", value: facts.lastBackup ? twDateTime(facts.lastBackup) : "—", tone: facts.lastBackup ? "ok" : "warn" },
       { label: "90 天部署／退回", value: `${facts.deploys90}／${facts.rollbacks90}`, tone: facts.rollbacks90 > 0 ? "warn" : "ok" },
+      readLiveKeyTile(), // 直播金鑰（obs-watch 每 5 分鐘檢查 OBS 網址有沒有 k=，2026-12-08）
     ],
     blocks: [
       // 桌機本身的硬體紀錄（2026-12-02，lib/admin/host-health.ts）：放最上面，「主機有沒有問題」先看這裡
