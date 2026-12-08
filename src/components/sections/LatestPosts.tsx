@@ -45,12 +45,12 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
   if (posts.length === 0) return null;
 
   return (
-    <section id="blog" aria-labelledby="latest-posts" className="pb-20 md:pb-32">
+    <section id="blog" aria-labelledby="latest-posts" className="pb-12 sm:pb-20 md:pb-32">
       <style href="post-carousel-markers" precedence="default">{CAROUSEL_MARKERS}</style>
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         {/* flex-wrap＋連結 ml-auto（2026-11-30）：320px 寬時標題（不換行）＋「全部 N 篇 →」放不下，連結被擠出畫面 26px、整頁能左右滑；
             現在放不下就換到下一行、照樣靠右。360px 以上跟原本一樣在同一行 */}
-        <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-8 border-t border-(--border) pt-12">
+        <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-6 sm:mb-8 border-t border-(--border) pt-10 sm:pt-12">
           <div>
             <Eyebrow className="mb-3">04 — Blog</Eyebrow>
             <h2 id="latest-posts" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
@@ -83,7 +83,8 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
                       {en ? post.title : <Phrase>{post.title}</Phrase>}
                     </span>
                   </ViewTransition>
-                  <span className="text-xs 3xl:text-[13px] text-(--muted) font-light leading-relaxed line-clamp-2">{post.description}</span>
+                  {/* 手機不放摘要（2026-12-08 第二輪，手機整頁 ≤ 4 屏）：卡片只留日期＋標題 */}
+                  <span className="max-sm:hidden text-xs 3xl:text-[13px] text-(--muted) font-light leading-relaxed line-clamp-2">{post.description}</span>
                 </Link>
               </div>
             </Reveal>

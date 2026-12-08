@@ -76,3 +76,16 @@ export function regionName(code: string, locale: "zh-Hant" | "en" | "ja" = "zh-H
     return code;
   }
 }
+
+/** 「12 分鐘前」「3 小時前」「2 天前」；英文 12 min ago、日文 12 分前（2026-12-08 首頁證據列的「上次部署」；負數＝時鐘偏差，當作剛剛） */
+export function agoText(ms: number, locale: "zh-Hant" | "en" | "ja"): string {
+  const min = Math.max(0, Math.floor(ms / 60000));
+  const en = locale === "en";
+  const ja = locale === "ja";
+  if (min < 1) return ja ? "たった今" : en ? "just now" : "剛剛";
+  if (min < 60) return ja ? `${min} 分前` : en ? `${min} min ago` : `${min} 分鐘前`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return ja ? `${h} 時間前` : en ? `${h} h ago` : `${h} 小時前`;
+  const d = Math.floor(h / 24);
+  return ja ? `${d} 日前` : en ? `${d} d ago` : `${d} 天前`;
+}

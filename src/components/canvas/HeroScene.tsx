@@ -210,7 +210,11 @@ function Lines({ color, reduced }: { color: string; reduced: boolean }) {
   );
 }
 
-// 背景深處很淡的線框八面體，跟線條反方向慢慢轉 → 前後兩層轉速不同，立體感從視差出來。放在左下，不壓標題。
+// 背景深處很淡的線框八面體，跟線條反方向慢慢轉 → 前後兩層轉速不同，立體感從視差出來。
+// 2026-12-08 首頁大改版第二輪：Hero 文字改成靠左、按鈕下面多了證據列，原本的左下角（-5.2, -2.2）剛好壓在按鈕跟證據列上 → 移到右側中段偏下。
+// 位置算法：相機 z=6、fov 55，z=-2 那層半高 8×tan27.5°≈4.16、1440×900 半寬≈6.66 → x=4.6 在螢幕約 1220px、y=-0.7 約 525px；
+// 1280 寬約 1140px，文字（最寬那行證據列）到約 900px 為止，不會疊到。右上角留給夜晚的月亮（HeroSky）。
+// 往下捲 ScrollRig 把相機退到 z≈8.2，八面體往畫面中心收約 100px，同時 Hero 文字往上飄走（hero-parallax），也不會疊上去
 // 2026-11-26 使用者：「球球不要」→ 右後方的測地球面拿掉（右上角改給夜晚的月亮）。
 function Structures({ color, reduced }: { color: string; reduced: boolean }) {
   const b = useRef<Group>(null);
@@ -228,7 +232,7 @@ function Structures({ color, reduced }: { color: string; reduced: boolean }) {
   });
   return (
     <>
-      <group ref={b} position={[-5.2, -2.2, -2]}>
+      <group ref={b} position={[4.6, -0.7, -2]}>
         <lineSegments geometry={geos[0]}>
           <lineBasicMaterial color={color} transparent opacity={0.16} depthWrite={false} />
         </lineSegments>

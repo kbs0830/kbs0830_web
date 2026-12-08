@@ -1,5 +1,6 @@
 // 首頁的「旅行工具」入口（2026-12-02）：現在流量主要來自工具頁（機場飛多久、福岡天氣、消費稅、小港航班），
 // 首頁原本沒有任何入口。Server Component、零 JS；排序是 /tools 同一份「近 30 天最常用」（lib/site/home-tools.ts）。
+// 2026-12-08 第二輪：順序改成 作品 → 自介 → 工具 → 編號 03；只放最常用 3 個（HOME_TOOLS_COUNT）、桌機一排三欄。
 // 2026-12-07 B1：編號 — Tools、id="tools" 給鍵盤快捷鍵。第二批 #1：順序改成精選作品之後 → 編號 02（B1 時是 01、緊接 Hero）。手機：整列可點的清單（列高 ≥ 60px），sm 以上兩欄、lg 三欄的細框卡片。
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
@@ -17,11 +18,11 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
   const ja = locale === "ja";
 
   return (
-    <section id="tools" aria-labelledby="home-tools" className="pb-8 md:pb-12">
+    <section id="tools" aria-labelledby="home-tools" className="pt-10 sm:pt-12 md:pt-16 pb-6 sm:pb-8 md:pb-12">
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
-        <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-8 border-t border-(--border) pt-12">
+        <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-6 sm:mb-8">
           <div>
-            <Eyebrow className="mb-3">02 — Tools</Eyebrow>
+            <Eyebrow className="mb-3">03 — Tools</Eyebrow>
             <h2 id="home-tools" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
               {ja ? "旅行ツール" : en ? "Travel tools" : "旅行工具 · Travel Tools"}
             </h2>
@@ -36,7 +37,7 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
         </Reveal>
 
         <Reveal>
-          <ul className="grid divide-y divide-(--border) border-y border-(--border) sm:grid-cols-2 sm:gap-4 sm:divide-y-0 sm:border-y-0 lg:grid-cols-3">
+          <ul className="grid divide-y divide-(--border) border-y border-(--border) sm:grid-cols-3 sm:gap-4 sm:divide-y-0 sm:border-y-0">
             {tools.map((t) => (
               <li key={t.href} className="flex">
                 <Link

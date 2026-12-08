@@ -43,7 +43,7 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
   return (
     <section id="contact" className="contact-stage relative flex bg-(--bg) text-(--text)">
       {/* pb-20：右下角「↑ 回頂端」（bottom-8＋40px 高）不會蓋到最底下的航線 */}
-      <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-14 sm:pt-16 pb-20 flex flex-col`}>
+      <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-10 sm:pt-16 pb-20 flex flex-col`}>
         <div className="flex flex-col">
           {/* 編號：中英文首頁 05（作品／工具／自介／記事之後），日文首頁沒有記事 → 04 */}
           <Eyebrow className="mb-4 sm:mb-5">{ja ? "04" : "05"} — Contact</Eyebrow>

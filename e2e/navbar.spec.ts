@@ -38,7 +38,9 @@ test.describe("手機選單（TODO F4）", () => {
     await expect(menuButton).toBeFocused();
 
     await menuButton.click();
-    await page.mouse.click(200, 700);
+    // 點選單外面：左下角的頁邊留白（x=5 不在任何連結上）。原本點 (200, 700)＝Hero 中間，
+    // 2026-12-08 Hero 變矮後那裡是作品卡片，點下去會換頁
+    await page.mouse.click(5, 830);
     await expect(menuButton).toHaveAttribute("aria-expanded", "false");
 
     await menuButton.click();
@@ -50,13 +52,16 @@ test.describe("手機選單（TODO F4）", () => {
 test.describe("手機版：重點顯示、其他收進右上角選單（2026-11-24）", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // 2026-12-07 首頁改版第二批 #3：首頁只放 4 件精選（手機小卡），完整作品在 /projects（以前首頁個人專案 2 個＋課程專題 2 個、按「顯示全部」展開）
-  test("首頁作品是 4 張精簡小卡（第一張是雷達站），「看全部」連到 /projects，那頁全部攤開", async ({ page }) => {
+  // 2026-12-08 首頁大改版第二輪：手機的旗艦是雷達站（使用者：「手機版呃我覺得旗艦放雷達」），下面 3 列（本站、選舉地圖、機器人）；完整作品在 /projects
+  test("首頁作品：手機旗艦是雷達站＋3 列精簡作品列，「看全部」連到 /projects，那頁全部攤開", async ({ page }) => {
     await gotoReady(page, "/");
-    const cards = page.locator("#portfolio a[aria-label^='查看']:visible");
-    await expect(cards).toHaveCount(4);
-    expect((await cards.first().locator("..").boundingBox())!.height).toBeLessThan(220);
-    await expect(cards.nth(0)).toHaveAttribute("aria-label", /FR24|雷達/);
+    const flagship = page.locator("#portfolio a[data-track^='home-flagship-']:visible");
+    await expect(flagship).toHaveCount(1);
+    await expect(flagship).toHaveAttribute("aria-label", /FR24|雷達/);
+    const rows = page.locator("#portfolio a[data-track^='home-work-']:visible");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.first()).toContainText("個人網站");
+    for (const r of await rows.all()) expect((await r.boundingBox())!.height, "整列可點、≥ 64px").toBeGreaterThanOrEqual(64);
     await expect(page.getByRole("button", { name: /顯示全部/ })).toHaveCount(0);
 
     await page.locator("#portfolio").getByRole("link", { name: /看全部 \d+ 件作品/ }).click();

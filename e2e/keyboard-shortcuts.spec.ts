@@ -11,11 +11,11 @@ test("按 ? 呼出快捷鍵提示浮窗，再按一次或按 Escape 關閉", asy
   await expect(page.getByText("Keyboard Shortcuts")).not.toBeVisible();
 });
 
-// 2026-12-07 首頁區塊重排（第二批 #1，B1 時 1 是工具）：1 作品／2 工具／3 自介／4 記事／5 聯絡，跟區塊標題的編號 01～05 一樣（日文首頁沒有記事，聯絡是 4）
+// 2026-12-08 首頁大改版第二輪：1 作品／2 自介／3 工具／4 記事／5 聯絡，跟區塊標題的編號 01～05 一樣（日文首頁沒有記事，聯絡是 4）
 test("按 1～5 會捲動到對應 section（編號跟區塊標題一致）", async ({ page }) => {
   await gotoReady(page, "/");
 
-  const order = ["#portfolio", "#tools", "#about", "#blog", "#contact"];
+  const order = ["#portfolio", "#about", "#tools", "#blog", "#contact"];
   for (const [i, id] of order.entries()) {
     await expect(page.locator(id).locator("p", { hasText: new RegExp(`^0${i + 1} — `) }).first()).toBeAttached();
   }
@@ -23,10 +23,10 @@ test("按 1～5 會捲動到對應 section（編號跟區塊標題一致）", as
   await expect(page.locator("#contact")).toBeInViewport();
 
   await page.keyboard.press("3");
-  await expect(page.locator("#about")).toBeInViewport();
+  await expect(page.locator("#tools")).toBeInViewport();
 
   await page.keyboard.press("2");
-  await expect(page.locator("#tools")).toBeInViewport();
+  await expect(page.locator("#about")).toBeInViewport();
 
   await page.keyboard.press("1");
   await expect(page.locator("#portfolio")).toBeInViewport();
@@ -38,11 +38,11 @@ test("日文首頁：4 是連絡先（沒有記事）", async ({ page }) => {
   await expect(page.locator("#contact")).toBeInViewport();
 });
 
-test("首頁區塊順序：Hero → 精選作品 → 工具 → 精簡自介 → 記事 → 聯絡（中英日）", async ({ page }) => {
+test("首頁區塊順序：Hero → 作品 → 自介 → 工具 → 記事 → 聯絡（中英日，2026-12-08 第二輪）", async ({ page }) => {
   for (const [path, ids] of [
-    ["/", ["top", "portfolio", "tools", "about", "blog", "contact"]],
-    ["/en", ["top", "portfolio", "tools", "about", "blog", "contact"]],
-    ["/ja", ["top", "portfolio", "tools", "about", "contact"]],
+    ["/", ["top", "portfolio", "about", "tools", "blog", "contact"]],
+    ["/en", ["top", "portfolio", "about", "tools", "blog", "contact"]],
+    ["/ja", ["top", "portfolio", "about", "tools", "contact"]],
   ] as const) {
     await page.goto(path);
     const got = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.id));

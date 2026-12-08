@@ -2,22 +2,20 @@
 // 架構圖）不再進首頁的 client bundle。互動只有 tag 篩選（ProjectFilter）。
 //
 // 兩種版本（2026-12-07 首頁改版第二批 #3，使用者選「獨立頁」）：
-//   variant="featured"（預設，首頁）：只放 FEATURED_SLUGS 那幾件＋「看全部作品 →」連到 /projects（桌機 2 欄 × 2 列、手機 4 張小卡）
+//   variant="featured"（預設，首頁）：FEATURED_SLUGS 那幾件交給 HomeWork（2026-12-08 第二輪：旗艦一件＋3 列精簡作品列）＋「看全部作品 →」
 //   variant="all"（/projects、/en/projects）：全部作品＋tag 篩選，沒有標題（頁面自己有 <h1>）、不再收合（頁面就是要看全部）
 import { ViewTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { projects, personalProjects, courseProjects, listedProjects } from "@/lib/content/projects";
 import Reveal from "@/components/ui/Reveal";
-import RevealHeading from "@/components/ui/RevealHeading";
 import { GitHubIcon } from "@/components/ui/icons";
-import Eyebrow from "@/components/ui/Eyebrow";
 import TagBadge from "@/components/ui/TagBadge";
 import StatusBadge from "@/components/ui/StatusBadge";
 import ProjectHighlight from "@/components/ui/ProjectHighlight";
 import RadarCardChart from "@/components/live/RadarCardChart";
 import ProjectFilter, { type FilterGroup } from "@/components/sections/ProjectFilter";
-import { HOME_WIDTH } from "@/components/layout/home-width";
+import HomeWork, { type WorkItem } from "@/components/sections/HomeWork";
 import { imageAlt } from "@/lib/content/image-alt";
 import { projectCover } from "@/lib/content/project-covers";
 import type { Route } from "next";
@@ -43,13 +41,10 @@ function ProjectCard({
   project,
   index,
   locale,
-  compact = false,
 }: {
   project: (typeof projects)[0];
   index: number;
   locale: Locale;
-  /** 首頁精選（2026-12-07 第二批 #3）：lg（1024px）以上改成「圖左字右」橫式，兩欄兩列才不會把區塊撐到 1,600px；lg 以下跟原本一樣直式 */
-  compact?: boolean;
 }) {
   const en = locale === "en";
   // 淡入（Reveal 的 translate）跟 hover 上浮（卡片本身的 translate）分在兩層，互不覆蓋
@@ -72,7 +67,7 @@ function ProjectCard({
   );
   return (
     <Reveal distance={28} delay={index * 0.1} margin={60} className="flex min-w-0">
-      <div className={`group relative flex-1 min-w-0 border border-(--border) bg-(--bg) rounded-sm p-4 sm:p-7 ${compact ? "lg:p-5" : ""} hover:border-(--accent) hover:-translate-y-1 transition-all duration-300 flex flex-col`}>
+      <div className="group relative flex-1 min-w-0 border border-(--border) bg-(--bg) rounded-sm p-4 sm:p-7 hover:border-(--accent) hover:-translate-y-1 transition-all duration-300 flex flex-col">
         <Link
           href={localeHref(locale, `/projects/${project.slug}` as Route)}
           className="absolute inset-0 z-0 rounded-sm"
@@ -80,11 +75,11 @@ function ProjectCard({
         />
         <div className="absolute top-0 left-0 h-[2px] w-0 bg-(--accent) group-hover:w-full transition-all duration-500 rounded-t-sm" />
 
-        <div className={`relative z-10 flex flex-row items-start gap-4 sm:flex-col sm:items-stretch sm:gap-0 flex-1 pointer-events-none ${compact ? "lg:flex-row lg:gap-5" : ""}`}>
+        <div className="relative z-10 flex flex-row items-start gap-4 sm:flex-col sm:items-stretch sm:gap-0 flex-1 pointer-events-none">
           {project.image && (
             <ViewTransition name={`project-image-${project.slug}`} share="morph" default="none">
               {/* 桌機的大圖（使用者：桌機不用改）。手機 display:none，lazy 圖不會下載 */}
-              <div className={`relative hidden sm:block overflow-hidden rounded-sm bg-(--surface) -mx-7 -mt-7 mb-5 aspect-video rounded-b-none ${compact ? "lg:m-0 lg:w-[40%] lg:shrink-0 lg:aspect-auto lg:min-h-44 lg:rounded-sm" : ""}`}>
+              <div className="relative hidden sm:block overflow-hidden rounded-sm bg-(--surface) -mx-7 -mt-7 mb-5 aspect-video rounded-b-none">
                 {project.slug === "fr24-receiver" ? (
                   // 雷達站：放作品頁同一份即時快照（RadarSnapshot 的卡片版，TODO R6／2026-12-02 改版），截圖只在抓不到資料時才出現
                   <RadarCardChart fallback={screenshot} />
@@ -212,7 +207,7 @@ function SectionLabel({ label, labelZh, en }: { label: string; labelZh: string; 
   );
 }
 
-// 首頁精選（2026-12-07 第二批 #3）：使用者 2026-11-25 選的「自架 FR24 雷達站、個人網站（本站）」排最前，
+// 首頁精選（2026-12-07 第二批 #3；2026-12-08 第二輪起前兩件是旗艦：桌機 kbs0830-web、手機 fr24-receiver，見 HomeWork）：使用者 2026-11-25 選的「自架 FR24 雷達站、個人網站（本站）」排最前，
 // 後面兩件挑「不同種類」：Web＋資料視覺化（台灣選舉地圖，有可玩的工具頁）、硬體（自走車，全國專題競賽佳作）。
 // FoodLens 原本排第三，專案已廢棄（GitHub 已封存），2026-12-07 使用者決定換成選舉地圖；使用者要換改這一行（slug 對得到 projects.ts 才會顯示，hidden 的自動略過）
 export const FEATURED_SLUGS = ["fr24-receiver", "kbs0830-web", "election-map", "auto-following-robot"];
@@ -256,40 +251,24 @@ export default function PortfolioSection({ locale = "zh-Hant", variant = "featur
     );
   }
   const featured = FEATURED_SLUGS.flatMap((s) => listedProjects.filter((p) => p.slug === s));
-  const allHref = localeHref(locale, "/projects");
+  const items: WorkItem[] = featured.map((p) => ({
+    slug: p.slug,
+    href: localeHref(locale, `/projects/${p.slug}` as Route),
+    title: en ? p.title : p.titleZh,
+    sub: en ? undefined : p.title,
+    desc: en ? p.description : p.descriptionZh,
+    highlight: (en ? p.highlight : p.highlightZh) ?? "",
+    thumb: p.thumb,
+    icon: p.icon,
+    image: p.image,
+    imageAlt: en ? `${p.title} screenshot` : (p.imageAlt ?? imageAlt(p.image ?? "", `${p.titleZh} 截圖`)),
+  }));
   return (
-    <section id="portfolio" className="cv-auto [--cv-h:900px] md:[--cv-h:1100px] pt-16 pb-10 sm:pb-16 md:pt-16 md:pb-20">
-      <div className={`${HOME_WIDTH} mx-auto px-6`}>
-        <Reveal className="mb-8 md:mb-12">
-          <Eyebrow className="mb-4">01 — Work</Eyebrow>
-          <RevealHeading
-            text={en ? "Work" : "製作物 · Portfolio"}
-            className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-3 font-serif"
-          />
-          <p className="text-sm 3xl:text-[15px] font-light text-(--muted)">
-            {en ? "A few things I built on my own — the rest are one click away." : "挑幾件自己做的作品，其他在作品頁。"}
-          </p>
-        </Reveal>
-
-        {/* 手機一欄小卡、桌機兩欄（2 × 2）。grid-cols-1 要明確寫：不寫的話手機那欄是 auto，會被卡片裡不換行的「英文 · 日文」撐寬（2026-11-24 踩過） */}
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-5">
-          {featured.map((p, i) => (
-            <li key={p.slug} className="flex min-w-0">
-              <ProjectCard project={p} index={i} locale={locale} compact />
-            </li>
-          ))}
-        </ul>
-
-        <Reveal delay={0.2} distance={0} className="mt-8 flex justify-center">
-          <Link
-            href={allHref}
-            data-track="home-all-projects"
-            className="inline-flex items-center min-h-11 px-5 border border-(--border) rounded-sm text-sm font-light text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors"
-          >
-            {en ? `All ${listedProjects.length} projects →` : `看全部 ${listedProjects.length} 件作品 →`}
-          </Link>
-        </Reveal>
-      </div>
-    </section>
+    <HomeWork
+      locale={locale}
+      items={items}
+      allHref={localeHref(locale, "/projects")}
+      allLabel={en ? `All ${listedProjects.length} projects →` : `看全部 ${listedProjects.length} 件作品 →`}
+    />
   );
 }

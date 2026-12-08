@@ -16,13 +16,19 @@ import { ui } from "@/lib/i18n/ui";
 import type { Locale } from "@/lib/i18n/config";
 
 // 文字照語言換（2026-12-01 雙語版，英文首頁 /en 也用這個 NavBar）：中文是日文點綴（自己紹介…），英文 About／Work／Contact
-// 順序（2026-12-03 全站 UI/UX 健檢包 A，使用者決定）：工具／記事／作品／關於／聯絡／登入——訪客多半是來用小工具的，
-// 首頁原本沒有工具入口，從 Google 進工具頁、回首頁就找不到其他工具
+// 順序（2026-12-08 首頁大改版第二輪，使用者決定：「製作物」排第一、履歷入口放導覽列）：製作物／工具／記事／自己紹介／連絡先／履歷。
+// （2026-12-03 健檢包 A 時是工具排第一——首頁那時沒有工具入口；現在首頁有 03 Tools 區塊，工具留在第二個）
+const workLink = { href: "#portfolio", key: "navWork", id: "portfolio" } as const;
 const links = [
-  { href: "#portfolio", key: "navWork",    id: "portfolio" },
+  workLink,
   { href: "#about",     key: "navAbout",   id: "about" },
   { href: "#contact",   key: "navContact", id: "contact" },
 ] as const;
+// 區塊連結分兩段：製作物在工具、記事前面，自己紹介／連絡先在後面
+const tailLinks = links.slice(1);
+
+// 履歷：日文版還沒有，連到英文版
+const resumeHref = { "zh-Hant": "/resume", en: "/en/resume", ja: "/en/resume" } as const satisfies Record<Locale, string>;
 
 // 「工具」連到各語言的工具總覽（英文總覽 /en/tools 2026-12-03 包 B 做好）
 const toolsHref = { "zh-Hant": "/tools", en: "/en/tools", ja: "/ja/tools" } as const satisfies Record<Locale, string>;
@@ -40,6 +46,9 @@ const deskLink = `${deskLinkBase} text-(--muted) hover:text-(--accent)`;
 // 2026-11-29 使用者曾說「我的登陸按鈕消失了」所以放回頂端列；這次是總機轉達的決定，要放回去：加回這個膠囊＋兩處 <Link href="/login">（git 歷史有）
 
 // group-hover：滑鼠移上去跟旁邊的搜尋鈕、主題鈕一樣變強調色（2026-12-01 桌機實機檢查：三顆圖示鈕只有這顆移上去沒反應）
+// 手機抽屜的文字連結（44px 高）
+const drawerLink = "flex items-center min-h-11 text-[15px] font-light tracking-wide transition-colors";
+
 const lineClass = "block w-5 h-px bg-(--muted) group-hover:bg-(--accent) transition duration-200";
 
 export default function NavBar() {
@@ -94,8 +103,17 @@ export default function NavBar() {
         </Link>
 
         {/* Desktop */}
-        {/* 640～768px 六個連結＋四顆按鈕放一行會擠，間距先縮成 20px（640 寬時 kbs0830 跟「工具」之間還留約 20px） */}
-        <ul className="hidden sm:flex gap-5 md:gap-8 items-center">
+        {/* 640～768px 七個連結＋四顆按鈕放一行會擠，間距先縮成 16px（2026-12-08 多了履歷；640 寬時要截圖確認 kbs0830 跟「製作物」之間還有空） */}
+        <ul className="hidden sm:flex gap-4 md:gap-7 items-center">
+          <li>
+            <a
+              href={workLink.href}
+              aria-current={activeSection === workLink.id ? "location" : undefined}
+              className={`${deskLinkBase} ${activeSection === workLink.id ? "text-(--accent)" : "text-(--muted) hover:text-(--accent)"}`}
+            >
+              {t[workLink.key]}
+            </a>
+          </li>
           <li>
             <a href={toolsHref[locale]} className={deskLink}>
               {t.navTools}
@@ -109,7 +127,7 @@ export default function NavBar() {
               </Link>
             </li>
           )}
-          {links.map(({ href, key, id }) => (
+          {tailLinks.map(({ href, key, id }) => (
             <li key={href}>
               <a
                 href={href}
@@ -122,6 +140,11 @@ export default function NavBar() {
               </a>
             </li>
           ))}
+          <li>
+            <Link href={resumeHref[locale]} data-track="nav-resume" className={deskLink}>
+              {t.navResume}
+            </Link>
+          </li>
           <li className="flex items-center gap-3">
             <QuickJumpButton icon className={iconButton} />
             <ThemeToggle className={iconButton} />
@@ -155,37 +178,50 @@ export default function NavBar() {
       {/* Mobile drawer（視窗拉寬到桌機版時自動收起） */}
       <Collapse open={drawerOpen} className={`sm:hidden bg-(--bg) ${drawerOpen ? "border-t border-(--border)" : ""}`}>
         <div ref={drawerRef} className="px-6 py-4">
-          {/* flex-wrap：多了語言切換（2026-12-01），360px 的手機放不下一行時換到下一行（靠右） */}
+          {/* flex-wrap：多了語言切換（2026-12-01），360px 的手機放不下一行時換到下一行（靠右）。順序同桌機：製作物／工具／記事／自己紹介／連絡先／履歷 */}
           <ul className="flex flex-wrap gap-x-6">
             <li>
-              <a href={toolsHref[locale]} onClick={() => setMenuOpen(false)} className="flex items-center min-h-11 text-[15px] font-light tracking-wide text-(--muted)">
+              <a
+                href={workLink.href}
+                aria-current={activeSection === workLink.id ? "location" : undefined}
+                onClick={() => setMenuOpen(false)}
+                className={`${drawerLink} ${activeSection === workLink.id ? "text-(--accent)" : "text-(--muted)"}`}
+              >
+                {t[workLink.key]}
+              </a>
+            </li>
+            <li>
+              <a href={toolsHref[locale]} onClick={() => setMenuOpen(false)} className={`${drawerLink} text-(--muted)`}>
                 {t.navTools}
               </a>
             </li>
             {zhOnlyNav && (
               <li>
-                <Link href="/blog" onClick={() => setMenuOpen(false)} className="flex items-center min-h-11 text-[15px] font-light tracking-wide text-(--muted)">
+                <Link href="/blog" onClick={() => setMenuOpen(false)} className={`${drawerLink} text-(--muted)`}>
                   {t.navBlog}
                 </Link>
               </li>
             )}
-            {links.map(({ href, key, id }) => (
+            {tailLinks.map(({ href, key, id }) => (
               <li key={href}>
                 <a
                   href={href}
                   aria-current={activeSection === id ? "location" : undefined}
                   onClick={() => setMenuOpen(false)}
-                  className={`flex items-center min-h-11 text-[15px] font-light tracking-wide transition-colors ${
-                    activeSection === id ? "text-(--accent)" : "text-(--muted)"
-                  }`}
+                  className={`${drawerLink} ${activeSection === id ? "text-(--accent)" : "text-(--muted)"}`}
                 >
                   {t[key]}
                 </a>
               </li>
             ))}
+            <li>
+              <Link href={resumeHref[locale]} data-track="nav-resume" onClick={() => setMenuOpen(false)} className={`${drawerLink} text-(--muted)`}>
+                {t.navResume}
+              </Link>
+            </li>
             {/* 語言切換（使用者：只放選單和頁尾，頁首不動） */}
             <li className="ml-auto">
-              <LanguageLink onNavigate={closeMenu} className="flex items-center min-h-11 text-[15px] font-light tracking-wide text-(--muted)" />
+              <LanguageLink onNavigate={closeMenu} className={`${drawerLink} text-(--muted)`} />
             </li>
           </ul>
           {/* 全站頁面（2026-11-24：手機上頁尾不再列頁面，全部收在這裡） */}

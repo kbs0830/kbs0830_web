@@ -451,13 +451,13 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
   return (
     <section
       id="about"
-      className={full ? "" : "cv-auto [--cv-h:800px] md:[--cv-h:760px] py-16 md:py-20 bg-(--surface)"}
+      className={full ? "" : "cv-auto [--cv-h:800px] md:[--cv-h:760px] py-12 sm:py-16 md:py-20 bg-(--surface)"}
     >
       <div className={full ? "" : `${HOME_WIDTH} mx-auto px-6`}>
         {!full && (
           <Reveal>
-            <Eyebrow className="mb-4">03 — About</Eyebrow>
-            <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-8 md:mb-10 font-serif" />
+            <Eyebrow className="mb-4">02 — About</Eyebrow>
+            <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-6 sm:mb-8 md:mb-10 font-serif" />
           </Reveal>
         )}
 
@@ -493,7 +493,8 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                   <p className="text-(--muted) break-normal">
                     What I build sits between AI and the web: the model makes the call, the interface makes it easy to use, and the code makes sense to whoever reads it next.
                   </p>
-                  <p className="text-(--muted) break-normal">
+                  {/* 首頁手機不放這段（2026-12-08 第二輪，手機整頁目標 ≤ 4 屏）：正上方作品區就有「本站」那一列（部署停站 5～40 秒 → 1～2 秒） */}
+                  <p className={`text-(--muted) break-normal ${full ? "" : "max-sm:hidden"}`}>
                     This site is one example — I wrote it, it runs on a desktop at home, and it emails me when something breaks.
                   </p>
                 </>
@@ -502,7 +503,8 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                   <p className="text-(--muted)">
                     我做的東西落在 AI 跟網頁之間：模型負責判斷，介面負責好用，程式碼負責讓下一個人看得懂。
                   </p>
-                  <p className="text-(--muted)">
+                  {/* 首頁手機不放這段（同上英文版的說明） */}
+                  <p className={`text-(--muted) ${full ? "" : "max-sm:hidden"}`}>
                     這個網站就是例子——自己寫、架在家裡的桌機上，出問題會自己寄信通知我。
                   </p>
                 </>
@@ -547,16 +549,17 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                 })}
               </ul>
             </div>
-            <div className="mt-4 space-y-3">
+            {/* 首頁手機整塊不放（雷達小卡見下；Spotify 只有 /about 有），不然會留一段空的 mt-4 */}
+            <div className={`mt-4 space-y-3 ${full ? "" : "max-sm:hidden"}`}>
               {full && <SpotifyNowPlaying />}
-              {/* 自家 FR24 雷達即時小卡（2026-11-21） */}
+              {/* 自家 FR24 雷達即時小卡（2026-11-21）。首頁手機不放（2026-12-08 第二輪）：手機的旗艦作品就是雷達，就在上面一區 */}
               <RadarBadge />
             </div>
           </Reveal>
         </div>
 
         {!full && (
-          <Reveal delay={0.2} className="mt-8 md:mt-10">
+          <Reveal delay={0.2} className="mt-5 sm:mt-8 md:mt-10">
             <Link
               href={localeHref(locale, "/about")}
               data-track="home-full-about"

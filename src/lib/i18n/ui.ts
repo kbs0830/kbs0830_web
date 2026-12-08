@@ -26,6 +26,8 @@ const zh = {
   navBlog: "記事",
   /** 首頁頁首第一個連結（2026-12-03 包 A，使用者決定加在最前面） */
   navTools: "工具",
+  /** 首頁頁首最後一個連結（2026-12-08 首頁大改版第二輪，使用者決定：履歷入口放導覽列） */
+  navResume: "履歷",
   chineseOnly: "中文",
   /** 日文頁連到只有英文版的頁面時，連結旁的語言標示（2026-12-02） */
   englishOnly: "English",
@@ -67,6 +69,7 @@ const en: Dict = {
   navContact: "Contact",
   navBlog: "Notes",
   navTools: "Tools",
+  navResume: "Résumé",
   chineseOnly: "in Chinese",
   englishOnly: "English",
   kaohsiung: "Kaohsiung",
@@ -105,6 +108,7 @@ const ja: Dict = {
   navContact: "連絡先",
   navBlog: "記事",
   navTools: "ツール",
+  navResume: "履歴書",
   chineseOnly: "中国語",
   englishOnly: "English",
   kaohsiung: "高雄",

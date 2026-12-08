@@ -7,6 +7,8 @@ import type { Route } from "next";
 import Eyebrow from "@/components/ui/Eyebrow";
 import Reveal from "@/components/ui/Reveal";
 import { HOME_WIDTH } from "@/components/layout/home-width";
+import HomeWork, { type WorkItem } from "@/components/sections/HomeWork";
+import { listedProjects } from "@/lib/content/projects";
 
 // 「ラベル　値」の現況カード（about.ts の statusLines の日本語版）。値の区切りは「 · 」
 const STATUS: { label: string; value: string }[] = [
@@ -56,9 +58,10 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 
 export function JaAbout() {
   return (
-    <section id="about" className="py-24 sm:py-32">
+    // 2026-12-08 首頁大改版第二輪：順序 製作物 → 自己紹介 → ツール → 連絡先（中英文と同じ）、番号 02。上下余白は中文版の自介と同じ（py-24/32 → 16/20）
+    <section id="about" className="py-16 md:py-20 bg-(--surface)">
       <div className={sectionClass}>
-        <Eyebrow className="mb-6">03 — About</Eyebrow>
+        <Eyebrow className="mb-6">02 — About</Eyebrow>
         <h2 className={h2Class}>自己紹介</h2>
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
           <Reveal>
@@ -96,36 +99,13 @@ export function JaAbout() {
   );
 }
 
+// 製作物（2026-12-08 第二輪）：中英文と同じ HomeWork（旗艦 1 件＋3 列）。文章は上の WORKS（日本語）、画像・アイコンは projects.ts。
+// 日本語の作品ページはまだないので、リンクは英語版（hrefLang="en"、旗艦に「詳細（英語）」）
 export function JaPortfolio() {
-  return (
-    <section id="portfolio" className="py-24 sm:py-32 bg-(--surface)">
-      <div className={sectionClass}>
-        <Eyebrow className="mb-6">01 — Work</Eyebrow>
-        <h2 className={h2Class}>製作物</h2>
-        <ul className="grid gap-px bg-(--border) border border-(--border) sm:grid-cols-2">
-          {WORKS.map((w) => (
-            <li key={w.slug} className="bg-(--bg)">
-              <Link href={`/en/projects/${w.slug}` as Route} className="group flex h-full flex-col gap-3 p-6 sm:p-8 hover:bg-(--accent-lt) transition-colors">
-                <span className="font-serif text-xl font-light text-(--text) group-hover:text-(--accent) transition-colors">{w.title}</span>
-                <span className="text-sm font-light leading-[1.8] text-(--muted) text-pretty max-sm:line-clamp-4">{w.desc}</span>
-                <span className="mt-auto pt-2 text-xs font-light text-(--accent) leading-relaxed">{w.note}</span>
-                <span className="text-[11px] font-mono text-(--muted) tracking-wider">詳細（英語）→</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-8 text-xs font-light text-(--muted) leading-relaxed">
-          作品はほかにも授業プロジェクトや学習記録があります。全作品は
-          <Link href="/en/projects" className={`mx-1 ${link}`}>
-            英語版の作品一覧
-          </Link>
-          か
-          <Link href="/projects" className={`mx-1 ${link}`}>
-            中国語版の作品一覧
-          </Link>
-          で見られます（日本語の作品ページはまだありません）。
-        </p>
-      </div>
-    </section>
-  );
+  const items: WorkItem[] = WORKS.flatMap((w) => {
+    const p = listedProjects.find((x) => x.slug === w.slug);
+    if (!p) return [];
+    return [{ slug: w.slug, href: `/en/projects/${w.slug}` as Route, title: w.title, desc: w.desc, highlight: w.note, thumb: p.thumb, icon: p.icon, image: p.image, imageAlt: `${w.title}の画面` }];
+  });
+  return <HomeWork locale="ja" items={items} allHref="/en/projects" allLabel={`全 ${listedProjects.length} 作品（英語）→`} />;
 }
