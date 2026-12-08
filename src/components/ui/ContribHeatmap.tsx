@@ -77,7 +77,7 @@ export default function ContribHeatmap({ user, days, en = false }: { user: strin
       >
         <Chart weeks={weeks} label={label} en={en} />
       </div>
-      <p className="text-[11px] text-(--muted) font-light mt-3 font-mono">
+      <p className="text-xs text-(--muted) font-light mt-3 font-mono">
         {en ? `${total} contributions in the past year` : `過去一年 ${total} 次貢獻`}<span className="sm:hidden">{en ? " · swipe right for earlier" : " · 往右滑看更早"}</span>
       </p>
     </div>

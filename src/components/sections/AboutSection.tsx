@@ -277,7 +277,7 @@ function SkillsPanel({ en }: { en: boolean }) {
         </summary>
         <div className="pt-4">
           {/* 圖例只給桌機的小點用；手機直接寫「熟練／會用／学習中」（2026-12-02 改版） */}
-          <p className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-(--muted) font-light mb-6 font-mono">
+          <p className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-(--muted) font-light mb-6 font-mono">
             <span className="inline-flex items-center">
               <ProficiencyDots level={5} />
               <span className="ml-1.5">{en ? "Proficient" : "熟練"}</span>
@@ -534,7 +534,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                       <span className="hidden sm:inline text-(--accent) mt-0.5" aria-hidden>▸</span>
                       {value ? (
                         <span className="flex flex-col gap-0.5 sm:flex-row sm:gap-3 text-(--text) sm:text-(--muted)">
-                          <span className="shrink-0 text-[11px] tracking-wide text-(--muted) sm:text-sm 3xl:text-[15px] sm:tracking-normal">{key}</span>
+                          <span className="shrink-0 text-xs tracking-wide text-(--muted) sm:text-sm 3xl:text-[15px] sm:tracking-normal">{key}</span>
                           {/* 只在「 · 」之間換行，每一段不拆開（2026-11-26 使用者：手機上學歷那行被拆成兩行、括號掉到下一行開頭；2026-12-07 學歷改成「…智慧商務系 · 大三」、拿掉校區與年齡，括號不再出現，這條規則照舊留著）。
                               2026-11-30 改用 <DotList>：換行時「·」不再掛在上一行行尾（A21s 截圖「智慧商務系 ·」） */}
                           <DotList items={value.split(" · ").map((seg) => <span key={seg} className="whitespace-nowrap">{seg}</span>)} className="[--dot-gap:1em] sm:[--dot-gap:1.6em]" />
