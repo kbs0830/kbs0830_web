@@ -16,7 +16,7 @@ export function cityWeatherMetadata(id: JpCityId, locale: "zh-Hant" | "ja"): Met
     const name = NAME_JA(id);
     return withShare({
       title: `${name}の今の天気と服装｜気温・週間予報・月別の目安 — ${OWNER_NAME}`,
-      description: `${name}のいまの気温と体感温度から、今日の服装の目安がわかります。高雄（台湾）との差、これから数日の最高・最低気温と服装、月別の平均気温と雨の日数、何月に行くのがいいかもまとめました。`,
+      description: `${name}の今の気温と体感温度から、今日の服装の目安がわかります。これから数日間の最高・最低気温と服装、月別の平均気温と雨の日数、旅行におすすめの時期もまとめました。`,
       alternates: { canonical: `/ja/tools/${c.slug}` },
     });
   }

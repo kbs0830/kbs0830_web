@@ -153,7 +153,7 @@ export function MonthAside({ id, month, locale = "zh-Hant" }: { id: JpCityId; mo
           en
             ? [`Pack for “${tier}”`, `Rain on about ${c.rainyDays} days`, `Kaohsiung: ${k.low}–${k.high}°C`]
             : ja
-              ? [`服装の目安：${tier}`, `雨の日 約${c.rainyDays}日`, `高雄（台湾）：${k.low}〜${k.high}°C`]
+              ? [`服装の目安：${tier}`, `雨の日 約${c.rainyDays}日`]
               : [`建議穿：${tier}`, `下雨約 ${c.rainyDays} 天`, `高雄同月：${k.low}～${k.high}°C`]
         }
       />
@@ -390,8 +390,8 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
         {[
-          ["平均最高気温", `${c.high}°C`, `高雄 ${k.high}°C`],
-          ["平均最低気温", `${c.low}°C`, `高雄 ${k.low}°C`],
+          ["平均最高気温", `${c.high}°C`, "月平均"],
+          ["平均最低気温", `${c.low}°C`, "月平均"],
           ["雨の日", `${c.rainyDays} 日`, "日降水量 1 mm 以上"],
           ["おすすめ", i.outfit.tier, "一般的な目安"],
         ].map(([term, value, sub]) => (
@@ -422,7 +422,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
       <MonthSun id={id} month={month} locale="ja" />
 
       <p className="text-sm font-light text-(--muted) leading-relaxed mb-10">
-        {jmaCity ? `これは気象庁の平年値（${src.period[0]}〜${src.period[1]}年の30年平均）で、予報ではありません。` : "これは過去10年の月平均で、予報ではありません。"}出発が近いときは、
+        {jmaCity ? `これは気象庁の平年値（${src.period[0]}〜${src.period[1]}年の30年平均）で、天気予報ではありません。` : "※過去10年の平均値で、天気予報ではありません。"}出発が近いときは、
         <Link href={base} className={`mx-1 ${link}`}>
           {name}のいまの気温と、これから数日の予報・服装
         </Link>
@@ -449,7 +449,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
         locale="ja"
         items={[
           { q: `${name}の${month}月は寒い？何を着ればいい？`, a: `「${i.outfit.tier}」が目安です：${i.outfit.items.join("、")}。過去の平均気温をもとにした一般的な目安です。` },
-          { q: `${name}の${month}月の平均気温は？`, a: `${src.period[0]}〜${src.period[1]}年の月平均${jmaCity ? `（気象庁の平年値、${src.station}）` : ""}で、${name}の${month}月は平均最高 ${c.high}°C、平均最低 ${c.low}°C。同じ月の高雄（台湾）は平均最高 ${k.high}°C、平均最低 ${k.low}°C${jmaCity ? "（Open-Meteo の過去10年平均）" : ""}です。過去の平均で、予報ではありません。`, ...(jmaUrl && { source: { label: `気象庁：平年値（${src.station}）`, url: jmaUrl } }) },
+        { q: `${name}の${month}月の平均気温は？`, a: `${src.period[0]}〜${src.period[1]}年の月平均${jmaCity ? `（気象庁の平年値、${src.station}）` : ""}で、${name}の${month}月は平均最高 ${c.high}°C、平均最低 ${c.low}°C。${jmaCity ? "※気象庁の平年値で、天気予報ではありません。" : "※過去10年の平均値で、天気予報ではありません。"}`, ...(jmaUrl && { source: { label: `気象庁：平年値（${src.station}）`, url: jmaUrl } }) },
           { q: `${name}の${month}月は雨が多い？`, a: `${name}の${month}月は、日降水量1mm以上の日が平均で約 ${c.rainyDays} 日あります。${i.rainNote ?? ""}`.trim() },
           sunFaq(id, month, "ja"),
         ]}
@@ -472,7 +472,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
             </p>
             <p>
               {id === "naha" ? "沖縄の数字は沖縄本島の那覇観測所のもので、石垣島・宮古島などの離島とは気温も雨量も異なります。" : "観測所は市街地にあるため、山間部やスキー場などはもっと寒くなります。"}
-              比較に使っている高雄の数字は Open-Meteo の過去10年平均です（出典が違うので1〜2度の差は普通です）。服装は、平均最高・最低気温の区間ごとに決めた一般的な目安で、寒がりか暑がりかは人によって違います。
+              服装は、平均最高・最低気温の区間ごとに決めた一般的な目安で、寒がりか暑がりかは人によって違います。
             </p>
           </>
         ) : (

@@ -27,7 +27,7 @@ export default function RentCostView({ locale = "zh-Hant" }: { locale?: Locale }
       title={ja ? "賃貸の初期費用シミュレーション" : en ? "Japan Rental Move-in Cost" : <Phrase>日本租屋初期費用試算</Phrase>}
       intro={
         ja
-          ? "家賃・敷金・礼金・仲介手数料などを入れると、入居前に用意する金額の合計がわかります。仲介手数料は法定の上限もチェックします。"
+          ? "家賃・敷金・礼金・仲介手数料などを入力すると、入居前に用意する金額の合計がわかります。仲介手数料は法定の上限もチェックします。"
           : en
             ? "Enter the rent, deposit, key money, agent fee and the rest to see the total to prepare before you move in. The agent fee is checked against its legal cap."
             : "輸入月租、敷金、礼金、仲介手数料這些，算出入住前要先準備多少日圓；仲介手数料會照法定上限檢查。"

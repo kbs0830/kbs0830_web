@@ -185,7 +185,7 @@ function Shell({ children, locale }: { children: React.ReactNode; locale: Locale
       backHref={(ja ? "/ja/tools" : en ? (toolPath("en", "/tools") as string) : "/tools") as Route}
       backLabel={ja ? "旅行ツール一覧" : en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow="Tools · TW ⇄ FUK"
-      title={ja ? <>台湾 ⇄ 福岡 直行便</> : en ? <>Taiwan ⇄ Fukuoka Direct Flights</> : <>台灣 ⇄ 福岡直飛</>}
+      title={ja ? <>福岡〜台湾 直行便（今日の運航状況）</> : en ? <>Taiwan ⇄ Fukuoka Direct Flights</> : <>台灣 ⇄ 福岡直飛</>}
       intro={
         ja
           ? "台湾の各空港と福岡空港を結ぶ、今日の直行便の一覧です。時刻はすべて福岡（日本）時間で、台湾より1時間早い時刻です。このページを開いている間は自動で更新されます。"

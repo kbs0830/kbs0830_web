@@ -78,12 +78,10 @@ export function sunNote(id: JpCityId, month: number, locale: Locale): string | n
   }
   if (lessThanKh) {
     if (locale === "zh-Hant") parts.push(`白天比高雄短約 ${gapText}`);
-    else if (locale === "ja") parts.push(`昼の長さは高雄（台湾）より約${gapText}短くなります`);
-    else parts.push(`daylight is about ${gapText} shorter than in Kaohsiung`);
+    else if (locale === "en") parts.push(`daylight is about ${gapText} shorter than in Kaohsiung`);
   } else if (moreThanKh) {
     if (locale === "zh-Hant") parts.push(`白天比高雄長約 ${gapText}`);
-    else if (locale === "ja") parts.push(`昼の長さは高雄（台湾）より約${gapText}長くなります`);
-    else parts.push(`daylight is about ${gapText} longer than in Kaohsiung`);
+    else if (locale === "en") parts.push(`daylight is about ${gapText} longer than in Kaohsiung`);
   }
   if (parts.length === 0) return null;
   const head = locale === "ja" ? `${jpCity(id).ja}の${month}月中旬：` : locale === "en" ? `${city} in mid-${MONTH_EN[month - 1]}: ` : `${city} ${month} 月中旬：`;

@@ -25,12 +25,14 @@ export function withShare(meta: PageMeta, { ownImage = false }: { ownImage?: boo
   const canonical = meta.alternates?.canonical;
   const url = typeof canonical === "string" ? canonical : undefined;
   const locale = url ? localeOf(url) : "zh-Hant";
+  const title = locale === "ja" ? meta.title.replace(/\s*— PINGWEI LI$/, "") : meta.title;
   const images = ownImage ? {} : { images: [DEFAULT_IMAGE] };
   const languages = url ? languageAlternates(url) : undefined;
   return {
     ...meta,
+    title,
     ...(languages && { alternates: { ...meta.alternates, languages } }),
-    openGraph: { title: meta.title, description: meta.description, url, type: "website", ...(url ? ogLocale(url, locale) : {}), ...images },
-    twitter: { card: "summary_large_image", title: meta.title, description: meta.description, ...images },
+    openGraph: { title, description: meta.description, url, type: "website", ...(url ? ogLocale(url, locale) : {}), ...images },
+    twitter: { card: "summary_large_image", title, description: meta.description, ...images },
   };
 }

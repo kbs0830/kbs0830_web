@@ -13,7 +13,7 @@ import WidgetBoundary from "@/components/ui/WidgetBoundary";
 // 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）。hreflang は withShare が canonical から自動で出す
 export const metadata: Metadata = withShare({
   title: `台湾で日本円に両替するなら？銀行5行のレート比較・90日推移 — ${OWNER_NAME}`,
-  description: "1000円は台湾ドルでいくら？よく使う金額の早見表（100円〜10万円、台湾ドル→円にも切り替え可）。台湾ドル（NT$）で日本円を買うとき、どの銀行がお得？台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レート（現金・口座）を比べ、受け取れる円の金額と90日間の推移を表示します。",
+  description: "1000円は台湾ドルでいくら？よく使う金額の早見表（100円〜10万円、台湾ドル→円にも切り替え可）。台湾ドル（NT$）で日本円を買うとき、どの銀行がお得？台湾銀行・玉山・兆豊・永豊・華南の今日の日本円レート（現金・口座振込）を比べ、受け取れる円の金額と90日間の推移を表示します。",
   alternates: { canonical: "/ja/tools/jpy" },
 });
 

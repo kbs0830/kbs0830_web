@@ -273,7 +273,7 @@ test("日本発の航路ページ：福岡から台北（桃園）、日本語�
   await page.goto("/ja/tools/airport-distance/fuk-tpe");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/福岡から台北（桃園）までの飛行時間と距離/);
   await expect(page.getByText(/直線距離は約 [\d,]+ km/).first()).toBeVisible();
-  await expect(page.getByText("日本は台湾より1時間早い時刻です", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("日本と台湾の時差は1時間", { exact: false }).first()).toBeVisible();
   // 日本語のよくある質問（2026-12-07 から全体が折りたたみ・表示は最大3題）
   await expect(page.getByRole("heading", { name: "よくある質問" })).toBeVisible();
   await page.getByRole("heading", { name: "よくある質問" }).click();
@@ -293,7 +293,7 @@ test("日本発の航路ページ：福岡から台北（桃園）、日本語�
 
 test("台湾⇄福岡の直行便ページ：日本語の見出し、本日の便または取得エラーの日本語文言", async ({ page }) => {
   await page.goto("/ja/tools/taiwan-fukuoka");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("台湾 ⇄ 福岡 直行便");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("福岡〜台湾 直行便（今日の運航状況）");
   // 即時資料（福岡空港の看板）は Suspense で串流される：外部サイトに繋がらない環境では取得失敗の文言になるまで少しかかる
   await expect(page.getByRole("main")).toContainText(/本日は全部で|福岡空港の運航情報を取得できませんでした/, { timeout: 30_000 });
 });
