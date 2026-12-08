@@ -92,8 +92,8 @@ async function StatsContent({ locale }: { locale: Locale }) {
             </div>
             <p className="text-xs text-(--muted) font-light mt-3 leading-relaxed">
               {en
-                ? `A view is counted each time a page is looked at; a visit is one browsing session (it ends when the tab is closed); a new visitor is a browser coming for the first time. They only count when the browser actually runs the JavaScript on the page, so crawlers and scanners do not appear here. Recording began on ${detail.since}.`
-                : `瀏覽＝每看一頁算一次；造訪＝一次瀏覽工作階段（關掉分頁就結束）；新訪客＝這個瀏覽器第一次來。要瀏覽器真的執行網頁上的 JavaScript 才算，爬蟲跟掃描器不會出現在這裡。${detail.since} 起開始記。`}
+                ? `A view is counted each time a page is looked at; a visit is one browsing session (it ends when the tab is closed); a new visitor is a browser coming for the first time. They only count when the browser actually runs the JavaScript on the page, so crawlers and scanners do not appear here. Recording began on ${detail.since}. Since 12/08 the owner’s own visits are excluded (admin pages, the sign-in page, and requests proven to be the owner’s); earlier numbers are unchanged.`
+                : `瀏覽＝每看一頁算一次；造訪＝一次瀏覽工作階段（關掉分頁就結束）；新訪客＝這個瀏覽器第一次來。要瀏覽器真的執行網頁上的 JavaScript 才算，爬蟲跟掃描器不會出現在這裡。${detail.since} 起開始記。12/08 起排除站長自己（後台、登入頁、能證明是站長本人的請求），之前的數字不改。`}
             </p>
           </section>
 

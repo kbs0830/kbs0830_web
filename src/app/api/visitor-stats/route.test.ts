@@ -91,6 +91,44 @@ describe("visitor-stats API route", () => {
     expect(fs.existsSync(detailFile)).toBe(false);
   });
 
+  it("站長專用路徑（/admin、/login）不記，一般頁照記", async () => {
+    const { POST } = await import("./route");
+    const post = (path: string) =>
+      POST(
+        new NextRequest("http://localhost/api/visitor-stats", {
+          method: "POST",
+          headers: { "cf-ipcountry": "TW", "cf-connecting-ip": `203.0.113.${path.length}`, "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/142.0.0.0 Safari/537.36" },
+          body: JSON.stringify({ path, newSession: true, newVisitor: true }),
+        }),
+      );
+    for (const p of ["/admin", "/admin/todo", "/login"]) await post(p);
+    expect(fs.existsSync(statsFile)).toBe(false);
+    expect(fs.existsSync(detailFile)).toBe(false);
+    await post("/blog");
+    expect(JSON.parse(fs.readFileSync(detailFile, "utf8")).pages).toEqual({ "/blog": 1 });
+  });
+
+  it("請求來自站長的家裡 IP（ADMIN_ALLOW_IPS）：伺服器自己認出來，不記", async () => {
+    process.env.ADMIN_ALLOW_IPS = "198.51.100.7";
+    try {
+      const { POST } = await import("./route");
+      const post = (ip: string) =>
+        POST(
+          new NextRequest("http://localhost/api/visitor-stats", {
+            method: "POST",
+            headers: { "cf-ipcountry": "TW", "cf-connecting-ip": ip, "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/142.0.0.0 Safari/537.36" },
+            body: JSON.stringify({ path: "/blog", newSession: true, newVisitor: true }),
+          }),
+        );
+      await post("198.51.100.7");
+      expect(fs.existsSync(detailFile)).toBe(false);
+      await post("203.0.113.5");
+      expect(JSON.parse(fs.readFileSync(detailFile, "utf8")).pages).toEqual({ "/blog": 1 });
+    } finally {
+      delete process.env.ADMIN_ALLOW_IPS;
+    }
+  });
+
   it("新功能上線 12 小時內回傳 newFeature（只有到期時間），過期就是 null", async () => {
     const until = new Date(Date.now() + 3600_000).toISOString();
     fs.writeFileSync(featureFile, JSON.stringify({ until, title: "feat: 祕密的 commit 訊息", commit: "abc1234" }));

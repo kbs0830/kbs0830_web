@@ -4,6 +4,7 @@ import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
 import { readCloudflareSummary, refreshCloudflareIfStale } from "@/lib/stats/cloudflare-analytics";
 import { readFeatureRelease, readRawTraffic } from "@/lib/stats/site-stats";
 import { recordVisit, type VisitInput } from "@/lib/stats/visit-detail";
+import { isOwnerPath, isOwnerRequest } from "@/lib/stats/owner";
 import { clientIp, RateLimiter, readLimitedText } from "@/lib/api/request-guard";
 
 // 灌數字的防線（2026-11-25 安全檢查）：一個 IP 10 分鐘最多記 20 次造訪（正常人換 20 頁的量），超過照樣回彙總、不記
@@ -57,7 +58,9 @@ export async function POST(req: NextRequest) {
     if (text) input = JSON.parse(text);
   } catch {}
   // 站長自己的瀏覽器（/stats 的「不計入」開關，lib/client/not-me.ts）：國家、明細都不記，只回彙總（新功能指示燈要用）
-  if (input.notMe === true || recordLimit.limited(clientIp(req))) return NextResponse.json(summarize(readStats()));
+  // 伺服器自己的判斷（2026-12-08）：站長專用路徑（/admin、/login）、請求本身證明是站長（登入 JWT、家裡 IP）也不記。
+  // isOwnerRequest 有 await，所以放在同步區段之前、最後才檢查（便宜的條件先擋）
+  if (input.notMe === true || isOwnerPath(input.path) || recordLimit.limited(clientIp(req)) || (await isOwnerRequest(req.headers))) return NextResponse.json(summarize(readStats()));
 
   // 這段 read-modify-write 中間刻意不夾雜任何 await，靠 fs.*Sync 的同步阻塞特性
   // 讓 Node.js 事件迴圈不會在兩次 request 的 handler 之間交錯執行，藉此避免

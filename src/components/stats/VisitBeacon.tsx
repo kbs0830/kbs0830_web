@@ -48,6 +48,8 @@ export default function VisitBeacon() {
     if (pathname.startsWith("/radar/live")) return;
     // 站長後台不回報（lib/client/admin-path.ts）
     if (isAdminPath(pathname)) return;
+    // /login 是站長入口，不是訪客頁（2026-12-08；伺服器也會擋，這裡省一個請求）
+    if (pathname === "/login" || pathname.startsWith("/login/")) return;
     // 站長在 /stats 打開「不計入」：照樣送（要拿 newFeature），但只帶 notMe，伺服器不計（lib/client/not-me.ts）
     const body = isNotMe()
       ? JSON.stringify({ notMe: true })

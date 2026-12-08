@@ -46,6 +46,16 @@ describe("POST /api/events（匿名使用數據）", () => {
     expect(day().scroll).toEqual({ "/blog|25": 1 });
   });
 
+  it("站長的家裡 IP（ADMIN_ALLOW_IPS）送來的使用數據不記（204、不寫檔）", async () => {
+    vi.stubEnv("ADMIN_ALLOW_IPS", "198.51.100.7");
+    const { POST } = await import("./route");
+    const body = { e: [["s", "/blog/x", 50]] };
+    expect((await POST(post(body, { ip: "198.51.100.7" }))).status).toBe(204);
+    expect(files()).toEqual([]);
+    await POST(post(body, { ip: "203.0.113.5" }));
+    expect(day().scroll).toEqual({ "/blog/x|50": 1 });
+  });
+
   it("格式錯：不是 JSON、沒有 e、空的、太多筆 → 400", async () => {
     const { POST } = await import("./route");
     for (const bad of [{ raw: "not json" }, { raw: "" }]) expect((await POST(post(null, bad))).status).toBe(400);

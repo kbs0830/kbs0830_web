@@ -2,6 +2,7 @@ import "server-only";
 import { NextRequest, NextResponse, connection } from "next/server";
 import { clientIp, RateLimiter, readLimitedJson } from "@/lib/api/request-guard";
 import { parseBatch, recordEvents } from "@/lib/stats/usage-events";
+import { isOwnerRequest } from "@/lib/stats/owner";
 import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
 
 // 匿名使用數據的收件口（2026-12-04）：UsageTracker 用 sendBeacon 一批一批送來（捲動深度、點擊、程式錯誤、停留區間、交通頁起訖站）。
@@ -17,6 +18,8 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
   if (limit.limited(clientIp(req))) return new NextResponse(null, { status: 429 });
+  // 站長本人（登入 JWT、家裡 IP）的使用數據不記（2026-12-08，lib/stats/owner.ts）；後台、/login 的路徑 validPath 本來就擋
+  if (await isOwnerRequest(req.headers)) return new NextResponse(null, { status: 204 });
   const body = await readLimitedJson(req, MAX_BODY);
   if (body === undefined) return new NextResponse(null, { status: 400 });
   const events = parseBatch(body);
