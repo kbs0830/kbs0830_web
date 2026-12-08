@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BanknoteIcon, BankIcon } from "@/components/ui/icons";
 import { useSearchParams } from "next/navigation";
 import { replaceQuery } from "@/lib/client/tab-params";
 import JpyQuickTable from "@/components/tools/JpyQuickTable";
@@ -109,8 +110,8 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
           <thead>
             <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
               <th className="py-2 font-normal">{ja ? "銀行" : en ? "Bank" : "銀行"}</th>
-              <th className="py-2 pl-4 font-normal text-right">{ja ? "現金（窓口）" : en ? "Cash (at the counter)" : "換現鈔（櫃台）"}</th>
-              <th className="py-2 pl-4 font-normal text-right">{ja ? "外貨口座（即期）" : en ? "Foreign-currency account (spot)" : "換到外幣帳戶（即期）"}</th>
+              <th className="py-2 pl-4 font-normal text-right"><BanknoteIcon size={14} className="inline-block align-[-2px] mr-1" />{ja ? "現金（窓口）" : en ? "Cash (at the counter)" : "換現鈔（櫃台）"}</th>
+              <th className="py-2 pl-4 font-normal text-right"><BankIcon size={14} className="inline-block align-[-2px] mr-1" />{ja ? "外貨口座（即期）" : en ? "Foreign-currency account (spot)" : "換到外幣帳戶（即期）"}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-(--border)">

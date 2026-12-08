@@ -3,6 +3,7 @@ import Link from "next/link";
 import DotList from "@/components/ui/DotList";
 import PageShell from "@/components/layout/PageShell";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { BedIcon, CalendarClockIcon, GlobeIcon, PlaneDepartureIcon } from "@/components/ui/icons";
 import RouteMap from "@/components/content/RouteMap";
 import RadarStatus from "@/components/live/RadarStatus";
 import { AIRLINES, AIRPORTS, MOON_DISTANCE_KM, airportsByCountry, flightStats, routes, type Route } from "@/lib/travel/flights";
@@ -21,6 +22,8 @@ const LINKS: [AppRoute, string, string][] = [
   ["/airports", "小港・福岡機場時刻表 →", "Kaohsiung & Fukuoka airport timetables →"],
   ["/airports/khh", "小港機場航班動態 →", "Kaohsiung airport live flights →"],
 ];
+
+const LINK_ICONS: Record<string, typeof GlobeIcon> = { "/travel": GlobeIcon, "/airports": CalendarClockIcon, "/airports/khh": PlaneDepartureIcon };
 
 const TOP_ROUTES = 10; // 預設只列最常飛的前 10 條，其餘收在 <details>
 
@@ -61,11 +64,15 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
           {/* 三個連結用「·」隔開、各自不斷行（2026-12-07 Gemini 截圖：原本黏成一串，手機還在詞中間斷行）；DotList 讓「·」換行時不掛在行尾 */}
           <span className="mt-2 block">
             <DotList
-              items={LINKS.map(([href, zh, enText]) => (
+              items={LINKS.map(([href, zh, enText]) => {
+                const Icon = LINK_ICONS[href];
+                return (
                 <Link key={href} href={localeHref(locale, href)} className="whitespace-nowrap text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+                  {Icon ? <Icon size={14} className="inline-block align-[-2px] mr-1" /> : null}
                   {en ? enText : zh}
                 </Link>
-              ))}
+                );
+              })}
             />
           </span>
         </>
@@ -168,6 +175,7 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
       </section>
 
       <Link href={localeHref(locale, "/hotels")} className="inline-block mt-12 py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
+        <BedIcon size={14} className="inline-block align-[-2px] mr-1.5" />
         {en ? "Hotel Log →" : "住宿紀錄 · Hotel Log →"}
       </Link>
     </PageShell>

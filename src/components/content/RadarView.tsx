@@ -22,6 +22,7 @@ import { RADAR_LIVE_URL, SITE_URL } from "@/lib/site/site";
 import JsonLd from "@/components/ui/JsonLd";
 import { loadLiveJsonLd } from "@/lib/live/live-stream";
 import { localeHref, type Locale } from "@/lib/i18n/config";
+import { BookOpenIcon } from "@/components/ui/icons";
 
 // /radar 跟 /en/radar 共用的畫面（2026-12-02）。metadata 在各自的 page.tsx。
 // ⚠️ 隱私：接收器在使用者家。這一頁只放數字、航空公司、時段——不放座標、涵蓋範圍、最遠距離，也不寫離哪個機場多近（CLAUDE.md「自家 FR24 雷達」）。
@@ -142,7 +143,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
             className="group mb-12 flex items-center justify-between border border-(--border) rounded-sm px-5 py-4 hover:border-(--accent) transition-colors"
           >
             <span>
-              <span className="block text-base font-light text-(--text) group-hover:text-(--accent) transition-colors">{en ? "Aircraft Dex" : "機體図鑑 · Zukan"}</span>
+              <span className="flex items-center gap-2 text-base font-light text-(--text) group-hover:text-(--accent) transition-colors"><BookOpenIcon size={16} className="shrink-0 text-(--muted) group-hover:text-(--accent) transition-colors" />{en ? "Aircraft Dex" : "機體図鑑 · Zukan"}</span>
               <span className="block mt-0.5 text-[13px] font-light text-(--muted)">{en ? `Aircraft types received are lit up: ${dexCount} so far` : `收到過的機型點亮，目前 ${dexCount} 種`}</span>
             </span>
             <span aria-hidden className="text-(--muted) group-hover:text-(--accent) transition-colors">→</span>

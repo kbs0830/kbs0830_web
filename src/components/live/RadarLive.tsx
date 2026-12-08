@@ -3,6 +3,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { useEffect, useState } from "react";
 import { nf, twClock } from "@/lib/format";
+import { RadarIcon } from "@/components/ui/icons";
 
 // /radar 頁首：大數字「現在幾架」＋ 裝飾用的雷達圓盤（每 2 秒跟 /api/radar 更新；伺服器先給第一份數字，不會閃）。
 // 圓盤只是裝飾：同心圓＋慢慢轉的掃描線＋殘影（TODO L3，2026-11-26）。
@@ -109,6 +110,7 @@ export default function RadarLive({ initial, locale = "zh-Hant" }: { initial: Li
         </p>
         {empty ? (
           <p className="text-sm font-light text-(--text) mt-4">
+            <RadarIcon size={20} className="inline-block align-[-4px] mr-1.5 text-(--muted)" />
             {en ? "No aircraft overhead right now" : "目前上空沒有飛機"}
             {live.lastAircraftAt ? <span className="text-(--muted)">{en ? ` · last one passed at ${twClock(live.lastAircraftAt)}` : ` · 上一架 ${twClock(live.lastAircraftAt)} 經過`}</span> : null}
             <span className="block text-xs text-(--muted) mt-1">{en ? "There are fewer flights late at night and early in the morning; check back in the daytime." : "深夜跟清晨航班比較少，白天再來看看。"}</span>

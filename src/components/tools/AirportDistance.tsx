@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Locale } from "@/lib/i18n/config";
 import { useJson } from "@/lib/client/hooks";
+import { PlaneArrivalIcon, PlaneDepartureIcon } from "@/components/ui/icons";
 import { flightHours, greatCircleKm, hm } from "@/lib/tools/flight-calc"; // 距離、時間的算法跟熱門航線頁共用（TODO V3）
 
 // 機場距離／航程（TODO J5，2026-11-24）。機場座標是 OurAirports 的公開資料（公共領域），
@@ -75,7 +76,7 @@ export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record
         )}
       </div>
       <div className="mt-10 flex flex-wrap items-end gap-4">
-        <CodeInput label={en ? "From" : "出發 · From"} value={from} onChange={(v) => update(v, to)} />
+        <CodeInput label={<span className="inline-flex items-center gap-1.5"><PlaneDepartureIcon size={14} />{en ? "From" : "出發 · From"}</span>} value={from} onChange={(v) => update(v, to)} />
         <button
           type="button"
           onClick={() => update(to, from)}
@@ -84,14 +85,14 @@ export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record
         >
           ⇄
         </button>
-        <CodeInput label={en ? "To" : "抵達 · To"} value={to} onChange={(v) => update(from, v)} />
+        <CodeInput label={<span className="inline-flex items-center gap-1.5"><PlaneArrivalIcon size={14} />{en ? "To" : "抵達 · To"}</span>} value={to} onChange={(v) => update(from, v)} />
       </div>
 
     </div>
   );
 }
 
-function CodeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function CodeInput({ label, value, onChange }: { label: ReactNode; value: string; onChange: (v: string) => void }) {
   return (
     <label className="flex flex-col gap-2 text-[11px] text-(--muted) font-mono tracking-wide">
       {label}
