@@ -85,7 +85,7 @@ export function routeJa(r: RouteInfo): RouteJa {
     description:
       `${from.label}から${to.label}の飛行時間は${time}、直線距離は約 ${kmText} km（${r.from.code}→${r.to.code}）。日本と台湾の時差は1時間（日本が1時間進んでいます）。` +
       `${airlineNames.length ? `直行便：${airlineNames.slice(0, 2).join("、")}。` : "直行便のデータはありません。"}` +
-      `${r.board ? "到着時刻表、" : ""}よくある質問と他の空港との比較も載せています。`,
+      `${r.board ? "到着時刻表、" : ""}よくある質問と他の空港との比較もあります。`,
     answer,
     zone,
     time,

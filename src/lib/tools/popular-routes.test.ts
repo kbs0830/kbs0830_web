@@ -103,7 +103,8 @@ describe("熱門航線（V3）", () => {
 
   it("標題直接給答案；別名、代碼、回程、問答都在（2026-12-02）", () => {
     const r = routeInfo("tpe-nrt")!;
-    expect(r.title).toMatch(/^桃園飛成田多久？約 \d 小時 \d+ 分｜直線 [\d,]+ km$/);
+    // 2026-12-08（cff59c3f）：日本端寫「城市（機場）」，對上「桃園飛東京多久」這種搜尋說法
+    expect(r.title).toMatch(/^桃園飛東京（成田）多久？約 \d 小時 \d+ 分｜直線 [\d,]+ km$/);
     expect(r.description).toContain("TPE→NRT");
     expect(r.faq.map((f) => f.q)).toEqual(expect.arrayContaining(["桃園飛成田要多久？", "從成田回桃園要多久？", "桃園到成田距離幾公里？", "桃園飛成田有直飛嗎？是哪些航空公司？"]));
     expect(r.faq.some((f) => f.q.includes("東京") && f.a.includes("羽田"))).toBe(true);
@@ -125,7 +126,8 @@ describe("熱門航線（V3）", () => {
       const r = routeInfo(slug)!;
       const km = km10(r.km);
       // 中文：title ≤ 32 字，description 約 80～120 字，第一句有時間、距離、時差
-      expect(r.title.startsWith(`${r.from.sn}飛${r.to.sn}多久？${r.time}`), slug).toBe(true);
+      const jp = r.to.city && !r.to.sn.includes(r.to.city) ? `${r.to.city}（${r.to.sn}）` : r.to.sn;
+      expect(r.title.startsWith(`${r.from.sn}飛${jp}多久？${r.time}`), r.title).toBe(true);
       expect(r.title).toContain(`${km} km`);
       expect(width(r.title), r.title).toBeLessThanOrEqual(32);
       expect(r.description).toContain(r.time);
