@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CONTACT_LINKS, SITE_GROUPS } from "@/lib/site/site-map";
@@ -135,6 +136,8 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
   const en = locale === "en";
   // 伺服器與水合時是 null（當成手機：<details> 關著）
   const isDesktop = useMediaQuery("(width >= 640px)");
+  // 手機上自己展開過就記住：視窗拉寬（桌機強制 open）再縮回手機時維持原狀（改前手機、桌機是兩份，各自保留）
+  const [toolsOpen, setToolsOpen] = useState(false);
   if (locale === "ja") return <JaIndex onNavigate={onNavigate} />;
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -166,7 +169,13 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
             {en ? "All tools →" : "全部說明 →"}
           </Link>
         </p>
-        <details className="group/tools" open={isDesktop ? true : undefined}>
+        <details
+          className="group/tools"
+          open={isDesktop || toolsOpen ? true : undefined}
+          onToggle={(e) => {
+            if (!isDesktop) setToolsOpen(e.currentTarget.open);
+          }}
+        >
           <summary className={`sm:hidden ${label} py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
             {en ? "Tools" : "小工具 · Tools"}（{TOOL_PAGES.length}）<span className="group-open/tools:hidden"> ▸</span>
             <span className="hidden group-open/tools:inline"> ▾</span>
