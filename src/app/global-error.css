@@ -1,0 +1,173 @@
+/* global-error.tsx 專用的樣式（2026-12-08）。
+   原本 global-error 也 import globals.css：開了 experimental.inlineCss 之後，Next 把 global-error 的 CSS 整份內嵌進「每一頁」的 RSC payload
+   （初始 payload 的 G 欄位，萬一 root layout 出錯時用），全站 CSS 在每頁 HTML 裡因此多一份（142 KB，HTML 從 2 份變 3 份）。
+   這裡只產生錯誤頁（MaintenancePage）用到的 Tailwind class＋幾個顏色變數，約幾 KB。
+   - 瀏覽器端出錯：root layout 的 <style precedence> 不會被 React 移除（卸載時只減計數），整份全站 CSS 還在，這份只是疊上去、值都一樣
+   - 伺服器端 root layout 就出錯：只有這份，錯誤頁照樣是原本的樣子
+   顏色變數、keyframes 跟 globals.css 要一致：src/app/global-error-css.test.ts 會比對，改 globals.css 的這幾個值時一起改 */
+@import "tailwindcss" source(none);
+@source "./global-error.tsx";
+@source "../components/layout/MaintenancePage.tsx";
+@source "../components/layout/StatusFavicon.tsx";
+@source "../components/ui/Eyebrow.tsx";
+@source "../components/ui/icons.tsx";
+@source "../components/fun/FlowLines.tsx";
+
+/* 襯線標題的後備字型（照抄 globals.css，量過字寬的 7 條）：伺服器端出錯時標題跟平常一樣 */
+@font-face { /* 小寫跟其他拉丁字母 */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Georgia");
+  unicode-range: U+61-7A, U+C0-24F;
+  size-adjust: 110.63%;
+  ascent-override: 104.04%;
+  descent-override: 25.86%;
+  line-gap-override: 0%;
+}
+@font-face { /* 大寫 */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Georgia");
+  unicode-range: U+41-5A;
+  size-adjust: 103.24%;
+  ascent-override: 111.49%;
+  descent-override: 27.71%;
+  line-gap-override: 0%;
+}
+@font-face { /* 數字，跟比例差不多的 # $ % ( ) _ ~ – */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+23-25, U+28-29, U+30-39, U+5F, U+7E, U+A9, U+AB, U+BB, U+2013;
+  size-adjust: 108.22%;
+  ascent-override: 106.36%;
+  descent-override: 26.44%;
+  line-gap-override: 0%;
+}
+@font-face { /* 空格，跟 & ' + - < = > @ [ ] · */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+20, U+26-27, U+2B, U+2D, U+3C-3E, U+40, U+5B, U+5D, U+B7, U+2033;
+  size-adjust: 103.25%;
+  ascent-override: 111.48%;
+  descent-override: 27.71%;
+  line-gap-override: 0%;
+}
+@font-face { /* , . ` | */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+2C, U+2E, U+60, U+7C;
+  size-adjust: 130%;
+  ascent-override: 88.54%;
+  descent-override: 22.01%;
+  line-gap-override: 0%;
+}
+@font-face { /* / : ; \ ^ */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+2F, U+3A-3B, U+5C, U+5E, U+2032;
+  size-adjust: 122%;
+  ascent-override: 94.34%;
+  descent-override: 23.45%;
+  line-gap-override: 0%;
+}
+@font-face { /* ! " * ? { } — ‘ ’ “ ” • */
+  font-family: "Noto Serif JP Web Fallback";
+  src: local("Times New Roman");
+  unicode-range: U+21-22, U+2A, U+3F, U+7B, U+7D, U+2014, U+2018-2019, U+201C-201D, U+2022;
+  size-adjust: 88.1%;
+  ascent-override: 130.65%;
+  descent-override: 32.47%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --bg:        #fafaf8;
+  --surface:   #f0ede8;
+  --border:    #e0ddd8;
+  --text:      #1a1a1a;
+  --muted:     #6b6b6b;
+  --accent:    #2d5a8e;
+  --accent-lt: #e8f0f8;
+  --font-serif: var(--font-serif-home), "Noto Serif JP", "Noto Serif JP Web Fallback", "Noto Serif TC", Georgia, serif;
+  --ease-ma: cubic-bezier(0.25, 0.1, 0.25, 1);
+  color-scheme: light;
+  accent-color: var(--accent);
+}
+
+[data-theme="dark"] {
+  --bg:        #0f0f0d;
+  --surface:   #1a1917;
+  --border:    #2e2c29;
+  --text:      #e8e6e1;
+  --muted:     #8a8880;
+  --accent:    #6295cc;
+  --accent-lt: #1a2a3a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg:        var(--bg);
+  --color-surface:   var(--surface);
+  --color-border:    var(--border);
+  --color-text:      var(--text);
+  --color-muted:     var(--muted);
+  --color-accent:    var(--accent);
+  --color-accent-lt: var(--accent-lt);
+  --font-sans:       var(--font-geist-sans);
+  --font-mono:       var(--font-mono);
+  --font-serif:      var(--font-serif);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-line {
+    animation: flow-drift 90s linear infinite;
+  }
+}
+@keyframes flow-drift {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50%      { transform: scale(1.04); opacity: 1; }
+}
+
+@keyframes drift-z {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translate(4px, -10px); opacity: 0; }
+}
+
+/* 紙感底紋、選取色（照抄 globals.css） */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .22 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  opacity: 0.2;
+  /* TODO R5（2026-11-28）：淺色模式捲到深墨的連絡先時，褐色纖維蓋在深底上看起來髒。
+     multiply：乘在淺底上跟原本幾乎一樣，乘在深墨上趨近於零（看不到）；不用動 z-index（NavBar 是 z-50，會一起被蓋） */
+  mix-blend-mode: multiply;
+}
+/* 2026-11-26 使用者：深色模式的紙紋不好看 → 只留淺色 */
+[data-theme="dark"] body::after {
+  display: none;
+}
+@media print, (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  body::after {
+    display: none;
+  }
+}
+
+::selection {
+  background: var(--accent-lt);
+  color: var(--accent);
+}
