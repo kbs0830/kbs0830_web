@@ -98,7 +98,8 @@ export function splitSeasonal(groups: OverviewGroup[]): OverviewGroup[] {
   if (!trip) return groups;
   const season = trip.tools.filter((t) => SEASONAL_TOOLS.includes(t.href));
   if (season.length === 0) return groups;
-  const rest = { ...trip, tools: trip.tools.filter((t) => !SEASONAL_TOOLS.includes(t.href)) };
+  // 副標跟著改：原本寫「…連假與店休、季節活動、插頭、日文」，季節活動拆走後不能再寫（Gemini 對照改前改後指出）
+  const rest = { ...trip, note: "天氣穿搭、入境、連假與店休、插頭、日文", noteEn: "Weather and what to wear, entry rules, holidays, plugs", tools: trip.tools.filter((t) => !SEASONAL_TOOLS.includes(t.href)) };
   return groups.flatMap((g) => (g.id === "jp-trip" ? [rest, { ...SEASON_GROUP, tools: season }] : [g]));
 }
 

@@ -96,9 +96,9 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
           {/* ☆ 的說明（2026-12-08 U11）：第一次看到星號的地方講一次 */}
           <p className="mt-2 text-[11px] font-light text-(--muted) leading-relaxed">
             {en ? (
-              <>☆ at the end of a row saves the tool to “Saved” at the top. It stays in this browser only.</>
+              <>Tap ☆ to pin a tool to the top (this browser only).</>
             ) : (
-              <>每列右邊的 ☆ ＝ 收藏：點一下，這個工具會出現在最上面的「我的收藏」（只存在這個瀏覽器、不上傳）。</>
+              <>點右邊的 ☆ 收藏，排到最上面（只存這個瀏覽器）。</>
             )}
           </p>
         </section>
