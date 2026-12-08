@@ -36,6 +36,7 @@ const TEXT = {
     month: (m: number) => `${m} 月`,
     archive: "歸檔 · Archive",
     archiveNav: "依年月跳到文章",
+    jumpTo: "跳到 ↓",
     topic: (t: string) => t,
   },
   en: {
@@ -44,6 +45,7 @@ const TEXT = {
     month: (m: number) => new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, m - 1, 1)),
     archive: "Archive",
     archiveNav: "Jump to a month",
+    jumpTo: "Jump to ↓",
     // 11 個主題只有「隱私」是中文（英文頁看得到的地方不能有漢字）
     topic: (t: string) => (t === "隱私" ? "Privacy" : t),
   },
@@ -167,20 +169,23 @@ export function PostArchive({ groups, locale = "zh-Hant", yearLevel = 3, jump = 
     <div className="space-y-10">
       {groups.map((y) => (
         <section key={y.year} aria-labelledby={`y${y.year}`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-3">
+          <div className="mb-3">
             <Y id={`y${y.year}`} className="scroll-mt-24 font-serif text-2xl font-light text-(--text)">
               {y.year} <span className="ml-1 text-xs font-mono font-normal text-(--muted)">{t.posts(y.count)}</span>
             </Y>
-            {jump && y.months.length > 1 && (
-              <nav aria-label={`${y.year} ${t.archiveNav}`} className="lg:hidden flex -mr-2 text-xs font-mono text-(--muted)">
-                {y.months.map((m) => (
-                  <a key={m.key} href={`#${monthId(m.key)}`} className="inline-flex min-h-11 items-center px-2 hover:text-(--accent) transition-colors">
-                    {t.month(m.month)}
-                  </a>
-                ))}
-              </nav>
-            )}
           </div>
+          {/* 2026-12-08（A21s 實機＋Gemini：「12 月 11 月 7 月」是一排灰字，看不出能點）：改成一顆顆膠囊（細框＋「跳到 ↓」引導），自己一列、放不下就換行；
+              每顆高 32px（≥24px），樣式跟站內「換到最多 ↓」這類切換鈕同一套（細框、灰字、hover／按下變強調色） */}
+          {jump && y.months.length > 1 && (
+            <nav aria-label={`${y.year} ${t.archiveNav}`} className="lg:hidden mb-4 flex flex-wrap items-center gap-2 text-xs font-mono text-(--muted)">
+              <span aria-hidden>{t.jumpTo}</span>
+              {y.months.map((m) => (
+                <a key={m.key} href={`#${monthId(m.key)}`} className="inline-flex min-h-8 items-center rounded-full border border-(--border) px-3 transition-colors hover:border-(--accent) hover:text-(--accent) active:border-(--accent) active:text-(--accent)">
+                  {t.month(m.month)}
+                </a>
+              ))}
+            </nav>
+          )}
           <div className="space-y-8">
             {y.months.map((m) => (
               <div key={m.key}>

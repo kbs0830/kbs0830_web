@@ -134,34 +134,56 @@ export function Trend({ points, locale = "zh-Hant" }: { points: { date: string; 
   const last = points.at(-1)!;
   const lo = points[rates.indexOf(min)];
   const hi = points[rates.indexOf(max)];
+  const loI = rates.indexOf(min);
+  const hiI = rates.indexOf(max);
+  // 2026-12-08（A21s 實機＋Gemini：手機沒有 hover，讀不出幅度）：最低、最高直接標在圖上（值＋日期，不靠 hover）。
+  // 文字用 HTML 疊在 SVG 上（SVG 內的字會跟著圖縮小，手機上變成 6px）；最高標在點上方、最低標在點下方，上下各留一行高度，
+  // 靠近左右邊的點讓字貼著該邊對齊，不會被切掉。位置只靠百分比，沒有 JS
+  const tag = (i: number, p: { date: string; rate: number }, name: string, above: boolean) => {
+    const f = x(i) / W;
+    const shift = f < 0.25 ? "0%" : f > 0.75 ? "-100%" : "-50%";
+    return (
+      <span
+        key={name}
+        className="absolute whitespace-nowrap text-[11px] leading-none font-mono text-(--muted)"
+        style={{ left: `${f * 100}%`, top: `${(y(p.rate) / H) * 100}%`, transform: `translate(${shift}, ${above ? "calc(-100% - 8px)" : "8px"})` }}
+      >
+        {name} <span className="text-(--text)">{p.rate.toFixed(4)}</span> · {md(p.date)}
+      </span>
+    );
+  };
+  const names = ja ? { lo: "最安", hi: "最高", last: "最新" } : en ? { lo: "Low", hi: "High", last: "Latest" } : { lo: "最低", hi: "最高", last: "最新" };
   return (
     <figure className="mt-10">
       <figcaption className="text-xs tracking-[0.2em] text-(--accent) uppercase font-mono mb-4">
         {ja ? "90日間の推移" : en ? "90-day trend" : <>近 90 天走勢 <span className="text-(--muted) normal-case tracking-normal">· 90-day trend</span></>}
       </figcaption>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto"
-        role="img"
-        aria-label={ja ? `過去90日の円レート：最安 ${lo.rate}（${md(lo.date)}）、最高 ${hi.rate}（${md(hi.date)}）、最新 ${last.rate}` : en ? `Yen rate over the last 90 days: low ${lo.rate} (${md(lo.date)}), high ${hi.rate} (${md(hi.date)}), latest ${last.rate}` : `近 90 天日圓匯率：最低 ${lo.rate}（${md(lo.date)}），最高 ${hi.rate}（${md(hi.date)}），最新 ${last.rate}`}
-      >
-        <path d={d} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-        <circle cx={x(points.length - 1)} cy={y(last.rate)} r={3} style={{ fill: "var(--accent)" }} />
-      </svg>
-      {/* 2026-12-07（U1）：日期（頭尾）跟「最低／最高／最新」摘要原本在同一個 flex 列，手機上日期撞進摘要（「最 12/4 新 0.2046」）：日期自己一列、摘要在下面一列，三段各自不斷行 */}
-      <div className="flex justify-between text-xs text-(--muted) font-mono mt-2">
+      <div className="relative my-6">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="block w-full h-auto"
+          role="img"
+          aria-label={ja ? `過去90日の円レート：最安 ${lo.rate}（${md(lo.date)}）、最高 ${hi.rate}（${md(hi.date)}）、最新 ${last.rate}` : en ? `Yen rate over the last 90 days: low ${lo.rate} (${md(lo.date)}), high ${hi.rate} (${md(hi.date)}), latest ${last.rate}` : `近 90 天日圓匯率：最低 ${lo.rate}（${md(lo.date)}），最高 ${hi.rate}（${md(hi.date)}），最新 ${last.rate}`}
+        >
+          <path d={d} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          {/* 最低、最高：空心圈（跟「最新」的實心點分開） */}
+          {[loI, hiI].map((i) => (
+            <circle key={i} cx={x(i)} cy={y(rates[i])} r={3.5} style={{ fill: "var(--bg)", stroke: "var(--accent)" }} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          ))}
+          <circle cx={x(points.length - 1)} cy={y(last.rate)} r={3} style={{ fill: "var(--accent)" }} />
+        </svg>
+        <span aria-hidden>
+          {tag(hiI, hi, names.hi, true)}
+          {tag(loI, lo, names.lo, false)}
+        </span>
+      </div>
+      {/* 2026-12-07（U1）：頭尾日期自己一列；最低／最高現在標在圖上，這裡只留「最新」 */}
+      <div className="flex justify-between text-xs text-(--muted) font-mono">
         <span>{md(points[0].date)}</span>
         <span>{md(last.date)}</span>
       </div>
-      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--muted) font-mono">
-        {(ja
-          ? [`最安 ${lo.rate.toFixed(4)}（${md(lo.date)}）`, `最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）`, `最新 ${last.rate.toFixed(4)}`]
-          : en
-          ? [`Low ${lo.rate.toFixed(4)} (${md(lo.date)})`, `High ${hi.rate.toFixed(4)} (${md(hi.date)})`, `Latest ${last.rate.toFixed(4)}`]
-          : [`最低 ${lo.rate.toFixed(4)}（${md(lo.date)}）`, `最高 ${hi.rate.toFixed(4)}（${md(hi.date)}）`, `最新 ${last.rate.toFixed(4)}`]
-        ).map((t) => (
-          <span key={t} className="whitespace-nowrap">{t}</span>
-        ))}
+      <p className="mt-2 text-xs text-(--muted) font-mono">
+        {names.last} <span className="text-(--text)">{last.rate.toFixed(4)}</span>
       </p>
     </figure>
   );

@@ -15,16 +15,17 @@ export default function RadarHourly({
   height?: string;
   en?: boolean;
   sparse?: boolean;
-  /** 圖的右上角標最大值（2026-12-07，/radar 用） */
+  /** 標出最高的那個小時（2026-12-08，/radar 用；12-07 的右上角「最多 N 架」改成貼在那根柱子上，連哪個小時一起標） */
   showMax?: boolean;
 }) {
   const top = Math.max(0, ...hours.map((v) => v ?? 0));
+  const peakHour = hours.findIndex((v) => (v ?? 0) === top);
   const hourLabel = (h: number) => (en ? `${h}:00` : `${h} 時`);
   return (
     <BarChart
       label={en ? "Peak aircraft tracked at once, by hour (7-day average)" : "每小時最多同時收到幾架飛機（近 7 天平均）"}
       height={height}
-      maxLabel={showMax && top > 0 ? (en ? `Max ${top}` : `最多 ${top} 架`) : undefined}
+      peak={showMax && top > 0 ? { index: peakHour, text: en ? `Peak ${hourLabel(peakHour)} · ${top}` : `尖峰 ${hourLabel(peakHour)} · ${top} 架` } : undefined}
       bars={hours.map((v, h) => ({
         key: String(h),
         value: v ?? 0,

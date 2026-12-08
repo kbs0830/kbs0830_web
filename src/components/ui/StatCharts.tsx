@@ -9,7 +9,9 @@ import DotList from "@/components/ui/DotList";
 
 /** height：給定高度（例 "h-40"）時圖表不再跟著寬度等比放大，寬版面裡才不會變成一大片（雷達站作品頁的小圖，TODO M14） */
 /** maxLabel：最高柱的數值標尺（例「最多 7 架」），畫在圖的右上角，最高柱頂端對一條淡虛線（2026-12-07，沒有標尺看不出一根柱子代表多少） */
-export function BarChart({ bars, caption, label, height, maxLabel }: { bars: { key: string; value: number; title: string }[]; caption: ReactNode; label: string; height?: string; maxLabel?: string }) {
+/** peak：標出最高那根柱子（2026-12-08，A21s 實機：手機沒有 hover，讀不出哪個小時最高）——文字貼在那根柱子正上方（取代右上角的 maxLabel），其餘柱子淡一點；
+ *  並列最高時標第一根。文字靠近左右邊時貼邊對齊，不會被切掉。純百分比定位、沒有 JS */
+export function BarChart({ bars, caption, label, height, maxLabel, peak }: { bars: { key: string; value: number; title: string }[]; caption: ReactNode; label: string; height?: string; maxLabel?: string; peak?: { index: number; text: string } }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const W = 600;
   const H = 140;
@@ -17,7 +19,18 @@ export function BarChart({ bars, caption, label, height, maxLabel }: { bars: { k
   const bw = (W - gap * (bars.length - 1)) / bars.length;
   return (
     <figure>
-      {maxLabel && <p className="mb-1 text-right text-[11px] font-mono text-(--muted)">{maxLabel}</p>}
+      {peak ? (
+        <p className="relative mb-1 h-4 text-[11px] leading-4 font-mono text-(--muted)">
+          <span
+            className="absolute whitespace-nowrap"
+            style={{ left: `${((peak.index * (bw + gap) + bw / 2) / W) * 100}%`, transform: `translateX(${peak.index / bars.length < 0.25 ? "-8%" : peak.index / bars.length > 0.75 ? "-92%" : "-50%"})` }}
+          >
+            {peak.text}
+          </span>
+        </p>
+      ) : (
+        maxLabel && <p className="mb-1 text-right text-[11px] font-mono text-(--muted)">{maxLabel}</p>
+      )}
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={`w-full ${height ?? "h-auto"}`}
@@ -28,12 +41,12 @@ export function BarChart({ bars, caption, label, height, maxLabel }: { bars: { k
         {bars.map((b, i) => {
           const h = Math.max(b.value > 0 ? 2 : 0, (b.value / max) * (H - 4));
           return (
-            <rect key={b.key} x={i * (bw + gap)} y={H - h} width={bw} height={h} rx={1} style={{ fill: "var(--accent)" }} opacity={0.85}>
+            <rect key={b.key} x={i * (bw + gap)} y={H - h} width={bw} height={h} rx={1} style={{ fill: "var(--accent)" }} opacity={peak ? (i === peak.index ? 1 : 0.55) : 0.85}>
               <title>{b.title}</title>
             </rect>
           );
         })}
-        {maxLabel && <line x1={0} x2={W} y1={4} y2={4} strokeDasharray="3 4" style={{ stroke: "var(--border)" }} vectorEffect="non-scaling-stroke" />}
+        {(maxLabel || peak) && <line x1={0} x2={W} y1={4} y2={4} strokeDasharray="3 4" style={{ stroke: "var(--border)" }} vectorEffect="non-scaling-stroke" />}
         <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} style={{ stroke: "var(--border)" }} vectorEffect="non-scaling-stroke" />
       </svg>
       <figcaption className="flex justify-between text-[11px] text-(--muted) font-mono mt-2">{caption}</figcaption>
