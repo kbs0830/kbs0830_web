@@ -69,6 +69,18 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 - 不拿來寫程式或當 Claude Code 工人（小模型連續操作工具不穩）；不把 repo 或私人資料送外部免費 API（claude-code-router 接外部模型 2026-12-07 評估過，不用）
 - 3070 只有 8 GB，gemma3:12b 會部分退到 CPU；網站 `/api/chat`、`/ask` 共用同一張卡，大批次挑離峰跑。速度數字見文章 `rtx-3070-local-llm-benchmark`
 
+### 相關技能（2026-12-08 拆出來的，做那件事時讀那份）
+| 要做的事 | 技能 |
+|---|---|
+| 找 Gemini 討論、校對、看截圖、挑 Gemini 模型 | `kbs-gemini-consult` |
+| 合併前請 Gemini 審 diff | `kbs-gemini-review` |
+| 機械小改交給 Copilot、或 Copilot 唯讀討論 | `kbs-copilot-edit` |
+| 三家一起討論設計或方案 | `kbs-ai-council` |
+| 逐屏截圖、改前改後對照、臨時模擬給使用者選 | `kbs-page-shots` |
+| 湊批合併、E2E 失敗只重跑失敗的、部署回查 | `kbs-merge-batch` |
+
+使用者 12/08：「你可以多做一些像是調度另兩個AI或是派工的skill」。Gemini、Copilot 不只當工人，隨時可以找它們討論（取捨先開 `kbs-ai-council`，再給使用者收斂後的選項）。
+
 ### Gemini（Antigravity CLI，用使用者的 Google AI Pro 額度；2026-12-07）
 使用者：「我有 gemini pro 幫你分擔」「每次調動 gemini 模型都要跟 claude 一樣要思考用量跟模型使用，並且監控 gemini 用量」。
 - **只當顧問**：日文校對／翻譯初稿、長 log／大 diff 的第二意見、長文摘要。不改 repo、不跑指令（hookify 只擋 Claude Code）。結果由總機或工人判斷要不要用
@@ -119,6 +131,8 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 - 要使用者提供素材或決定的事不要塞給工人，總機自己問。
 
 ## 驗收與上線（湊批推，一批只部署一次）
+
+> 完整步驟、衝突處理、E2E 失敗怎麼只重跑失敗的、加速數據：`kbs-merge-batch`。下面是摘要。
 
 工人回報後：
 

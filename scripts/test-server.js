@@ -10,6 +10,7 @@
 //     (c) 連續 TEST_E2E_STALL_MIN（預設 16）分鐘 line reporter 沒有新輸出（要大於最長單一測試的 timeout：a11y-sitemap 15 分鐘） → 只砍自己 spawn 的那棵行程樹、放掉名額、exit 非 0 並印原因
 //   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
 //   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
+//   node scripts/test-server.js e2e --last-failed                        只重跑上一輪失敗的（修完失敗不必整套重跑；流程見 .claude/skills/kbs-merge-batch）
 //   node scripts/test-server.js stop [--port 3207] [--keep-build]       沒給 port＝停掉「這個資料夾」開的全部
 //   node scripts/test-server.js list                                    列出所有 session 開著的測試 server（＋在聽 3200～3299 但沒登記的孤兒，只列不砍）
 //   stop／start 搶同一個 port（2026-12-07）：stop 先放 stopping.json 再殺 server、start 跳過正在停的 port；start 一建資料夾就寫 reserve.json，
@@ -545,6 +546,24 @@ async function e2e(a) {
   }
   let targets = a._;
   let extraEnv = {};
+  if (a["last-failed"]) {
+    // Playwright 找不到 .last-run.json 時不會報錯，而是「整套照跑」（合併模式 10 分鐘以上）；這裡先擋。
+    // 單獨重跑一支 spec 也會覆蓋這個檔（那支全過＝失敗清單變空），所以修完先跑 --last-failed，再單獨重跑別的
+    const lastRun = path.join(repo, "test-results", ".last-run.json");
+    let failed;
+    try {
+      failed = JSON.parse(fs.readFileSync(lastRun, "utf8")).failedTests;
+    } catch {
+      console.error(`找不到上一輪的結果（${path.relative(repo, lastRun)}）：--last-failed 不跑（不然會變成整套重跑）`);
+      process.exitCode = 2;
+      return;
+    }
+    if (!Array.isArray(failed) || failed.length === 0) {
+      console.log("上一輪沒有失敗的測試，不用重跑。");
+      return;
+    }
+    console.log(`只重跑上一輪失敗的 ${failed.length} 項`);
+  }
   if (a.changed) {
     const c = changedSpecs(a);
     if (c.all) console.log("改到 e2e/helpers.ts 或 playwright 設定：所有 spec 都會用到，跑整套（總機模式）。");
@@ -576,7 +595,9 @@ async function e2e(a) {
     process.exitCode = await heavy("e2e", { port: s.port, root: repo, ...(isMerge(a) ? { exclusive: true } : {}) }, async (ctx) => {
       // 拿到名額後才量 CPU（排隊等了多久都不影響）：忙的時候 Playwright worker 從 5 降成 1～2；TEST_E2E_WORKERS 可強制指定
       // 預設 5（2026-12-02：base config 的 3 是 CI 跑 next dev 時量的；對 production build 測，實測 3→5.7 分、5→3.8 分、6→3.7 分整套）
-      const base = 5;
+      // 總機合併（獨佔、沒有別台 E2E 搶 CPU）用 8（2026-12-08：同樣全站掃描，5 worker 688 項 16.9 分 → 10 worker 694 項 10.8 分，
+      // 但 10 有 1 項 /en 水合超過 5 秒的負載型失敗，單獨重跑就過；取 8 折衷）。工人 E2E 照舊 5（同時最多 3 台）
+      const base = isMerge(a) ? 8 : 5;
       let workers = base;
       const forced = Number(process.env.TEST_E2E_WORKERS);
       if (forced > 0) workers = forced;
@@ -593,7 +614,8 @@ export default { ...base, workers: ${workers}, use: { ...base.use, ${process.env
 `,
       );
       const prog = progressWriter(ctx);
-      const r = await runWatched([cli, "test", "-c", cfg, `--reporter=${process.env.TEST_E2E_REPORTER || "line"}`, ...targets], {
+      // --last-failed：只重跑上一輪失敗的（Playwright 記在 test-results/.last-run.json）。修完失敗不必整套重跑（2026-12-08，使用者：「合併速度可以快一點嗎」）
+      const r = await runWatched([cli, "test", "-c", cfg, `--reporter=${process.env.TEST_E2E_REPORTER || "line"}`, ...(a["last-failed"] ? ["--last-failed"] : []), ...targets], {
         cwd: repo,
         env: { ...process.env, ...extraEnv },
         port: s.port,

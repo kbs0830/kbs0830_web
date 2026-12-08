@@ -29,8 +29,19 @@ git diff -U0          # 逐行對清單
 4. `git commit -m "… （Copilot CLI 照清單改、總機驗收）" -- <檔案>`（作者是 GitHub 代發信箱）→ `git fetch && git rebase origin/main && git push origin HEAD:main`
 5. 看板：`node scripts/dispatch-status.js set copilot-<名字> --state merged --model "Copilot CLI（N credits）" --note "…"`
 
-## 也可以只讀
-`--available-tools view glob grep`（不給 edit）＝唯讀顧問，例如三家討論時讓它從程式碼角度估實作成本（見 `kbs-ai-council`）。brief 要放進 worktree 的暫存檔讓它讀，用完刪掉。
+## 也可以只讀（討論、估成本、第二意見）
+`--available-tools view glob grep`（不給 edit）＝唯讀顧問。使用者 12/08：「你可以隨時跟他們討論」「Gemini跟copilet可以看以前的原本介面」。
+```bash
+git worktree add -q --detach .claude/worktrees/council-<主題> origin/main
+cp <scratchpad>/brief.md .claude/worktrees/council-<主題>/.brief.tmp.md
+cd .claude/worktrees/council-<主題>
+copilot -p "先讀 .brief.tmp.md。你負責程式碼視角：讀 <相關檔>，回答 brief 的問題，重點放在要動哪些檔、成本（小/中/大＋幾個檔）、效能、共用元件風險、可重用的元件。不要修改任何檔案。"   --available-tools view glob grep --allow-all-tools --no-ask-user < /dev/null > <scratchpad>/copilot-<主題>-r1.md 2>&1
+```
+- **看「改前」**：要它比較改版前後的寫法，在 prompt 裡寫 commit（它沒有 shell，不能自己 `git show`）：總機先 `git show <舊 commit>:<檔> > .old-<檔名>.tmp` 放進 worktree 讓它讀
+- 第二輪互評：把 Claude／Gemini 的方案存成 `.brief2.tmp.md`，問「同意／不同意哪幾點、可不可行、成本多少」（12/08 它查出 `/api/hero-stats` 是 POST 不能當資料來源、雷達已有 `/api/radar` 摘要）
+- log 前面是工具呼叫紀錄、最後是答案；`Changes +0 -0` 確認它真的沒改檔
+- 實測：首頁討論兩輪 1.52＋2.02 credits、各 1～2 分鐘；會試著讀 worktree 外的檔案 → 被拒（正常）；「folder is not trusted」警告可忽略
+- 用完刪 `.brief*.tmp.md`、`.old-*.tmp`，討論結束 `git worktree remove` 那個 worktree
 
 ## 不要
 - 不要給 shell、web 工具，不要 `--dangerously-skip-permissions`
