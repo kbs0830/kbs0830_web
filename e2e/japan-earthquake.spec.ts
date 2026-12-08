@@ -30,7 +30,7 @@ const QUAKES = [
   { id: "e2e-1", at: iso(20 * 60_000), place: "石川県能登地方", lat: 37.5, lon: 137.2, depthKm: 10, mag: 5.6, maxInt: "5-", prefs: [{ code: "17", name: "石川縣", maxInt: "5-" }, { code: "16", name: "富山縣", maxInt: "4" }] },
   { id: "e2e-2", at: iso(3 * 3600_000), place: "福島県沖", lat: 37.8, lon: 141.7, depthKm: 60, mag: 4.0, maxInt: "3", prefs: [{ code: "07", name: "福島縣", maxInt: "3" }] },
   { id: "e2e-3", at: iso(26 * 3600_000), place: "熊本県熊本地方", lat: 32.5, lon: 130.6, depthKm: 0, mag: 2.4, maxInt: "1", prefs: [{ code: "43", name: "熊本縣", maxInt: "1" }] },
-  { id: "e2e-4", at: iso(10 * 86_400_000), place: null, lat: null, lon: null, depthKm: null, mag: null, maxInt: "2", prefs: [{ code: "01", name: "北海道", maxInt: "2" }] },
+  { id: "e2e-4", at: iso(2 * 86_400_000), place: null, lat: null, lon: null, depthKm: null, mag: null, maxInt: "2", prefs: [{ code: "01", name: "北海道", maxInt: "2" }] },
 ];
 
 function write(file: string, snap: Record<string, unknown>) {
@@ -66,12 +66,17 @@ test("有資料：最新一筆、白話說明附出處、7 天統計、地圖、
   // 第一屏看得到答案（搜尋進來的人要的就是「哪裡、幾級」）
   await expect(latest.getByLabel("震度 5 弱")).toBeInViewport();
 
-  await expect(page.getByTestId("quake-week")).toContainText("最近 7 天日本有感地震 3 次，震度 4 以上 1 次");
+  await expect(page.getByTestId("quake-week")).toContainText("最近 7 天日本有感地震 4 次，震度 4 以上 1 次");
+  await expect(page.getByTestId("quake-week-max")).toContainText("最大一次：震度 5 弱，石川県能登地方，台灣 ");
+  await expect(latest).toContainText("最近一次有感地震 · 20 分鐘前");
+  await expect(latest).toContainText("台灣 ");
   await expect(page.getByTestId("quake-list").locator("li")).toHaveCount(4);
   await expect(page.getByTestId("quake-list")).toContainText("震央調查中（北海道）");
+  await expect(page.getByTestId("quake-list")).toContainText("· 福島縣 3"); // 列表補最強的縣
   // 地圖：3 個有震央的點＋最新一筆的外框；沒震央的那筆寫在圖說
+  await expect(page.getByRole("heading", { name: "最近 7 天的震央（4 個）" })).toBeVisible();
   const map = page.getByTestId("quake-map");
-  await expect(map.locator("circle[stroke-opacity]")).toHaveCount(3);
+  await expect(map.locator("circle[data-quake]")).toHaveCount(3);
   await expect(page.getByTestId("quake-map-latest")).toHaveCount(1);
   await expect(page.locator("figure:has([data-testid=quake-map]) figcaption")).toContainText("另有 1 筆震央在圖外或還沒發表");
   await expect(page.getByTestId("quake-updated")).toContainText("1 分鐘前");
@@ -111,7 +116,7 @@ test("從來沒抓到過：後備畫面有官方連結，下面的說明照樣�
   await expect(page.getByRole("heading", { name: /遇到地震、看到警報怎麼辦/ })).toBeVisible();
 });
 
-test("手機 390：不溢出、axe 沒有違規（有資料與後備畫面，淺色與深色）", async ({ page }, info) => {
+test("手機 390／320：不溢出、axe 沒有違規（有資料與後備畫面，淺色與深色）", async ({ page }, info) => {
   const file = snapshotFile(info);
   await page.setViewportSize({ width: 390, height: 844 });
   const states: [string, Record<string, unknown> | null][] = file ? [["有資料", {}], ["後備", { failed: true, at: 0, quakes: [] }]] : [["現況", null]];
@@ -128,6 +133,13 @@ test("手機 390：不溢出、axe 沒有違規（有資料與後備畫面，淺
         expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length} ${v.nodes[0]?.target}`), `${name} ${scheme}`).toEqual([]);
       }
     }
+    // 320px（最窄的手機）：有資料的畫面也不會左右滑（全站 overflow-320 只抽樣，這頁的清單、地圖、長條自己顧）
+    if (file) write(file, {});
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(PAGE);
+    await expect(page.getByTestId("quake-updated")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "320px").toBeLessThanOrEqual(0);
   } finally {
     // 最後一支（serial）：快照收掉，同一個測試站上別的 spec 看到的是「沒資料」的頁面
     if (file) fs.rmSync(file, { force: true });

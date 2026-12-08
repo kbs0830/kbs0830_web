@@ -31,12 +31,18 @@ const CHIP: Record<QuakeTier, string> = {
 
 function IntensityChip({ int, size = "sm" }: { int: Intensity; size?: "sm" | "lg" }) {
   const label = intensityLabel(int);
+  if (size === "lg") {
+    // 大方塊上面加小字「震度」：只有數字時一眼看會以為是「第 1 筆」或「規模 1」（Gemini 版面意見 2026-12-08）
+    return (
+      <span role="img" aria-label={`震度 ${label}`} className={`inline-flex shrink-0 flex-col items-center justify-center rounded-sm min-w-16 h-18 px-2 ${CHIP[tierOf(int)]}`}>
+        <span aria-hidden className="text-[10px] tracking-wide">震度</span>
+        <span aria-hidden className="font-mono text-2xl leading-none mt-1">{label}</span>
+      </span>
+    );
+  }
   return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-sm font-mono ${CHIP[tierOf(int)]} ${size === "lg" ? "min-w-16 h-16 px-2 text-2xl" : "min-w-11 h-8 px-1.5 text-sm"}`}
-      aria-label={`震度 ${label}`}
-    >
-      {label}
+    <span role="img" aria-label={`震度 ${label}`} className={`inline-flex shrink-0 items-center justify-center rounded-sm font-mono min-w-11 h-8 px-1.5 text-sm ${CHIP[tierOf(int)]}`}>
+      <span aria-hidden>{label}</span>
     </span>
   );
 }
@@ -57,31 +63,35 @@ function Sources({ list }: { list: GuideSource[] }) {
   );
 }
 
-/** 台灣時間為主，括號日本時間（日期不同才寫日期） */
-function When({ at }: { at: string }) {
+/** 台灣時間為主，括號日本時間（日期不同才寫日期）；labeled＝前面寫「台灣」（人在日本的旅客才不會看錯） */
+function When({ at, labeled = false }: { at: string; labeled?: boolean }) {
   const tw = twDateTime(at);
   const jp = jstText(at);
   const jpShort = jp.split(" ")[0] === tw.split(" ")[0] ? jp.split(" ")[1] : jp;
   return (
     <span className="font-mono">
+      {labeled && "台灣 "}
       {tw}
       <span className="text-(--muted)">（日本 {jpShort}）</span>
     </span>
   );
 }
 
+/** 列表第二行補「最強的縣」：震央名稱像「根室地方中部」不帶縣名，看不出在哪（只列氣象廳給的縣，不自己推震央在哪縣） */
+const strongestPref = (q: Quake) => (q.prefs[0] ? `${q.prefs[0].name} ${intensityLabel(q.prefs[0].maxInt)}` : null);
+
 const Place = ({ q }: { q: Quake }) =>
   q.place ? <span lang="ja">{q.place}</span> : <span className="text-(--muted)">震央調查中（{q.prefs[0]?.name ?? "日本"}）</span>;
 
-function LatestCard({ q }: { q: Quake }) {
+function LatestCard({ q, now }: { q: Quake; now: number }) {
   const t = tierOf(q.maxInt);
   const meaning = TIER_MEANING[t];
   const depth = depthText(q.depthKm);
   const prefs = q.prefs.slice(0, 4);
   return (
-    <section aria-labelledby="quake-latest" className="border border-(--border) rounded-sm p-5 sm:p-7" data-testid="quake-latest">
-      <h2 id="quake-latest" className="text-[11px] text-(--muted) font-mono tracking-wide mb-4">
-        最近一次有感地震
+    <section aria-labelledby="quake-latest" className="border border-(--border) rounded-sm p-5 sm:p-7 md:grid md:grid-cols-2 md:gap-x-8" data-testid="quake-latest">
+      <h2 id="quake-latest" className="text-[11px] text-(--muted) font-mono tracking-wide mb-4 md:col-span-2">
+        最近一次有感地震 · {agoText(now - Date.parse(q.at), "zh-Hant")}
       </h2>
       <div className="flex items-start gap-4 sm:gap-6">
         <IntensityChip int={q.maxInt} size="lg" />
@@ -90,7 +100,7 @@ function LatestCard({ q }: { q: Quake }) {
             <Place q={q} />
           </p>
           <p className="mt-1.5 text-sm font-light text-(--text)">
-            <When at={q.at} />
+            <When at={q.at} labeled />
           </p>
           <p className="mt-1 text-xs text-(--muted) font-light">
             {[q.mag !== null ? `規模 M${q.mag.toFixed(1)}` : "規模未發表", depth ? `深度${depth}` : null].filter(Boolean).join(" · ")}
@@ -98,7 +108,7 @@ function LatestCard({ q }: { q: Quake }) {
           </p>
         </div>
       </div>
-      <div className="mt-5 border-t border-(--border) pt-4">
+      <div className="mt-5 border-t border-(--border) pt-4 md:mt-0 md:border-t-0 md:border-l md:pt-0 md:pl-8">
         <p className={`text-sm ${t === "strong" ? "text-(--warn)" : "text-(--accent)"}`}>
           震度 {intensityLabel(q.maxInt)}：{meaning.title}
         </p>
@@ -115,6 +125,9 @@ function WeekStrip({ quakes, now }: { quakes: Quake[]; now: number }) {
   const total = counts.reduce((n, c) => n + c.n, 0);
   const big = counts.filter((c) => intensityRank(c.int) >= intensityRank("4")).reduce((n, c) => n + c.n, 0);
   const max = Math.max(1, ...counts.map((c) => c.n));
+  const since = now - 7 * 86_400_000;
+  // 7 天內最大的一次（同震度取最新）：可能已經掉出下面「最近 12 次」清單，這裡補一行，地圖上的顏色才查得到是哪一筆
+  const strongest = quakes.filter((q) => Date.parse(q.at) >= since).reduce<Quake | null>((a, q) => (!a || intensityRank(q.maxInt) > intensityRank(a.maxInt) ? q : a), null);
   return (
     <section aria-labelledby="quake-week" className="mt-10" data-testid="quake-week">
       <h2 id="quake-week" className="text-sm font-light text-(--text)">
@@ -127,14 +140,19 @@ function WeekStrip({ quakes, now }: { quakes: Quake[]; now: number }) {
           "，沒有震度 4 以上"
         )}
       </h2>
-      <p className="mt-1 text-xs text-(--muted) font-light">日本一年有感地震上千次，大部分是震度 1、2。</p>
+      {strongest && (
+        <p className="mt-1 text-xs text-(--muted) font-light" data-testid="quake-week-max">
+          最大一次：震度 {intensityLabel(strongest.maxInt)}，<Place q={strongest} />，<When at={strongest.at} labeled />
+        </p>
+      )}
       <ul className="mt-4 grid grid-cols-9 gap-1 items-end h-24" aria-label="最近 7 天各震度次數">
         {counts.map((c) => (
           <li key={c.int} className="flex flex-col items-center justify-end h-full gap-1">
             <span aria-hidden className="text-[10px] font-mono text-(--muted)">{c.n}</span>
             <span
               aria-hidden
-              className={`w-full rounded-t-sm ${tierOf(c.int) === "strong" ? "bg-(--warn)" : tierOf(c.int) === "felt" ? "bg-(--accent)" : "bg-(--muted)"} ${c.n ? "opacity-70" : "opacity-15"}`}
+              // 0 次的格子一律中性灰線（--warn 只給真的有 5 弱以上的那格，沒發生就不上色）
+              className={`w-full rounded-t-sm ${!c.n ? "bg-(--border)" : tierOf(c.int) === "strong" ? "bg-(--warn) opacity-70" : tierOf(c.int) === "felt" ? "bg-(--accent) opacity-70" : "bg-(--muted) opacity-70"}`}
               style={{ height: `${Math.max(2, (c.n / max) * 56)}px` }}
             />
             <span aria-hidden className="text-[10px] font-mono text-(--muted) whitespace-nowrap">{intensityLabel(c.int).replace(" ", "")}</span>
@@ -158,6 +176,7 @@ function QuakeList({ quakes }: { quakes: Quake[] }) {
             </p>
             <p className="text-xs text-(--muted) font-light">
               <When at={q.at} />
+              {q.place && strongestPref(q) && <span className="font-sans"> · {strongestPref(q)}</span>}
             </p>
           </div>
           <span className="shrink-0 text-xs font-mono text-(--muted)">{q.mag !== null ? `M${q.mag.toFixed(1)}` : "M —"}</span>
@@ -200,6 +219,9 @@ async function QuakeContent() {
   await connection(); // 下面讀的是即時資料（Cache Components）
   const { feed, now } = await loadQuakes();
   const [latest] = feed.quakes;
+  // 地圖畫的範圍跟上面的 7 天統計一樣；7 天都沒有有感地震（很少見）才退回最近 12 次
+  const week = feed.quakes.filter((q) => Date.parse(q.at) >= now - 7 * 86_400_000);
+  const mapQuakes = week.length ? week : feed.quakes.slice(0, LIST_N);
   return (
     <>
       <AutoRefresh everyMs={QUAKE_TTL_MS} />
@@ -226,10 +248,15 @@ async function QuakeContent() {
         <Unavailable />
       ) : (
         <>
-          <LatestCard q={latest} />
+          <LatestCard q={latest} now={now} />
           <WeekStrip quakes={feed.quakes} now={now} />
           <div className="mt-10 grid gap-8 md:grid-cols-2 md:items-start">
-            <QuakeMap quakes={feed.quakes.slice(0, 40)} latestId={latest.id} />
+            <div>
+              <h2 className="text-sm font-light text-(--text) mb-3">
+                {week.length ? `最近 7 天的震央（${week.length} 個）` : `最近 ${mapQuakes.length} 次地震的震央`}
+              </h2>
+              <QuakeMap quakes={mapQuakes} latestId={latest.id} />
+            </div>
             <div>
               <h2 className="text-sm font-light text-(--text) mb-3">最近 {Math.min(LIST_N, feed.quakes.length)} 次有感地震</h2>
               <QuakeList quakes={feed.quakes.slice(0, LIST_N)} />
@@ -245,7 +272,7 @@ async function QuakeContent() {
 function IntensityGuide() {
   const tiers: QuakeTier[] = ["light", "felt", "strong"];
   return (
-    <section aria-labelledby="quake-guide" className="mt-16">
+    <section aria-labelledby="quake-guide" className="mt-16 max-w-3xl">
       <SectionHeading as="h2" en="What each intensity means">
         <span id="quake-guide">各震度是什麼感覺、電車會停嗎</span>
       </SectionHeading>
@@ -263,14 +290,21 @@ function IntensityGuide() {
                 {ints.length > 1 ? `～${intensityLabel(ints.at(-1)!)}` : ""}：{m.title}
               </p>
               <p className="mt-1 text-sm font-light text-(--muted) leading-relaxed">{m.text}</p>
-              <ul className="mt-3 space-y-2">
-                {ints.map((i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm font-light text-(--text) leading-relaxed">
-                    <IntensityChip int={i} />
-                    <span className="pt-1">{SHINDO_FEEL[i]}</span>
-                  </li>
-                ))}
-              </ul>
+              {/* 各級的室內描述收合（手機原本 5.8 屏、這段佔 3 屏；最新那一級已經寫在上面的卡片裡）。原生 details，內容還在 HTML 給搜尋引擎 */}
+              <details className="group/lv mt-2">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs text-(--muted) hover:text-(--accent) [&::-webkit-details-marker]:hidden">
+                  <span aria-hidden className="transition-transform duration-300 ease-(--ease-ma) group-open/lv:rotate-45">+</span>
+                  震度 {ints.map(intensityLabel).join("、")} 在室內是什麼樣子
+                </summary>
+                <ul className="mt-1 mb-2 space-y-2">
+                  {ints.map((i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm font-light text-(--text) leading-relaxed">
+                      <IntensityChip int={i} />
+                      <span className="pt-1">{SHINDO_FEEL[i]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
               <Sources list={t === "light" ? m.sources : [SRC.shindo, ...m.sources]} />
             </div>
           );
@@ -288,14 +322,16 @@ function Actions() {
       </SectionHeading>
       <div className="grid gap-4 md:grid-cols-3">
         {ACTIONS.map((a) => (
-          <div key={a.title} className="border border-(--border) rounded-sm p-5">
+          <div key={a.title} className="flex flex-col border border-(--border) rounded-sm p-5">
             <h3 className="text-sm text-(--text) mb-3">{a.title}</h3>
             <ul className="space-y-2 text-sm font-light text-(--muted) leading-relaxed list-disc pl-4 marker:text-(--border)">
               {a.points.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
-            <Sources list={a.sources} />
+            <div className="mt-auto pt-2">
+              <Sources list={a.sources} />
+            </div>
           </div>
         ))}
       </div>
@@ -323,7 +359,7 @@ function Shell({ children }: { children: ReactNode }) {
       backLabel="返回小工具"
       eyebrow="Tools · Japan Earthquake"
       title={<>日本地震即時・旅客版</>}
-      intro="日本氣象廳最新的有感地震：在哪裡、多大、最大震度幾級，還有對旅客的意思——室內會怎樣、電車會不會停、該做什麼，每一句都附官方出處。"
+      intro="日本氣象廳最新的有感地震，加上對旅客的意思：室內會怎樣、電車會不會停、該做什麼（每句附官方出處）。"
     >
       <ToolJsonLd href={HREF} />
       {children}
