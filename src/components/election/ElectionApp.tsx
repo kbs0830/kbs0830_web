@@ -148,7 +148,9 @@ export default function ElectionApp({ first }: { first?: ElectionFirstView }) {
   // 資料還在載入、而且還是預設狀態（網址沒帶選取、使用者還沒點）：先畫伺服器算好的那張圖與結論句，
   // 地圖不用等 JS 水合＋抓 4 個 JSON＋算完才出現（A21s 實機 LCP 2,744 ms，LCP 就是地圖上的縣市名）。資料到了換成真的（同一張圖）
   const pre = !view && !failed && first && Object.keys(edits).length === 0 && (search === null || Object.keys(readUrl(search)).length === 0) ? first : null;
-  const hl = data ? headline({ ...s, sel }, data) : (pre?.hl ?? null);
+  // 縣市界先到、選舉資料還沒到時 headline() 是 null：沿用伺服器那句，不要先拿掉再放回來
+  // （2026-12-08：結論句消失→地圖往上 112px、資料到了再推回去，1366×768 CLS 0.017×2；元素重新出現也會變成新的 LCP 候選）
+  const hl = (data ? headline({ ...s, sel }, data) : null) ?? pre?.hl ?? null;
   const shown = view ?? pre?.view ?? null;
 
   return (
