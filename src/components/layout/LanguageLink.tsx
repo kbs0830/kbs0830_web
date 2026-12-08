@@ -27,12 +27,12 @@ function targets(path: string, withCurrent = false): Target[] {
   return withCurrent ? all : all.filter((t) => t.locale !== here);
 }
 
-export default function LanguageLink({ className = "", onNavigate, prefetch }: { className?: string; onNavigate?: () => void; /** false＝不預先載入（後台頁尾用，見 SiteFooter） */ prefetch?: false }) {
+export default function LanguageLink({ className = "", onNavigate, prefetch, track }: { className?: string; onNavigate?: () => void; /** false＝不預先載入（後台頁尾用，見 SiteFooter） */ prefetch?: false; /** data-track 前綴：給了就在每個連結加 `<前綴>-<語言>`（點擊彙總，usage-tracker） */ track?: string }) {
   const path = usePathname() || "/";
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-3">
       {targets(path).map((t) => (
-        <Link key={t.locale} href={t.href as Route} prefetch={prefetch ?? false} onClick={onNavigate} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} className={className}>
+        <Link key={t.locale} href={t.href as Route} prefetch={prefetch ?? false} onClick={onNavigate} data-track={track ? `${track}-${t.locale}` : undefined} lang={t.htmlLang} hrefLang={t.htmlLang} title={t.title} className={className}>
           {t.label}
         </Link>
       ))}

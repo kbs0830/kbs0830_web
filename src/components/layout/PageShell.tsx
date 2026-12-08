@@ -16,7 +16,7 @@ import { homeHref, type Locale } from "@/lib/i18n/config";
 // 置中的窄欄 + 左上角「← 返回」小連結。原本 7 個頁面逐字複製同一段。
 // eyebrow / title / intro：/now、/uses、/blog、404 共用的「小標 + 大標 + 一段說明」開頭。
 // printable：/resume 列印成 A4 時拿掉留白跟返回連結。
-// 2026-11-23：右上角「搜尋」打開快速跳轉（QuickJump），最下面接全站頁尾（頁面索引），子頁面不再是死路。
+// 2026-11-23：右上角「搜尋」打開快速跳轉（QuickJump），最下面接全站頁尾（版權、語言、說明頁），子頁面不再是死路；全站目錄在右上角選單。
 // 2026-11-24：右上角再加主題切換（TODO F1）。
 // 2026-11-26：頁首固定在上方（TODO F2，PageTopBar），後台（compact）不固定。
 // 外框用 flex-1（body 是 flex-col）把頁尾推到底，短頁面（404）頁尾也在畫面裡，不用 min-h-svh 把它擠出去。

@@ -1,7 +1,8 @@
 import { GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL, LINKEDIN_URL, OWNER_NAME, EMAIL } from "@/lib/site/site";
 import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES, type SitePage } from "@/lib/site/tool-registry";
 
-// 全站頁面索引（2026-11-23，「頁面瀏覽方便程度」）：頁尾的頁面清單（SiteFooter）跟 Ctrl+K 快速跳轉（QuickJump）共用這一份。
+// 全站頁面索引（2026-11-23，「頁面瀏覽方便程度」）：右上角選單（SiteIndex／PageMenu）跟 Ctrl+K 快速跳轉（QuickJump）共用這一份；
+// 頁尾（SiteFooter）2026-11-29 起不列頁面清單，只讀下面的 POLICY_PAGES（說明頁）。
 // 新增獨立頁面時加進對應的分組，兩邊就都找得到（還是要另外加進 sitemap.ts）。
 // desc 只在快速跳轉裡顯示、也拿來比對關鍵字；不要寫進雷達位置、本名這類不公開的東西。
 

@@ -29,8 +29,8 @@
   "smoke": ["privacy", "i18n", "a11y", "theme"],
   "smokeEnv": { "a11y": { "E2E_A11Y_SMOKE": "1" } },
   "groups": {
-    "home": ["about-tabs", "home-layout", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
-    "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta"],
+    "home": ["about-tabs", "home-layout", "footer", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
+    "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta", "footer"],
     "blog": ["blog-article", "blog-features", "post-feedback", "post-translate", "offline"],
     "tools": ["tools", "tools-hubs", "tools-overview", "tools-dev", "tools-more", "tools-new", "tools-travel", "tools-rent-romaji-task", "seo-structured"],
     "admin": ["admin", "admin-search", "admin-wall", "admin-workers", "demo-admin", "reports", "not-me"],
@@ -95,7 +95,7 @@
     { "match": ["src/app/(zh)/admin/**", "src/app/(zh)/demo/**", "src/app/(zh)/login/**", "src/components/admin/**", "src/lib/admin/**", "src/app/api/admin/**"], "groups": ["admin"] },
     { "match": ["src/app/(zh)/reports/**", "src/app/api/reports/**", "src/app/(zh)/stats/**", "src/components/stats/**", "src/lib/stats/**"], "specs": ["reports", "not-me", "a11y-sitemap"] },
     { "match": ["src/app/api/radar/live/**", "scripts/lib/radar-live.js"], "specs": ["radar-live"] },
-    { "match": ["src/app/(zh)/now/**", "src/app/(zh)/radar/**", "src/components/live/**", "src/lib/live/**"], "specs": ["quick-jump", "navbar", "alignment", "radar-live"] },
+    { "match": ["src/app/(zh)/now/**", "src/app/(zh)/radar/**", "src/components/live/**", "src/lib/live/**"], "specs": ["quick-jump", "navbar", "alignment", "radar-live", "footer"] },
     { "match": ["src/components/radar/RadarCapture.tsx", "src/lib/live/radar-capture.ts", "scripts/lib/radar-capture.js", "src/app/api/radar/route.ts", "src/components/content/RadarView.tsx"], "specs": ["radar-capture", "i18n"] },
     { "match": ["src/app/(zh)/page.tsx", "src/components/sections/**", "src/components/canvas/**", "src/components/fun/**", "src/lib/client/sky.ts"], "groups": ["home"] },
 

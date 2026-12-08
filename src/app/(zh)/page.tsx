@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import NavBar from "@/components/layout/NavBar";
 import BackToTop from "@/components/layout/BackToTop";
 import FooterLive from "@/components/live/FooterLive";
-import LocalClock from "@/components/live/LocalClock";
 import VisitorStats from "@/components/live/VisitorStats";
 import { PresenceCount } from "@/components/live/Presence";
 import KeyboardShortcuts from "@/components/layout/KeyboardShortcuts";
@@ -57,7 +56,6 @@ export default function Home() {
         inset="inner"
         extra={
           <>
-            <LocalClock />
             <PresenceCount />
             <VisitorStats />
             <FooterLive className="text-xs text-(--muted) font-light font-mono" />

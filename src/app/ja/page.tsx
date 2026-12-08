@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import NavBar from "@/components/layout/NavBar";
 import BackToTop from "@/components/layout/BackToTop";
 import FooterLive from "@/components/live/FooterLive";
-import LocalClock from "@/components/live/LocalClock";
 import { PresenceCount } from "@/components/live/Presence";
 import KeyboardShortcuts from "@/components/layout/KeyboardShortcuts";
 import HeroSection from "@/components/sections/HeroSection";
@@ -41,7 +40,6 @@ export default function JapaneseHome() {
         locale="ja"
         extra={
           <>
-            <LocalClock />
             <PresenceCount />
             <FooterLive className="text-xs text-(--muted) font-light font-mono" />
           </>
