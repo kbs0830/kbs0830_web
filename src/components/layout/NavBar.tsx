@@ -187,7 +187,9 @@ export default function NavBar() {
           </ul>
           {/* 全站頁面（2026-11-24：手機上頁尾不再列頁面，全部收在這裡） */}
           <div className="mt-3 pt-4 border-t border-(--border) max-h-[60svh] overflow-y-auto overscroll-contain">
-            <SiteIndex onNavigate={closeMenu} locale={locale} />
+            {/* 水合後、手機寬度才放（2026-12-08，UI/UX 審查 U6）：桌機選單（PageMenu）已經有同一份目錄，伺服器 HTML 只留那份（爬蟲看得到全部連結）；
+                抽屜關著載入、要 JS 才打得開，水合前不需要裡面的東西。首頁 HTML 少一份選單約 23 KB */}
+            {isDesktop === false && <SiteIndex onNavigate={closeMenu} locale={locale} />}
           </div>
         </div>
       </Collapse>

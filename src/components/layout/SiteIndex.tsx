@@ -1,3 +1,5 @@
+"use client";
+
 import type { Route } from "next";
 import Link from "next/link";
 import { CONTACT_LINKS, SITE_GROUPS } from "@/lib/site/site-map";
@@ -5,6 +7,7 @@ import { TOOL_GROUPS, TOOL_PAGES } from "@/lib/site/tool-registry";
 import { localeHref, type Locale } from "@/lib/i18n/config";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/lib/tools/tool-ja";
 import { ui } from "@/lib/i18n/ui";
+import { useMediaQuery } from "@/lib/client/hooks";
 
 // 全站頁面目錄（右上角選單用）：每組「小標＋連結」，點擊高度約 40px。
 // 2026-11-24 使用者：「手機版多利用右上角選單做收納，重點顯示，剩下收起來」——
@@ -130,6 +133,8 @@ function JaIndex({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNavigate?: () => void; locale?: Locale }) {
   const en = locale === "en";
+  // 伺服器與水合時是 null（當成手機：<details> 關著）
+  const isDesktop = useMediaQuery("(width >= 640px)");
   if (locale === "ja") return <JaIndex onNavigate={onNavigate} />;
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -152,27 +157,27 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
         ))}
       </div>
 
-      {/* 小工具：手機收一層、桌機攤開 */}
-      <details className="sm:hidden group/tools">
-        <summary className={`${label} py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-          {en ? "Tools" : "小工具 · Tools"}（{TOOL_PAGES.length}）<span className="group-open/tools:hidden"> ▸</span>
-          <span className="hidden group-open/tools:inline"> ▾</span>
-        </summary>
-        <ToolGroups onNavigate={onNavigate} en={en} />
-      </details>
-      {/* 手機的小工具總覽入口（2026-11-29：/tools 從「本站」欄拿掉後）：放在收合區外面，不用先展開就看得到 */}
-      <Link href={en ? "/en/tools" : "/tools"} onClick={onNavigate} className={`sm:hidden ${link}`}>
-        {en ? "All tools →" : "小工具總覽 →"}
-      </Link>
-      <div className="hidden sm:block pt-5 border-t border-(--border)">
-        <p className={`${label} mb-2`}>
+      {/* 小工具：手機收一層、桌機攤開。清單只輸出一份（2026-12-08，UI/UX 審查 U6：原本手機 <details>、桌機 <div> 各一份，36 個連結在 HTML 裡兩份）：
+          同一個 <details>，桌機（水合後才知道寬度）強制 open、藏 summary，桌機的標題列另外放。選單是關著載入的，水合前沒人看得到裡面 */}
+      <div className="sm:pt-5 sm:border-t sm:border-(--border)">
+        <p className={`hidden sm:block ${label} mb-2`}>
           {en ? "Tools" : "小工具 · Tools"}（{TOOL_PAGES.length}）
           <Link href={en ? "/en/tools" : "/tools"} onClick={onNavigate} className="ml-3 normal-case tracking-normal hover:text-(--accent) transition-colors">
             {en ? "All tools →" : "全部說明 →"}
           </Link>
         </p>
-        <ToolGroups onNavigate={onNavigate} en={en} />
+        <details className="group/tools" open={isDesktop ? true : undefined}>
+          <summary className={`sm:hidden ${label} py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+            {en ? "Tools" : "小工具 · Tools"}（{TOOL_PAGES.length}）<span className="group-open/tools:hidden"> ▸</span>
+            <span className="hidden group-open/tools:inline"> ▾</span>
+          </summary>
+          <ToolGroups onNavigate={onNavigate} en={en} />
+        </details>
       </div>
+      {/* 手機的小工具總覽入口（2026-11-29：/tools 從「本站」欄拿掉後）：放在收合區外面，不用先展開就看得到 */}
+      <Link href={en ? "/en/tools" : "/tools"} onClick={onNavigate} className={`sm:hidden ${link}`}>
+        {en ? "All tools →" : "小工具總覽 →"}
+      </Link>
 
       <div className="sm:pt-5 sm:border-t sm:border-(--border) sm:flex sm:items-baseline sm:gap-6">
         <p className={label}>{en ? "Find me" : "找我 · Find me"}</p>
