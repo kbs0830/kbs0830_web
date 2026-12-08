@@ -552,8 +552,10 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
             {/* 首頁手機整塊不放（雷達小卡見下；Spotify 只有 /about 有），不然會留一段空的 mt-4 */}
             <div className={`mt-4 space-y-3 ${full ? "" : "max-sm:hidden"}`}>
               {full && <SpotifyNowPlaying />}
-              {/* 自家 FR24 雷達即時小卡（2026-11-21）。首頁手機不放（2026-12-08 第二輪）：手機的旗艦作品就是雷達，就在上面一區 */}
-              <RadarBadge />
+              {/* 自家 FR24 雷達即時小卡（2026-11-21）。首頁手機不放（2026-12-08 第二輪）：手機的旗艦作品就是雷達，就在上面一區。
+                  /about 不放（2026-12-08）：那頁的雷達連結收在「足跡」分頁（e2e/about-tabs：整個自介區只有那一份）；
+                  原本只有測試站沒雷達資料時才看不出重複，正式站一直是兩個 /radar 連結 */}
+              {!full && <RadarBadge />}
             </div>
           </Reveal>
         </div>

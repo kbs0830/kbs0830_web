@@ -76,6 +76,14 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
   每移一段就 `await page.evaluate(() => new Promise(requestAnimationFrame))` 等一幀（`hero-webgpu.spec.ts` 拖曳畫星點）
 - 驗證這類修正：把會互相搶資源的幾支一起跑、連跑幾次（例：`about-tabs`＋`hero-webgpu` 並行 3 次都過），單獨跑一次過不算數
 
+**測試站預設沒有雷達資料，正式站一直有**（2026-12-08，首頁改版第二輪）：`RadarBadge`（首頁自介的「自家雷達」小卡）只在 `/api/radar` 有資料時才畫，
+CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過 E2E——圓點沒置中（`alignment` 的 icons 檢查掃**整頁**，不只 scope）、
+/about 兩個 /radar 連結（`about-tabs`）一直沒抓到，origin/main 放了雷達資料一跑就 13 個失敗。改到首頁自介、雷達小卡、/about 時要用有雷達資料的狀態再跑一次：
+- 開站時帶 `--real-data`（複製正式站 `data/*.json`，含 `radar.json`），或開好之後只複製一個檔：
+  `cp "$HOME/Desktop/kbs0830_web-master/data/radar.json" "$TEMP/kbs0830-test/<port>/data/"`（部署時間也要的話再複製 `logs/deploy.log` 到 `.../<port>/logs/`）
+- 確認有吃到：`curl -s localhost:<port>/api/radar` 開頭是 `{"configured":true`。測試站的 `RADAR_HOST` 是空的，不會去讀真的雷達、也不會覆寫這份檔
+- 每次 `start` 都會清空那台的 data／logs，重開後要再複製
+
 ### 單元測試（Vitest）
 
 > **文章 MDX 編譯檢查**（2026-11-30）：`src/lib/content/mdx-compile.test.ts` 用文章頁同一份設定（`lib/content/mdx-options.ts`）把 `content/blog/*.mdx`、`content/drafts/*.mdx`（有才掃，worktree 會看正式站那份）各編譯＋render 一次，解析失敗、`{…}`／行首 import 會被 next-mdx-remote 默默拿掉的，都報「檔名:行:欄」。發布文章跑的 `vitest lib/content` 就會跑到。起因：1cb72e4 單反引號包反引號，部署 build 才失敗。next-mdx-remote 的錯誤沒有行號（讀 `error.position`，vfile-message 4 只有 `place`／`line`），失敗時改從它底下的 `@mdx-js/mdx` 再編一次拿行號。文章（草稿）：`mdx-compile-check-before-deploy`
