@@ -5,9 +5,10 @@ import { test, expect } from "@playwright/test";
 // 最常用 3 個、新增英文總覽 /en/tools（之前 307 到 /en#home-tools）。
 // 子頁面沒有 data-hydrated（只有首頁有），互動前用 toPass 等 hydration。
 
-const GROUPS = ["去日本・錢與購物", "去日本・天氣與行程", "飛機與機場", "台灣交通", "台灣資料地圖", "架站・寫程式"];
+// 2026-12-08（U11）：季節頁（櫻花、滑雪、雪祭、年末年始）在 /tools 另成「季節與活動」一組，共 7 組
+const GROUPS = ["去日本・錢與購物", "去日本・天氣與行程", "去日本・季節與活動", "飛機與機場", "台灣交通", "台灣資料地圖", "架站・寫程式"];
 
-test("6 組有標題、每組 ≥ 4 個工具；最常用 3 個；入口頁不再當一個工具列", async ({ page }) => {
+test("7 組有標題、每組 ≥ 4 個工具；最常用 3 個；入口頁不再當一個工具列", async ({ page }) => {
   await page.goto("/tools");
   const list = page.locator("[data-tools-list]");
   await expect(list.locator("section[data-group]")).toHaveCount(GROUPS.length);

@@ -10,6 +10,9 @@ const HUBS = [
   { path: "/tools/open-data", group: "data", h1: "台灣開放資料", en: "Taiwan open data", members: ["/tools/election-map", "/tools/water-hardness", "/tools/kaohsiung-accidents", "/tools/air-travel-stats"] },
 ];
 
+// U11（2026-12-08）：/tools 把這四頁從 jp-trip 拆到「季節與活動」組（data-group="jp-season"）；主題頁、選單的分組不變
+const SEASONAL = ["/tools/sakura", "/tools/ski-weather", "/tools/sapporo-snow-festival", "/tools/japan-new-year"];
+
 for (const hub of HUBS) {
   test(`${hub.path}：標題、每個成員一張卡且連到原本的網址、有常見問答`, async ({ page }) => {
     await page.goto(hub.path);
@@ -75,6 +78,6 @@ test("/tools 總覽：成員直接列在組裡（點一下就到），主題頁�
   for (const hub of HUBS) {
     await expect(list.locator(`a[href="${hub.path}"]`), hub.path).toHaveCount(1);
     await expect(list.locator(`[data-tool="${hub.path}"]`), hub.path).toHaveCount(0);
-    for (const m of hub.members) await expect(list.locator(`section[data-group="${hub.group}"] [data-tool="${m}"]`), m).toHaveCount(1);
+    for (const m of hub.members) await expect(list.locator(`section[data-group="${SEASONAL.includes(m) ? "jp-season" : hub.group}"] [data-tool="${m}"]`), m).toHaveCount(1);
   }
 });
