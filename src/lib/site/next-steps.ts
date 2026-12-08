@@ -26,6 +26,10 @@ export const NEXT_STEPS: Record<string, Step[]> = {
     s("/tools/japan-entry", "去日本的話，順便看入境前要準備什麼", "Going to Japan? See what to prepare before you land"),
   ],
   "/tools/taiwan-customs": [s("/tools/japan-tax", "在日本結帳前，先算含稅價跟能退多少稅", "Before you pay in Japan, work out tax and refunds", "日本での買い物の税込価格と免税額を計算")],
+  "/tools/japan-intercity": [
+    s("/tools/airport-to-city", "剛落地要先進市區：機場到市中心要多久、多少錢", "Just landed? See how long it takes from the airport into the city"),
+    s("/tools/japan-weather", "要去的城市現在幾度、穿什麼", "How cold is the city you are heading to, and what to wear"),
+  ],
   "/tools/rent-cost": [
     s("/tools/area", "看房源寫 6 畳，換成坪跟平方公尺是多大", "A listing says 6 tatami; see how big that is in tsubo and square meters"),
     s("/tools/jpy", "初期費用要付日幣，先比哪家銀行比較便宜", "The move-in cost is paid in yen; compare banks first", "初期費用は円払い。まず銀行のレートを比較"),
