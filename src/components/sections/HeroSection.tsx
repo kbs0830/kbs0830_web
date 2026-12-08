@@ -17,8 +17,8 @@ const enter = (delay: number, duration?: number) =>
   ({ "--enter-delay": `${delay}s`, ...(duration ? { "--enter-duration": `${duration}s` } : {}) }) as CSSProperties;
 
 // 手機高度（2026-12-08 晚上，使用者在 A21s 看完：「我想要第一頁大一點，畢竟他是門面，這樣有點擠不覺得嗎」）：
-// 撐滿第一屏（min-h-svh；頁首是疊在 Hero 上面的，不用扣），第一屏只有 Hero。整組字＋按鈕在「頁首 80px 以下、底部 96px 以上」
-// 的範圍垂直置中（上下留白不對稱＝視覺中心略高於幾何中心）；副標、標語放大一級、按鈕 48→52px。
+// 撐滿第一屏（min-h-svh；頁首是疊在 Hero 上面的，不用扣），第一屏只有 Hero。整組字在「頁首 80px 以下、按鈕以上」
+// 的範圍垂直置中；按鈕 2026-12-09 改貼第一屏底部（底部留 112px 給捲動提示），拇指好按；副標、標語放大一級、按鈕 48→52px。
 // 間距照 Gemini 第一輪建議分層：「地點・名字・副標」是一組身分識別維持緊；「副標 → 標語 → 按鈕」拉開（32、48px）。
 // 底部捲動暗示：一條 32px 細線裡一顆強調色光點慢慢往下滑（跟桌機同一個 .scroll-cue；prefers-reduced-motion 時全站動畫歸零、光點停在線頂）。
 // 手機不放「SCROLL」字、線比桌機（48px）短：整組只占底部約 64px（Gemini：照搬桌機的字＋長線在手機上太佔高度）。
@@ -55,10 +55,11 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
       <HeroNameScramble />
 
       {/* hero-parallax：往下捲時文字往上飄、慢慢淡出（globals.css，CSS scroll-driven，只有桌機） */}
-      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-24 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32`}>
+      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32`}>
         {/* 桌機靠左（2026-12-08 首頁大改版第二輪，使用者看過置中／靠左模擬圖選靠左；2026-11-26 曾改成置中「這個要在中間阿!」，那時右邊空一大片——
             這次右邊有 3D 八面體（HeroScene Structures 移到右側）跟留白平衡，下面多了證據列）。手機本來就靠左：右側有直書片假名 */}
-        <div className="relative">
+        {/* 手機（2026-12-09，使用者：「查看作品／聯絡我可以低一點吧」）：字這組 flex-1 在上面的空間垂直置中、按鈕被推到底部（捲動提示上面），拇指好按 */}
+        <div className="relative max-sm:flex-1 max-sm:flex max-sm:flex-col max-sm:justify-center">
         {/* 手機：直書片假名，貼在右側邊緣、跟文字區塊垂直置中（名字最寬到 14vw×約 5.7 ≈ 80% 螢幕寬，不會疊到） */}
         <span
           lang="ja"
@@ -114,8 +115,8 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         )}
         </div>
 
-        {/* 手機：兩顆並排的按鈕（高 52px） */}
-        <div className="enter-up sm:hidden mt-12 max-sm:[@media(height<720px)]:mt-8" style={enter(0.35, 0.5)}>
+        {/* 手機：兩顆並排的按鈕（高 52px），在第一屏底部（上面那組 flex-1 把它推下來；mt 是跟字之間的最小間距） */}
+        <div className="enter-up sm:hidden mt-10 max-sm:[@media(height<720px)]:mt-6" style={enter(0.35, 0.5)}>
           <div className="grid grid-cols-2 gap-3">
           <a href="#portfolio" className="flex items-center justify-center h-13 rounded-sm bg-(--accent) text-(--bg) text-[15px] font-light tracking-wide">
             {ja ? "作品を見る" : en ? "View work" : "查看作品"}
