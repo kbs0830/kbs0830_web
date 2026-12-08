@@ -44,8 +44,9 @@ export default function Page() {
 
       {/* 地圖下面的說明（2026-12-08，桌機 LCP）：載入時地圖先留 3,080px 高，這段一定在第一屏外，先跳過排版。
           LCP＝第一次繪製，前面那次 Layout 在 CPU×4 下 ~430ms（大多是中文字 shaping）；注入同樣的 content-visibility 交錯 7 輪：
-          Layout 428→343ms、LCP 1,100→1,008ms（1366×768）。--cv-h＝實際內容高（2026-12-08 量：390px 寬 1,232、1366／1440 寬 648） */}
-      <div className="cv-auto [--cv-h:1232px] md:[--cv-h:648px]">
+          Layout 428→343ms、LCP 1,100→1,008ms（1366×768）。--cv-h＝實際內容高（2026-12-08 量：390px 寬 1,232、1366／1440 寬 648）。
+          -m-2 p-2：content-visibility 帶 paint containment，貼邊的對焦框（outline-offset 2px）會被切掉，往外留 8px、版面不變 */}
+      <div className="cv-auto -m-2 p-2 [--cv-h:1232px] md:[--cv-h:648px]">
         <h2 className={h2}>可以看什麼 · What</h2>
         <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
           <li>
