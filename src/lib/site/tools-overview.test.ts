@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MANUAL_ORDER, MIN_TOTAL_VIEWS, NEW_DAYS, NEW_MAX, NEW_PRIORITY, POPULAR_COUNT, TOOL_LINES, isNewTool, newTools, rankOverview } from "@/lib/site/tools-overview";
+import { MANUAL_ORDER, MIN_TOTAL_VIEWS, NEW_DAYS, NEW_MAX, NEW_PRIORITY, POPULAR_COUNT, TOOL_LINES, SEASONAL_TOOLS, isNewTool, newTools, rankOverview, splitSeasonal } from "@/lib/site/tools-overview";
 import { PAGE_ITEMS, SITE_GROUPS, matchItems } from "@/lib/site/site-map";
 import { ALL_TOOL_PAGES, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES } from "@/lib/site/tool-registry";
 import { countToolViews, toolOf } from "@/lib/stats/tool-views";
@@ -155,5 +155,20 @@ describe("日本天氣穿搭合成一個入口（2026-12-02）", () => {
       expect(matchItems(PAGE_ITEMS, c.zh).some((i) => i.href === `/tools/${c.slug}`), `Ctrl+K 搜「${c.zh}」`).toBe(true);
       expect(matchItems(PAGE_ITEMS, c.en).some((i) => i.href === `/tools/${c.slug}`), `Ctrl+K 搜「${c.en}」`).toBe(true);
     }
+  });
+});
+
+describe("splitSeasonal（U11：季節頁在 /tools 另成一組）", () => {
+  const groups = rankOverview({}, TODAY).groups;
+  it("季節頁從 jp-trip 拆出、放在它後面；其他組、總數不變", () => {
+    const out = splitSeasonal(groups);
+    expect(out.map((g) => g.id)).toEqual(groups.flatMap((g) => (g.id === "jp-trip" ? ["jp-trip", "jp-season"] : [g.id])));
+    expect(out.find((g) => g.id === "jp-season")!.tools.map((t) => t.href).toSorted()).toEqual([...SEASONAL_TOOLS].toSorted());
+    for (const t of SEASONAL_TOOLS) expect(out.find((g) => g.id === "jp-trip")!.tools.map((x) => x.href)).not.toContain(t);
+    expect(out.flatMap((g) => g.tools)).toHaveLength(groups.flatMap((g) => g.tools).length);
+  });
+  it("季節頁都真的在 jp-trip 組裡（改了名單這裡會紅）", () => {
+    const trip = groups.find((g) => g.id === "jp-trip")!.tools.map((t) => t.href);
+    for (const t of SEASONAL_TOOLS) expect(trip, t).toContain(t);
   });
 });

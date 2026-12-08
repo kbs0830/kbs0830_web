@@ -6,7 +6,7 @@ import PageShell from "@/components/layout/PageShell";
 import ToolRow, { type RowTool } from "@/components/tools/overview/ToolRow";
 import ToolSearch from "@/components/tools/overview/ToolSearch";
 import FavTools from "@/components/tools/overview/FavTools";
-import { rankOverview, type OverviewTool } from "@/lib/site/tools-overview";
+import { rankOverview, splitSeasonal, type OverviewTool } from "@/lib/site/tools-overview";
 import { readToolViews, toolsToday } from "@/lib/stats/tool-views";
 import { HUB_HREF, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
 import { hasEnglish } from "@/lib/i18n/config";
@@ -17,6 +17,7 @@ import { TOOL_EN } from "@/lib/tools/tool-en";
 // - 三個總覽入口（機場與航班、日本旅行指南、台灣開放資料）拆掉：成員直接列在組裡，從這頁到任何工具都只要點一下；
 //   入口頁網址留著當「主題頁」，組的最後一行連過去（搜尋時藏起來）
 // - 最上面「最常用」3 個（原本 6 格、跟下面清單重複太多）；「新」只給 NEW_DAYS 天內上線的（lib/site/tools-overview.ts）
+// - 2026-12-08（U11）：季節頁（櫻花、滑雪、雪祭、年末年始）從「天氣與行程」拆出另成一組（只在這頁；選單的分組不變，splitSeasonal）；☆ 在「最常用」下面加一行說明
 // - 分類膠囊列手機橫捲，用包 A 的共用 class filter-scroll（右側淡出＝還有更多）
 // - Server Component：清單在 HTML 裡、不送整份清單的 React 元件到瀏覽器。client 的只有搜尋框（用 <style> 藏沒中的列）、星號、「我的收藏」
 // - 英文版只列有英文頁的工具（hasEnglish＋TOOL_EN），最下面一行說還有幾個只有中文、連到中文總覽；看得到的地方不能有漢字（e2e/i18n.spec.ts）
@@ -29,7 +30,7 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
   const en = locale === "en";
   const { source, ranked, groups: allGroups } = rankOverview(readToolViews(), toolsToday());
   const has = (t: OverviewTool) => !en || (hasEnglish(t.href) && !!TOOL_EN[t.href]);
-  const groups = allGroups.map((g) => ({ ...g, tools: g.tools.filter(has) })).filter((g) => g.tools.length > 0);
+  const groups = splitSeasonal(allGroups.map((g) => ({ ...g, tools: g.tools.filter(has) })).filter((g) => g.tools.length > 0));
   const ordered = groups.flatMap((g) => g.tools);
   const popular = ranked.filter(has).slice(0, 3);
   const row = (t: OverviewTool): RowTool =>
@@ -92,6 +93,14 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
               <ToolRow key={t.href} t={row(t)} en={en} />
             ))}
           </ul>
+          {/* ☆ 的說明（2026-12-08 U11）：第一次看到星號的地方講一次 */}
+          <p className="mt-2 text-[11px] font-light text-(--muted) leading-relaxed">
+            {en ? (
+              <>☆ at the end of a row saves the tool to “Saved” at the top. It stays in this browser only.</>
+            ) : (
+              <>每列右邊的 ☆ ＝ 收藏：點一下，這個工具會出現在最上面的「我的收藏」（只存在這個瀏覽器、不上傳）。</>
+            )}
+          </p>
         </section>
 
         <FavTools tools={ordered.map(row)} en={en} />

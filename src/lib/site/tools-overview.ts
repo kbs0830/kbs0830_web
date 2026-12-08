@@ -75,6 +75,33 @@ export type OverviewTool = {
   group: ToolGroupId;
 };
 
+/**
+ * /tools 另分一組「季節與活動」的頁（2026-12-08 UI/UX 審查 U11：櫻花、滑雪、雪祭、年末年始只在特定季節有用，
+ * 混在「天氣與行程」裡會把一年到頭都能用的入境、插頭、祝日擠到下面）。只影響 /tools 的分組畫面：
+ * 選單、工具頁尾「同組小工具」、sitemap 用的 TOOL_GROUPS 不動，所以這是 /tools 這頁自己的分法。
+ */
+export const SEASONAL_TOOLS: Route[] = ["/tools/sakura", "/tools/ski-weather", "/tools/sapporo-snow-festival", "/tools/japan-new-year"] as Route[];
+export const SEASON_GROUP = {
+  id: "jp-season",
+  zh: "去日本・季節與活動",
+  en: "Japan: seasonal",
+  ja: "季節・イベント",
+  note: "櫻花、滑雪、雪祭、年末年始：只在那個季節有用，其他月份先看看就好",
+  noteEn: "Cherry blossoms, skiing, the Snow Festival and New Year: useful in their season only",
+} as const;
+
+export type OverviewGroup = Omit<ToolGroup, "id"> & { id: string; tools: OverviewTool[] };
+
+/** 把 jp-trip 組裡的季節頁拆出來，另成一組放在它後面（沒有季節頁、或 jp-trip 整組不在就原樣回傳） */
+export function splitSeasonal(groups: OverviewGroup[]): OverviewGroup[] {
+  const trip = groups.find((g) => g.id === "jp-trip");
+  if (!trip) return groups;
+  const season = trip.tools.filter((t) => SEASONAL_TOOLS.includes(t.href));
+  if (season.length === 0) return groups;
+  const rest = { ...trip, tools: trip.tools.filter((t) => !SEASONAL_TOOLS.includes(t.href)) };
+  return groups.flatMap((g) => (g.id === "jp-trip" ? [rest, { ...SEASON_GROUP, tools: season }] : [g]));
+}
+
 export type RankedOverview = {
   /** stats＝依瀏覽數；manual＝資料不夠，照 MANUAL_ORDER */
   source: "stats" | "manual";
