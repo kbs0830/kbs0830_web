@@ -6,7 +6,7 @@ export const FUKUOKA_WEATHER_FAQ: FaqItem[] = [
   {
     q: "福岡現在幾度？跟高雄差幾度？",
     a: "工具並排顯示福岡跟高雄現在的氣溫，算出溫差，並依未來幾天的預報建議要帶什麼衣服。",
-    qJa: "福岡はいま何度？今日の服装は？",
+    qJa: "福岡は今何度？今日の服装は？",
     aJa: "福岡の現在の気温・体感温度と、出かけるときの服装の目安を表示します。これから数日の予報にもとづく服装の目安も確認できます。",
     qEn: "What is the temperature in Fukuoka right now, and how does it compare with Kaohsiung?",
     aEn: "The tool shows the current temperatures in Fukuoka and Kaohsiung side by side, works out the difference, and suggests what to pack based on the next few days' forecast.",

@@ -5,7 +5,7 @@ export const TOKYO_WEATHER_FAQ: FaqItem[] = [
   {
     q: "東京現在幾度？比高雄冷多少？",
     a: "工具即時顯示東京現在的氣溫、體感溫度，並算出跟高雄的溫差，也列出接下來幾天的最高／最低溫。",
-    qJa: "東京はいま何度ですか？今日の服装は？",
+    qJa: "東京は今何度ですか？今日の服装は？",
     aJa: "東京の現在の気温と体感温度、出かけるときの服装の目安を表示します。これから数日の最高・最低気温も一覧で確認できます。",
     qEn: "What is the temperature in Tokyo right now, and how much colder is it than Kaohsiung?",
     aEn: "The tool shows Tokyo's current temperature and feels-like temperature, works out the difference from Kaohsiung, and lists the highs and lows for the next few days.",

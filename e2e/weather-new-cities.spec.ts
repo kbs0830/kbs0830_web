@@ -37,7 +37,7 @@ for (const c of CITIES) {
     await expect(page.getByText(new RegExp(`${c.ja}の1月は、平均気温が最低`))).toBeVisible();
     await expect(page.locator("main")).toContainText("気象庁");
     await page.goto(`/ja/tools/${c.slug}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${c.ja}の天気と服装ガイド（今日・週間）`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${c.ja}の天気と服装ガイド（今日・数日先）`);
     await expect(page.getByRole("navigation", { name: `${c.ja}の月別の服装` }).getByRole("link")).toHaveCount(12);
   });
 }

@@ -422,7 +422,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
       <MonthSun id={id} month={month} locale="ja" />
 
       <p className="text-sm font-light text-(--muted) leading-relaxed mb-10">
-        {jmaCity ? `これは気象庁の平年値（${src.period[0]}〜${src.period[1]}年の30年平均）で、天気予報ではありません。` : "※過去10年の平均値で、天気予報ではありません。"}出発が近いときは、
+        {jmaCity ? `これは気象庁の平年値（${src.period[0]}〜${src.period[1]}年の30年平均）で、天気予報ではありません。` : "これは過去10年の平均値で、天気予報ではありません。"}出発が近いときは、
         <Link href={base} className={`mx-1 ${link}`}>
           {name}のいまの気温と、これから数日の予報・服装
         </Link>
@@ -449,7 +449,7 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
         locale="ja"
         items={[
           { q: `${name}の${month}月は寒い？何を着ればいい？`, a: `「${i.outfit.tier}」が目安です：${i.outfit.items.join("、")}。過去の平均気温をもとにした一般的な目安です。` },
-        { q: `${name}の${month}月の平均気温は？`, a: `${src.period[0]}〜${src.period[1]}年の月平均${jmaCity ? `（気象庁の平年値、${src.station}）` : ""}で、${name}の${month}月は平均最高 ${c.high}°C、平均最低 ${c.low}°C。${jmaCity ? "※気象庁の平年値で、天気予報ではありません。" : "※過去10年の平均値で、天気予報ではありません。"}`, ...(jmaUrl && { source: { label: `気象庁：平年値（${src.station}）`, url: jmaUrl } }) },
+        { q: `${name}の${month}月の平均気温は？`, a: `${src.period[0]}〜${src.period[1]}年の月平均${jmaCity ? `（気象庁の平年値、${src.station}）` : ""}で、${name}の${month}月は平均最高 ${c.high}°C、平均最低 ${c.low}°C。${jmaCity ? "気象庁の平年値で、天気予報ではありません。" : "過去10年の平均値で、天気予報ではありません。"}`, ...(jmaUrl && { source: { label: `気象庁：平年値（${src.station}）`, url: jmaUrl } }) },
           { q: `${name}の${month}月は雨が多い？`, a: `${name}の${month}月は、日降水量1mm以上の日が平均で約 ${c.rainyDays} 日あります。${i.rainNote ?? ""}`.trim() },
           sunFaq(id, month, "ja"),
         ]}

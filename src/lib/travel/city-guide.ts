@@ -302,7 +302,7 @@ export function cityFaq(id: JpCityId): FaqItem[] {
     {
       q: `${c.zh}現在幾度？要穿什麼？`,
       a: `工具即時顯示${c.zh}現在的氣溫、體感溫度，算出跟高雄的溫差，並依接下來幾天的最高、最低溫給白天與早晚的穿著建議。`,
-      qJa: `${c.ja}はいま何度？何を着ればいい？`,
+      qJa: `${c.ja}は今何度？何を着ればいい？`,
       aJa: `${c.ja}の今の気温・体感温度と、これから数日の最高・最低気温に合わせた日中と朝晩の服装の目安を表示します。`,
       qEn: `What is the weather in ${c.en} right now, and what should I wear?`,
       aEn: `The tool shows ${c.en}'s current temperature and feels-like temperature, how much colder or warmer it is than Kaohsiung (Taiwan), and what to wear by day and in the evening based on the next few days' highs and lows.`,

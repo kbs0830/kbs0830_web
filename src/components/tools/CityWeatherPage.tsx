@@ -69,7 +69,7 @@ export function cityPageText(id: JpCityId): CityPageText {
 export function cityPageTextJa(id: JpCityId): CityPageText {
   const name = CITY_JA[id];
   return {
-    title: `${name}の天気と服装ガイド（今日・週間）`,
+    title: `${name}の天気と服装ガイド（今日・数日先）`,
     intro: `${name}の今の気温と体感温度、これから数日間の予報に合わせた服装の目安を確認できます。`,
     eyebrow: `Tools · ${jpCity(id).en} 天気`,
   };
@@ -127,7 +127,7 @@ export function NowSentence({ id, here, kh, locale, className = "mb-12" }: { id:
             )}
             {diff != null && kh && (
               <>
-                。台湾から来る方の目安：高雄は <span className="font-mono">{kh.temp}°C</span>
+                。台湾からお越しの方の目安：高雄は <span className="font-mono">{kh.temp}°C</span>
                 {diff > 0 ? `で、${nameJa}のほうが ${diff} 度低いです` : diff < 0 ? `で、${nameJa}のほうが ${-diff} 度高いです` : "で、同じ気温です"}
               </>
             )}
@@ -504,7 +504,7 @@ export default function CityWeatherPage({ id, locale = "zh-Hant" }: { id: JpCity
             {en
               ? `How warm is ${jpCity(id).en} right now, how far is that from Kaohsiung, and what should you wear if you head out now? The latest weather is loading; it usually appears within a second or two, along with the table below.`
               : ja
-              ? `${CITY_JA[id]}の今の気温と体感温度、出かけるときの服装の目安を確認しています。最新の天気は通常1〜2秒以内に表示され、下の表も一緒に出ます。`
+              ? `${CITY_JA[id]}の今の気温と体感温度、出かけるときの服装の目安を読み込んでいます。最新の天気は通常1〜2秒以内に表示され、下の表も一緒に出ます。`
               : `${jpCity(id).zh}現在幾度、跟高雄差幾度、現在出門該穿什麼，正在讀取最新的天氣，通常不到一兩秒就好，下面的表格也會一起出現。`}
           </p>
           }

@@ -155,7 +155,7 @@ async function JapanWeatherContent({ locale }: { locale: Locale }) {
           {en
             ? "Bar length = current temperature on one scale; the vertical line is Kaohsiung. Today's high/low are Japan time. Tap a city for its own page."
             : ja
-            ? "バーの長さは現在の気温（同じ目盛り）です。最高・最低は日本時間の今日。都市名をタップすると、その都市のページを確認できます。"
+            ? "バーの長さは現在の気温（同じ目盛り）です。最高・最低は日本時間の今日。都市名をタップすると、その都市のページを開けます。"
             : "橫條長度＝現在溫度（同一把尺），直線是高雄；今天的最高／最低是日本時間。點城市名連到那個城市自己的頁面。"}
         </p>
         {kh && !ja && <p className="sr-only">{en ? `Kaohsiung is ${kh.temp}°C right now.` : `高雄現在 ${kh.temp}°C。`}</p>}
@@ -253,7 +253,7 @@ export default function JapanWeatherPage({ locale = "zh-Hant" }: { locale?: Loca
               {en
                 ? "How warm is it right now, how far is that from Kaohsiung, and what should you wear if you head out now? The latest weather is loading; it usually appears within a second or two."
                 : ja
-                ? "今の気温と体感温度、出かけるときの服装の目安を確認しています。最新の天気は通常1〜2秒以内に表示されます。"
+                ? "今の気温と体感温度、出かけるときの服装の目安を読み込んでいます。最新の天気は通常1〜2秒以内に表示されます。"
                 : "現在幾度、跟高雄差幾度、現在出門該穿什麼，正在讀取最新的天氣，通常不到一兩秒就好。"}
             </p>
             <LoadingBlock label={en ? "Loading the weather…" : ja ? "天気を読み込み中…" : "讀取天氣中…"} minHeight={600} />
