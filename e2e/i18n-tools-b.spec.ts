@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 //   - <html lang> 由伺服器輸出、canonical 指自己、hreflang 兩邊互指、x-default 指英文
 //   - 英文頁看得到的文字沒有漢字（標了 lang="ja"／"zh-Hant" 的不算：日文漢字工具的內容、地名路名）
 //   - sitemap 有英文網址
-const TOOLS = ["japan-tax", "jp-holidays", "jpy", "kanji-jp", "kaohsiung-accidents", "metar", "plug-check", "power-cost", "taiwan-fukuoka"];
+const TOOLS = ["japan-tax", "jp-holidays", "jpy", "kanji-jp", "kaohsiung-accidents", "metar", "plug-check", "power-cost", "taiwan-fukuoka", "taiwan-customs"];
 
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 const hreflang = (html: string, lang: string) => attr(html, new RegExp(`<link rel="alternate" hrefLang="${lang}" href="([^"]+)"`, "i"));

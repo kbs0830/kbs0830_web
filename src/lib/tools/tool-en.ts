@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import type { Locale } from "@/lib/i18n/config";
 import { TOOL_EN_B } from "./tool-en-b";
+import { TOOL_EN_CUSTOMS } from "./tool-en-customs";
 import { TOOL_EN_WEATHER } from "./tool-en-weather";
 import { TOOL_EN_TRA } from "./tool-en-tra";
 
@@ -36,6 +37,7 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/japan-guide": { name: "Japan Travel Guide", desc: "Before you go to Japan: entry checklist, plug and voltage check, public holidays, New Year closures, cherry blossom dates, the Sapporo Snow Festival and Fukuoka day trips, each with official sources and a check date." },
   "/tools/open-data": { name: "Taiwan Open Data", desc: "Maps and statistics built from Taiwan government open data: tap-water hardness, Kaohsiung traffic-accident hot spots, and monthly Taiwanese visitors to Japan." },
   ...TOOL_EN_B, // B 組（lib/tools/tool-en-b.ts）
+  ...TOOL_EN_CUSTOMS, // 回台灣入境免稅額（lib/tools/tool-en-customs.ts）
   ...TOOL_EN_WEATHER, // 日本城市天氣（lib/tools/tool-en-weather.ts）
   ...TOOL_EN_TRA, // 台鐵三件（lib/tools/tool-en-tra.ts）
 };

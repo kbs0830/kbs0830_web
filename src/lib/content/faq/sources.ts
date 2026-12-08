@@ -8,6 +8,8 @@ export interface FaqSource {
   /** 日文頁用的名稱（來源名稱是繁體中文時，日文頁要用日本漢字） */
   labelJa?: string;
   url: string;
+  /** 英文頁的連結（官方有英文頁時；沒有就用 url） */
+  urlEn?: string;
 }
 
 export interface FaqItem {

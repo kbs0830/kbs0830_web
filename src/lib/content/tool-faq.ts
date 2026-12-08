@@ -68,6 +68,6 @@ export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant
   const slug = href.replace(/^(\/(?:en|ja))?\/tools\//, "");
   const items = TOOL_FAQ[slug] ?? [];
   if (locale === "ja") return items.flatMap((i) => (i.qJa && i.aJa ? [{ q: i.qJa, a: i.aJa, source: i.source && { label: i.source.labelJa ?? i.source.label, url: i.source.url } }] : []));
-  if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source && { label: i.source.labelEn ?? i.source.label, url: i.source.url } }] : []));
+  if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source && { label: i.source.labelEn ?? i.source.label, url: i.source.urlEn ?? i.source.url } }] : []));
   return items.map(({ q, a, source }) => ({ q, a, source }));
 }

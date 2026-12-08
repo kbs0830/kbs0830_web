@@ -30,6 +30,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/(now|uses|developers|colophon)$/,
   // 2026-12-02 小工具 B 組（工具 A 組、其他頁各自在下面加一條）
   /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|power-cost|sakura|taiwan-fukuoka)$/,
+  /^\/tools\/taiwan-customs$/, // 回台灣入境免稅額檢查英文版（2026-12-08，給入境台灣的外國旅客）
   // 2026-12-02 其他公開頁：說明頁、年度回顧、接案、問我、更新紀錄、旅行紀錄、機場、雷達、訪客分析、維運狀態
   // （/radar/cards 是站長用圖卡工具、noindex、圖是中文社群圖卡，不做英文）
   /^\/(privacy|cookies|terms|accessibility|license|ai|security)$/,
@@ -69,7 +70,7 @@ const HAS_JAPANESE: RegExp[] = [
   /^\/$/,
   /^\/tools\/(jpy|japan-tax|jp-holidays|plug-check|taiwan-fukuoka|sakura)$/,
   /^\/tools\/rent-cost$/,
-  /^\/tools\/taiwan-customs$/, // 台湾入国の免税範囲（2026-12-08；英文版なし）
+  /^\/tools\/taiwan-customs$/, // 台湾入国の免税範囲（2026-12-08；英文版は HAS_ENGLISH）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02）
   /^\/tools\/(taipei|taichung|kaohsiung)-weather(\/([1-9]|1[0-2]))?$/, // 台北・台中・高雄天氣穿搭（2026-12-08，給來台灣的日本人；沒有英文版，名單跟 lib/travel/taiwan-cities.ts 一致）
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 lib/travel/weather-cities.ts 一致（weather-cities.test 會擋）

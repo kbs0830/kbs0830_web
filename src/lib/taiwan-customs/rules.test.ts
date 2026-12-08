@@ -116,3 +116,52 @@ describe("taiwan-customs 資料", () => {
     expect(BOTTLES.map((b) => b.ml)).toEqual([350, 720, 750, 1800]);
   });
 });
+
+// 英文版（2026-12-08）：英文頁看得到的字不能有漢字、日文假名；官方有英文頁的出處要連英文頁、沒有的要標 (Chinese)
+describe("taiwan-customs 英文", () => {
+  const CJK = /[぀-ヿ㐀-鿿]/;
+  const allInputs: Partial<CustomsInput>[] = [
+    { age: "u18", alcoholMl: 1000, cigs: 10 },
+    { alcoholMl: 1200 }, { alcoholMl: 1800 }, { alcoholMl: 6000 },
+    { cigs: 200 }, { cigs: 300 }, { cigs: 1500 }, { cigars: 30 }, { cigars: 10 }, { heated: 200 }, { heated: 400 }, { heated: 1200 },
+    { cigs: 10, cigars: 5, heated: 20 }, { ecig: true },
+    { goodsTwd: 20_000 }, { goodsTwd: 50_000 },
+    { otcMax: 5, otcTotal: 10 }, { otcMax: 13, otcTotal: 13 }, { suppMax: 10, suppTotal: 40 }, { suppMax: 3, suppTotal: 3 },
+    { lensMax: 60 }, { lensMax: 90 },
+    { teaKg: 0.5, shiitakeKg: 1, riceKg: 0.5 }, { teaKg: 2, riceKg: 3 },
+    { foodKg: 3 }, { foodKg: 7 },
+    { cashTwd: 50_000 }, { cashTwd: 200_000 },
+  ];
+  it("每一種結果都有英文，沒有漢字、假名、未替換的 undefined", () => {
+    for (const p of allInputs) {
+      for (const f of run(p)) {
+        expect(f.en.length, JSON.stringify(p)).toBeGreaterThan(10);
+        expect(f.en, JSON.stringify(p)).not.toMatch(CJK);
+        expect(f.en, JSON.stringify(p)).not.toMatch(/undefined|NaN/);
+      }
+    }
+  });
+  it("英文數字跟中文同一份規則：1.8 公升酒超過 0.3 公升、加熱菸會多一句提醒", () => {
+    expect(one({ alcoholMl: 1800 }).en).toBe("Alcohol totals 1.8 L, which is 0.3 L over the 1.5 L duty-free allowance: use the red channel, declare it and pay tax on the excess.");
+    expect(one({ heated: 200 }).en).toContain("designated products approved by Taiwan's Ministry of Health and Welfare");
+  });
+  it("品項速查、瓶子、出處都有英文，沒有漢字", () => {
+    for (const q of QUICK) {
+      expect(q.en + q.ansEn).not.toMatch(CJK);
+      expect(q.ansEn.length).toBeGreaterThan(10);
+    }
+    for (const b of BOTTLES) expect(b.en).not.toMatch(CJK);
+    for (const s of Object.values(SRC)) expect(s.en).not.toMatch(CJK);
+  });
+  it("官方有英文頁就連英文頁；沒有的標 (Chinese) 並連中文頁", () => {
+    for (const s of Object.values(SRC)) {
+      if (s.enUrl) {
+        expect(s.enUrl).toMatch(/^https:\/\/(web\.customs\.gov\.tw\/etaipei\/|law\.moj\.gov\.tw\/ENG\/)/);
+        expect(s.en).not.toContain("(Chinese)");
+      } else {
+        expect(s.en).toMatch(/\(Chinese\)$|^APHIA/);
+      }
+    }
+    expect(SRC.cash.en).toContain("(Chinese)");
+  });
+});
