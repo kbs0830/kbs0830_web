@@ -134,7 +134,6 @@ async function measure(context, url) {
   const tBase = all.find((r) => r.type === "Document")?.t0 ?? 0;
   const wf = all.map((r) => ({ u: r.url.replace(base, "").slice(0, 60), ty: r.type, pr: r.prio, s: Math.round((r.t0 - tBase) * 1000), e: r.t1 ? Math.round((r.t1 - tBase) * 1000) : null, kb: Math.round(r.wire / 102.4) / 10 }));
   const headers = all.find((r) => r.type === "Document")?.headers ?? {};
-  const prefetch = all.filter((r) => /_rsc=|\.rsc|Sec-Purpose/i.test(r.url) || r.headers?.["x-nextjs-prerender"] != null).length;
   await page.close();
   return { ...m, jsWire: js.wire, jsDec: js.dec, jsN: js.n, fontWire: font.wire, fontN: font.n, cssWire: css.wire, docWire: doc.wire, docDec: doc.dec, totalWire: total.wire, reqN: total.n, scripts, fonts, wf, cf: headers["cf-cache-status"] ?? "", cc: headers["cache-control"] ?? "", rscReq: all.filter((r) => /_rsc=/.test(r.url)).length };
 }

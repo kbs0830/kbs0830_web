@@ -25,6 +25,10 @@ const eslintConfig = defineConfig([
     "test-results/**",
     // 第三方壓縮過的 vendor 檔（ONNX Runtime），不是我們寫的
     "public/vendor/**",
+    // 排程更新資料用的 git worktree（scripts/*-update.ps1）、PR 檢查的 build（scripts/pr-check.ps1）：沒排除時全專案 lint 會掃進
+    // 整份程式碼副本＋build 產物，2026-12-08 量到 42,710 個問題、開多執行緒時記憶體不足當掉（exit 134）
+    ".data-updater/**",
+    ".pr-check/**",
   ]),
   {
     // scripts/*.js 是直接用 `node scripts/xxx.js` 執行的 CommonJS Node 腳本，

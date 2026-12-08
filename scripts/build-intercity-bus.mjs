@@ -171,7 +171,7 @@ const hour = (ts) => {
 };
 const median = (a) => a.toSorted((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
 const outPairs = {};
-for (const [key, rows] of [...pairs.entries()].toSorted()) {
+for (const [key, rows] of [...pairs.entries()].toSorted((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
   const list = [...rows.values()].map((r) => {
     const wd = r.trips.filter((t) => t[2] & 1);
     const base = wd.length ? wd : r.trips;

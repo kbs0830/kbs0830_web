@@ -45,7 +45,10 @@ function parseArgs(argv) {
       const k = t.slice(2);
       const v = argv[i + 1];
       if (v === undefined || v.startsWith("--")) a[k] = true;
-      else (a[k] = v), i++;
+      else {
+        a[k] = v;
+        i++;
+      }
     } else a._.push(t);
   }
   return a;

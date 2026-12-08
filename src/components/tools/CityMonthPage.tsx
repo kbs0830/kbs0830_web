@@ -363,7 +363,6 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
   const name = CITY_JA[id];
   const i = cityMonthInfoJa(id, month)!;
   const c = i.city;
-  const k = i.kaohsiung;
   const prev = month === 1 ? 12 : month - 1;
   const next = month === 12 ? 1 : month + 1;
   const base = `/ja/tools/${city.slug}` as Route;

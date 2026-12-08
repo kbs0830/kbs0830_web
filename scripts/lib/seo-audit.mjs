@@ -110,13 +110,13 @@ export async function audit(base, { concurrency = 6, log = () => {} } = {}) {
     const keys = Object.keys(pg.alts);
     const sm = byPath.get(p).langs;
     if (keys.length === 0 && Object.keys(sm).length === 0) continue;
-    if (JSON.stringify(Object.entries(pg.alts).sort()) !== JSON.stringify(Object.entries(sm).sort())) add("hreflang-vs-sitemap", p, `HTML ${keys}／sitemap ${Object.keys(sm)}`);
+    if (JSON.stringify(Object.entries(pg.alts).sort(([a], [b]) => a.localeCompare(b))) !== JSON.stringify(Object.entries(sm).sort(([a], [b]) => a.localeCompare(b)))) add("hreflang-vs-sitemap", p, `HTML ${keys}／sitemap ${Object.keys(sm)}`);
     if (!pg.alts["x-default"]) add("hreflang-no-xdefault", p);
     if (!Object.values(pg.alts).includes(p)) add("hreflang-no-self", p);
     for (const [lang, t] of Object.entries(pg.alts)) {
       if (!paths.has(t)) { add("hreflang-target-not-in-sitemap", p, `${lang} → ${t}`); continue; }
       const back = pages.get(t)?.alts;
-      if (back && JSON.stringify(Object.entries(back).sort()) !== JSON.stringify(Object.entries(pg.alts).sort())) add("hreflang-not-mutual", p, `${lang} → ${t} 的組不同`);
+      if (back && JSON.stringify(Object.entries(back).sort(([a], [b]) => a.localeCompare(b))) !== JSON.stringify(Object.entries(pg.alts).sort(([a], [b]) => a.localeCompare(b)))) add("hreflang-not-mutual", p, `${lang} → ${t} 的組不同`);
       if (lang !== "x-default" && localeOf(t) !== lang) add("hreflang-wrong-lang", p, `${lang} → ${t}`);
     }
   }

@@ -9,7 +9,7 @@ import fs from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import { pickDevice, unstickEmptyTabs } from "./lib/android.mjs";
-import { arg, flag } from "./lib/cli.mjs";
+import { arg } from "./lib/cli.mjs";
 import { openTab } from "./lib/page-check.mjs";
 
 const base = arg("base", "https://kbs0830.com").replace(/\/$/, "");
