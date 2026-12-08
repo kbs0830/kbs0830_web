@@ -1,6 +1,8 @@
 // 首頁「01 — Work」（2026-12-08 首頁大改版第二輪，使用者決定的規格）。Server Component、零 JS（淡入是 <Reveal>）。
 //   - 旗艦一件：桌機放「本站 kbs0830.com」、手機放「自家雷達」（使用者：「手機版呃我覺得旗艦放雷達」）。
-//     靜態封面圖＋一個改前→改後的數字，不用 iframe／即時元件（雷達的即時圖表在作品頁跟 /radar）
+//     靜態封面圖＋一個數字，不用 iframe／即時元件（雷達的即時圖表在作品頁跟 /radar）。
+//     本站是「改前→改後」（部署停站秒數）；雷達原本也是（調整增益後的解碼數 0 → 6,663），
+//     2026-12-08 晚上使用者：「不要寫解碼數，你就寫總共收到幾架」→ 改成累計架次（HomeRadarTotal，每分鐘更新）
 //   - 下面 3 列精簡作品列（縮圖小方塊＋標題＋一行成果）：另一個裝置的旗艦在這裡變成一列，所以兩種寬度都是「1 旗艦＋3 列」
 //   - 「看全部 N 件作品 →」
 // 中文、英文首頁由 PortfolioSection 從 projects.ts 組資料；日文首頁由 JaHome 用日文說明組（作品頁連到英文版）。
@@ -14,6 +16,7 @@ import type { Route } from "next";
 import Reveal from "@/components/ui/Reveal";
 import RevealHeading from "@/components/ui/RevealHeading";
 import Eyebrow from "@/components/ui/Eyebrow";
+import HomeRadarTotal from "@/components/sections/HomeRadarTotal";
 import { HOME_WIDTH } from "@/components/layout/home-width";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -32,18 +35,14 @@ export type WorkItem = {
   imageAlt: string;
 };
 
-// 旗艦的「改前 → 改後」：數字都是 projects.ts 的 highlight 裡已經寫的（部署停站、雷達解碼數），這裡只拆成兩半排版
+// 旗艦的「改前 → 改後」：數字是 projects.ts 的 highlight 裡已經寫的（部署停站），這裡只拆成兩半排版。
+// 雷達不在這裡：它放累計架次（HomeRadarTotal）
 type Metric = { label: string; before: string; after: string };
 const METRICS: Record<string, Record<Locale, Metric>> = {
   "kbs0830-web": {
     "zh-Hant": { label: "部署時的停站時間", before: "5～40 秒", after: "1～2 秒" },
     en: { label: "Downtime per deploy", before: "5–40 s", after: "1–2 s" },
     ja: { label: "デプロイ中の停止時間", before: "5〜40 秒", after: "1〜2 秒" },
-  },
-  "fr24-receiver": {
-    "zh-Hant": { label: "調整增益後 41 分鐘的解碼數", before: "0 則", after: "6,663 則" },
-    en: { label: "Messages decoded in 41 min after tuning the gain", before: "0", after: "6,663" },
-    ja: { label: "ゲイン調整後 41 分のデコード数", before: "0 件", after: "6,663 件" },
   },
 };
 
@@ -115,6 +114,7 @@ function Flagship({ item, locale, className }: { item: WorkItem; locale: Locale;
           <h3 className="text-xl sm:text-2xl 3xl:text-3xl font-light font-serif text-(--text) leading-snug group-hover:text-(--accent) transition-colors">{item.title}</h3>
           {item.sub && <p className="mt-1 text-xs font-light text-(--muted)">{item.sub}</p>}
           <p className="hidden sm:block mt-4 text-sm 3xl:text-[15px] font-light leading-relaxed text-(--text) text-pretty">{item.desc}</p>
+          {item.slug === MOBILE_FLAGSHIP && <HomeRadarTotal locale={locale} />}
           {m && (
             <div className="mt-3 sm:mt-6 pt-3 sm:pt-4 border-t border-(--border)">
               <p className="text-xs font-light text-(--muted)">{m.label}</p>

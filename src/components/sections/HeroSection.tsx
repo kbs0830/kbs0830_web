@@ -16,10 +16,15 @@ import type { Locale } from "@/lib/i18n/config";
 const enter = (delay: number, duration?: number) =>
   ({ "--enter-delay": `${delay}s`, ...(duration ? { "--enter-duration": `${duration}s` } : {}) }) as CSSProperties;
 
-// 手機高度（2026-12-08 首頁大改版第二輪，使用者：「手機 Hero 收緊」，第一屏底部要看得到 01 WORK 的開頭）：
-// 不再給最小高度（原本 82svh），內容多高就多高，下面接作品區。天氣小字（HeroSky）手機拿掉了，上留白不用再為它讓位
-// （2026-12-07 曾因它在 y≈88 跟「高雄・福岡」疊在一起，矮螢幕把 pt 加到 6.5rem——那條限制已經不在）。
-// 矮螢幕（高 < 720px，例 iPhone SE 375×667）標語下面、按鈕上的間距照舊收一點。
+// 手機高度（2026-12-08 晚上，使用者在 A21s 看完：「我想要第一頁大一點，畢竟他是門面，這樣有點擠不覺得嗎」）：
+// 撐滿第一屏（min-h-svh；頁首是疊在 Hero 上面的，不用扣），第一屏只有 Hero。整組字＋按鈕在「頁首 80px 以下、底部 96px 以上」
+// 的範圍垂直置中（上下留白不對稱＝視覺中心略高於幾何中心）；副標、標語放大一級、按鈕 48→52px。
+// 間距照 Gemini 第一輪建議分層：「地點・名字・副標」是一組身分識別維持緊；「副標 → 標語 → 按鈕」拉開（32、48px）。
+// 底部捲動暗示：一條 32px 細線裡一顆強調色光點慢慢往下滑（跟桌機同一個 .scroll-cue；prefers-reduced-motion 時全站動畫歸零、光點停在線頂）。
+// 手機不放「SCROLL」字、線比桌機（48px）短：整組只占底部約 64px（Gemini：照搬桌機的字＋長線在手機上太佔高度）。
+// 手機的底軌用 --muted 30%（桌機照舊 --border）：Gemini 第二輪看淺色截圖，光點滑走的空檔 --border 細線幾乎看不見。
+// 同一天下午的上一版（第二輪「手機 Hero 收緊」，第一屏底部露出 01 WORK）被這次推翻。
+// 天氣小字（HeroSky）手機拿掉了，上留白不用為它讓位。矮螢幕（高 < 720px，例 iPhone SE 375×667）間距照舊收一點。
 // 桌機（2026-12-08，使用者：「靠左對齊好像不錯！」）：整塊靠左、對齊導覽列 logo 跟下面各區塊的小標；
 // 原本的熱門工具列＋「36 個工具・90+ 篇筆記」換成一行即時證據列（HeroEvidence，lg 以上）。工具入口在 03 Tools 區塊跟導覽列
 
@@ -35,8 +40,8 @@ const SUBTITLE_TEXT_EN = "Student Developer  ·  AI × Web";
 //   - （2026-11-29 拿掉）按鈕上方原本有一行「高雄 ⇄ 福岡」兩地時刻（創意 2）：首頁同一組時刻出現三次（封面、連絡先航線、頁尾），
 //     封面上方已經有「高雄・福岡」地名、直書片假名、天氣列，小字太多分散對名字跟按鈕的注意。航線是連絡先的主題，留那裡
 //   ⚠️ 使用者：「桌機版不用改，只要手機版特調」——這裡的改動全部只在 640px 以下，sm: 以上維持原樣
-//   - 兩顆並排的實心按鈕（2026-11-24 原本推到螢幕下方拇指好按；2026-12-08 Hero 收緊後接在標語下面，下面露出 01 WORK）
-//   - 手機不放「SCROLL」提示：底部的按鈕就是下一步
+//   - 兩顆並排的實心按鈕（2026-11-24 原本推到螢幕下方拇指好按；2026-12-08 接在標語下面、跟字一起垂直置中）
+//   - 「SCROLL」提示：2026-12-08 晚上 Hero 撐滿第一屏後手機也放（原本「按鈕就是下一步」所以不放）
 // 英文版：h1（PINGWEI LI，LCP 元素）完全一樣；標語只留英文一行，按鈕、地點換英文。直書片假名是裝飾，照舊
 export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
@@ -44,16 +49,16 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
   const subtitle = en ? SUBTITLE_TEXT_EN : SUBTITLE_TEXT;
   return (
     // 桌機高度（第二批 #2）：min(100svh, 52rem)＝1440×900 約 832px，第一屏底部露出下一區（精選作品）的頂端，暗示「下面還有」；矮螢幕（< 832px 高）照舊整屏
-    <section id="top" className="relative sm:min-h-[min(100svh,52rem)] flex flex-col justify-center overflow-hidden">
+    <section id="top" className="relative min-h-svh sm:min-h-[min(100svh,52rem)] flex flex-col justify-center overflow-hidden">
       <HeroSky />
       <HeroBackground />
       <HeroNameScramble />
 
       {/* hero-parallax：往下捲時文字往上飄、慢慢淡出（globals.css，CSS scroll-driven，只有桌機） */}
-      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col pt-20 pb-4 sm:flex-none sm:block sm:py-32`}>
+      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-24 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32`}>
         {/* 桌機靠左（2026-12-08 首頁大改版第二輪，使用者看過置中／靠左模擬圖選靠左；2026-11-26 曾改成置中「這個要在中間阿!」，那時右邊空一大片——
             這次右邊有 3D 八面體（HeroScene Structures 移到右側）跟留白平衡，下面多了證據列）。手機本來就靠左：右側有直書片假名 */}
-        <div className="relative flex-1 flex flex-col justify-center sm:block">
+        <div className="relative">
         {/* 手機：直書片假名，貼在右側邊緣、跟文字區塊垂直置中（名字最寬到 14vw×約 5.7 ≈ 80% 螢幕寬，不會疊到） */}
         <span
           lang="ja"
@@ -78,7 +83,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
 
 
         <p
-          className="enter-up text-sm sm:text-base 3xl:text-lg font-light text-(--accent) tracking-[0.12em] sm:tracking-[0.25em] mb-6 max-sm:[@media(height<720px)]:mb-4 sm:mb-8 3xl:mb-10 min-h-[1.5em] font-mono"
+          className="enter-up text-[15px] sm:text-base 3xl:text-lg font-light text-(--accent) tracking-[0.12em] sm:tracking-[0.25em] mb-8 max-sm:[@media(height<720px)]:mb-5 sm:mb-8 3xl:mb-10 min-h-[1.5em] font-mono"
           style={enter(0.1)}
         >
           {/* 螢幕閱讀器讀完整文字、不逐字念。<p> 不能放 aria-label（axe：aria-prohibited-attr），改用隱藏文字 */}
@@ -89,33 +94,33 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         </p>
 
         {/* 手機：一條短的強調色細線隔開名字跟標語（日式的「間」） */}
-        <span aria-hidden className="enter-up sm:hidden block w-8 h-px bg-(--accent) mb-6 max-sm:[@media(height<720px)]:mb-4" style={enter(0.15)} />
+        <span aria-hidden className="enter-up sm:hidden block w-8 h-px bg-(--accent) mb-8 max-sm:[@media(height<720px)]:mb-5" style={enter(0.15)} />
 
         {/* 手機 pr-6：右側有直書片假名，標語剛好一行會貼上去；break-keep 讓中文只在標點換行（balance 會斷在「從／畫面」中間） */}
         {en || ja ? (
-          <p className="enter-up text-lg sm:text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.2)}>
+          <p className="enter-up text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.2)}>
             {ja ? "小さくても完結したシステムを、画面からサーバーまで。" : "Small, complete systems — from the screen down to the server."}
           </p>
         ) : (
           <>
-            <p className="enter-up text-lg sm:text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance break-keep mb-2 sm:mb-3 pr-6 sm:pr-0" style={enter(0.2)}>
+            <p className="enter-up text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance break-keep mb-2 sm:mb-3 pr-6 sm:pr-0" style={enter(0.2)}>
               做小而完整的系統，從畫面一路到伺服器。
             </p>
 
-            <p className="enter-up text-sm sm:text-base 3xl:text-lg font-light text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.25)}>
+            <p className="enter-up text-[15px] sm:text-base 3xl:text-lg font-light text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.25)}>
               Small, complete systems — from the screen down to the server.
             </p>
           </>
         )}
         </div>
 
-        {/* 手機：螢幕下方兩顆並排的按鈕（拇指範圍、高 48px） */}
-        <div className="enter-up sm:hidden mt-9 max-sm:[@media(height<720px)]:mt-6" style={enter(0.35, 0.5)}>
+        {/* 手機：兩顆並排的按鈕（高 52px） */}
+        <div className="enter-up sm:hidden mt-12 max-sm:[@media(height<720px)]:mt-8" style={enter(0.35, 0.5)}>
           <div className="grid grid-cols-2 gap-3">
-          <a href="#portfolio" className="flex items-center justify-center h-12 rounded-sm bg-(--accent) text-(--bg) text-[15px] font-light tracking-wide">
+          <a href="#portfolio" className="flex items-center justify-center h-13 rounded-sm bg-(--accent) text-(--bg) text-[15px] font-light tracking-wide">
             {ja ? "作品を見る" : en ? "View work" : "查看作品"}
           </a>
-          <a href="#contact" className="flex items-center justify-center h-12 rounded-sm border border-(--border) bg-(--bg) text-(--text) text-[15px] font-light tracking-wide">
+          <a href="#contact" className="flex items-center justify-center h-13 rounded-sm border border-(--border) bg-(--bg) text-(--text) text-[15px] font-light tracking-wide">
             {ja ? "連絡する" : en ? "Contact" : "聯絡我"}
           </a>
           </div>
@@ -141,13 +146,14 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
       </div>
 
       <div
-        className="enter-fade absolute bottom-10 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-2 text-(--muted)"
+        className="enter-fade absolute bottom-8 sm:bottom-10 max-sm:[@media(height<720px)]:bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-(--muted)"
         style={enter(0.5, 0.5)}
         aria-hidden
+        data-scroll-cue
       >
-        <span className="text-[10px] tracking-[0.4em] uppercase font-mono opacity-60">Scroll</span>
+        <span className="max-sm:hidden text-[10px] tracking-[0.4em] uppercase font-mono opacity-60">Scroll</span>
         {/* 一顆小光點沿著細線往下滑（globals.css .scroll-cue） */}
-        <div className="relative w-[1px] h-12 bg-(--border) overflow-hidden">
+        <div className="relative w-[1px] h-8 sm:h-12 bg-(--border) max-sm:bg-(--muted)/30 overflow-hidden">
           <span className="scroll-cue absolute left-0 top-0 w-[1px] h-4 bg-(--accent)" />
         </div>
       </div>

@@ -47,3 +47,18 @@ export function apiRadar(now = Date.now()) {
     url: `${SITE_URL}/radar`,
   };
 }
+
+/**
+ * 首頁手機旗艦（雷達）卡片的「總共收到幾架次」（2026-12-08，使用者：「不要寫解碼數，你就寫總共收到幾架」）。
+ * 每天不重複的架數加總（同一架飛機隔天再來算第二次，所以是「架次」；/radar 的「累計 N 架次」同一個算法）。
+ * 起算日用 days 裡最早的一天，不用 state.since：days 只留 KEEP_DAYS（120）天，滿 120 天後最早的會被刪，
+ * 寫 since 的話「從 X 開始」跟數字會對不上。只回數字跟日期，沒有位置、涵蓋範圍。沒設定／沒資料回 null
+ */
+export function radarTotal(): { unique: number; from: string } | null {
+  const s = readState(radarFile()) as { status?: unknown; days?: Record<string, { unique?: number }> } | null;
+  if (!s?.status || !s.days) return null;
+  const dates = Object.keys(s.days).sort();
+  if (dates.length === 0) return null;
+  const unique = dates.reduce((n, d) => n + (s.days![d].unique ?? 0), 0);
+  return { unique, from: dates[0] };
+}

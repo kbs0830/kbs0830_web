@@ -104,20 +104,79 @@ test.describe("桌機 1440×900", () => {
 test.describe("手機 390×844", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  // 2026-12-08 第二輪：手機 Hero 收緊（沒有最小高度、拿掉天氣那一行、不放證據列），第一屏底部看得到 01 WORK 跟作品標題；整頁目標 3.5～4 屏
-  test("第一屏底部露出 01 WORK 跟作品標題；沒有證據列、天氣列；整頁 ≤ 4 屏；沒有橫向捲動", async ({ page }) => {
+  // 2026-12-08 晚上（使用者在 A21s 看完：「我想要第一頁大一點，畢竟他是門面，這樣有點擠不覺得嗎」）：手機 Hero 撐滿第一屏，
+  // 第一屏只有 Hero＋底部的 Scroll 細線。推翻同一天下午第二輪的「Hero 收緊、第一屏底部露出 01 WORK 跟作品標題」
+  test("第一屏只有 Hero（高度 ≥ 視窗、作品區在第一屏以下）、捲動提示看得到；沒有證據列、天氣列；沒有橫向捲動", async ({ page }) => {
     await gotoReady(page, "/");
-    const headingTop = await page.locator("#portfolio h2").evaluate((el) => el.getBoundingClientRect().top);
-    expect(headingTop + 30, "作品區的大標題露在第一屏").toBeLessThan(844);
+    const vh = 844;
+    const hero = (await page.locator("#top").boundingBox())!;
+    expect(hero.height, "Hero 撐滿第一屏").toBeGreaterThanOrEqual(vh);
+    const portfolioTop = await page.locator("#portfolio").evaluate((el) => el.getBoundingClientRect().top);
+    expect(portfolioTop, "作品區在第一屏以下").toBeGreaterThanOrEqual(vh);
+    // 名字、兩顆按鈕都在第一屏裡；捲動提示在按鈕下面、不疊到
+    const h1 = (await page.locator("h1").boundingBox())!;
+    expect(h1.y).toBeGreaterThan(80); // 頁首（疊在 Hero 上）下面
+    const btn = (await page.locator("#top a[href='#contact']:visible").first().boundingBox())!;
+    expect(btn.y + btn.height).toBeLessThanOrEqual(vh);
+    const cue = page.locator("#top [data-scroll-cue]");
+    await expect(cue).toBeVisible();
+    const cueBox = (await cue.boundingBox())!;
+    expect(cueBox.y, "捲動提示在按鈕下面").toBeGreaterThan(btn.y + btn.height);
+    expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(vh);
     await expect(page.locator("#top [role=group][aria-label='即時狀態']")).toBeHidden();
     await expect(page.locator("#top p[title*='高雄現在的天空']")).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  // 整頁高度：Hero 撐滿第一屏後比第二輪（≤ 4 屏＝3,376）多了約一屏的 2/5（Hero 479 → 844），上限放到 4.5 屏。
+  // 這支擋的是「之後又被撐長」，不是要回到 4 屏（使用者 12/08 晚上要第一屏放大，寧可整頁長一點）
+  test("各區塊高度在目標範圍內、整頁 ≤ 4.5 屏", async ({ page }) => {
+    await gotoReady(page, "/");
     await scrollThrough(page);
     const m = await heights(page);
     expect(m.portfolio, "作品").toBeLessThanOrEqual(1000);
     expect(m.about, "精簡自介").toBeLessThanOrEqual(900);
     expect(m.contact).toBeLessThanOrEqual(560);
-    expect(m.doc, "整頁 ≤ 4 屏（改前 4,337px＝5.1 屏）").toBeLessThanOrEqual(844 * 4);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(m.doc, "整頁 ≤ 4.5 屏（第二輪 3,292px＝3.9 屏；Hero 撐滿第一屏後約 4.3 屏）").toBeLessThanOrEqual(844 * 4.5);
+  });
+
+  // 手機旗艦（雷達）卡片：2026-12-08 晚上使用者「不要寫解碼數，你就寫總共收到幾架」→ 累計架次。
+  // 測試站預設沒有 radar.json：只顯示說明文字（不放數字）；帶 --real-data 開站時是「從 M 月 D 日開始，總共收到 N 架次」。兩種都要過
+  test("雷達旗艦：累計架次（有資料）或說明文字（沒資料），沒有解碼數；三種語言", async ({ page }) => {
+    for (const [path, withData, without] of [
+      ["/", /從 (\d+ 年 )?\d+ 月 \d+ 日開始，總共收到\s*[\d,]+\s*架次/, "自己架的接收器"],
+      ["/en", /Aircraft tracked since \w{3} \d+(, \d{4})?\s*[\d,]+\s*sightings/, "home-built receiver"],
+      ["/ja", /(\d+年)?\d+月\d+日からの延べ受信数\s*[\d,]+\s*機/, "自作の受信機"],
+    ] as const) {
+      await gotoReady(page, path);
+      const card = page.locator("#portfolio a[data-track='home-flagship-fr24-receiver']").locator("..");
+      await expect(card).toBeVisible();
+      // 用看得到的字（innerText）：手機藏起來的作品說明裡本來就有「解碼後分享給 Flightradar24」
+      expect(await card.innerText(), path).not.toMatch(/解碼數|decoded|デコード数|6,663/);
+      const n = card.locator("[data-radar-total]");
+      if ((await n.count()) > 0) {
+        expect(Number(await n.getAttribute("data-radar-total")), path).toBeGreaterThan(0);
+        await expect(card).toContainText(withData);
+      } else {
+        await expect(card).toContainText(without);
+      }
+    }
+  });
+
+  // 矮螢幕（iPhone SE 375×667）：放大後的 Hero 也要整組排得下、不裁字，捲動提示不疊到按鈕
+  test("矮螢幕 375×667：名字、標語、按鈕、捲動提示都在第一屏、互不重疊", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await gotoReady(page, "/");
+    const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+    const h1 = await box("h1");
+    const btn = (await page.locator("#top a[href='#contact']:visible").first().boundingBox())!;
+    const cue = await box("#top [data-scroll-cue]");
+    expect(h1.y).toBeGreaterThan(64);
+    expect(btn.y + btn.height).toBeLessThan(cue.y);
+    expect(cue.y + cue.height).toBeLessThanOrEqual(667);
+    expect((await box("#top")).height).toBeGreaterThanOrEqual(667);
+    // h1 一行、沒有被裁（scrollWidth 不超過自己的寬）
+    expect(await page.locator("h1").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
 
   // 2026-12-08（Gemini：回頂端按鈕壓到頁尾的時間文字）：按鈕占視窗底往上 32～76px，頁尾、聯絡區最底下的兩地時刻列一碰到這一帶按鈕就要淡出
