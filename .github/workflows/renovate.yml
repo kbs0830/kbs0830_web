@@ -23,6 +23,7 @@ jobs:
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_PAT }}
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: kbs0830/kbs0830_web
+          RENOVATE_CONFIG: '{"gitAuthor":"Renovate Bot <91079795+kbs0830@users.noreply.github.com>","gitIgnoredAuthors":["otemon.pcwork@gmail.com"],"statusCheckWhen":{"minimumReleaseAge":"never","artifactError":"never","configValidation":"never","mergeConfidence":"never"}}'
         # 版本寫死（2026-11-29 資安檢查建議）：這支拿著有寫入權限的 PAT，不要每次自動抓最新版執行。要升級就手動改這個版本號
         # 結束碼要自己往外丟：pwsh 的 -command 模式不會把 npx 的非 0 結束碼變成步驟失敗（12/04～12/08 五次 exitCode 6 都顯示綠燈）
         run: |
