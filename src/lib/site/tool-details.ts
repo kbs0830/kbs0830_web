@@ -6,6 +6,7 @@ import { originSlugs } from "@/lib/tools/direct-flights-japan";
 import { AIRPORT_SLUGS } from "@/lib/tools/airport-city";
 import { MONTHS } from "@/lib/travel/fukuoka-climate";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
+import { TW_CITIES } from "@/lib/travel/taiwan-cities";
 import { SKI_RESORT_IDS } from "@/lib/travel/ski-resorts";
 import { SITE_URL } from "@/lib/site/site";
 import type { FaqItem } from "@/lib/content/faq/sources";
@@ -89,8 +90,11 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
       // 9 個城市頁網址照舊（2026-12-02 合成一個入口，城市頁不能掉），每城另有每月穿搭 12 頁（/tools/fukuoka-weather/3），13 城共 156 頁
       ...JP_WEATHER_CITIES.map((c) => sp(`/tools/${c.slug}`, "weekly", 0.6)),
       ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => sp(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
+      // 台北・台中・高雄（2026-12-08，日本から台湾へ来る人向け）：3 城各 1＋12 頁，共 39 頁；瀏覽數也算進這個工具
+      ...TW_CITIES.map((c) => sp(`/tools/${c.slug}`, "weekly", 0.6)),
+      ...TW_CITIES.flatMap((c) => MONTHS.map((m) => sp(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
     ],
-    llms: () => `城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}`,
+    llms: () => `城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}；台灣城市（給來台灣的日本人，另有日文版）：${TW_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}`,
   },
   "/tools/japan-entry": { added: "2026-12-02", line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },

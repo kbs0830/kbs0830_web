@@ -1,5 +1,6 @@
 import { cached, fetchJson } from "@/lib/live/live-cache";
 import { JP_WEATHER_CITIES, type JpCityId } from "@/lib/travel/weather-cities";
+import { TW_CITIES, type TwCityId } from "@/lib/travel/taiwan-cities";
 
 // 頁尾高雄／福岡天氣（TODO D3，2026-11-22）。Open-Meteo：免費、不用金鑰，一次請求抓兩個城市，30 分鐘抓一次。
 // 顯示漢字（晴／多雲／雨…），跟網站的日式漢字點綴同一個語言，Windows 上也不會有 emoji 顯示不出來的問題。
@@ -7,6 +8,9 @@ import { JP_WEATHER_CITIES, type JpCityId } from "@/lib/travel/weather-cities";
 // 頁尾只用高雄、福岡；大阪、東京（2026-12-02）併進同一次請求（Open-Meteo 一次可以抓多個座標），所以 30 分鐘還是只有 1 次外部呼叫
 const WEATHER_CITIES = [
   { id: "kh", name: "高雄", lat: 22.63, lon: 120.3 },
+  // 台北、台中（2026-12-08，日文版台灣天氣頁）：併進同一次請求，30 分鐘一次不變
+  { id: "tp", name: "台北", lat: 25.04, lon: 121.56 },
+  { id: "tc", name: "台中", lat: 24.15, lon: 120.68 },
   ...JP_WEATHER_CITIES.map((c) => ({ id: c.id, name: c.zh, lat: c.lat, lon: c.lon })),
 ] as const;
 
@@ -92,6 +96,28 @@ function getJapanDaily() {
     if (JP_WEATHER_CITIES.some((c) => !out[c.id].length)) throw new Error("Open-Meteo 的每日預報缺城市");
     return out;
   });
+}
+
+/** 台北、台中、高雄今天起 4 天的最高／最低溫：一次請求抓三個城市，3 小時抓一次 */
+function getTaiwanDaily() {
+  return cached("weather:tw-daily", 3 * 3600_000, async () => {
+    const raw = await fetchJson<OpenMeteoDaily[] | OpenMeteoDaily>(
+      `https://api.open-meteo.com/v1/forecast?latitude=${TW_CITIES.map((c) => c.lat).join(",")}&longitude=${TW_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTaipei&forecast_days=4`,
+    );
+    const list = Array.isArray(raw) ? raw : [raw];
+    const out = {} as Record<TwCityId, DayForecast[]>;
+    TW_CITIES.forEach((c, i) => {
+      out[c.id] = list[i] ? parseDaily(list[i]) : [];
+    });
+    if (TW_CITIES.some((c) => !out[c.id].length)) throw new Error("Open-Meteo 的台灣每日預報缺城市");
+    return out;
+  });
+}
+
+/** 台灣某個城市今天起 4 天的最高／最低溫；抓不到而且沒有舊資料回 null */
+export async function getTaiwanForecast(id: TwCityId) {
+  const all = await getTaiwanDaily();
+  return all ? { ...all, value: all.value[id] } : null;
 }
 
 /** 某個日本城市今天起 4 天的最高／最低溫；抓不到而且沒有舊資料回 null */

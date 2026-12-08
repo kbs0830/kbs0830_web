@@ -70,6 +70,7 @@ const HAS_JAPANESE: RegExp[] = [
   /^\/tools\/(jpy|japan-tax|jp-holidays|plug-check|taiwan-fukuoka|sakura)$/,
   /^\/tools\/rent-cost$/,
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02）
+  /^\/tools\/(taipei|taichung|kaohsiung)-weather(\/([1-9]|1[0-2]))?$/, // 台北・台中・高雄天氣穿搭（2026-12-08，給來台灣的日本人；沒有英文版，名單跟 lib/travel/taiwan-cities.ts 一致）
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 lib/travel/weather-cities.ts 一致（weather-cities.test 會擋）
   // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文
   /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka|sdj|hij|kmj|koj|kmq|okj|tak|hkd|akj|toy)-(tpe|tsa|khh|rmq|tnn)$/,

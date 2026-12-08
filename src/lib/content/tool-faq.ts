@@ -16,6 +16,7 @@ import { TOOL_DETAILS } from "@/lib/site/tool-details";
 import { TOOL_PAGES } from "@/lib/site/tool-registry";
 import { cityFaq } from "@/lib/travel/city-guide";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
+import { TW_CITIES, twCityFaq } from "@/lib/travel/taiwan-weather";
 import { khhFaq } from "@/lib/travel/khh-faq";
 import { FUKUOKA_WEATHER_FAQ } from "@/lib/content/faq/fukuoka-weather";
 import { OSAKA_WEATHER_FAQ } from "@/lib/content/faq/osaka-weather";
@@ -34,6 +35,8 @@ const PAGE_FAQ: Record<string, FaqItem[]> = {
   "tokyo-weather": TOKYO_WEATHER_FAQ,
   // 札幌、沖繩、京都、名古屋、廣島、仙台的問答由每月資料算出（lib/travel/city-guide.ts）
   ...Object.fromEntries(JP_WEATHER_CITIES.filter((c) => c.data === "jma").map((c) => [c.slug, cityFaq(c.id)])),
+  // 台北、台中、高雄（2026-12-08）：問答由氣象署每月資料算出（lib/travel/taiwan-weather.ts）
+  ...Object.fromEntries(TW_CITIES.map((c) => [c.slug, twCityFaq(c.id)])),
   "air-tools": AIR_TOOLS_FAQ,
   "japan-guide": JAPAN_GUIDE_FAQ,
   "open-data": OPEN_DATA_FAQ,
@@ -64,7 +67,7 @@ export function faqFor(href: string): FaqEntry[] {
 export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant"): FaqEntry[] {
   const slug = href.replace(/^(\/(?:en|ja))?\/tools\//, "");
   const items = TOOL_FAQ[slug] ?? [];
-  if (locale === "ja") return items.flatMap((i) => (i.qJa && i.aJa ? [{ q: i.qJa, a: i.aJa, source: i.source }] : []));
+  if (locale === "ja") return items.flatMap((i) => (i.qJa && i.aJa ? [{ q: i.qJa, a: i.aJa, source: i.source && { label: i.source.labelJa ?? i.source.label, url: i.source.url } }] : []));
   if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source && { label: i.source.labelEn ?? i.source.label, url: i.source.url } }] : []));
   return items.map(({ q, a, source }) => ({ q, a, source }));
 }

@@ -6,14 +6,14 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES } from "@/lib/site/tool-registry";
+import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES } from "@/lib/site/tool-registry";
 import { TOOL_DETAILS, UNLISTED_TOOL_SITEMAP, toolSitemap } from "@/lib/site/tool-details";
 import { originSlugs } from "@/lib/tools/direct-flights-japan";
 
 const APP = path.resolve(import.meta.dirname, "../../app/(zh)");
 const TOOLS = path.join(APP, "tools");
 
-const registered = [...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...JAPAN_MONTH_PAGES, ...DIRECT_FLIGHT_PAGES].map((p) => p.href as string);
+const registered = [...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES, ...JAPAN_MONTH_PAGES, ...DIRECT_FLIGHT_PAGES].map((p) => p.href as string);
 const isRegistered = (href: string) => registered.some((r) => r === href || r.startsWith(`${href}/`));
 
 /** 這個目錄只是轉址：沒有 page.tsx（只有 route.ts），或 page.tsx 一開始就 redirect() */

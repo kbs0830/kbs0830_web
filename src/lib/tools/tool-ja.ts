@@ -42,6 +42,10 @@ export const TOOL_JA_CITIES: ToolJa[] = [
   { href: "/tools/kagoshima-weather", group: "jp-trip", name: "鹿児島の天気・服装ガイド", desc: "鹿児島のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
   { href: "/tools/hakodate-weather", group: "jp-trip", name: "函館の天気・服装ガイド", desc: "函館のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
   { href: "/tools/kanazawa-weather", group: "jp-trip", name: "金沢の天気・服装ガイド", desc: "金沢のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  // 台湾の3都市（2026-12-08）：台湾へ来る日本の方向け。気温は台湾の中央気象署の平年値、東京との差つき。
+  { href: "/tools/taipei-weather", group: "jp-trip", name: "台北の天気・服装ガイド", desc: "台北のいまの気温・体感温度と東京との差、月別の気温と雨量、何月に行くか、服装の目安。" },
+  { href: "/tools/taichung-weather", group: "jp-trip", name: "台中の天気・服装ガイド", desc: "台中のいまの気温・体感温度と東京との差、月別の気温と雨量、何月に行くか、服装の目安。" },
+  { href: "/tools/kaohsiung-weather", group: "jp-trip", name: "高雄の天気・服装ガイド", desc: "高雄のいまの気温・体感温度と東京との差、月別の気温と雨量、何月に行くか、服装の目安。" },
 ];
 
 /** 日本語のツールがあるグループだけ（名前は TOOL_GROUPS の ja） */

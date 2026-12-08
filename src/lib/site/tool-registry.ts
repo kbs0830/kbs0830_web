@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
+import { TW_CITIES } from "@/lib/travel/taiwan-cities";
 
 // 小工具名單（2026-12-07 從 site-map.ts 搬出來，工具頁登記檔整併）：一個工具一筆，選單、/tools、Ctrl+K、sitemap、llms.txt、主題頁都從這裡衍生。
 // 這支會進 client（QuickJump 的 PAGE_ITEMS、選單）：**只放畫面上要用的欄位**，/tools 一句話、常見問答、sitemap 子頁這些 server 才用的放 tool-details.ts。
@@ -121,8 +122,18 @@ export const WEATHER_CITY_PAGES: (SitePage & { group: ToolGroupId })[] = JP_WEAT
   desc: `${c.zh}現在幾度、體感幾度、跟高雄差多少，接下來幾天最高最低溫，每月平均氣溫與穿搭、幾月去最好，現在去${c.zh}要穿什麼（${c.ja} 天気 服装）`,
 }));
 
+// 台北・台中・高雄的天氣穿搭頁（2026-12-08，日文版需求：要來台灣的日本人看；中文版共用同一個元件）。
+// 另放一份、不併進 WEATHER_CITY_PAGES（那份跟日本 JP_WEATHER_CITIES 一對一，tools-overview.test 會擋）；不進 /tools 總覽。
+export const TAIWAN_WEATHER_PAGES: (SitePage & { group: ToolGroupId })[] = TW_CITIES.map((c) => ({
+  group: "jp-trip",
+  href: `/tools/${c.slug}` as Route,
+  zh: `${c.zh}天氣穿搭`,
+  en: `${c.id[0].toUpperCase()}${c.id.slice(1)} Weather`,
+  desc: `${c.zh}現在幾度、體感幾度、跟東京差多少，接下來幾天最高最低溫，每月平均氣溫與穿搭、幾月去最舒服（${c.ja} 天気 服装）`,
+}));
+
 /** 工具頁的網址對照（工具＋主題頁＋城市頁）：頁面層級的查表用（JSON-LD、頁名、Markdown 版、同組小工具） */
-export const ALL_TOOL_PAGES: (SitePage & { group: ToolGroupId })[] = [...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES];
+export const ALL_TOOL_PAGES: (SitePage & { group: ToolGroupId })[] = [...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES];
 
 // 直飛總表（2026-12-02）：每個台灣機場一頁（/tools/direct-flights-japan/khh），不在 TOOL_PAGES（那邊是「一個工具一筆」，
 // 排序統計與 /tools 分組都吃它），所以 Ctrl+K 另外補。英文版的名稱在 jump-index.json（toolsEn），這裡只有中文。

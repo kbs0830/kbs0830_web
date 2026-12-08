@@ -5,6 +5,8 @@ export interface FaqSource {
   label: string;
   /** 英文頁用的名稱（來源名稱常是日文漢字，英文頁不能有漢字） */
   labelEn?: string;
+  /** 日文頁用的名稱（來源名稱是繁體中文時，日文頁要用日本漢字） */
+  labelJa?: string;
   url: string;
 }
 
