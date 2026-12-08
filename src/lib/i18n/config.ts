@@ -69,6 +69,7 @@ const HAS_JAPANESE: RegExp[] = [
   /^\/$/,
   /^\/tools\/(jpy|japan-tax|jp-holidays|plug-check|taiwan-fukuoka|sakura)$/,
   /^\/tools\/rent-cost$/,
+  /^\/tools\/taiwan-customs$/, // 台湾入国の免税範囲（2026-12-08；英文版なし）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02）
   /^\/tools\/(taipei|taichung|kaohsiung)-weather(\/([1-9]|1[0-2]))?$/, // 台北・台中・高雄天氣穿搭（2026-12-08，給來台灣的日本人；沒有英文版，名單跟 lib/travel/taiwan-cities.ts 一致）
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 lib/travel/weather-cities.ts 一致（weather-cities.test 會擋）

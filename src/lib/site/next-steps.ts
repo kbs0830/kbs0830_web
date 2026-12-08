@@ -17,7 +17,11 @@ const s = (href: string, zh: string, en: string, ja?: string): Step => ({ href: 
 
 export const NEXT_STEPS: Record<string, Step[]> = {
   "/tools/jpy": [s("/tools/japan-tax", "到了日本買東西，算含稅價跟能退多少稅", "Shopping in Japan? Work out the tax-inclusive price and your refund", "買い物の税込価格と免税でいくら戻るか計算")],
-  "/tools/japan-tax": [s("/tools/jpy", "退稅的錢要換日幣，先比哪家銀行比較划算", "Need yen for it? Compare which bank gives the best rate", "円が必要なら、どの銀行がお得か比較")],
+  "/tools/japan-tax": [
+    s("/tools/jpy", "退稅的錢要換日幣，先比哪家銀行比較划算", "Need yen for it? Compare which bank gives the best rate", "円が必要なら、どの銀行がお得か比較"),
+    s("/tools/taiwan-customs", "買完要帶回台灣，看菸酒、藥妝有沒有超過免稅額", "Taking it home? Check Taiwan's duty-free limits", "台湾に持ち込む前に免税範囲を確認"),
+  ],
+  "/tools/taiwan-customs": [s("/tools/japan-tax", "在日本結帳前，先算含稅價跟能退多少稅", "Before you pay in Japan, work out tax and refunds", "日本での買い物の税込価格と免税額を計算")],
   "/tools/rent-cost": [
     s("/tools/area", "看房源寫 6 畳，換成坪跟平方公尺是多大", "A listing says 6 tatami; see how big that is in tsubo and square meters"),
     s("/tools/jpy", "初期費用要付日幣，先比哪家銀行比較便宜", "The move-in cost is paid in yen; compare banks first", "初期費用は円払い。まず銀行のレートを比較"),

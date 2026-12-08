@@ -54,6 +54,7 @@ export type ToolPage = SitePage & { group: ToolGroupId };
 const TOOL_LIST = [
   { group: "jp-money", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴；也能把今天的匯率做成日圓換台幣速算卡，存成手機桌布" },
   { group: "jp-money", href: "/tools/japan-tax", zh: "日本消費稅・退稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣；2026 年 11 月新制退稅試算：稅抜 5,000 日圓門檻、預計退多少、出境海關確認的 90 天期限（先付含稅、出境再退）" },
+  { group: "jp-money", href: "/tools/taiwan-customs", zh: "回台灣入境免稅額檢查", en: "Taiwan Customs", desc: "從日本帶回台灣：酒 1.5 公升、香菸 1 條（200 支）、其他東西 3 萬 5 千元免稅；感冒藥、保健食品每種 12 盒、隱形眼鏡、茶葉、現金限量；肉乾、水果、電子煙不能帶。走綠線還是紅線、超過多少（海關 入境 菸酒 伴手禮）" },
   { group: "jp-money", href: "/tools/rent-cost", zh: "日本租屋初期費用", en: "Rent Cost", desc: "日本租屋初期費用試算：敷金、礼金、仲介手数料（含稅，照法定上限檢查）、保証会社、火災保険、鍵交換、前家賃加總，算出要先準備多少日圓（賃貸 初期費用）" },
   { group: "jp-money", href: "/tools/area", zh: "日本換算：坪畳・元號", en: "Area", desc: "日本租屋 6畳是幾坪？坪、畳、平方公尺、平方呎互相換算，畳可選京間、江戸間，還能算每坪租金；另有令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },
 
