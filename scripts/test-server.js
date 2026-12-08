@@ -28,14 +28,14 @@
 // - 自己跟底下的 build／server／Playwright 都用「低於正常」的 CPU 優先順序（Windows 的子程序會繼承），部署的 build 優先
 // - 正在部署（data/deploying.lock）就先等部署做完再 build
 // - server 預設 120 分鐘後自己關（scripts/server.js 的 SERVER_TTL_MIN）
-// - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 1，2026-12-02 從 2 收緊）台 build，
+// - build 跟 E2E 要排隊（2026-12-02，scripts/lib/build-queue.js）：同時最多 TEST_BUILD_SLOTS（預設 2、下限 2：2026-12-02 從 2 收到 1，12/08 使用者要下限兩台改回 2，第二台看可用記憶體）台 build，
 //   其他照先來後到等，每 30 秒印「前面還有 N 個，大約等 M 分鐘」，等超過 TEST_QUEUE_TIMEOUT_MIN（預設 30）分鐘放棄。
 //   開著讓人看的 server 不佔名額；部署優先（有部署在跑就不開始新的）。12/02 凌晨 7 台一起 build＋E2E，正式站部署的「產生靜態頁」從 7.6 秒變 111 秒
 // - E2E 名額依 CPU（2026-12-07，使用者：「一次只能跑一台 E2E 改成照 CPU 性能」；scripts/lib/cpu-load.js）：
-//   上限 clamp(floor(執行緒/6), 1, 4)（桌機 20 執行緒＝3 台），TEST_E2E_SLOTS 有設就當硬上限。排在名額內、而且已經有別台在跑時，
+//   上限 clamp(floor(執行緒/6), 2, 4)（桌機 20 執行緒＝3 台），TEST_E2E_SLOTS 有設就當硬上限。排在名額內、而且已經有別台在跑時，
 //   開始前再量一次負載：3 秒 CPU 低於 TEST_E2E_CPU_MAX（預設 70%）、可用記憶體高於 TEST_E2E_MEM_MIN_GB（預設 4）兩個都過才開始，
 //   沒過就下一輪再看（原因寫在號碼牌 wait，看板跟 list 都看得到）。**沒有任何 E2E 在跑時一律放行**（不量，不會餓死）。
-//   總機模式（--merge／dispatch-merge）的 E2E 獨佔：等其他 E2E 都跑完才開始，它在排或在跑時後來的工人 E2E 都等（不插隊）
+//   總機模式（--merge／dispatch-merge）的 E2E 優先＋下限兩台（2026-12-08 從獨佔改）：在跑的剩 ≤1 台就開始，它在跑時旁邊最多再開 1 台、它在排時後來的工人等
 // build 快取（2026-12-02）：Turbopack 的編譯快取放在 <distDir>/cache，以前每次 build 都用全新的 .next-test-<port>（stop 還整個刪掉），次次冷 build。
 //   現在每個 worktree 在自己的 .next-test-cache/ 留一份：build 前搬進 .next-test-<port>/cache、build 成功後搬回來（同一顆磁碟 rename，不複製），
 //   同一個 worktree 第二次以後的 build 就吃得到快取。**不同 worktree 不共用**（程式不同、12/01 發生過快取被污染部署壞掉）；build 失敗就把快取丟掉（跟 deploy.ps1 一樣）；--no-cache 這次不用也不留
@@ -72,12 +72,20 @@ const envNum = (name, def) => (Number(process.env[name]) > 0 ? Number(process.en
 // E2E 名額依 CPU（floor(執行緒/6)，1～4；TEST_E2E_SLOTS＝硬上限），輪到時再看一次負載；build 固定 1 台
 const e2eCap = e2eSlotsFor(os.availableParallelism(), process.env.TEST_E2E_SLOTS);
 const loadGate = createLoadGate();
+const buildMemMinGb = envNum("TEST_BUILD_MEM_MIN_GB", 6);
+/** 第二台 build：只看可用記憶體 */
+async function buildGate() {
+  const freeGb = freeGbNow();
+  return freeGb >= buildMemMinGb ? { ok: true, freeGb } : { ok: false, freeGb, reason: `可用記憶體 ${freeGb} GB，第二台 build 等到 ${buildMemMinGb} GB 以上` };
+}
 const cpuMeter = createCpuMeter();
 const queue = createQueue({
   dir: process.env.TEST_QUEUE_DIR || path.join(registry, "queue"),
-  slots: { build: envNum("TEST_BUILD_SLOTS", 1), e2e: e2eCap.slots },
+  // build 下限 2（2026-12-08，使用者：「Build跟e2e下限兩台，避免一台卡住整個進度」；12/02 曾從 2 收到 1）：
+  // 第二台 build 開始前看可用記憶體（TEST_BUILD_MEM_MIN_GB，預設 6 GB）——12/08 記憶體耗盡害部署的 tsc 掛掉過；CPU 不看（build 本來就吃滿）
+  slots: { build: Math.max(2, envNum("TEST_BUILD_SLOTS", 2)), e2e: e2eCap.slots },
   deploying,
-  gate: async (kind) => (kind === "e2e" ? loadGate.check() : { ok: true }),
+  gate: async (kind) => (kind === "e2e" ? loadGate.check() : buildGate()),
   basis: { e2e: e2eCap.basis },
   current: () => ({ cpuPct: cpuMeter.pct(), freeGb: freeGbNow() }),
 });
@@ -590,12 +598,12 @@ async function e2e(a) {
   try {
     const cli = path.join(resolveFrom("@playwright/test"), "cli.js");
     // 失敗的 E2E 也記進歷史：花的時間一樣是別人要等的時間
-    // 總機合併模式的完整 E2E 獨佔：等別人跑完才開始、它在跑（或在排）時新的工人 E2E 都等
-    if (isMerge(a)) console.log("總機模式：這輪 E2E 獨佔（等其他 E2E 跑完才開始，跑的時候新的工人 E2E 先等）");
+    // 總機合併模式的完整 E2E 優先：在跑的剩 ≤1 台就開始；它在跑時旁邊最多再 1 台（下限兩台，12/08）
+    if (isMerge(a)) console.log("總機模式：這輪 E2E 優先（在跑的剩 1 台就開始，跑的時候旁邊最多再開 1 台工人的）");
     process.exitCode = await heavy("e2e", { port: s.port, root: repo, ...(isMerge(a) ? { exclusive: true } : {}) }, async (ctx) => {
       // 拿到名額後才量 CPU（排隊等了多久都不影響）：忙的時候 Playwright worker 從 5 降成 1～2；TEST_E2E_WORKERS 可強制指定
       // 預設 5（2026-12-02：base config 的 3 是 CI 跑 next dev 時量的；對 production build 測，實測 3→5.7 分、5→3.8 分、6→3.7 分整套）
-      // 總機合併（獨佔、沒有別台 E2E 搶 CPU）用 8（2026-12-08：同樣全站掃描，5 worker 688 項 16.9 分 → 10 worker 694 項 10.8 分，
+      // 總機合併（優先，旁邊最多 1 台）用 8（2026-12-08：同樣全站掃描，5 worker 688 項 16.9 分 → 10 worker 694 項 10.8 分，
       // 但 10 有 1 項 /en 水合超過 5 秒的負載型失敗，單獨重跑就過；取 8 折衷）。工人 E2E 照舊 5（同時最多 3 台）
       const base = isMerge(a) ? 8 : 5;
       let workers = base;
@@ -698,9 +706,9 @@ async function list() {
     console.log(`\n${kind}（${cap}，平常一次約 ${dur(q.typicalMs)}）${deploying() ? "　⚠ 正式站正在部署，新的先等" : ""}`);
     for (const t of q.running) {
       const p = t.progress && t.progress.total > 0 ? `  ${t.progress.done}/${t.progress.total}` : "";
-      console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}${p}${t.exclusive ? "  獨佔" : ""}  ${t.root ?? ""}`);
+      console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}${p}${t.exclusive ? "  總機優先" : ""}  ${t.root ?? ""}`);
     }
-    q.waiting.forEach((t, i) => console.log(`  排 ${i + 1} :${t.port ?? "?"}  pid ${t.pid}  已等 ${ago(t.enqueuedAt)}${t.exclusive ? "  獨佔" : ""}${t.wait ? `  （${t.wait}）` : ""}  ${t.root ?? ""}`));
+    q.waiting.forEach((t, i) => console.log(`  排 ${i + 1} :${t.port ?? "?"}  pid ${t.pid}  已等 ${ago(t.enqueuedAt)}${t.exclusive ? "  總機優先" : ""}${t.wait ? `  （${t.wait}）` : ""}  ${t.root ?? ""}`));
   }
 }
 

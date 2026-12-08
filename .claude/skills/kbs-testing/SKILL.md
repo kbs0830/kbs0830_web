@@ -124,12 +124,12 @@ working directory 同步到最新 commit，兩個 workflow 誰先跑都測得到
 
 **build／E2E 排隊（2026-12-02，`scripts/lib/build-queue.js`）**：總機同時派十個工人，12/02 凌晨 7 台 test-server 一起 build＋E2E，CPU 連續 100%、RAM 85%、138 個 node 行程，
 同一段時間正式站部署的「產生靜態頁」從 7.6 秒變成 111 秒（`next build` 一台就開 19 個 worker 吃滿 i7-12700）。使用者：「讓他們 10 個人跑程式，編譯少一點人排隊不錯！」所以：
-- `start` 的 build、`e2e` 各自排隊：同時最多 **build 1 台**（12/02 當天從 2 台收緊：使用者說電腦很卡，CPU 90%、部署從 66 秒拖到 206 秒；`TEST_BUILD_SLOTS` 可調），**E2E 依 CPU**（見下一條）。E2E 的 Playwright 跟它開的 Chrome 一樣壓成 BelowNormal（spawn 後明確 `os.setPriority`，不只靠繼承），拿到名額後量 3 秒 CPU：>70% worker 降成 2、>85% 降成 1（`TEST_E2E_WORKERS` 強制指定；`scripts/lib/cpu-load.js`）；已經開著讓人看的 server、`start --no-build` 不佔名額
+- `start` 的 build、`e2e` 各自排隊：同時最多 **build 2 台**（12/02 曾從 2 收到 1：使用者說電腦很卡，CPU 90%、部署從 66 秒拖到 206 秒；**12/08 使用者：「Build跟e2e下限兩台，避免一台卡住整個進度」改回 2、下限 2**，第二台開始前看可用記憶體 ≥ `TEST_BUILD_MEM_MIN_GB`（預設 6 GB）；`TEST_BUILD_SLOTS` 只能調高），**E2E 依 CPU**（見下一條）。E2E 的 Playwright 跟它開的 Chrome 一樣壓成 BelowNormal（spawn 後明確 `os.setPriority`，不只靠繼承），拿到名額後量 3 秒 CPU：>70% worker 降成 2、>85% 降成 1（`TEST_E2E_WORKERS` 強制指定；`scripts/lib/cpu-load.js`）；已經開著讓人看的 server、`start --no-build` 不佔名額
 - **E2E 名額依 CPU（2026-12-07，使用者：「一次只能跑一台 E2E改成照CPU性能」；`cpu-load.js` 的 `e2eSlotsFor`／`createLoadGate`、`build-queue.js` 的 `decide`）**：
   - 上限 `clamp(floor(os.availableParallelism()/6), 1, 4)`：桌機 20 執行緒＝**3 台**、A14 若 12 執行緒＝2 台。`TEST_E2E_SLOTS` 有設＝硬上限（直接用它）
   - 排在名額內、**而且已經有別台 E2E 在跑**時，開始前量 3 秒 CPU（`os.cpus()` 差值）＜`TEST_E2E_CPU_MAX`（預設 70%）、`os.freemem()`＞`TEST_E2E_MEM_MIN_GB`（預設 4）兩個都過才開始，沒過就下一輪（2 秒後）再量；**沒有任何 E2E 在跑時一律放行、根本不量**（不會因為 build 吃滿 CPU 就永遠等）。部署優先照舊
   - 等的原因寫進號碼牌（`wait`）：終端、`list`、看板都看得到「CPU 82%，等降到 70% 以下」「可用記憶體 3.2 GB，等到 4 GB 以上」
-  - **總機模式（`--merge`／`dispatch-merge`）獨佔**：等其他 E2E 都跑完才開始；它在排或在跑時，後來的工人 E2E 一律等（不插隊，避免總機被工人一直擠掉）。排在它前面的工人照常跑
+  - **總機模式（`--merge`／`dispatch-merge`）優先＋下限兩台（12/08 從「獨佔」改）**：在跑的剩 ≤1 台就開始（不用等全部跑完）；它在跑時旁邊最多再開 1 台工人的；它在排時排在後面的工人先不開始。E2E 名額 floor(執行緒/6) 夾在 **2～4**（下限 1→2）。以前完全獨佔，一台卡住全部卡住
   - 單元測試 `scripts/lib/e2e-slots.test.ts`（CPU／記憶體量法都用注入的假函式）
   - **實測（2026-12-07 07:17，BIOS PL1 125W、排程原則「所有處理器」之後；工人模式 `e2e --changed`，11 支 spec／192 項，兩個測試站各跑一台）**：
     單跑 29.6 秒（Playwright 25.6 秒），整機 CPU 平均 42%、尖峰 82%；**兩台並跑 38.1／43.3 秒**（Playwright 33.9／35.8 秒），整機平均 68%、尖峰 99%。

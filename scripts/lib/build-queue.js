@@ -14,8 +14,9 @@
 // - E2E 依 CPU（2026-12-07，使用者：「一次只能跑一台 E2E 改成照 CPU 性能」）：名額由呼叫端算（test-server：floor(執行緒/6)，1～4），
 //   輪到時（排在前 N 名）再問 gate 一次負載夠不夠（CPU、可用記憶體），不夠就下一輪再看；**目前沒有人在跑時一律放行**（不會餓死）。
 //   build 不受影響（固定 1 台，next build 一台就吃滿 CPU）
-// - 獨佔（exclusive，總機合併模式的完整 E2E）：等前面的都跑完才開始、它在跑或在排時後面的都等（排在它前面的照常跑）；
-//   上線前那一輪不能被別人搶 CPU，計時類測試才不會誤報
+// - 總機優先（exclusive，總機合併模式的完整 E2E）：2026-12-08 使用者「Build跟e2e下限兩台，避免一台卡住整個進度」——
+//   以前是完全獨佔（等全部跑完才開始、跑的時候別人全等），一台卡住就全部卡住。現在改成「優先＋最多再陪 1 台」：
+//   在跑的剩 ≤1 台它就開始；它在跑時旁邊最多再開 1 台；它在排時排在它後面的先不開始（讓在跑的數量降下來）。任何時候至少能有 2 台在跑
 // - 等待的原因寫在自己的牌子上（wait），看板跟終端機講的是同一件事
 "use strict";
 
@@ -27,6 +28,7 @@ const HEARTBEAT_MS = 10_000;
 const STALE_MS = 2 * 60_000;
 const DEFAULT_MIN = { build: 3, e2e: 5 }; // 沒有歷史時的預估（分鐘）：build 平常 2 分多鐘，E2E 全跑約 5 分鐘
 const HISTORY_KEEP = 10;
+const MERGE_COMPANIONS = 1; // 總機的完整 E2E 在跑時，旁邊最多再開幾台工人的（2026-12-08：下限兩台）
 
 /** pid 還活著嗎。EPERM＝活著但不是自己的（別的使用者），也算活著 */
 function pidAlive(pid) {
@@ -58,11 +60,24 @@ function decide(list, mySeq, { slots, deploying = false }) {
   const othersRunning = others.filter((t) => t.startedAt).length;
   if (idx < 0) return { ok: false, why: "gone", othersRunning };
   if (deploying) return { ok: false, why: "deploying", othersRunning };
-  if (others.some((t) => t.startedAt && t.exclusive)) return { ok: false, why: "exclusive-running", othersRunning };
-  if (others.some((t) => t.exclusive && t.seq < mySeq)) return { ok: false, why: "exclusive-ahead", othersRunning };
   const me = list[idx];
-  // 獨佔：前面沒有人（在跑的、在排的都沒有）才開始
-  if (me.exclusive) return idx === 0 && othersRunning === 0 ? { ok: true, why: null, othersRunning, contended: false } : { ok: false, why: "exclusive-wait", othersRunning };
+  const exRunning = others.some((t) => t.startedAt && t.exclusive);
+  if (me.exclusive) {
+    // 另一個總機的也在跑／排在前面：照順序
+    if (exRunning || others.some((t) => t.exclusive && t.seq < mySeq)) return { ok: false, why: "exclusive-ahead", othersRunning };
+    // 優先：不管排第幾，在跑的剩 MERGE_COMPANIONS 台以下就開始
+    return othersRunning <= MERGE_COMPANIONS
+      ? { ok: true, why: null, othersRunning, contended: othersRunning > 0 }
+      : { ok: false, why: "exclusive-wait", othersRunning };
+  }
+  if (others.some((t) => t.exclusive && !t.startedAt && t.seq < mySeq)) return { ok: false, why: "exclusive-ahead", othersRunning };
+  if (exRunning) {
+    // 總機的在跑：旁邊最多再 MERGE_COMPANIONS 台，照工人自己的排隊順序
+    const waitingAhead = others.filter((t) => !t.exclusive && !t.startedAt && t.seq < mySeq).length;
+    const companions = others.filter((t) => t.startedAt && !t.exclusive).length;
+    if (companions >= MERGE_COMPANIONS || waitingAhead >= MERGE_COMPANIONS - companions) return { ok: false, why: "exclusive-running", othersRunning };
+    return { ok: true, why: null, othersRunning, contended: true };
+  }
   if (idx >= slots || othersRunning >= slots) return { ok: false, why: "slots", othersRunning };
   return { ok: true, why: null, othersRunning, contended: othersRunning > 0 || idx > 0 };
 }
@@ -285,7 +300,7 @@ function createQueue({ dir, slots = {}, deploying = () => false, gate = null, ba
         // 輪到了而且有別人在跑（或排在我前面、同一刻輪到）：再看一次負載（排第一又沒人在跑一律放行，不會餓死）
         if (d.ok && d.contended && gate) {
           load = await gate(kind);
-          // 量負載要幾秒：量完再確認一次還輪得到（這段時間可能有獨佔的排進來、或名額被別人拿走）
+          // 量負載要幾秒：量完再確認一次還輪得到（這段時間可能有總機的排進來、或名額被別人拿走）
           if (load.ok) Object.assign(d, decide(tickets(kind), me.seq, { slots: slotsOf(kind), deploying: deploying() }));
         }
         if (d.ok && (!load || load.ok)) {
@@ -334,11 +349,11 @@ function waitReason(why, load) {
     case "deploying":
       return "正式站正在部署，部署優先";
     case "exclusive-running":
-      return "總機的完整 E2E 獨佔中，等它跑完";
+      return "總機的完整 E2E 在跑，旁邊只再開 1 台：等那台空出來";
     case "exclusive-ahead":
-      return "前面有總機的完整 E2E（要獨佔），排在它後面";
+      return "前面有總機的完整 E2E（優先），排在它後面";
     case "exclusive-wait":
-      return "總機的完整 E2E 要獨佔：等前面的都跑完";
+      return "總機的完整 E2E 優先：等在跑的剩 1 台就開始";
     case "load":
       return load?.reason ?? "機器太忙，等負載降下來";
     case "slots":
@@ -362,7 +377,7 @@ function describeWait(s) {
   const now = s.current ? `，現在${cpu}可用記憶體 ${s.current.freeGb} GB` : "";
   const head = `排隊等 ${label[s.kind] ?? s.kind}（${cap}${now}，已等 ${minutes(s.waitedMs)} 分鐘）`;
   if (s.deploying) return `${head}：正式站正在部署，部署優先，做完才開始`;
-  const who = s.running.map((t) => `:${t.port ?? "?"}${t.exclusive ? "（獨佔）" : ""}`).join("、") || "無";
+  const who = s.running.map((t) => `:${t.port ?? "?"}${t.exclusive ? "（總機優先）" : ""}`).join("、") || "無";
   const reason = s.reason && s.why !== "slots" ? `${s.reason}；` : "";
   return `${head}：${reason}前面還有 ${s.ahead} 個，在跑的 ${who}，大約再等 ${etaMinutes(s.etaMs)} 分鐘`;
 }

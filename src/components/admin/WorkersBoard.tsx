@@ -310,7 +310,7 @@ function RunningItem({ r, k }: { r: QueueEntry; k: QueueKind }) {
         <span className="font-mono break-all min-w-0 flex-1">
           {r.who}
           {r.port && ` :${r.port}`}
-          {r.exclusive && <span className="font-sans text-(--accent)">・總機完整 E2E（獨佔）</span>}
+          {r.exclusive && <span className="font-sans text-(--accent)">・總機完整 E2E（優先）</span>}
         </span>
         <span className="text-(--muted) shrink-0">已跑 {span(r.ms)}</span>
       </div>
@@ -353,7 +353,7 @@ function QueueBox({ k, deploying }: { k: QueueKind; deploying: boolean }) {
                 <span className="font-mono break-all min-w-0 flex-1">
                   {r.who}
                   {r.port && ` :${r.port}`}
-                  {r.exclusive && <span className="font-sans text-(--accent)">・總機完整 E2E（獨佔）</span>}
+                  {r.exclusive && <span className="font-sans text-(--accent)">・總機完整 E2E（優先）</span>}
                 </span>
                 <span className="text-(--muted) shrink-0">等 {span(r.ms)}</span>
               </div>

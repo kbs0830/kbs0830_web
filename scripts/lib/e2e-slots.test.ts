@@ -26,12 +26,12 @@ function plant(seq: number, t: object) {
   return file;
 }
 
-describe("e2eSlotsFor：名額＝floor(執行緒/6)，1～4；TEST_E2E_SLOTS 是硬上限", () => {
+describe("e2eSlotsFor：名額＝floor(執行緒/6)，2～4（下限兩台）；TEST_E2E_SLOTS 是硬上限", () => {
   it.each([
     [20, 3],
     [12, 2],
-    [8, 1],
-    [4, 1],
+    [8, 2],
+    [4, 2],
     [48, 4],
   ])("%i 執行緒 → %i 台", (threads, n) => {
     expect(e2eSlotsFor(threads)).toEqual({ slots: n, basis: `依 CPU：${threads} 執行緒` });
@@ -99,17 +99,20 @@ describe("decide：輪不輪得到（不含負載）", () => {
   it("部署優先", () => {
     expect(decide([t(1)], 1, { slots: 3, deploying: true })).toMatchObject({ ok: false, why: "deploying" });
   });
-  it("總機獨佔在跑：工人等", () => {
-    expect(decide([t(1, { startedAt: 1, exclusive: true }), t(2)], 2, { slots: 3 })).toMatchObject({ ok: false, why: "exclusive-running" });
+  it("總機的在跑：旁邊最多再開 1 台（下限兩台），照工人的排隊順序", () => {
+    expect(decide([t(1, { startedAt: 1, exclusive: true }), t(2)], 2, { slots: 3 })).toEqual({ ok: true, why: null, othersRunning: 1, contended: true });
+    expect(decide([t(1, { startedAt: 1, exclusive: true }), t(2, { startedAt: 1 }), t(3)], 3, { slots: 3 })).toMatchObject({ ok: false, why: "exclusive-running" });
+    expect(decide([t(1, { startedAt: 1, exclusive: true }), t(2), t(3)], 3, { slots: 3 })).toMatchObject({ ok: false, why: "exclusive-running" });
   });
-  it("總機獨佔排在前面：後面的工人也等（不能一直插隊讓它餓死）；排在它前面的照常跑", () => {
+  it("總機的在排：排在它後面的先不開始（讓在跑的降下來）；排在它前面的照常跑", () => {
     const list = [t(1, { startedAt: 1 }), t(2), t(3, { exclusive: true }), t(4)];
     expect(decide(list, 2, { slots: 3 })).toMatchObject({ ok: true });
     expect(decide(list, 4, { slots: 3 })).toMatchObject({ ok: false, why: "exclusive-ahead" });
   });
-  it("總機獨佔自己：前面還有人（在跑或在排）就等，全部空了才開始", () => {
-    expect(decide([t(1, { startedAt: 1 }), t(2, { exclusive: true })], 2, { slots: 3 })).toMatchObject({ ok: false, why: "exclusive-wait" });
-    expect(decide([t(1), t(2, { exclusive: true })], 2, { slots: 3 })).toMatchObject({ ok: false, why: "exclusive-wait" });
+  it("總機的自己：在跑的剩 1 台以下就開始（不用等全部跑完）；2 台以上在跑就等", () => {
+    expect(decide([t(1, { startedAt: 1 }), t(2, { exclusive: true })], 2, { slots: 3 })).toEqual({ ok: true, why: null, othersRunning: 1, contended: true });
+    expect(decide([t(1), t(2, { exclusive: true })], 2, { slots: 3 })).toEqual({ ok: true, why: null, othersRunning: 0, contended: false });
+    expect(decide([t(1, { startedAt: 1 }), t(2, { startedAt: 1 }), t(3, { exclusive: true })], 3, { slots: 3 })).toMatchObject({ ok: false, why: "exclusive-wait" });
     expect(decide([t(2, { exclusive: true }), t(3)], 2, { slots: 3 })).toEqual({ ok: true, why: null, othersRunning: 0, contended: false });
   });
 });
@@ -163,27 +166,30 @@ describe("acquire：負載檢查與獨佔（真的號碼牌資料夾）", () => 
     expect(gate).not.toHaveBeenCalled();
   });
 
-  it("合併模式獨佔：別人在跑時等；它在跑時新的工人等；它跑完工人才開始", async () => {
+  it("合併模式優先＋下限兩台：2 台在跑時等、剩 1 台就開始；它在跑時旁邊再開 1 台，第 2 台工人等", async () => {
     const q = createQueue({ dir, slots: { e2e: 3 }, gate: async () => ({ ok: true, cpuPct: 1, freeGb: 30 }) });
-    const worker = plant(1, { port: 3201, startedAt: Date.now() });
+    const w1 = plant(1, { port: 3201, startedAt: Date.now() });
+    const w2 = plant(2, { port: 3202, startedAt: Date.now() });
     let exStarted = false;
     const ex = q.acquire("e2e", { port: 3299, exclusive: true }, fast).then((s) => ((exStarted = true), s));
     await sleep(60);
     expect(exStarted).toBe(false);
-    expect(q.status("e2e").waiting).toMatchObject([{ port: 3299, exclusive: true, wait: "總機的完整 E2E 要獨佔：等前面的都跑完" }]);
-    // 獨佔在排的時候，後來的工人也要等（不插隊）
-    let w2Started = false;
-    const w2 = q.acquire("e2e", { port: 3203 }, fast).then((s) => ((w2Started = true), s));
+    expect(q.status("e2e").waiting).toMatchObject([{ port: 3299, exclusive: true, wait: "總機的完整 E2E 優先：等在跑的剩 1 台就開始" }]);
+    // 總機的在排：後來的工人不插隊
+    let w3Started = false;
+    const w3 = q.acquire("e2e", { port: 3203 }, fast).then((s) => ((w3Started = true), s));
     await sleep(60);
-    expect(w2Started).toBe(false);
-    fs.rmSync(worker); // 前面那台跑完
+    expect(w3Started).toBe(false);
+    fs.rmSync(w2); // 剩 1 台在跑 → 總機的開始（不用等全部跑完）
     const exSlot = await ex;
     await sleep(60);
-    expect(w2Started).toBe(false); // 獨佔在跑：工人等
-    expect(q.status("e2e").waiting).toMatchObject([{ port: 3203, wait: "總機的完整 E2E 獨佔中，等它跑完" }]);
+    expect(w3Started).toBe(false); // 總機的＋w1＝2 台，w3 等
+    expect(q.status("e2e").waiting).toMatchObject([{ port: 3203, wait: "總機的完整 E2E 在跑，旁邊只再開 1 台：等那台空出來" }]);
+    fs.rmSync(w1); // w1 跑完 → w3 陪總機的跑
+    const w3Slot = await w3;
+    expect(w3Started).toBe(true);
+    w3Slot.release();
     exSlot.release();
-    (await w2).release();
-    expect(w2Started).toBe(true);
   });
 });
 

@@ -43,7 +43,7 @@ const GB = 1024 ** 3;
 const round1 = (/** @type {number} */ x) => Math.round(x * 10) / 10;
 
 /**
- * E2E 同時幾台（2026-12-07，使用者：「一次只能跑一台 E2E 改成照 CPU 性能」）：floor(執行緒 / 6)，夾在 1～4。桌機 i7-12700 20 執行緒＝3 台。
+ * E2E 同時幾台（2026-12-07，使用者：「一次只能跑一台 E2E 改成照 CPU 性能」）：floor(執行緒 / 6)，夾在 2～4（12/08 下限 1→2）。桌機 i7-12700 20 執行緒＝3 台。
  * 一台 E2E（Playwright 5 worker＋各自的 Chrome＋測試 server）實測大約吃 5～6 條執行緒，所以每 6 條給一台。
  * TEST_E2E_SLOTS 有設＝硬上限，直接用它（調低、或要比 CPU 算的多都可以）。build 不走這裡（固定 1 台：next build 一台就吃滿 CPU）
  * @param {number} threads  os.availableParallelism()
@@ -52,7 +52,8 @@ const round1 = (/** @type {number} */ x) => Math.round(x * 10) / 10;
  */
 function e2eSlotsFor(threads, envSlots) {
   if (Number(envSlots) > 0) return { slots: Math.floor(Number(envSlots)), basis: `TEST_E2E_SLOTS=${Math.floor(Number(envSlots))}` };
-  const n = Math.min(4, Math.max(1, Math.floor(threads / 6)));
+  // 下限 2（2026-12-08，使用者：「Build跟e2e下限兩台，避免一台卡住整個進度」）：6 條執行緒以下的機器也給 2 台，CPU 忙時 worker 會自動降
+  const n = Math.min(4, Math.max(2, Math.floor(threads / 6)));
   return { slots: n, basis: `依 CPU：${threads} 執行緒` };
 }
 

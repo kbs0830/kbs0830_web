@@ -63,7 +63,7 @@ export type QueueEntry = {
   ratio?: number | null;
   /** 估計還要多久；估不出來 null */
   remainingMs?: number | null;
-  /** 總機合併模式的完整 E2E（獨佔） */
+  /** 總機合併模式的完整 E2E（優先，旁邊最多再 1 台；12/08 前是獨佔） */
   exclusive?: boolean;
   /** 排隊的原因（排隊端寫在牌子上，例如「CPU 82%，等降到 70% 以下」）；只有排的才有 */
   wait?: string | null;

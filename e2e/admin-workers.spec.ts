@@ -115,8 +115,8 @@ test("測試排隊跟部署的進度條：假號碼牌＋假部署紀錄", async
   files.push(
     ticket("e2e", { port: 3298, root: "/x/.claude/worktrees/e2e-fake", startedAt: now - 260_000, progress: { done: 130, total: 604, at: now } }),
     ticket("build", { port: 3297, root: "/x/.claude/worktrees/build-fake", startedAt: now - 10_000 }),
-    // 排隊中的總機完整 E2E（獨佔）：等的原因寫在牌子上（2026-12-07，E2E 名額依 CPU）
-    ticket("e2e", { port: 3296, root: "/x/dispatch-merge", exclusive: true, wait: "總機的完整 E2E 要獨佔：等前面的都跑完" }, 2),
+    // 排隊中的總機完整 E2E（優先；12/08 前是獨佔）：等的原因寫在牌子上（2026-12-07，E2E 名額依 CPU）
+    ticket("e2e", { port: 3296, root: "/x/dispatch-merge", exclusive: true, wait: "總機的完整 E2E 優先：等在跑的剩 1 台就開始" }, 2),
   );
   try {
     await page.goto("/admin/workers");
@@ -129,13 +129,13 @@ test("測試排隊跟部署的進度條：假號碼牌＋假部署紀錄", async
     await expect(e2eBar).toHaveAttribute("aria-valuenow", "22");
     await expect(page.getByTestId("progress-text-e2e")).toHaveText(/^130／604・約剩 1[56] 分鐘$/);
     await expect(page.getByTestId("queue-e2e")).toContainText("e2e-fake :3298");
-    // 名額依 CPU：「同時最多 N 台（依 CPU：20 執行緒）」＋現在的負載；排隊列寫等的原因、獨佔標記
+    // 名額依 CPU：「同時最多 N 台（依 CPU：20 執行緒）」＋現在的負載；排隊列寫等的原因、總機優先標記
     await expect(page.getByTestId("slots-e2e")).toHaveText(/^同時最多 \d 台（(依 CPU：\d+ 執行緒|TEST_E2E_SLOTS=\d+)）$/);
     await expect(page.getByTestId("load-e2e")).toHaveText(/^現在( CPU \d+%、)?可用記憶體 [\d.]+ GB$/);
     await expect(page.getByTestId("slots-build")).toHaveText(/^同時 \d 台$/);
     const waiting = page.getByTestId("waiting-e2e");
-    await expect(waiting).toContainText("dispatch-merge :3296・總機完整 E2E（獨佔）");
-    await expect(waiting).toContainText("總機的完整 E2E 要獨佔：等前面的都跑完");
+    await expect(waiting).toContainText("dispatch-merge :3296・總機完整 E2E（優先）");
+    await expect(waiting).toContainText("總機的完整 E2E 優先：等在跑的剩 1 台就開始");
     // 「平常約 N」註明樣本：最近 2 次的中位數、每次 3～600 項、每項平均（609 秒 ÷ 603 項）
     await expect(page.getByTestId("typical-e2e")).toHaveText("平常約 10 分鐘（最近 2 次的中位數，每次 3～600 項）・每項約 1.0 秒");
     // build：已跑 10 秒 ÷ 平常 60 秒（看板 API 最多晚 20 秒拿到資料，留餘裕）

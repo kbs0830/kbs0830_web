@@ -12,7 +12,7 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
 |---|---|---|
 | build（測試站） | 13～60 秒 | 有 `.next-test-cache` 時快 |
 | 部署（deploy.ps1） | 1～1.5 分 | 不是瓶頸 |
-| 合併 E2E 排隊 | 最多約 4 分 | 獨佔：等別台 E2E 跑完 |
+| 合併 E2E 排隊 | 最多約 4 分（12/08 以前） | 12/08 起改成優先＋下限兩台：在跑的剩 1 台就開始 |
 | **合併 E2E（全站掃描）** | 5 worker 16.9 分（688 項）→ **10 worker 10.8 分（694 項）** | 10 有 1 項負載型失敗 → 預設定 8 |
 | **失敗後整套重跑** | 12/07 同一批跑了 3 輪：16.9＋16.5＋5.7 分 | **最大的浪費**，改成只重跑失敗的 |
 
@@ -33,7 +33,7 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
 5. **測試站＋整套 E2E**（背景跑，log 寫 scratchpad）：
    ```bash
    node scripts/test-server.js start > <s>/mergeN-start.log 2>&1
-   node scripts/test-server.js e2e --changed > <s>/mergeN-e2e.log 2>&1   # dispatch-merge＝總機模式：挑 spec＋改到共用檔自動全站掃描、獨佔、預設 8 worker
+   node scripts/test-server.js e2e --changed > <s>/mergeN-e2e.log 2>&1   # dispatch-merge＝總機模式：挑 spec＋改到共用檔自動全站掃描、優先（旁邊最多再 1 台）、預設 8 worker
    ```
    **等的時候平行做**：讀工人的詳細回報、`kbs-gemini-review` 請 Gemini 審大 diff、準備下一批——不要乾等。
 6. **E2E 失敗，照這個順序**：
@@ -51,7 +51,7 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
 ## 數字怎麼調
 - 合併 worker：`scripts/test-server.js` 的 `isMerge(a) ? 8 : 5`；單次強制 `TEST_E2E_WORKERS=10`。
   CPU 忙（>70%）會自動降。量新數字就更新上表
-- 工人 E2E 同時最多 3 台（`e2eSlotsFor`，20 執行緒）；總機合併獨佔
+- 工人 E2E 同時最多 3 台、最少 2 台（`e2eSlotsFor`，20 執行緒）；總機合併優先、旁邊最多再陪 1 台（`MERGE_COMPANIONS`）；build 同時 2 台（第二台看可用記憶體 ≥6 GB）
 - 不要 `--full`（每晚 `nightly-scan.ps1` 對正式站全掃）；改到共用檔時合併模式會自己全掃
 
 ## 不要
