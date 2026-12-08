@@ -48,7 +48,7 @@ export const JP_HOLIDAYS_FAQ: FaqItem[] = [
   },
   {
     q: "振替休日是什麼？",
-    a: "祝日剛好是星期日時，往後最近一個不是祝日的日子補放假，就是振替休日。前後都是祝日的平日也會變成「國民の休日」（依祝日法，截至 2026-12）。",
+    a: "祝日剛好是星期日時，往後最近一個不是祝日的日子補放假，就是振替休日。前後都是祝日的平日也會變成「國民休日（国民の休日）」（依祝日法，截至 2026-12）。",
     qEn: "What is a substitute holiday (furikae kyujitsu)?",
     aEn: "When a national holiday falls on a Sunday, the next day that is not a holiday becomes a day off. A weekday between two holidays also becomes a Citizens' Holiday (Act on National Holidays, as of Dec 2026).",
     qJa: "振替休日とは何ですか？",

@@ -31,8 +31,8 @@ export const JAPAN_WEATHER_FAQ: FaqItem[] = [
     q: "每個月要穿什麼、幾月去最好，在哪裡看？",
     a: "選好城市後，下面有 12 個月份按鈕，每個月一頁：平均最高最低溫、下雨天數、穿什麼、這個月的特色。城市自己的頁面也有「幾月去最好」。",
     qJa: "月ごとの服装や、何月に行くのがいいかはどこで見られますか？",
-    aJa: "都市を選ぶと、その下に12か月分のボタンがあり、月ごとに平均最高・最低気温、雨の日数、服装の目安を見られます。各都市のページには「何月に行く？」もあります。",
+    aJa: "都市を選ぶと、その下に12か月分のボタンがあり、月ごとに平均最高・最低気温、雨の日数、服装の目安、その月の見どころを見られます。各都市のページには「何月に行く？」もあります。",
     qEn: "Where can I see what to wear month by month, and the best time to visit?",
-    aEn: "After you pick a city, 12 month buttons appear below it, one page per month with average highs and lows, rainy days and what to wear. Each city's own page also has a best-time-to-visit section.",
+    aEn: "After you pick a city, 12 month buttons appear below it, one page per month with average highs and lows, rainy days, what to wear and the month's highlights. Each city's own page also has a best-time-to-visit section.",
   },
 ];

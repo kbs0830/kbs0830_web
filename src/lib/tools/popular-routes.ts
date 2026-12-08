@@ -170,10 +170,12 @@ export function routeInfo(slug: string): RouteInfo | null {
   const tnEn = (a: RouteAirport) => a.labelEn;
   const jp = inbound ? from : to; // 日本那一端
   const tw = inbound ? to : from;
+  const jpTitle = jp.city && !jp.sn.includes(jp.city) ? `${jp.city}（${jp.sn}）` : jp.sn;
 
   // 2026-12-02 流量第二輪：排名已在前 11 名卻沒人點，標題把「距離」放進去（搜「台北東京距離」的人），飛行時間放在說明開頭
   // 2026-12-05 答案先行：<title> 用搜尋者的短說法（桃園飛成田多久），城市別名（台北、東京）放 description 跟 H1；數字都是上面算出來的
-  const title = `${from.sn}飛${to.sn}多久？${time}｜直線 ${kmText} km${board ? "・時刻表" : ""}`;
+  // 2026-12-08 Search Console：大家搜「桃園飛大阪多久」（城市名），標題只有「關西」對不上 → 日本端寫「城市（機場）」
+  const title = `${inbound ? `${jpTitle}飛${tw.sn}` : `${tw.sn}飛${jpTitle}`}多久？${time}｜直線 ${kmText} km${board ? "・時刻表" : ""}`;
   const h1 = `${from.tn}飛${to.tn}多久？${time}`;
   const description =
     `${from.tn}飛${to.tn}飛行時間${time}，直線距離約 ${kmText} 公里（${from.code}→${to.code}），日本比台灣快 1 小時。` +

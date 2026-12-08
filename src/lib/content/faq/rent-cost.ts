@@ -12,8 +12,8 @@ export const RENT_COST_FAQ: FaqItem[] = [
     source: MLIT_FEE,
   },
   {
-    q: "敷金、礼金有上限嗎？",
-    a: "沒有統一的法定上限，由合約與業者決定。敷金（押金）退租時扣掉原狀回復費後退還，礼金（禮金）是給房東的謝禮、不退還。礼金 0 的物件也很常見。",
+    q: "敷金、禮金有上限嗎？",
+    a: "沒有統一的法定上限，由合約與業者決定。敷金（押金）退租時扣掉原狀回復費後退還，禮金是給房東的謝禮、不退還。禮金 0 的物件也很常見。",
     qEn: "Is there a limit on deposit (shikikin) and key money (reikin)?",
     aEn: "There is no common legal cap; the contract and the agent decide. The deposit is refunded at move-out minus restoration costs, while key money is a gift to the landlord and is not refunded. Listings with zero key money are also common.",
     qJa: "敷金・礼金に上限はありますか？",
@@ -21,7 +21,7 @@ export const RENT_COST_FAQ: FaqItem[] = [
   },
   {
     q: "日本租屋初期費用大概是月租的幾倍？",
-    a: "沒有官方統計。工具預設的填法（敷金 1、礼金 1、仲介 1 個月、保証會社 50%、火災保険 1.5 萬、鍵交換 2 萬、當月半個月）算出來約 5.8 倍，但那只是常見的填法；你的合約寫幾個月、哪些項目有，結果就不同。",
+    a: "沒有官方統計。工具預設的填法（敷金 1、禮金 1、仲介 1 個月、保證公司 50%、火災保險 1.5 萬、鍵交換 2 萬、當月半個月）算出來約 5.8 倍，但那只是常見的填法；你的合約寫幾個月、哪些項目有，結果就不同。",
     qEn: "Roughly how many months of rent are the move-in costs in Japan?",
     aEn: "There is no official statistic. The tool's default entries (deposit 1, key money 1, agent 1 month, guarantor 50%, fire insurance 15,000 yen, lock exchange 20,000 yen, half a month of pro-rated rent) come to about 5.8 months, but those are just commonly seen entries; your contract's terms decide the real number.",
     qJa: "賃貸の初期費用は、家賃の何か月分くらいですか？",
