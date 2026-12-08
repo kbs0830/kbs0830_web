@@ -60,7 +60,7 @@ export default function JpyToolPage() {
           <Link href="/projects/yen-rate-analyzer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
             日圓匯率分析系統
           </Link>
-          」的線上版：原作品爬 6 家銀行，網站版放現在抓得到的 5 家：台銀（官方 CSV）、玉山、兆豐、永豐、華南（華南只有即期牌價，沒有現鈔）。國泰、中信、台新、富邦的牌價是網頁用 JS 算出來的或有防爬，我沒找到穩定的資料來源，所以沒放。
+          」的線上版：原作品爬 6 家銀行，網站版放現在抓得到的 5 家：台銀（官方 CSV）、玉山、兆豐、永豐、華南。國泰、中信、台新、富邦的牌價是網頁用 JS 算出來的或有防爬，我沒找到穩定的資料來源，所以沒放。
         </p>
         <p>
           換好日幣之後：標價算不準看{" "}

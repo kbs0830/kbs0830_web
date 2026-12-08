@@ -62,7 +62,7 @@ export default function EnglishJpyPage() {
           <Link href="/en/projects/yen-rate-analyzer" className={link}>
             Yen Rate Analyzer
           </Link>
-          . The original scraped six banks; the web version shows the five that can be fetched reliably: Bank of Taiwan (official CSV), E.SUN, Mega, SinoPac and Hua Nan (spot rate only, no cash rate). Cathay, CTBC, Taishin and Fubon compute their rates with JavaScript or block scrapers, and I could not find a stable source, so they are not included.
+          . The original scraped six banks; the web version shows the five that can be fetched reliably: Bank of Taiwan (official CSV), E.SUN, Mega, SinoPac and Hua Nan. Cathay, CTBC, Taishin and Fubon compute their rates with JavaScript or block scrapers, and I could not find a stable source, so they are not included.
         </p>
       </ToolNote></div>
     </PageShell>

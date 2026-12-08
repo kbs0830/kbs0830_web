@@ -68,6 +68,8 @@ const SINOPAC = (buy: string, sell: string) =>
 const HNCB = [
   { CUR_ID: "44", BUY_AMT_BOARD: "0.2047", SELL_AMT_BOARD: "0.2090", DESC_ENG: "JPY30DAYS", TYPE: "forward" },
   { CUR_ID: "14", BUY_AMT_BOARD: "0.204500", SELL_AMT_BOARD: "0.208600", DESC_ENG: "JPY", TYPE: "" },
+  // 2026-12-08 華南官網接口實際回傳的現鈔那筆（DESC_CHI＝日圓現鈔）
+  { CUR_ID: "33", BUY_AMT_BOARD: "0.200200", SELL_AMT_BOARD: "0.209200", DESC_ENG: "JPY (CASH)", TYPE: "" },
 ];
 
 describe("parseMega", () => {
@@ -91,10 +93,11 @@ describe("parseSinopacJsonp", () => {
 });
 
 describe("parseHncb", () => {
-  it("只取即期（TYPE 空字串），不取遠期；沒有現鈔", () => {
-    expect(parseHncb(HNCB)).toEqual({ cashBuy: null, cashSell: null, spotBuy: 0.2045, spotSell: 0.2086 });
+  it("即期取 TYPE 空字串的 JPY（不取遠期），現鈔取 JPY (CASH)", () => {
+    expect(parseHncb(HNCB)).toEqual({ cashBuy: 0.2002, cashSell: 0.2092, spotBuy: 0.2045, spotSell: 0.2086 });
   });
-  it("只有遠期、沒有即期就丟錯", () => {
-    expect(() => parseHncb([HNCB[0]])).toThrow();
+  it("只有遠期、沒有即期，或沒有現鈔那筆，就丟錯", () => {
+    expect(() => parseHncb([HNCB[0], HNCB[2]])).toThrow();
+    expect(() => parseHncb([HNCB[0], HNCB[1]])).toThrow();
   });
 });
