@@ -22,7 +22,7 @@ export default function PowerBankAirlines({ locale = "zh-Hant" }: { locale?: "zh
       <p className="text-sm font-light text-(--muted) leading-relaxed text-pretty">
         {ja
           ? "政府の基準より厳しい航空会社があります（例：チャイナエアラインとスターラックス航空は100Wh超を不可としています）。以下は各社の公式サイトの記載です。"
-          : "有些航空公司比政府規定更嚴（例：華航、星宇官網寫超過 100 Wh 就不能帶）。以下是各家官網寫的，沒寫的我沒有猜。"}
+          : "有些航空公司比政府規定更嚴（例：華航、星宇官網寫超過 100 Wh 就不能帶）。以下依各家官網整理，官網沒寫的不猜。"}
       </p>
       <ul className="divide-y divide-(--border) border-y border-(--border)">
         {AIRLINES.map((a) => {

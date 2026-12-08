@@ -70,7 +70,7 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
     ? t("輸入 mAh 和電壓（或直接輸入 Wh），答案會即時出現在這裡。", "mAhと電圧（またはWh）を入力すると、ここに結果が出ます。")
     : {
         ok: t("可以帶：100 Wh 以下，隨身帶上飛機，不用事先申請；不能託運。", "持込み可：100Wh以下。機内に持ち込めます（事前申請は不要）。預け入れは不可。"),
-        ask: t("先問航空公司再帶。", "航空会社に確認してから持っていきましょう。"),
+        ask: t("先問航空公司再帶。", "航空会社により扱いが異なります。搭乗前に確認してください。"),
         over: t("數量超過：每人最多 2 顆。", "個数超過：1人2個までです。"),
         banned: t("不能帶。", "持込めません。"),
       }[overall];
@@ -103,7 +103,7 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
         )}
         {findings.length > 0 && (
           <div className="border-t border-(--border) pt-3">
-            <p className="text-[11px] text-(--muted) font-mono tracking-wide">{t("這個容量，在各家航空公司", "この容量は、各航空会社で")}</p>
+            <p className="text-[11px] text-(--muted) font-mono tracking-wide">{t("單顆這個容量，在各家航空公司（顆數另計）", "1個あたりこの容量は、各航空会社で（個数は別）")}</p>
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5" data-testid="pb-airlines">
               {AIRLINES.map((a) => {
                 const v = airlineVerdict(a, wh);
@@ -183,7 +183,7 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
           </div>
         )}
         <div className="flex items-center justify-between gap-3 min-w-0">
-          <span className="text-sm font-light text-(--text) min-w-0">{t("要帶幾顆這種", "この容量を何個持っていく？")}</span>
+          <span className="text-sm font-light text-(--text) min-w-0">{t("總共要帶幾顆", "合計で何個持っていく？")}</span>
           <div className="flex shrink-0 items-center gap-1" role="group" aria-label={t("顆數", "個数")}>
             <button type="button" className={btn} onClick={() => { const n = Math.max(1, qty - 1); setQty(n); sync({ qty: n }); }} disabled={qty <= 1} aria-label={t("顆數 −1", "個数 −1")}>
               −

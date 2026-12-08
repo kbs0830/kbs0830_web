@@ -19,7 +19,7 @@ export const SRC = {
   mlit: { zh: "日本國土交通省：行動電源機內攜帶新規定（新聞稿）", ja: "国土交通省：モバイルバッテリーの機内持込みの新たなルールについて", url: "https://www.mlit.go.jp/report/press/kouku10_hh_000310.html", published: "2026-04-14" },
   mlitNotice: { zh: "日本國土交通省：旅客通知（別紙１，含備用電池數量表）", ja: "国土交通省：【旅客の皆様へ】モバイルバッテリーの持込みについて（別紙１）", url: "https://www.mlit.go.jp/report/press/content/001995959.pdf", published: "2026-04-14" },
   caa2026: { zh: "台灣民航局：4 月 8 日起，旅客搭機限帶 2 個行動電源（新聞稿）", ja: "台湾民用航空局：4月8日から、モバイルバッテリーは2個まで（プレスリリース）", url: "https://www.caa.gov.tw/NewsPublish-Content.aspx?a=381&nid=2547&lang=1", published: "2026-04-02" },
-  caa2023: { zh: "台灣民航局：行動電源應攜帶上飛機並做好保護，切勿託運（新聞稿）", ja: "台湾民用航空局：モバイルバッテリーは機内持込みで、預け入れ不可（プレスリリース）", url: "https://www.caa.gov.tw/NewsPublish-Content.aspx?lang=1&nid=2176&a=381&ssd=2022%2F02%2F01&sed=2023%2F02%2F01&ngid=1", published: "2023-01-11" },
+  caa2023: { zh: "台灣民航局：行動電源應攜帶上飛機並做好保護，切勿託運（新聞稿）", ja: "台湾民用航空局：モバイルバッテリーは機内持込みのみ（預け入れ不可）（プレスリリース）", url: "https://www.caa.gov.tw/NewsPublish-Content.aspx?lang=1&nid=2176&a=381&ssd=2022%2F02%2F01&sed=2023%2F02%2F01&ngid=1", published: "2023-01-11" },
   cal: { zh: "中華航空：危險品須知（攜帶鋰電池規定）", ja: "チャイナエアライン：危険品（リチウム電池の持込み規定）", url: "https://www.china-airlines.com/tw/zh/prepare-for-the-fly/information/baggage/dangerous-goods?tab=LithiumBatteries" },
   calCabin: { zh: "中華航空：搭機安全須知（機上電子用品）", ja: "チャイナエアライン：機内の安全（電子機器の使用）", url: "https://www.china-airlines.com/tw/zh/prepare-for-the-fly/information/inflight-safety-and-health-care/inflight-safety-care" },
   eva: { zh: "長榮航空：限制及禁止攜帶物品", ja: "エバー航空：持込み制限・禁止品", url: "https://www.evaair.com/zh-tw/fly-prepare/baggage/additional-baggage-information/restrictions/" },
@@ -105,7 +105,7 @@ export function checkPowerBank(i: PbInput): Finding[] {
       id: "qty",
       level: "over",
       zh: `每人最多 ${LIMITS.perPerson} 顆（台灣民航局 2026-04-08 起、日本國交省 2026-04-24 起）。你要帶 ${i.qty} 顆，要少帶 ${i.qty - LIMITS.perPerson} 顆。`,
-      ja: `1人${LIMITS.perPerson}個までです（台湾：2026年4月8日から、日本：2026年4月24日から）。${i.qty}個は多いので、${i.qty - LIMITS.perPerson}個減らしてください。`,
+      ja: `1人${LIMITS.perPerson}個までです（台湾：2026年4月8日から、日本：2026年4月24日から）。${i.qty}個は上限を超えているため、${i.qty - LIMITS.perPerson}個減らしてください。`,
     });
   return out;
 }
@@ -154,7 +154,7 @@ export const AIRLINES: Airline[] = [
     ja: "エバー航空",
     maxWh: null,
     useZh: "進入航空器後禁止使用及充電（官網原文）",
-    useJa: "機内に入った後は使用・充電とも禁止（公式サイトより）",
+    useJa: "搭乗後は使用・充電とも禁止（公式サイトより）",
     noteZh: "2026-03-31 起每人最多 2 個行動電源；超過 160 Wh 禁止；備用電池 100～160 Wh 須航空公司同意、最多 2 個。行動電源 100～160 Wh 官網沒單獨寫，請洽航空公司。沒標明規格的行動電源一律禁止。",
     noteJa: "2026年3月31日から1人2個まで。160Wh超は不可。予備電池の100〜160Whは航空会社の同意が必要で最大2個。モバイルバッテリーの100〜160Whについて公式サイトに個別の記載はなく、航空会社に確認が必要。仕様の表示がないものは持込み不可。",
     src: "eva",
@@ -291,7 +291,7 @@ export const QUICK: Quick[] = [
     zh: "相機備用電池",
     ja: "カメラの予備バッテリー",
     ansZh: "日本國交省把它算「備用電池」，跟行動電源分開算：100 Wh 以下沒有個數限制；100～160 Wh 的備用電池跟行動電源合計——帶 2 顆 100 Wh 以下的行動電源可再帶 2 個、各帶 1 顆大小的可再帶 1 個、帶 2 顆 100～160 Wh 的行動電源就不能再帶。航空公司可能更嚴（例：華航、長榮官網寫 20 個）。",
-    ansJa: "国土交通省は「予備の電池」としてモバイルバッテリーとは別に数えます。100Wh以下は個数制限なし。100Wh超〜160Wh以下はモバイルバッテリーとの組合せで決まります：100Wh以下を2個持つなら2個まで、100Wh以下と100Wh超を1個ずつなら1個まで、100Wh超を2個持つなら不可。航空会社がより厳しい場合があります（例：チャイナエアライン、エバー航空は20個）。",
+    ansJa: "国土交通省は「予備の電池」としてモバイルバッテリーとは別に数えます。100Wh以下は個数制限なし。100Wh超〜160Wh以下はモバイルバッテリーとの組合せで決まります：100Wh以下を2個持つなら2個まで、100Wh以下と100Wh超を1個ずつなら1個まで、100Wh超を2個持つなら不可。航空会社によっては基準がより厳しい場合があります（例：チャイナエアライン、エバー航空は20個）。",
     src: "mlitNotice",
   },
   {

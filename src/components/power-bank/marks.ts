@@ -11,6 +11,6 @@ export const MARK: Record<Level, { sym: string; zh: string; ja: string; cls: str
 
 export const VERDICT_MARK: Record<Verdict, { sym: string; zh: string; ja: string; cls: string }> = {
   ok: { sym: "✓", zh: "可以", ja: "可", cls: "text-(--accent)" },
-  ask: { sym: "△", zh: "官網沒寫，請洽", ja: "要確認", cls: "text-(--text)" },
+  ask: { sym: "△", zh: "官網沒寫明，請洽", ja: "要確認", cls: "text-(--text)" },
   no: { sym: "✕", zh: "不行", ja: "不可", cls: "text-(--warn)" },
 };

@@ -86,7 +86,7 @@ test("日文：lang=ja、日本語で結果、ページに中国語だけの字�
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("モバイルバッテリー 機内持込みチェック");
   await expect(page.getByTestId("pb-wh")).toHaveText(/74\s*Wh/);
   await fillUntil(page, /容量/, "30000", /111\s*Wh/);
-  await expect(result(page)).toContainText("航空会社に確認してから持っていきましょう");
+  await expect(result(page)).toContainText("航空会社により扱いが異なります");
   await expect(page.getByTestId("pb-airlines").locator("li", { hasText: "チャイナエアライン" })).toContainText("不可");
   await expect(page.locator("#al-jal")).toContainText("2027年1月以降は100Whに制限される可能性");
   await expect(page.locator("#q-checked")).toContainText("不可です");
