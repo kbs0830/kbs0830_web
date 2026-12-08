@@ -4,6 +4,13 @@
   "timezone": "Asia/Taipei",
   "schedule": ["before 9am on monday"],
   "labels": ["dependencies"],
+  "gitAuthor": "Renovate Bot <91079795+kbs0830@users.noreply.github.com>",
+  "statusCheckWhen": {
+    "minimumReleaseAge": "never",
+    "artifactError": "never",
+    "configValidation": "never",
+    "mergeConfidence": "never"
+  },
   "packageRules": [
     {
       "description": "minor：照舊每週一開一個 PR，不自動合併（你決定）",
