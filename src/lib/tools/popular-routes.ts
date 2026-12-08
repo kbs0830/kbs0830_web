@@ -168,6 +168,10 @@ export function routeInfo(slug: string): RouteInfo | null {
   const sn = (a: RouteAirport) => a.sn;
   const snEn = (a: RouteAirport) => a.snEn;
   const tnEn = (a: RouteAirport) => a.labelEn;
+  // 英文城市名：labelEn 的括號前面（Taipei (Taoyuan)→Taipei）；小松的城市是金澤
+  // 說明裡城市名跟機場名一起寫（Taipei Taoyuan、Tokyo Narita），搜尋字會被粗體標出來
+  const aptEn = (a: RouteAirport) => (a.snEn.includes(cityEn(a)) ? a.snEn : `${cityEn(a)} ${a.snEn}`);
+  const cityEn = (a: RouteAirport) => (a.code === "KMQ" ? "Kanazawa" : a.labelEn.replace(/\s*\(.*$/, ""));
   const jp = inbound ? from : to; // 日本那一端
   const tw = inbound ? to : from;
   const jpTitle = jp.city && !jp.sn.includes(jp.city) ? `${jp.city}（${jp.sn}）` : jp.sn;
@@ -245,11 +249,12 @@ export function routeInfo(slug: string): RouteInfo | null {
     ja: { time: `約${hm(hours, "ja")}` },
     faq,
     en: {
-      title: `${from.snEn} (${from.code}) to ${to.snEn} (${to.code}) flight time: ~${hmShortEn(hours)} | ${kmText} km`,
+      // 2026-12-08 Search Console：英文搜尋全是城市名（taipei to osaka flight time、tokyo to taipei），沒人搜 Taoyuan／Narita → 標題用城市名＋機場代碼（代碼分辨成田／羽田）
+      title: `${cityEn(from)} to ${cityEn(to)} flight time (${from.code}-${to.code}): ~${hmShortEn(hours)} | ${kmText} km`,
       h1: `How long is the flight from ${from.labelEn} to ${to.labelEn}? About ${hmEn}`,
       description:
-        `Flight time from ${from.snEn} (${from.code}) to ${to.snEn} (${to.code}): about ${hmShortEn(hours)}, ${kmText} km straight-line. Japan is 1 hour ahead. ` +
-        `${airlineNamesEn.length ? `Direct: ${airlineNamesEn.slice(0, 2).join(", ")}.` : "No direct-flight data on this site."} ` +
+        `Flight time from ${aptEn(from)} (${from.code}) to ${aptEn(to)} (${to.code}): about ${hmShortEn(hours)} (${kmText} km). Japan is 1 hour ahead. ` +
+        `${airlineNamesEn.length ? `Direct flights: ${airlineNamesEn.slice(0, 2).join(", ")}.` : "No direct-flight data on this site."} ` +
         `${board ? "Timetable, FAQ" : "FAQ"}, airport comparison.`,
       answer: answerEn,
       zone: zoneEn,

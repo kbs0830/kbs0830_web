@@ -10,7 +10,7 @@ import { hubHighlights } from "@/lib/tools/popular-routes";
 const { fuk, nrt, kix, cts } = hubHighlights();
 
 export const metadata: Metadata = withShare({
-  title: `台灣飛日本多久？桃園飛東京${nrt.time}｜各機場距離總表`,
+  title: `台灣飛日本多久？桃園飛東京${nrt.time}｜各機場飛行時間總表`,
   description:
     `桃園飛福岡${fuk.time}、飛東京成田${nrt.time}、飛大阪關西${kix.time}、飛札幌新千歲${cts.time}。` +
     "總表列出桃園、松山、高雄、台中、台南到日本各機場的距離與飛行時間；輸入起飛時間可算日本幾點到（含 1 小時時差、跨日）。",

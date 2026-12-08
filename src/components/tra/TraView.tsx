@@ -33,7 +33,7 @@ export default function TraView({ locale = "zh-Hant" }: { locale?: Locale }) {
         title={en ? <>Taiwan Railway: live delays, crossings, train numbers</> : <Phrase>台鐵：即時誤點、交會、車次</Phrase>}
         intro={
           en
-            ? "How late your train is and where it is now, which trains it meets on the way, and what train numbers, train types and station codes mean."
+            ? "Check which Taiwan Railway (TRA) trains are delayed right now, track your train's location and delay, or see the next trains at any station with expected times. You can also see which trains yours meets along the way, and decode train numbers, types and station codes."
             : "你搭的這班現在誤點幾分、在哪一站，沿途會跟哪些列車交會，以及車次、車種和站名旁的注音是什麼意思。"
         }
         stamp={

@@ -110,7 +110,9 @@ describe("熱門航線（V3）", () => {
     expect(r.faq.some((f) => f.q.includes("東京") && f.a.includes("羽田"))).toBe(true);
     expect(routeInfo("tsa-cts")!.faq.some((f) => f.q.includes("札幌") && f.q.includes("北海道"))).toBe(true);
     expect(routeInfo("tpe-cts")!.faq.some((f) => f.a.includes("函館"))).toBe(true);
-    expect(routeInfo("tpe-nrt")!.en.title).toContain("Taoyuan (TPE) to Narita (NRT) flight time");
+    expect(routeInfo("tpe-nrt")!.en.title).toContain("Taipei to Tokyo flight time (TPE-NRT)");
+    expect(routeInfo("tpe-kmq")!.en.title).toContain("Taipei to Kanazawa flight time (TPE-KMQ)");
+    expect(routeInfo("oka-khh")!.en.title).toContain("Okinawa to Kaohsiung flight time (OKA-KHH)");
     // 沒有直飛資料的航線 FAQ 不編班次
     expect(routeInfo("tnn-nrt")!.faq.find((f) => f.q.includes("直飛"))!.a).toContain("沒有");
     // 問答的數字跟頁面一致
