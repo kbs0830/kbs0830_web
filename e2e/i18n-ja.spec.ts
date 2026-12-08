@@ -13,7 +13,7 @@ import { gotoReady } from "./helpers";
 // 手法跟 e2e/i18n.spec.ts、i18n-tools-b.spec.ts 一致。
 
 type Row = { zh: string; en: string | null; ja: string };
-const WEATHER = ["fukuoka-weather", "osaka-weather", "tokyo-weather", "sapporo-weather", "okinawa-weather", "kyoto-weather", "nagoya-weather", "hiroshima-weather", "sendai-weather"];
+const WEATHER = ["fukuoka-weather", "osaka-weather", "tokyo-weather", "sapporo-weather", "okinawa-weather", "kyoto-weather", "nagoya-weather", "hiroshima-weather", "sendai-weather", "kumamoto-weather", "kagoshima-weather", "hakodate-weather", "kanazawa-weather"];
 const ROWS: Row[] = [
   { zh: "/", en: "/en", ja: "/ja" },
   { zh: "/tools", en: "/en/tools", ja: "/ja/tools" }, // 2026-12-03 包 B 起有英文總覽

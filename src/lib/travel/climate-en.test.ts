@@ -25,7 +25,7 @@ describe("英文天氣用語表跟中文、日文版的 key 一一對應", () =>
 });
 
 describe("每月頁（英文）", () => {
-  it("9 城 × 12 個月：標題照英文搜尋寫法、全部沒有漢字、數字跟中文版一樣", () => {
+  it("13 城 × 12 個月：標題照英文搜尋寫法、全部沒有漢字、數字跟中文版一樣", () => {
     for (const c of JP_WEATHER_CITIES) {
       for (const m of MONTHS) {
         const en = cityMonthInfoEn(c.id, m)!;
@@ -51,7 +51,7 @@ describe("每月頁（英文）", () => {
 });
 
 describe("英文版的問答與選單資料", () => {
-  it("9 城的天氣頁都有 ≥ 3 題英文問答，沒有漢字（來源名稱用 labelEn）", () => {
+  it("13 城的天氣頁都有 ≥ 3 題英文問答，沒有漢字（來源名稱用 labelEn）", () => {
     for (const c of JP_WEATHER_CITIES) {
       const items = toolFaq(`/tools/${c.slug}`, "en");
       expect(items.length, c.slug).toBeGreaterThanOrEqual(3);
@@ -76,7 +76,7 @@ describe("英文版的問答與選單資料", () => {
       expect(hasEnglish(`/tools/${c.slug}`)).toBe(true);
       for (const m of MONTHS) expect(hasEnglish(`/tools/${c.slug}/${m}`)).toBe(true);
     }
-    expect(WEATHER_CITY_IDS).toHaveLength(9);
+    expect(WEATHER_CITY_IDS).toHaveLength(13);
   });
   it("幾月去最好、航線連結、月份區間的英文版", () => {
     for (const c of JP_WEATHER_CITIES) {

@@ -9,8 +9,8 @@ import { OWNER_NAME } from "@/lib/site/site";
 
 // 日本語版（2026-12-02）：データと計算は中文・英文版と共通（lib/travel/sakura.ts）
 export const metadata: Metadata = withShare({
-  title: `2027年 桜の開花はいつ？主要9都市の開花・満開の平年日とお花見のおすすめ時期 — ${OWNER_NAME}`,
-  description: "福岡・大阪・東京・京都・名古屋・広島・仙台・札幌・沖縄の桜の開花日と満開日（気象庁の平年値、1991〜2020年）を一覧。お花見におすすめの日程の目安と、2027年の開花予想を確認できるサイトもまとめました。沖縄はヒカンザクラで1月、札幌は東京より約5週間遅れです。",
+  title: `2027年 桜の開花はいつ？主要13都市の開花・満開の平年日とお花見のおすすめ時期 — ${OWNER_NAME}`,
+  description: "福岡・大阪・東京・京都・名古屋・広島・仙台・熊本・鹿児島・函館・金沢・札幌・沖縄の桜の開花日と満開日（気象庁の平年値、1991〜2020年）を一覧。お花見におすすめの日程の目安と、2027年の開花予想を確認できるサイトもまとめました。沖縄はヒカンザクラで1月、札幌は東京より約5週間遅れです。",
   alternates: { canonical: "/ja/tools/sakura" },
 });
 
@@ -18,7 +18,7 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 
 export default function JapaneseSakuraPage() {
   return (
-    <PageShell locale="ja" narrow backHref="/ja/tools" backLabel="旅行ツール一覧" eyebrow="Tools · 桜" title={<>桜の開花・満開 平年日</>} intro="2027年の桜はいつ咲く？まずは気象庁の平年日から。9都市を1都市ずつ、開花日・満開日・おすすめの日程を、早い順に並べました。">
+    <PageShell locale="ja" narrow backHref="/ja/tools" backLabel="旅行ツール一覧" eyebrow="Tools · 桜" title={<>桜の開花・満開 平年日</>} intro="2027年の桜はいつ咲く？まずは気象庁の平年日から。13都市を1都市ずつ、開花日・満開日・おすすめの日程を、早い順に並べました。">
       <ToolJsonLd href="/tools/sakura" locale="ja" />
       <section className="mb-10 rounded-sm border border-(--border) p-4" aria-labelledby="sakura-forecast">
         <h2 id="sakura-forecast" className="text-sm font-normal text-(--text)">2027年の開花予想は、まだ発表されていません</h2>

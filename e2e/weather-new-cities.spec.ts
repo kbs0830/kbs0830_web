@@ -9,10 +9,14 @@ const CITIES = [
   { slug: "nagoya-weather", zh: "名古屋", ja: "名古屋", station: "名古屋" },
   { slug: "hiroshima-weather", zh: "廣島", ja: "広島", station: "広島" },
   { slug: "sendai-weather", zh: "仙台", ja: "仙台", station: "仙台" },
+  { slug: "kumamoto-weather", zh: "熊本", ja: "熊本", station: "熊本" },
+  { slug: "kagoshima-weather", zh: "鹿兒島", ja: "鹿児島", station: "鹿児島" },
+  { slug: "hakodate-weather", zh: "函館", ja: "函館", station: "函館" },
+  { slug: "kanazawa-weather", zh: "金澤", ja: "金沢", station: "金沢" },
 ];
 
 for (const c of CITIES) {
-  test(`${c.zh}：月頁第一句是答案、標題照搜尋寫法、氣象廳出處、九城同月互連、sitemap 12 頁`, async ({ page, request }) => {
+  test(`${c.zh}：月頁第一句是答案、標題照搜尋寫法、氣象廳出處、13 城同月互連、sitemap 12 頁`, async ({ page, request }) => {
     await page.goto(`/tools/${c.slug}/12`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${c.zh} 12 月天氣與穿搭`);
     await expect(page.getByText(new RegExp(`${c.zh} 12 月平均最低 -?[0-9.]+°C、最高 -?[0-9.]+°C，穿「`))).toBeVisible();
@@ -21,7 +25,7 @@ for (const c of CITIES) {
     const jma = page.locator("a[href^='https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php']").first();
     await expect(jma).toBeAttached(); // ToolNote 是收合的
     expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain(`/tools/${c.slug}/12`);
-    await expect(page.getByRole("navigation", { name: "其他城市同月份" }).getByRole("link")).toHaveCount(8);
+    await expect(page.getByRole("navigation", { name: "其他城市同月份" }).getByRole("link")).toHaveCount(12);
     await expect(page.getByRole("navigation", { name: "其他月份" }).getByRole("link")).toHaveCount(13); // 其他 11 個月＋上一月、下一月
     expect(await page.locator('script[type="application/ld+json"]').allInnerTexts()).toEqual(expect.arrayContaining([expect.stringContaining("FAQPage")]));
     for (const bad of ["0", "13", "03", "abc"]) expect((await request.get(`/tools/${c.slug}/${bad}`)).status()).toBe(404);

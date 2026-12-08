@@ -121,7 +121,7 @@ const HUBS: Record<ToolHubId, HubConfig> = {
         titleEn: "By season",
         members: [
           m("/tools/japan-new-year", "日本年末年始：銀行、電車、初詣", "Japan at New Year: banks, trains and shrine visits"),
-          m("/tools/sakura", "日本櫻花何時開：9 城開花與滿開日", "When cherry blossoms bloom in Japan: first and full bloom in 9 cities"),
+          m("/tools/sakura", "日本櫻花何時開：13 城開花與滿開日", "When cherry blossoms bloom in Japan: first and full bloom in 13 cities"),
           m("/tools/sapporo-snow-festival", "札幌雪祭×春節：日期重疊與穿著", "Sapporo Snow Festival and Lunar New Year: overlap and what to wear"),
         ],
       },
@@ -133,7 +133,7 @@ const HUBS: Record<ToolHubId, HubConfig> = {
       },
     ],
     extras: [
-      x("/tools/japan-weather", "日本天氣與穿搭（9 城）", "Japan weather and what to wear (9 cities)"),
+      x("/tools/japan-weather", "日本天氣與穿搭（13 城）", "Japan weather and what to wear (13 cities)"),
       x("/tools/ski-weather", "滑雪場天氣", "Ski resort weather"),
       x("/tools/jpy", "日幣換匯比價", "Yen exchange comparison"),
       x("/tools/japan-tax", "日本消費稅・退稅", "Japan consumption tax and tax refund"),

@@ -83,10 +83,10 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/area": { added: "2026-11-29", line: { zh: "日本租屋 6 畳幾坪、令和幾年？換算", en: "Tatami, tsubo and Japanese era years" }, faq: AREA_FAQ },
   "/tools/japan-weather": {
     added: "2026-11-24",
-    line: { zh: "9 城現在幾度、這幾天與每月穿什麼", en: "9 cities: temperature now and what to wear" },
+    line: { zh: "13 城現在幾度、這幾天與每月穿什麼", en: "13 cities: temperature now and what to wear" },
     faq: JAPAN_WEATHER_FAQ,
     subPages: () => [
-      // 9 個城市頁網址照舊（2026-12-02 合成一個入口，城市頁不能掉），每城另有每月穿搭 12 頁（/tools/fukuoka-weather/3），9 城共 108 頁
+      // 9 個城市頁網址照舊（2026-12-02 合成一個入口，城市頁不能掉），每城另有每月穿搭 12 頁（/tools/fukuoka-weather/3），13 城共 156 頁
       ...JP_WEATHER_CITIES.map((c) => sp(`/tools/${c.slug}`, "weekly", 0.6)),
       ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => sp(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
     ],
@@ -96,7 +96,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
   "/tools/plug-check": { added: "2026-11-30", line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
   "/tools/japan-new-year": { added: "2026-12-02", line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ },
-  "/tools/sakura": { added: "2026-12-02", line: { zh: "櫻花何時開：9 城開花與滿開日", en: "Cherry blossom dates in 9 cities" }, faq: sakuraFaq() },
+  "/tools/sakura": { added: "2026-12-02", line: { zh: "櫻花何時開：13 城開花與滿開日", en: "Cherry blossom dates in 13 cities" }, faq: sakuraFaq() },
   "/tools/ski-weather": {
     added: "2026-12-02",
     line: { zh: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報", en: "Niseko, Hakuba, Zao: temperature and snow" },

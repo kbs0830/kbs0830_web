@@ -38,6 +38,10 @@ const BFCACHE_PAGES = [
   "/tools/nagoya-weather",
   "/tools/hiroshima-weather",
   "/tools/sendai-weather",
+  "/tools/kumamoto-weather",
+  "/tools/kagoshima-weather",
+  "/tools/hakodate-weather",
+  "/tools/kanazawa-weather",
   "/tools/ski-weather",
 ];
 

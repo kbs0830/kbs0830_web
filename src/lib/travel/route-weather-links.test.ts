@@ -24,7 +24,8 @@ describe("天氣頁 ⇄ 航線頁對照", () => {
   it("有天氣頁的機場對到城市，地方機場回 null", () => {
     expect(cityOfAirport("FUK")).toBe("fk");
     expect(cityOfAirport("HND")).toBe("tokyo");
-    expect(cityOfAirport("KMJ")).toBeNull();
+    expect(cityOfAirport("KMJ")).toBe("kumamoto");
+    expect(cityOfAirport("TAK")).toBeNull();
   });
 
   it("每個天氣城市都有從台灣飛過去的航線頁，直飛的排前面，連結的航線頁都存在", () => {

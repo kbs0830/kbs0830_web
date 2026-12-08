@@ -11,6 +11,10 @@ const CITIES = [
   { slug: "nagoya-weather", zh: "名古屋", h1: "名古屋現在天氣與穿著建議" },
   { slug: "hiroshima-weather", zh: "廣島", h1: "廣島現在天氣與穿著建議" },
   { slug: "sendai-weather", zh: "仙台", h1: "仙台現在天氣與穿著建議" },
+  { slug: "kumamoto-weather", zh: "熊本", h1: "熊本現在天氣與穿著建議" },
+  { slug: "kagoshima-weather", zh: "鹿兒島", h1: "鹿兒島現在天氣與穿著建議" },
+  { slug: "hakodate-weather", zh: "函館", h1: "函館現在天氣與穿著建議" },
+  { slug: "kanazawa-weather", zh: "金澤", h1: "金澤現在天氣與穿著建議" },
 ];
 
 for (const c of CITIES) {

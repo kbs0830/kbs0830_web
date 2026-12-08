@@ -29,6 +29,11 @@ export const SAKURA_NORMALS: SakuraNormal[] = [
   { id: "kyoto", station: "京都", species: "someiyoshino", bloom: [3, 26], full: [4, 4] },
   { id: "osaka", station: "大阪", species: "someiyoshino", bloom: [3, 27], full: [4, 4] },
   { id: "sendai", station: "仙台", species: "someiyoshino", bloom: [4, 8], full: [4, 13] },
+  // 2026-12-08 追加（氣象廳生物季節觀測 平年日，同一頁 sakura_kaika／sakura_mankai 讀取；觀測站名同天氣頁，染井吉野）
+  { id: "kumamoto", station: "熊本", species: "someiyoshino", bloom: [3, 22], full: [4, 1] },
+  { id: "kagoshima", station: "鹿児島", species: "someiyoshino", bloom: [3, 26], full: [4, 5] },
+  { id: "hakodate", station: "函館", species: "someiyoshino", bloom: [4, 28], full: [5, 2] },
+  { id: "kanazawa", station: "金沢", species: "someiyoshino", bloom: [4, 3], full: [4, 8] },
   { id: "sapporo", station: "札幌", species: "someiyoshino", bloom: [5, 1], full: [5, 6] },
 ];
 

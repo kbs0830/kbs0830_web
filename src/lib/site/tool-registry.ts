@@ -56,12 +56,12 @@ const TOOL_LIST = [
   { group: "jp-money", href: "/tools/rent-cost", zh: "日本租屋初期費用", en: "Rent Cost", desc: "日本租屋初期費用試算：敷金、礼金、仲介手数料（含稅，照法定上限檢查）、保証会社、火災保険、鍵交換、前家賃加總，算出要先準備多少日圓（賃貸 初期費用）" },
   { group: "jp-money", href: "/tools/area", zh: "日本換算：坪畳・元號", en: "Area", desc: "日本租屋 6畳是幾坪？坪、畳、平方公尺、平方呎互相換算，畳可選京間、江戸間，還能算每坪租金；另有令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },
 
-  { group: "jp-trip", href: "/tools/japan-weather", zh: "日本天氣與穿搭", en: "Japan Weather", desc: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台 9 個城市現在幾度、體感幾度、跟高雄差多少，這幾天最高最低溫與穿搭，每月穿什麼、幾月去最好（切換城市、9 城今天溫度一覽）" },
+  { group: "jp-trip", href: "/tools/japan-weather", zh: "日本天氣與穿搭", en: "Japan Weather", desc: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤 13 個城市現在幾度、體感幾度、跟高雄差多少，這幾天最高最低溫與穿搭，每月穿什麼、幾月去最好（切換城市、13 城今天溫度一覽）" },
   { group: "jp-trip", href: "/tools/japan-entry", zh: "日本入境懶人包", en: "Japan Entry", desc: "Visit Japan Web 出發前清單（可勾選）、海關申報、酒菸香水與現金的免稅額度、不能帶的東西，每項附日本官方來源與更新日" },
   { group: "jp-trip", href: "/tools/jp-holidays", zh: "日本祝日・連假", en: "JP Holidays", desc: "日本國定假日、振替休日、黃金週、銀色週、年末年始連假幾天（2022–2099 年，依祝日法算），規劃旅行避開人潮與店休" },
   { group: "jp-trip", href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },
   { group: "jp-trip", href: "/tools/japan-new-year", zh: "日本年末年始", en: "New Year", desc: "12/29–1/3 日本跨年店家有開嗎：官廳、銀行、郵局、電車、百貨超商、神社初詣，逐日卡片，法令與官方公告標出處、標資料查證日" },
-  { group: "jp-trip", href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Sakura", desc: "2027 日本櫻花什麼時候開？福岡、大阪、東京、京都、札幌、沖繩 9 個城市的開花日與滿開日（氣象廳平年值），建議賞櫻日期、官方預測連結" },
+  { group: "jp-trip", href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Sakura", desc: "2027 日本櫻花什麼時候開？福岡、大阪、東京、京都、札幌、沖繩、熊本、鹿兒島、函館、金澤 13 個城市的開花日與滿開日（氣象廳平年值），建議賞櫻日期、官方預測連結" },
   { group: "jp-trip", href: "/tools/ski-weather", zh: "滑雪場天氣", en: "Ski Weather", desc: "二世谷、白馬、藏王、輕井澤山上現在幾度、未來 3 天降雪幾公分，滑雪怎麼穿、雪季幾月、藏王樹冰、從台灣怎麼去" },
   { group: "jp-trip", href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
   { group: "jp-trip", href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Day Trips", desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結" },
@@ -110,7 +110,7 @@ export const TOPIC_PAGES: (SitePage & { group: ToolGroupId })[] = [
   { group: "data", href: "/tools/open-data", zh: "台灣開放資料", en: "Taiwan Open Data", desc: "政府開放資料做成的地圖與統計：台灣選舉地圖、自來水硬度地圖、高雄交通事故熱點地圖、訪日台灣旅客與機場旅客統計" },
 ];
 
-// 9 個城市的天氣穿搭頁（2026-12-02）：不在 TOOL_PAGES（那邊一個工具一筆，總覽、選單、排序統計都吃它），
+// 13 個城市的天氣穿搭頁（2026-12-02）：不在 TOOL_PAGES（那邊一個工具一筆，總覽、選單、排序統計都吃它），
 // 但 Ctrl+K 搜「福岡」「札幌」要找得到、城市頁的 JSON-LD／頁名／Markdown 版要查得到名稱，所以另放一份。
 // 網址照舊（/tools/fukuoka-weather 等，每月頁 /tools/fukuoka-weather/3 也在），sitemap 另外列。
 export const WEATHER_CITY_PAGES: (SitePage & { group: ToolGroupId })[] = JP_WEATHER_CITIES.map((c) => ({

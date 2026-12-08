@@ -439,7 +439,7 @@ function Shell({ id, top, aside, children, locale }: { id: JpCityId; top: React.
           一排可橫向捲動，每顆至少 44px 高；城市頁網址照舊，這排只是換城市的捷徑 */}
       <nav aria-label={en ? "Switch city" : ja ? "都市を切り替える" : "切換城市"} className="filter-scroll -mx-6 mb-8 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <Link href={path(locale, "/tools/japan-weather")} className={`${switchChip} border-(--border) text-(--muted) hover:border-(--accent) hover:text-(--accent)`}>
-          {en ? "All 9 cities" : ja ? "9都市まとめ" : "9 城總覽"}
+          {en ? "All 13 cities" : ja ? "13都市まとめ" : "13 城總覽"}
         </Link>
         {JP_WEATHER_CITIES.map((c) =>
           c.id === id ? (

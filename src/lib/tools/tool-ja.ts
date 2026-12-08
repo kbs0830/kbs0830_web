@@ -19,9 +19,9 @@ export const TOOL_JA: ToolJa[] = [
   { href: "/tools/jpy", group: "jp-money", name: "台湾の銀行 日本円レート比較", desc: "台湾の5行（台湾銀行・玉山・兆豊・永豊・華南）の日本円レート（現金・即期）を台湾ドル（NT$）で比較。90日間の推移つき。" },
   { href: "/tools/japan-tax", group: "jp-money", name: "消費税・免税（リファンド方式）計算", desc: "標準税率10%と軽減税率8%（持ち帰りの飲食料品）で税込・税抜・消費税額を計算。2026年11月からの免税（リファンド方式）の目安、税抜5,000円の基準と税関確認の期限もこのページで。" },
   { href: "/tools/rent-cost", group: "jp-money", name: "賃貸の初期費用シミュレーション", desc: "敷金・礼金・仲介手数料（法定上限をチェック）・保証会社費用・火災保険料・鍵交換費用・日割り家賃を合計して、入居前に用意する金額を計算。" },
-  { href: "/tools/japan-weather", group: "jp-trip", name: "日本の天気・服装ガイド（9都市）", desc: "福岡・大阪・東京・札幌・沖縄・京都・名古屋・広島・仙台の現在の気温・体感温度、高雄との差、数日分の予報と服装、月別の気温と何月に行くか。都市を切り替えて見られます。" },
+  { href: "/tools/japan-weather", group: "jp-trip", name: "日本の天気・服装ガイド（13都市）", desc: "福岡・大阪・東京・札幌・沖縄・京都・名古屋・広島・仙台・熊本・鹿児島・函館・金沢の現在の気温・体感温度、数日分の予報と服装、月別の気温と何月に行くか。都市を切り替えて見られます。" },
   { href: "/tools/jp-holidays", group: "jp-trip", name: "祝日・連休カレンダー", desc: "国民の祝日・振替休日・ゴールデンウィーク・シルバーウィーク・年末年始の連休を、祝日法のルールで2022〜2099年まで計算。" },
-  { href: "/tools/sakura", group: "jp-trip", name: "桜の開花・満開 平年日", desc: "福岡・大阪・東京・京都・札幌・沖縄など9都市の桜の開花日・満開日（気象庁の平年日）と、お花見におすすめの時期、開花予想を確認できるサイト。" },
+  { href: "/tools/sakura", group: "jp-trip", name: "桜の開花・満開 平年日", desc: "福岡・大阪・東京・京都・札幌・沖縄など13都市の桜の開花日・満開日（気象庁の平年日）と、お花見におすすめの時期、開花予想を確認できるサイト。" },
   { href: "/tools/plug-check", group: "jp-trip", name: "海外旅行 家電の電圧・プラグ確認", desc: "日本の家電は台湾で使える？電圧・周波数・プラグの形から、そのまま使えるか、変圧器や変換プラグが要るかを判定。" },
   { href: "/tools/taiwan-fukuoka", group: "air", name: "台湾⇄福岡 直行便", desc: "台湾の各空港と福岡空港を結ぶ今日の直行便。時刻・航空会社・遅延状況を福岡空港の運航情報から表示。" },
 ];
@@ -38,6 +38,10 @@ export const TOOL_JA_CITIES: ToolJa[] = [
   { href: "/tools/nagoya-weather", group: "jp-trip", name: "名古屋の天気・服装ガイド", desc: "名古屋のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
   { href: "/tools/hiroshima-weather", group: "jp-trip", name: "広島の天気・服装ガイド", desc: "広島のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
   { href: "/tools/sendai-weather", group: "jp-trip", name: "仙台の天気・服装ガイド", desc: "仙台のいまの気温・体感温度、月別の気温、冬の寒さ、服装の目安。" },
+  { href: "/tools/kumamoto-weather", group: "jp-trip", name: "熊本の天気・服装ガイド", desc: "熊本のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  { href: "/tools/kagoshima-weather", group: "jp-trip", name: "鹿児島の天気・服装ガイド", desc: "鹿児島のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  { href: "/tools/hakodate-weather", group: "jp-trip", name: "函館の天気・服装ガイド", desc: "函館のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
+  { href: "/tools/kanazawa-weather", group: "jp-trip", name: "金沢の天気・服装ガイド", desc: "金沢のいまの気温・体感温度、月別の気温、何月に行くか、服装の目安。" },
 ];
 
 /** 日本語のツールがあるグループだけ（名前は TOOL_GROUPS の ja） */

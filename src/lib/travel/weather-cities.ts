@@ -1,7 +1,7 @@
 // 日本城市天氣＋穿搭頁的城市設定（福岡 2026-11-24、大阪／東京 2026-12-02、札幌／沖繩／京都／名古屋／廣島／仙台 2026-12-02，流量待辦）。
 // 沒有 server-only：頁面、sitemap、相互連結都要讀；抓資料在 lib/live/weather.ts。
 // 福岡、大阪、東京的月平均來自 Open-Meteo 近 10 年（climate-data.json）；後來新增的六城用日本氣象廳「平年値」1991～2020（jma-normals.json）。
-export const WEATHER_CITY_IDS = ["fk", "osaka", "tokyo", "sapporo", "naha", "kyoto", "nagoya", "hiroshima", "sendai"] as const;
+export const WEATHER_CITY_IDS = ["fk", "osaka", "tokyo", "sapporo", "naha", "kyoto", "nagoya", "hiroshima", "sendai", "kumamoto", "kagoshima", "hakodate", "kanazawa"] as const;
 export type JpCityId = (typeof WEATHER_CITY_IDS)[number];
 
 export interface JpWeatherCity {
@@ -30,6 +30,11 @@ export const JP_WEATHER_CITIES: JpWeatherCity[] = [
   { id: "nagoya", slug: "nagoya-weather", zh: "名古屋", en: "Nagoya", ja: "名古屋", lat: 35.18, lon: 136.91, data: "jma", airport: "NGO" },
   { id: "hiroshima", slug: "hiroshima-weather", zh: "廣島", en: "Hiroshima", ja: "広島", lat: 34.39, lon: 132.46, data: "jma", airport: "HIJ" },
   { id: "sendai", slug: "sendai-weather", zh: "仙台", en: "Sendai", ja: "仙台", lat: 38.27, lon: 140.87, data: "jma", airport: "SDJ" },
+  // 2026-12-08 追加：台灣有直飛（TDX 表定）的四城。金澤的機場是小松（KMQ），天氣用金沢市區測站
+  { id: "kumamoto", slug: "kumamoto-weather", zh: "熊本", en: "Kumamoto", ja: "熊本", lat: 32.8, lon: 130.71, data: "jma", airport: "KMJ" },
+  { id: "kagoshima", slug: "kagoshima-weather", zh: "鹿兒島", en: "Kagoshima", ja: "鹿児島", lat: 31.6, lon: 130.56, data: "jma", airport: "KOJ" },
+  { id: "hakodate", slug: "hakodate-weather", zh: "函館", en: "Hakodate", ja: "函館", lat: 41.77, lon: 140.73, data: "jma", airport: "HKD" },
+  { id: "kanazawa", slug: "kanazawa-weather", zh: "金澤", en: "Kanazawa", ja: "金沢", lat: 36.56, lon: 136.66, data: "jma", airport: "KMQ" },
 ];
 
 export const jpCity = (id: JpCityId) => JP_WEATHER_CITIES.find((c) => c.id === id)!;

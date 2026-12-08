@@ -5,7 +5,7 @@ import { bloomToFull, dayOfYear, fmtMD, SAKURA_NORMALS, viewingWindow } from "@/
 import { JP_WEATHER_CITIES } from "@/lib/travel/weather-cities";
 
 describe("櫻花平年值", () => {
-  it("9 個城市每個都有一筆、沒有重複", () => {
+  it("13 個城市每個都有一筆、沒有重複", () => {
     expect(SAKURA_NORMALS.map((n) => n.id).toSorted()).toEqual(JP_WEATHER_CITIES.map((c) => c.id).toSorted());
   });
   it("滿開在開花之後 3～20 天（氣象廳平年日）", () => {

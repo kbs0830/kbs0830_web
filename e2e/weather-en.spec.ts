@@ -16,6 +16,10 @@ const CITIES = [
   { slug: "nagoya-weather", en: "Nagoya", zh: "名古屋" },
   { slug: "hiroshima-weather", en: "Hiroshima", zh: "廣島" },
   { slug: "sendai-weather", en: "Sendai", zh: "仙台" },
+  { slug: "kumamoto-weather", en: "Kumamoto", zh: "熊本" },
+  { slug: "kagoshima-weather", en: "Kagoshima", zh: "鹿兒島" },
+  { slug: "hakodate-weather", en: "Hakodate", zh: "函館" },
+  { slug: "kanazawa-weather", en: "Kanazawa", zh: "金澤" },
 ];
 
 // 工具頁沒有 KeyboardShortcuts，不會有 data-hydrated（gotoReady 只給首頁類用）：直接 goto，要看的東西靠 expect 自動等
@@ -90,7 +94,7 @@ for (const c of CITIES) {
     await expect(sun.getByText(/^\d{1,2}:\d{2} (am|pm)$/)).toHaveCount(2);
     await expect(sun.getByText(/^\d+h \d+m$/)).toHaveCount(1);
     await expect(page.getByRole("navigation", { name: "Other months" }).getByRole("link")).toHaveCount(13); // 其他 11 個月＋上一月、下一月
-    await expect(page.getByRole("navigation", { name: "Same month in other cities" }).getByRole("link")).toHaveCount(8);
+    await expect(page.getByRole("navigation", { name: "Same month in other cities" }).getByRole("link")).toHaveCount(12);
     // 氣象廳平年值的城市有氣象廳的出處連結；福岡、大阪、東京是 Open-Meteo 近 10 年平均（沒有外部連結，數字來源寫在說明文字裡）
     if (!["fukuoka-weather", "osaka-weather", "tokyo-weather"].includes(c.slug)) await expect(page.locator("main a[href^='https://www.data.jma.go.jp/']").first()).toBeAttached();
     else await expect(page.locator("main")).toContainText("Open-Meteo Historical Weather API");
@@ -104,7 +108,7 @@ for (const c of CITIES) {
     await expect(page.getByRole("navigation", { name: `${c.en} weather by month` }).getByRole("link")).toHaveCount(12);
     await expect(page.getByRole("heading", { name: /^Sunrise & sunset today/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: `Best time to visit ${c.en}` })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Weather in other Japanese cities" }).getByRole("link")).toHaveCount(8);
+    await expect(page.getByRole("navigation", { name: "Weather in other Japanese cities" }).getByRole("link")).toHaveCount(12);
     await expect(page.getByRole("link", { name: "All tools" }).first()).toHaveAttribute("href", "/en/tools");
   });
 }

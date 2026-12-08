@@ -11,6 +11,11 @@ const STATIONS = {
   nagoya: { prec: 51, block: 47636, name: "名古屋" },
   hiroshima: { prec: 67, block: 47765, name: "広島" },
   sendai: { prec: 34, block: 47590, name: "仙台" },
+  // 2026-12-08 追加（台灣有直飛的四城；金沢的機場在小松，天氣看金沢市區測站）
+  kumamoto: { prec: 86, block: 47819, name: "熊本" },
+  kagoshima: { prec: 88, block: 47827, name: "鹿児島" },
+  hakodate: { prec: 23, block: 47430, name: "函館" },
+  kanazawa: { prec: 56, block: 47605, name: "金沢" },
 };
 
 async function rows(prec, block, view) {

@@ -52,7 +52,7 @@ const HAS_ENGLISH: RegExp[] = [
   // 2026-12-02 租屋初期費用、羅馬字、排程工作 XML
   /^\/tools\/rent-cost$/,
   // 2026-12-02 日本城市天氣＋每月穿搭（9 城各 1＋12 頁；城市名單跟 lib/travel/weather-cities.ts 一致，weather-cities.test 會擋）
-  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai)-weather(\/([1-9]|1[0-2]))?$/,
+  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/,
   // 2026-12-02 滑雪場天氣（總覽＋4 個雪場；雪場名單跟 lib/travel/ski-resorts.ts 一致，ski-resorts.test 會擋）
   /^\/tools\/ski-weather(\/(niseko|hakuba|zao|karuizawa))?$/,
   /^\/tools\/thsr$/, // 高鐵待避、交會查詢、車次編號（2026-12-02）
@@ -70,7 +70,7 @@ const HAS_JAPANESE: RegExp[] = [
   /^\/tools\/(jpy|japan-tax|jp-holidays|plug-check|taiwan-fukuoka|sakura)$/,
   /^\/tools\/rent-cost$/,
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02）
-  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 lib/travel/weather-cities.ts 一致（weather-cities.test 會擋）
+  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 lib/travel/weather-cities.ts 一致（weather-cities.test 會擋）
   // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文
   /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka|sdj|hij|kmj|koj|kmq|okj|tak|hkd|akj|toy)-(tpe|tsa|khh|rmq|tnn)$/,
   /^\/tools$/,

@@ -70,7 +70,7 @@ export function SakuraLine({ id, month, locale = "zh-Hant" }: { id: JpCityId; mo
     <p className="mb-10 text-sm font-light text-(--text) leading-relaxed text-pretty">
       {en ? `${c.en} cherry blossoms normally open on ${b} and peak on ${f}. ` : ja ? `${c.ja}の桜は、平年だと${b}に開花、${f}に満開です。` : `${c.zh}櫻花平年 ${b} 開花、${f} 滿開。`}
       <Link href={href} className={link}>
-        {en ? "All 9 cities: cherry blossom dates →" : ja ? "9都市の桜の開花日はこちら →" : "9 個城市的櫻花開花時間 →"}
+        {en ? "All 13 cities: cherry blossom dates →" : ja ? "13都市の桜の開花日はこちら →" : "13 個城市的櫻花開花時間 →"}
       </Link>
     </p>
   );

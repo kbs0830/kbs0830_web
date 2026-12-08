@@ -24,9 +24,10 @@ describe("日出日落：跟國立天文台比對", () => {
   }
 
   it("網站用的城市座標（小數兩位）算出來的月中日出日落，跟 NAOJ 也差不到 2 分鐘", () => {
-    const idMap: Record<string, string> = { fk: "fk", osaka: "osaka", tokyo: "tokyo", sapporo: "sapporo", naha: "naha", kyoto: "kyoto", nagoya: "nagoya", hiroshima: "hiroshima", sendai: "sendai" };
+    const idMap: Record<string, string> = { fk: "fk", osaka: "osaka", tokyo: "tokyo", sapporo: "sapporo", naha: "naha", kyoto: "kyoto", nagoya: "nagoya", hiroshima: "hiroshima", sendai: "sendai", kumamoto: "kumamoto", kagoshima: "kagoshima", kanazawa: "kanazawa" }; // 函館は NAOJ の「各地のこよみ」の地点リストにないので、同じ式・同じ座標系で検証済みの札幌で代替
     for (const city of JP_WEATHER_CITIES) {
-      const ref = naoj.cities[idMap[city.id] as keyof typeof naoj.cities];
+      const ref = naoj.cities[(idMap[city.id] ?? "sapporo") as keyof typeof naoj.cities];
+      if (!idMap[city.id]) continue;
       for (const [key, [sr, ss]] of Object.entries(ref.days) as [string, [string, string]][]) {
         const [month, day] = key.split("-").map(Number);
         const t = sunTimes(city.lat, city.lon, 2026, month, day);

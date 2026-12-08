@@ -5,7 +5,7 @@ import { SNOW_FESTIVAL, md } from "@/lib/tools/sapporo-snow-festival";
 import { COMFORT, highlightsFor } from "@/lib/travel/city-guide";
 import { cityMonthData, cityMonthInfo, MONTHS, outfitFor, rainSeasonsFor } from "@/lib/travel/fukuoka-climate";
 import { dayOfYear, fmtMD, SAKURA_NORMALS, viewingWindow } from "@/lib/travel/sakura";
-import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/lib/travel/weather-cities";
+import { jpCity, type JpCityId } from "@/lib/travel/weather-cities";
 
 // 「日本 X 月去哪裡、穿什麼」月份總覽（2026-12-07，流量研究：Search Console 有「12月 京都 天気」這類「月份＋日本」的搜尋字）：
 // /tools/japan-month（索引）、/tools/japan-month/3（12 頁）。全部從現有資料算，沒有手寫數字：
@@ -159,18 +159,18 @@ function featuresOf(month: number, cities: CityMonth[]): MonthFeature[] {
   if (Number(a.slice(5, 7)) === month || Number(b.slice(5, 7)) === month) {
     out.push({ kind: "snow-festival", text: `札幌雪祭 ${md(a)}～${md(b)}（${MONTH_YEAR} 年官網日期），大通公園、つどーむ、すすきの三個會場`, href: "/tools/sapporo-snow-festival", linkLabel: "雪祭 × 春節連假 →" });
   }
-  const bloom = SAKURA_NORMALS.filter(sakuraBy).toSorted((x, y) => dayOfYear(x.full) - dayOfYear(y.full));
+  const bloom = SAKURA_NORMALS.filter((n) => NORTH_TO_SOUTH.includes(n.id)).filter(sakuraBy).toSorted((x, y) => dayOfYear(x.full) - dayOfYear(y.full));
   if (bloom.length) {
     out.push({
       kind: "sakura",
       text: `櫻花（平年值）：${bloom.map((n) => `${jpCity(n.id).zh} ${fmtMD(n.bloom, "zh-Hant")} 開花、${fmtMD(n.full, "zh-Hant")} 滿開${n.species === "hikan" ? "（寒緋櫻）" : ""}`).join("；")}`,
       href: "/tools/sakura",
-      linkLabel: "9 城櫻花日期 →",
+      linkLabel: "櫻花日期總覽 →",
     });
   }
-  const plum = JP_WEATHER_CITIES.filter((c) => rainSeasonsFor(c.id).plum?.months.includes(month) && c.id !== "sapporo");
+  const plum = NORTH_TO_SOUTH.map(jpCity).filter((c) => rainSeasonsFor(c.id).plum?.months.includes(month) && c.id !== "sapporo");
   if (plum.length) out.push({ kind: "rain", text: `梅雨季：${plum.map((c) => c.zh).join("、")}（常整天陰雨，北海道沒有明顯梅雨）` });
-  const typhoon = JP_WEATHER_CITIES.filter((c) => rainSeasonsFor(c.id).typhoon?.months.includes(month));
+  const typhoon = NORTH_TO_SOUTH.map(jpCity).filter((c) => rainSeasonsFor(c.id).typhoon?.months.includes(month));
   if (typhoon.length) out.push({ kind: "typhoon", text: `颱風季：${typhoon.map((c) => c.zh).join("、")}，班機與船班可能受影響，出發前看預報` });
   if (month === 12) out.push({ kind: "year-end", text: "12/29 起進入年末年始：官廳、銀行休息，很多店家與餐廳休到 1/3", href: "/tools/japan-new-year", linkLabel: "年末年始店家怎麼休 →" });
   if (month === 1) out.push({ kind: "year-end", text: "1/1～1/3 是年始：官廳、銀行休息，很多店家休息或縮短營業，神社初詣人潮很多", href: "/tools/japan-new-year", linkLabel: "年末年始店家怎麼休 →" });
@@ -209,11 +209,11 @@ function headlineOf(month: number, cities: CityMonth[], coldest: CityMonth, warm
   if (median < COMFORT.highMin) parts.push(`怕冷去${warmest.zh}（平均 ${fmtRange(warmest.low, warmest.high)}）`);
   else if (median >= COMFORT.highMax - 1 && coldest.high < 30) parts.push(`怕熱去${coldest.zh}（平均 ${fmtRange(coldest.low, coldest.high)}）`);
   else if (comfort.length) parts.push(`最舒服的是${comfort.slice(0, 3).map((c) => c.zh).join("、")}（平均 ${fmtRange(Math.min(...comfort.slice(0, 3).map((c) => c.low)), Math.max(...comfort.slice(0, 3).map((c) => c.high)))}）`);
-  const bloom = SAKURA_NORMALS.filter((n) => n.full[0] === month).toSorted((x, y) => dayOfYear(x.full) - dayOfYear(y.full));
+  const bloom = SAKURA_NORMALS.filter((n) => NORTH_TO_SOUTH.includes(n.id) && n.full[0] === month).toSorted((x, y) => dayOfYear(x.full) - dayOfYear(y.full));
   if (bloom.length) parts.push(`賞櫻看${bloom.slice(0, 3).map((n) => jpCity(n.id).zh).join("、")}（平年約 ${fmtMD(bloom[0].full, "zh-Hant")} 滿開）`);
   const rainy = cities.filter((c) => rainSeasonsFor(c.id).plum?.months.includes(month) && c.id !== "sapporo");
   if (rainy.length >= 4) parts.push("梅雨季，行程留雨天備案");
-  else if (JP_WEATHER_CITIES.filter((c) => rainSeasonsFor(c.id).typhoon?.months.includes(month)).length >= 4) parts.push("颱風季，班機可能受影響");
+  else if (NORTH_TO_SOUTH.map(jpCity).filter((c) => rainSeasonsFor(c.id).typhoon?.months.includes(month)).length >= 4) parts.push("颱風季，班機可能受影響");
   if (month === 1) parts.push("1/1～1/3 很多店休");
   if (month === 12) parts.push("12/29 起很多店休");
   if (parts.length < 4) {

@@ -11,7 +11,7 @@ import { OWNER_NAME } from "@/lib/site/site";
 // 英文版（2026-12-02）：資料與算法跟中文版共用（lib/travel/sakura.ts）
 export const metadata: Metadata = withShare({
   title: `When Do Cherry Blossoms Bloom in Japan in 2027? Tokyo, Osaka, Fukuoka, Kyoto, Sapporo, Okinawa — ${OWNER_NAME}`,
-  description: "Cherry blossom first-bloom and full-bloom dates for 9 Japanese cities (Fukuoka, Osaka, Tokyo, Kyoto, Nagoya, Hiroshima, Sendai, Sapporo, Okinawa), from the Japan Meteorological Agency's 1991–2020 normals, with suggested viewing dates and where to find the official 2027 forecasts. Okinawa blooms in January; Sapporo is about five weeks after Tokyo.",
+  description: "Cherry blossom first-bloom and full-bloom dates for 13 Japanese cities (Fukuoka, Osaka, Tokyo, Kyoto, Nagoya, Hiroshima, Sendai, Kumamoto, Kagoshima, Hakodate, Kanazawa, Sapporo, Okinawa), from the Japan Meteorological Agency's 1991–2020 normals, with suggested viewing dates and where to find the official 2027 forecasts. Okinawa blooms in January; Sapporo is about five weeks after Tokyo.",
   alternates: { canonical: "/en/tools/sakura" },
 });
 

@@ -4,19 +4,19 @@ import { OPEN_METEO } from "@/lib/content/faq/sources";
 export const JAPAN_WEATHER_FAQ: FaqItem[] = [
   {
     q: "日本哪些城市可以查現在幾度、要穿什麼？",
-    a: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台 9 個城市。選一個城市，會顯示現在的氣溫、體感溫度、跟高雄差幾度，以及接下來幾天的最高最低溫與穿著建議；每個城市另有 12 個月的每月穿搭頁。",
+    a: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤 13 個城市。選一個城市，會顯示現在的氣溫、體感溫度、跟高雄差幾度，以及接下來幾天的最高最低溫與穿著建議；每個城市另有 12 個月的每月穿搭頁。",
     qJa: "日本のどの都市で、今の気温と服装の目安を調べられますか？",
-    aJa: "福岡・大阪・東京・札幌・沖縄・京都・名古屋・広島・仙台の9都市です。都市を選ぶと、今の気温・体感温度、これから数日の最高・最低気温と服装の目安を確認できます。各都市には、12か月分の月別の服装ページもあります。",
+    aJa: "福岡・大阪・東京・札幌・沖縄・京都・名古屋・広島・仙台・熊本・鹿児島・函館・金沢の13都市です。都市を選ぶと、今の気温・体感温度、これから数日の最高・最低気温と服装の目安を確認できます。各都市には、12か月分の月別の服装ページもあります。",
     qEn: "Which Japanese cities can I check the temperature and what to wear for?",
-    aEn: "Nine: Fukuoka, Osaka, Tokyo, Sapporo, Okinawa, Kyoto, Nagoya, Hiroshima and Sendai. Pick a city to see the current and feels-like temperature, how it compares with Kaohsiung, and the next few days' highs and lows with what to wear. Each city also has 12 monthly outfit pages.",
+    aEn: "Thirteen: Fukuoka, Osaka, Tokyo, Sapporo, Okinawa, Kyoto, Nagoya, Hiroshima, Sendai, Kumamoto, Kagoshima, Hakodate and Kanazawa. Pick a city to see the current and feels-like temperature, how it compares with Kaohsiung, and the next few days' highs and lows with what to wear. Each city also has 12 monthly outfit pages.",
   },
   {
     q: "現在去日本，各城市差幾度？",
-    a: "頁面有「9 城今天溫度一覽」：每個城市現在的氣溫、今天的最高與最低溫，以及比高雄高或低幾度，一眼看出北海道跟沖繩差多少。",
+    a: "頁面有「13 城今天溫度一覽」：每個城市現在的氣溫、今天的最高與最低溫，以及比高雄高或低幾度，一眼看出北海道跟沖繩差多少。",
     qJa: "今、日本へ行くなら、都市ごとにどれくらい気温が違いますか？",
-    aJa: "ページの「9都市の今日の気温」の表で、各都市の今の気温と今日の最高・最低気温を確認できます。北海道と沖縄の気温差もひと目で分かります。",
+    aJa: "ページの「13都市の今日の気温」の表で、各都市の今の気温と今日の最高・最低気温を確認できます。北海道と沖縄の気温差もひと目で分かります。",
     qEn: "How different is the temperature between Japanese cities right now?",
-    aEn: "The page has a \"Today in 9 cities\" table: each city's current temperature, today's high and low, and how many degrees warmer or colder it is than Kaohsiung, so you can see at a glance how far apart Hokkaido and Okinawa are.",
+    aEn: "The page has a \"Today in 13 cities\" table: each city's current temperature, today's high and low, and how many degrees warmer or colder it is than Kaohsiung, so you can see at a glance how far apart Hokkaido and Okinawa are.",
   },
   {
     q: "天氣資料從哪來、多久更新？",

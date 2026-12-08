@@ -2,14 +2,14 @@ import { test, expect } from "@playwright/test";
 
 // 子頁面沒有 data-hydrated（只有首頁有，gotoReady 在這裡不能用），互動前用 toPass 等 hydration。
 // 日本天氣與穿搭總覽（2026-12-02，9 城合成一個入口）：/tools/japan-weather。城市頁網址照舊（weather-cities.spec 管），這裡看入口本身。
-const CITY_ZH = ["福岡", "大阪", "東京", "札幌", "沖繩", "京都", "名古屋", "廣島", "仙台"];
+const CITY_ZH = ["福岡", "大阪", "東京", "札幌", "沖繩", "京都", "名古屋", "廣島", "仙台", "熊本", "鹿兒島", "函館", "金澤"];
 const NOW = /現在 -?\d+°C|現在的天氣暫時讀不到/; // Open-Meteo 暫時掛掉時是「暫時讀不到」，兩種都算正常
 
-test("總覽：9 顆城市 chip、切換顯示那個城市、網址帶 hash、連到城市頁與每月頁", async ({ page }) => {
+test("總覽：13 顆城市 chip、切換顯示那個城市、網址帶 hash、連到城市頁與每月頁", async ({ page }) => {
   await page.goto("/tools/japan-weather");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("日本天氣與穿搭：現在幾度、穿什麼");
   const tabs = page.getByRole("tablist", { name: "選城市" }).getByRole("tab");
-  await expect(tabs).toHaveCount(9);
+  await expect(tabs).toHaveCount(13);
   expect(await tabs.allInnerTexts()).toEqual(CITY_ZH);
   // 預設福岡
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
@@ -31,12 +31,12 @@ test("總覽：9 顆城市 chip、切換顯示那個城市、網址帶 hash、�
   await expect(page.getByRole("tabpanel").getByText(new RegExp(`沖繩${NOW.source}`)).first()).toBeVisible();
 });
 
-test("總覽：網址 #osaka 直接打開大阪；9 城今天溫度一覽 9 列、連到各城頁；季節性頁面連結", async ({ page }) => {
+test("總覽：網址 #osaka 直接打開大阪；13 城今天溫度一覽 13 列、連到各城頁；季節性頁面連結", async ({ page }) => {
   await page.goto("/tools/japan-weather#osaka");
   await expect(page.getByRole("tab", { name: "大阪" })).toHaveAttribute("aria-selected", "true");
-  const table = page.getByRole("region", { name: "9 城今天溫度一覽" });
-  await expect(table.locator("li")).toHaveCount(9); // 溫度條（2026-12-03 由表格改成清單）
-  for (const slug of ["fukuoka", "osaka", "tokyo", "sapporo", "okinawa", "kyoto", "nagoya", "hiroshima", "sendai"]) {
+  const table = page.getByRole("region", { name: "13 城今天溫度一覽" });
+  await expect(table.locator("li")).toHaveCount(13); // 溫度條（2026-12-03 由表格改成清單）
+  for (const slug of ["fukuoka", "osaka", "tokyo", "sapporo", "okinawa", "kyoto", "nagoya", "hiroshima", "sendai", "kumamoto", "kagoshima", "hakodate", "kanazawa"]) {
     await expect(table.locator(`a[href="/tools/${slug}-weather"]`)).toBeVisible();
   }
   const seasonal = page.getByRole("navigation", { name: "季節性的天氣工具" });
@@ -47,20 +47,20 @@ test("總覽：網址 #osaka 直接打開大阪；9 城今天溫度一覽 9 列�
   expect(await page.locator('script[type="application/ld+json"]').allTextContents().then((l) => l.join(""))).toContain("FAQPage");
 });
 
-test("城市頁上方有「切換城市」：連到總覽與其他 8 城，目前這個城市不是連結；canonical 還是自己", async ({ page }) => {
+test("城市頁上方有「切換城市」：連到總覽與其他 12 城，目前這個城市不是連結；canonical 還是自己", async ({ page }) => {
   await page.goto("/tools/fukuoka-weather");
   const nav = page.getByRole("navigation", { name: "切換城市" });
   await expect(nav.locator('a[href="/tools/japan-weather"]')).toBeVisible();
-  await expect(nav.getByRole("link")).toHaveCount(9); // 總覽＋其他 8 城
+  await expect(nav.getByRole("link")).toHaveCount(13); // 總覽＋其他 12 城
   await expect(nav.locator('[aria-current="page"]')).toHaveText("福岡");
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain("/tools/fukuoka-weather");
 });
 
-test("工具總覽 /tools 只有一項日本天氣、Ctrl+K 搜城市名找得到城市頁、sitemap 有總覽＋9 城", async ({ page, request }) => {
+test("工具總覽 /tools 只有一項日本天氣、Ctrl+K 搜城市名找得到城市頁、sitemap 有總覽＋13 城", async ({ page, request }) => {
   await page.goto("/tools");
   const main = page.locator("main");
   await expect(main.locator('a[href="/tools/japan-weather"]').first()).toBeVisible();
-  for (const slug of ["fukuoka", "osaka", "tokyo", "sapporo", "okinawa", "kyoto", "nagoya", "hiroshima", "sendai"]) {
+  for (const slug of ["fukuoka", "osaka", "tokyo", "sapporo", "okinawa", "kyoto", "nagoya", "hiroshima", "sendai", "kumamoto", "kagoshima", "hakodate", "kanazawa"]) {
     await expect(main.locator(`a[href="/tools/${slug}-weather"]`)).toHaveCount(0);
   }
   const xml = await (await request.get("/sitemap.xml")).text();
@@ -84,7 +84,7 @@ test.describe("手機 390px", () => {
     const box = (await sentence.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(844);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-    const row = page.getByRole("region", { name: "9 城今天溫度一覽" }).locator("li a").first();
+    const row = page.getByRole("region", { name: "13 城今天溫度一覽" }).locator("li a").first();
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
@@ -92,15 +92,15 @@ test.describe("手機 390px", () => {
     await page.goto("/tools/osaka-weather");
     const nav = page.getByRole("navigation", { name: "切換城市" });
     await expect(nav.getByRole("link").first()).toBeVisible();
-    // 總覽＋9 城（目前這個是 span）；版面穩定前高度可能是 0，用 poll 等
-    await expect.poll(async () => (await nav.evaluate((n) => [...n.children].map((e) => e.getBoundingClientRect().height))).filter((h) => h >= 44).length).toBe(10);
+    // 總覽＋13 城共 14 顆（目前這個是 span）；版面穩定前高度可能是 0，用 poll 等
+    await expect.poll(async () => (await nav.evaluate((n) => [...n.children].map((e) => e.getBoundingClientRect().height))).filter((h) => h >= 44).length).toBe(14);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   });
 });
 
-test("9 城一覽可排序：北→南、溫度高→低、低→高；sitemap 有總覽（中英日）", async ({ page, request }) => {
+test("13 城一覽可排序：北→南、溫度高→低、低→高；sitemap 有總覽（中英日）", async ({ page, request }) => {
   await page.goto("/tools/japan-weather");
-  const rows = page.getByRole("region", { name: "9 城今天溫度一覽" }).locator("li");
+  const rows = page.getByRole("region", { name: "13 城今天溫度一覽" }).locator("li");
   await expect(rows.first()).toContainText("札幌"); // 預設北→南
   await expect(rows.last()).toContainText("沖繩");
   const temps = async () => (await rows.locator("span.font-mono").allInnerTexts()).map((t) => parseInt(t, 10));

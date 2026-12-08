@@ -7,17 +7,17 @@ import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
 import { OWNER_NAME } from "@/lib/site/site";
 
-// 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：9 個城市的開花、滿開平年值（氣象廳 1991～2020），資料與算法在 lib/travel/sakura.ts。
+// 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：13 個城市的開花、滿開平年值（氣象廳 1991～2020），資料與算法在 lib/travel/sakura.ts。
 // 不做自己的預測：預測只放官方／權威機構的連結。
 export const metadata: Metadata = withShare({
   title: `2027 日本櫻花什麼時候開？東京、大阪、福岡、京都、札幌、沖繩開花與滿開日（氣象廳平年值） · Sakura — ${OWNER_NAME}`,
-  description: "2027 日本櫻花開花時間：福岡、大阪、東京、京都、名古屋、廣島、仙台、札幌、沖繩 9 個城市的開花日與滿開日（日本氣象廳平年值，1991～2020），建議賞櫻的日期區間，預測公布後去哪看。沖繩是寒緋櫻、北海道比東京晚約 5 週。",
+  description: "2027 日本櫻花開花時間：福岡、大阪、東京、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤、札幌、沖繩 13 個城市的開花日與滿開日（日本氣象廳平年值，1991～2020），建議賞櫻的日期區間，預測公布後去哪看。沖繩是寒緋櫻、北海道比東京晚約 5 週。",
   alternates: { canonical: "/tools/sakura" },
 });
 
 export default function SakuraPage() {
   return (
-    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Sakura" title={<>日本櫻花開花時間</>} intro="2027 年的櫻花什麼時候開？先看氣象廳的平年值：9 個城市一城一列，開花日、滿開日、建議安排的日期，由早到晚排。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Sakura" title={<>日本櫻花開花時間</>} intro="2027 年的櫻花什麼時候開？先看氣象廳的平年值：13 個城市一城一列，開花日、滿開日、建議安排的日期，由早到晚排。">
       <ToolJsonLd href="/tools/sakura" />
       <section className="mb-10 rounded-sm border border-(--border) p-4" aria-labelledby="sakura-forecast">
         <h2 id="sakura-forecast" className="text-sm font-normal text-(--text)">2027 年的預測還沒公布</h2>
@@ -40,7 +40,7 @@ export default function SakuraPage() {
           開花日、滿開日取自氣象廳「生物季節觀測」的平年日（1991～2020 年平均，2026-12-02 讀取）：
           <a href="https://www.data.jma.go.jp/sakura/data/sakura_kaika.html" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">開花</a>、
           <a href="https://www.data.jma.go.jp/sakura/data/sakura_mankai.html" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">滿開</a>。
-          觀測站是各城市氣象台的標本木：福岡、東京、名古屋、廣島、京都、大阪、仙台、札幌，沖繩是那霸（寒緋櫻）。開花＝標本木上有 5～6 朵以上開花，滿開＝約 8 成以上的花苞開了。
+          觀測站是各城市氣象台的標本木：福岡、東京、名古屋、廣島、京都、大阪、仙台、熊本、鹿兒島、函館、金澤、札幌，沖繩是那霸（寒緋櫻）。開花＝標本木上有 5～6 朵以上開花，滿開＝約 8 成以上的花苞開了。
         </p>
         <p>本站不做自己的開花預測，也不保證任何一年的日期；2026 年的實際日期取自氣象廳 2027 年開花頁的「昨年」欄。預測請看上面的官方／權威機構連結。賞櫻景點的開放時間與夜櫻活動請看各景點官網。</p>
       </ToolNote>

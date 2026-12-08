@@ -36,14 +36,14 @@ function pageText(locale: Locale) {
   if (locale === "en") {
     return {
       eyebrow: "Tools · Japan Weather",
-      title: "Japan weather now: what to wear in 9 cities",
+      title: "Japan weather now: what to wear in 13 cities",
       intro: "Pick a city to see how warm it is right now, how it compares with Kaohsiung (Taiwan), what to wear over the next few days and month by month. Advice is written from a Taiwanese traveler's sense of cold (on the chilly side).",
     };
   }
   if (locale === "ja") {
     return {
       eyebrow: "Tools · 日本の天気",
-      title: "主要9都市の今日の天気と服装",
+      title: "主要13都市の今日の天気と服装",
       intro: "都市を選ぶと、今の気温と体感温度、これから数日間と月ごとの服装の目安を確認できます。",
     };
   }
@@ -120,7 +120,7 @@ async function JapanWeatherContent({ locale }: { locale: Locale }) {
       {/* 9 城今天溫度一覽：一眼看出北海道跟沖繩差幾度。城市名是連結（44px 高），連到各城頁 */}
       <section className="mt-14" aria-labelledby="jp-today">
         <h2 id="jp-today" className={h2}>
-          {en ? "Today in 9 cities" : ja ? "9都市の今日の気温" : "9 城今天溫度一覽"}
+          {en ? "Today in 13 cities" : ja ? "13都市の今日の気温" : "13 城今天溫度一覽"}
         </h2>
         <JapanTodayTable
           rows={JP_WEATHER_CITIES.map((c) => {
@@ -170,7 +170,7 @@ function RelatedWeatherTools({ locale }: { locale: Locale }) {
   const ja = locale === "ja";
   const all: { href: string; zh: string; en: string; ja: string; noteZh: string; noteEn: string; noteJa: string }[] = [
     { href: "/tools/ski-weather", zh: "滑雪場天氣", en: "Ski resort weather", ja: "スキー場の天気", noteZh: "二世谷、白馬、藏王、輕井澤山上現在幾度、降雪預報", noteEn: "Mountain temperature and snowfall for Niseko, Hakuba, Zao and Karuizawa", noteJa: "" },
-    { href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Cherry blossom dates", ja: "桜の開花・満開 平年日", noteZh: "9 城的開花日與滿開日", noteEn: "First-bloom and full-bloom dates for 9 cities", noteJa: "9都市の開花日・満開日" },
+    { href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Cherry blossom dates", ja: "桜の開花・満開 平年日", noteZh: "13 城的開花日與滿開日", noteEn: "First-bloom and full-bloom dates for 13 cities", noteJa: "13都市の開花日・満開日" },
     { href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Sapporo Snow Festival 2027", ja: "", noteZh: "日期、穿什麼、怎麼去", noteEn: "Dates, what to wear and how to get there", noteJa: "" },
   ];
   const list = all.filter((t) => locale === "zh-Hant" || (en ? true : hasJapanese(t.href)));

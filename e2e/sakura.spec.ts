@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // 這些頁面是純伺服器輸出、沒有互動，不用等 hydration（子頁面沒有 data-hydrated 標記），所以用 page.goto
 
 // 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：/tools/sakura、/en/tools/sakura、/ja/tools/sakura。
-// 數字來自氣象廳平年值（lib/travel/sakura.ts，有單元測試）；這裡看畫面：9 城一列、由早到晚、手機不溢出、英文頁沒漢字、天氣頁有連結、axe。
+// 數字來自氣象廳平年值（lib/travel/sakura.ts，有單元測試）；這裡看畫面：13 城一列、由早到晚、手機不溢出、英文頁沒漢字、天氣頁有連結、axe。
 
 const PAGES = [
   { path: "/tools/sakura", lang: "zh-Hant", first: "沖繩", tokyo: "東京", h1: /日本櫻花開花時間/ },
@@ -12,12 +12,12 @@ const PAGES = [
 ];
 
 for (const p of PAGES) {
-  test(`${p.path}：9 城一列、沖繩最早、東京 3/24 開花`, async ({ page }) => {
+  test(`${p.path}：13 城一列、沖繩最早、東京 3/24 開花`, async ({ page }) => {
     await page.goto(p.path);
     await expect(page.locator("html")).toHaveAttribute("lang", p.lang);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.h1);
     const cities = page.locator("main section[aria-label] > ul > li");
-    await expect(cities).toHaveCount(9);
+    await expect(cities).toHaveCount(13);
     await expect(cities.first().getByRole("heading", { level: 3 })).toHaveText(p.first);
     const tokyo = cities.filter({ has: page.getByRole("heading", { level: 3, name: p.tokyo, exact: true }) });
     await expect(tokyo).toContainText(p.lang === "en" ? "Mar 24" : p.lang === "ja" ? "3月24日" : "3/24");
@@ -43,12 +43,12 @@ test("英文頁看得到的文字沒有漢字", async ({ page }) => {
 });
 
 test("3、4 月天氣頁有連到櫻花頁（中英日），沖繩 1 月、札幌 5 月也有", async ({ page }) => {
-  for (const [path, label] of [["/tools/osaka-weather/3", "9 個城市的櫻花開花時間"], ["/tools/fukuoka-weather/4", "9 個城市的櫻花開花時間"], ["/tools/okinawa-weather/1", "9 個城市的櫻花開花時間"], ["/tools/sapporo-weather/5", "9 個城市的櫻花開花時間"], ["/en/tools/tokyo-weather/3", "All 9 cities: cherry blossom dates"], ["/ja/tools/kyoto-weather/4", "9都市の桜の開花日はこちら"]]) {
+  for (const [path, label] of [["/tools/osaka-weather/3", "13 個城市的櫻花開花時間"], ["/tools/fukuoka-weather/4", "13 個城市的櫻花開花時間"], ["/tools/okinawa-weather/1", "13 個城市的櫻花開花時間"], ["/tools/sapporo-weather/5", "13 個城市的櫻花開花時間"], ["/en/tools/tokyo-weather/3", "All 13 cities: cherry blossom dates"], ["/ja/tools/kyoto-weather/4", "13都市の桜の開花日はこちら"]]) {
     await page.goto(path);
     await expect(page.getByRole("link", { name: label }), path).toBeVisible();
   }
   await page.goto("/tools/osaka-weather/8");
-  await expect(page.getByRole("link", { name: "9 個城市的櫻花開花時間" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "13 個城市的櫻花開花時間" })).toHaveCount(0);
 });
 
 test.describe("手機 390px", () => {

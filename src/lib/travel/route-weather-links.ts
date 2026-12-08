@@ -9,11 +9,11 @@ import type { Locale } from "@/lib/i18n/config";
 // 即時的天氣、匯率在 lib/live/route-cards.ts。沒有 server-only：純計算，單元測試直接呼叫。
 
 /** 日本機場 → 有天氣頁的城市（京都沒有自己的機場，關西算大阪；東京成田、羽田都算東京）。沒有天氣頁的地方機場回 null */
-const AIRPORT_CITY: Record<string, JpCityId> = { FUK: "fk", KIX: "osaka", NRT: "tokyo", HND: "tokyo", CTS: "sapporo", OKA: "naha", NGO: "nagoya", HIJ: "hiroshima", SDJ: "sendai" };
+const AIRPORT_CITY: Record<string, JpCityId> = { FUK: "fk", KIX: "osaka", NRT: "tokyo", HND: "tokyo", CTS: "sapporo", OKA: "naha", NGO: "nagoya", HIJ: "hiroshima", SDJ: "sendai", KMJ: "kumamoto", KOJ: "kagoshima", HKD: "hakodate", KMQ: "kanazawa" };
 export const cityOfAirport = (code: string): JpCityId | null => AIRPORT_CITY[code] ?? null;
 
 /** 城市降落的機場（京都 → 關西）；東京兩個 */
-const CITY_AIRPORTS: Record<JpCityId, string[]> = { fk: ["FUK"], osaka: ["KIX"], kyoto: ["KIX"], tokyo: ["NRT", "HND"], sapporo: ["CTS"], naha: ["OKA"], nagoya: ["NGO"], hiroshima: ["HIJ"], sendai: ["SDJ"] };
+const CITY_AIRPORTS: Record<JpCityId, string[]> = { fk: ["FUK"], osaka: ["KIX"], kyoto: ["KIX"], tokyo: ["NRT", "HND"], sapporo: ["CTS"], naha: ["OKA"], nagoya: ["NGO"], hiroshima: ["HIJ"], sendai: ["SDJ"], kumamoto: ["KMJ"], kagoshima: ["KOJ"], hakodate: ["HKD"], kanazawa: ["KMQ"] };
 
 const mins = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);

@@ -36,6 +36,10 @@ const cityData = {
   nagoya: jmaMonths("nagoya"),
   hiroshima: jmaMonths("hiroshima"),
   sendai: jmaMonths("sendai"),
+  kumamoto: jmaMonths("kumamoto"),
+  kagoshima: jmaMonths("kagoshima"),
+  hakodate: jmaMonths("hakodate"),
+  kanazawa: jmaMonths("kanazawa"),
 } satisfies Record<JpCityId, Month[]>;
 
 /** 這個城市 12 個月的平均（第 0 個是 1 月） */
@@ -121,10 +125,14 @@ const DEFAULT_REGION: Record<JpCityId, { zh: string; ja: string; en: string }> =
   nagoya: { zh: "東海", ja: "東海", en: "The Tokai region" },
   hiroshima: { zh: "中國地方", ja: "中国地方", en: "The Chugoku region" },
   sendai: { zh: "東北", ja: "東北", en: "The Tohoku region" },
+  kumamoto: { zh: "九州", ja: "九州", en: "Kyushu" },
+  kagoshima: { zh: "九州南部", ja: "九州南部", en: "Southern Kyushu" },
+  hakodate: { zh: "北海道", ja: "北海道", en: "Hokkaido" },
+  kanazawa: { zh: "北陸", ja: "北陸", en: "The Hokuriku region" },
 };
 export function rainSeasonsFor(id: JpCityId): { plum: RainSeason | null; typhoon: RainSeason | null } {
   const region = DEFAULT_REGION[id];
-  if (id === "sapporo") {
+  if (id === "sapporo" || id === "hakodate") {
     // 北海道沒有明顯的梅雨，颱風也很少直接影響
     return { plum: { months: [6, 7], zh: "北海道沒有明顯的梅雨季，6、7 月反而是雨少、涼爽的時候", ja: "北海道ははっきりした梅雨がなく、6〜7月は雨が少なくさわやかな時期です", en: "Hokkaido has no distinct rainy season; June and July are actually the dry, cool months" }, typhoon: null };
   }
