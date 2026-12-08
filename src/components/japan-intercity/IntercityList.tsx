@@ -31,7 +31,8 @@ export default function IntercityList({ areas, items }: { areas: { id: string; l
           {[{ id: "all", label: "全部" }, ...areas].map((a) => (
             <button key={a.id} type="button" aria-pressed={area === a.id} onClick={() => setArea(a.id)} className={`${chip} ${area === a.id ? on : off}`}>
               {a.label}
-              <span className="ml-1.5 font-mono text-[11px] text-(--muted)">{count(a.id)}</span>
+              {/* 選中時底色是 --accent-light：深色模式下 --muted 對比不到 4.5:1（a11y-sitemap 抓到），改跟文字同色 */}
+              <span className={`ml-1.5 font-mono text-[11px] ${area === a.id ? "" : "text-(--muted)"}`}>{count(a.id)}</span>
             </button>
           ))}
         </div>
