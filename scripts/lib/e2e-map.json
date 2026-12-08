@@ -51,6 +51,7 @@
 
     { "match": ["src/app/(zh)/tools/airport-distance/**", "src/components/tools/AirportDistance.tsx", "src/lib/tools/airport-distance*/**"], "specs": ["popular-routes", "tools", "a11y-sitemap"] },
     { "match": ["src/app/(zh)/tools/air-travel-stats/**", "src/components/tools/AviationCharts.tsx"], "specs": ["air-travel-stats"] },
+    { "match": ["src/app/(zh)/tools/power-bank/**", "src/app/ja/tools/power-bank/**", "src/components/power-bank/**", "src/lib/power-bank/**", "src/lib/content/faq/power-bank.ts"], "specs": ["power-bank", "i18n-ja"] },
     { "match": ["src/app/(zh)/tools/election-map/**", "src/components/election/**", "src/lib/election/**"], "specs": ["election-map"] },
     { "match": ["src/app/(zh)/tools/flight-poster/**", "src/components/tools/FlightPoster.tsx"], "specs": ["flight-poster"] },
     { "match": ["src/app/(zh)/tools/fukuoka-weather/**", "src/app/(zh)/tools/taiwan-fukuoka/**"], "specs": ["fukuoka-months", "city-months", "weather-cities", "a11y-sitemap"] },

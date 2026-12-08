@@ -35,6 +35,7 @@ import { MRT_FAQ } from "@/lib/mrt/faq";
 import { NYH_FAQ } from "@/lib/tools/new-year-holiday";
 import { PLUG_CHECK_FAQ } from "@/lib/content/faq/plug-check";
 import { TAIWAN_CUSTOMS_FAQ } from "@/lib/content/faq/taiwan-customs";
+import { POWER_BANK_FAQ } from "@/lib/content/faq/power-bank";
 import { POWER_COST_FAQ } from "@/lib/content/faq/power-cost";
 import { RENT_COST_FAQ } from "@/lib/content/faq/rent-cost";
 import { SNOW_FAQ } from "@/lib/tools/sapporo-snow-festival";
@@ -100,6 +101,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/japan-entry": { added: "2026-12-02", line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
   "/tools/taiwan-customs": { added: "2026-12-08", line: { zh: "從日本帶回台灣：菸酒免稅額、禁帶品", en: "Taiwan duty-free allowance coming home" }, faq: TAIWAN_CUSTOMS_FAQ },
+  "/tools/power-bank": { added: "2026-12-08", line: { zh: "行動電源上飛機：算 Wh、限帶 2 顆", en: "Power banks on planes: Wh, limits, rules" }, faq: POWER_BANK_FAQ },
   "/tools/plug-check": { added: "2026-11-30", line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
   "/tools/japan-new-year": { added: "2026-12-02", line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ },
   "/tools/sakura": { added: "2026-12-02", line: { zh: "櫻花何時開：13 城開花與滿開日", en: "Cherry blossom dates in 13 cities" }, faq: sakuraFaq() },

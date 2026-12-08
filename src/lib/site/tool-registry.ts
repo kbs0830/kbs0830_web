@@ -69,6 +69,7 @@ const TOOL_LIST = [
   { group: "jp-trip", href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Day Trips", desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結" },
   { group: "jp-trip", href: "/tools/kanji-jp", zh: "日文漢字・羅馬字", en: "Kanji", desc: "繁體轉日文寫法（學→学、發→発）；N5 漢字每日卡片＋10 題小測驗（進度只存在瀏覽器）；日文姓名假名轉羅馬字：護照式、標準ヘボン式、訓令式（辦護照、訂機票填英文名）" },
 
+  { group: "air", href: "/tools/power-bank", zh: "行動電源帶上飛機檢查", en: "Power Bank", desc: "行動電源帶上飛機：輸入 mAh 和電壓算出幾 Wh（20000mAh＝74Wh）；100 Wh 以下可以帶、100～160 Wh 先問航空公司、超過 160 Wh 不能帶；只能手提不能託運，每人限 2 顆，機上禁止使用與充電；華航、長榮、星宇、台灣虎航、樂桃、JAL、ANA 的官網規定（充電寶 機上 安檢 鋰電池）" },
   { group: "air", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
   { group: "air", href: "/airports/khh", zh: "小港機場航班動態", en: "KHH Flights", desc: "高雄小港機場接下來一小時的出發、抵達航班，延誤、取消，今天起降時間與每小時班次、常飛航點、捷運交通（高雄國際機場 KHH 航班查詢）" },
   { group: "air", href: "/tools/airport-distance", zh: "機場距離・抵達時間", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久；起飛當地時間加飛行時間，算降落地幾點到、隔不隔天（時差）" },
