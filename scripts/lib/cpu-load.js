@@ -39,6 +39,58 @@ function pickWorkers(cpuPct, base, { busyPct = 70, veryBusyPct = 85 } = {}) {
   return base;
 }
 
+/**
+ * 開跑前決定 Playwright worker 數（2026-12-08）：不要被「暫時的 CPU 尖峰」拖低整輪（worker 數開跑後不能改）。
+ * 實例：12/08 16:20 總機合併 E2E 開跑那一刻，旁邊另一個 worktree 的 build 剛好在跑，CPU 73% → 8 降成 2，之後 CPU 掉到 5% 也維持 2，
+ * 708 項跑了 40 分鐘以上（10 worker 時 10.8 分）。
+ * 做法：
+ * 1. 量 sampleMs 的 CPU；沒過門檻直接用 base
+ * 2. 偏忙：看是誰（build 中的 port、其他在跑的 E2E）。其他 E2E 在跑 ≥ othersE2eCut（預設 2）台＝真的忙，立刻降（不等）
+ * 3. 其他情況先等最多 waitMs（預設 60 秒）、每 sampleMs 重量，掉下去就用 base
+ * 4. 等完還忙：只有 build 在跑（沒有其他 E2E 或只有 1 台）＝CPU 是 build 造成的，門檻放寬到 busy 85／veryBusy 95（build 是 BelowNormal，
+ *    不該因此砍 worker）；沒有 build 也沒有別的 E2E＝是 test-server 以外的東西在吃，照原本門檻降
+ * @param {object} o
+ * @param {number} o.base
+ * @param {() => { builds: string[], e2es: string[] }} o.others  別人在跑的 build／E2E（port 或 pid 的標籤）
+ * @param {(ms: number) => Promise<number>} [o.sample]
+ * @param {(ms: number) => Promise<unknown>} [o.wait]  兩次取樣中間的間隔（測試換成假的）
+ * @param {number} [o.sampleMs]
+ * @param {number} [o.waitMs]
+ * @param {number} [o.othersE2eCut]
+ * @param {(msg: string) => void} [o.log]
+ * @returns {Promise<{ workers: number, cpuPct: number, waitedMs: number, reason: string | null }>}
+ */
+async function settleWorkers({ base, others, sample = sampleCpuPct, wait = sleep, sampleMs = 3000, waitMs = 60_000, othersE2eCut = 2, log = () => {} }) {
+  let waited = 0;
+  let pct = await sample(sampleMs);
+  const tag = (/** @type {{ builds: string[], e2es: string[] }} */ o) =>
+    `build 中 ${o.builds.length ? o.builds.join("、") : "無"}、其他 E2E ${o.e2es.length ? o.e2es.join("、") : "無"}`;
+  for (;;) {
+    if (pickWorkers(pct, base) === base) return { workers: base, cpuPct: pct, waitedMs: waited, reason: null };
+    const o = others();
+    if (o.e2es.length >= othersE2eCut) {
+      const w = pickWorkers(pct, base);
+      return { workers: w, cpuPct: pct, waitedMs: waited, reason: `CPU ${pct}%，已有 ${o.e2es.length} 台其他 E2E 在跑（${tag(o)}）` };
+    }
+    if (waited >= waitMs) {
+      if (o.builds.length > 0) {
+        const w = pickWorkers(pct, base, { busyPct: 85, veryBusyPct: 95 });
+        return {
+          workers: w,
+          cpuPct: pct,
+          waitedMs: waited,
+          reason: w === base ? `CPU ${pct}% 是旁邊 build 造成的（${tag(o)}），不降 worker` : `CPU ${pct}%，等了 ${Math.round(waited / 1000)} 秒仍偏忙（${tag(o)}）`,
+        };
+      }
+      return { workers: pickWorkers(pct, base), cpuPct: pct, waitedMs: waited, reason: `CPU ${pct}%，等了 ${Math.round(waited / 1000)} 秒仍偏忙，不是 test-server 的（${tag(o)}）` };
+    }
+    log(`CPU ${pct}% 偏忙（${tag(o)}），再量一次看會不會降（已等 ${Math.round(waited / 1000)} 秒，最多等 ${Math.round(waitMs / 1000)} 秒）`);
+    await wait(sampleMs);
+    pct = await sample(sampleMs); // 取樣本身也是 sampleMs 的時間
+    waited += sampleMs * 2;
+  }
+}
+
 const GB = 1024 ** 3;
 const round1 = (/** @type {number} */ x) => Math.round(x * 10) / 10;
 
@@ -104,4 +156,4 @@ function createLoadGate({ sampleCpu = sampleCpuPct, freeMem = os.freemem, cpuMax
 /** 現在的可用記憶體（GB，一位小數） */
 const freeGbNow = (freeMem = os.freemem) => round1(freeMem() / GB);
 
-module.exports = { sampleCpuPct, pickWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow };
+module.exports = { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow };

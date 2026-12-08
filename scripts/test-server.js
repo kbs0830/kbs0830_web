@@ -54,7 +54,7 @@ const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
 const { markStopping, beingStopped, firstFreePort, removeIfOwned, markReserved, RESERVE, readReservations, parseListeners, findOrphans } = require("./lib/test-registry.js");
 const { createProgressTracker } = require("./lib/e2e-progress.js");
-const { sampleCpuPct, pickWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow } = require("./lib/cpu-load.js");
+const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow } = require("./lib/cpu-load.js");
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
 
 const repo = path.join(__dirname, "..");
@@ -610,9 +610,21 @@ async function e2e(a) {
       const forced = Number(process.env.TEST_E2E_WORKERS);
       if (forced > 0) workers = forced;
       else {
-        const pct = await sampleCpuPct(Number(process.env.TEST_CPU_SAMPLE_MS) || 3000);
-        workers = pickWorkers(pct, base);
-        if (workers < base) console.log(`CPU ${pct}% 偏忙，E2E 的 Playwright worker 從 ${base} 降成 ${workers}`);
+        // 開跑瞬間的 CPU 尖峰（旁邊剛好有 build）不該拖低整輪：偏忙先等最多 60 秒重量，build 造成的不降；原因寫進 log（12/08 實例見 cpu-load.js）
+        const label = (t) => `:${t.port ?? "?"}`;
+        const r = await settleWorkers({
+          base,
+          sampleMs: Number(process.env.TEST_CPU_SAMPLE_MS) || 3000,
+          waitMs: Number(process.env.TEST_CPU_SETTLE_MS) >= 0 && process.env.TEST_CPU_SETTLE_MS ? Number(process.env.TEST_CPU_SETTLE_MS) : 60_000,
+          others: () => ({
+            builds: queue.tickets("build").filter((t) => t.startedAt && t.pid !== process.pid).map(label),
+            e2es: queue.tickets("e2e").filter((t) => t.startedAt && t.pid !== process.pid).map(label),
+          }),
+          log: (m) => console.log(m),
+        });
+        workers = r.workers;
+        if (r.waitedMs > 0 && !r.reason) console.log(`CPU 等了 ${Math.round(r.waitedMs / 1000)} 秒降到 ${r.cpuPct}%，worker 維持 ${base}`);
+        else if (r.reason) console.log(`${r.reason}${workers < base ? `：E2E 的 Playwright worker 從 ${base} 降成 ${workers}` : `（worker 維持 ${base}）`}`);
       }
       // trace 預設關掉：base config 是 retain-on-failure，每個測試都在錄、通過的再丟掉，要多花時間；看失敗細節設 TEST_E2E_TRACE=1，或單獨重跑那一支
       fs.writeFileSync(

@@ -50,7 +50,9 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
 
 ## 數字怎麼調
 - 合併 worker：`scripts/test-server.js` 的 `isMerge(a) ? 8 : 5`；單次強制 `TEST_E2E_WORKERS=10`。
-  CPU 忙（>70%）會自動降。量新數字就更新上表
+  CPU 忙（>70%）會自動降，但**開跑瞬間的尖峰不算**（12/08 修）：旁邊剛好有 build 時 CPU 73% 曾害整輪 8→2、708 項跑 40 分鐘以上；
+  現在偏忙先等最多 60 秒重量（`TEST_CPU_SETTLE_MS`），build 造成的不降，其他 E2E ≥2 台在跑或 test-server 以外吃 CPU 才降；log 會寫是誰（見 kbs-testing）。
+  看 log 的「worker 從 8 降成 N」那行確認；被降了想重來就 `TEST_E2E_WORKERS=8` 強制。量新數字就更新上表
 - 工人 E2E 同時最多 3 台、最少 2 台（`e2eSlotsFor`，20 執行緒）；總機合併優先、旁邊最多再陪 1 台（`MERGE_COMPANIONS`）；build 同時 2 台（第二台看可用記憶體 ≥6 GB）
 - 不要 `--full`（每晚 `nightly-scan.ps1` 對正式站全掃）；改到共用檔時合併模式會自己全掃
 
