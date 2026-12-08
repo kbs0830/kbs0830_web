@@ -165,7 +165,8 @@ test.describe("平板 820×1180", () => {
       expect(box.height, "固定一行高").toBeLessThanOrEqual(46);
       expect(box.x + box.width, "不超出視窗").toBeLessThanOrEqual(820 - 24);
       // 不蓋到按鈕（證據列在按鈕下面）
-      const btn = (await page.locator("#top a[href='#contact']").first().boundingBox())!;
+      // 「聯絡我」桌機、平板、手機各一份（各自 hidden／md:／lg:），.first() 會拿到藏起來的那份 → boundingBox null；只取看得到的
+      const btn = (await page.locator("#top a[href='#contact']:visible").first().boundingBox())!;
       expect(box.y, "證據列在按鈕下面").toBeGreaterThanOrEqual(btn.y + btn.height);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(820);
     }
