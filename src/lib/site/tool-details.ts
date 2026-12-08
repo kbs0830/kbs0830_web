@@ -21,6 +21,7 @@ import { FLIGHT_POSTER_FAQ } from "@/lib/content/faq/flight-poster";
 import { FREEWAY_FAQ } from "@/lib/freeway/faq";
 import { FUKUOKA_DAY_TRIPS_FAQ } from "@/lib/content/faq/fukuoka-day-trips";
 import { HUB_FAQ as INTERCITY_BUS_FAQ } from "@/lib/tools/intercity-bus";
+import { JAPAN_EARTHQUAKE_FAQ } from "@/lib/japan-earthquake/faq";
 import { JAPAN_ENTRY_FAQ } from "@/lib/content/faq/japan-entry";
 import { JAPAN_NEW_YEAR_FAQ } from "@/lib/content/faq/japan-new-year";
 import { JAPAN_TAX_FAQ } from "@/lib/content/faq/japan-tax";
@@ -100,6 +101,12 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
     llms: () => `城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}；台灣城市（給來台灣的日本人，另有日文版）：${TW_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}`,
   },
   "/tools/japan-entry": { added: "2026-12-02", line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
+  "/tools/japan-earthquake": {
+    added: "2026-12-08",
+    line: { zh: "日本最新地震：震度、震央、電車會停嗎", en: "Latest Japan earthquakes for travelers" },
+    faq: JAPAN_EARTHQUAKE_FAQ,
+    sitemap: { changeFrequency: "hourly", priority: 0.7 }, // 即時資料（伺服器最快 3 分鐘更新）
+  },
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
   "/tools/taiwan-customs": { added: "2026-12-08", line: { zh: "從日本帶回台灣：菸酒免稅額、禁帶品", en: "Taiwan duty-free allowance coming home" }, faq: TAIWAN_CUSTOMS_FAQ },
   "/tools/power-bank": { added: "2026-12-08", line: { zh: "行動電源上飛機：算 Wh、限帶 2 顆", en: "Power banks on planes: Wh, limits, rules" }, faq: POWER_BANK_FAQ },

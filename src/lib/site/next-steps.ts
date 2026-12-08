@@ -39,6 +39,7 @@ export const NEXT_STEPS: Record<string, Step[]> = {
     s("/tools/japan-tax", "入境前順便看免稅額度與退稅怎麼算", "Next, how duty-free allowances and tax refunds work"),
     s("/tools/plug-check", "行李打包前，確認電器能不能在日本用", "Before you pack, check your appliances work in Japan", "荷造り前に家電が日本で使えるか確認"),
   ],
+  "/tools/japan-earthquake": [s("/tools/japan-weather", "地震看完，再看目的地這幾天的天氣與穿搭", "Next, the weather at your destination this week")],
   "/tools/plug-check": [s("/tools/japan-entry", "電器確認好了，接著看入境前要準備什麼", "Appliances sorted; next, what to prepare before entering Japan")],
   "/tools/jp-holidays": [s("/tools/japan-new-year", "年底連假去的話，看 12/29～1/3 哪些店沒開", "Going over New Year? See what is closed from 29 Dec to 3 Jan")],
   "/tools/japan-new-year": [s("/tools/jp-holidays", "再對一次日本國定假日與連假，避開人潮", "Check Japanese public holidays and long weekends too", "祝日・連休もあわせて確認")],
