@@ -117,6 +117,27 @@ export function parseQuery(raw: string): ParsedQuery {
 /** 一段漢字的 bigram 在文中至少要出現幾個才算「涵蓋」：至少 2 個、至少一半（詞與詞交界的 bigram 不存在，一般是 bigram 總數的一小半以下） */
 export const looseNeeded = (grams: number) => Math.max(2, Math.ceil(grams / 2));
 
+export interface FieldTexts {
+  title: string;
+  tags: string;
+  summary: string;
+  body: string;
+}
+
+/**
+ * 鬆散命中的排序分數：跟 bm25 同一套欄位權重（標題 10、標籤 6、摘要 4、內文 1），
+ * 每個欄位各算「涵蓋了幾個 bigram」再乘權重——標題、摘要有的字比長文內文裡散落的字重要（以前整篇接起來算涵蓋數，短標題完全贏不了長文）。
+ * 門檻（至少 2 個且過半）照舊用整篇判斷：整篇都不夠就回 0（不收）。fields 已 NFKC＋小寫。
+ */
+export function looseScore(fields: FieldTexts, runs: string[][], weights: Record<keyof FieldTexts, number>): number {
+  if (looseCovered(`${fields.title} ${fields.tags} ${fields.summary} ${fields.body}`, runs) === 0) return 0;
+  let score = 0;
+  for (const key of ["title", "tags", "summary", "body"] as const) {
+    for (const grams of runs) for (const g of grams) if (fields[key].includes(g)) score += weights[key];
+  }
+  return score;
+}
+
 /** text（已 NFKC＋小寫）對 runs 裡每一段漢字都涵蓋夠多 bigram；回傳涵蓋的 bigram 總數，不夠回 0 */
 export function looseCovered(text: string, runs: string[][]): number {
   let total = 0;

@@ -118,6 +118,19 @@ describe("不打空格的查詢：詞組命中在前、不連續的 bigram AND �
   });
 });
 
+describe("鬆散命中照欄位加權排序（標題贏過長文內文）", () => {
+  // 內文很長，「福岡」「天氣」「預報」每組字都出現很多次，但沒有任何一處連成「福岡天氣預報」（所以是補查命中、不是詞組命中）
+  const long = "背景故事".repeat(600) + "福岡的天氣預報、高雄的航班。".repeat(20);
+  const small = new FtsIndex([
+    doc({ href: "/blog/long-body", title: "與標題無關的長文", date: "2026-12-09", body: long }),
+    doc({ kind: "tool", href: "/tools/fukuoka-weather", title: "福岡天氣", sub: "Fukuoka weather", summary: "福岡現在的天氣與預報", date: "" }),
+  ]);
+  it("標題含「福岡天氣」的短文件，排在內文很長、每組字都出現但標題無關的文件前面（「福岡的天氣預報」不連續，走補查）", () => {
+    const hits = small.search("福岡天氣預報", { lang: "zh" }).map((r) => r.href);
+    expect(hits).toEqual(["/tools/fukuoka-weather", "/blog/long-body"]);
+  });
+});
+
 describe("超長查詢不會拖慢", () => {
   it("80 字不打空格的漢字：在合理時間內回來（上限截斷＋片段長度上限）", () => {
     const q = "高雄福岡航班的票價與時刻表查詢指南".repeat(5);

@@ -1,6 +1,6 @@
 import "server-only";
 import { DatabaseSync } from "node:sqlite";
-import { indexText, looseCovered, parseQuery } from "./tokenize";
+import { indexText, looseScore, parseQuery, type FieldTexts } from "./tokenize";
 import type { SearchKind, SearchLang, SearchResult, SearchSnippet } from "@/shared/site/search-types";
 
 // 站內搜尋索引（2026-12-10）：node:sqlite 的記憶體資料庫（`:memory:`）＋FTS5，bm25 排序。
@@ -79,17 +79,17 @@ export class FtsIndex {
       rows = this.ftsRows(parsed.match, opts.lang, kinds, limit).map((x) => ({ ...x, loose: false }));
       // 中文使用者常不打空格（「高雄福岡航班」），整段漢字當詞組找不到「高雄小港機場到福岡的航班」。
       // 詞組命中不到 limit 筆時（含 0 筆）退一步，排在詞組命中之後、去重：先用「任一 bigram 命中」撈候選，
-      // 再要求每一段漢字的 bigram 涵蓋夠多（looseCovered：至少 2 個、至少一半）；涵蓋多的在前、同涵蓋數照 bm25。
+      // 再要求每一段漢字的 bigram 整篇涵蓋夠多（至少 2 個、至少一半）；排序用「欄位加權涵蓋分數」（標題 10／標籤 6／摘要 4／內文 1，looseScore），同分才照 bm25。
       // 選「少於 limit」而不是「0 筆」：只有 1～2 筆詞組命中時，後面還有空位，補查的結果有價值；
       // 詞組命中夠多（≥ limit）就不查第二次，常見的有空格查詢、熱門詞都不受影響。
       if (rows.length < limit && parsed.loose) {
         const seen = new Set(rows.map((x) => x.id));
-        const text = this.db.prepare("SELECT l_title || ' ' || l_tags || ' ' || l_summary || ' ' || l_body AS t FROM docs WHERE id = ?");
+        const fields = this.db.prepare("SELECT l_title AS title, l_tags AS tags, l_summary AS summary, l_body AS body FROM docs WHERE id = ?");
         const extra = this.ftsRows(parsed.loose.match, opts.lang, kinds, LOOSE_CANDIDATES)
           .filter((x) => !seen.has(x.id))
-          .map((x) => ({ ...x, loose: true, cover: looseCovered((text.get(x.id) as { t: string }).t, parsed.loose!.runs) }))
+          .map((x) => ({ ...x, loose: true, cover: looseScore(fields.get(x.id) as unknown as FieldTexts, parsed.loose!.runs, WEIGHTS) }))
           .filter((x) => x.cover > 0)
-          .sort((a, b) => b.cover - a.cover); // 穩定排序：同涵蓋數維持 bm25 順序
+          .sort((a, b) => b.cover - a.cover); // 穩定排序：同分維持 bm25 順序
         for (const x of extra) if (rows.length < limit) rows.push(x);
       }
     } else if (parsed.lone.length) {
