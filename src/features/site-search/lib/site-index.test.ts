@@ -63,3 +63,32 @@ describe("真實語料", () => {
     for (const q of ["airport", "typescript", "weather"]) expect(idx.search(q, { lang: "en" }).every((r) => r.href.startsWith("/en/")), q).toBe(true);
   });
 });
+
+describe("真實語料：不打空格的中文查詢（詞組找不到時退一步）", () => {
+  const top = (q: string, kinds?: ("post" | "tool")[]) => idx.search(q, { lang: "zh", kinds, limit: 10 }).map((r) => r.href);
+
+  it("日本免稅門檻 → 日本消費稅・退稅工具排第一（內文是『日本免稅制度』『免稅門檻』分開寫）", () => {
+    expect(top("日本免稅門檻")[0]).toBe("/tools/japan-tax");
+  });
+
+  it("小港機場航班查詢 → 小港機場航班動態頁排第一", () => {
+    expect(top("小港機場航班查詢")[0]).toBe("/airports/khh");
+  });
+
+  it("網站掛掉原因（文章）→ 72 小時準時掛掉那篇排第一", () => {
+    expect(top("網站掛掉原因", ["post"])[0]).toBe("/blog/task-scheduler-72-hours");
+  });
+
+  it("高雄福岡航班、福岡天氣預報：整句沒有人這樣寫過，也找得到相關的工具", () => {
+    expect(top("高雄福岡航班")).toContain("/tools/air-tools");
+    expect(top("福岡天氣預報")).toContain("/tools/fukuoka-weather");
+  });
+
+  it("詞組命中永遠排在補查結果前面：有空格的查詢結果，是不打空格查詢結果的開頭", () => {
+    const phrase = idx.search("工作排程器", { lang: "zh", limit: 3, kinds: ["post"] }).map((r) => r.href);
+    const spaced = idx.search("工作排程器預設值", { lang: "zh", limit: 10, kinds: ["post"] }).map((r) => r.href);
+    expect(spaced.length).toBeGreaterThan(0);
+    expect(phrase[0]).toBe("/blog/task-scheduler-72-hours");
+    expect(spaced[0]).toBe("/blog/task-scheduler-72-hours");
+  });
+});

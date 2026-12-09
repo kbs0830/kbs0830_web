@@ -14,6 +14,9 @@ const DOCS: SearchDoc[] = [
   doc({ href: "/blog/new", title: "同分新文章", date: "2026-12-09", body: "共同關鍵字 xylophone" }),
   doc({ href: "/en/blog/ts7", lang: "en", title: "Upgrading to TypeScript 7", body: "typescript-eslint does not support it yet" }),
   doc({ kind: "tool", href: "/tools/jpy", title: "日幣換匯", sub: "JPY exchange", summary: "哪家銀行賣日幣最便宜" }),
+  doc({ href: "/blog/loose-far", title: "小港機場筆記二", body: "高雄小港機場到福岡的航班，每天都有；票價看航空公司" }),
+  doc({ href: "/blog/loose-exact", title: "高雄福岡航班總整理", body: "高雄福岡航班的時刻與票價" }),
+  doc({ href: "/blog/loose-miss", title: "只有高雄", body: "高雄的美食，沒有提到別的城市" }),
   doc({ href: "/blog/rain", title: "雨天備案", body: "下雨天怎麼辦" }),
 ];
 const idx = new FtsIndex(DOCS);
@@ -50,7 +53,7 @@ describe("FTS5 索引：中文 bigram＋bm25", () => {
 
   it("單一漢字退回 LIKE：雨 找得到；單字 + 其他詞時單字不參與", () => {
     expect(hrefs("雨")).toEqual(["/blog/rain"]);
-    expect(hrefs("福")).toEqual(["/blog/weather"]);
+    expect(hrefs("福")).toContain("/blog/weather");
     expect(hrefs("雨 天氣")).toEqual(["/blog/weather"]);
   });
 
@@ -85,6 +88,33 @@ describe("FTS5 索引：中文 bigram＋bm25", () => {
     expect(r.href).toBe("/blog/weather");
     expect(r.score).toBeGreaterThan(0);
     expect(idx.search("怎麼查", { lang: "zh" })[0].href).toBe("/blog/title-hit");
+  });
+});
+
+describe("不打空格的查詢：詞組命中在前、不連續的 bigram AND 補在後面", () => {
+  it("「高雄福岡航班」：連續命中排前面，內文是『高雄…福岡…航班』的文件補在後面，只有部分字的不收", () => {
+    expect(hrefs("高雄福岡航班")).toEqual(["/blog/loose-exact", "/blog/loose-far"]);
+  });
+
+  it("詞組命中已經填滿 limit 時不補查", () => {
+    expect(hrefs("高雄福岡航班", { limit: 1 })).toEqual(["/blog/loose-exact"]);
+  });
+
+  it("沒有任何詞組命中（0 筆）也會補查；中間夾字（的）也行", () => {
+    expect(hrefs("高雄福岡的航班").sort()).toEqual(["/blog/loose-exact", "/blog/loose-far"]);
+  });
+
+  it("補查結果沒有整段可以反白，就反白文中找得到的最長片段（至少 2 字）", () => {
+    const far = idx.search("高雄福岡航班", { lang: "zh" }).find((r) => r.href === "/blog/loose-far")!;
+    expect(far.snippet?.match).toBe("高雄"); // 內文最長的連續片段：高雄（福岡、航班都是 2 字，取先找到最長的）
+    expect(far.snippet?.after.startsWith("小港機場")).toBe(true);
+    const exact = idx.search("高雄福岡航班", { lang: "zh" }).find((r) => r.href === "/blog/loose-exact")!;
+    expect(exact.snippet?.match).toBe("高雄福岡航班"); // 詞組命中照舊整段反白
+  });
+
+  it("有空格的查詢、單字查詢不受影響", () => {
+    expect(hrefs("高雄 福岡 航班")).toEqual(expect.arrayContaining(["/blog/loose-exact", "/blog/loose-far"]));
+    expect(hrefs("雨")).toEqual(["/blog/rain"]);
   });
 });
 

@@ -52,6 +52,14 @@ export const QUERY_ALIASES: Readonly<Record<string, string>> = { ts7: "typescrip
 export interface ParsedQuery {
   /** FTS5 MATCH 用的字串；沒有可比對的詞（空字串、只有符號、只有單一漢字）回 null */
   match: string | null;
+  /**
+   * 退一步（中文使用者常不打空格：「高雄福岡航班」要找到「高雄小港機場到福岡的航班」）：
+   * match＝FTS 候選查詢（每段 3 字以上的漢字改成「任一個 bigram 命中」的 OR，其餘照舊 AND）；
+   * runs＝那些漢字段各自的 bigram 清單，候選文件要「涵蓋夠多」才算命中（looseCovered）。
+   * 為什麼不是「每個 bigram 各自 AND」：整段連著打時，詞與詞交界的 bigram（雄福、岡航）在原文不存在，全部 AND 一定 0 筆。
+   * 沒有任何一段漢字有 2 個以上 bigram 時是 null（那就跟詞組查詢一樣，不用退一步）。
+   */
+  loose: { match: string; runs: string[][] } | null;
   /** 只有單一漢字（或多個單字）的查詢：match 為 null，改拿這些字走 LIKE */
   lone: string[];
   /** 找 snippet、標示命中處用的原文詞（漢字用整段，不是 bigram）；已小寫 */
@@ -67,6 +75,8 @@ export function parseQuery(raw: string): ParsedQuery {
     else runs.push(r);
   }
   const parts: string[] = [];
+  const looseParts: string[] = [];
+  const looseRuns: string[][] = [];
   const needles: string[] = [];
   const lone: string[] = [];
   runs.forEach((r, i) => {
@@ -77,15 +87,35 @@ export function parseQuery(raw: string): ParsedQuery {
         return;
       }
       parts.push(`"${grams.join(" ")}"`);
+      if (grams.length > 1) {
+        looseParts.push(`(${grams.map((g) => `"${g}"`).join(" OR ")})`);
+        looseRuns.push(grams);
+      } else looseParts.push(parts[parts.length - 1]);
       needles.push(r.text);
       return;
     }
     // 只有最後一段（而且是英數詞、至少 2 字）加 *：打字中的 "typesc" → typescript。中間的詞要完整比對
     const prefix = i === runs.length - 1 && r.text.length >= 2 ? "*" : "";
     parts.push(`"${r.text}"${prefix}`);
+    looseParts.push(`"${r.text}"${prefix}`);
     needles.push(r.text);
   });
   // 有 bigram／英數詞可比對時，順手打進去的單一漢字（例：「福 天氣」「TS7 的」）沒有資訊量，丟掉；整句只剩單字時才走 LIKE
-  if (parts.length > 0) return { match: parts.join(" AND "), lone: [], needles };
-  return { match: null, lone, needles: lone };
+  if (parts.length > 0) return { match: parts.join(" AND "), loose: looseRuns.length ? { match: looseParts.join(" AND "), runs: looseRuns } : null, lone: [], needles };
+  return { match: null, loose: null, lone, needles: lone };
+}
+
+/** 一段漢字的 bigram 在文中至少要出現幾個才算「涵蓋」：至少 2 個、至少一半（詞與詞交界的 bigram 不存在，一般是 bigram 總數的一小半以下） */
+export const looseNeeded = (grams: number) => Math.max(2, Math.ceil(grams / 2));
+
+/** text（已 NFKC＋小寫）對 runs 裡每一段漢字都涵蓋夠多 bigram；回傳涵蓋的 bigram 總數，不夠回 0 */
+export function looseCovered(text: string, runs: string[][]): number {
+  let total = 0;
+  for (const grams of runs) {
+    let n = 0;
+    for (const g of grams) if (text.includes(g)) n++;
+    if (n < looseNeeded(grams.length)) return 0;
+    total += n;
+  }
+  return total;
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { DatabaseSync } from "node:sqlite";
-import { indexText, parseQuery } from "./tokenize";
+import { indexText, looseCovered, parseQuery } from "./tokenize";
 import type { SearchKind, SearchLang, SearchResult, SearchSnippet } from "@/shared/site/search-types";
 
 // 站內搜尋索引（2026-12-10）：node:sqlite 的記憶體資料庫（`:memory:`）＋FTS5，bm25 排序。
@@ -29,6 +29,8 @@ type Row = SearchDoc & { id: number };
 
 const WEIGHTS = { title: 10, tags: 6, summary: 4, body: 1 } as const;
 const SNIPPET_CONTEXT = 40;
+/** 鬆散查詢先撈幾筆候選再篩（OR 的候選可能很多，但全站才幾百份文件） */
+const LOOSE_CANDIDATES = 300;
 
 export class FtsIndex {
   private db = new DatabaseSync(":memory:");
@@ -62,33 +64,41 @@ export class FtsIndex {
   }
 
   /**
-   * 查詢：回傳最多 limit 筆（bm25 由好到壞，同分新的在前）。lang 只回那個語言的內容；kinds 空陣列＝不限種類。
+   * 查詢：回傳最多 limit 筆（詞組命中在前、bm25 由好到壞，同分新的在前；詞組命中不夠時，後面補「漢字不連續」的鬆散命中）。lang 只回那個語言的內容；kinds 空陣列＝不限種類。
    * 空字串、只有符號回 []。
    */
   search(q: string, opts: { lang: SearchLang; kinds?: readonly SearchKind[]; limit?: number }): SearchResult[] {
     const limit = Math.max(1, Math.min(opts.limit ?? 10, 50));
     const parsed = parseQuery(q);
     const kinds = opts.kinds ?? [];
-    const kindSql = kinds.length ? `AND d.kind IN (${kinds.map(() => "?").join(",")})` : "";
 
-    let rows: { id: number; r: number }[];
+    type Row0 = { id: number; r: number; loose: boolean };
+    let rows: Row0[];
     if (parsed.match) {
-      rows = this.db
-        .prepare(
-          `SELECT d.id AS id, bm25(fts, ${WEIGHTS.title}, ${WEIGHTS.tags}, ${WEIGHTS.summary}, ${WEIGHTS.body}) AS r
-           FROM fts JOIN docs d ON d.id = fts.rowid
-           WHERE fts MATCH ? AND d.lang = ? ${kindSql}
-           ORDER BY r, d.date DESC, d.id LIMIT ?`,
-        )
-        .all(parsed.match, opts.lang, ...kinds, limit) as { id: number; r: number }[];
+      rows = this.ftsRows(parsed.match, opts.lang, kinds, limit).map((x) => ({ ...x, loose: false }));
+      // 中文使用者常不打空格（「高雄福岡航班」），整段漢字當詞組找不到「高雄小港機場到福岡的航班」。
+      // 詞組命中不到 limit 筆時（含 0 筆）退一步，排在詞組命中之後、去重：先用「任一 bigram 命中」撈候選，
+      // 再要求每一段漢字的 bigram 涵蓋夠多（looseCovered：至少 2 個、至少一半）；涵蓋多的在前、同涵蓋數照 bm25。
+      // 選「少於 limit」而不是「0 筆」：只有 1～2 筆詞組命中時，後面還有空位，補查的結果有價值；
+      // 詞組命中夠多（≥ limit）就不查第二次，常見的有空格查詢、熱門詞都不受影響。
+      if (rows.length < limit && parsed.loose) {
+        const seen = new Set(rows.map((x) => x.id));
+        const text = this.db.prepare("SELECT l_title || ' ' || l_tags || ' ' || l_summary || ' ' || l_body AS t FROM docs WHERE id = ?");
+        const extra = this.ftsRows(parsed.loose.match, opts.lang, kinds, LOOSE_CANDIDATES)
+          .filter((x) => !seen.has(x.id))
+          .map((x) => ({ ...x, loose: true, cover: looseCovered((text.get(x.id) as { t: string }).t, parsed.loose!.runs) }))
+          .filter((x) => x.cover > 0)
+          .sort((a, b) => b.cover - a.cover); // 穩定排序：同涵蓋數維持 bm25 順序
+        for (const x of extra) if (rows.length < limit) rows.push(x);
+      }
     } else if (parsed.lone.length) {
-      rows = this.searchLoneChars(parsed.lone, opts.lang, kinds, limit);
+      rows = this.searchLoneChars(parsed.lone, opts.lang, kinds, limit).map((x) => ({ ...x, loose: false }));
     } else {
       return [];
     }
 
     const get = this.db.prepare("SELECT * FROM docs WHERE id = ?");
-    return rows.map(({ id, r }) => {
+    return rows.map(({ id, r, loose }) => {
       const d = get.get(id) as unknown as Row;
       return {
         kind: d.kind,
@@ -96,10 +106,22 @@ export class FtsIndex {
         href: d.href,
         title: d.title,
         sub: d.sub,
-        snippet: makeSnippet(d, parsed.needles),
+        snippet: makeSnippet(d, parsed.needles, loose),
         score: Math.round(-r * 1000) / 1000,
       };
     });
+  }
+
+  private ftsRows(match: string, lang: SearchLang, kinds: readonly SearchKind[], limit: number) {
+    const kindSql = kinds.length ? `AND d.kind IN (${kinds.map(() => "?").join(",")})` : "";
+    return this.db
+      .prepare(
+        `SELECT d.id AS id, bm25(fts, ${WEIGHTS.title}, ${WEIGHTS.tags}, ${WEIGHTS.summary}, ${WEIGHTS.body}) AS r
+         FROM fts JOIN docs d ON d.id = fts.rowid
+         WHERE fts MATCH ? AND d.lang = ? ${kindSql}
+         ORDER BY r, d.date DESC, d.id LIMIT ?`,
+      )
+      .all(match, lang, ...kinds, limit) as { id: number; r: number }[];
   }
 
   /**
@@ -123,21 +145,46 @@ export class FtsIndex {
   }
 }
 
-/** 命中處前後各 40 字：先找內文，沒有再找摘要；找不到（只命中標題、標籤）回 null */
-export function makeSnippet(d: Pick<SearchDoc, "body" | "summary">, needles: string[]): SearchSnippet | null {
+/**
+ * 命中處前後各 40 字：先找內文，沒有再找摘要；找不到（只命中標題、標籤）回 null。
+ * partial＝鬆散命中（漢字不連續）：整段找不到，就拿每一段漢字「在文中找得到的最長片段（至少 2 字）」，取最長的那個當反白。
+ */
+export function makeSnippet(d: Pick<SearchDoc, "body" | "summary">, needles: string[], partial = false): SearchSnippet | null {
   for (const text of [d.body, d.summary]) {
     const lower = text.normalize("NFKC").toLowerCase(); // 跟切字同一套正規化（內文有全形字也找得到）
     // NFKC、小寫偶爾會改變長度（İ、㈱），位置對不上時寧可不標，也不要切到錯的地方
     if (lower.length !== text.length) continue;
+    let best: { at: number; len: number } | null = null;
     for (const n of needles) {
       const at = lower.indexOf(n);
-      if (at < 0) continue;
-      const end = at + n.length;
-      return {
-        before: (at > SNIPPET_CONTEXT ? "…" : "") + text.slice(Math.max(0, at - SNIPPET_CONTEXT), at),
-        match: text.slice(at, end),
-        after: text.slice(end, end + SNIPPET_CONTEXT) + (end + SNIPPET_CONTEXT < text.length ? "…" : ""),
-      };
+      if (at >= 0) {
+        // 整段命中：照原本的規則，第一個找到的詞就用
+        best = { at, len: n.length };
+        break;
+      }
+      if (!partial) continue;
+      const piece = longestPiece(lower, n);
+      if (piece && (!best || piece.len > best.len)) best = piece;
+    }
+    if (!best) continue;
+    const end = best.at + best.len;
+    return {
+      before: (best.at > SNIPPET_CONTEXT ? "…" : "") + text.slice(Math.max(0, best.at - SNIPPET_CONTEXT), best.at),
+      match: text.slice(best.at, end),
+      after: text.slice(end, end + SNIPPET_CONTEXT) + (end + SNIPPET_CONTEXT < text.length ? "…" : ""),
+    };
+  }
+  return null;
+}
+
+/** needle 的子字串裡，在 text 中找得到的最長那段（至少 2 字，只對漢字／假名段有意義）；needle 很短（一段話不超過幾十字），逐一試就夠 */
+function longestPiece(text: string, needle: string): { at: number; len: number } | null {
+  const chars = Array.from(needle);
+  for (let len = chars.length - 1; len >= 2; len--) {
+    for (let from = 0; from + len <= chars.length; from++) {
+      const piece = chars.slice(from, from + len).join("");
+      const at = text.indexOf(piece);
+      if (at >= 0) return { at, len: piece.length };
     }
   }
   return null;

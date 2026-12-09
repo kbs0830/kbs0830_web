@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bigrams, indexText, parseQuery, runsOf } from "./tokenize";
+import { bigrams, indexText, looseCovered, looseNeeded, parseQuery, runsOf } from "./tokenize";
 
 describe("切字：漢字重疊兩字一組、英數照詞", () => {
   it("bigram：連續漢字切成重疊的兩字；1 個字沒有 bigram", () => {
@@ -60,14 +60,31 @@ describe("查詢解析：詞組、AND、前綴、單字退路", () => {
   });
 
   it("單一漢字：match 為 null、改走 lone；有別的詞時丟掉單字", () => {
-    expect(parseQuery("福")).toEqual({ match: null, lone: ["福"], needles: ["福"] });
+    expect(parseQuery("福")).toEqual({ match: null, loose: null, lone: ["福"], needles: ["福"] });
     expect(parseQuery("福 天氣").match).toBe('"天氣"');
     expect(parseQuery("福 天氣").lone).toEqual([]);
   });
 
+  it("鬆散查詢：3 字以上的漢字段改成任一 bigram 命中（OR）加涵蓋門檻；沒有這種段落就是 null", () => {
+    const l = parseQuery("高雄福岡航班").loose!;
+    expect(l.match).toBe('("高雄" OR "雄福" OR "福岡" OR "岡航" OR "航班")');
+    expect(l.runs).toEqual([["高雄", "雄福", "福岡", "岡航", "航班"]]);
+    expect(parseQuery("福岡天氣預報 typesc").loose!.match).toBe('("福岡" OR "岡天" OR "天氣" OR "氣預" OR "預報") AND "typesc"*');
+    for (const q of ["福岡 天氣", "航班", "typescript", "福", "", "高雄 福岡 航班"]) expect(parseQuery(q).loose, q).toBeNull();
+  });
+
+  it("涵蓋門檻：至少 2 個且至少一半；交界的 bigram（雄福、岡航）不存在也算過", () => {
+    const runs = parseQuery("高雄福岡航班").loose!.runs;
+    expect(looseNeeded(5)).toBe(3);
+    expect(looseNeeded(2)).toBe(2);
+    expect(looseCovered("高雄小港機場到福岡的航班", runs)).toBe(3);
+    expect(looseCovered("高雄的美食", runs)).toBe(0);
+    expect(looseCovered("福岡的航班", runs)).toBe(0); // 只有 2 個
+  });
+
   it("空字串、只有符號：什麼都不比", () => {
-    expect(parseQuery("")).toEqual({ match: null, lone: [], needles: [] });
-    expect(parseQuery(' "*()- ')).toEqual({ match: null, lone: [], needles: [] });
+    expect(parseQuery("")).toEqual({ match: null, loose: null, lone: [], needles: [] });
+    expect(parseQuery(' "*()- ')).toEqual({ match: null, loose: null, lone: [], needles: [] });
   });
 
   it("FTS5 語法字元（引號、星號、括號、NEAR、AND）不會被當成語法", () => {
