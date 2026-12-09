@@ -497,22 +497,27 @@ export const projectDetailEn: Record<string, ProjectDetail> = {
       decisions: [
         { what: "Pi24 image + a DVB-T TV dongle", why: "A Raspberry Pi with a TV dongle as an SDR receiver; Flightradar24's fr24feed has dump1090 decoding built in — cheap, and the data is shared straight away." },
         { what: "The site only reads two JSON files on the LAN and keeps only aggregates", why: "The Flightradar24 sharing key and internal IP in the status data are never stored or sent out; the site reads every 2 seconds and keeps only now / today / peak concurrent aircraft, airlines, aircraft types and uptime." },
-        { what: "Numbers only on the stats page; a map only on the live stream, and never centred on the receiver", why: "Plotting received aircraft positions puts the receiver at the centre of the circle. So /radar shows numbers only; the live stream map (since 2026-11-29) is fixed on the Kaohsiung area, draws no range rings, doesn't mark the receiver, doesn't compute coverage, and coarsens positions to about 100 metres." },
-        { what: "Monitor the receiver too", why: "Offline for more than 15 minutes, or no aircraft at all for 2 hours in the daytime, sends an email; the weekly and monthly reports include a radar section." },
+        { what: "Numbers only on the stats page; a map only on the live stream, and never centred on the receiver", why: "Plotting received aircraft positions puts the receiver at the centre of the circle. So /radar shows numbers only; the live stream map is fixed on the Kaohsiung area, draws no range rings, doesn't mark the receiver, doesn't compute coverage, and coarsens positions to about 100 metres. The site's only API that returns coordinates is delayed by 5 minutes for the public; only the live stream screen, with a key, gets real-time positions." },
+        { what: "Full per-flight records for me only, and a column whitelist for the research version", why: "Since 2026-12-03 a CSV of every flight session is exported each hour (first and last seen, altitude range, aircraft type, the matching timetable flight). But origin and destination, the lowest altitude, the aircraft identifier and point-by-point tracks could all lead back to the receiver's location, so the full version lives only in the admin panel; the research version, downloadable after signing in with a university account, keeps whitelisted columns only, with times to the minute; the track-point file, which has coordinates, is for me only and kept for 30 days." },
+        { what: "Monitor the receiver too", why: "Offline for more than 15 minutes, or no aircraft at all for 2 hours in the daytime, sends an email; a receiver reporting shutdown counts as offline. The Pi's own temperature, power and SD card are read over SSH every 15 minutes for the admin panel, and the weekly and monthly reports include a radar section." },
       ],
       tradeoffs: [
-        "The stats page has no track map — the map lives only on the live stream; cutting the stream's delay from 5 minutes to zero was traded for not disclosing the receiver's location and drawing no range rings",
+        "The stats page has no track map — the map lives only on the live stream; making the stream real-time was traded for not disclosing where the receiver is, drawing no range rings, and delaying the public coordinate API by 5 minutes",
         "A Raspberry Pi 3 on an ordinary micro-USB power supply is under-powered: after logging under-voltage warnings the whole board dropped off, and only the official power supply fixed it",
+        "The receiver sits at home on Wi-Fi and drops off now and then, so uptime is never 100%. A single failed read that recovers within 30 seconds still counts as online; the cost is that a real outage shows as offline 30 seconds late, and the gain is that the live stream doesn't keep flashing \"receiver offline\"",
       ],
       results: [
         "Right after setup, about a million candidate signals a minute decoded into nothing; the gain was at maximum and noise drowned the signal — at gain 40 it decoded 6,663 messages from 21 aircraft in 41 minutes",
         "1,021 position decodes, 0 failures",
-        "Live status, hourly distribution, the last 30 days, airline and aircraft-type stats all feed this site's /radar page",
-        "Turned into a 24-hour YouTube live stream: reads the receiver every 2 seconds with zero delay and draws the map and aircraft on a canvas; with no aircraft around it rotates through the Kaohsiung airport timetable, METAR weather reports and stats for the last three days",
+        "Over 19 days from 2026-11-21 to 12-09 it received 2,919 aircraft-days in total (different aircraft each day, added up; the same aircraft the next day counts again), with up to 7 at once; daily uptime from 12-02 to 12-08 was 99.5–99.9%",
+        "Live status, hourly distribution, the last 30 days, airline and aircraft-type stats all feed this site's /radar page, plus a public API and an MCP tool",
+        "Turned into a 24-hour YouTube live stream: reads the receiver every 2 seconds and draws the map and aircraft on a canvas; with no aircraft around it rotates through the Kaohsiung airport timetable, METAR weather reports and stats for the last three days",
       ],
     },
     intro:
-      "A flight radar I built at home. Aircraft keep broadcasting their position, altitude and flight code on 1090 MHz (ADS-B); a Raspberry Pi with an SDR TV dongle can receive them, decode them and share them with Flightradar24 in real time. The flight log page records flights I've taken; this one picks up the planes flying overhead.",
+      "A flight radar I built at home. Aircraft keep broadcasting their position, altitude and flight code on 1090 MHz (ADS-B); a Raspberry Pi with an SDR TV dongle can receive them, decode them and share them with Flightradar24 in real time. The flight log page records flights I've taken; this one picks up the planes flying overhead. The four diagrams below show the overall architecture, where the data from one read goes (and which fields each copy keeps), how problems get noticed, and how the live stream screen is drawn — none of them shows where the receiver is, and there are no distances or coverage figures.",
+    architectureCaption:
+      "Solid lines are the direction of the data; dashed lines are scheduled checks. The web server only reads the receiver over the LAN, and splits what it reads into three copies: stats that are numbers only, live positions kept for 20 minutes, and per-flight records for me only. Each copy keeps different fields — the next diagram has the details.",
     sections: [
       {
         heading: "Setup",
@@ -533,26 +538,82 @@ export const projectDetailEn: Record<string, ProjectDetail> = {
       },
       {
         heading: "On this site",
+        diagram: {
+          title: "One read — where the data goes",
+          caption:
+            "Read from the top: the receiver's two JSON files come in and only the needed fields are picked — the sharing key and internal IP are dropped right there. Then the data splits three ways, each keeping different fields: the public stats are numbers only; live positions are coarsened and lose their identifiers, and the public version is 5 minutes behind; per-flight records are for me only, and the research version is cut down again with a column whitelist. Code: scripts/lib/radar.js, radar-live.js, radar-flights.js.",
+          chart: `flowchart TD
+  M["monitor.json<br/>receiver status"] --> PICK["Pick only<br/>the needed fields"]
+  AC["aircraft.json<br/>aircraft received"] --> PICK
+  PICK -.->|"dropped"| DROP["Sharing key<br/>internal IP"]
+  PICK --> AGG["Aggregate<br/>applySample"]
+  AGG --> PUB["Counts · airlines<br/>types · uptime"]
+  PUB --> P1["/radar stats page<br/>public API · MCP"]
+  PICK --> LIVE["Live positions<br/>coarsened to ~100 m<br/>ids → HMAC"]
+  LIVE --> K{{"Live stream<br/>key?"}}
+  K -->|"no"| D5["Positions from<br/>5 minutes ago"]
+  K -->|"yes"| D0["Real time<br/>stream screen only"]
+  PICK --> REC["Per-flight records<br/>exported hourly"]
+  REC --> FULL["Full CSV<br/>admin panel"]
+  REC --> WL["Research CSV<br/>column whitelist"]`,
+        },
         body: [
-          "The web server reads the radar on the LAN every 2 seconds and keeps only aggregates — now / today / peak concurrent aircraft, today's airlines and 7-day uptime — shown on the flight log page",
-          "Privacy: the status data contains the Flightradar24 sharing key and an internal IP, which are never stored or sent out; the stats page shows no positions and computes no coverage; the live stream map isn't centred on the receiver, draws no range rings and doesn't mark the receiver",
+          "The site's front door (scripts/server.js) reads the receiver's two JSON files on the LAN every 2 seconds; aggregates go into radar.json, numbers only — now / today / peak concurrent aircraft, the hourly peak, airlines, aircraft types and uptime. /radar, the public API and the MCP tool all read this one file",
+          "Privacy: the Flightradar24 sharing key and internal IP in the status data are dropped as soon as they're read, never stored or sent out; the stats page shows no positions and computes no coverage. \"Flights received now\" lists only the flight number, aircraft type and altitude (rounded to 1,000 feet), with no aircraft identifier",
+          "The site's only API that returns coordinates is the one behind the live stream screen: coordinates coarsened to about 100 metres, aircraft identifiers replaced by short HMAC codes whose key is regenerated on every start, kept for 20 minutes; requests without the live stream key only get positions from 5 minutes ago (since 2026-12-03), so it can't be used for real-time tracking",
+          "Per-flight records (2026-12-03): first and last seen, altitude range, top ground speed, aircraft type and the matching Kaohsiung timetable flight, exported as CSV on the hour. The full version has the aircraft identifier, origin and destination and the lowest altitude and lives only in the admin panel; the research version, downloadable after signing in with a university account, keeps whitelisted columns only, with times to the minute",
           "Live stream: the same data drawn as a 24-hour YouTube stream (OBS captures the web page); with no aircraft around it rotates through the Kaohsiung airport arrivals and departures, airport weather reports (there's also a METAR translator tool) and stats for the last three days; the details are in the blog post \"Turning my home flight radar into a live stream\" (in Chinese)",
           "Monitoring: offline for more than 15 minutes, or no aircraft at all for 2 hours in the daytime, sends an email; the weekly operations report includes a radar section",
         ],
       },
       {
         heading: "Hardware & reliability",
+        diagram: {
+          title: "How problems with the radar get noticed",
+          caption:
+            "The top half decides \"online or not\": a single failed read that recovers within 30 seconds isn't offline, so the live stream doesn't flicker, and a receiver reporting shutdown (stuck half shut down) always counts as offline. The bottom half is the watchdog, every 5 minutes: offline too long or too quiet in the daytime sends an email, only once per cooldown for the same problem, plus one when it recovers. Bottom right is the Pi's own health check, which only goes to the admin panel. Code: scripts/lib/radar.js, scripts/watchdog.ps1, scripts/lib/radar-health.js.",
+          chart: `flowchart TD
+  POLL["Front door reads<br/>the receiver every 2 s"] --> ST{{"Reachable, connected<br/>not shutdown?"}}
+  ST -->|"yes"| OK["Online<br/>remember this read"]
+  ST -->|"no"| G{{"Last good read<br/>within 30 s?"}}
+  G -->|"yes"| OK2["Still online<br/>no flicker"]
+  G -->|"no"| OFF["Offline"]
+  WD["watchdog<br/>every 5 min"] --> C1{{"Offline for<br/>over 15 min?"}}
+  OFF -.-> C1
+  C1 -->|"yes"| M1["Email: likely cause<br/>24 h cooldown"]
+  WD --> C2{{"No aircraft for<br/>2 h in daytime?"}}
+  C2 -->|"yes"| M2["Email: antenna or<br/>gain may be off"]
+  M1 --> BACK["Email on recovery<br/>with how long"]
+  SSH["SSH every 15 min<br/>temp · power · SD card"] --> ADM["Admin panel"]`,
+        },
         body: [
           "Hardware: Raspberry Pi 3 Model B on Wi-Fi with a 16 GB SanDisk card; the DVB-T dongle connects to an antenna. The Pi 3 is fussy about power: an ordinary micro-USB supply under-volts it, and after logging under-voltage warnings the whole board dropped off — the official supply fixed it for good.",
           "Gain: the dump1090 built into fr24feed defaults to maximum gain, and the noise drowns out the aircraft; switching to --gain 40 took decoding from nothing to 6,663 messages in 41 minutes.",
           "Temperature: without a heatsink the Pi 3 sits at 68–72 °C right after boot (it throttles at 80 °C), so the admin panel tracks the 24-hour maximum.",
           "\"Half shut down\": when network time sync jumps the clock forward after boot, fr24feed restarts itself and then gets stuck in a shutdown state; Flightradar24 still shows it as connected, and the web restart button doesn't help. The site now treats \"receiver reports shutdown\" as offline, in both the display and the alerts.",
           "Debugging disconnects: the journal is now kept on the SD card and Wi-Fi power saving is off, so after the next reboot I can still see what happened at the end of the previous boot; before, the logs lived only in memory and vanished on reboot.",
-          "Every 5 minutes the admin panel checks the Pi's power status, temperature and SD card health.",
+          "Every 15 minutes the admin panel reads the Pi over SSH: temperature, power and throttling flags (under-voltage now and under-voltage since boot recorded separately), SD card error count, file system state and whether fr24feed is running — shown only in the admin panel.",
         ],
       },
       {
         heading: "The live stream screen",
+        diagram: {
+          title: "The live stream: how one frame is drawn",
+          caption:
+            "OBS opens an ordinary web page that asks the server for samples every 2 seconds, interpolates between two samples and dead-reckons from speed and heading when data is late, so the frames are continuous. The dashed lines are the page's own safety nets: if a deploy changes the version, or no data arrives for 40 seconds in a row, it reloads itself (OBS's browser source never refreshes on its own). Code: src/app/(zh)/radar/live, src/components/live/RadarLiveScreen.tsx, scripts/lib/radar-live.js.",
+          chart: `flowchart TD
+  OBS["OBS browser source<br/>opens the stream page"] --> API["Coordinate API<br/>key = real time"]
+  API --> BUF["Samples from<br/>the last 8 minutes"]
+  BUF --> HAS{{"Any aircraft?"}}
+  HAS -->|"none or offline"| IDLE["Dim the map<br/>rotate timetable<br/>METAR · 3-day stats"]
+  HAS -->|"yes"| POS{{"New data<br/>for this moment?"}}
+  POS -->|"yes"| LERP["Interpolate<br/>between samples"]
+  POS -->|"no"| DR["Dead-reckon from<br/>speed and heading<br/>up to 75 s"]
+  LERP --> DRAW["canvas: paste the<br/>pre-drawn base map<br/>then the aircraft"]
+  DR --> DRAW
+  API -.->|"new version"| RL["Reload itself"]
+  API -.->|"40 s without data"| RL`,
+        },
         body: [
           "Data: the server reads the receiver's aircraft list every 2 seconds and keeps each aircraft's position, speed and heading for the last 20 minutes only; what it serves is \"position at a point in time\", with aircraft identifiers replaced by short HMAC codes whose key is regenerated on every start, and coordinates coarsened to about 100 metres.",
           "Drawing: the whole screen is one canvas. Things that don't move — coastline, county borders, runways, navaids — are drawn once and pasted onto every frame; aircraft are interpolated linearly between samples and dead-reckoned from speed and heading when data is late. It keeps up at 2560×1440 and 60 frames a second.",
@@ -563,52 +624,148 @@ export const projectDetailEn: Record<string, ProjectDetail> = {
         ],
       },
     ],
-    architectureDiagram:
-      'flowchart TD\n  A["Aircraft<br/>ADS-B 1090 MHz"] --> R["SDR TV dongle"]\n  R --> P["Raspberry Pi<br/>fr24feed"]\n  P --> F["Flightradar24"]\n  P -->|"LAN JSON"| S["This site\'s server<br/>reads every 2 s"]\n  S --> API["Aggregate numbers<br/>no positions"]\n  API --> V["/radar stats page"]\n  S --> L["Live stream screen<br/>map + aircraft"]\n  L --> Y["OBS → YouTube 24h"]\n  S -.email when offline.-> W["Watchdog"]',
+    architectureDiagram: `flowchart TD
+  A["Aircraft<br/>ADS-B 1090 MHz"] --> R["SDR TV dongle"]
+  R --> P["Raspberry Pi<br/>fr24feed"]
+  P --> F["Flightradar24"]
+  P -->|"LAN JSON"| S["Site front door<br/>reads every 2 s"]
+  S --> J1[("Stats<br/>numbers only")]
+  S --> J2[("Live positions<br/>kept 20 min")]
+  S --> J3[("Per-flight records<br/>admin only")]
+  J1 --> V["/radar stats page<br/>public API · MCP"]
+  J2 --> L["Live stream screen<br/>canvas"]
+  L --> Y["OBS → YouTube 24h"]
+  J3 --> AD["Admin panel<br/>research CSV"]
+  P -.->|"SSH every 15 min"| H["Health check<br/>temp · power"]
+  J1 -.->|"email when offline"| W["Watchdog"]`,
   },
 
   "election-map": {
     caseStudy: {
       problem:
-        "Election results sites show one race in one county at a time. To see how many times a county has changed parties, how long one party has held it, or how the same township voted across different elections, you have to compile it yourself. I wanted a clickable map — and the data had to be right.",
+        "Election results sites show one race in one county at a time. To see how many times a county has changed parties, how long one party has held it, or how the same township voted across different elections, you have to compile it yourself. I wanted a clickable map — and the data had to be right. Once it was done, the next question was: when the 2028 presidential and legislative results come out, how do I update it as quickly as possible without introducing errors?",
       role: "Personal project: data collection, cleaning, verification, the map and the interface (including mobile) are all my own work.",
       decisions: [
         { what: "Read the static JSON behind the pages instead of scraping HTML", why: "The Central Election Commission's election database is a single-page app backed by JSON files with fixed paths: one file at county level and one per county at township level. That's more stable than parsing tables and easier to verify. 2026 isn't in the database yet, so it reads the vote-counting site's 368 township pages and 7,781 village pages instead." },
-        { what: "Check every dataset against another number before drawing it", why: "622 county-magistrate vote totals across all elections must equal the township sums; the 2024 presidential vote, the 2008 and 2024 party-list shares, the 910 council seats of 2022 and the county totals of 22 referendums were all checked against official figures. Stopping whenever a check failed is how I caught double-counted 2008 party votes and missing 2004 township data for Yunlin and Taitung." },
+        { what: "Check every dataset against another number before drawing it", why: "622 county-magistrate vote totals across all elections must equal the township sums; the 2024 presidential vote, the 2008 and 2024 party-list shares, the 910 council seats of 2022 and the county totals of the 22 referendums held at the time were all checked against official figures. Stopping whenever a check failed is how I caught double-counted 2008 party votes and missing 2004 township data for Yunlin and Taitung." },
+        { what: "Turn verification into a script that runs on every election, with no hard-coded years", why: "The checks used to be print statements at the end of each cleaning script, comparing against two hard-coded dates. validate.py runs the same set on every dataset and every election: county valid votes equal the township sum, the top three shares don't exceed 100%, every township exists on the map, and the latest election has 22 counties. Its first run found a referendum case the commission had added, and 11 districts of the old Kaohsiung City filed under New Taipei in the council data." },
+        { what: "Put datasets, party colours and cycles in one config file read by both Python and the site", why: "The site had thirty-odd branches on dataset codes (legends, tooltips, the list, the detail panel), and the Python side hard-coded the same things in three places. With config/datasets.json, adding a dataset of an existing kind only changes the config; the export writes the SHA-1 of the site's copy into meta.json, and a site test compares it with its own copy, so a copy that wasn't synced or was edited by hand fails." },
         { what: "Draw the map as SVG and simplify the borders myself", why: "g0v's raw township borders are 20 MB; Douglas–Peucker simplification brings them to 469 KB (about 100 KB compressed). Outlying islands sit in an inset on the left, and clicking a county zooms into its townships — no external map service, no map library." },
-        { what: "Split the data into 6 files, loaded on demand", why: "The first screen needs only about 20 KB; legislators, councillors, village chiefs and referendums each download when selected (36–155 KB compressed)." },
+        { what: "Load data on demand, and draw the first map at build time", why: "The data is 11 JSON files; the first screen needs only the county borders (42 KB) and the magistrate data (about 280 KB uncompressed), and other datasets, township borders and population load when selected. On 2026-12-04 a low-end phone (Galaxy A21s) measured an LCP of 2,744 ms, because the first map couldn't be drawn until the JSON arrived; now the build computes the default map and its one-line summary from the same data with the same code, so it shows as soon as the HTML arrives — and the page is still fully static." },
         { what: "State the counting rules on the page", why: "A party change is based on the winner's registered party; independents don't count as a party; magistrates and councillors from before county mergers aren't compared; 2026 is a snapshot from the vote-counting site — the same numbers counted differently lead to different conclusions." },
       ],
       tradeoffs: [
         "2026 is a post-count snapshot, not the commission's final announcement; Yunlin's magistrate race was decided by 173 votes and Hualien's by 357, so recounts are possible",
         "Township borders are the 2010 version, simplified, so later boundary tweaks aren't reflected; the positions and sizes of outlying islands are schematic",
         "The map started as a standalone static front-end app and was rewritten on 2026-11-30 as React components on this site (dark mode, keyboard support, mobile drawer); the cost is about 60 KB of component code, loaded only on this page",
+        "The config only covers datasets of an existing kind: a brand-new kind (neither parties nor yes/no) still needs its own drawing code, and fetching and cleaning are still one script per dataset because every source is different. There is no real 2028 data yet, so \"a new election needs no code changes\" has only been tested with fake data",
       ],
       results: [
         "Six kinds of elections, every county and all 368 townships are clickable; every county and township has a timeline across elections (consecutive terms, number of party changes)",
-        "Found and fixed five data and interface bugs: old county codes double-counting party votes (11.7M votes became 9.78M), missing 2004 data, map objects merging two places into one, New Taipei covering Taipei, and a huge focus ring covering the whole map after clicking a county",
-        "A purpose-built mobile layout (map on the first screen, bottom drawer, quick picker for small areas); 7 E2E tests, including two regression tests",
+        "Covers 8 rounds of magistrates, 8 presidential elections, 9 legislative elections, 8 rounds of councillors, 5 rounds of village chiefs and 23 national referendums, from 1995 to 2026",
+        "Found and fixed seven data and interface bugs: old county codes double-counting party votes (11.7M votes became 9.78M), missing 2004 data, map objects merging two places into one, New Taipei covering Taipei, and a huge focus ring covering the whole map after a click; the validator's first run then caught a missing referendum case and old Kaohsiung districts filed under New Taipei",
+        "Before the config refactor the outputs were saved; afterwards the 9 site JSON files and 6 old static-site files matched item by item, and the comparison caught a wrong lead value for units won only by independents",
+        "72 unit tests (state derivation, consecutive terms, population statistics, keyboard navigation) and 17 E2E tests (including the New-Taipei-covers-Taipei and focus-ring regressions, and the first screen at 320 px on mobile)",
+        "Production desktop LCP has a median of 1.5–1.8 s (2026-12-08, Chrome, 4× CPU slowdown, cold start, 3 runs at each of two screen sizes)",
       ],
     },
     intro:
-      "County magistrates, presidents, legislators, councillors, village chiefs and national referendums on one clickable map of Taiwan: start with the party map or turnout by county, click into a township, and every place has a timeline across elections. All data comes from the Central Election Commission's open data.",
+      "County magistrates, presidents, legislators, councillors, village chiefs and national referendums on one clickable map of Taiwan: start with the party map or turnout by county, click into a township, and every place has a timeline across elections. All data comes from the Central Election Commission's open data. The four diagrams below show the overall architecture, how the data is updated and verified, how one config file keeps Python and the site in step, and what happens after a click on the map.",
+    architectureCaption:
+      "The four data sources are at the top. Election data is fetched, cleaned and verified in a private Python project and only exported once it passes; population data is compiled directly by a separate script in this site's repo. The dashed lines are the config file: the same datasets.json is read on both sides. The map on the site calls no external service — all the data is its own static files.",
     sections: [
       {
         heading: "Data & checks",
+        diagram: {
+          title: "Updating the data: one command, always verified at the end",
+          caption:
+            "Read from the top: first ask the commission whether there's a new election, and rerun by group only if there is. If any of the three checks fails, nothing is exported and the site keeps its data; the sync script only accepts valid JSON with at least one election per dataset, and leaves everything untouched otherwise. Code: src/update.py and src/validate.py in election-analysis, scripts/sync-election.js on this site.",
+          chart: `flowchart TD
+  C["update.py --check"] --> N{{"New election<br/>or case?"}}
+  N -->|"no"| E["Nothing to do"]
+  N -->|"yes"| G["Rerun by group<br/>president · legislature<br/>referendum"]
+  G --> P["Fetch → clean<br/>→ export JSON"]
+  P --> V{{"validate.py<br/>every election"}}
+  V --> V1["County valid votes<br/>= township sum"]
+  V --> V2["Every township<br/>is on the map"]
+  V --> V3["Latest election<br/>has 22 counties"]
+  V1 --> R{{"0 errors?"}}
+  V2 --> R
+  V3 --> R
+  R -->|"no"| FIX["Find the cause<br/>fix the cleaning"]
+  FIX --> P
+  R -->|"yes"| SY["sync-election.js<br/>valid files only"]
+  SY --> CT["Site contract tests<br/>cycles · counties"]`,
+        },
         body: [
           "Sources: the Central Election Commission's election database (1994–2022; the open datasets are licensed under the Open Government Data License, version 1.0) and the 2026 (ROC 115) vote-counting site. The bottom of the page carries the required attribution notice and states that it is unofficial and that the commission's announcements are authoritative",
-          "Coverage: county magistrates (1997/98–2026), presidents (1996–2024), legislators (districts 1995–2024, party list 2008–2024), councillors (1998–2026), village chiefs (the 2010 special municipalities, 2014–2026) and 22 referendums (2004–2025)",
+          "Coverage: county magistrates (1997/98–2026), presidents (1996–2024), legislators (districts 1995–2024, party list 2008–2024), councillors (1998–2026), village chiefs (the 2010 special municipalities, 2014–2026) and 23 referendums (2004–2026)",
           "Verification: county-level figures are checked against township sums and key numbers against official figures; where the gap is large (Yunlin and Taitung in 2004) nothing is forced onto the map, and the page notes that only county-level data exists",
+          "One-command updates: update.py --check compares the commission's lists with the election dates already on hand and lists what's missing; updates run by data type, and the magistrate group, which only changes every four years, needs an extra --local flag. The very first --check listed one extra referendum case from 2026-11-28; rerunning the referendum group, all 23 cases passed verification",
+          "The council-data bug: the same county code meant different counties in different eras (02_000 was the old Kaohsiung City before 2006 and New Taipei from 2010), and the name lookup took whichever sorted first, so old Kaohsiung councillors were filed under New Taipei. County and township sums still matched and the seat total didn't change — it was the \"every township is on the map\" check that caught it",
           "In 2026, 11 villages were still undecided (9 ties awaiting a drawing of lots, 2 polling stations not yet reported); they are excluded from the stats with a note",
+        ],
+        links: [
+          { href: "/blog/election-map-open-data-pitfalls" as Route, label: "Taiwan's election open data: five pitfalls →" },
+          { href: "/blog/election-map-modular-2028" as Route, label: "Getting ready for 2028: the validator found two problems on day one →" },
         ],
       },
       {
+        heading: "One config, two readers",
+        diagram: {
+          title: "One config file, read by both Python and the site",
+          caption:
+            "The Python copy is the full config; the export strips the fields only Python uses (update groups, cycle table), the sync script copies the site's version in, and its SHA-1 goes into meta.json. The two hexagons are site-side tests: if the list of names in the config differs from what the code implements, or the hash doesn't match, the test fails. Code: config/datasets.json and src/export_json.py in election-analysis, src/lib/election/ on this site.",
+          chart: `flowchart TD
+  CFG["config/datasets.json<br/>Python copy"] --> PY["update · validate<br/>build_site"]
+  CFG --> EX["export_json.py<br/>drops Python-only fields"]
+  EX --> WCFG["Site's<br/>datasets.json"]
+  EX -->|"SHA-1"| META["meta.json"]
+  WCFG --> PA["parties<br/>colours · short names"]
+  WCFG --> DS["datasets<br/>kind · metrics · UI text"]
+  WCFG --> VO["vocab<br/>allowed names"]
+  PA --> SITE["Site<br/>map · panel · list"]
+  DS --> SITE
+  VO --> T1{{"Names match<br/>the code?"}}
+  SITE --> T1
+  META --> T2{{"Hash matches<br/>site's copy?"}}
+  WCFG --> T2
+  T1 -->|"no"| FAIL["Test fails"]
+  T2 -->|"no"| FAIL`,
+        },
+        body: [
+          "Before: the site had thirty-odd checks that branched on the dataset code (legend text, tooltips, list headers, which blocks the detail panel shows), and the Python side hard-coded party colours, update groups and magistrate cycles in three separate places",
+          "Now config/datasets.json is the single source: party colours and short names; each dataset's kind, cycle rules, metrics, UI text and panel fields; and the update groups and cycles. The site doesn't read the Python project — a sync script copies the same file in",
+          "A config file can't express the shape of a record (\"column 6 is seats\"), so how values are read and which panel blocks exist are still code, referenced from the config by name; if the list of names (vocab) differs from what the code implements, a test fails",
+          "How I knew nothing broke: outputs were saved before the refactor, and afterwards the 9 site JSON files and 6 old static-site files matched item by item; the site also draws the map once for every metric of every dataset and checks that no tooltip contains undefined, NaN or an unreplaced brace",
+          "It was also tested with a fake 2028: one fake election appended to the real presidential data, checking that \"the previous election\" is the previous cycle in the data rather than a hard-coded year and that every county gets a colour; the year range and notes on the page now come from meta.json and notes.json, so when official data arrives I just delete one note",
+        ],
+        links: [{ href: "/blog/election-map-config-driven" as Route, label: "Moving \"which elections exist and how to draw them\" into one config file →" }],
+      },
+      {
         heading: "Map & UI",
+        diagram: {
+          title: "What happens after a click on the map",
+          caption:
+            "The user's raw choices are kept as they are and written into the URL; the screen uses state derived on every render, so switching to a dataset without that year falls back to the latest election, and switching back restores the year you chose. A dataset downloads the first time it's needed and stays in memory; failed loads aren't kept, so clicking again retries. Code: src/lib/election/view.ts and loader.ts, src/components/election/.",
+          chart: `flowchart TD
+  U["Click a county, switch<br/>dataset or year"] --> RAW["Raw choices<br/>written to the URL"]
+  RAW --> DER["Derived on every render<br/>invalid → latest"]
+  DER --> NEED{{"Dataset<br/>loaded yet?"}}
+  NEED -->|"no"| L["fetch JSON<br/>kept in memory"]
+  L -->|"fails"| RETRY["Show the error<br/>click to retry"]
+  L -->|"ok"| BM
+  NEED -->|"yes"| BM["buildMap<br/>colours · tooltips · legend"]
+  BM --> SVG["SVG paths<br/>darker = bigger lead"]
+  BM --> HL["One-line summary<br/>counties per party"]
+  BM --> PNL["Detail panel<br/>timeline"]`,
+        },
         body: [
           "All native SVG: county borders and each county's township borders are simplified into paths; polygon holes must be stored too and drawn with fill-rule: evenodd, or New Taipei covers Taipei when it is selected and brought to the top",
-          "Colours: party map (darker means a bigger lead), turnout, and referendum approval rates; places that changed party since the previous election can be highlighted",
+          "Colours: party map (darker means a bigger lead), turnout, referendum approval rates and the share of people aged 65+; places that changed party since the previous election can be highlighted. Fills use color-mix with the site's background colour, so dark mode needs no second palette",
           "Timelines: each county and township shows consecutive terms, the number of party changes, and every winner with their margin",
           "Accessibility: map elements work with the keyboard and have accessible names; clicked elements don't use the browser's default focus ring (on SVG it is drawn as a huge circle covering the whole map) — a custom outline appears only for keyboard focus",
+          "Derive state instead of patching it in an effect: an invalid year or metric after switching datasets is replaced during render, so there's no extra render and no flash of the wrong map. The selection is written into the URL, so a shared link opens the same map",
         ],
         links: [{ href: "/tools/election-map", label: "Taiwan election map · notes and data sources (in Chinese)" }, { href: "/en/tools/open-data", label: "Taiwan open data: maps and charts overview" }, { href: "/en/tools/water-hardness", label: "Tap water hardness map" }, { href: "/en/tools/kaohsiung-accidents", label: "Kaohsiung traffic accident hotspot map" }],
       },
@@ -621,7 +778,22 @@ export const projectDetailEn: Record<string, ProjectDetail> = {
         ],
       },
     ],
-    context: "The Python code that compiles the data and the numbers used for verification live in a private GitHub repository; the map on this site is the static data it produces plus a front-end app.",
+    architectureDiagram: `flowchart TD
+  CEC["CEC election database<br/>static JSON"] --> F["Fetch + clean<br/>Python"]
+  CNT["2026 vote-counting site<br/>HTML pages"] --> F
+  GEO["g0v township borders<br/>20 MB"] -->|"simplify"| F
+  F --> V{{"validate.py<br/>every election"}}
+  V -->|"errors"| X["Stop and investigate<br/>no export"]
+  V -->|"passes"| D["Export JSON"]
+  D --> S["sync-election.js<br/>check, then copy"]
+  RIS["Household registry<br/>village age data"] --> PP["build-election-pop.py<br/>sum to townships"]
+  S --> PUB[("public/election<br/>static JSON")]
+  PP --> PUB
+  CFG["datasets.json<br/>datasets · colours"] -.-> F
+  CFG -.->|"same file"| WEB
+  PUB --> WEB["Next.js page<br/>first map at build"]
+  WEB --> B["Browser<br/>loads on demand"]`,
+    context: "The Python code that compiles the data and the numbers used for verification live in a private GitHub repository; the map on this site is the static data it produces plus this site's React components.",
   },
 
   "yen-rate-analyzer": {
