@@ -111,7 +111,7 @@
 
 看 `/stats`：**真人一個月穩定超過 1,000 次造訪**再考慮。
 
-- **開源＋Sponsors**：把 `components/ui/*`（Reveal、Collapse、Modal、Tabs）抽成零依賴套件放上 npm，README 放贊助連結
+- **開源＋Sponsors**：把 `shared/ui/*`（Reveal、Collapse、Modal、Tabs）抽成零依賴套件放上 npm，README 放贊助連結
 - **`/developers` 的 API 收費方案**：只限**不是雷達的資料**（例如作品、文章的 API）。現在沒有人在用，先觀察有沒有需求
 
 ---

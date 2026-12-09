@@ -57,18 +57,23 @@
 
 ### 找檔案：目錄地圖（新檔案照這個放，import 一律 `@/`）
 
+**以功能為單位**（2026-12-09，規則與理由在 `docs/architecture.md`）：一個功能的元件、邏輯、FAQ、資料都在 `src/features/<功能>/{components,lib,data}/`，功能名稱＝工具網址的 slug（`/tools/intercity-bus` → `features/intercity-bus`）；跨功能共用的放 `src/shared/`。
+
 | 要找… | 在哪 |
 |---|---|
-| 頁面、API | 中文頁面 `src/app/(zh)/`（路由群組，網址沒有 `(zh)`；`admin/` 站長後台）、英文頁面 `src/app/en/`；API 在 `src/app/api/`（內部用）、`api/v1/`（公開） |
-| 首頁區塊／頁框導覽／基本元件 | `features/home/components/`／`components/layout/`／`components/ui/` |
-| 即時資料小工具 | `components/live/`；資料來源 `lib/live/`；TDX（交通部）共用用戶端 `shared/tdx/client.ts`（全站每分鐘 5 次，新功能先算用量） |
-| 3D 背景 | `components/canvas/`（首頁天空同步：`features/home/lib/sky.ts`） |
-| 作品、文章、About 資料 | `lib/content/` |
-| 訪客統計／維運／旅行／網址 SEO | `lib/stats/`／`lib/ops/`／`lib/travel/`／`lib/site/` |
+| 頁面、API | 中文頁面 `src/app/(zh)/`（路由群組，網址沒有 `(zh)`；`admin/` 站長後台）、英文 `src/app/en/`、日文 `src/app/ja/`；API 在 `src/app/api/`（內部用）、`api/v1/`（公開）。`app/` 只組裝，邏輯放 features |
+| 某個工具／頁面的程式 | `features/<網址 slug>/`（13 個日本城市天氣＝`japan-weather`、台灣三城＝`taiwan-weather`、工具總覽與 `<ToolFaq>`＝`tool-catalog`）；FAQ 在該功能的 `lib/faq.ts` |
+| 首頁區塊、3D 背景 | `features/home/components/`（canvas 在 `components/canvas/`，天空同步 `lib/sky.ts`） |
+| 頁框導覽／基本元件／瀏覽器 hook | `shared/layout/`／`shared/ui/`／`shared/client/`（`useMediaQuery`、`useLocalStorage`、`motion.ts`） |
+| 工具頁共用元件／工具登記表 | `shared/tool-kit/`／`shared/registry/`（`tool-registry.ts`、`tool-details.ts` 的型別、FAQ 型別） |
+| 作品、文章、About | `features/projects/lib/entries/<slug>.ts`（一個作品一個檔）／`features/blog/`／`features/about/` |
+| 訪客統計／維運／旅行／SEO | `features/stats/`／`features/ops/`／`features/travel/`／`features/seo/`；網址與站台設定 `shared/site/` |
+| 即時資料 | 各功能自己的 `lib/`（匯率 `jpy`、雷達 `radar`、Spotify `now`…）；快取 `shared/server/live-cache.ts`；TDX（交通部）共用用戶端 `shared/tdx/client.ts`（全站每分鐘 5 次，新功能先算用量） |
 | 本地 AI（Ollama 聊天 API，細節在 `kbs-integrations`） | `features/ai/lib/`、`app/api/chat/` |
-| 只在瀏覽器跑的 hook | `lib/client/` |
 | 讀寫 `data/`、`logs/` | `shared/server/data-file.ts` |
-| 排程、部署、伺服器 | `scripts/`（⚠️ 不要搬，排程工作用絕對路徑指過去） |
+| 排程、部署、伺服器 | `scripts/`（⚠️ 不要搬，排程工作用絕對路徑指過去）；src 要用 `scripts/lib` 寫 `@scripts/lib/x.js` |
+
+**邊界（eslint 擋）**：`shared` 不能 import `features`／`app`；功能之間只能用對方 `index.ts` 列出的檔、直接寫檔案路徑（不 import `index.ts`）；不用 `../../` 跨資料夾。要公開新東西就在對方 `index.ts` 加一行。
 
 完整樹狀圖在 `kbs-site` 技能。
 
