@@ -38,6 +38,7 @@ import { PLUG_CHECK_FAQ } from "@/lib/content/faq/plug-check";
 import { TAIWAN_CUSTOMS_FAQ } from "@/lib/content/faq/taiwan-customs";
 import { POWER_BANK_FAQ } from "@/lib/content/faq/power-bank";
 import { LUGGAGE_RULES_FAQ } from "@/lib/content/faq/luggage-rules";
+import { MY_TRIP_FAQ } from "@/lib/my-trip/faq";
 import { JAPAN_INTERCITY_FAQ } from "@/lib/content/faq/japan-intercity";
 import { JR_PASS_FAQ } from "@/lib/content/faq/jr-pass";
 import { POWER_COST_FAQ } from "@/lib/content/faq/power-cost";
@@ -104,6 +105,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
     ],
     llms: () => `城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}；台灣城市（給來台灣的日本人，另有日文版）：${TW_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}`,
   },
+  "/tools/my-trip": { added: "2026-12-09", line: { zh: "填日期與城市，一頁看天氣、連假、匯率", en: "One page for your Japan trip dates" }, faq: MY_TRIP_FAQ },
   "/tools/japan-entry": { added: "2026-12-02", line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
   "/tools/japan-earthquake": {
     added: "2026-12-08",

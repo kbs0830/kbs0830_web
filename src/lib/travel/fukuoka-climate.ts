@@ -1,6 +1,7 @@
 import data from "@/lib/travel/climate-data.json";
 import jma from "@/lib/travel/jma-normals.json";
 import { jpCity, type JpCityId } from "@/lib/travel/weather-cities";
+import { outfitFor, type Outfit } from "@/lib/travel/outfit";
 
 // 福岡每月穿搭（TODO V2，2026-11-27）：/tools/fukuoka-weather/3 這類 12 頁。
 // 數字全部來自 climate-data.json（scripts/gen-climate.mjs 從 Open-Meteo 歷史天氣 API 抓 2015～2024 十年算出來的，不手寫）。
@@ -53,44 +54,8 @@ export function parseMonth(s: string): number | null {
   return Number(s);
 }
 
-type Outfit = { tier: string; summary: string; items: string[] };
-
-/** 依平均最高溫分區間；平均最低溫很低（< 5°C）時一律當冬季重裝 */
-export function outfitFor(high: number, low: number): Outfit {
-  if (high < 12 || low < 5) {
-    return {
-      tier: "冬季重裝",
-      summary: "很冷，要穿厚外套。",
-      items: ["羽絨外套或厚大衣", "發熱衣加毛衣（洋蔥式穿法，室內暖氣很強，要能一層一層脫）", "圍巾、手套、毛帽", "室內外溫差大，帶好脫的外層"],
-    };
-  }
-  if (high < 17) {
-    return {
-      tier: "大衣・厚外套",
-      summary: "偏冷，大衣或厚夾克加針織衫。",
-      items: ["大衣或厚夾克", "長袖加針織衫或薄毛衣", "早晚更冷，圍巾很好用"],
-    };
-  }
-  if (high < 22) {
-    return {
-      tier: "薄外套・長袖",
-      summary: "舒服但早晚涼，長袖加薄外套。",
-      items: ["長袖上衣", "薄外套、襯衫外搭或輕便風衣", "晚上帶一件，白天可以脫"],
-    };
-  }
-  if (high < 27) {
-    return {
-      tier: "短袖加薄外套",
-      summary: "白天偏暖，短袖就夠，室內冷氣、晚上帶一件薄的。",
-      items: ["短袖或薄長袖", "輕薄外套（室內冷氣、夜晚用）", "防曬"],
-    };
-  }
-  return {
-    tier: "夏裝・防曬",
-    summary: "很熱，輕薄透氣、防曬、補水。",
-    items: ["短袖、透氣材質", "帽子、墨鏡、防曬乳", "隨身水壺，中午別在戶外太久"],
-  };
-}
+// outfitFor 搬到 outfit.ts（2026-12-09，我的旅程頁在瀏覽器端也要用，那支不帶月平均 JSON）；這裡照舊匯出，呼叫端不用改
+export { outfitFor };
 
 type MonthInfo = {
   month: number;
