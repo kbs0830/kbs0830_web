@@ -69,6 +69,7 @@ const TOOL_LIST = [
   { group: "jp-trip", href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
   { group: "jp-trip", href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Day Trips", desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結" },
   { group: "jp-trip", href: "/tools/japan-intercity", zh: "日本城市間交通時間", en: "Japan Intercity", desc: "東京到大阪、東京到京都新幹線要多久、多少錢；大阪到京都、神戶、奈良，博多到熊本、長崎、由布院，札幌到小樽、函館：坐什麼車、大約幾分鐘、班次多不多、官方票價（日本 新幹線 JR 特急 移動時間 時刻表）" },
+  { group: "jp-trip", href: "/tools/jr-pass", zh: "JR Pass 划算計算機", en: "JR Pass", desc: "選要搭的新幹線、特急區段，算每段單買、全國 JR Pass（7 日 5 萬日圓）、JR 九州／西日本／北海道地區周遊券哪個便宜、差多少；のぞみ・みずほ利用券、2023 漲價（日本 鐵路周遊券 划算嗎 回本）" },
   { group: "jp-trip", href: "/tools/kanji-jp", zh: "日文漢字・羅馬字", en: "Kanji", desc: "繁體轉日文寫法（學→学、發→発）；N5 漢字每日卡片＋10 題小測驗（進度只存在瀏覽器）；日文姓名假名轉羅馬字：護照式、標準ヘボン式、訓令式（辦護照、訂機票填英文名）" },
 
   { group: "air", href: "/tools/power-bank", zh: "行動電源帶上飛機檢查", en: "Power Bank", desc: "行動電源帶上飛機：輸入 mAh 和電壓算出幾 Wh（20000mAh＝74Wh）；100 Wh 以下可以帶、100～160 Wh 先問航空公司、超過 160 Wh 不能帶；只能手提不能託運，每人限 2 顆，機上禁止使用與充電；華航、長榮、星宇、台灣虎航、樂桃、JAL、ANA 的官網規定（充電寶 機上 安檢 鋰電池）" },
