@@ -30,6 +30,8 @@ export type OriginSummary = {
   source: "tdx" | "none";
   /** 這個機場飛日本每週總班次 */
   weekly: number;
+  /** 有直飛的日本城市數（東京成田＋羽田算一個；withFlights.length 是機場數） */
+  cities: number;
   title: string;
   h1: string;
   description: string;
@@ -62,28 +64,38 @@ export function originSummary(slug: string): OriginSummary | null {
   const source: OriginSummary["source"] = withFlights.length === 0 ? "none" : "tdx";
 
   const n = withFlights.length;
-  const names = withFlights.map((r) => r.dest.city);
+  const nc = new Set(withFlights.map((r) => r.dest.city)).size;
+  // 東京有成田、羽田兩個機場：同一個城市在清單出現兩次時寫「東京（成田）」，不然會出現「東京、東京」
+  const cityOf = (r: DirectRow) => (rows.filter((x) => x.codes.length > 0 && x.dest.city === r.dest.city).length > 1 ? r.dest.label : r.dest.city);
+  const names = withFlights.map(cityOf);
   const namesEn = withFlights.map((r) => r.dest.snEn);
   const allAirlines = [...new Set(withFlights.flatMap((r) => r.airlines))];
   const allAirlinesEn = [...new Set(withFlights.flatMap((r) => r.airlinesEn))];
   const fast = withFlights[0];
   const slow = withFlights.at(-1);
-  const range = fast && slow ? `${fast.time.replace("約 ", "")}～${slow.time.replace("約 ", "")}` : "";
-  const rangeEn = fast && slow ? `${fast.timeEn.replace("about ", "")} to ${slow.timeEn.replace("about ", "")}` : "";
+  // 只有一個城市時不寫「1 小時 33 分～1 小時 33 分」
+  const range = !fast || !slow ? "" : fast === slow ? fast.time.replace("約 ", "") : `${fast.time.replace("約 ", "")}～${slow.time.replace("約 ", "")}`;
+  const rangeEn = !fast || !slow ? "" : fast === slow ? fast.timeEn.replace("about ", "") : `${fast.timeEn.replace("about ", "")} to ${slow.timeEn.replace("about ", "")}`;
+  const tokyo = withFlights.filter((r) => r.dest.city === "東京");
   const srcZh = `依交通部 TDX 航空表定（更新於 ${AIR_SCHEDULE_UPDATED}）`;
   const srcEn = `from the MOTC TDX air timetable (updated ${AIR_SCHEDULE_UPDATED})`;
 
-  const title = n
-    ? `${origin.sn}直飛日本有哪些？${n} 個城市、航空公司與飛行時間`
-    : `${origin.sn}飛日本：各城市飛行時間與距離（直飛班次資料整理中）`;
+  // 2026-12-09 流量第二輪①（Search Console：「台南機場飛日本」「台中機場飛日本」「高雄直飛日本哪些城市」）：標題帶「機場」「有哪些城市」＋每週班次；
+  // 城市名單不全寫進標題（Gemini：搜「有哪些」的人在結果頁看完就走），只有 1 個城市時寫出來；名單在 description 和 FAQ
+  const title =
+    n === 1
+      ? `${origin.sn}機場直飛日本有哪些城市？${names[0]}每週約 ${weekly} 班，班號與飛行時間`
+      : n > 0
+        ? `${origin.sn}機場直飛日本有哪些城市？${nc} 個城市、每週約 ${weekly} 班與飛行時間`
+        : `${origin.sn}飛日本：各城市飛行時間與距離（直飛班次資料整理中）`;
   const titleEn = n
-    ? `Direct flights from ${origin.snEn} to Japan: ${n} cit${n === 1 ? "y" : "ies"}, airlines and flight times`
+    ? `Direct flights from ${origin.snEn} to Japan: ${nc} cit${nc === 1 ? "y" : "ies"}, airlines and flight times`
     : `Flying from ${origin.snEn} to Japan: flight time and distance by city (no direct-flight data yet)`;
-  const h1 = n ? `${origin.sn}直飛日本有哪些？${n} 個城市` : `${origin.sn}飛日本：飛行時間與距離`;
-  const h1En = n ? `Direct flights from ${origin.snEn} to Japan: ${n} cit${n === 1 ? "y" : "ies"}` : `Flying from ${origin.snEn} to Japan: time and distance`;
+  const h1 = n ? `${origin.sn}直飛日本有哪些？${nc} 個城市` : `${origin.sn}飛日本：飛行時間與距離`;
+  const h1En = n ? `Direct flights from ${origin.snEn} to Japan: ${nc} cit${nc === 1 ? "y" : "ies"}` : `Flying from ${origin.snEn} to Japan: time and distance`;
 
   const description = n
-    ? `${origin.sn}（${origin.code}）${srcZh}有直飛班次的日本城市：${names.join("、")}，共 ${n} 個、每週約 ${weekly} 班；航空公司有${allAirlines.join("、")}，飛行約${range}（粗估）。每個城市都連到距離、班號與時刻表頁。`
+    ? `${origin.name}（${origin.code}）直飛日本的城市：${names.join("、")}，共 ${nc} 個城市、每週約 ${weekly} 班；航空公司有${allAirlines.join("、")}，飛行約 ${range}（粗估）。${srcZh.replace("依", "資料：")}，每個城市都連到班號、距離與時刻表頁。`
     : `${origin.sn}（${origin.code}）飛日本各城市的距離與粗估飛行時間，共 ${others.length} 個日本機場。本站目前沒有${origin.sn}出發的直飛班次資料，所以不列航空公司，有沒有直飛請查航空公司或機場官網。`;
   const descriptionEn = n
     ? `Japanese cities with scheduled direct flights from ${origin.snEn} (${origin.code}), ${srcEn}: ${namesEn.join(", ")}. About ${weekly} flights a week. Airlines: ${allAirlinesEn.join(", ")}; flight times about ${rangeEn} (rough estimate). Each city links to its distance and flight-number page.`
@@ -91,9 +103,14 @@ export function originSummary(slug: string): OriginSummary | null {
 
   const faq: FaqEntry[] = n
     ? [
-        { q: `${origin.sn}直飛日本有哪些城市？`, a: `${srcZh}，有直飛班次的是${names.join("、")}（${n} 個），合計每週約 ${weekly} 班。班表依季節調整，也可能有這份資料沒涵蓋的航線，訂票前請以航空公司或機場官網為準。` },
+        {
+          q: `${origin.sn}直飛日本有哪些城市？有飛東京嗎？`,
+          a: `${srcZh}，有直飛班次的是${names.join("、")}（${nc} 個城市），合計每週約 ${weekly} 班；${
+            tokyo.length ? `東京每週約 ${tokyo.reduce((k, r) => k + r.weekly, 0)} 班（${tokyo.map((r) => r.dest.sn).join("、")}）` : "這份表定裡沒有飛東京（成田、羽田）的直飛班次"
+          }。班表依季節調整，也可能有這份資料沒涵蓋的航線，訂票前請以航空公司或機場官網為準。`,
+        },
         { q: `${origin.sn}飛日本有哪些航空公司？`, a: `現行班表有${allAirlines.join("、")}；各城市是哪幾家、班號是什麼，見上方清單與各城市頁。` },
-        { q: `${origin.sn}飛日本要多久？`, a: `粗估${range}：${withFlights.map((r) => `${r.dest.city}${r.time}`).join("、")}。時間用 800 km/h 加 30 分鐘起降粗估，實際依風向與航路不同。` },
+        { q: `${origin.sn}飛日本要多久？`, a: `粗估約 ${range}：${withFlights.map((r) => `${cityOf(r)}${r.time}`).join("、")}。時間用 800 km/h 加 30 分鐘起降粗估，實際依風向與航路不同。` },
         { q: `${origin.sn}到日本的哪個城市最近？`, a: `有直飛班次的城市裡，${fast!.dest.city}最近（直線約 ${Math.round(fast!.km / 10) * 10} 公里，${fast!.time}）。` },
       ]
     : [
@@ -119,6 +136,7 @@ export function originSummary(slug: string): OriginSummary | null {
     others,
     source,
     weekly,
+    cities: nc,
     title,
     h1,
     description,

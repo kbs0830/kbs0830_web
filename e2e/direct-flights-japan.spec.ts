@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 test("高雄總表：多個城市、航空公司、連到航線頁、有 FAQ", async ({ page }) => {
   await page.goto("/tools/direct-flights-japan/khh");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^高雄直飛日本有哪些？\d+ 個城市$/);
-  expect(await page.title()).toMatch(/高雄直飛日本有哪些？\d+ 個城市、航空公司與飛行時間/);
+  expect(await page.title()).toMatch(/^高雄機場直飛日本有哪些城市？\d+ 個城市、每週約 \d+ 班與飛行時間/);
   const row = page.locator("main ul a", { hasText: "福岡" }).first();
   await expect(row).toBeVisible();
   expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);

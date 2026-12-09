@@ -14,8 +14,9 @@ import WidgetBoundary from "@/components/ui/WidgetBoundary";
 
 // 英文版（2026-12-02，待辦「英文版全部翻譯：工具頁 B 組」）：工具元件跟中文版共用，傳 locale="en"；hreflang 由 withShare 依 canonical 自動產生
 export const metadata: Metadata = withShare({
-  title: "Japan Consumption Tax 10% | Takeout Food 8% | Tax-Free Refund Calculator (2026 Rules)",
-  description: "Japan's consumption tax is 10%, or 8% on takeout food. Tourists can get a tax refund from ¥5,000 before tax per store per day. Enter a price for tax-included and tax-excluded amounts in yen and NT$, or use the tax-free refund calculator for the November 2026 refund system.",
+  // 2026-12-09 流量第二輪①：英文搜尋字全是「japan (tourist / vat) tax refund calculator」「how much is the tax refund in japan」，退稅計算放標題前段
+  title: "Japan Tax Refund Calculator for Tourists & Consumption Tax (2026)",
+  description: "Estimate your Japan tourist tax (VAT) refund under the November 2026 rules: ¥5,000 pre-tax minimum per store per day, refunded after a customs check at departure. Also calculates 10% or 8% consumption tax in yen and NT$.",
   alternates: { canonical: "/en/tools/japan-tax" },
 });
 
@@ -30,7 +31,7 @@ export default function EnglishJapanTaxPage() {
       backLabel={toolUiEn.backToTools}
       eyebrow="Tools · Japan Tax"
       title={<>Japan Consumption Tax & Tax-Free Refund</>}
-      intro="Prices in Japan are often shown before tax (zeinuki), with 10% added at the register. Enter the shelf price to see what you will actually pay, and what that is in New Taiwan dollars. Visitors can get the tax back on larger purchases; the November 2026 rules are in the tax-free tab."
+      intro="Work out your tourist tax refund under the November 2026 rules in the tax-free tab, or enter a shelf price to see what you will actually pay, in yen and New Taiwan dollars. Prices in Japan are often shown before tax (zeinuki), with 10% added at the register."
     >
       <ToolJsonLd href="/tools/japan-tax" locale="en" />
       <Tabs

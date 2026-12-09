@@ -79,16 +79,16 @@ export default function DirectFlightsJapanView({ s, locale = "zh-Hant" }: { s: O
       <p className="mb-6 text-sm font-light text-(--muted) leading-relaxed text-pretty">
         {en
           ? n > 0
-            ? `${n} Japanese cit${n === 1 ? "y has" : "ies have"} scheduled direct flights from ${o.snEn}. Tap a city for flight numbers, weekly flights and distance.`
+            ? `${s.cities} Japanese cit${s.cities === 1 ? "y has" : "ies have"} scheduled direct flights from ${o.snEn}. Tap a city for flight numbers, weekly flights and distance.`
             : `Distance and rough flight time from ${o.snEn} to Japan. No direct-flight data on this site yet.`
           : n > 0
-            ? `${o.sn}有直飛班次的日本城市共 ${n} 個、每週約 ${s.weekly} 班，點城市看班號與距離。`
+            ? `${o.name}（${o.code}）有直飛班次的日本城市共 ${s.cities} 個、每週約 ${s.weekly} 班，點城市看班號與距離。`
             : `${o.sn}飛日本各城市的距離與粗估時間。本站還沒有直飛班次資料。`}
       </p>
 
       {n > 0 && (
         <section className="mb-10">
-          <h2 className={sectionH}>{en ? `Scheduled direct flights (${n})` : `有直飛班次 · ${n} 個城市`}</h2>
+          <h2 className={sectionH}>{en ? `Scheduled direct flights (${n} airports)` : `有直飛班次 · ${n} 個機場`}</h2>
           <SortableList id="sort" locale={locale} options={sortOptions(en, true)} defaultSort={{ key: "km", dir: "asc" }} items={toItems(s.withFlights, en, locale, true)} />
           <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
             {en

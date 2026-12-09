@@ -29,6 +29,13 @@ export const JAPAN_TAX_FAQ: FaqItem[] = [
     aJa: "できません。このツールは税抜・税込の換算だけです。免税の基準や還付額は、免税（リファンド方式）計算をご利用ください。",
   },
   {
+    q: "日本退稅能退多少？",
+    a: "退的是商品的消費稅：稅抜價的 10%（食品、不含酒的飲料是 8%）。例如稅抜 5,000 日圓、稅率 10%，退 500 日圓。店家或退稅業者另收手續費的話，實際退回會變少（截至 2026-12）。",
+    qEn: "How much is the tax refund in Japan?",
+    aEn: "You get back the consumption tax on the goods: 10% of the pre-tax price (8% for food and non-alcoholic drinks). For example, ¥5,000 before tax at 10% returns ¥500. If the store or refund operator charges a fee, you receive less (as of December 2026).",
+    source: NTA_REFUND,
+  },
+  {
     q: "2026 年 11 月起日本免稅制度怎麼改？",
     a: "截至 2026-12，依日本國稅廳公告，令和 8 年 11 月 1 日起改成退稅方式（リファンド方式）：先付含稅價，出境時海關確認帶出國後，再退消費稅。一般物品／消耗品的區分與消耗品 50 萬日圓上限同時廢止。",
     qEn: "How did Japan's tax-free shopping change in November 2026?",

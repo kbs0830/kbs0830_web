@@ -5,10 +5,12 @@ import matter from "gray-matter";
 // 英文版文章（2026-12-01，待辦 A5）：content/blog-en/<slug>.mdx，檔名跟中文那篇一樣（hreflang 靠 slug 配對）。
 // 只挑幾篇翻（使用者：「挑 5～10 篇出完整英文版」），不是全部；哪幾篇有英文版另外列在 lib/i18n/config.ts 的 EN_POSTS
 // （那支 client 也會 import、不能讀檔，blog-en.test.ts 會擋兩邊不一致）。
-// frontmatter 只有 title／date／description／tags／commits：date、tags 跟中文那篇一樣；系列不搬（同系列不一定每篇都翻）。
+// frontmatter 只有 title／seoTitle／date／description／tags／commits（seoTitle：只換 <title>，頁面標題照 title，跟中文文章一樣；2026-12-09 照 Search Console 字詞加）：date、tags 跟中文那篇一樣；系列不搬（同系列不一定每篇都翻）。
 export interface EnglishPost {
   slug: string;
   title: string;
+  /** 只用在 <title>（搜尋結果），頁面 h1、OG 照 title */
+  seoTitle?: string;
   date: string;
   description: string;
   tags: string[];
@@ -28,6 +30,7 @@ export function getAllPostsEn(): EnglishPost[] {
       return {
         slug: file.replace(/\.mdx$/, ""),
         title: String(data.title),
+        ...(data.seoTitle ? { seoTitle: String(data.seoTitle) } : {}),
         date: String(data.date),
         description: String(data.description),
         tags: Array.isArray(data.tags) ? (data.tags as unknown[]).map(String) : [],

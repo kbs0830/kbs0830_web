@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
   const url = `/en/blog/${post.slug}`;
   const shared = withShare(
     {
-      title: `${post.title} — PINGWEI LI`,
+      title: `${post.seoTitle ?? post.title} — PINGWEI LI`,
       description: post.description,
       alternates: { canonical: url, types: { "text/markdown": `${url}.md`, "application/rss+xml": "/en/feed.xml" } },
     },
