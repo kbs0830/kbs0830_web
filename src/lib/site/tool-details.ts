@@ -37,6 +37,7 @@ import { NYH_FAQ } from "@/lib/tools/new-year-holiday";
 import { PLUG_CHECK_FAQ } from "@/lib/content/faq/plug-check";
 import { TAIWAN_CUSTOMS_FAQ } from "@/lib/content/faq/taiwan-customs";
 import { POWER_BANK_FAQ } from "@/lib/content/faq/power-bank";
+import { LUGGAGE_RULES_FAQ } from "@/lib/content/faq/luggage-rules";
 import { JAPAN_INTERCITY_FAQ } from "@/lib/content/faq/japan-intercity";
 import { POWER_COST_FAQ } from "@/lib/content/faq/power-cost";
 import { RENT_COST_FAQ } from "@/lib/content/faq/rent-cost";
@@ -110,6 +111,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
   "/tools/taiwan-customs": { added: "2026-12-08", line: { zh: "從日本帶回台灣：菸酒免稅額、禁帶品", en: "Taiwan duty-free allowance coming home" }, faq: TAIWAN_CUSTOMS_FAQ },
   "/tools/power-bank": { added: "2026-12-08", line: { zh: "行動電源上飛機：算 Wh、限帶 2 顆", en: "Power banks on planes: Wh, limits, rules" }, faq: POWER_BANK_FAQ },
+  "/tools/luggage-rules": { added: "2026-12-09", line: { zh: "能不能帶：手提、託運、入境三關", en: "What you can pack: cabin, hold, customs" }, faq: LUGGAGE_RULES_FAQ },
   "/tools/japan-intercity": { added: "2026-12-08", line: { zh: "東京到大阪、博多到熊本：坐車要多久", en: "Travel times between Japanese cities" }, faq: JAPAN_INTERCITY_FAQ },
   "/tools/plug-check": { added: "2026-11-30", line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
   "/tools/japan-new-year": { added: "2026-12-02", line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ },

@@ -25,6 +25,10 @@ export const NEXT_STEPS: Record<string, Step[]> = {
     s("/tools/taiwan-customs", "行李裡的電池顧好了，回台灣前再看菸酒、藥妝有沒有超過免稅額", "Batteries sorted; next, Taiwan duty-free limits for the trip home", "電池の確認が済んだら、台湾入国の免税範囲もチェック"),
     s("/tools/japan-entry", "去日本的話，順便看入境前要準備什麼", "Going to Japan? See what to prepare before you land"),
   ],
+  "/tools/luggage-rules": [
+    s("/tools/power-bank", "行動電源只能手提：算一下幾 Wh、能帶幾顆", "Power banks go in the cabin: check the Wh and how many"),
+    s("/tools/taiwan-customs", "回台灣前，看菸酒、藥妝有沒有超過免稅額", "Heading home? Check Taiwan's duty-free limits"),
+  ],
   "/tools/taiwan-customs": [s("/tools/japan-tax", "在日本結帳前，先算含稅價跟能退多少稅", "Before you pay in Japan, work out tax and refunds", "日本での買い物の税込価格と免税額を計算")],
   "/tools/japan-intercity": [
     s("/tools/airport-to-city", "剛落地要先進市區：機場到市中心要多久、多少錢", "Just landed? See how long it takes from the airport into the city"),
