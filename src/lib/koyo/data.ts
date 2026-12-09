@@ -1,8 +1,8 @@
-import raw from "@/lib/japan-sakura-koyo/data.json";
+import raw from "@/lib/koyo/data.json";
 import type { Route } from "next";
 import type { FaqSource } from "@/lib/content/faq/sources";
 
-// 日本櫻花・紅葉平年日（2026-12-09，新工具 /tools/japan-sakura-koyo）。
+// 日本櫻花・紅葉平年日（2026-12-09）。紅葉頁 /tools/koyo 用楓葉、銀杏；櫻花部分給現有的 /tools/sakura 補「你去的日期約幾分開」（SakuraDateCheck）。
 // 資料 data.json 是 scripts/gen-sakura-koyo.py 從日本氣象廳「生物季節観測」官方頁抓一次存下來的，網站執行時不連氣象廳。
 // 平年＝1991～2020 年平均。58 個氣象廳觀測站，只放官方頁有數字的項目，缺的不補（例：稚内沒有銀杏、楓葉觀測）。
 // 沒有 server-only：頁面、client 元件、測試都讀。
@@ -70,7 +70,7 @@ export const weatherHref = (s: Station): Route | null => {
 };
 
 /** 第一排常用的 12 個城市（觀光常去、台灣有直飛或熱門），其餘用下拉選 */
-export const POPULAR = ["tokyo", "kyoto", "osaka", "nara", "fukuoka", "hiroshima", "kanazawa", "nagoya", "sendai", "sapporo", "hakodate", "naha"] as const;
+export const POPULAR = ["tokyo", "kyoto", "osaka", "nara", "fukuoka", "hiroshima", "kanazawa", "nagoya", "nagano", "sendai", "sapporo", "hakodate"] as const;
 
 const md = (v: number[] | undefined): MD | undefined => (v ? [v[0], v[1]] : undefined);
 
@@ -99,6 +99,15 @@ export const STATIONS: Station[] = (raw.stations as unknown as RawStation[]).map
   if (r.kaedeRed || r.kaedeFall) s.kaede = { color: md(r.kaedeRed?.d), fall: md(r.kaedeFall?.d), alt: r.kaedeRed?.alt ?? r.kaedeFall?.alt };
   return s;
 });
+
+/** 氣象廳有楓葉紅葉日或銀杏黃葉日的站（/tools/koyo 只列這些；沒有的不補） */
+export const hasAutumn = (s: Station) => !!(s.kaede?.color || s.ichou?.color);
+export const AUTUMN_STATIONS: Station[] = STATIONS.filter(hasAutumn);
+
+/** /tools/sakura 列表那 13 城對應的氣象廳站（開花平年由早到晚），給 SakuraDateCheck 的下拉 */
+const SAKURA_PAGE = ["那覇", "福岡", "東京", "名古屋", "広島", "京都", "大阪", "仙台", "熊本", "鹿児島", "函館", "金沢", "札幌"];
+export const sakuraStations = (): Station[] =>
+  SAKURA_PAGE.map((n) => STATIONS.find((s) => s.name === n)!).toSorted((a, b) => a.sakura!.bloom[0] * 100 + a.sakura!.bloom[1] - (b.sakura!.bloom[0] * 100 + b.sakura!.bloom[1]));
 
 export const stationById = (id: string | null | undefined) => STATIONS.find((s) => s.id === id);
 

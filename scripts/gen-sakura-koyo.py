@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""日本氣象廳「生物季節観測」平年日 → src/lib/japan-sakura-koyo/data.json（2026-12-09，新工具 /tools/japan-sakura-koyo）。
+"""日本氣象廳「生物季節観測」平年日 → src/lib/koyo/data.json（2026-12-09，新工具 /tools/koyo）。
 
 用法：python3 scripts/gen-sakura-koyo.py        （需要網路；結果進 git，頁面不會在執行時連氣象廳）
 
@@ -28,7 +28,7 @@ PAGES = {
     "kaedeRed": ("phn_014.html", "かえでの紅葉日"),
     "kaedeFall": ("phn_015.html", "かえでの落葉日"),
 }
-OUT = Path(__file__).resolve().parent.parent / "src" / "lib" / "japan-sakura-koyo" / "data.json"
+OUT = Path(__file__).resolve().parent.parent / "src" / "lib" / "koyo" / "data.json"
 
 
 def fetch(name: str) -> str:

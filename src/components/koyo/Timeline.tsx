@@ -1,7 +1,7 @@
-import { dayOf, fromDay, spanOf } from "@/lib/japan-sakura-koyo/status";
-import type { MD, Phenomenon, Station } from "@/lib/japan-sakura-koyo/data";
+import { dayOf, fromDay, spanOf } from "@/lib/koyo/status";
+import type { MD, Phenomenon, Station } from "@/lib/koyo/data";
 
-// 時間軸圖：春（1～6 月）一條、秋（10～12 月）一條，各現象一列。淺色＝期間（開花→滿開、紅（黃）葉日→落葉日），
+// 時間軸圖：秋（10～12 月）一條，銀杏、楓葉各一列。淺色＝期間（紅（黃）葉日→落葉日），
 // 深色＝本站粗估「最好看」的幾天，黑線＝使用者選的日期。每一列上面有文字寫出日期，所以圖只是輔助（aria-hidden）。
 // Server／Client 都能用（沒有 state）。顏色只用強調色一種，用深淺與位置區分。
 
@@ -15,10 +15,7 @@ interface Strip {
   kinds: Phenomenon[];
 }
 
-const STRIPS: Strip[] = [
-  { id: "spring", title: "春天 · 1～6 月", from: [1, 1], to: [6, 30], kinds: ["sakura"] },
-  { id: "autumn", title: "秋天 · 10～12 月", from: [10, 1], to: [12, 31], kinds: ["ichou", "kaede"] },
-];
+const STRIPS: Strip[] = [{ id: "autumn", title: "秋天 · 10～12 月", from: [10, 1], to: [12, 31], kinds: ["ichou", "kaede"] }];
 
 const NAME: Record<Phenomenon, string> = { sakura: "櫻花", ichou: "銀杏", kaede: "楓葉" };
 
@@ -84,7 +81,7 @@ export default function Timeline({ station, day }: { station: Station; day: numb
         );
       })}
       <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">
-        <span aria-hidden className="mr-1 inline-block h-2 w-4 translate-y-px rounded-sm border border-(--accent) bg-(--accent-light)" />淺色＝期間（櫻花從開花到滿開；葉子從變色到落葉）。
+        <span aria-hidden className="mr-1 inline-block h-2 w-4 translate-y-px rounded-sm border border-(--accent) bg-(--accent-light)" />淺色＝期間（葉子從變色到落葉）。
         <span aria-hidden className="mr-1 ml-2 inline-block h-2 w-4 translate-y-px rounded-sm bg-(--accent)" />深色＝最好看的幾天（本站粗估）。
         <span aria-hidden className="mr-1 ml-2 inline-block h-3 w-px translate-y-0.5 bg-(--text)" />黑線＝你選的日期。
       </p>

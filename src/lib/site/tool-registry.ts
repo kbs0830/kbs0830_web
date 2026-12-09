@@ -66,7 +66,7 @@ const TOOL_LIST = [
   { group: "jp-trip", href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },
   { group: "jp-trip", href: "/tools/japan-new-year", zh: "日本年末年始", en: "New Year", desc: "12/29–1/3 日本跨年店家有開嗎：官廳、銀行、郵局、電車、百貨超商、神社初詣，逐日卡片，法令與官方公告標出處、標資料查證日" },
   { group: "jp-trip", href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Sakura", desc: "2027 日本櫻花什麼時候開？福岡、大阪、東京、京都、札幌、沖繩、熊本、鹿兒島、函館、金澤 13 個城市的開花日與滿開日（氣象廳平年值），建議賞櫻日期、官方預測連結" },
-  { group: "jp-trip", href: "/tools/japan-sakura-koyo", zh: "櫻花・紅葉時間表", en: "Sakura & Koyo", desc: "日本櫻花、紅葉什麼時候？選城市（氣象廳 58 個觀測站）和你預計去的日期，算出那天大約是櫻花滿開後幾天、約幾分開，或楓葉銀杏快紅了、剛好、快掉光；開花、滿開、紅葉、黃葉、落葉平年日，賞櫻賞楓賞銀杏、楓葉時期、見頃" },
+  { group: "jp-trip", href: "/tools/koyo", zh: "日本紅葉・楓葉時間表", en: "Koyo", desc: "日本紅葉什麼時候？選城市（東京、京都、大阪、福岡、札幌等氣象廳觀測站）和你預計去的日期，算出那天楓葉、銀杏是快紅了、剛好、還是快掉光；紅葉日、黃葉日、落葉日平年日（氣象廳 1991～2020），賞楓、楓葉時期、銀杏、見頃、紅葉前線" },
   { group: "jp-trip", href: "/tools/ski-weather", zh: "滑雪場天氣", en: "Ski Weather", desc: "二世谷、白馬、藏王、輕井澤山上現在幾度、未來 3 天降雪幾公分，滑雪怎麼穿、雪季幾月、藏王樹冰、從台灣怎麼去" },
   { group: "jp-trip", href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
   { group: "jp-trip", href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Day Trips", desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結" },

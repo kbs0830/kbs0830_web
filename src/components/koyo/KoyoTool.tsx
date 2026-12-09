@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
-import Timeline from "@/components/japan-sakura-koyo/Timeline";
-import { FORECAST_LINKS, POPULAR, REGIONS, STATIONS, stationById, weatherHref, type MD, type Station } from "@/lib/japan-sakura-koyo/data";
-import { citiesAtBest, dayOf, headline, KIND_LABEL, verdictOf } from "@/lib/japan-sakura-koyo/status";
+import Timeline from "@/components/koyo/Timeline";
+import { AUTUMN_STATIONS, FORECAST_LINKS, POPULAR, REGIONS, stationById, weatherHref, type MD, type Station } from "@/lib/koyo/data";
+import { citiesAtBest } from "@/lib/koyo/best";
+import { AUTUMN, dayOf, headline, KIND_LABEL, verdictOf } from "@/lib/koyo/status";
 
-// 櫻花・紅葉平年日：選城市 → 選你預計去的日期 → 白話結論＋時間軸圖＋「這天哪些城市剛好」。
-// 全部在瀏覽器算、不存輸入；城市與日期寫進網址（?c=tokyo&d=04-02），可以分享。資料與算法在 lib/japan-sakura-koyo/。
+// 紅葉・黃葉平年日（/tools/koyo）：選城市 → 選你預計去的日期 → 白話結論＋時間軸圖＋「這天哪些城市剛好」。
+// 全部在瀏覽器算、不存輸入；城市與日期寫進網址（?c=tokyo&d=04-02），可以分享。資料與算法在 lib/koyo/。
 // 年份固定用 2027（只拿月與日比，平年日沒有年份）；<input type="date"> 限制在 2027 年內。
 const YEAR = 2027;
 const DEFAULT_CITY = "tokyo";
@@ -48,15 +49,15 @@ function BestChip({ s, on, onPick }: { s: Station; on: boolean; onPick: (id: str
 }
 
 const PRESETS: { label: string; md: MD }[] = [
-  { label: "3 月下旬", md: [3, 25] },
-  { label: "4 月上旬", md: [4, 5] },
-  { label: "4 月下旬", md: [4, 25] },
+  { label: "10 月下旬", md: [10, 25] },
+  { label: "11 月上旬", md: [11, 5] },
   { label: "11 月中旬", md: [11, 15] },
   { label: "11 月下旬", md: [11, 25] },
   { label: "12 月上旬", md: [12, 5] },
+  { label: "12 月中旬", md: [12, 15] },
 ];
 
-export default function SakuraKoyoTool() {
+export default function KoyoTool() {
   const p = useSearchParams();
   const [cityId, setCityId] = useState(() => stationById(p.get("c"))?.id ?? DEFAULT_CITY);
   const [date, setDate] = useState<MD | null>(() => parseMD(p.get("d")));
@@ -79,8 +80,8 @@ export default function SakuraKoyoTool() {
   };
 
   const day = date ? dayOf(date) : null;
-  const verdict = day !== null ? verdictOf(station, day) : null;
-  const here = day !== null ? citiesAtBest(day) : [];
+  const verdict = day !== null ? verdictOf(station, day, AUTUMN) : null;
+  const here = day !== null ? citiesAtBest(day, AUTUMN) : [];
   const wHref = weatherHref(station);
   const popular = POPULAR.map((id) => stationById(id)!);
 
@@ -98,11 +99,11 @@ export default function SakuraKoyoTool() {
           ))}
         </div>
         <label className={lbl}>
-          其他地點（氣象廳 58 個觀測站）
+          其他地點（氣象廳 {AUTUMN_STATIONS.length} 個有紅葉觀測的站）
           <select value={cityId} onChange={(e) => pickCity(e.target.value)} className={field} data-testid="sk-select">
             {REGIONS.map((r) => (
               <optgroup key={r.ja} label={r.zh}>
-                {STATIONS.filter((s) => s.region === r.ja).map((s) => (
+                {AUTUMN_STATIONS.filter((s) => s.region === r.ja).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.zh}
                   </option>
@@ -140,7 +141,7 @@ export default function SakuraKoyoTool() {
 
       <section aria-labelledby="sk-result-h" className="space-y-4">
         <h2 id="sk-result-h" className="text-base font-normal text-(--text) tracking-wide">
-          {station.zh}的櫻花、紅葉平年日
+          {station.zh}的楓葉、銀杏平年日
         </h2>
         <div className="rounded-sm border border-(--border) bg-(--surface) p-4 space-y-3" aria-live="polite" data-testid="sk-result">
           {verdict && date ? (
@@ -163,27 +164,22 @@ export default function SakuraKoyoTool() {
               )}
               {verdict.items.length === 0 && verdict.next && (
                 <p className="text-sm font-light text-(--muted) text-pretty">
-                  平年的 {verdict.next.at[0]}/{verdict.next.at[1]} 前後開始。想去賞花或賞楓，選那一段的日期再看一次。
+                  平年的 {verdict.next.at[0]}/{verdict.next.at[1]} 前後開始。想賞楓，選秋天（10～12 月）的日期再看一次。
                 </p>
               )}
             </>
           ) : (
             <p className="text-sm font-light text-(--muted) text-pretty" data-testid="sk-headline">
-              選一個日期，這裡會用白話告訴你：去的時候大概是「滿開後幾天」「約幾分開」或「紅葉剛好／快掉光」。下面的圖先列出 {station.zh}的平年日。
+              選一個日期，這裡會用白話告訴你：去的時候銀杏、楓葉大概是「還沒變色」「剛好」或「快掉光」。下面的圖先列出 {station.zh}的平年日。
             </p>
           )}
           <p className="border-t border-(--border) pt-3 text-xs font-light text-(--muted) leading-relaxed text-pretty">
-            這是氣象廳的平年日（1991～2020 年平均），<strong className="font-normal text-(--text)">不是今年的預測</strong>。實際每年會前後差一週以上；「約幾分開」「最好看的幾天」是本站用平年日粗估，不是官方說法。
+            這是氣象廳的平年日（1991～2020 年平均），<strong className="font-normal text-(--text)">不是今年的預測</strong>。實際每年會前後差一週以上；「最好看的幾天」是本站用平年日粗估，不是官方說法。
           </p>
         </div>
 
         <Timeline station={station} day={day} />
 
-        {station.sakura && station.sakura.species !== "そめいよしの" && (
-          <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">
-            {station.zh}觀測的櫻花是{station.sakura.species === "ひかんざくら" ? "寒緋櫻（1～2 月開，不是染井吉野）" : "蝦夷山櫻（北海道東部、北部不常見染井吉野，氣象廳改觀測這個品種）"}。
-          </p>
-        )}
         {station.kaede?.alt && (
           <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">
             {station.zh}沒有一般的いろはかえで，氣象廳改觀測「{station.kaede.alt}」，紅葉日以那個品種為準。
@@ -235,7 +231,7 @@ export default function SakuraKoyoTool() {
               </div>
             ))}
           </div>
-          <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">按城市名會切換到那個城市。「最好看」是本站用平年日粗估（櫻花＝滿開前 3 天到後 4 天；葉子＝紅葉日起的前 4 成時間）。</p>
+          <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">按城市名會切換到那個城市。「最好看」是本站用平年日粗估（葉子＝紅（黃）葉日起、到落葉日前的前 4 成時間）。</p>
         </section>
       )}
 
@@ -244,10 +240,10 @@ export default function SakuraKoyoTool() {
           想知道今年實際會幾號？
         </h2>
         <p className="text-sm font-light text-(--muted) leading-relaxed text-pretty">
-          氣象廳只公布觀測結果與平年日，不發布開花、紅葉預測。今年的預測請看這些（本站不抄他們的數字，日期以官網為準）：
+          氣象廳只公布觀測結果與平年日，不發布紅葉預測。今年的預測請看這些（本站不抄他們的數字，日期以官網為準）：
         </p>
         <ul className="flex flex-wrap gap-x-5 gap-y-1">
-          {FORECAST_LINKS.map((l) => (
+          {FORECAST_LINKS.filter((l) => l.kind === "koyo").map((l) => (
             <li key={l.url}>
               <a href={l.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-block py-2 text-sm font-light`}>
                 {l.zh}

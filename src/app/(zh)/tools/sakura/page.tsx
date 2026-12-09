@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { withShare } from "@/lib/site/share-meta";
 import PageShell from "@/components/layout/PageShell";
 import SakuraList, { ForecastLinks } from "@/components/tools/SakuraList";
+import SakuraDateCheck from "@/components/tools/SakuraDateCheck";
+import { sakuraStations } from "@/lib/koyo/data";
 import ToolNote from "@/components/tools/ToolNote";
 import ToolFaq from "@/components/tools/ToolFaq";
 import ToolJsonLd from "@/components/tools/ToolJsonLd";
@@ -26,6 +28,7 @@ export default function SakuraPage() {
         </p>
         <ForecastLinks />
       </section>
+      <SakuraDateCheck stations={sakuraStations()} />
       <SakuraList />
       <section className="mt-12 space-y-3 text-sm font-light text-(--text) leading-relaxed text-pretty" aria-labelledby="sakura-howto">
         <h2 id="sakura-howto" className="text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">

@@ -81,3 +81,34 @@ for (const p of PAGES) {
     });
   }
 }
+
+// 2026-12-09：中文頁補「你預計哪天去」日期檢查（SakuraDateCheck，client 元件；資料與判斷在 lib/koyo/）。工具頁沒有 data-hydrated，用 toPass 等 hydration
+test("中文頁日期檢查：東京 4/2 ＝ 滿開後 2 天；換城市、換日期結論即時變；夏天說不在櫻花季", async ({ page }) => {
+  await page.goto("/tools/sakura");
+  const box = page.getByTestId("sakura-date");
+  await expect(box).toBeVisible();
+  await expect(box.getByTestId("sd-result")).toContainText("選一個日期");
+  await expect(async () => {
+    await box.getByRole("button", { name: "3 月下旬", exact: true }).click();
+    await expect(box.getByTestId("sd-result")).toContainText("你去的時候：東京的櫻花", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(box.getByTestId("sd-result")).toContainText("開花後 1 天，約 2 分開");
+  await box.getByTestId("sd-date").fill("2027-04-02");
+  await expect(box.getByTestId("sd-result")).toHaveText("你去的時候：東京的櫻花，滿開後 2 天，還在最好看的時候");
+  await box.getByTestId("sd-city").selectOption("sapporo");
+  await expect(box.getByTestId("sd-result")).toContainText("札幌的櫻花，還沒開花，離平年開花日還有 29 天");
+  await box.getByTestId("sd-date").fill("2027-07-20");
+  await expect(box.getByTestId("sd-result")).toContainText("不在札幌的");
+  // 列表本身不受影響：還是 13 城
+  await expect(page.locator("main section[aria-label] > ul > li")).toHaveCount(13);
+});
+
+test("中文頁日期檢查：手機 390 不溢出、axe 沒有違規", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/sakura");
+  await page.getByTestId("sd-date").fill("2027-04-02");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});

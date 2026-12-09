@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import raw from "@/lib/japan-sakura-koyo/data.json";
-import { FETCHED, FORECAST_LINKS, POPULAR, REGIONS, SOURCES, STATIONS, stationById, weatherHref, type MD } from "@/lib/japan-sakura-koyo/data";
-import { citiesAtBest, dayOf, fromDay, headline, spanOf, statusOf, verdictOf } from "@/lib/japan-sakura-koyo/status";
+import raw from "@/lib/koyo/data.json";
+import { AUTUMN_STATIONS, FETCHED, FORECAST_LINKS, POPULAR, REGIONS, SOURCES, STATIONS, sakuraStations, stationById, weatherHref, type MD } from "@/lib/koyo/data";
+import { citiesAtBest } from "@/lib/koyo/best";
+import { AUTUMN, dayOf, fromDay, headline, spanOf, statusOf, verdictOf } from "@/lib/koyo/status";
 import { SAKURA_NORMALS } from "@/lib/travel/sakura";
 
 const validMD = ([m, d]: MD) => {
@@ -158,7 +159,7 @@ describe("你去的那天：狀態判斷", () => {
     const v = verdictOf(S("tokyo"), day(7, 20));
     expect(v.items).toEqual([]);
     expect(v.next?.kind).toBe("ichou");
-    expect(headline(S("tokyo"), v)).toContain("不在東京的櫻花、紅葉季");
+    expect(headline(S("tokyo"), v)).toContain("不在東京的紅葉季");
   });
 
   it("跨年：12/31 看沖繩 1/16 開花的寒緋櫻，算成『還沒開花、16 天』", () => {
@@ -195,6 +196,33 @@ describe("你去的那天：狀態判斷", () => {
     };
     expect(off(sakura.stations[0]!)).toBeLessThanOrEqual(off(sakura.stations.at(-1)!));
     expect(citiesAtBest(day(7, 20))).toEqual([]);
+  });
+
+  it("只看秋天（/tools/koyo）：4 月初東京沒有任何項目、下一個是銀杏；秋天的『剛好』名單沒有櫻花", () => {
+    const v = verdictOf(S("tokyo"), day(4, 2), AUTUMN);
+    expect(v.items).toEqual([]);
+    expect(v.next?.kind).toBe("ichou");
+    expect(citiesAtBest(day(11, 28), AUTUMN).every((g) => g.kind !== "sakura")).toBe(true);
+    expect(citiesAtBest(day(4, 5), AUTUMN)).toEqual([]);
+  });
+
+  it("秋天站清單：只含有楓葉紅葉日或銀杏黃葉日的站（沒有稚內、那霸）", () => {
+    const ids = AUTUMN_STATIONS.map((s) => s.id);
+    expect(ids).toContain("kyoto");
+    expect(ids).not.toContain("wakkanai");
+    expect(ids).not.toContain("naha");
+    expect(AUTUMN_STATIONS.length).toBeGreaterThanOrEqual(45);
+    expect(AUTUMN_STATIONS.every((s) => spanOf(s, "kaede") || spanOf(s, "ichou"))).toBe(true);
+  });
+
+  it("/tools/sakura 補的日期檢查：13 城都有櫻花資料、順序照列表（那霸最早、札幌最晚）", () => {
+    const list = sakuraStations();
+    expect(list).toHaveLength(13);
+    expect(list.every((s) => !!s.sakura)).toBe(true);
+    expect(list[0]!.id).toBe("naha");
+    expect(list.at(-1)!.id).toBe("sapporo");
+    const days = list.map((s) => dayOf(s.sakura!.bloom));
+    expect(days.toSorted((a, b) => a - b)).toEqual(days);
   });
 
   it("fromDay 與 dayOf 互逆", () => {

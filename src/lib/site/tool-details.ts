@@ -52,7 +52,7 @@ import { TRA_JA_FAQ } from "@/lib/content/faq/tra-ja";
 import { THSR_JA_FAQ } from "@/lib/content/faq/thsr-ja";
 import { VRAM_FAQ } from "@/lib/content/faq/vram";
 import { WATER_FAQ } from "@/lib/water/faq";
-import { JAPAN_SAKURA_KOYO_FAQ } from "@/lib/content/faq/japan-sakura-koyo";
+import { KOYO_FAQ } from "@/lib/content/faq/koyo";
 import { sakuraFaq } from "@/lib/travel/sakura-faq";
 import { skiOverviewFaq } from "@/lib/travel/ski-faq";
 
@@ -123,7 +123,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/plug-check": { added: "2026-11-30", line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
   "/tools/japan-new-year": { added: "2026-12-02", line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ },
   "/tools/sakura": { added: "2026-12-02", line: { zh: "櫻花何時開：13 城開花與滿開日", en: "Cherry blossom dates in 13 cities" }, faq: sakuraFaq() },
-  "/tools/japan-sakura-koyo": { added: "2026-12-09", line: { zh: "櫻花紅葉時間表：你去那天幾分開", en: "Sakura and autumn leaf dates by city" }, faq: JAPAN_SAKURA_KOYO_FAQ },
+  "/tools/koyo": { added: "2026-12-09", line: { zh: "紅葉時間表：你去那天紅了沒", en: "Autumn leaf dates by city" }, faq: KOYO_FAQ },
   "/tools/ski-weather": {
     added: "2026-12-02",
     line: { zh: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報", en: "Niseko, Hakuba, Zao: temperature and snow" },

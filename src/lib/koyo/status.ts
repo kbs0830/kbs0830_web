@@ -1,5 +1,5 @@
 import { dayOfYear } from "@/lib/travel/sakura";
-import { STATIONS, type MD, type Phenomenon, type Station } from "@/lib/japan-sakura-koyo/data";
+import type { MD, Phenomenon, Station } from "@/lib/koyo/data";
 
 // 「你去的那天，大概是什麼狀態」：把使用者的日期跟氣象廳平年日比。全部是平年（過去 30 年平均）的粗估，不是今年的預測。
 // 官方只有「開花日」「滿開日」「紅（黃）葉日」「落葉日」四個日子；中間的「幾分開」「最好看的幾天」是本站用直線推算／沿用 /tools/sakura 的粗略抓法，不是官方說法。
@@ -123,14 +123,16 @@ export interface Verdict {
   next?: { kind: Phenomenon; inDays: number; at: MD };
 }
 
-const KINDS: Phenomenon[] = ["sakura", "ichou", "kaede"];
+export const KINDS: Phenomenon[] = ["sakura", "ichou", "kaede"];
+/** /tools/koyo 只看秋天的兩個 */
+export const AUTUMN: Phenomenon[] = ["ichou", "kaede"];
 
-export function verdictOf(s: Station, day: number): Verdict {
-  const all = KINDS.map((k) => statusOf(s, k, day)).filter((x): x is Status => !!x);
+export function verdictOf(s: Station, day: number, kinds: Phenomenon[] = KINDS): Verdict {
+  const all = kinds.map((k) => statusOf(s, k, day)).filter((x): x is Status => !!x);
   const items = all.filter((x) => x.gap <= RELEVANT_DAYS).toSorted((a, b) => a.gap - b.gap);
   if (items.length) return { items };
   let next: Verdict["next"];
-  for (const k of KINDS) {
+  for (const k of kinds) {
     const sp = spanOf(s, k);
     if (!sp) continue;
     const key = k === "sakura" ? sp.best[0] : sp.start;
@@ -147,23 +149,12 @@ export function fromDay(n: number): MD {
 
 export const KIND_LABEL: Record<Phenomenon, string> = { sakura: "櫻花", ichou: "銀杏黃葉", kaede: "楓葉紅葉" };
 
-/** 這個日期，哪些城市剛好在「最好看」的區間（本站粗估）；每組由最靠近區間正中央的排起 */
-export function citiesAtBest(day: number): { kind: Phenomenon; stations: Station[] }[] {
-  return KINDS.map((kind) => {
-    const hit = STATIONS.flatMap((s) => {
-      const sp = spanOf(s, kind);
-      return sp && day >= sp.best[0] && day <= sp.best[1] ? [{ s, off: Math.abs(day - (sp.best[0] + sp.best[1]) / 2) }] : [];
-    });
-    return { kind, stations: hit.toSorted((a, b) => a.off - b.off).map((x) => x.s) };
-  }).filter((g) => g.stations.length);
-}
-
 /** 結論的第一句：選最接近的現象，寫成「你去的時候：東京的櫻花約滿開後 2 天」 */
 export function headline(s: Station, v: Verdict): string {
   const first = v.items[0];
   if (!first) {
     if (!v.next) return `${s.zh}沒有這個日期附近的櫻花或紅葉資料`;
-    return `這個日期不在${s.zh}的櫻花、紅葉季：最近的是${KIND_LABEL[v.next.kind]}，約 ${v.next.inDays} 天後`;
+    return `這個日期不在${s.zh}的${v.next.kind === "sakura" ? "櫻花" : "紅葉"}季：最近的是${KIND_LABEL[v.next.kind]}，約 ${v.next.inDays} 天後`;
   }
   return `你去的時候：${s.zh}的${KIND_LABEL[first.kind]}，${first.text}`;
 }
