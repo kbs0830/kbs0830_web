@@ -112,7 +112,7 @@ export default {
       diagram: {
         title: "The live stream: how one frame is drawn",
         caption:
-          "OBS opens an ordinary web page that asks the server for samples every 2 seconds, interpolates between two samples and dead-reckons from speed and heading when data is late, so the frames are continuous. The dashed lines are the page's own safety nets: if a deploy changes the version, or no data arrives for 40 seconds in a row, it reloads itself (OBS's browser source never refreshes on its own). Code: src/app/(zh)/radar/live, src/components/live/RadarLiveScreen.tsx, scripts/lib/radar-live.js.",
+          "OBS opens an ordinary web page that asks the server for samples every 2 seconds, interpolates between two samples and dead-reckons from speed and heading when data is late, so the frames are continuous. The dashed lines are the page's own safety nets: if a deploy changes the version, or no data arrives for 40 seconds in a row, it reloads itself (OBS's browser source never refreshes on its own). Code: src/app/(zh)/radar/live, src/features/radar/components/RadarLiveScreen.tsx, scripts/lib/radar-live.js.",
         chart: `flowchart TD
   OBS["OBS browser source<br/>opens the stream page"] --> API["Coordinate API<br/>key = real time"]
   API --> BUF["Samples from<br/>the last 8 minutes"]

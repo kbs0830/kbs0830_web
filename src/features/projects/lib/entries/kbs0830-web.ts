@@ -37,7 +37,7 @@ export default {
   detail: {
     // 2026-12-08 擴寫（使用者：「可以拿去當一個大專案，解釋很久的，流程圖、架構圖、部署流程圖我都需要」）。
     // 每張圖都對應 repo 裡真的程式：scripts/server.js（前門）、scripts/deploy.ps1、scripts/test-server.js、scripts/watchdog.ps1、
-    // scripts/backup.ps1／restore-drill.ps1、.github/workflows/uptime.yml、src/shared/server/live-cache.ts、src/lib/stats/。
+    // scripts/backup.ps1／restore-drill.ps1、.github/workflows/uptime.yml、src/shared/server/live-cache.ts、src/features/stats/。
     // 數字出處：logs/deploy.log（2026-12-02～12-08 的部署）、data/uptime.log（watchdog 可用率紀錄）、logs/backup.log、
     // `playwright test --list`、`vitest run`、2026-12-08 用 Playwright 量正式站的 JS、部落格文章裡的實測。改之前先確認還是真的。
     // ⚠️ 不寫：雷達位置、區網 IP、私人信箱、金鑰與 token 放哪、備份 repo 名稱與路徑、後台門禁怎麼判斷
@@ -124,7 +124,7 @@ export default {
         diagram: {
           title: "一個請求怎麼被回應",
           caption:
-            "由上往下讀：先看 Cloudflare 有沒有快取，再看這條路由在 build 時被標成哪一種。即時頁不會等資料：外殼先送出去，資料從 live-cache 拿到後再串流補進來。虛線是部署時才發生的事：清快取、再預熱。對應的程式：Next.js 16 Cache Components、src/lib/live/live-cache.ts、scripts/cloudflare-config.ps1。",
+            "由上往下讀：先看 Cloudflare 有沒有快取，再看這條路由在 build 時被標成哪一種。即時頁不會等資料：外殼先送出去，資料從 live-cache 拿到後再串流補進來。虛線是部署時才發生的事：清快取、再預熱。對應的程式：Next.js 16 Cache Components、src/shared/server/live-cache.ts、scripts/cloudflare-config.ps1。",
           chart: `flowchart TD
   A["請求進來"] --> B{{"Cloudflare<br/>有快取嗎？"}}
   B -->|"有：靜態頁"| C["邊緣直接回<br/>不經過桌機"]
@@ -293,7 +293,7 @@ export default {
         diagram: {
           title: "訪客統計的資料流",
           caption:
-            "三個來源各記各的：瀏覽器送回來的只算真人、前門記的每個請求都算、Cloudflare 的是邊緣的總量。全部只存次數，最後由同一支程式算成公開的 /stats、日報，以及週報月報信。對應的程式：scripts/server.js（前門）、API route、src/lib/stats/。",
+            "三個來源各記各的：瀏覽器送回來的只算真人、前門記的每個請求都算、Cloudflare 的是邊緣的總量。全部只存次數，最後由同一支程式算成公開的 /stats、日報，以及週報月報信。對應的程式：scripts/server.js（前門）、API route、src/features/stats/。",
           chart: `flowchart TD
   BR["瀏覽器執行了 JS<br/>造訪 · Web Vitals"] -->|"只送分類與數值"| AP["/api/visitor-stats<br/>/api/web-vitals"]
   RQ["每一個請求<br/>含不跑 JS 的爬蟲"] --> FD["前門 server.js<br/>流量 · 404 · 回應時間"]

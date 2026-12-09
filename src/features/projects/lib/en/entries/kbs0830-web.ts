@@ -84,7 +84,7 @@ export default {
       diagram: {
         title: "How a request is answered",
         caption:
-          "Read from the top: first, does Cloudflare have it cached; then, what kind was this route marked as at build time. Live pages never wait for data: the shell goes out first and the data streams in once live-cache has it. The dashed part is what happens on deploy: purge the cache, then warm it up again. Code: Next.js 16 Cache Components, src/lib/live/live-cache.ts, scripts/cloudflare-config.ps1.",
+          "Read from the top: first, does Cloudflare have it cached; then, what kind was this route marked as at build time. Live pages never wait for data: the shell goes out first and the data streams in once live-cache has it. The dashed part is what happens on deploy: purge the cache, then warm it up again. Code: Next.js 16 Cache Components, src/shared/server/live-cache.ts, scripts/cloudflare-config.ps1.",
         chart: `flowchart TD
   A["Request arrives"] --> B{{"Cached at<br/>Cloudflare?"}}
   B -->|"Yes: static page"| C["Served from the edge<br/>never hits the desktop"]
@@ -249,7 +249,7 @@ export default {
       diagram: {
         title: "Visitor analytics data flow",
         caption:
-          "Three sources, each recorded separately: what browsers send back counts only real people, what the front door logs counts every request, and Cloudflare's numbers are the edge totals. Everything is stored as counts only, and a single module turns it into the public /stats page, the daily report and the weekly and monthly report emails. Code: scripts/server.js (front door), API routes, src/lib/stats/.",
+          "Three sources, each recorded separately: what browsers send back counts only real people, what the front door logs counts every request, and Cloudflare's numbers are the edge totals. Everything is stored as counts only, and a single module turns it into the public /stats page, the daily report and the weekly and monthly report emails. Code: scripts/server.js (front door), API routes, src/features/stats/.",
         chart: `flowchart TD
   BR["Browser ran JavaScript<br/>visits · Web Vitals"] -->|"Categories and values"| AP["/api/visitor-stats<br/>/api/web-vitals"]
   RQ["Every request<br/>incl. crawlers"] --> FD["Front door server.js<br/>traffic · 404s<br/>response times"]

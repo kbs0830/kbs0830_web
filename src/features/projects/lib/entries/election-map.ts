@@ -25,7 +25,7 @@ export default {
   detail: {
     // 2026-12-09 擴寫成完整案例（照 kbs0830-web 的格式：多張圖、每張對應真的程式）。
     // 數字出處：部落格 election-map-*（5 篇，都是實測）、public/election/meta.json、election-analysis 的 src/validate.py／update.py／export_json.py、
-    // scripts/sync-election.js、scripts/build-election-pop.py、src/lib/election/、e2e/election-map.spec.ts、perf 交接紀錄（2026-12-08 正式站 LCP）。改之前先確認還是真的
+    // scripts/sync-election.js、scripts/build-election-pop.py、src/features/election-map/、e2e/election-map.spec.ts、perf 交接紀錄（2026-12-08 正式站 LCP）。改之前先確認還是真的
     caseStudy: {
       problem:
         "選舉結果的網頁一次只看一場、一個縣市。想知道一個縣市歷屆換了幾次黨、連續執政多久，或同一個鄉鎮在不同選舉怎麼投，得自己整理。我想做成一張可以點的地圖，而且資料一定要對。做完之後問題變成第二個：2028 年總統、立委一公布，怎麼最快、最不會出錯地更新？",
@@ -123,7 +123,7 @@ export default {
         diagram: {
           title: "一份設定檔，Python 與網站兩邊讀",
           caption:
-            "Python 那份是完整的設定；匯出時去掉 Python 才用的欄位（更新組別、輪次表），網站那份由同步腳本複製進來，並把它的 SHA-1 寫進 meta.json。兩個六角形是網站端的測試：設定裡的名字清單跟程式實作不一樣、或 hash 對不上，測試就失敗。對應的程式：election-analysis 的 config/datasets.json、src/export_json.py，本站的 src/lib/election/。",
+            "Python 那份是完整的設定；匯出時去掉 Python 才用的欄位（更新組別、輪次表），網站那份由同步腳本複製進來，並把它的 SHA-1 寫進 meta.json。兩個六角形是網站端的測試：設定裡的名字清單跟程式實作不一樣、或 hash 對不上，測試就失敗。對應的程式：election-analysis 的 config/datasets.json、src/export_json.py，本站的 src/features/election-map/。",
           chart: `flowchart TD
   CFG["config/datasets.json<br/>Python 那份"] --> PY["update·validate<br/>build_site"]
   CFG --> EX["export_json.py<br/>去掉 Python 專用欄位"]
@@ -156,7 +156,7 @@ export default {
         diagram: {
           title: "點一下地圖之後",
           caption:
-            "使用者的選擇原樣保存、也寫進網址；畫面用的是每次渲染時推導出來的狀態，所以切到沒有那一年的資料集會退回最新一屆，切回來原本選的年份還在。資料集第一次用到才下載，載過留在記憶體，失敗的不留、再點一次會重試。對應的程式：src/lib/election/view.ts、loader.ts，src/components/election/。",
+            "使用者的選擇原樣保存、也寫進網址；畫面用的是每次渲染時推導出來的狀態，所以切到沒有那一年的資料集會退回最新一屆，切回來原本選的年份還在。資料集第一次用到才下載，載過留在記憶體，失敗的不留、再點一次會重試。對應的程式：src/features/election-map/lib/view.ts、loader.ts，src/features/election-map/components/。",
           chart: `flowchart TD
   U["點縣市、切資料集<br/>或改年份"] --> RAW["原始選擇<br/>寫進網址"]
   RAW --> DER["每次渲染時推導<br/>不合法就退回最新"]

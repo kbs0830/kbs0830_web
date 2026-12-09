@@ -77,7 +77,7 @@ export default {
       diagram: {
         title: "One config file, read by both Python and the site",
         caption:
-          "The Python copy is the full config; the export strips the fields only Python uses (update groups, cycle table), the sync script copies the site's version in, and its SHA-1 goes into meta.json. The two hexagons are site-side tests: if the list of names in the config differs from what the code implements, or the hash doesn't match, the test fails. Code: config/datasets.json and src/export_json.py in election-analysis, src/lib/election/ on this site.",
+          "The Python copy is the full config; the export strips the fields only Python uses (update groups, cycle table), the sync script copies the site's version in, and its SHA-1 goes into meta.json. The two hexagons are site-side tests: if the list of names in the config differs from what the code implements, or the hash doesn't match, the test fails. Code: config/datasets.json and src/export_json.py in election-analysis, src/features/election-map/ on this site.",
         chart: `flowchart TD
   CFG["config/datasets.json<br/>Python copy"] --> PY["update · validate<br/>build_site"]
   CFG --> EX["export_json.py<br/>drops Python-only fields"]
@@ -109,7 +109,7 @@ export default {
       diagram: {
         title: "What happens after a click on the map",
         caption:
-          "The user's raw choices are kept as they are and written into the URL; the screen uses state derived on every render, so switching to a dataset without that year falls back to the latest election, and switching back restores the year you chose. A dataset downloads the first time it's needed and stays in memory; failed loads aren't kept, so clicking again retries. Code: src/lib/election/view.ts and loader.ts, src/components/election/.",
+          "The user's raw choices are kept as they are and written into the URL; the screen uses state derived on every render, so switching to a dataset without that year falls back to the latest election, and switching back restores the year you chose. A dataset downloads the first time it's needed and stays in memory; failed loads aren't kept, so clicking again retries. Code: src/features/election-map/lib/view.ts and loader.ts, src/features/election-map/components/.",
         chart: `flowchart TD
   U["Click a county, switch<br/>dataset or year"] --> RAW["Raw choices<br/>written to the URL"]
   RAW --> DER["Derived on every render<br/>invalid → latest"]

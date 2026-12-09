@@ -158,7 +158,7 @@ export default {
         diagram: {
           title: "直播畫面：一個畫格怎麼畫",
           caption:
-            "OBS 開的是一般網頁，畫面每 2 秒向伺服器拿一次取樣，兩筆之間自己內插、資料晚到時用速度與航向推算，所以畫格是連續的。虛線是畫面自己的保險：部署後發現版本變了、或連續 40 秒拿不到資料，就自己重新載入（OBS 的瀏覽器來源不會自己重新整理）。對應的程式：src/app/(zh)/radar/live、src/components/live/RadarLiveScreen.tsx、scripts/lib/radar-live.js。",
+            "OBS 開的是一般網頁，畫面每 2 秒向伺服器拿一次取樣，兩筆之間自己內插、資料晚到時用速度與航向推算，所以畫格是連續的。虛線是畫面自己的保險：部署後發現版本變了、或連續 40 秒拿不到資料，就自己重新載入（OBS 的瀏覽器來源不會自己重新整理）。對應的程式：src/app/(zh)/radar/live、src/features/radar/components/RadarLiveScreen.tsx、scripts/lib/radar-live.js。",
           chart: `flowchart TD
   OBS["OBS 瀏覽器來源<br/>開直播畫面"] --> API["座標 API<br/>帶金鑰＝即時"]
   API --> BUF["最近 8 分鐘<br/>的取樣"]
