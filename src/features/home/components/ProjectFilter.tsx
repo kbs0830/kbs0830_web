@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { useMediaQuery } from "@/shared/client/hooks";
 import { useLocale } from "@/shared/client/use-locale";
 import { tagLabel } from "@/features/projects/lib/tag-en";
+import { prefersReducedMotion } from "@/shared/client/motion";
 
 // 網址只在載入時讀一次（篩選改變不回寫網址），所以不用真的訂閱
 const noopSubscribe = () => () => {};
@@ -70,7 +71,7 @@ export default function ProjectFilter({
   const select = (tag: string | null) => {
     const next = activeTag === tag ? null : tag;
     const scope = scopeRef.current as (HTMLDivElement & { startViewTransition?: (update: () => void) => { finished: Promise<void> } }) | null;
-    if (!scope?.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!scope?.startViewTransition || prefersReducedMotion()) {
       setChoice(next);
       return;
     }

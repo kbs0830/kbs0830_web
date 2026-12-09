@@ -9,6 +9,7 @@ import QueryLayout from "@/shared/transport/QueryLayout";
 import SortBar from "@/shared/transport/SortBar";
 import TermHint from "@/shared/transport/TermHint";
 import { fieldLabel } from "@/shared/transport/ChoiceGroup";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 台鐵注音電報略號查詢（2026-12-02；12-03 改交通共用版型，原本是 TraStationCodes.tsx）。資料與出處在 features/tra/lib/station-codes-data.ts。
 // 手機注音字型：注音符號用 lang="zh-Hant" 加字型後備清單（Noto Sans TC／PingFang TC／微軟正黑體），不用 Geist（它沒有注音字形，會掉到不一致的後備字型）。
@@ -52,7 +53,7 @@ export default function CodesTool({ locale = "zh-Hant" }: { locale?: Locale }) {
   // 從下面的清單點一站：結果在上面，要捲上去看
   const pick = (name: string) => {
     setQ(name);
-    document.getElementById("cd-out")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    document.getElementById("cd-out")?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   };
 
   const query = (

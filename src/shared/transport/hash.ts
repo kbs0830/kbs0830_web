@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 交通工具的「選取狀態寫進網址」（2026-12-03，parts/18.md §10.1-2）：#<分頁>/<參數1>/<參數2>，例如 #crossing/803/2。
 // Tabs 只看第一段決定開哪個分頁（ui/Tabs.tsx），後面的參數由各工具自己解讀；重新整理、分享連結都還原。
@@ -38,5 +39,5 @@ export function goToHash(tab: string, parts: (string | number)[] = []) {
   location.hash = [tab, ...parts].join("/");
   // 分頁列在上方：捲到分頁列，讓使用者看到換頁了（reduced-motion 時直接跳）
   const list = document.querySelector<HTMLElement>("[role=tablist]");
-  if (list) list.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (list) list.scrollIntoView({ block: "start", behavior: scrollBehavior() });
 }

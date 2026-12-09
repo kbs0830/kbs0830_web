@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/shared/client/use-locale";
+import { prefersReducedMotion } from "@/shared/client/motion";
 
 // 404 頁的小遊戲「迷子の飛行機」（2026-11-25，使用者：「更有創意一點」）：
 // 一架迷路的紙飛機，滑鼠／手指指向哪裡它就慢慢轉過去，←→ 也能轉；飛進高雄（KHH）或福岡（FUK）的圈圈就降落。
@@ -23,7 +24,7 @@ export default function LostPlane() {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = prefersReducedMotion();
     const css = (v: string, d: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || d;
 
     let w = 0, h = 0;

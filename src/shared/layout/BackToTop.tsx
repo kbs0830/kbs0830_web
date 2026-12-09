@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useScrolledPast } from "@/shared/client/hooks";
 import { useLocale } from "@/shared/client/use-locale";
 import { ui } from "@/shared/i18n/ui";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 右下角「↑ 回頂端」：捲超過一個螢幕才出現。首頁跟所有 PageShell 子頁面都有；減少動態開著時不用平滑捲動。
 // 2026-11-24 加過一顆手機的「↓ 到頁尾」（去頁尾的頁面索引），同一天頁面索引收進右上角選單後就拿掉了
@@ -14,7 +15,6 @@ import { ui } from "@/shared/i18n/ui";
 /** 門檻是「一個螢幕高」，視窗大小變了會跟著重算（useScrolledPast 也聽 resize）；放 module 層級，每次 render 都是同一個函式 */
 const oneScreen = () => window.innerHeight;
 
-const behavior = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 // 44×44（2026-12-03 全站 UI/UX 健檢包 A，原本 40×40）
 const btn =
@@ -71,7 +71,7 @@ export default function BackToTop() {
       <button
         type="button"
         id="back-to-top"
-        onClick={() => window.scrollTo({ top: 0, behavior: behavior() })}
+        onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}
         className={`${btn} bottom-8 back-to-top-fade ${shown(visible)}`}
         aria-label={t.backToTop}
       >

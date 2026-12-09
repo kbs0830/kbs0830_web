@@ -45,6 +45,41 @@ export function twWeekMinute(t: string | number | Date): { day: number; min: num
   return { day: WEEKDAYS.indexOf(get("weekday")), min: Number(get("hour")) * 60 + Number(get("minute")) };
 }
 
+// 任意時區（台灣以外：福岡、機場看板、時區換算工具）。2026-12-09 從 5 個檔各自 new 的 DateTimeFormat 合併；
+// 每個時區只建一次格式器（new Intl.DateTimeFormat 很慢，原本有的每次呼叫都 new）。時區名稱不對會丟 RangeError（跟原本一樣）。
+const zoneFmts = new Map<string, Intl.DateTimeFormat>();
+const zoneFmt = (tz: string) => {
+  let f = zoneFmts.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+    zoneFmts.set(tz, f);
+  }
+  return f;
+};
+export type ZoneParts = { year: number; month: number; day: number; hour: number; minute: number; second: number };
+/** 某個瞬間在某時區的年月日時分秒（數字） */
+export function zoneParts(t: string | number | Date, tz: string): ZoneParts {
+  const p: Record<string, number> = {};
+  for (const x of zoneFmt(tz).formatToParts(new Date(t))) if (x.type !== "literal") p[x.type] = Number(x.value);
+  return { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second };
+}
+const p2 = (n: number) => String(n).padStart(2, "0");
+/** 某時區的 "HH:mm"（24 小時制） */
+export const zoneClock = (t: string | number | Date, tz: string) => {
+  const p = zoneParts(t, tz);
+  return `${p2(p.hour)}:${p2(p.minute)}`;
+};
+/** 某時區的 "YYYY-MM-DD HH:mm:ss"；sec＝false 時到分鐘、日期與時間之間用 T（"YYYY-MM-DDTHH:mm"，給 <input type="datetime-local">） */
+export function zoneStamp(t: string | number | Date, tz: string, sec = true): string {
+  const p = zoneParts(t, tz);
+  const ymd = `${String(p.year).padStart(4, "0")}-${p2(p.month)}-${p2(p.day)}`;
+  return sec ? `${ymd} ${p2(p.hour)}:${p2(p.minute)}:${p2(p.second)}` : `${ymd}T${p2(p.hour)}:${p2(p.minute)}`;
+}
+
+const monthFmt = { long: new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }), short: new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }) };
+/** 月份 1～12 → 英文月名 "December"（long）／"Dec"（short） */
+export const monthNameEn = (m: number, width: "long" | "short" = "long") => monthFmt[width].format(Date.UTC(2000, m - 1, 1));
+
 // 經過／剩下的時間（2026-12-01，新技術第四輪 C1）：原本 colophon、status、終端機、雷達輪播各寫一份「X 天 Y 小時」。
 // 只留最大的兩個單位；Intl.DurationFormat 會省掉 0 的單位（「2 天 0 小時」→「2 天」）。Node 26、Chromium 159、WebKit 27 輸出逐字相同。
 // Chrome 128／Safari 16.3 以前沒有 DurationFormat：模組載入時不能直接 new（整個 format.ts 會丟錯），沒有就退回手寫，字一樣

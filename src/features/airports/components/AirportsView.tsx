@@ -12,7 +12,7 @@ import { getBoards, khhFuk, upcoming, type Flight } from "@/features/airports/li
 import { noteEn, placeEn, statusEn, zhPlaceToEn } from "@/features/airports/lib/airport-en";
 import { summarizeDelays } from "@/features/airports/lib/airport-delays";
 import { readDelays } from "@/features/airports/lib/airport-delay-recorder";
-import { nf } from "@/shared/format";
+import { nf, zoneClock } from "@/shared/format";
 import JsonLd from "@/shared/ui/JsonLd";
 import { breadcrumbLd, webApplicationLd } from "@/shared/site/json-ld";
 import { localeHref, type Locale } from "@/shared/i18n/config";
@@ -21,13 +21,11 @@ import { localeHref, type Locale } from "@/shared/i18n/config";
 // 看板資料是機場 API 給的中文／日文，英文版用 features/airports/lib/airport-en.ts 依 IATA 代碼與狀態換成英文，查不到的退回代碼。
 // Cache Components：標題、說明、資料來源是 build 時畫好的外殼，看板跟延誤統計在 <LiveBoards>（先 connection() 才讀「現在」），串流補進來。
 
-const hm = (tz: string, ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
-
 // 讀資料＋算「現在」放元件外面（元件裡呼叫 Date.now() 會被 React 的 purity 規則擋）
 async function load() {
   const { khh, fuk } = await getBoards();
   const now = Date.now();
-  return { khh, fuk, nowKhh: hm("Asia/Taipei", now), nowFuk: hm("Asia/Tokyo", now), delays: summarizeDelays(readDelays(), now) };
+  return { khh, fuk, nowKhh: zoneClock(now, "Asia/Taipei"), nowFuk: zoneClock(now, "Asia/Tokyo"), delays: summarizeDelays(readDelays(), now) };
 }
 
 const tone = (f: Flight) =>
@@ -146,7 +144,7 @@ async function LiveBoards({ locale }: { locale: Locale }) {
             {en ? "." : "。"}
           </p>
           <p className="text-xs text-(--muted) font-mono mb-4">
-            {en ? `Now ${nowKhh} (Taiwan time) · Upcoming flights · Data as of ${hm("Asia/Taipei", khh.at)}` : `現在 ${nowKhh}（台灣時間）· 接下來的班機 · 資料 ${hm("Asia/Taipei", khh.at)}`}
+            {en ? `Now ${nowKhh} (Taiwan time) · Upcoming flights · Data as of ${zoneClock(khh.at, "Asia/Taipei")}` : `現在 ${nowKhh}（台灣時間）· 接下來的班機 · 資料 ${zoneClock(khh.at, "Asia/Taipei")}`}
             {khh.stale && (en ? " (the latest data is unavailable for now)" : "（暫時讀不到最新的）")}
           </p>
           <Tabs
@@ -163,7 +161,7 @@ async function LiveBoards({ locale }: { locale: Locale }) {
         <section className="mb-14">
           <SectionHeading en={en ? undefined : "Fukuoka FUK"}>{en ? "Fukuoka Airport (FUK)" : "福岡空港"}</SectionHeading>
           <p className="text-xs text-(--muted) font-mono mb-4">
-            {en ? `Now ${nowFuk} (Japan time) · Upcoming flights · Data as of ${hm("Asia/Tokyo", fuk.at)}` : `現在 ${nowFuk}（日本時間）· 接下來的班機 · 資料 ${hm("Asia/Tokyo", fuk.at)}`}
+            {en ? `Now ${nowFuk} (Japan time) · Upcoming flights · Data as of ${zoneClock(fuk.at, "Asia/Tokyo")}` : `現在 ${nowFuk}（日本時間）· 接下來的班機 · 資料 ${zoneClock(fuk.at, "Asia/Tokyo")}`}
             {fuk.stale && (en ? " (the latest data is unavailable for now)" : "（暫時讀不到最新的）")}
           </p>
           <Tabs

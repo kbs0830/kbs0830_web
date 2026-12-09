@@ -18,6 +18,7 @@ import { codeAnswer, KIND_LABEL, krtcKinds, structEn } from "@/features/mrt/lib/
 import { formatCode, lineOf, lineStations, LINES, lookup, onMainLine, type KrtcStation } from "@/features/mrt/lib/data";
 import { TRTC_TRANSFERS } from "@/features/mrt/lib/platforms";
 import type { Locale } from "@/shared/i18n/config";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 站號查詢（2026-12-02；12-03 改交通共用版型 parts/18.md §10）：選站（站號、站名都能打）→ 一句結論、整條線的站點條（標出這站與轉乘站、點任一站切換）、
 // 這條線全部車站的清單（可排序）。網址 #codes/<系統>-<站號>（例 #codes/krtc-R10）；舊的 ?q=BL12 連結也還原。
@@ -87,7 +88,7 @@ export default function CodeLookup({ locale = "zh-Hant" }: { locale?: Locale }) 
     const box = el?.parentElement;
     if (!el || !box || here < 0) return;
     const x = ((here + 0.5) / ls.length) * el.scrollWidth - box.clientWidth / 2;
-    box.scrollTo({ left: Math.max(0, x), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    box.scrollTo({ left: Math.max(0, x), behavior: scrollBehavior() });
   }, [sel, here, ls.length]);
 
   const rows = ls.map((x, i) => ({ ...x, i }));

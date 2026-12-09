@@ -4,6 +4,7 @@ import { useLocale } from "@/shared/client/use-locale";
 import { useEffect, useRef, useState } from "react";
 import type { Arc, Place } from "@/features/travel/lib/travel";
 import { useAccentColor } from "@/shared/client/hooks";
+import { prefersReducedMotion } from "@/shared/client/motion";
 
 // 旅行地球（TODO A5，2026-11-21）：Canvas 2D 正射投影，桌機手機同一套（不載 three.js）。
 // 畫面語言跟 Hero 一樣：經緯線細線、大圓航線弧線、住過的城市點；沒有底圖（跟 RouteMap 一樣）。
@@ -73,7 +74,7 @@ export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: A
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     const css = getComputedStyle(document.documentElement);
     const color = (v: string, fb: string) => css.getPropertyValue(v).trim() || fb;
     const muted = color("--muted", "#6b6b6b");

@@ -14,7 +14,7 @@
 import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { radarTotal } from "@/features/radar/lib/radar-api";
-import { nf, twStamp } from "@/shared/format";
+import { monthNameEn, nf, twStamp } from "@/shared/format";
 import type { Locale } from "@/shared/i18n/config";
 
 type Total = { unique: number; from: string } | null;
@@ -26,7 +26,7 @@ function fromText(from: string, now: number, locale: Locale) {
   const d = Number(from.slice(8, 10));
   const sameYear = twStamp(now).slice(0, 4) === from.slice(0, 4);
   if (locale === "en") {
-    const md = `${new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(Date.UTC(y, m - 1, d))} ${d}`;
+    const md = `${monthNameEn(m, "short")} ${d}`;
     return sameYear ? md : `${md}, ${y}`;
   }
   if (locale === "ja") return `${sameYear ? "" : `${y}年`}${m}月${d}日`;

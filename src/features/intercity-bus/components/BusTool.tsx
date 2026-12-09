@@ -16,6 +16,7 @@ import StatusPill from "@/shared/transport/StatusPill";
 import TermHint from "@/shared/transport/TermHint";
 import { useHashSync, writeHash } from "@/shared/transport/hash";
 import { POPULAR, cityStations } from "@/features/intercity-bus/components/cities";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 國道客運（2026-12-03 改成交通共用版型，parts/18.md §10）：選起訖城市 → 一句結論 → 各家客運比一比（票價／時間／班次，點一家看細節）→ 路線清單（可排序）→ 完整表格。
 // 整頁只有這一個互動元件，資料由 server 端整理好傳進來（沒有外部連線）。網址 #bus/<起>/<訖>/<業者>，重新整理、分享都還原。
@@ -29,7 +30,6 @@ const SEAT: Record<string, { zh: string; en: string }> = {
 };
 
 const sortValue = (r: RouteRow, k: SortKey) => (k === "fare" ? r.minFare : k === "med" ? r.med : k === "wd" ? r.wd : k === "first" ? r.first : r.last);
-const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 function Zh({ children, en }: { children: string; en: boolean }) {
   return <span lang={en ? "zh-Hant" : undefined}>{children}</span>;
@@ -208,7 +208,7 @@ export default function BusTool({ data, rail, en }: { data: ExplorerData; rail: 
   const select = (key: string | null, scroll = false) => {
     setSel(key);
     writeHash("bus", key ? [from, to, key] : [from, to]);
-    if (key && scroll) requestAnimationFrame(() => document.getElementById("bus-detail")?.scrollIntoView({ block: "start", behavior: smooth() }));
+    if (key && scroll) requestAnimationFrame(() => document.getElementById("bus-detail")?.scrollIntoView({ block: "start", behavior: scrollBehavior() }));
   };
 
   const pair = from !== to ? data.pairs[`${from}>${to}`] : undefined;

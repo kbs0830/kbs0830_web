@@ -12,6 +12,7 @@ import TermHint from "@/shared/transport/TermHint";
 import TrainInput from "@/shared/transport/TrainInput";
 import { useHashSync, writeHash } from "@/shared/transport/hash";
 import TypeQuiz from "@/features/tra/components/TypeQuiz";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 台鐵「車次與車種」分頁（2026-12-03 把車次解讀跟車種辨識併成一個分頁，分頁從 5 個變 4 個）：
 // 上半：輸入車次 → 一句結論、號段圖（點一段帶入例子）、號段對照表（收合）；下半：看外觀回答問題認車種。
@@ -42,7 +43,7 @@ export default function NumbersTool({ locale = "zh-Hant" }: { locale?: Locale })
   useEffect(() => {
     if (!jump.current) return;
     jump.current = false;
-    document.getElementById("tra-type")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    document.getElementById("tra-type")?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   });
   const set = (v: string) => {
     setNo(v);

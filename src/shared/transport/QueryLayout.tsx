@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { scrollBehavior } from "@/shared/client/motion";
+import { useMediaQuery } from "@/shared/client/hooks";
 
 // 輸入區＋結果的版型（2026-12-03，parts/18.md §10.2 #4 #S）：
 //   - 手機／平板（< 1024px）：單欄，輸入區在上（第一屏內）、結果在下；捲過輸入區後底部出現「改查詢」黏性列（顯示目前條件，點了捲回輸入區並對焦第一個欄位）。
@@ -10,7 +12,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 export default function QueryLayout({ query, children, requery, requeryLabel }: { query: ReactNode; children: ReactNode; requery?: string; requeryLabel: string }) {
   const panel = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
-  const [show, setShow] = useState(false);
+  const [past, setPast] = useState(false); // 輸入區已經捲出畫面、結果在畫面裡
+  // 桌機兩欄不需要黏性列；用 useMediaQuery，視窗拉寬拉窄會跟著變（原本只在捲動時才重查）。server 端 null → 不顯示
+  const wide = useMediaQuery("(width >= 1024px)");
+  const show = past && wide === false;
   const id = useId();
 
   useEffect(() => {
@@ -19,7 +24,7 @@ export default function QueryLayout({ query, children, requery, requeryLabel }: 
     if (!p || !r) return;
     let above = false; // 輸入區已經捲到畫面上方外面
     let inResults = false;
-    const update = () => setShow(above && inResults && !matchMedia("(width >= 1024px)").matches);
+    const update = () => setPast(above && inResults);
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
         if (e.target === p) above = !e.isIntersecting && e.boundingClientRect.top < 0;
@@ -35,7 +40,7 @@ export default function QueryLayout({ query, children, requery, requeryLabel }: 
   const back = () => {
     const p = panel.current;
     if (!p) return;
-    p.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    p.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     p.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true });
   };
 

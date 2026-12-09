@@ -1,5 +1,6 @@
 // Unix 時間戳記 ↔ 日期（2026-11-29）。全部在瀏覽器算。
 // 輸入：絕對值小於 1e11 當秒（10 位數）、其餘當毫秒（13 位數）；日期字串沒寫時區就當台北時間（+08:00）。
+import { zoneStamp } from "@/shared/format";
 
 export const ZONES = [
   { tz: "UTC", label: "UTC", labelEn: "UTC" },
@@ -27,12 +28,7 @@ export function parseTimestamp(input: string): Date | null {
 
 /** 在指定時區顯示成 YYYY-MM-DD HH:mm:ss */
 export function formatIn(d: Date, tz: string): string {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
-      .formatToParts(d)
-      .map((x) => [x.type, x.value]),
-  );
-  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+  return zoneStamp(d, tz);
 }
 
 /** 「3 小時前」「2 天後」 */

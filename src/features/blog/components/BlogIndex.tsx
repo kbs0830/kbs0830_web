@@ -7,6 +7,7 @@ import Phrase from "@/shared/ui/Phrase";
 import { BLOG_TOPICS } from "@/features/blog/lib/blog-topics";
 import { readingMinutes, tagSlug, type BlogPost } from "@/features/blog/lib/blog";
 import { biLocale, type Locale } from "@/shared/i18n/config";
+import { monthNameEn } from "@/shared/format";
 
 // 記事列表頁（/blog、/blog/tags/<主題>、/en/blog）共用的零件（2026-12-01 改版，待辦「改版：記事列表頁」）。
 // 全部是 Server Component：主題篩選是連結（/blog/tags/<slug>，原本就有的靜態頁），歸檔是頁內錨點，沒有一行 client JS。
@@ -42,7 +43,7 @@ const TEXT = {
   en: {
     minutes: (n: number) => `${n} min`,
     posts: (n: number) => `${n} ${n === 1 ? "post" : "posts"}`,
-    month: (m: number) => new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, m - 1, 1)),
+    month: (m: number) => monthNameEn(m),
     archive: "Archive",
     archiveNav: "Jump to a month",
     jumpTo: "Jump to ↓",

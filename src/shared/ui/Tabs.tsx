@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { scrollBehavior } from "@/shared/client/motion";
 
 const subscribeHash = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
@@ -100,7 +101,7 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
   const nudge = (dir: 1 | -1) => {
     const el = list.current;
     if (!el) return;
-    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const behavior = scrollBehavior();
     el.scrollBy({ left: dir * el.clientWidth * 0.6, behavior });
   };
 

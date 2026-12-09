@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type PointerEvent, type ReactNode } from "react";
+import { prefersReducedMotion } from "@/shared/client/motion";
 
 // 滑鼠靠近時元素微微被吸過去。直接改 DOM 的 style.translate，不經過 React state——
 // 原本每次 mousemove 都 setState 觸發一次 re-render。只對滑鼠生效（觸控拖曳不會亂跑），
@@ -17,7 +18,7 @@ export default function Magnetic({
   const handleMove = (e: PointerEvent<HTMLDivElement>) => {
     const el = ref.current;
     if (!el || e.pointerType !== "mouse") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     const rect = el.getBoundingClientRect();
     const x = (e.clientX - rect.left - rect.width / 2) * strength;
     const y = (e.clientY - rect.top - rect.height / 2) * strength;

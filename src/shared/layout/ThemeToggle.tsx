@@ -3,6 +3,7 @@
 import { MoonIcon, SunIcon } from "@/shared/ui/icons";
 import { useLocale } from "@/shared/client/use-locale";
 import { ui } from "@/shared/i18n/ui";
+import { prefersReducedMotion } from "@/shared/client/motion";
 
 // 主題偵測只在 layout.tsx 的 inline script 一份；這裡切換時直接讀寫 <html data-theme>，
 // icon 由 CSS 依 data-theme 決定顯示哪個（globals.css .theme-icon-*），React 不存 dark state。
@@ -19,7 +20,7 @@ function applyTheme() {
 // 鍵盤按 Enter／空白鍵時 clientX/Y 是 0，改用按鈕中心當圓心
 function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
   const root = document.documentElement;
-  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return applyTheme();
+  if (!document.startViewTransition || prefersReducedMotion()) return applyTheme();
   const box = e.currentTarget.getBoundingClientRect();
   const x = e.clientX || box.left + box.width / 2;
   const y = e.clientY || box.top + box.height / 2;

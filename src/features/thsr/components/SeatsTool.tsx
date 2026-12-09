@@ -21,6 +21,7 @@ import TermHint from "@/shared/transport/TermHint";
 import TrainButton from "@/shared/transport/TrainButton";
 import { goToHash, useHashSync, writeHash } from "@/shared/transport/hash";
 import { codeLegend, diagramStations, pickStations } from "@/features/thsr/components/stations";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 高鐵剩餘座位（2026-12-03；同日改成交通共用版型 parts/18.md §10）：選起訖站 → 官方（TDX）回報的各班標準／商務車廂還有沒有位。
 // 資料由 /api/thsr/seats 伺服器端抓、快取 3 分鐘；這頁不輪詢（換站或按重試才重抓）。
@@ -159,7 +160,7 @@ export default function SeatsTool({ locale = "zh-Hant" }: { locale?: Locale }) {
                         aria-label={en ? `${r.dep} train ${r.no}: standard ${LABEL[r.std].en}, business ${LABEL[r.biz].en}` : `${r.dep} ${r.no} 次：標準車廂${LABEL[r.std].zh}、商務車廂${LABEL[r.biz].zh}`}
                         onClick={() => {
                           setFocusNo(r.no);
-                          document.getElementById(`seat-${r.no}`)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+                          document.getElementById(`seat-${r.no}`)?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
                         }}
                         className={`flex w-11 flex-col items-center gap-0.5 rounded-sm border py-1 transition-colors hover:border-(--accent) ${focusNo === r.no ? "border-(--accent)" : "border-transparent"}`}
                       >

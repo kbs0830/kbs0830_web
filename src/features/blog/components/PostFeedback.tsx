@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { useLocalStorage } from "@/shared/client/hooks";
 
 // 記事最後「這篇有幫到你嗎？」（TODO B20，2026-11-28）：一行小字、兩個文字按鈕，點一下就送出，不用登入、不留言。
 // 按「沒有」多一步：選一個原因（看不懂／沒解決我的問題／內容過時了），也可以不選直接送。送出後換成「謝謝」（淡入，不跳）。
@@ -13,15 +14,8 @@ const REASONS = [
 
 type Step = "ask" | "reason" | "thanks";
 
-// 答過了嗎：讀 localStorage（伺服器端渲染時一律當沒答過，水合後才依瀏覽器的紀錄決定要不要顯示，不會有水合不一致）
-const noopSubscribe = () => () => {};
-const answered = (key: string) => {
-  try {
-    return localStorage.getItem(key) !== null;
-  } catch {
-    return false; // localStorage 被擋（無痕模式）：每次都問一次也沒關係
-  }
-};
+// 答過了嗎：useLocalStorage（伺服器端渲染時一律當沒答過，水合後才依瀏覽器的紀錄決定要不要顯示，不會有水合不一致；
+// localStorage 被擋（無痕模式）時讀到空字串＝每次都問一次，也沒關係）
 
 const btn =
   "inline-flex items-center min-h-11 px-3 -mx-1 text-sm font-light text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors";
@@ -30,7 +24,8 @@ export default function PostFeedback({ slug }: { slug: string }) {
   const [step, setStep] = useState<Step>("ask");
   const key = `fb:${slug}`;
 
-  const answeredBefore = useSyncExternalStore(noopSubscribe, () => answered(key), () => false);
+  const [stored, remember] = useLocalStorage(key);
+  const answeredBefore = stored !== "";
 
   const send = (helpful: boolean, reason?: string) => {
     fetch("/api/feedback", {
@@ -39,9 +34,7 @@ export default function PostFeedback({ slug }: { slug: string }) {
       body: JSON.stringify({ slug, helpful, ...(reason ? { reason } : {}) }),
       keepalive: true,
     }).catch(() => {});
-    try {
-      localStorage.setItem(key, "1");
-    } catch {}
+    remember("1");
     setStep("thanks");
   };
 

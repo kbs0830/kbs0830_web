@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef } from "react";
 import { ensureSky, moonNow, SYNODIC_DAYS, skyNow } from "@/features/home/lib/sky";
+import { prefersReducedMotion } from "@/shared/client/motion";
 
 // 手機版 Hero 背景：桌機 HeroScene（three.js）的同一個畫面語言——稀疏細線＋靛藍粒子、慢速旋轉——
 // 改用 Canvas 2D 自己做 3D 投影，不載 three.js（這支約 2KB）。
@@ -88,7 +89,7 @@ export default function HeroSceneLite({ maxDpr = 2, onSlow }: { maxDpr?: number;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = prefersReducedMotion();
     ensureSky();
     let color = "", starColor = "", moonColor = "", dark = false;
     const readColor = () => {

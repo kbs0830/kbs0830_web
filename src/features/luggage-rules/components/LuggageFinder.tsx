@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CATS, ITEMS, SRC, byId, search, verdict, type Cat, type Dir, type Item } from "@/features/luggage-rules/lib/rules";
 import { DIR_LABEL, GATE, VERDICT } from "@/features/luggage-rules/components/marks";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 台日行李規定速查：選方向（去日本／回台灣）→ 搜尋或點物品 → 結論＋三個關卡（手提、託運、入境）＋一句理由＋出處。
 // 全部在瀏覽器篩選、不存輸入；選的物品與方向寫進網址（?i=…&d=back，replaceState），可以傳給同行的人。資料在 features/luggage-rules/lib/rules.ts
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 const chip = "min-h-11 px-3 rounded-sm border text-sm shrink-0";
-const smooth = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 function Card({ item, dir, onDir }: { item: Item; dir: Dir; onDir: (d: Dir) => void }) {
   const a = item[dir];
@@ -100,7 +100,7 @@ export default function LuggageFinder() {
     // 手機上物品清單在結果下面，點了要把結果捲進畫面
     requestAnimationFrame(() => {
       const el = cardRef.current;
-      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: smooth() });
+      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     });
   };
 

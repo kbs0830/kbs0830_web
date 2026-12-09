@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { prefersReducedMotion } from "@/shared/client/motion";
 
 // 逐字打出文字，打完游標淡掉。螢幕閱讀器讀的是外層的 sr-only 完整文字（這段 aria-hidden），
 // 不會一個字一個字念。
@@ -9,7 +10,7 @@ export default function Typewriter({ text, startDelay = 0, speed = 42 }: { text:
 
   useEffect(() => {
     // prefers-reduced-motion：不打字，下一個 tick 直接顯示全文
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       const t = setTimeout(() => setCount(text.length));
       return () => clearTimeout(t);
     }

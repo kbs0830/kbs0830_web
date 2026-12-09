@@ -1,5 +1,6 @@
 // 航班時差換算（2026-11-29）：起飛當地時間＋飛行時間 → 抵達當地時間；或起降當地時間 → 飛行多久。
 // 用 IANA 時區（Intl），夏令時間自動算對。
+import { zoneParts, zoneStamp } from "@/shared/format";
 
 export const CITIES = [
   { tz: "Asia/Taipei", label: "台北／高雄（台灣）", labelEn: "Taipei / Kaohsiung (Taiwan)" },
@@ -20,11 +21,7 @@ export const CITIES = [
 
 /** 某個瞬間（ms）在某時區比 UTC 快幾分鐘 */
 export function offsetMinutes(ms: number, tz: string): number {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" })
-      .formatToParts(new Date(ms))
-      .map((x) => [x.type, Number(x.value)]),
-  );
+  const p = zoneParts(ms, tz);
   return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 60000);
 }
 
@@ -40,12 +37,7 @@ export function localToInstant(local: string, tz: string): number | null {
 }
 
 function instantToLocal(ms: number, tz: string): string {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
-      .formatToParts(new Date(ms))
-      .map((x) => [x.type, x.value]),
-  );
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+  return zoneStamp(ms, tz, false);
 }
 
 const dayNumber = (local: string) => Math.floor(Date.UTC(+local.slice(0, 4), +local.slice(5, 7) - 1, +local.slice(8, 10)) / 86400000);
