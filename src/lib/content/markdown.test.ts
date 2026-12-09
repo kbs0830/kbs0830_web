@@ -3,7 +3,9 @@ import { markdownPaths, renderMarkdown } from "@/lib/content/markdown";
 import { projects } from "@/lib/content/projects";
 
 describe("Markdown for Agents", () => {
-  it("每個列出的路徑都產生得出 Markdown，而且帶原始網頁連結", () => {
+  // 這兩個把 markdownPaths() 每一頁都 render 一次（頁數隨文章、工具一直變多）：單獨跑約 2 秒，全套平行跑或 Renovate pr-check 時
+  // 會超過預設 5 秒（2026-12-08 PR #3 就因此失敗），所以放寬到 30 秒；真的卡住還是會失敗
+  it("每個列出的路徑都產生得出 Markdown，而且帶原始網頁連結", { timeout: 30_000 }, () => {
     for (const path of markdownPaths()) {
       const md = renderMarkdown(path);
       expect(md, path).toBeTruthy();
@@ -20,7 +22,7 @@ describe("Markdown for Agents", () => {
     for (const p of ["", "resume", "now", "uses", "flights", "blog"]) expect(paths).toContain(p);
   });
 
-  it("每一頁的 Markdown 版都帶中文本名，AI 才對得上這個人（只有 AI 會讀，頁面上不顯示）", () => {
+  it("每一頁的 Markdown 版都帶中文本名，AI 才對得上這個人（只有 AI 會讀，頁面上不顯示）", { timeout: 30_000 }, () => {
     for (const path of markdownPaths()) {
       expect(renderMarkdown(path), path).toContain("李秉威");
     }
