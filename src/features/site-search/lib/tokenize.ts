@@ -1,0 +1,91 @@
+// 站內搜尋的切字與查詢解析（純函式：伺服器建索引、查詢、單元測試共用，不讀檔、不碰 node:sqlite）。
+//
+// 為什麼自己切字（2026-12-10 實測，不是憑印象）：
+//   - SQLite FTS5 內建的 unicode61 把一整串漢字當成「一個詞」，搜「航班」找不到「直飛航班」。
+//   - trigram（三字一組）搜不到 2 字詞，而中文最常見的就是 2 字詞（航班、早鳥、福岡、天氣）。
+//   - Intl.Segmenter("zh") 的斷詞會斷錯：「航班」→ 航｜班、「早鳥票」→ 早｜鳥｜票、「直飛航班」→ 直｜飛航｜班，
+//     查詢跟索引斷法一旦不同就搜不到；字典斷詞對新詞（人名、站名、技術詞）也沒把握。
+//   - 所以：連續的漢字／假名切成「重疊的兩字一組（bigram）」：「直飛航班」→ 直飛 飛航 航班；英文、數字照詞切（跟 unicode61 一樣）。
+//     查詢同一個函式切，把一段漢字當成「詞組」比對（bigram 必須連續出現＝原文有這串字），不會有「飛」「航」湊起來的假命中。
+//   - 切好的字用空白接起來再存進 tokenize='unicode61' 的 FTS5 表（unicode61 只負責在空白切開、轉小寫）。
+//   - 代價：1 個漢字沒有 bigram，查詢單字時改走 LIKE（見 fts-index.ts 的 searchLoneChars）。
+
+/** 漢字、假名、韓文：這些字連在一起時切 bigram。ー（長音）、々（疊字）、〆 的 script 是 Common，要自己列 */
+const CJK_CHAR = String.raw`\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々〆`;
+const RUN_RE = new RegExp(String.raw`([${CJK_CHAR}]+)|((?:(?![${CJK_CHAR}])[\p{L}\p{N}\p{M}])+)`, "gu");
+
+export type Run = { kind: "cjk" | "word"; text: string };
+
+/** 全形轉半形（NFKC）、小寫，再切成「漢字連續段」與「英數詞」；標點、空白、符號都是分隔 */
+export function runsOf(input: string): Run[] {
+  const out: Run[] = [];
+  for (const m of input.normalize("NFKC").toLowerCase().matchAll(RUN_RE)) {
+    out.push(m[1] ? { kind: "cjk", text: m[1] } : { kind: "word", text: m[2] });
+  }
+  return out;
+}
+
+/** 一段漢字 → 重疊的兩字一組；只有 1 個字回空陣列。用 Array.from 照 code point 切（罕用漢字在 BMP 外） */
+export function bigrams(cjk: string): string[] {
+  const chars = Array.from(cjk);
+  const out: string[] = [];
+  for (let i = 0; i + 1 < chars.length; i++) out.push(chars[i] + chars[i + 1]);
+  return out;
+}
+
+/** 索引用：整段文字 → 用空白接起來的 token 字串（漢字＝bigram、英數＝詞）。單獨一個漢字不進索引（查詢走 LIKE） */
+export function indexText(text: string): string {
+  const tokens: string[] = [];
+  for (const r of runsOf(text)) {
+    if (r.kind === "cjk") tokens.push(...bigrams(r.text));
+    else tokens.push(r.text);
+  }
+  return tokens.join(" ");
+}
+
+/**
+ * 查詢別名（很少，只放「寫法跟內文差很多又常被搜」的縮寫）：TS7 是 TypeScript 7 的口語縮寫，內文一次都沒寫過「TS7」
+ * （2026-12-10 grep content、src 都是 0 筆），不展開就永遠搜不到那幾篇文章。比對的 key 是切好之後的單一詞。
+ */
+export const QUERY_ALIASES: Readonly<Record<string, string>> = { ts7: "typescript 7" };
+
+export interface ParsedQuery {
+  /** FTS5 MATCH 用的字串；沒有可比對的詞（空字串、只有符號、只有單一漢字）回 null */
+  match: string | null;
+  /** 只有單一漢字（或多個單字）的查詢：match 為 null，改拿這些字走 LIKE */
+  lone: string[];
+  /** 找 snippet、標示命中處用的原文詞（漢字用整段，不是 bigram）；已小寫 */
+  needles: string[];
+}
+
+/** 把使用者打的字變成 FTS5 查詢。詞跟詞之間是 AND；每一段漢字是「詞組」；最後一個英數詞加前綴（打到一半也搜得到） */
+export function parseQuery(raw: string): ParsedQuery {
+  const runs: Run[] = [];
+  for (const r of runsOf(raw)) {
+    const alias = r.kind === "word" ? QUERY_ALIASES[r.text] : undefined;
+    if (alias) runs.push(...runsOf(alias));
+    else runs.push(r);
+  }
+  const parts: string[] = [];
+  const needles: string[] = [];
+  const lone: string[] = [];
+  runs.forEach((r, i) => {
+    if (r.kind === "cjk") {
+      const grams = bigrams(r.text);
+      if (grams.length === 0) {
+        lone.push(r.text);
+        return;
+      }
+      parts.push(`"${grams.join(" ")}"`);
+      needles.push(r.text);
+      return;
+    }
+    // 只有最後一段（而且是英數詞、至少 2 字）加 *：打字中的 "typesc" → typescript。中間的詞要完整比對
+    const prefix = i === runs.length - 1 && r.text.length >= 2 ? "*" : "";
+    parts.push(`"${r.text}"${prefix}`);
+    needles.push(r.text);
+  });
+  // 有 bigram／英數詞可比對時，順手打進去的單一漢字（例：「福 天氣」「TS7 的」）沒有資訊量，丟掉；整句只剩單字時才走 LIKE
+  if (parts.length > 0) return { match: parts.join(" AND "), lone: [], needles };
+  return { match: null, lone, needles: lone };
+}

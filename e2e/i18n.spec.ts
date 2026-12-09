@@ -220,7 +220,8 @@ test("英文頁的 Ctrl+K：搜得到英文文章跟英文名的作品，都連�
   const post = dialog.getByRole("region", { name: "Posts", exact: true }).getByRole("link");
   await expect(post.first()).toHaveAttribute("href", "/en/blog/tailwind-v4-bracket-var");
   // 同一篇的中文版在「Posts (in Chinese)」那組
-  await expect(dialog.getByRole("region", { name: "Posts (in Chinese)" }).getByRole("link").first()).toHaveAttribute("href", "/blog/tailwind-v4-bracket-var");
+  // 2026-12-10：文章改伺服器端 bm25 排序，中文組不保證那一篇排第一，只要在裡面
+  await expect(dialog.getByRole("region", { name: "Posts (in Chinese)" }).locator("a[href='/blog/tailwind-v4-bracket-var']")).toHaveCount(1);
 
   await input.fill("receiver"); // 「Home ADS-B Receiver」
   const work = dialog.getByRole("region", { name: "Work" }).getByRole("link").first();

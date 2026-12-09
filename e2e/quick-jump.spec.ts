@@ -20,6 +20,25 @@ test("首頁按 Ctrl+K 打開，搜尋文章、Enter 跳過去，跳完自動關
   await expect(dialog(page)).not.toBeVisible();
 });
 
+// 2026-12-10：文章改問伺服器（/api/search/text，SQLite FTS5 全文），頁面、作品、工具名稱還是瀏覽器即時比對
+test("文章區用伺服器全文搜尋（內文才有的字也找得到）；頁面結果不用等", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused();
+  // schtasks 只出現在文章內文與 CSP 工具問答裡，以前的標題比對搜不到
+  await page.keyboard.type("schtasks");
+  await expect(dialog(page).getByRole("region", { name: /文章/ }).getByRole("link", { name: /準時掛掉/ })).toBeVisible();
+});
+
+test("文章搜尋失敗不擋頁面結果", async ({ page }) => {
+  await page.route("**/api/search/text**", (route) => route.abort());
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("福岡");
+  await expect(dialog(page).getByRole("link", { name: /福岡穿搭/ })).toBeVisible();
+  await expect(dialog(page).getByRole("region", { name: /文章/ })).toHaveCount(0);
+});
+
 test("子頁面右上角「搜尋」也能打開；↑↓ 換選項；跳到首頁區塊", async ({ page }) => {
   await page.goto("/now");
   // 子頁面沒有 data-hydrated 標記：按到 hydration 完成、彈窗真的打開為止

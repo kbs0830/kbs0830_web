@@ -6,3 +6,4 @@
 export { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug, readingMinutes, type BlogPost } from "./lib/blog"; // ← admin、ai、developers、home、now、ops、projects、seo、stats
 export { getAllPostsEn, getPostEnBySlug, topicLabelEn } from "./lib/blog-en"; // ← home、now、ops、projects、seo
 export { BLOG_TOPICS } from "./lib/blog-topics"; // ← admin
+export { plainText } from "./lib/plain-text"; // ← site-search

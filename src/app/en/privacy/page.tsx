@@ -144,7 +144,7 @@ const sections: PolicySection[] = [
           Your browser remembers that you have answered for this post, so it does not ask again.
         </p>
         <p>
-          <strong className="font-normal">Search</strong> (Ctrl+K quick jump, and “Did you mean” on the 404 page): search terms are not stored separately, but like any other request the URL briefly appears in the request log above.
+          <strong className="font-normal">Search</strong> (Ctrl+K quick jump, the post search box on the notes page, and “Did you mean” on the 404 page): the words you type are sent to the server about 0.15 seconds after you pause so it can match posts, and search terms are not stored separately, but like any other request the URL briefly appears in the request log above.
         </p>
         <p>
           <strong className="font-normal"><In href="/tools">Tools</In> (in Chinese)</strong>: most calculate in your browser, and what you type is not sent (for example the flight-log poster, the CSP explainer, the User-Agent parser).
@@ -167,7 +167,7 @@ const sections: PolicySection[] = [
           </>,
           <>
             Site search (the <kbd>Ctrl</kbd>+<kbd>K</kbd> quick jump): about 1.5 seconds after you stop typing, one anonymous entry is recorded: the search words, whether anything matched, and which page you opened afterwards. They are summed up per day as counts, kept for 90 days and visible only to the site owner in the admin area, to learn what visitors look for and what the site is missing.
-            No IP address, no cookies, no timestamps and no record of who searched; words typed halfway are not sent; anything that looks like an email address, a URL or a long number is dropped and never stored.
+            No IP address, no cookies, no timestamps and no record of who searched; words typed halfway are not recorded (only the word you paused on for 1.5 seconds is); anything that looks like an email address, a URL or a long number is dropped and never stored.
           </>,
         ]}
       />

@@ -9,11 +9,14 @@ import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, matchItems, type JumpItem }
 import { useLocale } from "@/shared/client/use-locale";
 import { localeHref } from "@/shared/i18n/config";
 import { JA_JUMP_ITEMS } from "@/shared/registry/tool-ja";
+import type { SearchResponse } from "@/shared/site/search-types";
 
-type Index = { projects: JumpItem[]; posts: JumpItem[]; postsEn?: JumpItem[]; toolsEn?: JumpItem[] };
+type Index = { projects: JumpItem[]; toolsEn?: JumpItem[] };
 
 // 全站快速跳轉（2026-11-23）：Ctrl+K／⌘K，或 NavBar／PageShell 的搜尋按鈕（送 OPEN_QUICK_JUMP 事件）。
-// 掛在 layout，每一頁都能用。頁面清單編在 client 裡（shared/registry/site-map.ts）；作品、文章第一次打開才下載 /jump-index.json。
+// 掛在 layout，每一頁都能用。頁面清單編在 client 裡（shared/registry/site-map.ts）；作品清單第一次打開才下載 /jump-index.json。
+// 文章（2026-12-10）不再整份下載：停下打字 0.15 秒後問 /api/search/text（伺服器端 SQLite FTS5＋bm25，全文比對，跟 /blog 搜尋框同一支）。
+// 頁面、作品、工具名稱還是在瀏覽器裡即時比對（不用等網路）；文章那一區失敗或還沒回來，不影響其他結果。
 // 結果是一般的 <Link>（可以中鍵開新分頁）；↑↓ 只是移動高亮，Enter 等於點那一個連結。
 export default function QuickJump() {
   const [open, setOpen] = useState(false);
@@ -91,15 +94,43 @@ export default function QuickJump() {
   // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
   const projectItems = index && !ja ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
   const projects = searching ? matchItems(projectItems, dq) : [];
-  const postsEn = en && searching && index ? matchItems(index.postsEn ?? [], dq) : [];
-  const posts = searching && index && !ja ? matchItems(index.posts, dq) : [];
-  const literal = pages.length + projects.length + postsEn.length + posts.length;
   const term = dq.trim();
+
+  // 文章：伺服器端全文搜尋。結果連同它回答的字一起存，字改了舊結果就不顯示；失敗記下是哪個字（安靜失敗：其他區照常）。
+  // 英文頁：有英文版的文章（lang=en）一區、沒有英文版的中文文章（lang=zh）另一區，伺服器照這個順序回
+  const [apiPosts, setApiPosts] = useState<{ q: string; items: (JumpItem & { lang: string })[] } | null>(null);
+  const [postsFailed, setPostsFailed] = useState("");
+  const wantPosts = !ja && open && term.length > 0;
+  useEffect(() => {
+    if (!wantPosts) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(`/api/search/text?kind=post&limit=6${en ? "&locale=en" : ""}&q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
+          if (!res.ok) throw new Error(String(res.status));
+          const data = (await res.json()) as SearchResponse;
+          setApiPosts({ q: term, items: data.results.map((r) => ({ href: r.href, title: r.title, sub: r.sub, lang: r.lang })) });
+        } catch (e) {
+          if ((e as Error).name !== "AbortError") setPostsFailed(term);
+        }
+      })();
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [wantPosts, term, en]);
+  const postsDone = ja || !searching || apiPosts?.q === term || postsFailed === term;
+  const postItems = wantPosts && apiPosts?.q === term ? apiPosts.items : [];
+  const postsEn = en ? postItems.filter((p) => p.lang === "en") : [];
+  const posts = en ? postItems.filter((p) => p.lang !== "en") : postItems;
+  const literal = pages.length + projects.length + postsEn.length + posts.length;
 
   // 語意搜尋（TODO H5）：字面比對找不到幾個結果時，停下打字 0.5 秒後問本機 AI 的 embedding（/api/search）。
   // 結果連同它回答的字一起存，字改了舊結果就不顯示（不用在 effect 裡同步清空 state）
   const [semantic, setSemantic] = useState<{ q: string; items: JumpItem[] } | null>(null);
-  const wantSemantic = !ja && open && term.length >= 2 && literal < 3 && (index !== null || failed);
+  const wantSemantic = !ja && open && term.length >= 2 && literal < 3 && (index !== null || failed) && postsDone;
   useEffect(() => {
     if (!wantSemantic) return;
     const ctrl = new AbortController();
@@ -144,7 +175,7 @@ export default function QuickJump() {
   // 搜尋字紀錄（2026-12-02，流量第二輪⑤）：只記「停下打字 1.5 秒」的那個字＋有沒有結果，同一個字同一次打開只送一次；
   // 點了結果再送「字＋點了哪一頁」。匿名（沒有 cookie、IP 不存；字串先在伺服器端過濾 email、網址、長數字），站長自己逛後台不送。
   // 搜尋結果要等作品、文章清單載入（或失敗）才算數，不然會把「還沒載入」當成沒結果。細節見 features/stats/lib/site-search.ts
-  const logOk = () => open && (index !== null || failed) && !location.pathname.startsWith("/admin");
+  const logOk = () => open && (index !== null || failed) && postsDone && !location.pathname.startsWith("/admin");
   const sendLog = (payload: { q: string; hit?: boolean; href?: string }) => {
     try {
       navigator.sendBeacon?.("/api/site-search", JSON.stringify(payload));
@@ -157,7 +188,7 @@ export default function QuickJump() {
     setSent(q);
     sendLog({ q, hit: total > 0 });
   });
-  const loggable = open && term.length >= 2 && dq === query && (index !== null || failed);
+  const loggable = open && term.length >= 2 && dq === query && (index !== null || failed) && postsDone;
   useEffect(() => {
     if (!loggable) return;
     const timer = setTimeout(() => logSearch(term), 1500);
@@ -200,16 +231,16 @@ export default function QuickJump() {
       : "ページ名やキーワードを入力"
     : en
     ? failed && searching
-      ? "Couldn't load projects and posts — searching pages only"
+      ? "Couldn't load projects — searching pages and posts only"
       : searching && !index
-        ? "Loading projects and posts…"
+        ? "Loading projects…"
         : searching
           ? total === 0 ? (wantSemantic && semantic?.q !== term ? "No exact match — asking the AI for related pages…" : "No results") : `${total} results`
           : "Type to search projects and posts too"
     : failed && searching
-      ? "作品、文章清單載入失敗，只搜尋頁面"
+      ? "作品清單載入失敗，只搜尋頁面與文章"
       : searching && !index
-        ? "載入作品、文章中…"
+        ? "載入作品中…"
         : searching
           ? total === 0 ? (wantSemantic && semantic?.q !== term ? "沒有字面符合，AI 找相關內容中…" : "沒有符合的結果") : `${total} 筆`
           : "輸入關鍵字也會搜尋作品跟文章";
