@@ -49,6 +49,7 @@ export const NEXT_STEPS: Record<string, Step[]> = {
   "/tools/japan-new-year": [s("/tools/jp-holidays", "再對一次日本國定假日與連假，避開人潮", "Check Japanese public holidays and long weekends too", "祝日・連休もあわせて確認")],
   "/tools/japan-weather": [s("/tools/japan-entry", "天氣看完了，接著看入境前要準備什麼", "Weather checked; next, what to prepare before entering Japan")],
   "/tools/sakura": [s("/tools/japan-weather", "賞櫻那幾天要穿什麼，看目的地的天氣", "What to wear for blossom season: check the destination's weather", "お花見の時期の服装は、行き先の天気で確認")],
+  "/tools/japan-sakura-koyo": [s("/tools/japan-weather", "選好日期後，看目的地現在幾度、要穿什麼", "Dates set? Check the destination's weather and what to wear", "日程が決まったら、行き先の天気と服装を確認")],
   "/tools/ski-weather": [s("/tools/sapporo-snow-festival", "2 月去北海道，雪祭日期跟春節連假怎麼對", "Going to Hokkaido in February? See how the Snow Festival lines up with Lunar New Year")],
   "/tools/sapporo-snow-festival": [s("/tools/ski-weather", "想順便滑雪，看雪場現在幾度、下不下雪", "Want to ski too? See temperature and snow at the resorts")],
   "/tools/fukuoka-day-trips": [s("/tools/japan-weather", "出遊前看福岡幾度、要穿什麼", "Before heading out, check Fukuoka's weather and what to wear")],
