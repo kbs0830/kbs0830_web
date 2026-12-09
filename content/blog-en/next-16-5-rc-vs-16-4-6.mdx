@@ -1,0 +1,36 @@
+---
+title: "Trying the Next.js 16.5 RC: JS is 0.5% smaller, the home page is 1 KB bigger, so we wait"
+date: "2026-12-02"
+description: "Round five of testing new tech. Two clean builds each of Next.js 16.4.6 and 16.5.0-rc.1: same build time, 0.5% less JS overall, but about 1 KB more first-load JS on the home and article pages."
+tags: ["Next.js", "Performance"]
+---
+
+The main change in the Next.js 16.5 release candidate (`16.5.0-rc.1`) is that Turbopack now minifies before it splits chunks. In theory, the bundle should get smaller. The rule on this site is that every new technology gets measured before I decide, so I built two clean copies outside the production folder: the same code and the same lockfile, one on `16.4.6` and one on `16.5.0-rc.1`. Each got a plain `next build` at least twice. I did not touch the production `node_modules`, and nothing was deployed.
+
+## The numbers
+
+During the measurements, the desktop CPU was at about 80% to 100% (other sessions were running), so the build times only tell you the order of magnitude, not a difference of a few seconds. Both sides started from an empty `.next` folder.
+
+| | 16.4.6 | 16.5.0-rc.1 |
+|---|---|---|
+| Build time | 112 s, 117 s | 110 s, 116 s |
+| Total JS in `.next/static` (uncompressed) | 9450.3 KB (170 files) | 9405.4 KB (177 files) |
+| Same, gzip / brotli | 2861.9 / 2382.4 KB | 2858.8 / 2373.9 KB |
+| Home page first-load JS (15 scripts) | 770 KB / gzip 255 KB | 770.7 KB / gzip 256.9 KB |
+| Article page first-load JS (13 scripts) | 689.3 KB / gzip 224.4 KB | 690.5 KB / gzip 226.3 KB |
+| CSS | 133.2 KB | 133.2 KB |
+
+"First-load JS" is a number I computed myself: I took every `<script src>` in the prerendered HTML and added up the file sizes. It is not the figure Next.js prints.
+
+## How to read it
+
+- Build time is within the noise. I don't see a difference.
+- Total JS is about 45 KB (0.5%) smaller, but the chunk count went from 170 to 177. The set of files a visitor actually downloads on arrival got slightly bigger, by about 1 to 2 KB (after gzip, the home page is +1.9 KB and the article page is +1.9 KB). I did not see a real benefit from "minify first, then split".
+- The build output shows no new warnings or errors. The only difference is a symbol in the route table: on the "+N more paths" rows, 16.4.6 shows a half-filled circle and the RC shows an empty circle.
+- When upgrading, pnpm warns that `eslint-config-next` still requires 16.4.6 as a peer dependency. Also, pnpm's "only install packages published at least 24 hours ago" protection automatically adds a batch of `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml`.
+
+## Decision
+
+I'm not upgrading to the RC this round: there is no measurable benefit, and the home page is slightly bigger. I'll wait for the stable 16.5 release and for `eslint-config-next` to catch up, then measure again the same way.
+
+What I did not measure: runtime memory use and response time, dev mode, and Lighthouse scores after `next start`.

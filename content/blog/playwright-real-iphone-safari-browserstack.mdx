@@ -1,0 +1,74 @@
+---
+title: "Playwright 連真的 iPhone Safari：BrowserStack 上試出來的連線寫法與一堆限制"
+titleEn: "Driving a real iPhone Safari from Playwright on BrowserStack: the connection recipe and the limits I hit"
+date: "2026-12-09"
+description: "Playwright 的 WebKit 不是 iOS Safari，Temporal 這種功能有沒有判斷不了。這次用 BrowserStack 學生包連真的 iPhone 17，記下官方文件沒寫的連線 caps、只能 1 個分頁、沒有 addInitScript 與 emulateMedia 的繞法，以及 axe 回報 0 個違規其實是沒跑的陷阱。"
+tags: ["Debugging", "Accessibility"]
+commits: []
+---
+
+站上用到不少新功能（View Transitions、`:has()`、scroll-driven animation），平常用 Playwright 的 WebKit 跑測試，但那是桌機版 WebKit，不是 iPhone 上的 Safari。例如 `Temporal` 在 iOS Safari 有沒有，Playwright WebKit 答不出來。已經有 Android 實機（A21s）可以量，iPhone 這邊補上 BrowserStack 的真機，寫成 `scripts/iphone-check.mjs`，跟手機、桌機版共用同一套逐頁檢查。
+
+## 連線：官方文件頁沒寫，試出來的
+
+BrowserStack 官方文件現在主打 SDK＋`browserstack.yml`，我要的是「一個腳本、一個連線、跑完就關」，所以直接用 Playwright 連：
+
+```js
+const ws = `wss://cdp.browserstack.com/playwright?caps=${encodeURIComponent(JSON.stringify(caps))}`;
+const browser = await webkit.connect(ws, { timeout: 240_000 });
+```
+
+caps 是平面的 camelCase：`browser: "safari"`、`realMobile: true`、`deviceName: "iPhone 17"`、`osVersion: "26"`，加上 `projectName`、`buildName`、`sessionName`。帳密這裡卡了一次：只放 `userName`／`accessKey`，連線 1 秒就被關（錯誤是 `Target page, context or browser has been closed`，完全看不出是帳密）；再多放一份 `browserstack.username`／`browserstack.accessKey` 才連得上。連上約 20～25 秒，會拿到一支真的 iPhone（這次是 iOS 26.2～26.6 的 Safari，每次分到的小版本不一樣）。
+
+## 限制：這是遠端 WebKit，很多 Playwright 指令不能用
+
+實測下來的清單：
+
+- 只允許 **1 個 context、1 個分頁**。關掉分頁之後開不出新的（`Only one browser tab is allowed`），整輪檢查只能共用同一個分頁。
+- **沒有 CDP**：不能 `newCDPSession`，所以沒有觸控捲動手勢、沒有 trace，量不到捲動 fps。
+- **`addInitScript` 不能用**，而且呼叫之後後面的指令全部壞掉。
+- **`emulateMedia` 不能用**（`Unsupported Playwright command on iOS`）。
+
+繞法：觀察器改成載入後再裝（LCP、paint 都有 buffered，補得回來）；深色模式與「不計入統計」旗標要在載入前就存在，所以先打開 `/robots.txt`（純文字頁，不會被統計）在同一個來源寫 `localStorage`，之後每一頁都讀得到；axe 不能開「減少動態效果」，就先把整頁捲過一遍讓淡入播完再掃。
+
+## evaluate 的陷阱
+
+這個最花時間。同樣是 `page.evaluate`：
+
+| 寫法 | 結果 |
+|---|---|
+| 帶參數的函式 | 參數被丟掉（拿到 `undefined`） |
+| 字串運算式回傳物件 | 變成 `null` |
+| 字串運算式回傳 Promise | 變成 `{}` |
+| 沒有參數的箭頭函式（可以是 async） | 正常 |
+
+所以共用程式裡多了一個 `bake(fn, arg)`：把參數用 `JSON.stringify` 寫進箭頭函式本體再送出去。
+
+## axe 回報「0 個違規」的陷阱
+
+`@axe-core/playwright` 預設會另開一個空白分頁（跨 iframe 用），在只允許 1 個分頁的環境直接失敗。我改成自己把 `axe-core` 的原始碼塞進頁面，再呼叫 `axe.run`。第一版用字串運算式呼叫，回傳的 Promise 變成 `{}`，檢查報告印出來是「axe 0」——看起來全站零違規，其實 axe 根本沒跑。後來改成要求回傳裡 `passes > 0`，不然丟例外。**任何「0 個問題」的檢查，都先確認它真的檢查了東西。**
+
+改對之後，首頁（`/` 和 `/en`）報了 `color-contrast`×21，前景 #f8f8f6、背景 #fafaf8（對比 1.01），目標是作品卡的標題；但同一輪的截圖裡字很清楚，比較像是淡入動畫播到一半被掃到，還沒查清楚。
+
+## 閒置 90 秒會被踢
+
+BrowserStack 的 session 閒置約 90 秒就會被關。檢查腳本在正式站部署時會停下來等部署做完——連著線在等，session 就死了，腳本卻還在空轉，一次空轉了 9 分鐘（BrowserStack 後台顯示 586 秒、狀態 error）。現在改成連線**之前**先等部署；跑到一半才開始部署的話，每 30 秒送一個最小指令保活，另外整輪有 `--max-minutes`（預設 12）的保險逾時。
+
+## 這次量到的
+
+iPhone 17、Safari 26.x、正式站，`/`、`/tools`、`/tools/jpy`、`/tools/election-map`、一篇文章：橫向溢出全 0、console 錯誤全 0、小字 0、待機 60fps、LCP 約 160～850ms。
+
+功能偵測（真機）：
+
+| 功能 | iOS Safari 26 |
+|---|---|
+| `Temporal` | ✗（連 iOS 17.5.1 也是 ✗） |
+| View Transitions | ✓ |
+| `:has()` | ✓ |
+| WebGPU | ✓（API 有、adapter 拿得到） |
+| scroll-driven animation、`@starting-style`、popover | ✓ |
+| `interpolate-size`、`requestIdleCallback`、`scheduler.yield`、`navigator.vibrate` | ✗ |
+
+另外 Safari 沒有 `layout-shift` 觀察器，所以 CLS 在 iPhone 量不到（表格顯示「—」，不是 0）。這也是為什麼站上 CLAUDE.md 寫的「`Temporal` 只能在 Node 端用」是對的：不是理論，是真機實測沒有。
+
+額度方面，包含除錯在內，這一天用了大約 45 分鐘（23 個 session）；正常一輪 5 頁加 axe 與待機量測約 4 分鐘。學生包只有 1 個平行，所以每次一定要確認 session 真的關了（腳本結尾會用 REST API 查「執行中的平行 session」是不是 0）。

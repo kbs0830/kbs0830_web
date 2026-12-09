@@ -1,0 +1,83 @@
+---
+title: "部署失敗的真兇是 Windows commit 記憶體，不是 RAM：可用 9.7 GB 照樣 OOM"
+titleEn: "The deploy failed on Windows commit charge, not RAM: out of memory with 9.7 GB free"
+date: "2026-12-09"
+description: "12/08 晚上正式站部署時，Next build 在產生分享圖階段 OOM（AlignedAlloc）。當時可用 RAM 還有 9.7 GB，但 Windows 的可認可記憶體（commit）只剩 6.2 GB。記下怎麼查、兇手是誰，以及 build 前加的 commit 閘門。"
+tags: ["DevOps", "Debugging"]
+commits: ["c5cd0f0b"]
+---
+
+2026-12-08 20:33，正式站的部署（CI 在桌機上 build）失敗。log 最後是 Next 產生分享圖那一步，錯誤：
+
+```text
+FATAL ERROR: ... AlignedAlloc ... out of memory
+```
+
+第一反應是「RAM 不夠」，但我查當下的狀態，**可用 RAM 還有 9.7 GB**。這個數字撐不起「記憶體不夠」的說法，所以繼續往下查。
+
+## 兩個數字，講的是不同的事
+
+| | 實體記憶體（RAM） | 可認可記憶體（commit） |
+|---|---|---|
+| 意思 | 現在有多少 RAM 沒人用 | 系統還能「答應」多少配置：RAM ＋ 分頁檔，減掉已經承諾出去的 |
+| 工作管理員 | 「可用」 | 「已認可 a / b」 |
+| 查詢 | `FreePhysicalMemory` | `FreeVirtualMemory` |
+| 12/08 事發時 | 9.7 GB | **6.2 GB** |
+
+程式 `VirtualAlloc` 要一大塊記憶體時，Windows 看的是 commit 夠不夠，**不管那一塊現在有沒有真的放進 RAM**。很多程式一次先「預訂」一大塊，閒置的程式也各自預訂了不少；於是 RAM 看起來很空，commit 卻已經被承諾光了。（Next build 的 static worker 是在這種狀況下倒下的；它確切預訂了多少，我沒有量。）
+
+## 怎麼查
+
+PowerShell（兩個欄位單位都是 KB）：
+
+```powershell
+$o = Get-CimInstance Win32_OperatingSystem
+"{0:N1} GB 可用 RAM" -f ($o.FreePhysicalMemory / 1MB)
+"{0:N1} GB 可認可記憶體剩餘" -f ($o.FreeVirtualMemory / 1MB)
+"{0:N1} GB commit 上限" -f ($o.TotalVirtualMemorySize / 1MB)
+```
+
+我寫這篇時在同一台桌機（32 GB RAM、分頁檔 16 GB）再查一次：可用 RAM 約 17.1 GB、commit 剩約 22.6 GB、上限約 47.7 GB。**這是事後的正常狀態，不是事發當時**；事發當時我只留下 9.7 與 6.2 這兩個數字。
+
+## 誰吃掉了 commit
+
+事發後盤點（總機當時量到的數字，不是我重測的）：
+
+| 項目 | 數量 | 約佔 |
+|---|---|---|
+| 閒置的 Claude session | 25 個 | 10.6 GB |
+| node 程序（多半是各 session 各自帶的 MCP 伺服器） | 88 個 | 11.2 GB |
+
+合起來約 21.8 GB（兩項之間可能有重疊，我沒有拆開驗證，所以這個加總只能當量級參考）。封存閒置 session 之後，commit 剩餘回到 **26 GB**。
+
+之後用 `gh run rerun --failed` 重跑部署，成功。**沒有改程式碼**，所以可以確定失敗跟這次的變更內容無關，是環境。
+
+```mermaid
+flowchart TD
+  A["部署開始：next build"] --> B["產生分享圖：static worker 要預訂大塊記憶體"]
+  B --> C{"commit 還夠嗎？"}
+  C -- 夠 --> D["build 成功"]
+  C -- "不夠（只剩 6.2 GB）" --> E["AlignedAlloc OOM"]
+  F["25 個閒置 session ＋ 88 個 node"] -. 佔掉 commit .-> C
+```
+
+## 閘門：build 前先看 commit
+
+`scripts/test-server.js` 本來有「第二台 build 要等到可用 RAM ≥ 6 GB 才開」的閘門，**只看 RAM**，所以 9.7 GB 時照開。修法（commit `c5cd0f0b`）：
+
+- `scripts/lib/cpu-load.js` 新增 `freeCommitGb()`：呼叫 PowerShell 讀 `FreeVirtualMemory`，換成 GB。非 Windows、逾時（8 秒）、讀不到都回 `null`，呼叫端當成「不擋」，不會因為量不到就卡住測試。
+- `buildGate()`：RAM 夠之後，再看 commit；低於 `TEST_BUILD_COMMIT_MIN_GB`（預設 **10 GB**）就排隊等，訊息直接寫「可認可記憶體只剩 X GB，關掉閒置的 session 可以騰出來」。
+
+門檻 10 GB 怎麼來的？老實說：**是依這次的觀察抓的**。失敗時剩 6.2 GB，修好後是 26 GB，我選了中間偏保守的 10；沒有做過「到底幾 GB 才夠 build」的掃描實驗，不知道真正的臨界點在哪。可以用環境變數調。
+
+## 還沒解決的
+
+- **這個閘門管的是測試站的第二台 build，不是 CI 部署本身**。下一次 CI 部署如果又遇到 commit 不足，閘門不會替它擋；目前能做的是平常把閒置 session 封存。要不要在部署腳本前也加同樣的檢查，我還沒做。
+- 為什麼閒置 session 會佔這麼多：每個 session 帶一整組 MCP node 程序，我只量到總量，沒有逐個拆解哪個 MCP 最大。
+- 分頁檔 16 GB 是系統管理的，加大它也能增加 commit 上限，但這需要管理員權限，我沒有動。
+
+## 帶走的三件事
+
+1. 「OOM」不等於「RAM 滿了」。先看 `FreeVirtualMemory`。
+2. 閘門要量**會失敗的那個資源**，不是順手看得到的那個。
+3. 部署失敗先確認是不是環境：重跑一次、程式碼沒改就過了，就不要去翻 diff。

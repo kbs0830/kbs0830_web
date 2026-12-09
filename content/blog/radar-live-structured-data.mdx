@@ -1,0 +1,28 @@
+---
+title: "給直播頁加結構化資料，才發現「頻道 /live 網址」不是一支影片"
+titleEn: "Adding structured data to a live-stream page, and finding that a channel's /live URL is not a video"
+date: "2026-12-09"
+description: "雷達頁有 YouTube 24 小時直播的連結，但只藏在頁尾。這次把入口搬到第一屏，並照 Google 的規格準備 VideoObject＋BroadcastEvent；過程中發現直播不在時，頻道 /live 抓到的是別的影片，所以影片 ID 只能由站長給，不能用爬的。"
+tags: ["Radar", "Data"]
+commits: []
+---
+
+站上的訪客幾乎都來自 Google，社群是零。雷達頁有一個 YouTube 24 小時直播，但連結原本只在頁尾的「怎麼看」區塊裡，沒看到最後的人根本不知道有直播。
+
+## 入口搬到第一屏
+
+在 `/radar` 與 `/en/radar` 的第一句摘要下面加一行「▶ 在 YouTube 看 24 小時直播」。網址一樣從 `lib/site/site.ts` 的 `RADAR_LIVE_URL` 來，沒有寫死影片 ID。
+
+## 結構化資料：Google 要什麼
+
+Google 的 Live 標籤要 `VideoObject`，裡面放 `publication` 的 `BroadcastEvent`（`isLiveBroadcast: true`、`startDate`）。必填的 `name`、`thumbnailUrl`、`uploadDate` 與影片本身（`embedUrl`）都得是真的。
+
+我先試著直接抓 `https://www.youtube.com/channel/<id>/live`，想從頁面拿影片 ID。實測那一刻頁面的 canonical 指回頻道首頁，抓到的 `videoId` 是一支 Short，不是直播。直播不在線上時，這個網址不會給你「那一場」的影片。所以：
+
+- 影片 ID 與開始時間放在 `data/radar-live-stream.json`（`videoId`、`startDate`），開新直播時更新；
+- 檔案不存在或格式不對（ID 不是 11 個字元、日期不合法），**整段 JSON-LD 不輸出**，不編欄位；
+- 直播進行中不寫 `endDate`，結束後才補。
+
+## 還沒做的
+
+這個檔案目前要手動更新。YouTube Data API 的 `liveBroadcasts.list` 可以自動拿到進行中的那一場，但站上現有的 OAuth 只用來讀頻道分析，要不要擴大權限是站長決定的事。

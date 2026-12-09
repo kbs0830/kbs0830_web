@@ -1,0 +1,45 @@
+---
+title: "Mermaid 圖的標籤後半被切掉：量字的字型跟網站不一樣"
+titleEn: "Mermaid labels clipped: the measuring font was not the site's font"
+date: "2026-12-09"
+description: "作品頁的架構圖，節點標籤「健檢、重啟」只剩「健檢、」。原因有三個疊在一起：全站 CSS 讓標籤折行或變寬、渲染腳本沒設 lang 所以每個漢字量成 13px（網站是 14px）、Mermaid 12 預設折行寬度只有 120px。修完全站 28 張圖重畫，18 個有圖的頁面 0 個標籤超框。"
+tags: ["CSS", "Debugging"]
+commits: ["e858fd15"]
+---
+
+作品頁的架構圖是 build 前用 Mermaid 預先畫成 SVG 的。某天看到幾個節點的字少了一半：「健檢、重啟」只剩「健檢、」，「伺服器抓＋快取」只剩「伺服器抓＋」，部署圖的「新版健檢沒過」也被切。
+
+Mermaid 的節點是 `foreignObject` 裡的 HTML，框的寬度是**畫圖當下量字算出來的**。框比實際字小，多的字就被 `overflow` 切掉。所以問題只有一種：量的時候跟顯示的時候，字的寬度不一樣。實際查下去有三個原因。
+
+## 原因一：全站 CSS 滲進圖裡
+
+`globals.css` 為了排版好看有 `p { text-wrap: pretty }`，還開了 `text-autospace`（中英文之間自動加空隙）。Mermaid 在 div 上寫的 `white-space: nowrap` 被 p 的 `text-wrap` 蓋掉，標籤折行了；中英混排又被 autospace 撐寬。修法是只針對圖裡：
+
+```css
+foreignObject p { text-wrap: inherit; }
+foreignObject { text-autospace: no-autospace; }
+```
+
+## 原因二：渲染腳本沒設 `lang`
+
+`scripts/render-diagrams.mjs` 用無頭 Chromium 開一個空白頁來量字。這個頁面沒有 `lang`，Chromium 挑的中文字一個漢字是 **13px**；網站中文頁是 `lang="zh-Hant"`，同樣的字是 **14px**。框因此小了約 7%，剛好讓一行字的尾巴溢出。
+
+修法是每張圖畫之前照語言設 `document.documentElement.lang`（`en/` 開頭的是 `en`，其他 `zh-Hant`）。
+
+字型也一起對齊：網站的 Geist Mono 是 next/font 只載 latin 子集，「→」「·」「＋」不在子集裡，會掉到 next/font 產生的 Geist Mono Fallback，再掉到系統字。腳本改成只留 Google 回傳的 `/* latin */` 那幾段，並照抄 Fallback 的設定，量出來的寬度才跟瀏覽器一致。
+
+## 原因三：Mermaid 12 的折行寬度只有 120px
+
+Mermaid 12 節點預設折行寬度是 120px。中文沒有空格，到了 120px 就硬斷，常常斷在詞中間（「維／修模式」）。在 `mermaid-config` 設 `flowchart.wrappingWidth: 200` 就好。
+
+## 快取要失效
+
+圖是依內容算 key 的，key 沒變就不會重畫。所以在 `diagram-key.ts` 加了 `MEASURE_VERSION`，改量法就加 1，全部重畫。
+
+## 結果
+
+全站 **28 張圖**重畫。再實測 **18 個有圖的作品頁**（中英文、390px 與 1440px 寬），量每個標籤的內容寬度對框寬，**0 個超框**。
+
+## 學到的
+
+「量字」這件事要在跟顯示一模一樣的環境做：同樣的字型、同樣的 `lang`、同樣的 CSS。少一個，差幾個像素，就會是一排被切掉的字。

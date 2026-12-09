@@ -1,0 +1,59 @@
+---
+title: "What squawk 7500, 7600 and 7700 mean: hijack, radio failure and emergency, with the official sources"
+seoTitle: "Squawk 7500, 7600, 7700 meaning: hijack, radio failure, emergency (FAA and SERA sources)"
+date: "2026-12-09"
+description: "Squawk 7500 is hijack, 7600 is radio failure, 7700 is a general emergency. What each code does on a controller's screen, what controllers say back, and why 7500 is handled differently, with the FAA and European rules cited line by line."
+tags: ["Radar"]
+---
+
+A squawk code is the four-digit number an aircraft's transponder sends so that air traffic control can tell one blip from another. Three of them are reserved for trouble:
+
+| Code | Means | Short version |
+|---|---|---|
+| **7500** | Unlawful interference (hijack) | The pilot signals it without saying a word on the radio |
+| **7600** | Radio communication failure | The aircraft cannot hear or talk to controllers |
+| **7700** | General emergency | Anything that needs priority: engine, medical, fuel |
+
+Everything below is taken from two public rule books: the FAA's air traffic controller manual (Order JO 7110.65) and pilot guide (the AIM), and the Standardised European Rules of the Air (SERA). The source for each statement is in brackets. I did not read ICAO's own Doc 4444, so nothing here is attributed to it.
+
+## 7700: general emergency
+
+- A pilot in Europe selects 7700 "to indicate a state of emergency", unless the controller has already told them to use a specific code, in which case 7700 is still allowed if there is a specific reason. [SERA.13005(a)(1)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- In the US, controllers assign 7700 when a pilot declares an emergency and the aircraft is not yet radar-identified. The phrase is "SQUAWK MAYDAY ON 7700". [JO 7110.65, 5-2-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- The pilot's guide uses the same phrase: "squawk mayday" means to operate the transponder in the emergency position, Mode A code 7700 for a civil aircraft. [AIM 4-1-20](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html)
+- On a US controller's screen the code is not shown as digits: the en-route system displays "EMRG" and the terminal system displays "EM". [JO 7110.65, 5-2-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- Once radio and radar contact exist, a controller may ask the pilot to change from 7700 to a computer-assigned code. The change signals to other facilities that the aircraft is identified and under control. Single-pilot helicopters and single-pilot jets may be unable to change settings during an emergency, so they are not asked. [JO 7110.65, 5-2-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+
+## 7600: radio failure
+
+- A pilot selects 7600 "to indicate a state of radio-communication failure". [SERA.13005(a)(2)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- When a US controller sees 7600, they apply the communications-failure procedures. The manual adds that an aircraft that has lost two-way radio can be expected to squawk 7600. [JO 7110.65, 5-2-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- The same note appears in the emergencies chapter: a pilot with a transponder who loses two-way radio can be expected to adjust it to 7600. [JO 7110.65, 10-4-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_4.html)
+- The data block shows "RDOF" (en route) or "RF" (terminal). [JO 7110.65, 5-2-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+
+## 7500: hijack, and why it is handled differently
+
+- A pilot should "attempt to select" 7500 for unlawful interference, and use 7700 instead if circumstances warrant. [SERA.13005(a)(3)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- A US controller who sees 7500 applies the hijacked-aircraft procedure. The data block shows "HIJK" (en route) or "HJ" (terminal). [JO 7110.65, 5-2-5](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- If the pilot reports a hijack by voice, the controller assigns 7500. If the pilot only squawks 7500, the controller asks the crew to verify that they meant to ("verify squawking 7500"). [JO 7110.65, 10-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_2.html)
+- If the pilot acknowledges without saying more, or does not answer, the controller is told to assume the flight is being hijacked. [JO 7110.65, 10-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_2.html)
+- After that, the controller makes no reference to the hijacking on the radio unless the pilot raises it first (or a security coordinator directs it). [JO 7110.65, 10-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_2.html)
+
+## Why you almost never see them, and why a blip is not always a crisis
+
+Pilots are told to avoid brushing these codes while dialing a normal change. The AIM's example: going from 2700 to 7200, switch to 2200 first, not to 7700 on the way, because even a momentary 7700 sets off alarms at automated ground facilities. The same applies to 7500 and to every code from 7600 to 7677 and 7700 to 7777; only 7500 itself is decoded as the hijack code. [AIM 4-1-20](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html)
+
+So a brief flash of 7700 on a public tracker can be a dialing slip rather than an emergency; the manual's own advice exists to prevent exactly those false alarms.
+
+## Other codes you will see on a map
+
+- **1200**: in the US, a controller tells an aircraft that has cancelled its IFR flight plan, or whose radar advisory service is ending, to "squawk VFR" or "squawk 1200". [JO 7110.65, 5-2-7](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- **7000**: European rules say that when not receiving air traffic services a pilot selects 7000, unless the national authority says otherwise. [SERA.13005(b)(3)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- **7400**: an unmanned aircraft may squawk 7400 when the link to its pilot is lost; the data block shows "LLNK" or "LL". [JO 7110.65, 5-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- **7777**: reserved for military interceptor operations; civil pilots must never use it. [AIM 4-1-20](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html)
+
+## What my own receiver has seen
+
+This site runs a small home ADS-B receiver (the [live radar page](/en/radar) shows what it hears). Per-aircraft records started on 3 December 2026; in the first seven days of them, not one aircraft transmitted 7500, 7600 or 7700. That is a statement about one receiver and one week, not a rate, and I will update it when there is a longer record. I do not publish where the receiver is or how far it hears.
+
+To look up any code, the [squawk decoder](/en/tools/metar#squawk) lists the ones that have a source and says plainly when a code is not one of them.

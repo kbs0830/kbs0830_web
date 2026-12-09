@@ -1,0 +1,53 @@
+---
+title: "Keeping travel-tool data honest: official sources on every item, 'about' on every number, and 'check the official site' when unknown"
+date: "2026-12-02"
+description: "Rules I set while building Japan tax-free shopping, airport-to-city and entry-guide tools: write only what an official page says, give ranges when sources disagree, never fill a gap, and show the update date."
+tags: ["Data"]
+commits: ["64ae04e", "4a353eb", "d227fbd"]
+---
+
+A travel tool is different from an ordinary small tool: if one threshold is wrong, a user may only find out at the airport counter that they can't get their tax back. On December 2, I added three tools in one go: a **Japan tax-free shopping calculator**, **airport-to-city transport** and an **entry guide**. All of it is data that goes stale and that people will follow literally, so I wrote the rules first and the data second.
+
+## Rule 1: write only what an official page says, and link it on every item
+
+Japan's consumption-tax refund scheme changed on November 1, 2026, and the internet is full of explainers about the old rules. So I read the National Tax Agency's original text and, in code comments, tied each rule to the question it came from:
+
+- Threshold: the total sold to the same traveler, in the same shop, on the same day (before tax) must reach **5,000 yen**. General goods and consumables are no longer judged separately.
+- Deadline: **90 days** counting from the day after purchase; customs must confirm the goods when you leave the country.
+- Goods that are shipped home separately cannot get that confirmation.
+- How the refund is paid and who takes the handling fee: **the law does not say**. The shop or the refund company decides.
+
+The last point matters most. Where the official source is silent, the page says "depends on the shop and refund company" instead of giving a number that looks certain.
+
+The entry guide works the same way. Each step has an official link next to it (the Digital Agency's Visit Japan Web, and the Japan Customs traveler pages). It also says "only trust the government domain services.digital.go.jp, and don't enter from ads or reposted links". The duty-free allowances (3 bottles of alcohol, 200 cigarettes, other goods up to 200,000 yen in overseas market value, and so on) all come from the English customs page.
+
+Where I could not verify something, the page says so. I did not verify field-by-field instructions for the immigration form, so the page says "follow the official site's screens (I could not verify field-by-field instructions, so they are not listed here)". In the Fukuoka day-trip guide, the official page for the Dazaifu line gives no travel time or fare, so the page says "use the Nishitetsu timetable and fare search" rather than copying a number from another site.
+
+## Rule 2: write "about" on times and fares, and a range when sources disagree
+
+The airport-to-city tool covers 7 airports (Fukuoka, Narita, Haneda, Kansai, Chubu, New Chitose and Naha) and 21 ways to travel. Fares fall into a few cases:
+
+- The operator's site is clear: use it. For example, the Fukuoka subway to Hakata and Tenjin is "about 260 to 270 yen".
+- Two sources disagree: write a range. For Narita, the N'EX train is 3,000 to 3,500 yen depending on the source, marked "includes the limited-express ticket; sources differ". For the JR "Airport" Rapid at New Chitose, two pages on the JR Hokkaido site differ, so it is written as 1,150 to 1,230 yen with a note.
+- Only one source found: say so ("single source"), for example, the Nankai Rapi:t at Kansai, about 1,670 yen.
+- No reliable number: **leave it blank**. Of the 21 options, 13 have a fare. The other 8 show "Fare: check the official site".
+
+Leaving it blank is deliberate. In the data structure `fare` is an optional field; when it is missing, the screen says "check the official site". It is not 0 and it is not a guess. A table that looks complete is more dangerous than an honest table with gaps.
+
+A similar decision: **how long immigration and baggage claim take.** Airports publish no fixed time, so the page gives no minutes, only the process and official links. It happens to be the thing users most want to know, but I would rather leave it empty.
+
+## Rule 3: make stale data look stale
+
+Being right once is not enough, because the data changes. I did three things:
+
+1. **Every page shows a data update date.** In the airport tool it is `AS_OF` and in the entry guide it is `GUIDE_UPDATED`. Both are currently 2026-12-02, and the page says "Data updated 2026-12-02. Times and fares are estimates; the official source on each card is authoritative".
+2. **The update date is tied to the sources.** The comment at the top of the data file says "when updating, change the date and re-check every source". Changing a number without updating the date is not allowed.
+3. **Each card has its own official source.** There is not a pile of links at the bottom of the page; each way of traveling has its own. When a user finds a number that differs from the official site, they can click straight to the right place.
+
+The tax-free page has one more layer. The scheme may change again, so every page says "refer to the latest National Tax Agency notice and the shop's explanation". The calculator always rounds fractional yen down and says "the actual amount depends on the shop".
+
+## Summary
+
+These rules sound conservative, but the three tools share one thing: **users make decisions with them.** So the trade-off I use is to write a little less, but make everything I write traceable to a source, and always keep an update date in view so people know which day the data was checked.
+
+Related: [Three small tools for traveling to Japan](/en/blog/japan-travel-tools-refund-voltage-card) covers the first version of the tax-free calculator from late November. This post covers the new December 2 tax rules and the other two kinds of tools.

@@ -1,0 +1,36 @@
+---
+title: "A 'direct flights from Kaohsiung to Japan' table: list only what the data shows, and say so when Taichung, Tainan and Songshan have none"
+date: "2026-12-02"
+description: "Direct-flight tables from five Taiwan airports to Japan. Kaohsiung has six cities with flights; Taichung, Tainan and Songshan have no data, so the pages say so. Sources and time estimates explained."
+tags: ["Data"]
+commits: ["c482df9"]
+---
+
+Someone who searches for "direct flights from Kaohsiung to Japan" wants one table: which cities, which airlines, how long the flight is. On December 2 I added five such table pages (Kaohsiung, Taoyuan, Taichung, Tainan and Taipei Songshan). The hard part was not the layout. It was deciding **what is allowed to be written down and what is not**.
+
+## Only two data sources
+
+The data file `route-flights.ts` opens with its rule: **list a flight number only if its source can be found; if it can't, leave it out.** There are two kinds of sources:
+
+- **The airport board.** This is open data from the government for Kaohsiung International Airport (nicknamed Siaogang, after the district it sits in). It covers the flight numbers that actually appeared over seven days, from November 25 to December 1, 2026. Only the main flight number for each direction is kept; duplicate codeshare numbers are dropped.
+- **The flight log.** These are flight numbers that have appeared on this site's own `/flights` page. A log entry proves the route has been flown at some point. It does not prove there is a flight today. Taoyuan relies on this source alone.
+
+So the Kaohsiung table has six cities with flights: Narita, Kansai, Fukuoka, New Chitose (Sapporo), Naha and Nagoya. Fukuoka, for example, has three outbound flight numbers: BR120, CI138 and IT270. Taoyuan has only a handful of log entries, and the page says plainly that it is not a full timetable.
+
+## Airports with no data: don't answer "is there one?"
+
+Taichung, Tainan and Songshan currently have no flight data at all. The pages do not say "no direct flights", and they don't fill in a few airlines from memory. They say:
+
+> This site has no direct-flight data for this departure airport, so it does not answer whether any exist or which airlines fly them (anything uncertain is left out). Please check the airline or airport website.
+
+These pages are still useful. They show the straight-line distance and a rough flight time to each Japanese airport, because distance can be calculated and is a fact. The comment in the data file puts it this way: "a pair that is not listed means this site has no flight data for that route (it does not mean there is no direct flight)."
+
+## Where the times come from
+
+Flight time is a rough estimate: 800 km/h plus 30 minutes for takeoff and landing. The page says so, and every figure is written as "about". Airline names come from looking up the IATA code at the start of the flight number (BR is EVA Air, CI is China Airlines, IT is Tigerair Taiwan, and so on). They are not looked up separately.
+
+The FAQ follows the same principle: "Timetables change with the season, and there may be routes this data does not cover, so please confirm with the airline or airport website before booking."
+
+## Summary
+
+The easiest way to ruin a table like this is to fill every empty cell so that it looks complete. Here, the airports with data get a real list, the airports without data honestly say they have none, and every number can be traced to a source. A related set of data rules is in [Keeping travel-tool data honest](/en/blog/japan-travel-tools-official-data-stale-dates).

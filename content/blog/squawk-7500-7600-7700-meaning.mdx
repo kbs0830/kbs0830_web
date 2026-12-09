@@ -1,0 +1,59 @@
+---
+title: "Squawk 7500、7600、7700 是什麼意思：劫機、無線電失效、緊急狀況，附 FAA 與歐洲規則出處"
+seoTitle: "Squawk 7500／7600／7700 是什麼：劫機、無線電失效、緊急狀況的轉頻碼（FAA、SERA 出處）"
+titleEn: "What squawk 7500, 7600 and 7700 mean: hijack, radio failure and emergency, with the official sources"
+date: "2026-12-09"
+description: "轉頻碼 7500 是劫機、7600 是無線電失效、7700 是一般緊急狀況。管制員螢幕上怎麼顯示、會怎麼回應、為什麼 7500 要特別處理，每一句附 FAA 管制員手冊與歐洲 SERA 的條文出處。"
+tags: ["Radar"]
+---
+
+轉頻碼（squawk）是飛機的應答機送出的 4 位數，管制員靠它分辨雷達上的每一個光點。其中三組留給「出事了」：
+
+| 代碼 | 意思 | 一句話 |
+|---|---|---|
+| **7500** | 非法干擾（劫機） | 機長不用在無線電上說，設代碼就能通知 |
+| **7600** | 無線電通訊失效 | 飛機聽不到或講不出話 |
+| **7700** | 一般緊急狀況 | 引擎、急病、燃油等需要優先處理的事 |
+
+以下全部來自兩份公開規則：美國 FAA 的管制員手冊（Order JO 7110.65）、飛行員手冊（AIM），以及歐洲的 SERA（歐洲統一飛航規則）。每個說法的出處在括號裡。我**沒有讀到 ICAO 的 Doc 4444 原文**，所以沒有把任何一句歸給它。
+
+## 7700：一般緊急狀況
+
+- 歐洲規則：飛行員用 7700「表示緊急狀況」；管制員先前指定過其他代碼時，有特定理由仍可選 7700。[SERA.13005(a)(1)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- 美國：飛行員宣告緊急狀況、而飛機還沒被雷達辨識時，管制員指派 7700，用語是 "SQUAWK MAYDAY ON 7700"。[JO 7110.65, 5-2-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- 飛行員手冊同樣把 "squawk mayday" 定義為把應答機設在緊急位置，民航機是 Mode A 7700。[AIM 4-1-20](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html)
+- 美國管制員螢幕上不直接顯示 7700：航路系統顯示 "EMRG"，終端系統顯示 "EM"。[JO 7110.65, 5-2-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- 建立無線電與雷達聯繫後，管制員可以請飛行員從 7700 改成電腦指派的專用代碼，讓其他單位知道這架飛機已被辨識、在管制之下；單人駕駛的直升機與噴射機在緊急時可能無法調整應答機，所以不會被要求。[JO 7110.65, 5-2-3](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+
+## 7600：無線電失效
+
+- 歐洲規則：飛行員用 7600「表示無線電通訊失效」。[SERA.13005(a)(2)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- 美國管制員看到 7600 就套用通訊失效程序；手冊並註明失去雙向無線電的飛機預期會設 7600。[JO 7110.65, 5-2-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)、[10-4-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_4.html)
+- 資料欄顯示 "RDOF"（航路）或 "RF"（終端）。[JO 7110.65, 5-2-4](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+
+## 7500：劫機，為什麼要特別處理
+
+- 歐洲規則：飛行員應「嘗試」選 7500 表示非法干擾，情況需要時改用 7700。[SERA.13005(a)(3)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- 美國管制員看到 7500 套用劫機程序，資料欄顯示 "HIJK"（航路）或 "HJ"（終端）。[JO 7110.65, 5-2-5](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- 飛行員用口頭通報劫機時，管制員指派 7500；如果飛行員只是設了 7500，管制員會問 "VERIFY SQUAWKING SEVEN FIVE ZERO ZERO" 確認是不是故意的。[JO 7110.65, 10-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_2.html)
+- 飛行員確認後沒再多說、或沒有回應，管制員要當作這架飛機正被劫持。[JO 7110.65, 10-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_2.html)
+- 之後除非飛行員自己提起（或國內事件網路的保安協調員指示），管制員在無線電上不再提到劫機。[JO 7110.65, 10-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap10_section_2.html)
+
+## 為什麼平常看不到，看到一閃也不一定是出事
+
+飛行員被要求調整代碼時不要「路過」這幾組。飛行員手冊的例子：從 2700 改成 7200，要先切 2200 再切 7200，不能先經過 7700，因為連一瞬間的 7700 都會讓地面自動化設備響警報。7500，以及 7600–7677、7700–7777 這些代碼都適用；只有 7500 本身會被解讀為劫機。[AIM 4-1-20](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html)
+
+所以公開雷達上一閃而過的 7700，可能只是撥號時的失誤；手冊的這條建議就是為了避免這種誤報。
+
+## 地圖上還會看到的代碼
+
+- **1200**：美國管制員會對取消 IFR 計畫、或雷達諮詢服務結束的飛機說 "squawk VFR" 或 "squawk 1200"。[JO 7110.65, 5-2-7](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- **7000**：歐洲規則是沒有接受飛航服務時選 7000（除非國家主管機關另有規定）。[SERA.13005(b)(3)](https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/03000_SERA13005_SSR_transponder_Mode_A_code_setting.htm)
+- **7400**：無人機失去與操控者的連結時可以送 7400，資料欄顯示 "LLNK" 或 "LL"。[JO 7110.65, 5-2-6](https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap5_section_2.html)
+- **7777**：保留給軍用攔截機行動，民航機任何情況都不能用。[AIM 4-1-20](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html)
+
+## 自家接收器看到了什麼
+
+這個網站有一台自架的 ADS-B 接收器（[自家雷達](/radar)頁看得到它收到的飛機）。每一架次的記錄從 2026 年 12 月 3 日開始；頭 7 天裡，沒有任何一架送出 7500、7600 或 7700。這只是一台接收器、一個星期的紀錄，不是發生率，之後記錄變長我會更新。接收器的位置與收訊範圍不公開。
+
+要查任何一組代碼，用 [轉頻碼解讀](/tools/metar#squawk)：只列有出處的，不是的會直接說不是。
