@@ -156,7 +156,8 @@ git -C .claude/worktrees/dispatch-merge push origin HEAD:main
    `git filter-branch -f --env-filter …  origin/main..HEAD` 只改作者欄位（內容不變）。不要用 `--no-verify` 重 commit，hook 會擋。
 4. 回查：`gh run list --workflow "Deploy to Desktop" --limit 1`、`logs/deploy.log` 最後幾行、`curl -sI` 正式站。
 5. `todo done <id> --note "…"`。
-6. 收 worktree：確認 `git -C <worktree> status --porcelain` 是空的、分支已經在 origin/main 裡，才 `git worktree remove <路徑>` 跟 `git branch -d <分支>`（小寫 d）。有沒 commit 的東西就不要收，跟使用者說。
+6. 收 worktree：跑 `node scripts/worktree-health.js`（2026-12-09）——它會分辨「只是換行不同」「cherry-pick 過所以 hash 不同但已在 main」「暫存檔」，標出可以清／要先救。
+   清用 `--clean --only <名字>`，**不要手動 `Remove-Item -Recurse`／`rm -rf`**：測試站 build 裡有 junction 指向正式站的 node_modules，會跟著刪進去（細節在 `kbs-housekeeping`）。要先救的就不要收，跟使用者說。
 7. 回使用者一兩句：做了什麼、上線了沒、有什麼要他看。
 8. **工人看板（`/admin/workers`，使用者在手機上看）**：開 session、封存 session 由 PostToolUse hook（`scripts/dispatch-autoreg.js`）自動登記「工作中」／補封存備註；
    其他狀態總機自己寫：做完等合併 `node scripts/dispatch-status.js set <名字> --state review --note "<commit>"`、卡住 `--state blocked --note "要你決定…"`、上線 `--state merged --note "MM/DD HH:mm 上線（<commit>）"`。
