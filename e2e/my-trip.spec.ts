@@ -64,7 +64,12 @@ test("改城市：寫回網址與 localStorage，重新打開沒帶參數也記�
 test("改日期：出發日改到回程之後，回程跟著移、天數不變", async ({ page }) => {
   await page.goto("/tools/my-trip?from=2027-06-08&to=2027-06-11&c=fk");
   await expect(summary(page)).toContainText("4 天 3 夜");
+  // 工具頁沒有 data-hydrated：hydration 前填的值留在 DOM，重試時填同一個值 React 不會觸發 onChange（滿載時常見）
+  // ——每次重試都重新打開網址，從同一個起點（6/8～6/11）再填
+  let first = true;
   await expect(async () => {
+    if (!first) await page.goto("/tools/my-trip?from=2027-06-08&to=2027-06-11&c=fk");
+    first = false;
     await page.getByLabel("出發日").first().fill("2027-06-20");
     await expect(summary(page)).toContainText("6/20（日）～6/23（三），4 天 3 夜", { timeout: 3000 });
   }).toPass({ timeout: 15_000 });

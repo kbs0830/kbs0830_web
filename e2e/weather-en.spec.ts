@@ -94,7 +94,10 @@ for (const c of CITIES) {
     await expect(sun.getByText(/^\d{1,2}:\d{2} (am|pm)$/)).toHaveCount(2);
     await expect(sun.getByText(/^\d+h \d+m$/)).toHaveCount(1);
     await expect(page.getByRole("navigation", { name: "Other months" }).getByRole("link")).toHaveCount(13); // 其他 11 個月＋上一月、下一月
-    await expect(page.getByRole("navigation", { name: "Same month in other cities" }).getByRole("link")).toHaveCount(12);
+    // 其他 12 城＋「全日本這個月」（/en/tools/japan-month/12，2026-12-09 英文版日本幾月去上線後加的）
+    const sameMonth = page.getByRole("navigation", { name: "Same month in other cities" });
+    await expect(sameMonth.getByRole("link")).toHaveCount(13);
+    await expect(sameMonth.locator('a[href="/en/tools/japan-month/12"]')).toHaveCount(1);
     // 氣象廳平年值的城市有氣象廳的出處連結；福岡、大阪、東京是 Open-Meteo 近 10 年平均（沒有外部連結，數字來源寫在說明文字裡）
     if (!["fukuoka-weather", "osaka-weather", "tokyo-weather"].includes(c.slug)) await expect(page.locator("main a[href^='https://www.data.jma.go.jp/']").first()).toBeAttached();
     else await expect(page.locator("main")).toContainText("Open-Meteo Historical Weather API");
