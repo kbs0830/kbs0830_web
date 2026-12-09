@@ -46,6 +46,8 @@ import { TAIWAN_FUKUOKA_FAQ } from "@/lib/content/faq/taiwan-fukuoka";
 import { THSR_FAQ } from "@/lib/thsr/faq";
 import { TIMESTAMP_FAQ } from "@/lib/content/faq/timestamp";
 import { TRA_FAQ } from "@/lib/content/faq/tra";
+import { TRA_JA_FAQ } from "@/lib/content/faq/tra-ja";
+import { THSR_JA_FAQ } from "@/lib/content/faq/thsr-ja";
 import { VRAM_FAQ } from "@/lib/content/faq/vram";
 import { WATER_FAQ } from "@/lib/water/faq";
 import { sakuraFaq } from "@/lib/travel/sakura-faq";
@@ -145,8 +147,8 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   },
   "/tools/metar": { added: "2026-11-29", line: { zh: "METAR 天氣電報、Squawk 7700 翻白話", en: "METAR and squawk codes in plain English" }, faq: METAR_FAQ },
   "/tools/flight-poster": { added: "2026-11-29", line: { zh: "搭過的航線畫成地圖海報，下載 PNG", en: "Turn your flights into a route-map poster" }, faq: FLIGHT_POSTER_FAQ },
-  "/tools/thsr": { added: "2026-12-02", line: { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" }, faq: THSR_FAQ },
-  "/tools/tra": { added: "2026-12-02", line: { zh: "台鐵交會查詢、車次、注音略號、車種辨識", en: "Taiwan Railway crossings and train types" }, faq: TRA_FAQ },
+  "/tools/thsr": { added: "2026-12-02", line: { zh: "高鐵待避、交會查詢、車次編號", en: "High-speed rail overtaking and crossings" }, faq: [...THSR_FAQ, ...THSR_JA_FAQ] }, // 日文頁專用問答（jaOnly）中英文頁不顯示
+  "/tools/tra": { added: "2026-12-02", line: { zh: "台鐵交會查詢、車次、注音略號、車種辨識", en: "Taiwan Railway crossings and train types" }, faq: [...TRA_FAQ, ...TRA_JA_FAQ] },
   "/tools/mrt": { added: "2026-12-02", line: { zh: "捷運站號、月台、同月台轉乘", en: "Metro station codes, platforms, transfers" }, faq: MRT_FAQ },
   "/tools/new-year-holiday-2027": { added: "2026-12-07", line: { zh: "元旦連假 1/1–1/3：國道、台鐵高鐵", en: "New Year holiday 2027 traffic and rail" }, faq: NYH_FAQ },
   "/tools/freeway": { added: "2026-12-06", line: { zh: "國道即時路況：哪裡塞、台北到高雄現在開多久", en: "Live freeway traffic and drive times" }, faq: FREEWAY_FAQ },

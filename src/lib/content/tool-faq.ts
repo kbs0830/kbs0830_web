@@ -66,7 +66,9 @@ export function faqFor(href: string): FaqEntry[] {
 /** 這個工具網址（/tools/xxx）的問答；沒有資料回空陣列。locale 是 en 時只回兩個英文欄位都有的 */
 export function toolFaq(href: string, locale: "zh-Hant" | "en" | "ja" = "zh-Hant"): FaqEntry[] {
   const slug = href.replace(/^(\/(?:en|ja))?\/tools\//, "");
-  const items = TOOL_FAQ[slug] ?? [];
+  const all = TOOL_FAQ[slug] ?? [];
+  // 只給日文頁的問答（jaOnly）不出現在中文、英文頁與 llms.txt、Markdown 版
+  const items = locale === "ja" ? all : all.filter((i) => !i.jaOnly);
   if (locale === "ja") return items.flatMap((i) => (i.qJa && i.aJa ? [{ q: i.qJa, a: i.aJa, source: i.source && { label: i.source.labelJa ?? i.source.label, url: i.source.url } }] : []));
   if (locale === "en") return items.flatMap((i) => (i.qEn && i.aEn ? [{ q: i.qEn, a: i.aEn, source: i.source && { label: i.source.labelEn ?? i.source.label, url: i.source.urlEn ?? i.source.url } }] : []));
   return items.map(({ q, a, source }) => ({ q, a, source }));

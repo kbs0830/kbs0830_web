@@ -22,7 +22,13 @@ export interface FaqItem {
   aJa?: string;
   /** 官方出處（稅率、規定這類一定要附） */
   source?: FaqSource;
+  /** 只給日文頁的問答（2026-12-09，日文版台灣交通：日本人問的是票價、怎麼買票，中文頁的問答是待避、交會）。
+   *  中文、英文頁、llms.txt、Markdown 版都不顯示；用 {@link jaOnlyFaq} 建立 */
+  jaOnly?: true;
 }
+
+/** 只在日文頁顯示的問答：q／a 放同一句日文（只為了滿足型別與「題目不重複」檢查，中文側會被 toolFaq 濾掉） */
+export const jaOnlyFaq = (qJa: string, aJa: string, source?: FaqSource): FaqItem => ({ q: qJa, a: aJa, qJa, aJa, source, jaOnly: true });
 
 export const NTA_RATE: FaqSource = { label: "国税庁：消費税の軽減税率制度", url: "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/index.htm" };
 export const NTA_REFUND: FaqSource = { label: "国税庁：輸出物品販売場制度（リファンド方式）", labelEn: "National Tax Agency: tax-free system, refund method", url: "https://www.nta.go.jp/publication/pamph/shohi/menzei/201805/format/002.htm" };
