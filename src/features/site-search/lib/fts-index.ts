@@ -29,6 +29,7 @@ type Row = SearchDoc & { id: number };
 
 const WEIGHTS = { title: 10, tags: 6, summary: 4, body: 1 } as const;
 const SNIPPET_CONTEXT = 40;
+const MAX_PIECE = 8;
 /** 鬆散查詢先撈幾筆候選再篩（OR 的候選可能很多，但全站才幾百份文件） */
 const LOOSE_CANDIDATES = 300;
 
@@ -180,7 +181,8 @@ export function makeSnippet(d: Pick<SearchDoc, "body" | "summary">, needles: str
 /** needle 的子字串裡，在 text 中找得到的最長那段（至少 2 字，只對漢字／假名段有意義）；needle 很短（一段話不超過幾十字），逐一試就夠 */
 function longestPiece(text: string, needle: string): { at: number; len: number } | null {
   const chars = Array.from(needle);
-  for (let len = chars.length - 1; len >= 2; len--) {
+  // 片段最長 8 字（反白一段夠了；沒有上限時是「長度平方」次的 indexOf，需求上限見 tokenize.ts 的 MAX_QUERY_RUN）
+  for (let len = Math.min(chars.length - 1, MAX_PIECE); len >= 2; len--) {
     for (let from = 0; from + len <= chars.length; from++) {
       const piece = chars.slice(from, from + len).join("");
       const at = text.indexOf(piece);

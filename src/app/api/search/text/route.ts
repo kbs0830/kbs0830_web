@@ -23,7 +23,8 @@ const empty = (q: string, tookMs = 0) => NextResponse.json({ q, results: [], too
 export async function GET(req: NextRequest) {
   await connection();
   const sp = req.nextUrl.searchParams;
-  const q = (sp.get("q") ?? "").trim().slice(0, MAX_QUERY);
+  // 先 NFKC 再截斷：有些全形／組合字元正規化後會變長（㈱→(株)、ﷺ→18 字），截完才正規化就會超過上限
+  const q = (sp.get("q") ?? "").normalize("NFKC").trim().slice(0, MAX_QUERY);
   if (!q) return empty(q);
   if (perIp.limited(clientIp(req))) return NextResponse.json({ error: "查太多次了" }, { status: 429, headers: { "cache-control": "no-store" } });
 

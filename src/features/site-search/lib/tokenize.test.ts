@@ -82,6 +82,14 @@ describe("查詢解析：詞組、AND、前綴、單字退路", () => {
     expect(looseCovered("福岡的航班", runs)).toBe(0); // 只有 2 個
   });
 
+  it("上限：一段漢字最多 16 字、整句最多 16 段（防止超長查詢拖慢補查）", () => {
+    const long = parseQuery("甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥".repeat(3));
+    expect(long.needles[0]).toHaveLength(16);
+    expect(long.loose!.runs[0]).toHaveLength(15);
+    const many = parseQuery(Array.from({ length: 40 }, (_, i) => `詞${String.fromCharCode(0x4e00 + i)}`).join(" "));
+    expect(many.needles).toHaveLength(16);
+  });
+
   it("空字串、只有符號：什麼都不比", () => {
     expect(parseQuery("")).toEqual({ match: null, loose: null, lone: [], needles: [] });
     expect(parseQuery(' "*()- ')).toEqual({ match: null, loose: null, lone: [], needles: [] });

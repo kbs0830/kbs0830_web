@@ -118,6 +118,15 @@ describe("不打空格的查詢：詞組命中在前、不連續的 bigram AND �
   });
 });
 
+describe("超長查詢不會拖慢", () => {
+  it("80 字不打空格的漢字：在合理時間內回來（上限截斷＋片段長度上限）", () => {
+    const q = "高雄福岡航班的票價與時刻表查詢指南".repeat(5);
+    const t0 = performance.now();
+    for (let i = 0; i < 20; i++) idx.search(q, { lang: "zh" });
+    expect((performance.now() - t0) / 20).toBeLessThan(50);
+  });
+});
+
 describe("makeSnippet", () => {
   it("前後各 40 字，截斷處加 …；長度會變的字元不亂切", () => {
     const body = "a".repeat(100) + "目標詞" + "b".repeat(100);
