@@ -8,6 +8,7 @@ import BulletList from "@/components/ui/BulletList";
 import RadarLive from "@/components/live/RadarLive";
 import RadarHourly from "@/components/live/RadarHourly";
 import RadarCapture from "@/components/radar/RadarCapture";
+import RadarFlightLookup from "@/components/radar/RadarFlightLookup";
 import { BarChart, ShareList, Tiles } from "@/components/ui/StatCharts";
 import { detail, dex, readState } from "../../../scripts/lib/radar.js";
 import { DEX_HIDDEN } from "@/lib/live/aircraft-dex";
@@ -69,12 +70,25 @@ async function RadarContent({ locale }: { locale: Locale }) {
       </p>
     </>
   );
+  // 航班號查詢（2026-12-09）：只要有索引就能查，雷達統計讀不到時也放。只有日期與天數（規則在 RadarFlightLookup.tsx）
+  const lookup = (
+    <section className="mb-12">
+      <SectionHeading en={en ? undefined : "Flight lookup"}>{en ? "Has it received this flight?" : "查班號：收到過這班嗎"}</SectionHeading>
+      <RadarFlightLookup en={en} />
+      <p className="mt-4 text-xs text-(--muted) font-light leading-relaxed">
+        {en
+          ? "Only airline flights are recorded — the callsign and the date, kept for 120 days, nothing about the time, position or altitude. Private aircraft are not recorded."
+          : "只記航空公司航班的呼號和日期，保留 120 天；不記時間、位置、高度，私人飛機不記。"}
+      </p>
+    </section>
+  );
   return (
     <Shell locale={locale}>
       {!("daily" in d) ? (
         <>
           <p className="mb-6 text-sm text-(--muted) font-light">{en ? "The radar data is unavailable right now. Please check back later." : "雷達資料暫時讀不到，晚點再來看看。"}</p>
           {watchLive}
+          {lookup}
         </>
       ) : (
         <>
@@ -172,6 +186,8 @@ async function RadarContent({ locale }: { locale: Locale }) {
               </p>
             </section>
           )}
+
+          {lookup}
 
           <section className="mb-12">
             <SectionHeading en={en ? undefined : "Hourly"}>{en ? "Rhythm of the day" : "一天的節奏"}</SectionHeading>

@@ -20,6 +20,7 @@ const { twDate, twHour } = require("./tw-time");
 const path = require("node:path");
 const { recordTrack, readTrack, writeTrack } = require("./radar-live");
 const { createFlightRecorder } = require("./radar-flights");
+const { createCallsignIndex } = require("./radar-callsigns");
 
 const POLL_MS = 2_000; // 2026-11-29 使用者：「每 30 秒…改成每五秒」→「我要讓刷新變快」，再縮到 2 秒（原本 30 秒；直播軌跡也是同一次讀取）
 const KEEP_DAYS = 120;
@@ -491,6 +492,13 @@ function startRadarPoller({ host, file, typesFile, log }) {
     tracks: !process.env.RADAR_NO_ENRICH,
     log,
   });
+  // 航班號查詢的輕量索引（radar-callsigns.js：日期 → 商用航班呼號，保留天數跟 days 一樣）。第一次從上面那份每小時 CSV 回填
+  const callsigns = createCallsignIndex({
+    file: process.env.RADAR_CALLSIGNS_FILE || path.join(path.dirname(file), "radar-callsigns.json"),
+    csvDir: process.env.RADAR_CSV_DIR || path.join(path.dirname(file), "radar-csv"),
+    keepDays: KEEP_DAYS,
+    log,
+  });
   const tick = async () => {
     if (running) return;
     running = true;
@@ -521,6 +529,7 @@ function startRadarPoller({ host, file, typesFile, log }) {
         if (log) log(`RADAR route lookup error: ${e && e.message ? e.message : e}`);
       }
       flights.onSample(sample, now, types, routes); // 自己包了 try/catch，不會影響下面的統計
+      callsigns.onSample(sample, now); // 一樣自己包了 try/catch
       // 先寫暫存檔再改名（換版時新舊兩個 server 短暫同時在跑，直接覆寫會讓另一邊讀到半份檔案）
       const tmp = `${file}.${process.pid}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(applySample(prev, sample, now, types)));
@@ -537,4 +546,4 @@ function startRadarPoller({ host, file, typesFile, log }) {
   return setInterval(() => void tick(), POLL_MS).unref();
 }
 
-module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, totals, summarize, flightsOf, detail, dex, readState, startRadarPoller, flightsNow };
+module.exports = { KEEP_DAYS, AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, totals, summarize, flightsOf, detail, dex, readState, startRadarPoller, flightsNow };
