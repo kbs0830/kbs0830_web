@@ -6,3 +6,9 @@ allowBuilds:
 
 # pnpm 預設新版本發布滿 24 小時才裝（防供應鏈攻擊）。指定版本升級時 pnpm 會自動把太新的版本
 # 寫進這裡，升到下一版之後舊的要記得拿掉（2026-11 之前留著一整串 16.3.1 沒清）。
+
+# Dependabot 警示（2026-12-09）：間接相依 cross-spawn 7.0.6（critical／high，eslint、cross-env←drei 拉進來）、
+# minimatch 11.0.9（low，@eslint/config-array）。上游還沒升，先用 overrides 指到修正版；上游都升過去後拿掉
+overrides:
+  cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1 <8"
+  minimatch@>=11.0.0 <11.0.10: ">=11.0.10 <12"
