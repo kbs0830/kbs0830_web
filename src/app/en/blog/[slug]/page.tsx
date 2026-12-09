@@ -3,21 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { ViewTransition } from "react";
-import { postMdxComponents } from "@/components/content/post-mdx";
-import PageShell from "@/components/layout/PageShell";
-import JsonLd from "@/components/ui/JsonLd";
-import TagBadge from "@/components/ui/TagBadge";
-import { getHeadings, readingMinutes } from "@/lib/content/blog";
-import { getAdjacentPostsEn, getAllPostsEn, getPostEnBySlug, topicLabelEn } from "@/lib/content/blog-en";
-import { MIN_TOC_HEADINGS, PostTocInline, PostTocSide } from "@/components/content/PostToc";
-import { PostAuthor, PostNav, RelatedPosts } from "@/components/content/PostEnd";
-import { RelatedTools } from "@/components/content/RelatedLinks";
-import { mdxOptionsEn } from "@/lib/content/mdx-options";
-import { withShare } from "@/lib/site/share-meta";
-import { PERSON_ID, REPO_URL, SITE_URL } from "@/lib/site/site";
+import { postMdxComponents } from "@/features/blog/components/post-mdx";
+import PageShell from "@/shared/layout/PageShell";
+import JsonLd from "@/shared/ui/JsonLd";
+import TagBadge from "@/shared/ui/TagBadge";
+import { getHeadings, readingMinutes } from "@/features/blog/lib/blog";
+import { getAdjacentPostsEn, getAllPostsEn, getPostEnBySlug, topicLabelEn } from "@/features/blog/lib/blog-en";
+import { MIN_TOC_HEADINGS, PostTocInline, PostTocSide } from "@/features/blog/components/PostToc";
+import { PostAuthor, PostNav, RelatedPosts } from "@/features/blog/components/PostEnd";
+import { RelatedTools } from "@/features/blog/components/RelatedLinks";
+import { mdxOptionsEn } from "@/features/blog/lib/mdx-options";
+import { withShare } from "@/shared/site/share-meta";
+import { PERSON_ID, REPO_URL, SITE_URL } from "@/shared/site/site";
 import "@/app/(zh)/blog/[slug]/article.css";
 
-// 英文文章頁 /en/blog/<slug>（2026-12-01，待辦 A5）。內文元件跟中文文章頁共用（components/content/post-mdx.tsx）。
+// 英文文章頁 /en/blog/<slug>（2026-12-01，待辦 A5）。內文元件跟中文文章頁共用（features/blog/components/post-mdx.tsx）。
 // 跟中文版的差別：沒有留言、「有幫到你嗎」、瀏覽器翻譯、相關工具、系列導覽（那些介面跟資料都是中文）；
 // 多一行連回中文原文。hreflang（⇄ /blog/<slug>）由 withShare 依 canonical 自動產生。
 type PostPageProps = { params: Promise<{ slug: string }> };

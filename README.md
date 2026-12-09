@@ -149,16 +149,16 @@ node scripts/spotify-get-refresh-token.js <code>   # 用導回網址裡的 code 
 
 | 要做的事 | 用這個 |
 |---|---|
-| 讀寫 `data/`、`logs/` 的檔案 | `src/lib/data-file.ts`（`dataFile`、`readJsonFile`、`writeJsonFile`） |
+| 讀寫 `data/`、`logs/` 的檔案 | `src/shared/server/data-file.ts`（`dataFile`、`readJsonFile`、`writeJsonFile`） |
 | 台灣日期／小時（當 key 用） | `scripts/lib/tw-time.js`（`twDate`、`twHour`、`twStamp`；`src/` 跟 `scripts/` 共用） |
 | 判斷 User-Agent 是真人還是爬蟲 | `scripts/lib/bot-patterns.js`（`classify`、`isBrowserUA`） |
-| client 元件抓 JSON | `src/lib/client/hooks.ts` 的 `useJson`（async/await＋卸載就中斷） |
-| 抓外部 API 並快取 | `src/lib/live/live-cache.ts`（`cached`、`fetchJson`） |
-| 數字千分位、月/日、畫面上的台灣時間 | `src/lib/format.ts`（`nf`、`monthDay`、`twClock`、`twClockSec`、`twDateTime`、`twStamp`；不要再自己 new `Intl.DateTimeFormat` 或加 8 小時） |
+| client 元件抓 JSON | `src/shared/client/hooks.ts` 的 `useJson`（async/await＋卸載就中斷） |
+| 抓外部 API 並快取 | `src/shared/server/live-cache.ts`（`cached`、`fetchJson`） |
+| 數字千分位、月/日、畫面上的台灣時間 | `src/shared/format.ts`（`nf`、`monthDay`、`twClock`、`twClockSec`、`twDateTime`、`twStamp`；不要再自己 new `Intl.DateTimeFormat` 或加 8 小時） |
 | 讀寫 `.env.local`（腳本） | `scripts/lib/env-file.js`（`readEnvFile`、`writeEnvVar`，用 Node 內建 `util.parseEnv`） |
-| 瀏覽器 localStorage 的值 | `src/lib/client/hooks.ts` 的 `useLocalStorage`（同頁、跨分頁都會更新） |
-| 分享圖（OG） | `src/lib/site/og-card.tsx`（`pageCardImage`、`ogCardImage`） |
-| 路徑 → 頁名（統計、報表） | `src/lib/site/page-title.ts` |
+| 瀏覽器 localStorage 的值 | `src/shared/client/hooks.ts` 的 `useLocalStorage`（同頁、跨分頁都會更新） |
+| 分享圖（OG） | `src/shared/site/og-card.tsx`（`pageCardImage`、`ogCardImage`） |
+| 路徑 → 頁名（統計、報表） | `src/features/seo/lib/page-title.ts` |
 | 頁面外框、小節標題、圖表 | `PageShell`、`SectionHeading`、`StatCharts` |
 
 資料夾怎麼分見 `CLAUDE.md`「找檔案：目錄地圖」；完整樹狀圖跟每支檔案的用途見 `.claude/skills/kbs-site/parts/14.md`。
@@ -167,7 +167,7 @@ node scripts/spotify-get-refresh-token.js <code>   # 用導回網址裡的 code 
 
 ## 外部資料（伺服器端抓、存記憶體快取）
 
-訪客的瀏覽器不直接連第三方：伺服器去抓、快取在記憶體（`src/lib/live/live-cache.ts`），抓不到就繼續給上一次成功的資料，
+訪客的瀏覽器不直接連第三方：伺服器去抓、快取在記憶體（`src/shared/server/live-cache.ts`），抓不到就繼續給上一次成功的資料，
 完全沒有就那一塊不顯示。不用改 CSP，也不會把訪客 IP 給別人。
 
 | 用在哪 | 來源 | 金鑰 | 多久抓一次 |

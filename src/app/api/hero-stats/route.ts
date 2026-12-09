@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readLimitedJson } from "@/lib/api/request-guard";
-import { addHeroReport, heroStatsFile, parseHeroReport, readHeroStats } from "@/lib/stats/hero-stats";
-import { writeJsonFile } from "@/lib/data-file";
-import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
-import { twDate } from "../../../../scripts/lib/tw-time.js";
+import { readLimitedJson } from "@/shared/server/request-guard";
+import { addHeroReport, heroStatsFile, parseHeroReport, readHeroStats } from "@/features/stats/lib/hero-stats";
+import { writeJsonFile } from "@/shared/server/data-file";
+import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
+import { twDate } from "@scripts/lib/tw-time.js";
 
 // 首頁 3D 背景版本回報（決策表 B13）。HeroBackground 每個工作階段送一次 { variant }，WebGPU 退回時另外送 { fallback }。
 // 跟 /api/visitor-stats 同樣的過濾：沒經過 Cloudflare（本機、CI）、機器人 UA 都不記。

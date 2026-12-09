@@ -1,11 +1,11 @@
 import path from "node:path";
 import { NextResponse, connection } from "next/server";
-import { dataFile, readJsonFile } from "@/lib/data-file";
-import { AIRLINE_NAMES, TYPE_NAMES, detail, readState } from "../../../../../scripts/lib/radar.js";
-import { buildFrame, keyMatches, liveDelayMs, readTrack } from "../../../../../scripts/lib/radar-live.js";
+import { dataFile, readJsonFile } from "@/shared/server/data-file";
+import { AIRLINE_NAMES, TYPE_NAMES, detail, readState } from "@scripts/lib/radar.js";
+import { buildFrame, keyMatches, liveDelayMs, readTrack } from "@scripts/lib/radar-live.js";
 import { setTimeout as sleep } from "node:timers/promises";
-import { getBoards } from "@/lib/travel/airport-board";
-import { boardIndex, boardRoute, iataFlight } from "@/lib/live/board-match";
+import { getBoards } from "@/features/airports/lib/airport-board";
+import { boardIndex, boardRoute, iataFlight } from "@/features/airports/lib/board-match";
 
 // /radar/live（OBS 直播畫面）用的飛機位置。⚠️ 這支是整個站唯一會回座標的 API，所以：
 //   - 公開版只回 liveDelayMs()（預設 5 分鐘，RADAR_LIVE_DELAY_MIN）以前的取樣，沒有「現在」的位置
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   const now = Date.now();
   const delayMs = keyMatches(req.headers.get("x-radar-live-key"), process.env.RADAR_LIVE_KEY) ? 0 : liveDelayMs();
   const frame = buildFrame(readTrack(path.join(dir, "radar-track.json")), readState(path.join(dir, "aircraft-types.json")), { airlines: AIRLINE_NAMES, types: TYPE_NAMES }, now, readState(path.join(dir, "flight-routes.json")), delayMs);
-  // adsbdb 查不到航線的（德安航空的離島線 KHH↔七美／望安，呼號兩碼也對不到航空公司名）：用小港時刻表補（lib/live/board-match.ts）。
+  // adsbdb 查不到航線的（德安航空的離島線 KHH↔七美／望安，呼號兩碼也對不到航空公司名）：用小港時刻表補（features/airports/lib/board-match.ts）。
   // 時刻表是 3 分鐘的記憶體快取；過期要重抓時最多等 0.3 秒，等不到這次就不補（重抓在背景繼續，下一次 5 秒後就有），不拖慢這支 5 秒一次的 API
   const boards = await Promise.race([getBoards().catch(() => null), sleep(300).then(() => null)]);
   const board = boardIndex(boards?.khh?.value);

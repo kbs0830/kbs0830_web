@@ -1,19 +1,19 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import JsonLd from "@/components/ui/JsonLd";
-import PageShell from "@/components/layout/PageShell";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import { MonthAside, MonthButtons, MonthHighlights, SakuraLine, SameMonthNav, TripPrepLinks } from "@/components/tools/CityMonthPage";
-import AnswerLayout from "@/components/tools/route-weather/AnswerLayout";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
-import { breadcrumbLd } from "@/lib/site/json-ld";
-import { MONTHS, monthInfo, parseMonth, SOURCE, YEAR_RANGE } from "@/lib/travel/fukuoka-climate";
+import JsonLd from "@/shared/ui/JsonLd";
+import PageShell from "@/shared/layout/PageShell";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import { MonthAside, MonthButtons, MonthHighlights, SakuraLine, SameMonthNav, TripPrepLinks } from "@/features/japan-weather/components/CityMonthPage";
+import AnswerLayout from "@/features/japan-weather/components/route-weather/AnswerLayout";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
+import { breadcrumbLd } from "@/shared/site/json-ld";
+import { MONTHS, monthInfo, parseMonth, SOURCE, YEAR_RANGE } from "@/features/japan-weather/lib/fukuoka-climate";
 
 // 福岡每月穿搭（TODO V2，2026-11-27）：/tools/fukuoka-weather/3。12 頁靜態產生，第一句就是答案。
-// 數字來自 lib/travel/climate-data.json（Open-Meteo 歷史天氣、近 10 年平均，scripts/gen-climate.mjs 產生）；穿著建議的規則在 lib/travel/fukuoka-climate.ts。
+// 數字來自 features/japan-weather/data/climate-data.json（Open-Meteo 歷史天氣、近 10 年平均，scripts/gen-climate.mjs 產生）；穿著建議的規則在 features/japan-weather/lib/fukuoka-climate.ts。
 // 不是預報；現在去要看即時的 /tools/fukuoka-weather。月份不是 1～12 回 404。
 // 2026-12-07：答案與數字下面接「從台灣飛過去多久」卡、桌機 ≥1024px 雙欄（跟其他城市的 CityMonthPage 共用 MonthAside、AnswerLayout）
 export const ensureStatic = "navigation";

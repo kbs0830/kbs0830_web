@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
+import { withShare } from "@/shared/site/share-meta";
 import { notFound } from "next/navigation";
-import { projects } from "@/lib/content/projects";
-import ProjectDetailView from "@/components/content/ProjectDetailView";
+import { projects } from "@/features/projects/lib/projects";
+import ProjectDetailView from "@/features/projects/components/ProjectDetailView";
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
@@ -34,6 +34,6 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   const { slug } = await params;
   const project = projects.find((p) => p.slug === slug);
   if (!project) notFound();
-  // 內容在 components/content/ProjectDetailView.tsx（2026-12-01 雙語版：中文、英文 /en/projects/<slug> 共用）
+  // 內容在 features/projects/components/ProjectDetailView.tsx（2026-12-01 雙語版：中文、英文 /en/projects/<slug> 共用）
   return <ProjectDetailView project={project} />;
 }

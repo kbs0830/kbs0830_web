@@ -7,7 +7,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 // 日本地震即時・旅客版（2026-12-08）：/tools/japan-earthquake。
 // 不打氣象廳：測試站（scripts/test-server.js）設 JMA_QUAKE_OFFLINE=1，頁面只讀暫存 data/jma-quake.json——這裡寫快照決定畫面
 // （有資料／氣象廳連不到給舊資料＋臨時情報／從來沒抓到過）。不是 test-server 起的 server（沒有暫存資料夾）就跳過要寫檔的測試。
-// 解析與 3 分鐘間隔在 src/lib/japan-earthquake/*.test.ts 驗；這裡看畫面、出處、手機、axe、瀏覽器不連 jma.go.jp。
+// 解析與 3 分鐘間隔在 src/features/japan-earthquake/lib/*.test.ts 驗；這裡看畫面、出處、手機、axe、瀏覽器不連 jma.go.jp。
 // 同一個快照檔，這支裡的測試要一個一個跑。工具頁沒有 data-hydrated，用 page.goto。
 
 test.describe.configure({ mode: "serial" });

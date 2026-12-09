@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ZH_ONLY_CHARS, zhOnlyChar } from "../src/lib/i18n/zh-only-chars";
+import { ZH_ONLY_CHARS, zhOnlyChar } from "../src/shared/i18n/zh-only-chars";
 import { gotoReady } from "./helpers";
 
 // 日文版第一階段（2026-12-02，待辦「日文版（先做旅行工具）」）：/ja 首頁＋旅行工具。這支擋住：

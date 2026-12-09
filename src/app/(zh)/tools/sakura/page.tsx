@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import SakuraList, { ForecastLinks } from "@/components/tools/SakuraList";
-import SakuraDateCheck from "@/components/tools/SakuraDateCheck";
-import { sakuraStations } from "@/lib/koyo/data";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import SakuraList, { ForecastLinks } from "@/features/sakura/components/SakuraList";
+import SakuraDateCheck from "@/features/sakura/components/SakuraDateCheck";
+import { sakuraStations } from "@/features/koyo/lib/data";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：13 個城市的開花、滿開平年值（氣象廳 1991～2020），資料與算法在 lib/travel/sakura.ts。
+// 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：13 個城市的開花、滿開平年值（氣象廳 1991～2020），資料與算法在 features/sakura/lib/sakura.ts。
 // 不做自己的預測：預測只放官方／權威機構的連結。
 export const metadata: Metadata = withShare({
   title: `2027 日本櫻花什麼時候開？東京、大阪、福岡、京都、札幌、沖繩開花與滿開日（氣象廳平年值） · Sakura — ${OWNER_NAME}`,

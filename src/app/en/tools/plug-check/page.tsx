@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import PlugCheck from "@/components/tools/PlugCheck";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import PlugCheck from "@/features/plug-check/components/PlugCheck";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"；判斷邏輯在 lib/tools/plug-check.ts
+// 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"；判斷邏輯在 features/plug-check/lib/plug-check.ts
 export const metadata: Metadata = withShare({
   title: `Can Taiwan Hair Dryers, Laptops and Rice Cookers Work in Japan? Plug & Voltage Check — ${OWNER_NAME}`,
   description: "Can a Taiwanese hair dryer, straightener, laptop, phone charger, toothbrush or rice cooker work in Japan? Tap an appliance for the answer. Or pick where you are going (east and west Japan use different frequencies), the voltage and frequency printed on your appliance and your plug type. It tells you if you need a transformer or adapter, and how much a hair dryer's power will change.",

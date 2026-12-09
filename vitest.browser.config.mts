@@ -10,7 +10,7 @@ export default defineConfig({
   // tsconfig 的 jsx 是 preserve（交給 Next 轉），這裡沒有 Next，要 Vite 自己用新版 JSX runtime 轉
   oxc: { jsx: { runtime: "automatic" } },
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname, "./src") },
+    alias: { "@": path.resolve(import.meta.dirname, "./src"), "@scripts": path.resolve(import.meta.dirname, "./scripts") },
   },
   test: {
     include: ["src/**/*.browser.test.tsx"],

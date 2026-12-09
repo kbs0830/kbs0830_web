@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import AdminShell from "@/components/admin/AdminShell";
-import ReportsView from "@/components/admin/ReportsView";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
+import AdminShell from "@/features/admin/components/AdminShell";
+import ReportsView from "@/features/admin/components/ReportsView";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
 
 // 站長後台 · 報表（TODO G8，2026-11-26）：日報／週報／月報，從公開的 /reports 搬進來（舊網址回 404）。
-// 內容在 components/admin/ReportsView.tsx；週報、月報另外寄信（scripts/report-mail.ps1），日報只在這裡看。
+// 內容在 features/admin/components/ReportsView.tsx；週報、月報另外寄信（scripts/report-mail.ps1），日報只在這裡看。
 export const metadata: Metadata = { title: "報表" };
 
 const intro = "日報、週報、月報：訪客、流量、維運、雷達、機場。週報、月報另外寄信。";

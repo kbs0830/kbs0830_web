@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// 「這個瀏覽器不計入」（lib/client/not-me.ts）：2026-11-28 起打開後台就自動開啟（AutoNotMe），開關搬到 /admin/traffic。
+// 「這個瀏覽器不計入」（features/stats/lib/not-me.ts）：2026-11-28 起打開後台就自動開啟（AutoNotMe），開關搬到 /admin/traffic。
 // 攔截 /api/visitor-stats：只看瀏覽器送了什麼，不讓請求打到伺服器（3200 測試時 server.js 寫的是正式 data/）
 test("打開後台就自動不計入：換頁的回報只帶 notMe；手動關掉又恢復正常回報", async ({ page }) => {
   const bodies: string[] = [];

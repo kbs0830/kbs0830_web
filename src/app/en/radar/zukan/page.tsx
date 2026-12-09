@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import ZukanView from "@/components/content/ZukanView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import ZukanView from "@/features/radar/components/ZukanView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版 /en/radar/zukan（2026-12-02）：畫面跟中文版共用 ZukanView。只有機型、日期、架次，沒有位置。
 export const metadata: Metadata = withShare({

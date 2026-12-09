@@ -49,7 +49,7 @@ const slotSpec = process.env.NEXT_DIST_DIR || (fs.existsSync(distDirFile) ? fs.r
 const { appDir } = resolveSlot(projectDir, slotSpec);
 
 // Task Scheduler 的工作沒有設「開始位置」，process.cwd() 會是 C:\Windows\System32。
-// src/lib/content/blog.ts 用 process.cwd() 找 content/blog：已 prerender 的文章沒差，但不存在的
+// src/features/blog/lib/blog.ts 用 process.cwd() 找 content/blog：已 prerender 的文章沒差，但不存在的
 // slug（掃描器亂打的 /blog/.env、/blog/wp-login.php）要即時渲染，readdirSync 找不到資料夾
 // → 500 而不是 404（2026-11-05 才發現，Search Console 的 5xx 也有一部分是這個）。
 // 切到 appDir：文章、架構圖 SVG、git log（/changelog）都讀乾淨副本裡的（前門模式由 lib/slots.js 把每個 worker 的 cwd 設成它那槽的 appDir）
@@ -78,7 +78,7 @@ if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 // C:\Windows\System32 之類的地方，不是專案根目錄），所以把絕對路徑用環境變數傳給
 // 那支 API route，不要讓那邊自己用 process.cwd() 猜路徑。
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-// 沒有個別環境變數的資料檔（admin.db 等）：lib/data-file.ts 用 DATA_DIR；草稿（不進 git，.live 裡沒有）用這裡的
+// 沒有個別環境變數的資料檔（admin.db 等）：shared/server/data-file.ts 用 DATA_DIR；草稿（不進 git，.live 裡沒有）用這裡的
 process.env.DATA_DIR = process.env.DATA_DIR || dataDir;
 process.env.BLOG_DRAFTS_DIR = process.env.BLOG_DRAFTS_DIR || path.join(projectDir, "content", "drafts");
 process.env.VISITOR_STATS_FILE = process.env.VISITOR_STATS_FILE || path.join(dataDir, "visitor-stats.json");
@@ -88,18 +88,18 @@ process.env.WEB_VITALS_FILE = process.env.WEB_VITALS_FILE || path.join(dataDir, 
 process.env.RAW_TRAFFIC_FILE = process.env.RAW_TRAFFIC_FILE || path.join(dataDir, "raw-traffic.json");
 // 404 統計（決策表 C3，lib/not-found.js）：週報用。測試時可以從外面指到暫存檔
 const notFoundFile = process.env.NOT_FOUND_FILE || path.join(dataDir, "not-found.json");
-// Cloudflare 每天的流量數字（src/lib/stats/cloudflare-analytics.ts 一小時抓一次、合併存在這裡）
+// Cloudflare 每天的流量數字（src/features/stats/lib/cloudflare-analytics.ts 一小時抓一次、合併存在這裡）
 process.env.CLOUDFLARE_STATS_FILE = process.env.CLOUDFLARE_STATS_FILE || path.join(dataDir, "cloudflare-daily.json");
 // CSP report-only 的違規回報（src/app/api/csp-report/route.ts）
 process.env.CSP_REPORT_FILE = process.env.CSP_REPORT_FILE || path.join(dataDir, "csp-reports.json");
-// 訪客分析明細（src/lib/stats/visit-detail.ts）：頁面、來源、裝置、時段、新訪客
+// 訪客分析明細（src/features/stats/lib/visit-detail.ts）：頁面、來源、裝置、時段、新訪客
 process.env.VISITS_DETAIL_FILE = process.env.VISITS_DETAIL_FILE || path.join(dataDir, "visits-detail.json");
 // 新功能上線 12 小時（deploy.ps1 寫，分頁圖示櫻花粉）
 process.env.FEATURE_RELEASE_FILE = process.env.FEATURE_RELEASE_FILE || path.join(dataDir, "feature-release.json");
 // 自家 FR24 雷達的彙總（lib/radar.js；下面 prepare 之後開始每 5 秒讀，.env.local 要有 RADAR_HOST）
 process.env.RADAR_FILE = process.env.RADAR_FILE || path.join(dataDir, "radar.json");
 process.env.RADAR_HEALTH_FILE = process.env.RADAR_HEALTH_FILE || path.join(dataDir, "radar-health.json");
-// 維運狀態頁 /status（src/lib/ops/status.ts）：watchdog 每 5 分鐘一行的可用率、deploy.log、watchdog.log
+// 維運狀態頁 /status（src/features/ops/lib/status.ts）：watchdog 每 5 分鐘一行的可用率、deploy.log、watchdog.log
 process.env.UPTIME_FILE = process.env.UPTIME_FILE || path.join(dataDir, "uptime.log");
 process.env.LOGS_DIR = logDir;
 

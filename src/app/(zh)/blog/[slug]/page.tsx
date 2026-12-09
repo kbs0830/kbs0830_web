@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
-import { mdxOptions } from "@/lib/content/mdx-options";
+import { mdxOptions } from "@/features/blog/lib/mdx-options";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import {
@@ -14,20 +14,20 @@ import {
   readingMinutes,
   tagSlug,
   type BlogPost,
-} from "@/lib/content/blog";
-import { PERSON_ID, REPO_URL, SITE_URL } from "@/lib/site/site";
-import TagBadge from "@/components/ui/TagBadge";
-import JsonLd from "@/components/ui/JsonLd";
-import PageShell from "@/components/layout/PageShell";
-import { postMdxComponents } from "@/components/content/post-mdx";
-import { languageAlternates, ogLocale } from "@/lib/i18n/seo";
-import Comments from "@/components/content/Comments";
-import { RelatedTools } from "@/components/content/RelatedLinks";
-import PostFeedback from "@/components/content/PostFeedback";
-import Phrase from "@/components/ui/Phrase";
-import PostTranslate from "@/components/content/PostTranslate";
-import { MIN_TOC_HEADINGS, PostTocInline, PostTocSide } from "@/components/content/PostToc";
-import { END_LABEL, PostAuthor, PostNav, RelatedPosts } from "@/components/content/PostEnd";
+} from "@/features/blog/lib/blog";
+import { PERSON_ID, REPO_URL, SITE_URL } from "@/shared/site/site";
+import TagBadge from "@/shared/ui/TagBadge";
+import JsonLd from "@/shared/ui/JsonLd";
+import PageShell from "@/shared/layout/PageShell";
+import { postMdxComponents } from "@/features/blog/components/post-mdx";
+import { languageAlternates, ogLocale } from "@/shared/i18n/seo";
+import Comments from "@/features/blog/components/Comments";
+import { RelatedTools } from "@/features/blog/components/RelatedLinks";
+import PostFeedback from "@/features/blog/components/PostFeedback";
+import Phrase from "@/shared/ui/Phrase";
+import PostTranslate from "@/features/blog/components/PostTranslate";
+import { MIN_TOC_HEADINGS, PostTocInline, PostTocSide } from "@/features/blog/components/PostToc";
+import { END_LABEL, PostAuthor, PostNav, RelatedPosts } from "@/features/blog/components/PostEnd";
 
 type BlogPostPageProps = { params: Promise<{ slug: string }> };
 
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     alternates: {
       canonical: `/blog/${post.slug}`,
       types: { "text/markdown": `/blog/${post.slug}.md`, "application/rss+xml": "/feed.xml" },
-      // 有英文版的文章（lib/i18n/config.ts 的 EN_POSTS）跟 /en/blog/<slug> 互指；hreflang 一定要雙向，只有英文那邊寫 Google 會整組忽略
+      // 有英文版的文章（shared/i18n/config.ts 的 EN_POSTS）跟 /en/blog/<slug> 互指；hreflang 一定要雙向，只有英文那邊寫 Google 會整組忽略
       ...(languages && { languages }),
     },
     // 沒寫的話會整個繼承 layout 的 openGraph，分享出去標題是「PINGWEI LI — Portfolio」。
@@ -193,7 +193,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
       <PostAuthor locale="zh-Hant" />
 
-      {/* 這篇相關的工具（TODO V8，對應表在 lib/site/related.ts） */}
+      {/* 這篇相關的工具（TODO V8，對應表在 features/blog/lib/related.ts） */}
       <RelatedTools slug={post.slug} />
 
       {/* 讀完的下一步（TODO I8）：系列文直接接下一篇。2026-11-25 拿掉底下的「想收到新文章？RSS 訂閱」：使用者沒有要做訂閱功能 */}

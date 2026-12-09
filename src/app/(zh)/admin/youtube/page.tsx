@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell from "@/components/admin/AdminShell";
-import AdminView from "@/components/admin/AdminView";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { youtubeModel } from "@/lib/admin/youtube-view";
+import AdminShell from "@/features/admin/components/AdminShell";
+import AdminView from "@/features/admin/components/AdminView";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { youtubeModel } from "@/features/admin/lib/youtube-view";
 
 // 站長後台 · YouTube（2026-11-29）：雷達週報短片的成效、YouTube 帶了多少人來網站。資料每小時更新（scripts/lib/youtube.js）。
 export const metadata: Metadata = { title: "YouTube" };

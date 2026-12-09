@@ -41,7 +41,7 @@ describe("e2e-map.json", () => {
 
 describe("selectSpecs", () => {
   it("只改文件／文章草稿／技能檔：一個都不跑", () => {
-    const r = pick("README.md", "docs/x.md", ".claude/skills/kbs-testing/SKILL.md", "content/drafts/a.mdx", "scripts/foo.js", "src/lib/format.test.ts");
+    const r = pick("README.md", "docs/x.md", ".claude/skills/kbs-testing/SKILL.md", "content/drafts/a.mdx", "scripts/foo.js", "src/shared/format.test.ts");
     expect(r.specs).toEqual([]);
     expect(r.ignored).toHaveLength(6);
   });
@@ -56,7 +56,7 @@ describe("selectSpecs", () => {
     expect(r.specs).not.toContain("blog-article");
   });
   it("改到共用元件：smoke＋共用組", () => {
-    const r = pick("src/components/layout/NavBar.tsx");
+    const r = pick("src/shared/layout/NavBar.tsx");
     expect(r.specs).toEqual(expect.arrayContaining(["navbar", "privacy", "i18n", "quick-jump", "visual-guard"]));
     expect(r.specs).not.toContain("kanji-n5");
   });
@@ -69,7 +69,7 @@ describe("selectSpecs", () => {
     expect(pick("playwright.config.ts").all).toBe(true);
   });
   it("規則沒涵蓋的 src 檔：保守跑 smoke", () => {
-    const r = pick("src/lib/totally-new/thing.ts");
+    const r = pick("src/features/totally-new/thing.ts");
     expect(r.specs).toEqual([...map.smoke].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   });
   it("文章：blog 組＋smoke", () => {
@@ -82,15 +82,15 @@ describe("selectSpecs", () => {
   it("慣例：改到工具目錄（中英日）或同名的 components／lib，自動跑同名 spec；新工具不用加規則", () => {
     // 假裝新增一個工具 foo：沒有任何規則提到它，只要有 e2e/foo.spec.ts、src/app/(zh)/tools/foo
     const avail = [...available, "foo"];
-    const r = selectSpecs(["src/app/(zh)/tools/foo/page.tsx", "src/components/foo/FooView.tsx", "src/lib/foo/model.ts"], map, avail, [...tools, "foo"]);
+    const r = selectSpecs(["src/app/(zh)/tools/foo/page.tsx", "src/features/foo/components/FooView.tsx", "src/features/foo/lib/model.ts"], map, avail, [...tools, "foo"]);
     expect(r.specs).toContain("foo");
     expect(r.reasons.foo).toHaveLength(3);
     for (const s of map.smoke) expect(r.specs).toContain(s);
     // 英文、日文頁也算；以前 src/app/en/tools/** 的規則排在前面，改英文版 /tools/mrt 只跑 i18n、不跑 mrt
     expect(pick("src/app/en/tools/mrt/page.tsx").specs).toEqual(expect.arrayContaining(["mrt", "i18n-tools-b"]));
     expect(pick("src/app/(zh)/tools/japan-weather/page.tsx").specs).toContain("japan-weather");
-    // components／lib 底下不是工具名的資料夾不套（src/lib/i18n 不會因為有 i18n.spec 就算慣例）
-    expect(pick("src/lib/i18n/config.ts").reasons.i18n?.some((x) => x.includes("慣例"))).toBeFalsy();
+    // src/shared、或不是工具名的資料夾不套（src/shared/i18n 不會因為有 i18n.spec 就算慣例）
+    expect(pick("src/shared/i18n/config.ts").reasons.i18n?.some((x) => x.includes("慣例"))).toBeFalsy();
     // 沒有同名 spec 的工具不會冒出不存在的 spec
     expect(selectSpecs(["src/app/(zh)/tools/bar/page.tsx"], map, available, tools).specs).not.toContain("bar");
   });
@@ -113,14 +113,14 @@ describe("工人模式（deferAll／quick）", () => {
     expect(selectSpecs(f, map, undefined, undefined, { deferAll: true }).specs).toEqual(selectSpecs(f, map).specs);
   });
   it("scanScope quick：共用元件有改也不升成 full，記在 deferred，改到的頁照收", () => {
-    const r = scanScope(["src/components/ui/Modal.tsx", "src/app/(zh)/tools/jpy/page.tsx"], map, { quick: true });
-    expect(r).toMatchObject({ full: false, routes: ["/tools/jpy"], deferred: "src/components/ui/Modal.tsx" });
+    const r = scanScope(["src/shared/ui/Modal.tsx", "src/app/(zh)/tools/jpy/page.tsx"], map, { quick: true });
+    expect(r).toMatchObject({ full: false, routes: ["/tools/jpy"], deferred: "src/shared/ui/Modal.tsx" });
   });
 });
 
 describe("scanScope（全站掃描 csp／a11y-sitemap／overflow-320 的範圍）", () => {
   it("全域樣式、layout、共用元件、依賴有改：每頁都掃", () => {
-    for (const f of ["src/app/globals.css", "src/app/layout.tsx", "src/components/ui/Modal.tsx", "src/components/layout/NavBar.tsx", "src/lib/i18n/ui.ts", "pnpm-lock.yaml", "e2e/sitemap-scan.ts"]) {
+    for (const f of ["src/app/globals.css", "src/app/layout.tsx", "src/shared/ui/Modal.tsx", "src/shared/layout/NavBar.tsx", "src/shared/i18n/ui.ts", "pnpm-lock.yaml", "e2e/sitemap-scan.ts"]) {
       expect(scanScope([f], map).full, f).toBe(true);
     }
   });
@@ -130,10 +130,10 @@ describe("scanScope（全站掃描 csp／a11y-sitemap／overflow-320 的範圍�
     expect(scanScope(["src/app/(zh)/blog/[slug]/page.tsx"], map).routes).toEqual(["/blog"]);
     expect(scanScope(["src/app/(zh)/page.tsx", "src/app/en/page.tsx"], map).routes).toEqual(["/", "/en"]);
     expect(scanScope(["content/blog/foo.en.mdx"], map).routes).toEqual(["/blog/foo", "/en/blog/foo"]);
-    expect(scanScope(["src/components/sections/Hero.tsx"], map).routes).toEqual(["/", "/en"]);
+    expect(scanScope(["src/features/home/components/Hero.tsx"], map).routes).toEqual(["/", "/en"]);
   });
   it("API、lib、文件：沒有要加的頁", () => {
-    expect(scanScope(["src/app/api/x/route.ts", "src/lib/foo.ts", "README.md"], map)).toMatchObject({ full: false, routes: [] });
+    expect(scanScope(["src/app/api/x/route.ts", "src/features/foo/lib/foo.ts", "README.md"], map)).toMatchObject({ full: false, routes: [] });
   });
 });
 

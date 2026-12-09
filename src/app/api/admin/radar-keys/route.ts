@@ -1,7 +1,7 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
-import { isAdminRequest, isSameOriginWrite } from "@/lib/admin/auth";
-import { revokeById } from "@/lib/radar-data/api-keys";
-import { readLimitedJson } from "@/lib/api/request-guard";
+import { isAdminRequest, isSameOriginWrite } from "@/features/admin/lib/auth";
+import { revokeById } from "@/features/radar-data/lib/api-keys";
+import { readLimitedJson } from "@/shared/server/request-guard";
 
 // 後台撤銷某一把雷達 API 金鑰（POST {id}）。只有站長，別人 404。
 const noStore = { "cache-control": "private, no-store" };

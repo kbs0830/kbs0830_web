@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import MetarDecoder from "@/components/tools/MetarDecoder";
-import CollapsePanel from "@/components/ui/CollapsePanel";
-import MetarGuide from "@/components/tools/MetarGuide";
-import SquawkPanel from "@/components/tools/panels/SquawkPanel";
-import Tabs from "@/components/ui/Tabs";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import MetarDecoder from "@/features/metar/components/MetarDecoder";
+import CollapsePanel from "@/shared/ui/CollapsePanel";
+import MetarGuide from "@/features/metar/components/MetarGuide";
+import SquawkPanel from "@/features/metar/components/SquawkPanel";
+import Tabs from "@/shared/ui/Tabs";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
-// METAR 翻譯機（2026-11-29）。2026-12-02 小工具整併：「轉頻碼（Squawk）解讀」（/tools/squawk）併進來當第二個分頁 #squawk（都是讀飛機／機場的代碼），舊網址在 next.config.ts 轉過來。解碼：lib/tools/metar.ts（純函式、有測試）；最新電報：/api/metar（NOAA 航空氣象中心，伺服器 5 分鐘抓一次）
+// METAR 翻譯機（2026-11-29）。2026-12-02 小工具整併：「轉頻碼（Squawk）解讀」（/tools/squawk）併進來當第二個分頁 #squawk（都是讀飛機／機場的代碼），舊網址在 next.config.ts 轉過來。解碼：features/metar/lib/metar.ts（純函式、有測試）；最新電報：/api/metar（NOAA 航空氣象中心，伺服器 5 分鐘抓一次）
 export const metadata: Metadata = withShare({
   title: `METAR 翻譯機：機場天氣電報白話解讀、VFR／IFR 分類、Squawk 轉頻碼 · METAR Decoder — ${OWNER_NAME}`,
   description: "貼上機場的 METAR 天氣電報，逐個欄位翻成白話：風向風速、能見度、雲底高度、氣溫露點、氣壓、天氣現象，還有 VFR／MVFR／IFR／LIFR 分類。在你的瀏覽器裡解碼，不送出去。另有 Squawk 轉頻碼解讀：7500 劫機、7600 通訊失效、7700 緊急、1200 VFR 各代表什麼。",

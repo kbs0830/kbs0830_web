@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/layout/PageShell";
-import IntercityBody from "@/components/japan-intercity/IntercityBody";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
-import { ROUTES } from "@/lib/travel/japan-intercity";
+import PageShell from "@/shared/layout/PageShell";
+import IntercityBody from "@/features/japan-intercity/components/IntercityBody";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
+import { ROUTES } from "@/features/japan-intercity/lib/japan-intercity";
 
-// 2026-12-08 新工具挑題第 4 名：日本城市間交通時間（給台灣旅客）。資料與官方出處在 lib/travel/japan-intercity.ts。
+// 2026-12-08 新工具挑題第 4 名：日本城市間交通時間（給台灣旅客）。資料與官方出處在 features/japan-intercity/lib/japan-intercity.ts。
 // 只有中文版：目標讀者是從台灣去日本自由行的人（跟機場到市區一樣，日本人不需要）。
 export const metadata: Metadata = withShare({
   title: `日本城市間交通時間｜東京到大阪、大阪到京都、博多到熊本要多久 — ${OWNER_NAME}`,

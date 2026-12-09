@@ -1,5 +1,5 @@
-import { projects } from "@/lib/content/projects";
-import { apiJson, apiProject } from "@/lib/api/public-api";
+import { projects } from "@/features/projects/lib/projects";
+import { apiJson, apiProject } from "@/features/developers/lib/public-api";
 
 
 export function generateStaticParams() {

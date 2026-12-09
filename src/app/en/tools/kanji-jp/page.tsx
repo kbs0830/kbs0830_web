@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import KanjiJp from "@/components/tools/KanjiJp";
-import KanjiN5 from "@/components/tools/KanjiN5";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import Tabs from "@/components/ui/Tabs";
-import RomajiPanel from "@/components/tools/panels/RomajiPanel";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import KanjiJp from "@/features/kanji-jp/components/KanjiJp";
+import KanjiN5 from "@/features/kanji-jp/components/KanjiN5";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import Tabs from "@/shared/ui/Tabs";
+import RomajiPanel from "@/features/kanji-jp/components/RomajiPanel";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"。
 // 這個工具本身就是在處理漢字：輸入框預設的繁體字、轉換結果、N5 卡片的漢字都是內容，不是介面——

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { JapanMonthPage } from "@/components/tools/JapanMonthPage";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
-import { MONTHS, monthPath, monthSummary, parseMonth } from "@/lib/travel/japan-month";
+import { JapanMonthPage } from "@/features/japan-month/components/JapanMonthPage";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
+import { MONTHS, monthPath, monthSummary, parseMonth } from "@/features/japan-month/lib/japan-month";
 
 // 日本 X 月去哪裡、穿什麼（2026-12-07）：/tools/japan-month/3，12 頁靜態產生；月份不是 1～12 回 404
 export const ensureStatic = "navigation";

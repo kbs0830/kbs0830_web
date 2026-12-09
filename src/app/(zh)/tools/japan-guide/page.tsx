@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import ToolHubPage from "@/components/tools/ToolHubPage";
-import { TOOL_HUBS } from "@/lib/site/tool-hubs";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import ToolHubPage from "@/features/tool-catalog/components/ToolHubPage";
+import { TOOL_HUBS } from "@/features/tool-catalog/lib/tool-hubs";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 小工具整併第二輪（2026-12-03）：日本旅行指南總覽入口。成員頁網址照舊，內容在 lib/site/tool-hubs.ts，頁面在 components/tools/ToolHubPage.tsx。
+// 小工具整併第二輪（2026-12-03）：日本旅行指南總覽入口。成員頁網址照舊，內容在 features/tool-catalog/lib/tool-hubs.ts，頁面在 features/tool-catalog/components/ToolHubPage.tsx。
 const hub = TOOL_HUBS["japan-guide"];
 
 export const metadata: Metadata = withShare({

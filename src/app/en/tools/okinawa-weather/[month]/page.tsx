@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import CityMonthPage from "@/components/tools/CityMonthPage";
-import { withShare } from "@/lib/site/share-meta";
-import { cityMonthInfoEn } from "@/lib/travel/climate-en";
-import { MONTHS, parseMonth } from "@/lib/travel/fukuoka-climate";
-import { OWNER_NAME } from "@/lib/site/site";
+import CityMonthPage from "@/features/japan-weather/components/CityMonthPage";
+import { withShare } from "@/shared/site/share-meta";
+import { cityMonthInfoEn } from "@/features/japan-month/lib/climate-en";
+import { MONTHS, parseMonth } from "@/features/japan-weather/lib/fukuoka-climate";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // Okinawa weather by month, English version (2026-12-02): /en/tools/okinawa-weather/3. 12 pages generated statically; a month outside 1–12 is a 404.
 export const ensureStatic = "navigation";

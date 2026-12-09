@@ -26,7 +26,7 @@ test("7 組有標題、每組 ≥ 4 個工具；最常用 3 個；入口頁不�
   }
 });
 
-test("「新」最多 6 個（7 天內上線、取最近的，lib/site/tools-overview.ts 的 NEW_DAYS／NEW_MAX）", async ({ page }) => {
+test("「新」最多 6 個（7 天內上線、取最近的，features/tool-catalog/lib/tools-overview.ts 的 NEW_DAYS／NEW_MAX）", async ({ page }) => {
   await page.goto("/tools");
   const rows = page.locator("[data-tools-list] [data-tool]");
   const badged = await rows.filter({ has: page.locator("span", { hasText: /^新$/ }) }).count();

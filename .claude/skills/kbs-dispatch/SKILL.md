@@ -139,7 +139,7 @@ Haiku 的派工單要比平常更死：列出**每個檔案和確切的改前→
 1. `git -C .claude/worktrees/<名字> log --oneline origin/main..HEAD` 跟 `git diff origin/main...<分支> --stat`，必要時看內容。
 2. 驗證輸出不夠就請同一個工人補（SendMessage 給它的 session id），不要自己重跑整套。
    工人只跑過 `e2e --changed`（2026-12-02 起，十個工人各跑整套 360 支會全部卡在 E2E 排隊）；整套在第 3 步合併完、push 之前由總機自己跑一次。
-3. 這一批都驗收完後，用固定的合併 worktree 一次推。**每一批都先跑 `node scripts/admin-db.js blog`**：「已核准」的草稿照它印的步驟一起發（搬進 `content/blog/`、日期改當天、vitest `src/lib/content`、push 後草稿移到 `content/drafts/_published/`）。2026-12-07 使用者：「blog你要記得核准，改後台」——12/03 核准的 8 篇放了 4 天沒發。
+3. 這一批都驗收完後，用固定的合併 worktree 一次推。**每一批都先跑 `node scripts/admin-db.js blog`**：「已核准」的草稿照它印的步驟一起發（搬進 `content/blog/`、日期改當天、vitest `src/features/blog`、push 後草稿移到 `content/drafts/_published/`）。2026-12-07 使用者：「blog你要記得核准，改後台」——12/03 核准的 8 篇放了 4 天沒發。
 
 
 ```powershell

@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import PowerBankCheck from "@/components/power-bank/PowerBankCheck";
-import PowerBankGov from "@/components/power-bank/PowerBankGov";
-import PowerBankAirlines from "@/components/power-bank/PowerBankAirlines";
-import PowerBankQuick from "@/components/power-bank/PowerBankQuick";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { CHECKED, SRC } from "@/lib/power-bank/rules";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import PowerBankCheck from "@/features/power-bank/components/PowerBankCheck";
+import PowerBankGov from "@/features/power-bank/components/PowerBankGov";
+import PowerBankAirlines from "@/features/power-bank/components/PowerBankAirlines";
+import PowerBankQuick from "@/features/power-bank/components/PowerBankQuick";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { CHECKED, SRC } from "@/features/power-bank/lib/rules";
 
 // 2026-12-08 新工具挑題第 2 名（飛行旅客的下一步需求是行李／行動電源；「mAh 換 Wh」是長青計算題）。
-// 規則與官方出處在 lib/power-bank/rules.ts；日期是 2026（台灣 04-08、日本 04-24 起每人 2 顆、機上禁止充電），不是 2025
+// 規則與官方出處在 features/power-bank/lib/rules.ts；日期是 2026（台灣 04-08、日本 04-24 起每人 2 顆、機上禁止充電），不是 2025
 export const metadata: Metadata = withShare({
   title: `行動電源帶上飛機檢查：mAh 換 Wh、100／160 Wh、限帶 2 顆 · 華航長榮星宇 JAL ANA — ${OWNER_NAME}`,
   description: "輸入行動電源的 mAh 和電壓，馬上算出幾 Wh：100 Wh 以下可以帶、100～160 Wh 要先問航空公司、超過 160 Wh 不能帶；只能手提不能託運，台灣 2026-04-08、日本 2026-04-24 起每人限 2 顆、機上禁止充電。整理華航、長榮、星宇、台灣虎航、樂桃、JAL、ANA 官網規定，每項附出處與查證日。",

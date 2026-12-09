@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // 工具頁沒有 data-hydrated（只有首頁有），不能用 gotoReady：用 page.goto，互動用 toPass 等 hydration（照 taiwan-customs.spec 的寫法）
 
 // 行動電源帶上飛機檢查（2026-12-08）：/tools/power-bank、/ja/tools/power-bank。
-// 規則數字在 lib/power-bank/rules.test.ts 驗；這裡看畫面：第一屏有答案、輸入後結果即時變、網址可分享、日文版沒有中文專用字、手機不溢出、axe。
+// 規則數字在 features/power-bank/lib/rules.test.ts 驗；這裡看畫面：第一屏有答案、輸入後結果即時變、網址可分享、日文版沒有中文專用字、手機不溢出、axe。
 
 const result = (page: Page) => page.getByTestId("pb-result");
 

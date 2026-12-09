@@ -1,4 +1,4 @@
-import { apiJson, apiProfile } from "@/lib/api/public-api";
+import { apiJson, apiProfile } from "@/features/developers/lib/public-api";
 
 
 export function GET() {

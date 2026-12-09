@@ -1,5 +1,5 @@
 import { NextResponse, connection } from "next/server";
-import { getTopListening } from "@/lib/live/spotify-top";
+import { getTopListening } from "@/features/now/lib/spotify-top";
 
 // 近 4 週最常聽的歌手跟歌（TODO D9，2026-11-29）。伺服器端快取 6 小時；沒授權或 Spotify 掛了回 {}（頁面不顯示那一塊）。
 export async function GET() {

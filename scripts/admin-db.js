@@ -1,4 +1,4 @@
-// 站長後台的資料庫（data/admin.db，src/lib/admin/db.ts 建的那份）的命令列工具。CommonJS。
+// 站長後台的資料庫（data/admin.db，src/features/admin/lib/db.ts 建的那份）的命令列工具。CommonJS。
 // 2026-11-26 起待辦的正本在資料庫（使用者：「以後 todo 直接寫進網站後台，不用讀 MD」），TODO.md 已刪（舊版在 git 歷史）。
 //
 // 讀：
@@ -70,7 +70,7 @@ const writing =
   (cmd === "todo" && ["add", "edit", "done", "drop", "reopen", "ask", "say"].includes(rest[0])) || (cmd === "done" && rest[0] === "add");
 const db = new DatabaseSync(file, { readOnly: !writing });
 db.exec("PRAGMA busy_timeout = 3000");
-// 跟網站（src/lib/admin/db.ts）同一套；唯讀連線不能改模式
+// 跟網站（src/features/admin/lib/db.ts）同一套；唯讀連線不能改模式
 if (writing) db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA journal_size_limit = 4194304;");
 const version = db.prepare("PRAGMA user_version").get().user_version;
 if ((cmd === "todo") && version < 2) {
@@ -102,7 +102,7 @@ function readDetail(a) {
 }
 
 if (cmd === "search") {
-  // 全文搜尋（TODO S4）：待辦、完成紀錄、操作紀錄一次搜，跟後台 /admin/search 同一套（src/lib/admin/db.ts 的 searchAdmin）。
+  // 全文搜尋（TODO S4）：待辦、完成紀錄、操作紀錄一次搜，跟後台 /admin/search 同一套（src/features/admin/lib/db.ts 的 searchAdmin）。
   // 3 個字以上走 FTS5 trigram（有排序，命中處用【】標出來）；2 個字以下退回 LIKE
   need(version >= 5, "資料庫還沒有 search 表：網站升級重啟、開一次後台之後才有（migration 5）。");
   const q = rest.join(" ").trim();
@@ -153,13 +153,13 @@ if (cmd === "search") {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".mdx")) : [];
   const rev = version >= 6 ? new Map(db.prepare("SELECT slug, status, note, updated_at FROM blog_review").all().map((r) => [r.slug, r])) : new Map();
   const LAB = { pending: "待審", approved: "已核准", rejected: "已退回" };
-  // 已發布、內容跟 content/blog/ 那篇一樣（只差 date）的不列，跟後台 /admin/blog 同一套規則（lib/admin/blog-drafts.ts 的 alreadyPublished）
+  // 已發布、內容跟 content/blog/ 那篇一樣（只差 date）的不列，跟後台 /admin/blog 同一套規則（features/admin/lib/blog-drafts.ts 的 alreadyPublished）
   const withoutDate = (s) => s.replace(/\r\n/g, "\n").replace(/^date:.*$/m, "").trim();
   const published = [];
   const rows = files.flatMap((f) => {
     const slug = f.slice(0, -4);
     const text = fs.readFileSync(path.join(dir, f), "utf8");
-    // 英文版草稿（待辦 A5）：<中文 slug>-en.mdx，核准後放 content/blog-en/<中文 slug>.mdx（規則同 lib/admin/blog-drafts.ts 的 publishedPath）
+    // 英文版草稿（待辦 A5）：<中文 slug>-en.mdx，核准後放 content/blog-en/<中文 slug>.mdx（規則同 features/admin/lib/blog-drafts.ts 的 publishedPath）
     const zhSlug = slug.endsWith("-en") && fs.existsSync(path.join(root, "content", "blog", `${slug.slice(0, -3)}.mdx`)) ? slug.slice(0, -3) : null;
     const post = zhSlug ? path.join(root, "content", "blog-en", `${zhSlug}.mdx`) : path.join(root, "content", "blog", f);
     if (fs.existsSync(post) && withoutDate(fs.readFileSync(post, "utf8")) === withoutDate(text)) {
@@ -174,8 +174,8 @@ if (cmd === "search") {
   if (rows.length === 0) console.log("沒有要審的草稿。");
   for (const { slug, title, r } of rows) console.log(`${LAB[r?.status ?? "pending"].padEnd(4, "　")} ${slug}　${title}${r?.note ? `　— ${r.note}` : ""}${r ? `　(${tw(r.updated_at)})` : ""}`);
   if (published.length) console.log(`\n（另有 ${published.length} 篇已經發布、內容一樣，沒列出也不會出現在後台：${published.join("、")}。移到 content/drafts/_published/ 收乾淨）`);
-  console.log("\n已核准的：搬進 content/blog/、日期改當天、跑 vitest（lib/content）、push，草稿移到 content/drafts/_published/（2026-11-30 使用者：「blog後台沒有清空阿」）；做完把結果回給使用者。");
-  console.log("［英文版］的：放 content/blog-en/<中文 slug>.mdx（日期不改，跟中文原文一樣）、在 lib/i18n/config.ts 的 EN_POSTS 加一行；做法在 kbs-site parts/17.md「英文版文章」。");
+  console.log("\n已核准的：搬進 content/blog/、日期改當天、跑 vitest（features/blog）、push，草稿移到 content/drafts/_published/（2026-11-30 使用者：「blog後台沒有清空阿」）；做完把結果回給使用者。");
+  console.log("［英文版］的：放 content/blog-en/<中文 slug>.mdx（日期不改，跟中文原文一樣）、在 shared/i18n/config.ts 的 EN_POSTS 加一行；做法在 kbs-site parts/17.md「英文版文章」。");
 } else if (cmd === "log") {
   for (const r of db.prepare("SELECT at, action, detail FROM admin_log ORDER BY id DESC LIMIT 20").all()) {
     console.log(`${tw(r.at)}  ${r.action}  ${r.detail}`);

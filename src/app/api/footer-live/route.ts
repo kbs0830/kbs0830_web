@@ -1,6 +1,6 @@
 import { NextResponse, connection } from "next/server";
-import { rareToday } from "@/lib/live/rare-today";
-import { readUptime } from "@/lib/ops/status";
+import { rareToday } from "@/features/radar/lib/rare-today";
+import { readUptime } from "@/features/ops/lib/status";
 
 // 首頁頁尾兩個即時小東西（TODO Q2，2026-11-28）：「● 正常運作」跟「今日は珍しい機体」。
 // 原本是首頁的 Server Component 在伺服器端即時讀檔（connection()），首頁因此變成「靜態外殼＋之後補送」，

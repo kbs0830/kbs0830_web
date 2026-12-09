@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import TravelView from "@/components/content/TravelView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import TravelView from "@/features/travel/components/TravelView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 旅行地球（TODO A5，2026-11-21）：飛行紀錄＋住宿紀錄放在同一顆地球上。/flights、/hotels 照舊（明細在那兩頁）。
 // 地球是 client（Canvas 2D），資料 build 時就算好傳進去；靜態頁，有 Markdown 版。

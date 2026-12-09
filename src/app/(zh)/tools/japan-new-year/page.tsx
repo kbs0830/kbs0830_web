@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/layout/PageShell";
-import JapanNewYearBody from "@/components/tools/JapanNewYearBody";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import JapanNewYearBody from "@/features/japan-new-year/components/JapanNewYearBody";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-12-02：內容與官方來源在 lib/tools/japan-new-year.ts；2026-12-06 版面改成時間軸（健檢包 D）
+// 2026-12-02：內容與官方來源在 features/japan-new-year/lib/japan-new-year.ts；2026-12-06 版面改成時間軸（健檢包 D）
 export const metadata: Metadata = withShare({
   title: `日本年末年始 2026–27｜12/29–1/3 店家有開嗎、電車、銀行、初詣 — ${OWNER_NAME}`,
   description: "日本跨年（12/29–1/3）官廳、銀行、郵局、電車、百貨超商、神社初詣怎麼安排：一句總結＋日期 × 業別時間軸，點一天看細節，法令與官方公告標出處，今年還沒公告的標清楚，標資料查證日。",

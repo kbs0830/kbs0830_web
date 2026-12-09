@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import CustomsCheck from "@/components/taiwan-customs/CustomsCheck";
-import CustomsQuickList from "@/components/taiwan-customs/CustomsQuickList";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { CHECKED, SRC } from "@/lib/taiwan-customs/rules";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import CustomsCheck from "@/features/taiwan-customs/components/CustomsCheck";
+import CustomsQuickList from "@/features/taiwan-customs/components/CustomsQuickList";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { CHECKED, SRC } from "@/features/taiwan-customs/lib/rules";
 
 // 2026-12-08 新工具挑題第 1 名（搜尋數據：japan-tax 頁面層 125 曝光＝在日本買東西的人，下一步是「帶回台灣會不會超過」）。
-// 規則與官方出處在 lib/taiwan-customs/rules.ts；去日本那一頭是 /tools/japan-entry
+// 規則與官方出處在 features/taiwan-customs/lib/rules.ts；去日本那一頭是 /tools/japan-entry
 export const metadata: Metadata = withShare({
   title: `回台灣入境免稅額檢查：酒 1.5 公升、菸 1 條、3.5 萬元 · 從日本帶回台灣 — ${OWNER_NAME}`,
   description: "從日本回台灣，每人免稅：酒 1.5 公升（18 歲以上）、捲菸 200 支（20 歲以上）、其他東西合計新臺幣 3 萬 5 千元。輸入買的酒、菸、藥妝、保健食品、茶葉、現金，馬上知道走綠線還是紅線、超過多少；肉乾、新鮮水果、電子煙不能帶。數字出自關務署、防檢署官方頁。",

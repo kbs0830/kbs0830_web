@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import type { Route } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, Ext, In as InZh, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME, REPO_URL } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, Ext, In as InZh, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { EMAIL, OWNER_NAME, REPO_URL } from "@/shared/site/site";
 
 // 英文版授權與版權（2026-12-02），跟 (zh)/license/page.tsx 一節對一節。授權範圍（保留所有權利、PolyForm Noncommercial）是使用者決定的，翻譯不能改變意思。
 export const metadata: Metadata = withShare({

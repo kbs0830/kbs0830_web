@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import BulletList from "@/components/ui/BulletList";
-import FareCalcJa from "@/components/thsr/FareCalcJa";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { FARE_SOURCE, FARE_STATIONS_JA, FARE_UPDATED, PASS, earlyBird, fare } from "@/lib/thsr/fares";
-import { THSR_JA_CHECKED, THSR_SRC } from "@/lib/thsr/sources-ja";
-import { TRAINS } from "@/lib/thsr/timetable";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import BulletList from "@/shared/ui/BulletList";
+import FareCalcJa from "@/features/thsr/components/FareCalcJa";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { FARE_SOURCE, FARE_STATIONS_JA, FARE_UPDATED, PASS, earlyBird, fare } from "@/features/thsr/lib/fares";
+import { THSR_JA_CHECKED, THSR_SRC } from "@/features/thsr/lib/sources-ja";
+import { TRAINS } from "@/features/thsr/lib/timetable";
 
 // 日本語版（2026-12-09）：日本から台湾に来る人向けに書き直した「台湾新幹線の料金・乗り方」。
 // 中文版・英語版（/tools/thsr）は待避・交会・空席のツールで、日本人が調べる「料金・きっぷの買い方・自由席・早割」とは違うため、訳さず別の内容にした。
-// 運賃は lib/thsr/fares.json（TDX から一度だけ取得、実行時に TDX を呼ばない）。ルールは台湾高速鉄道の公式ページ（出典は lib/thsr/sources-ja.ts）
+// 運賃は features/thsr/data/fares.json（TDX から一度だけ取得、実行時に TDX を呼ばない）。ルールは台湾高速鉄道の公式ページ（出典は features/thsr/lib/sources-ja.ts）
 const nt = (n: number) => n.toLocaleString("en-US");
 const std = (a: number, b: number) => fare("standard", a, b)!;
-/** 時刻表（lib/thsr/timetable.json）から、南下列車で a→b にかかる最短・最長の分数 */
+/** 時刻表（features/thsr/data/timetable.json）から、南下列車で a→b にかかる最短・最長の分数 */
 function rideRange(a: number, b: number): [number, number] {
   const d = TRAINS.flatMap((t) => {
     const s = t.stops.find((x) => x[0] === a);

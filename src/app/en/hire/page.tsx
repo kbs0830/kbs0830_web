@@ -3,11 +3,11 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import SectionHeading from "@/components/ui/SectionHeading";
-import BulletList from "@/components/ui/BulletList";
-import { EMAIL, HIRE_ENABLED, OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import SectionHeading from "@/shared/ui/SectionHeading";
+import BulletList from "@/shared/ui/BulletList";
+import { EMAIL, HIRE_ENABLED, OWNER_NAME } from "@/shared/site/site";
 
 // 英文版接案頁（2026-12-02），跟 (zh)/hire/page.tsx 一段對一段；一樣受 HIRE_ENABLED 控制（現在關著＝404，sitemap 也不列）。
 // ⚠️ 沒有價位、每週時數、接不接日本案子：使用者還沒給條件，不要自己編。
@@ -41,7 +41,7 @@ function Service({ title, children, proof }: { title: string; children: ReactNod
 }
 
 export default function EnglishHirePage() {
-  if (!HIRE_ENABLED) notFound(); // 先隱藏，見 lib/site/site.ts
+  if (!HIRE_ENABLED) notFound(); // 先隱藏，見 shared/site/site.ts
   return (
     <PageShell
       locale="en"

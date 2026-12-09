@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import type { Route } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, Ext, In as InZh, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, Ext, In as InZh, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版 AI 使用說明（2026-12-02），跟 (zh)/ai/page.tsx 一節對一節；換模型時兩邊的模型名稱一起改。
 export const metadata: Metadata = withShare({

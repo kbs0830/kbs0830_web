@@ -5,7 +5,7 @@
 //      記錄器沒開、接收器離線的小時整段扣掉，時段邊界前後 5 分鐘的班次也不算（邊界誤差不是漏接）。
 //   2. 停機時間：接收器離線（沒回應或沒在收訊號）的比例，來源是 radar.json 每 2 秒一次的輪詢。
 //   3. 沒解到航班號：收到的飛機裡沒有呼號（算不出航空公司）的比例。私人機、軍機、直升機本來就沒有航班號，不全是漏解。
-// 純函式，不碰檔案；讀檔、快取在 src/lib/live/radar-capture.ts。只有比例與班數，不放座標、距離、方位。
+// 純函式，不碰檔案；讀檔、快取在 src/features/radar/lib/radar-capture.ts。只有比例與班數，不放座標、距離、方位。
 
 const { iataFlight } = require("./airline-codes");
 const { parseCsvLine } = require("./radar-enrich");

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import StatusView from "@/components/content/StatusView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import StatusView from "@/features/ops/components/StatusView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版 /en/status（2026-12-02）：畫面跟中文版共用 StatusView，事故報告英文在 lib/ops/incidents-en.ts。
+// 英文版 /en/status（2026-12-02）：畫面跟中文版共用 StatusView，事故報告英文在 features/ops/lib/incidents-en.ts。
 export const metadata: Metadata = withShare(
   {
     title: `Status — ${OWNER_NAME}`,

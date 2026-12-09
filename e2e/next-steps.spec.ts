@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// 2026-12-07：工具頁第一屏答案下面的「接著用」（lib/site/next-steps.ts 的情境鏈）＋404 頁的常用工具。
+// 2026-12-07：工具頁第一屏答案下面的「接著用」（shared/registry/next-steps.ts 的情境鏈）＋404 頁的常用工具。
 // 卡片接在 ToolFaq 最前面，不是頁尾。
 
 test("日幣頁：接著用在常見問答前面、有 1 個 chip、每張有 data-track", async ({ page }) => {

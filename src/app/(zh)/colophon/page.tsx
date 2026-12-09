@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import ColophonView from "@/components/content/ColophonView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import ColophonView from "@/features/ops/components/ColophonView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 本站構造（TODO A8，2026-11-21）：架構圖＋每個環節的說明卡，數字是現在的值。
-// 內容在 components/content/ColophonView.tsx（跟英文 /en/colophon 共用，2026-12-01）。
+// 內容在 features/ops/components/ColophonView.tsx（跟英文 /en/colophon 共用，2026-12-01）。
 export const metadata: Metadata = withShare(
   {
     title: `本站構造 · Colophon — ${OWNER_NAME}`,

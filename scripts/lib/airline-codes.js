@@ -1,5 +1,5 @@
 // @ts-check
-// ICAO 航空公司三碼 ↔ IATA 兩碼、雷達呼號 → 時刻表班號（2026-12-03 從 src/lib/live/board-match.ts 搬出來）。
+// ICAO 航空公司三碼 ↔ IATA 兩碼、雷達呼號 → 時刻表班號（2026-12-03 從 src/features/airports/lib/board-match.ts 搬出來）。
 // 搬出來的原因：每小時 CSV 的記錄器（scripts/lib/radar-flights.js，前門載入的純 JS）也要把架次對到小港時刻表，
 // TS 這邊（board-match.ts）改成 import 這一份，不要再抄第二份。
 

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import AirTravelStatsView from "@/components/tools/pages/AirTravelStatsView";
-import { OWNER_NAME } from "@/lib/site/site";
-import { data, ymLabelEn } from "@/lib/travel/aviation-stats";
+import { withShare } from "@/shared/site/share-meta";
+import AirTravelStatsView from "@/features/air-travel-stats/components/AirTravelStatsView";
+import { OWNER_NAME } from "@/shared/site/site";
+import { data, ymLabelEn } from "@/features/air-travel-stats/lib/aviation-stats";
 
 export const metadata: Metadata = withShare({
   title: `Taiwan–Japan Air Travel Stats: Taiwanese Visitors to Japan and Taiwan Airport Passengers Since the Pandemic · Air Travel Stats — ${OWNER_NAME}`,

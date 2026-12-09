@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import KoyoTool from "@/components/koyo/KoyoTool";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { AUTUMN_STATIONS, FETCHED, JMA_INDEX, KOYO_YEARS, SHISHIN, SOURCES, STATIONS } from "@/lib/koyo/data";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import KoyoTool from "@/features/koyo/components/KoyoTool";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { AUTUMN_STATIONS, FETCHED, JMA_INDEX, KOYO_YEARS, SHISHIN, SOURCES, STATIONS } from "@/features/koyo/lib/data";
 
 // 2026-12-09 新工具「紅葉平年日」（工具挑題第 5 名；使用者：12～2 月是規劃春天賞櫻的時候，秋天內容明年 8 月前就位）。
-// 資料：氣象廳「生物季節観測」平年日（1991～2020），scripts/gen-sakura-koyo.py 抓一次存成 lib/koyo/data.json，網站不即時打氣象廳。
+// 資料：氣象廳「生物季節観測」平年日（1991～2020），scripts/gen-sakura-koyo.py 抓一次存成 features/koyo/data/data.json，網站不即時打氣象廳。
 // 不做自己的預測：預測只放官方／權威機構連結。獨立頁（不併進 /tools/sakura）：搜尋意圖不同（楓葉見頃），sakura 頁正在調 title，混在一起會稀釋；
 // 櫻花「你去的日期約幾分開」另外補在 /tools/sakura（SakuraDateCheck），共用同一份 data／status。
 export const metadata: Metadata = withShare({

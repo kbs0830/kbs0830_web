@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell from "@/components/admin/AdminShell";
-import WorkersBoard from "@/components/admin/WorkersBoard";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
+import AdminShell from "@/features/admin/components/AdminShell";
+import WorkersBoard from "@/features/admin/components/WorkersBoard";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
 
 // 站長後台 · 工人看板（2026-12-02）：總機派出去的工人做到哪。資料由 client 每 15 秒向 /api/admin/workers 抓。
 export const metadata: Metadata = { title: "工人看板" };

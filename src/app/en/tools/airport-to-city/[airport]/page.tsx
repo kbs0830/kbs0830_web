@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AirportCityView } from "@/components/tools/pages/AirportToCityView";
-import { withShare } from "@/lib/site/share-meta";
-import { AIRPORT_SLUGS, airportBySlug } from "@/lib/tools/airport-city";
+import { AirportCityView } from "@/features/airport-to-city/components/AirportToCityView";
+import { withShare } from "@/shared/site/share-meta";
+import { AIRPORT_SLUGS, airportBySlug } from "@/features/airport-to-city/lib/airport-city";
 
 // 機場到市區每機場一頁（2026-12-02）：7 頁靜態產生，不存在的網址要 404
 export const ensureStatic = "navigation";

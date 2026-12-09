@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JpHolidays from "@/components/tools/JpHolidays";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JpHolidays from "@/features/jp-holidays/components/JpHolidays";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-11-30：日本祝日・連假，邏輯與依據在 lib/tools/jp-holidays.ts（對照內閣府公布的 2026、2027 年）
+// 2026-11-30：日本祝日・連假，邏輯與依據在 features/jp-holidays/lib/jp-holidays.ts（對照內閣府公布的 2026、2027 年）
 export const metadata: Metadata = withShare({
   title: `幾月去日本人比較少？2027 日本連假 × 台灣連假對照（黃金週、盂蘭盆、年末年始） · JP Holidays — ${OWNER_NAME}`,
   description: "用假日資料看哪幾個月去日本人比較少：日本黃金週、盂蘭盆（お盆）、年末年始跟台灣連假重疊的時候標出來，含 2027 年台日連假對照。也能查日本任何一年（2022–2099）的國定假日、振替休日、國民の休日，以及連續 3 天以上的連假（黃金週、銀色週、年末年始），規劃旅行避開人潮與店休。依祝日法規則計算，不是手打清單。",

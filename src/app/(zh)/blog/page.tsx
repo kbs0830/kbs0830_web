@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
-import { withShare } from "@/lib/site/share-meta";
-import { getAllPosts, getSeriesPosts } from "@/lib/content/blog";
-import PageShell from "@/components/layout/PageShell";
-import BlogSearch from "@/components/content/BlogSearch";
-import { ArchiveNav, BlogLayout, PostArchive, SeriesShelf, TopicNav, groupByYearMonth, toListPost } from "@/components/content/BlogIndex";
-import { OWNER_NAME } from "@/lib/site/site";
+import DotList from "@/shared/ui/DotList";
+import { withShare } from "@/shared/site/share-meta";
+import { getAllPosts, getSeriesPosts } from "@/features/blog/lib/blog";
+import PageShell from "@/shared/layout/PageShell";
+import BlogSearch from "@/features/blog/components/BlogSearch";
+import { ArchiveNav, BlogLayout, PostArchive, SeriesShelf, TopicNav, groupByYearMonth, toListPost } from "@/features/blog/components/BlogIndex";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `記事 · 技術部落格 — ${OWNER_NAME}`,

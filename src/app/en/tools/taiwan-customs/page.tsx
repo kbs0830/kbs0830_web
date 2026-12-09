@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import CustomsCheck from "@/components/taiwan-customs/CustomsCheck";
-import CustomsQuickList from "@/components/taiwan-customs/CustomsQuickList";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { CHECKED, SRC } from "@/lib/taiwan-customs/rules";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import CustomsCheck from "@/features/taiwan-customs/components/CustomsCheck";
+import CustomsQuickList from "@/features/taiwan-customs/components/CustomsQuickList";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { CHECKED, SRC } from "@/features/taiwan-customs/lib/rules";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
 
-// 英文版（2026-12-08）：入境台灣的外國旅客。規則、數字、官方出處跟中文版同一份 lib/taiwan-customs/rules.ts（每個出處有 en／enUrl 欄位）。
+// 英文版（2026-12-08）：入境台灣的外國旅客。規則、數字、官方出處跟中文版同一份 features/taiwan-customs/lib/rules.ts（每個出處有 en／enUrl 欄位）。
 // 官方有英文頁的（關務署台北關稅局、全國法規資料庫）連英文頁；沒有的（現金、植物罰則）連中文頁並標 (Chinese)
 export const metadata: Metadata = withShare({
   title: "Taiwan Customs Duty-Free Allowance 2026: Alcohol, Cigarettes, Prohibited Items",

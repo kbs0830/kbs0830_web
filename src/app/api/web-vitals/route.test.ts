@@ -114,7 +114,7 @@ describe("web-vitals API route", () => {
 
   it("key 總數有上限（2026-12-04 資安檢查）：滿了不收新頁面，已經有的 key 照收，檔案不會無限長大", async () => {
     const { POST, MAX_KEYS } = await import("./route");
-    const { readVitals } = await import("@/lib/stats/web-vitals");
+    const { readVitals } = await import("@/features/stats/lib/web-vitals");
     // 先塞到只差一個：模擬有人用 /a1、/a2… 灌 key
     const seed = Object.fromEntries(Array.from({ length: MAX_KEYS - 1 }, (_, i) => [`/p${i}`, { LCP: [1000] }]));
     fs.writeFileSync(vitalsFile, JSON.stringify(seed));
@@ -137,7 +137,7 @@ describe("web-vitals API route", () => {
   });
   it("CLS／INP／LCP 帶的元素選擇器另外存（2026-11-30）；其他指標、怪字串不存，樣本本身照收", async () => {
     const { POST, GET } = await import("./route");
-    const { readTargets } = await import("@/lib/stats/web-vitals");
+    const { readTargets } = await import("@/features/stats/lib/web-vitals");
     await POST(post({ name: "CLS", value: 0.25, page: "/blog", device: "mobile", target: "html>body>main>div.flex>img" }));
     await POST(post({ name: "INP", value: 312.6, page: "/", target: "button#theme" }));
     await POST(post({ name: "TTFB", value: 80, page: "/", target: "html" }));
@@ -161,7 +161,7 @@ describe("web-vitals API route", () => {
 
   it("元素樣本每個指標只留最近 300 筆", async () => {
     const { POST } = await import("./route");
-    const { readTargets } = await import("@/lib/stats/web-vitals");
+    const { readTargets } = await import("@/features/stats/lib/web-vitals");
     for (let i = 0; i < 305; i++) await POST(post({ name: "INP", value: i, page: "/", target: `div.n${i}` }));
     const list = readTargets().INP ?? [];
     expect(list).toHaveLength(300);
@@ -169,7 +169,7 @@ describe("web-vitals API route", () => {
   });
 
   it("topTargets：同一個元素合起來，超標次數多的排前面", async () => {
-    const { topTargets } = await import("@/lib/stats/web-vitals");
+    const { topTargets } = await import("@/features/stats/lib/web-vitals");
     const top = topTargets({
       CLS: [
         ["/", 0.02, "a", 0], ["/", 0.03, "a", 0], ["/", 0.04, "a", 0],

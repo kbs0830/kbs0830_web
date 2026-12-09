@@ -1,6 +1,6 @@
 import { NextResponse, connection } from "next/server";
-import { seatsTo, STATION_IDS } from "@/lib/thsr/seats";
-import { tdxCached, tdxConfigured } from "@/lib/tdx/client";
+import { seatsTo, STATION_IDS } from "@/features/thsr/lib/seats";
+import { tdxCached, tdxConfigured } from "@/shared/tdx/client";
 
 // 高鐵剩餘座位（小工具 /tools/thsr 的「剩餘座位」分頁）：?from=起站ID&to=訖站ID（TDX StationID，例 1000＝台北、1070＝左營）。
 // 資料：TDX 即時剩餘座位狀態，每個起站快取 3 分鐘（這把金鑰每分鐘只有 5 次額度、整個網站共用；12 站全被查過也每分鐘 ≤ 4 次）；掛掉時給上一次的資料並標 stale。

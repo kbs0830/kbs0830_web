@@ -1,6 +1,6 @@
-import { pageCardImage } from "@/lib/site/og-card";
+import { pageCardImage } from "@/shared/site/og-card";
 
-// 這頁的分享圖（版面在 lib/site/og-card.tsx）。即時航班不放進圖裡（圖會停在 build 那一刻）
+// 這頁的分享圖（版面在 shared/site/og-card.tsx）。即時航班不放進圖裡（圖會停在 build 那一刻）
 export const alt = "PINGWEI LI · 高雄小港機場航班動態";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

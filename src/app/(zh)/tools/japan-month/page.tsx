@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { JapanMonthIndex } from "@/components/tools/JapanMonthPage";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import { JapanMonthIndex } from "@/features/japan-month/components/JapanMonthPage";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 日本幾月去（2026-12-07）：索引頁，12 個月各一句結論；每月頁在 [month]/page.tsx
 export const metadata: Metadata = withShare({

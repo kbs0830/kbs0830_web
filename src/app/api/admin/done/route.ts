@@ -1,6 +1,6 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
-import { isAdminRequest } from "@/lib/admin/auth";
-import { listDone } from "@/lib/admin/db";
+import { isAdminRequest } from "@/features/admin/lib/auth";
+import { listDone } from "@/features/admin/lib/db";
 
 // 完成紀錄的全文跟搜尋（2026-11-26，使用者：「admin 後台開始卡了」→「也改完成頁」）。
 // /admin/done 列表只帶日期＋標題（原本把全部全文塞進頁面，壓縮後還有 131 KB），全文跟搜尋都走這支：

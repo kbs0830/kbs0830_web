@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import DatasetJsonLd from "@/components/tools/DatasetJsonLd";
-import ElectionApp from "@/components/election/ElectionApp";
-import { electionFirstView } from "@/lib/election/first-view";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import DatasetJsonLd from "@/features/tool-catalog/components/DatasetJsonLd";
+import ElectionApp from "@/features/election-map/components/ElectionApp";
+import { electionFirstView } from "@/features/election-map/lib/first-view";
+import { OWNER_NAME } from "@/shared/site/site";
 import meta from "../../../../../public/election/meta.json";
 
-// 2026-11-30：互動地圖是站內 React 元件（components/election/），資料在 public/election/*.json、切到哪個資料集才載入。
+// 2026-11-30：互動地圖是站內 React 元件（features/election-map/components/），資料在 public/election/*.json、切到哪個資料集才載入。
 // 資料由 Python 專案（election-analysis）產生：src/export_json.py → scripts/sync-election.js 複製過來，整合計畫見該專案 docs/INTEGRATION_PLAN.md。
 
 // 年份範圍與註記從 public/election/meta.json 讀（election-analysis 的 export_json.py 產生），資料更新後頁面文字自己跟著，不手寫年份
@@ -39,7 +39,7 @@ export default function Page() {
       <ToolJsonLd href="/tools/election-map" />
       <DatasetJsonLd tool="election-map" />
 
-      {/* 第一張圖（預設狀態）build 時先算好，HTML 一到就有地圖（2026-12-04，lib/election/first-view.ts） */}
+      {/* 第一張圖（預設狀態）build 時先算好，HTML 一到就有地圖（2026-12-04，features/election-map/lib/first-view.ts） */}
       <ElectionApp first={electionFirstView()} />
 
       {/* 地圖下面的說明（2026-12-08，桌機 LCP）：載入時地圖先留 3,080px 高，這段一定在第一屏外，先跳過排版。

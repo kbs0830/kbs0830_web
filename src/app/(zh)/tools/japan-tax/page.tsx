@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JapanTax from "@/components/tools/JapanTax";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import TaxFreePanel from "@/components/tools/panels/TaxFreePanel";
-import Tabs from "@/components/ui/Tabs";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JapanTax from "@/features/japan-tax/components/JapanTax";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import TaxFreePanel from "@/features/japan-tax/components/TaxFreePanel";
+import Tabs from "@/shared/ui/Tabs";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
 // 日本消費稅換算（TODO J6，2026-11-24）。2026-12-02 小工具整併：「日本退稅試算」（/tools/tax-free）併進來當第二個分頁 #refund，舊網址在 next.config.ts 轉過來
 export const metadata: Metadata = withShare({

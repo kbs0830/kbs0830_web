@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
+import DotList from "@/shared/ui/DotList";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { dataFile } from "@/lib/data-file";
-import PageShell from "@/components/layout/PageShell";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import { CARDS, CardSvg, type CardStats } from "@/components/live/RadarCards";
-import CardDownload from "@/components/live/CardDownload";
-import { detail, readState } from "../../../../../scripts/lib/radar.js";
-import { OWNER_NAME } from "@/lib/site/site";
+import { dataFile } from "@/shared/server/data-file";
+import PageShell from "@/shared/layout/PageShell";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import { CARDS, CardSvg, type CardStats } from "@/features/radar/components/RadarCards";
+import CardDownload from "@/shared/tool-kit/CardDownload";
+import { detail, readState } from "@scripts/lib/radar.js";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 直播／社群用的圖卡（縮圖、方形貼文、限動、統計卡、頭像、直播等待畫面），數字用 /radar 頁公開的統計即時畫出來，每張可下載 PNG。
 // 站長用的工具頁：不收錄（noindex）、不進 sitemap。圖上的飛機位置是示意，不是真實航班。

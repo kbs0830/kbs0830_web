@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // 工具頁沒有 data-hydrated（只有首頁有），不能用 gotoReady：用 page.goto，互動用 toPass 等 hydration（照 power-bank.spec 的寫法）
 
 // 日本紅葉・楓葉時間表（2026-12-09）：/tools/koyo。櫻花部分在 /tools/sakura（e2e/sakura.spec.ts 的日期檢查）。
-// 資料與判斷邏輯在 lib/koyo/data.test.ts 驗；這裡看畫面：第一屏有圖、選日期結論即時變、網址可分享、手機不溢出、axe。
+// 資料與判斷邏輯在 features/koyo/lib/data.test.ts 驗；這裡看畫面：第一屏有圖、選日期結論即時變、網址可分享、手機不溢出、axe。
 
 const result = (page: Page) => page.getByTestId("sk-result");
 const headline = (page: Page) => page.getByTestId("sk-headline");

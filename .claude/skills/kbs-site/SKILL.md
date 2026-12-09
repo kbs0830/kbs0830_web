@@ -7,7 +7,7 @@ description: kbs0830_web 各頁面與區塊的設計紀錄全文：NavBar／Foot
 
 **怎麼讀**：先看下面的目錄，只讀這次工作有關的 `parts/NN.md`（Read 讀整檔）；檔案大小會一直變，以 `ls -l` 為準。
 CLAUDE.md 搬出來的細節（深色模式架構、Tailwind v4 地雷經過、Server/Client 分工表、動畫元件對照表、pnpm、PS1 編碼、Git hooks、Hero 滑鼠互動例外）在 **`details.md`**（2026-11-25）。
-**新紀錄寫進對應的 parts，不要加回 CLAUDE.md**；有意思的功能同時寫成部落格（`content/blog/*.mdx`，tags 只能從 `lib/content/blog-topics.ts` 挑），並在 parts 裡寫出文章 slug。
+**新紀錄寫進對應的 parts，不要加回 CLAUDE.md**；有意思的功能同時寫成部落格（`content/blog/*.mdx`，tags 只能從 `features/blog/lib/blog-topics.ts` 挑），並在 parts 裡寫出文章 slug。
 
 ## 目錄
 

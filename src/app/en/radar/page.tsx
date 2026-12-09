@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import RadarView from "@/components/content/RadarView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import RadarView from "@/features/radar/components/RadarView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版 /en/radar（2026-12-02）：畫面跟中文版共用 RadarView。隱私規則一樣：只有數字、航空公司、時段，不放位置、涵蓋範圍、離哪個機場多近。
 export const metadata: Metadata = withShare({

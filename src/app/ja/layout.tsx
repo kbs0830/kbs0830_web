@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import SiteDocument from "@/components/layout/SiteDocument";
-import { layoutMetadata } from "@/lib/site/home-meta";
-import { siteJsonLd } from "@/lib/site/json-ld";
-import { ui } from "@/lib/i18n/ui";
+import SiteDocument from "@/app/_shell/SiteDocument";
+import { layoutMetadata } from "@/features/home/lib/home-meta";
+import { siteJsonLd } from "@/shared/site/json-ld";
+import { ui } from "@/shared/i18n/ui";
 import "../globals.css";
 
 // 日本語版の root layout（2026-12-02 日文版第一階段）：<html lang="ja"> を伺服器が直接出力する（検索エンジンが見る）。

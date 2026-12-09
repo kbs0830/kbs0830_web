@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/layout/PageShell";
-import JapanNewYearBody from "@/components/tools/JapanNewYearBody";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import JapanNewYearBody from "@/features/japan-new-year/components/JapanNewYearBody";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版（2026-12-02）：內容與中文版共用 lib/tools/japan-new-year.ts
+// 英文版（2026-12-02）：內容與中文版共用 features/japan-new-year/lib/japan-new-year.ts
 export const metadata: Metadata = withShare({
   title: `Japan New Year Holidays 2026–27: Shops, Trains, Banks, Hatsumode (29 Dec–3 Jan) — ${OWNER_NAME}`,
   description: "What is open in Japan from 29 Dec to 3 Jan: government offices, banks, post offices, trains, stores and shrine visits. A one-line summary and a day-by-type timeline, law and official notices with sources, and clear flags for what is not announced yet.",

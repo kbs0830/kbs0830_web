@@ -4,7 +4,7 @@
 #   跑 scripts\build-kaohsiung-accidents.py --sync：
 #   警政署每年才上架一包（114 年那包 2026-03-06 才出現，更新頻率「不定期」），整套 ZIP 約 300 MB、解析要 4 分鐘，所以每天只做輕量檢查：
 #   各年 ZIP 的遠端大小有沒有變、上一個完整年度的新資料集有沒有上架（從 2027-01-01 起才會去找 115 年）。沒變就直接結束，只記一行 log。
-#   有變 → 重新下載變動的 ZIP、整批重建 → 只有 public\accidents\kaohsiung.json 變動才往下 → 跑 src\lib\accidents\model.test.ts
+#   有變 → 重新下載變動的 ZIP、整批重建 → 只有 public\accidents\kaohsiung.json 變動才往下 → 跑 src\features\kaohsiung-accidents\lib\model.test.ts
 #   → commit → 推到 origin/main → CI 部署。
 # 「上次建置時的 ZIP 大小」存在 data\cache\accident-zips\state.json（pending → built）：python 建好先記成 pending，這裡 commit／push 成功（或確認內容沒變）
 #   才用 --accept-state 轉正；中途失敗就不轉正，隔天會再重建，不會漏。ZIP 快取也放在同一個資料夾（約 300 MB，gitignore 的 data\ 底下）。
@@ -81,7 +81,7 @@ Log "  有新資料：$jsonRel 變動，開始驗證"
 
 # 4. 單元測試（年份連續、各年死亡數對得上全國、排行不被預設座標灌水…）
 $vitest = Join-Path $repo "node_modules\vitest\vitest.mjs"
-$r = Invoke-Native -File "node" -Arguments @($vitest, "run", "src/lib/accidents/model.test.ts")
+$r = Invoke-Native -File "node" -Arguments @($vitest, "run", "src/features/kaohsiung-accidents/lib/model.test.ts")
 if ($r.Code -ne 0) {
     Invoke-WtGit checkout -- . | Out-Null
     Fail "單元測試沒過（新資料不合理，沒有 commit）" $r.Out

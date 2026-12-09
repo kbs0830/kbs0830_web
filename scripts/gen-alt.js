@@ -1,4 +1,4 @@
-// 用本機 Ollama 的視覺模型替作品封面圖寫 alt 文字，輸出 src/lib/content/image-alt.json（commit 進 repo，人工看過再用）。
+// 用本機 Ollama 的視覺模型替作品封面圖寫 alt 文字，輸出 src/features/projects/data/image-alt.json（commit 進 repo，人工看過再用）。
 // 為什麼要：作品卡片的封面圖沒手寫 imageAlt 時，alt 只是「○○ 截圖」，螢幕閱讀器聽不出圖裡有什麼。
 // 用法：node scripts/gen-alt.js [--force]（只在桌機跑；已經有的不重算，--force 全部重算）。生成的字要看過，模型會看錯。
 const fs = require("node:fs");
@@ -7,7 +7,7 @@ const path = require("node:path");
 const OLLAMA = process.env.OLLAMA_URL ?? "http://127.0.0.1:11434";
 const MODEL = process.env.OLLAMA_VISION_MODEL ?? "gemma3:12b";
 const root = path.join(__dirname, "..");
-const outFile = path.join(root, "src", "lib", "content", "image-alt.json");
+const outFile = path.join(root, "src", "features", "projects", "data", "image-alt.json");
 const dir = path.join(root, "public", "image", "projects"); // 大圖（作品卡片／作品頁）；icons/ 底下的小圖示是裝飾，alt 留空才對
 
 const PROMPT =

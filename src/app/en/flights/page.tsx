@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import FlightsView from "@/components/content/FlightsView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import FlightsView from "@/features/travel/components/FlightsView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版 /en/flights（2026-12-02）：畫面跟中文版共用 FlightsView；只有航班代碼＋起降機場，不記日期。
 export const metadata: Metadata = withShare({

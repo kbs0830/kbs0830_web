@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import BulletList from "@/components/ui/BulletList";
-import CardCheckJa from "@/components/tra/CardCheckJa";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { TRA_JA_CHECKED, TRA_SRC } from "@/lib/tra/sources-ja";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import BulletList from "@/shared/ui/BulletList";
+import CardCheckJa from "@/features/tra/components/CardCheckJa";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { TRA_JA_CHECKED, TRA_SRC } from "@/features/tra/lib/sources-ja";
 
 // 日本語版（2026-12-09）：日本から台湾に来る人向けに書き直した「台鉄の乗り方」。
 // 中文版・英語版（/tools/tra）はリアルタイム遅延・交会・車次・注音略号のツールで、日本人が調べる「悠遊カードで乗れるか・列車の種類・予約」とは違うため、訳さず別の内容にした。
-// TDX は使わない（静的なページ）。ルールは国営台湾鉄路株式会社の公式ページ（出典は lib/tra/sources-ja.ts）
+// TDX は使わない（静的なページ）。ルールは国営台湾鉄路株式会社の公式ページ（出典は features/tra/lib/sources-ja.ts）
 export const metadata: Metadata = withShare({
   title: `台鉄（台湾の電車）の乗り方と悠遊カード：乗れる列車・予約 — ${OWNER_NAME}`,
   description: "台湾の在来線電車「台鉄」に悠遊カード（EasyCard）で乗れるか列車別に判定。太魯閣（タロコ）号・普悠瑪（プユマ）号・自強3000型は利用不可、自強号は50kmまで区間車運賃。自強号・莒光号・区間車の違いや指定席の予約、立ち席（無座）のルールも解説します。",

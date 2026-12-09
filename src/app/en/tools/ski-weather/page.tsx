@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import { SkiOverviewPage } from "@/components/tools/SkiWeatherPage";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import { SkiOverviewPage } from "@/features/ski-weather/components/SkiWeatherPage";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // English version (2026-12-02): same page body as the Chinese one (locale="en").
 export const metadata: Metadata = withShare({

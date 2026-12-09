@@ -1,7 +1,7 @@
 // @ts-check
 // 回應時間趨勢（2026-11-29，TODO W4，使用者：「我的網站部署跟查詢越來越久」）。
 // server.log 一個檔案只留一天，看不出「是不是越來越慢」。這支把每個請求的耗時記成「每小時一格的直方圖」，
-// 留 90 天，後台維運頁（lib/admin/views.ts）畫每天的 p50／p95。
+// 留 90 天，後台維運頁（features/admin/lib/views.ts）畫每天的 p50／p95。
 // - 只算真的從 Cloudflare 進來的頁面／API 請求（有 cf-ipcountry）：不算本機測試、watchdog 的 PowerShell、kbs0830- 開頭的自己人工具、
 //   預先載入、靜態檔（跟 raw-traffic.js 同一套規則）
 // - 只存直方圖（每格 11 個數字），不存網址、IP、UA

@@ -5,7 +5,7 @@
 //   node scripts/cf-access-radar-data.js --dry    只印會做什麼，不改 Cloudflare、不寫檔
 // 範圍：kbs0830.com/radar-data、/en/radar-data、/api/radar-data（各含底下的路徑）。
 // 登入方式：沿用 Google 身分提供者（類型 google）；原則：email 網域 nkust.edu.tw ＋ 站長本人（ADMIN_EMAIL，方便測試）。
-// 金鑰：.env.local 的 CLOUDFLARE_CONFIG_TOKEN（Access 應用程式與原則：編輯）。不印出來。網站端另有 src/lib/radar-data/access.ts 再驗一次。
+// 金鑰：.env.local 的 CLOUDFLARE_CONFIG_TOKEN（Access 應用程式與原則：編輯）。不印出來。網站端另有 src/features/radar-data/lib/access.ts 再驗一次。
 
 "use strict";
 const path = require("node:path");

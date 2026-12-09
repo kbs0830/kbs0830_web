@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
+import DotList from "@/shared/ui/DotList";
 import Link from "next/link";
-import PageShell from "@/components/layout/PageShell";
-import { SITE_URL } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import { SITE_URL } from "@/shared/site/site";
 
 // 站長後台的入口（TODO G5，2026-11-26，使用者：「首頁上加一格登入後台的按鈕，進到登入介面後分成訪客參觀跟登入」）。
 // 真正的登入由 Cloudflare Access 處理（/admin 沒登入會被轉去 kbs0830.cloudflareaccess.com），這頁只是分流：

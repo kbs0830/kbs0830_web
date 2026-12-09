@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import PlugCheck from "@/components/tools/PlugCheck";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import ToolFaq from "@/components/tools/ToolFaq";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import PlugCheck from "@/features/plug-check/components/PlugCheck";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）。判定ロジックは lib/tools/plug-check.ts
+// 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）。判定ロジックは features/plug-check/lib/plug-check.ts
 // 初期値は「日本の家電（100V）を台湾へ持っていく」場合。行き先を日本にすれば、海外の家電を日本で使う場合も確認できる
 export const metadata: Metadata = withShare({
   title: `海外旅行の家電チェック｜日本の家電は台湾で使える？電圧・周波数・プラグ — ${OWNER_NAME}`,

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell, { AdminSection } from "@/components/admin/AdminShell";
-import DecisionTable from "@/components/admin/DecisionTable";
-import LogList from "@/components/admin/LogList";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { listDecisions, recentEvents } from "@/lib/admin/db";
-import { readTodo, withoutDetail } from "@/lib/admin/todo";
+import AdminShell, { AdminSection } from "@/features/admin/components/AdminShell";
+import DecisionTable from "@/features/admin/components/DecisionTable";
+import LogList from "@/features/admin/components/LogList";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { listDecisions, recentEvents } from "@/features/admin/lib/db";
+import { readTodo, withoutDetail } from "@/features/admin/lib/todo";
 
 // 站長後台 · 待辦決策表（TODO G1「決策表」）：每一項待辦選先做／之後／不做，存在 data/admin.db。
 // Claude 開工前用 `node scripts/admin-db.js decisions` 讀「先做」的清單。

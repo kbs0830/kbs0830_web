@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), connection: async () => {} }));
-vi.mock("@/lib/travel/airport-board", () => ({ getBoards: async () => null }));
+vi.mock("@/features/airports/lib/airport-board", () => ({ getBoards: async () => null }));
 
 import { GET } from "@/app/api/radar/live/route";
 

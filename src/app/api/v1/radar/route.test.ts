@@ -3,15 +3,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-vi.mock("@/lib/travel/airport-board", () => ({ getBoards: async () => null }));
+vi.mock("@/features/airports/lib/airport-board", () => ({ getBoards: async () => null }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), connection: async () => {} }));
 
 import { GET } from "@/app/api/v1/radar/route";
 import { GET as legacy } from "@/app/api/radar/route";
 import { GET as liveGet } from "@/app/api/radar/live/route";
-import { openapi, schemas } from "@/lib/api/openapi";
-import { TOOLS } from "@/lib/api/mcp";
-import { apiRadar } from "@/lib/api/radar";
+import { openapi, schemas } from "@/features/developers/lib/openapi";
+import { TOOLS } from "@/features/developers/lib/mcp";
+import { apiRadar } from "@/features/radar/lib/radar-api";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "radar-v1-"));
 const file = path.join(dir, "radar.json");

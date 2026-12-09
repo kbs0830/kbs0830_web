@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import PageShell from "@/components/layout/PageShell";
-import { PostArchive, groupByYearMonth } from "@/components/content/BlogIndex";
-import { getAllPosts, readingMinutes } from "@/lib/content/blog";
-import { getAllPostsEn } from "@/lib/content/blog-en";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import { PostArchive, groupByYearMonth } from "@/features/blog/components/BlogIndex";
+import { getAllPosts, readingMinutes } from "@/features/blog/lib/blog";
+import { getAllPostsEn } from "@/features/blog/lib/blog-en";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版文章列表 /en/blog（2026-12-01，待辦 A5）：只列有英文版的幾篇（content/blog-en），最下面連回完整的中文列表。
 // 篇數少，不做搜尋、主題篩選、系列。2026-12-01 改版：跟中文列表同一套「依年月分段＋一篇一列」（標題、一行摘要、日期・閱讀時間・主題），

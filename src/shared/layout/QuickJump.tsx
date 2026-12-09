@@ -1,0 +1,297 @@
+"use client";
+
+import { useDeferredValue, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { Route } from "next";
+import Link from "next/link";
+import Modal from "@/shared/ui/Modal";
+import { SearchIcon } from "@/shared/ui/icons";
+import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, matchItems, type JumpItem } from "@/shared/registry/site-map";
+import { useLocale } from "@/shared/client/use-locale";
+import { localeHref } from "@/shared/i18n/config";
+import { JA_JUMP_ITEMS } from "@/shared/registry/tool-ja";
+
+type Index = { projects: JumpItem[]; posts: JumpItem[]; postsEn?: JumpItem[]; toolsEn?: JumpItem[] };
+
+// 全站快速跳轉（2026-11-23）：Ctrl+K／⌘K，或 NavBar／PageShell 的搜尋按鈕（送 OPEN_QUICK_JUMP 事件）。
+// 掛在 layout，每一頁都能用。頁面清單編在 client 裡（shared/registry/site-map.ts）；作品、文章第一次打開才下載 /jump-index.json。
+// 結果是一般的 <Link>（可以中鍵開新分頁）；↑↓ 只是移動高亮，Enter 等於點那一個連結。
+export default function QuickJump() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const [index, setIndex] = useState<Index | null>(null);
+  const [failed, setFailed] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const loading = useRef<AbortController | null>(null);
+  const [sent, setSent] = useState(""); // 這一次打開已經送過紀錄的字
+
+  // 打開：清空輸入、第一次打開時下載作品／文章清單。Ctrl+K、OPEN_QUICK_JUMP 事件、搜尋鈕（command="show-modal"，
+  // 瀏覽器原生打開後 <Modal> 呼叫 onOpen）都走這裡
+  const show = () => {
+    setQuery("");
+    setActive(0);
+    setSent("");
+    setOpen(true);
+    if (loading.current) return;
+    const ctrl = new AbortController();
+    loading.current = ctrl;
+    void (async () => {
+      try {
+        const res = await fetch("/jump-index.json", { signal: ctrl.signal });
+        if (!res.ok) throw new Error(String(res.status));
+        setIndex((await res.json()) as Index);
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+        setFailed(true);
+        loading.current = null; // 下次打開再試一次
+      }
+    })();
+  };
+  const showFromEffect = useEffectEvent(show);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
+      // 終端機、快捷鍵說明這些別的彈窗開著時不疊上去
+      const other = document.querySelector("dialog[open]:not(.quick-jump)");
+      if (other) return;
+      e.preventDefault();
+      if (document.querySelector("dialog.quick-jump[open]")) setOpen(false);
+      else showFromEffect();
+    };
+    const onOpenEvent = () => showFromEffect();
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener(OPEN_QUICK_JUMP, onOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(OPEN_QUICK_JUMP, onOpenEvent);
+      loading.current?.abort();
+    };
+  }, []);
+
+  // 英文頁（2026-12-01 雙語版）：介面字換英文、頁名英文在前（有英文版的頁面連英文版）；作品連英文作品頁、標題用英文；
+  // 文章先列有英文版的（postsEn），中文文章另外一組、標明 in Chinese
+  const locale = useLocale();
+  const en = locale === "en";
+  const ja = locale === "ja";
+  // 英文頁的小工具：index 下載好之後換成英文名稱＋英文說明（toolsEn，jump-index.json），之前先用中文那份撐著
+  const toolsEn = new Map((en ? (index?.toolsEn ?? []) : []).map((i) => [i.href, i]));
+  const pageItems = ja
+    ? JA_JUMP_ITEMS
+    : en
+      ? PAGE_ITEMS.map((p) => {
+          const href = localeHref("en", p.href as Route);
+          return toolsEn.get(href) ?? { ...p, title: p.sub || p.title, sub: p.title, href };
+        })
+      : PAGE_ITEMS;
+  // 比對跟清單吃「晚一拍的字」（2026-12-02，A2）：輸入框先更新、先畫，幾十個 <Link> 的清單在可中斷的背景渲染裡換，打快時中間的字直接跳過
+  const dq = useDeferredValue(query);
+  const searching = dq.trim().length > 0;
+  const pages = matchItems(pageItems, dq);
+  // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
+  const projectItems = index && !ja ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
+  const projects = searching ? matchItems(projectItems, dq) : [];
+  const postsEn = en && searching && index ? matchItems(index.postsEn ?? [], dq) : [];
+  const posts = searching && index && !ja ? matchItems(index.posts, dq) : [];
+  const literal = pages.length + projects.length + postsEn.length + posts.length;
+  const term = dq.trim();
+
+  // 語意搜尋（TODO H5）：字面比對找不到幾個結果時，停下打字 0.5 秒後問本機 AI 的 embedding（/api/search）。
+  // 結果連同它回答的字一起存，字改了舊結果就不顯示（不用在 effect 裡同步清空 state）
+  const [semantic, setSemantic] = useState<{ q: string; items: JumpItem[] } | null>(null);
+  const wantSemantic = !ja && open && term.length >= 2 && literal < 3 && (index !== null || failed);
+  useEffect(() => {
+    if (!wantSemantic) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
+          if (!res.ok) return;
+          const data: { results?: { title: string; href: string }[] } = await res.json();
+          setSemantic({ q: term, items: (data.results ?? []).map((r) => ({ ...r, sub: "" })) });
+        } catch {
+          // AI 沒開或被限流：安靜地只顯示字面結果
+        }
+      })();
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [wantSemantic, term]);
+  const shown = new Set([...pages, ...projects, ...postsEn, ...posts].map((i) => i.href));
+  const related = wantSemantic && semantic?.q === term ? semantic.items.filter((i) => !shown.has(i.href)) : [];
+
+  const groups = [
+    { label: ja ? "ページ" : en ? "Pages" : "頁面 · Pages", items: pages },
+    // 沒輸入時只列頁面，清單不會一打開就很長
+    { label: en ? "Work" : "作品 · Work", items: projects },
+    { label: "Posts", items: postsEn },
+    { label: en ? "Posts (in Chinese)" : "文章 · Blog", items: posts },
+    { label: en ? "Related (AI, in Chinese)" : "相關 · Related（AI）", items: related.map((r) => ({ ...r, sub: en ? "related" : "語意相關" })) },
+  ];
+  const sections: { label: string; items: JumpItem[]; start: number }[] = [];
+  let total = 0;
+  for (const g of groups) {
+    sections.push({ ...g, start: total });
+    total += g.items.length;
+  }
+  const current = Math.min(active, Math.max(total - 1, 0));
+
+  const close = () => setOpen(false);
+
+  // 搜尋字紀錄（2026-12-02，流量第二輪⑤）：只記「停下打字 1.5 秒」的那個字＋有沒有結果，同一個字同一次打開只送一次；
+  // 點了結果再送「字＋點了哪一頁」。匿名（沒有 cookie、IP 不存；字串先在伺服器端過濾 email、網址、長數字），站長自己逛後台不送。
+  // 搜尋結果要等作品、文章清單載入（或失敗）才算數，不然會把「還沒載入」當成沒結果。細節見 features/stats/lib/site-search.ts
+  const logOk = () => open && (index !== null || failed) && !location.pathname.startsWith("/admin");
+  const sendLog = (payload: { q: string; hit?: boolean; href?: string }) => {
+    try {
+      navigator.sendBeacon?.("/api/site-search", JSON.stringify(payload));
+    } catch {
+      // 紀錄失敗不影響搜尋
+    }
+  };
+  const logSearch = useEffectEvent((q: string) => {
+    if (!logOk() || sent === q) return;
+    setSent(q);
+    sendLog({ q, hit: total > 0 });
+  });
+  const loggable = open && term.length >= 2 && dq === query && (index !== null || failed);
+  useEffect(() => {
+    if (!loggable) return;
+    const timer = setTimeout(() => logSearch(term), 1500);
+    return () => clearTimeout(timer);
+  }, [loggable, term]);
+  const logClick = (href: string) => {
+    if (!logOk() || term.length < 2) return;
+    // 1.5 秒內就點了結果：先補送這個字的搜尋，再送點擊
+    if (sent !== term) {
+      setSent(term);
+      sendLog({ q: term, hit: total > 0 });
+    }
+    sendLog({ q: term, href });
+  };
+  // 清單只在打開時才畫，而且晚一拍（2026-11-30，Galaxy A21s 實測）：原本對話框關著時也畫了全部頁面（57～72 個 <Link>），
+  // 每一頁的 HTML 都帶著、每一頁都要水合；按搜尋鈕時整串重畫，script 189ms、回應 400～600ms，關掉時再重畫一次。
+  // 現在先畫對話框跟輸入框（馬上出現、可以打字），清單用 useDeferredValue 在下一輪（可中斷的背景渲染）才掛上
+  const listOpen = useDeferredValue(open);
+
+  const linkAt = (i: number) => listRef.current?.querySelector<HTMLAnchorElement>(`[data-index="${i}"]`);
+
+  const onInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (dq !== query) return; // 清單還停在上一個字（背景渲染沒跑完）：不要跳到舊結果，再按一次
+      linkAt(current)?.click();
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    if (total === 0) return;
+    const next = (current + (e.key === "ArrowDown" ? 1 : -1) + total) % total;
+    setActive(next);
+    linkAt(next)?.scrollIntoView({ block: "nearest" });
+  };
+
+  const status = ja
+    ? searching
+      ? total === 0 ? "該当するページがありません" : `${total} 件`
+      : "ページ名やキーワードを入力"
+    : en
+    ? failed && searching
+      ? "Couldn't load projects and posts — searching pages only"
+      : searching && !index
+        ? "Loading projects and posts…"
+        : searching
+          ? total === 0 ? (wantSemantic && semantic?.q !== term ? "No exact match — asking the AI for related pages…" : "No results") : `${total} results`
+          : "Type to search projects and posts too"
+    : failed && searching
+      ? "作品、文章清單載入失敗，只搜尋頁面"
+      : searching && !index
+        ? "載入作品、文章中…"
+        : searching
+          ? total === 0 ? (wantSemantic && semantic?.q !== term ? "沒有字面符合，AI 找相關內容中…" : "沒有符合的結果") : `${total} 筆`
+          : "輸入關鍵字也會搜尋作品跟文章";
+
+  return (
+    <Modal
+      open={open}
+      onClose={close}
+      onOpen={show}
+      id={QUICK_JUMP_ID}
+      label={ja ? "クイック移動" : en ? "Quick jump" : "快速跳轉"}
+      className="quick-jump w-[calc(100%-2rem)] max-w-lg mt-[12svh]"
+    >
+      <div className="border border-(--border) rounded-sm bg-(--surface) overflow-hidden">
+        {/* 焦點提示改成這條底線變靛藍：全站 :focus-visible 的外框（沒包 layer，outline-hidden 蓋不掉）框在輸入框上很擠，用 inline style 關掉 */}
+        <div className="flex items-center gap-3 px-4 border-b border-(--border) focus-within:border-(--accent) transition-colors">
+          <SearchIcon className="shrink-0 text-(--muted)" />
+          {open && (
+            <input
+              type="text"
+              autoFocus
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={onInputKeyDown}
+              aria-label={ja ? "ページを検索" : en ? "Search pages, projects and posts" : "搜尋頁面、作品、文章"}
+              placeholder={ja ? "どこへ移動しますか？ページ名・キーワード…" : en ? "Where to? Pages, projects, posts…" : "要去哪裡？頁面、作品、文章…"}
+              autoComplete="off"
+              enterKeyHint="go"
+              style={{ outline: "none" }}
+              className="w-full bg-transparent py-4 text-[15px] sm:text-sm font-light text-(--text) placeholder:text-(--muted)"
+            />
+          )}
+          <kbd className="hidden pointer-fine:inline shrink-0 px-1.5 py-0.5 text-[10px] text-(--muted) border border-(--border) rounded-sm font-mono">
+            Esc
+          </kbd>
+        </div>
+
+        <div ref={listRef} className="max-h-[min(60svh,28rem)] overflow-y-auto overscroll-contain py-2">
+          {open &&
+            listOpen &&
+            sections.map(
+            (s) =>
+              s.items.length > 0 && (
+                <section key={s.label} aria-label={s.label}>
+                  <p className="px-4 pt-3 pb-1 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{s.label}</p>
+                  <ul>
+                    {s.items.map((item, j) => {
+                      const i = s.start + j;
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href as Route}
+                            data-index={i}
+                            onClick={() => {
+                              logClick(item.href);
+                              close();
+                            }}
+                            onMouseMove={() => setActive(i)}
+                            className={`flex items-baseline justify-between gap-4 px-4 py-2.5 transition-colors ${
+                              i === current ? "bg-(--accent-lt) text-(--accent)" : "text-(--text)"
+                            }`}
+                          >
+                            <span className="text-[15px] sm:text-sm font-light truncate">{item.title}</span>
+                            <span className="shrink-0 text-[11px] text-(--muted) font-mono">{item.sub}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ),
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-4 px-4 py-2.5 border-t border-(--border) text-[11px] text-(--muted) font-mono">
+          <p aria-live="polite">{status}</p>
+          <p className="hidden pointer-fine:block shrink-0">{ja ? "↑↓ 選択 · Enter 移動" : en ? "↑↓ select · Enter go" : "↑↓ 選擇 · Enter 前往"}</p>
+        </div>
+      </div>
+    </Modal>
+  );
+}

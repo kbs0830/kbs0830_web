@@ -1,5 +1,5 @@
 // @ts-check
-// 主機硬體紀錄的門檻（2026-12-02）。只寫在這裡：scripts/lib/host-health.js 判斷告警、src/lib/admin/host-health.ts 決定後台顏色都讀這份。
+// 主機硬體紀錄的門檻（2026-12-02）。只寫在這裡：scripts/lib/host-health.js 判斷告警、src/features/admin/lib/host-health.ts 決定後台顏色都讀這份。
 // 改門檻要一起改 host-health.test.ts。
 // 理由寫在每一行
 const LIMITS = {

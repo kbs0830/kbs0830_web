@@ -1,5 +1,5 @@
-import { pageCardImage } from "@/lib/site/og-card";
-import { incidents } from "@/lib/ops/incidents";
+import { pageCardImage } from "@/shared/site/og-card";
+import { incidents } from "@/features/ops/lib/incidents";
 
 // 英文版分享圖（2026-12-02）：字全英文
 export const alt = "PINGWEI LI · Status";

@@ -1,5 +1,5 @@
 import { NextResponse, connection } from "next/server";
-import { readSiteFacts } from "@/lib/ops/colophon";
+import { readSiteFacts } from "@/features/ops/lib/colophon";
 
 // 首頁終端機（` 鍵）的 neofetch／uptime／status 指令用（TODO B2，2026-11-26）。
 // 只回 /colophon、/status 已經公開的數字（執行時間、記憶體、可用率、上次部署、雷達在不在線），不回 log、路徑、IP。

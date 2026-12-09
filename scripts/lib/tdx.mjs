@@ -1,5 +1,5 @@
 // 腳本用的 TDX 小用戶端（2026-12-03）：build-thsr-timetable.mjs、build-intercity-bus.mjs 共用。
-// 網站執行時用的是 src/lib/tdx/client.ts（同樣的做法，多了記憶體快取）。
+// 網站執行時用的是 src/shared/tdx/client.ts（同樣的做法，多了記憶體快取）。
 // 金鑰讀 .env.local 的 TDX_CLIENT_ID／TDX_CLIENT_SECRET（從腳本位置往上找，worktree 也找得到正式站那份）；
 // 金鑰、token 都不印出來、不寫檔。限流：這把金鑰每分鐘 5 次（2026-12-03 實測），收到 429 就照 retry-after 睡到可以再打（最多等 5 次）。
 import fs from "node:fs";

@@ -1,4 +1,4 @@
-// 產生 src/lib/thsr/timetable.json：高鐵時刻表（2026-12-03 改用 TDX「高鐵 一般時刻表」，取代解析官網 PDF 的 build-thsr-timetable.py）。
+// 產生 src/features/thsr/data/timetable.json：高鐵時刻表（2026-12-03 改用 TDX「高鐵 一般時刻表」，取代解析官網 PDF 的 build-thsr-timetable.py）。
 // 端點：GET /v2/Rail/THSR/GeneralTimetable（每班車：停靠站、到站／出發時間、週一～日是否行駛）。
 // 金鑰：scripts/lib/tdx.mjs 讀 .env.local 的 TDX_CLIENT_ID／TDX_CLIENT_SECRET；金鑰與 token 不印出來。
 // 用法：node scripts/build-thsr-timetable.mjs   （在正式站資料夾或有 .env.local 的位置跑；worktree 會往上找）
@@ -9,7 +9,7 @@ import path from "node:path";
 import { tdxGet } from "./lib/tdx.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const OUT = path.join(ROOT, "src", "lib", "thsr", "timetable.json");
+const OUT = path.join(ROOT, "src", "features", "thsr", "data", "timetable.json");
 const IDS = ["0990", "1000", "1010", "1020", "1030", "1035", "1040", "1043", "1047", "1050", "1060", "1070"];
 const ZH = ["南港", "台北", "板橋", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南", "左營"];
 const EN = ["Nangang", "Taipei", "Banqiao", "Taoyuan", "Hsinchu", "Miaoli", "Taichung", "Changhua", "Yunlin", "Chiayi", "Tainan", "Zuoying"];

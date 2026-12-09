@@ -1,6 +1,6 @@
-import { pageCardImage } from "@/lib/site/og-card";
+import { pageCardImage } from "@/shared/site/og-card";
 
-// 英文版這頁的分享圖（版面在 lib/site/og-card.tsx），字全部英文
+// 英文版這頁的分享圖（版面在 shared/site/og-card.tsx），字全部英文
 export const alt = "PINGWEI LI · Now";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

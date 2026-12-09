@@ -1,7 +1,7 @@
-import { pageCardImage } from "@/lib/site/og-card";
-import { hotelStats } from "@/lib/travel/hotels";
+import { pageCardImage } from "@/shared/site/og-card";
+import { hotelStats } from "@/features/travel/lib/hotels";
 
-// 這頁的分享圖（TODO B7）；版面在 lib/site/og-card.tsx
+// 這頁的分享圖（TODO B7）；版面在 shared/site/og-card.tsx
 export const alt = "PINGWEI LI · 住宿紀錄";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

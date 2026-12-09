@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import ServerChecksView from "@/components/tools/pages/ServerChecksView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import ServerChecksView from "@/features/csp/components/ServerChecksView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 2026-12-02 小工具整併：Tunnel config、排程工作 XML、PowerShell 亂碼、Tailwind v4 變數併進來當分頁
 export const metadata: Metadata = withShare({

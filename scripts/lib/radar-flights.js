@@ -60,7 +60,7 @@ const DAILY_COLUMNS = [
   ...Array.from({ length: 24 }, (_, h) => `hour_peak_${String(h).padStart(2, "0")}`),
 ];
 
-// 公開版（nkust 帳號；lib/radar-data/public-csv.ts 下載時從完整檔即時轉出，只留這裡的欄位）。
+// 公開版（nkust 帳號；features/radar-data/lib/public-csv.ts 下載時從完整檔即時轉出，只留這裡的欄位）。
 // 拿掉：icao24（能對照公開航跡）、origin_*／destination_*（航線交會處＝接收器位置）、min_alt_ft／first_alt_ft／last_alt_ft（低空還收得到＝離接收器近）、
 // reports（涵蓋密度）、squawk、vert_rate_*／track_deg（逐架次的飛行軌跡細節）、registration／owner（能對回單一飛機與個人）、航跡點檔（有座標），時間只到分鐘。
 // 給：階段、小港起降、跑道、緊急代碼、emitter category、機型資料庫（廠牌／型號／出廠年／機齡）、時刻表（班號／表定／實際／延誤，小港官方公開資料）、METAR（官方公開氣象）。

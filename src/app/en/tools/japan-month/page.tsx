@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { JapanMonthIndexEn } from "@/components/tools/JapanMonthPageEn";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import { JapanMonthIndexEn } from "@/features/japan-month/components/JapanMonthPageEn";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // Japan by month, English index (2026-12-09): one card per month; month pages in [month]/page.tsx. hreflang to /tools/japan-month comes from withShare().
 export const metadata: Metadata = withShare({

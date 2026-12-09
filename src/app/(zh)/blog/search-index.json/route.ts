@@ -1,7 +1,7 @@
-import { getAllPosts } from "@/lib/content/blog";
-import { plainText, type IndexedPost } from "@/lib/content/blog-search";
+import { getAllPosts } from "@/features/blog/lib/blog";
+import { plainText, type IndexedPost } from "@/features/blog/lib/blog-search";
 
-// 部落格搜尋索引（TODO A6）：build 時產生，/blog 的搜尋框第一次用到才下載。說明見 lib/content/blog-search.ts
+// 部落格搜尋索引（TODO A6）：build 時產生，/blog 的搜尋框第一次用到才下載。說明見 features/blog/lib/blog-search.ts
 
 export function GET() {
   const index: IndexedPost[] = getAllPosts().map((p) => ({

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import Phrase from "@/components/ui/Phrase";
-import PageShell from "@/components/layout/PageShell";
-import PowerCost from "@/components/tools/PowerCost";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import Phrase from "@/shared/ui/Phrase";
+import PageShell from "@/shared/layout/PageShell";
+import PowerCost from "@/features/power-cost/components/PowerCost";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-11-25（TODO J11）：計算全部在瀏覽器，邏輯在 lib/tools/
+// 2026-11-25（TODO J11）：計算全部在瀏覽器，邏輯在 features/power-cost/lib/
 export const metadata: Metadata = withShare({
   title: `家裡電腦 24 小時架站一年多少電費？跟 VPS 月租比較 · Power Cost — ${OWNER_NAME}`,
   description: "輸入電腦平均耗電（瓦）跟每度電價，算出 24 小時開機一個月、一年的用電度數跟電費，再跟租 VPS 的月租比較，看幾個月回本。",

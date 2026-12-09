@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import ThsrView from "@/components/thsr/ThsrView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import ThsrView from "@/features/thsr/components/ThsrView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `Taiwan High Speed Rail: Overtaking, Train Crossings and Train Numbers — ${OWNER_NAME}`,

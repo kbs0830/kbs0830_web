@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import WaterView from "@/components/water/WaterView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import WaterView from "@/features/water-hardness/components/WaterView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `Is My Tap Water Soft or Hard? Taiwan Water Hardness Map by Township — ${OWNER_NAME}`,

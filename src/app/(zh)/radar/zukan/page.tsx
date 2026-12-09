@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import ZukanView from "@/components/content/ZukanView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import ZukanView from "@/features/radar/components/ZukanView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 機體図鑑（2026-11-25，使用者：「更有創意一點」「有感一點的改動」）：自家雷達收到過的機型點亮，沒收到的是灰色剪影。
 // 資料：scripts/lib/radar.js 的 state.dex（每種機型的初見日期、累計架次，永久保留）。只有機型、日期、架次——沒有位置、時間、識別碼。

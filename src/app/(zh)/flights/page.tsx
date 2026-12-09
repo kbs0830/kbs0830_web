@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import FlightsView from "@/components/content/FlightsView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import FlightsView from "@/features/travel/components/FlightsView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 畫面在 components/content/FlightsView.tsx（跟英文 /en/flights 共用，2026-12-02）
+// 畫面在 features/travel/components/FlightsView.tsx（跟英文 /en/flights 共用，2026-12-02）
 
 export const metadata: Metadata = withShare({
   // 搜尋結果用的標題跟說明（TODO R3，2026-11-28）：具體的機場、航線比抽象描述容易被點；「不記日期」的說明留在頁面內

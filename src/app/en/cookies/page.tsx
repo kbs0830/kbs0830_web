@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import type { Route } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, In as InZh, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, In as InZh, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版 Cookie 與本機儲存（2026-12-02）。清單跟 (zh)/cookies/page.tsx 的 VISITOR／OWNER 一項對一項（key、位置不變，只翻說明）；中文改了這裡要一起改。
 export const metadata: Metadata = withShare({

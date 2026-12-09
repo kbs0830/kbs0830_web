@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { OWNER_NAME } from "@/lib/site/site";
-import SiteDocument from "@/components/layout/SiteDocument";
+import { OWNER_NAME } from "@/shared/site/site";
+import SiteDocument from "@/app/_shell/SiteDocument";
 import NotFound from "./(zh)/not-found";
 import "./globals.css";
 

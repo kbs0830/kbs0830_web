@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // 這些頁面是純伺服器輸出、沒有互動，不用等 hydration（子頁面沒有 data-hydrated 標記），所以用 page.goto
 
 // 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：/tools/sakura、/en/tools/sakura、/ja/tools/sakura。
-// 數字來自氣象廳平年值（lib/travel/sakura.ts，有單元測試）；這裡看畫面：13 城一列、由早到晚、手機不溢出、英文頁沒漢字、天氣頁有連結、axe。
+// 數字來自氣象廳平年值（features/sakura/lib/sakura.ts，有單元測試）；這裡看畫面：13 城一列、由早到晚、手機不溢出、英文頁沒漢字、天氣頁有連結、axe。
 
 const PAGES = [
   { path: "/tools/sakura", lang: "zh-Hant", first: "沖繩", tokyo: "東京", h1: /日本櫻花開花時間/ },
@@ -82,7 +82,7 @@ for (const p of PAGES) {
   }
 }
 
-// 2026-12-09：中文頁補「你預計哪天去」日期檢查（SakuraDateCheck，client 元件；資料與判斷在 lib/koyo/）。工具頁沒有 data-hydrated，用 toPass 等 hydration
+// 2026-12-09：中文頁補「你預計哪天去」日期檢查（SakuraDateCheck，client 元件；資料與判斷在 features/koyo/lib/）。工具頁沒有 data-hydrated，用 toPass 等 hydration
 test("中文頁日期檢查：東京 4/2 ＝ 滿開後 2 天；換城市、換日期結論即時變；夏天說不在櫻花季", async ({ page }) => {
   await page.goto("/tools/sakura");
   const box = page.getByTestId("sakura-date");

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import DevelopersView from "@/components/content/DevelopersView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import DevelopersView from "@/features/developers/components/DevelopersView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版 /en/developers（2026-12-01 雙語版第三階段）：畫面跟中文版共用 components/content/DevelopersView.tsx，傳 locale="en"。
+// 英文版 /en/developers（2026-12-01 雙語版第三階段）：畫面跟中文版共用 features/developers/components/DevelopersView.tsx，傳 locale="en"。
 // hreflang（⇄ /developers）由 withShare 依 canonical 自動產生。
 export const metadata: Metadata = withShare({
   title: `Developers · API & MCP — ${OWNER_NAME}`,

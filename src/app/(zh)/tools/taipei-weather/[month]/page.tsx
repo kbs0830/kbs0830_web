@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { TaiwanMonthPage } from "@/components/tools/TaiwanWeatherPages";
-import { MONTHS, parseMonth } from "@/lib/travel/fukuoka-climate";
-import { taiwanMonthMetadata } from "@/lib/travel/taiwan-meta";
+import { TaiwanMonthPage } from "@/features/taiwan-weather/components/TaiwanWeatherPages";
+import { MONTHS, parseMonth } from "@/features/japan-weather/lib/fukuoka-climate";
+import { taiwanMonthMetadata } from "@/features/taiwan-weather/lib/taiwan-meta";
 
 // 台北每月天氣與穿著（2026-12-08）：12 頁靜態產生，數字是交通部中央氣象署 1991～2020 年平年值，不是預報；月份不是 1～12 回 404。
 export const ensureStatic = "navigation";

@@ -1,5 +1,5 @@
-import { SkiResortPage } from "@/components/tools/SkiWeatherPage";
-import { skiMetadata } from "@/lib/travel/ski-metadata";
+import { SkiResortPage } from "@/features/ski-weather/components/SkiWeatherPage";
+import { skiMetadata } from "@/features/ski-weather/lib/ski-metadata";
 
 // English version (2026-12-02): same page body as the Chinese one (locale="en").
 export const metadata = skiMetadata("hakuba", "en");

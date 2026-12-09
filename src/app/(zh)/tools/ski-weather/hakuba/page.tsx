@@ -1,7 +1,7 @@
-import { SkiResortPage } from "@/components/tools/SkiWeatherPage";
-import { skiMetadata } from "@/lib/travel/ski-metadata";
+import { SkiResortPage } from "@/features/ski-weather/components/SkiWeatherPage";
+import { skiMetadata } from "@/features/ski-weather/lib/ski-metadata";
 
-// 滑雪場天氣（2026-12-02）：頁面本體在 components/tools/SkiWeatherPage.tsx，metadata 在 lib/travel/ski-metadata.ts。
+// 滑雪場天氣（2026-12-02）：頁面本體在 features/ski-weather/components/SkiWeatherPage.tsx，metadata 在 features/ski-weather/lib/ski-metadata.ts。
 export const metadata = skiMetadata("hakuba", "zh-Hant");
 
 export default function Page() {

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/layout/PageShell";
-import SnowFestivalBody from "@/components/tools/SnowFestivalBody";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import SnowFestivalBody from "@/features/sapporo-snow-festival/components/SnowFestivalBody";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-12-02：內容與官方來源在 lib/tools/sapporo-snow-festival.ts（日期只寫官網讀到的，標查證日）
+// 2026-12-02：內容與官方來源在 features/sapporo-snow-festival/lib/sapporo-snow-festival.ts（日期只寫官網讀到的，標查證日）
 export const metadata: Metadata = withShare({
   title: `2027 札幌雪祭日期｜春節連假重疊 7 天、北海道 2 月穿什麼 — ${OWNER_NAME}`,
   description: "2027 札幌雪祭 2/4～2/11（官網），台灣春節連假 2/4～2/10 整段重疊；日本當週不放假。附札幌 12～2 月氣溫與穿著、日出日落、從台灣飛新千歲與到市區怎麼去，標資料查證日。",

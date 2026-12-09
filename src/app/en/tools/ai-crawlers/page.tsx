@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import AiCrawlersView from "@/components/tools/pages/AiCrawlersView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import AiCrawlersView from "@/features/ai-crawlers/components/AiCrawlersView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `Crawler Check: does a site block GPTBot or ClaudeBot? Who is this User-Agent? · robots.txt / UA — ${OWNER_NAME}`,

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import AirTravelStatsView from "@/components/tools/pages/AirTravelStatsView";
-import { OWNER_NAME } from "@/lib/site/site";
-import { data } from "@/lib/travel/aviation-stats";
+import { withShare } from "@/shared/site/share-meta";
+import AirTravelStatsView from "@/features/air-travel-stats/components/AirTravelStatsView";
+import { OWNER_NAME } from "@/shared/site/site";
+import { data } from "@/features/air-travel-stats/lib/aviation-stats";
 
 // 2026-11-30：台日航空旅客統計。兩份官方統計並排：民航局各機場營運量（台灣機場旅客）＋日本政府観光局 JNTO（訪日台灣旅客）。
-// 資料在 src/lib/travel/aviation-stats.json，由 scripts/build-aviation-stats.py 每月重跑一次（民航局只給最新月份，所以月資料會越累積越長）。
+// 資料在 src/features/air-travel-stats/data/aviation-stats.json，由 scripts/build-aviation-stats.py 每月重跑一次（民航局只給最新月份，所以月資料會越累積越長）。
 // 頁面是純靜態：沒有 client JS、沒有請求時才打的外部 API。
 
 export const metadata: Metadata = withShare({

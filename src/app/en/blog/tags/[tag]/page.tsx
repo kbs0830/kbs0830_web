@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { withShare } from "@/lib/site/share-meta";
-import { readingMinutes, tagSlug } from "@/lib/content/blog";
-import { getAllPostsEn } from "@/lib/content/blog-en";
-import { BLOG_TOPICS } from "@/lib/content/blog-topics";
-import PageShell from "@/components/layout/PageShell";
-import { BlogLayout, PostArchive, groupByYearMonth } from "@/components/content/BlogIndex";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import { readingMinutes, tagSlug } from "@/features/blog/lib/blog";
+import { getAllPostsEn } from "@/features/blog/lib/blog-en";
+import { BLOG_TOPICS } from "@/features/blog/lib/blog-topics";
+import PageShell from "@/shared/layout/PageShell";
+import { BlogLayout, PostArchive, groupByYearMonth } from "@/features/blog/components/BlogIndex";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版依主題列文章 /en/blog/tags/<slug>（2026-12-02）：跟中文 /blog/tags/<slug> 一樣是 /en/blog 的「篩選結果」，
 // 只列有英文版的文章（content/blog-en），只列至少有一篇英文稿的主題。網址片段用中文那邊同一個 tagSlug()（隱私 → privacy）。

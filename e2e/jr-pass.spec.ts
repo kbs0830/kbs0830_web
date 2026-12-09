@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { gotoIsland } from "./helpers";
 
 // JR Pass 划算計算機（2026-12-09）：/tools/jr-pass。
-// 金額怎麼算在 src/lib/jr-pass/calc.test.ts 驗；這裡看畫面：預設行程第一屏就有結論、按常見行程／+−／天數／のぞみ 結果即時變、網址可分享、
+// 金額怎麼算在 src/features/jr-pass/lib/calc.test.ts 驗；這裡看畫面：預設行程第一屏就有結論、按常見行程／+−／天數／のぞみ 結果即時變、網址可分享、
 // 規則說明收合、官方出處、手機 390 不溢出、axe（淺色、深色）。
 // 工具頁沒有 data-hydrated（gotoReady 只等得到首頁），用 gotoIsland 等常見行程按鈕被 React 接管再點
 

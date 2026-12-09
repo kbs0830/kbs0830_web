@@ -1,6 +1,51 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import fs from "node:fs";
+import path from "node:path";
+
+// 模組邊界（2026-12-09，docs/architecture.md「邊界規則」）：
+//  - src/shared 不能 import 功能（src/features）或路由（src/app）
+//  - 功能之間只能用對方 index.ts 列出的檔，而且要直接寫檔案路徑（@/features/x/lib/y）、不能 import index.ts 本身（barrel 會把
+//    用不到的 client 元件拖進別的頁面）。允許清單照各功能的 index.ts 自動產生，index.ts 加一行＝公開一個檔
+//  - 測試檔不受功能之間的限制（一致性測試要讀別的功能內部），但 shared 的測試一樣不能碰功能
+const FEATURES_DIR = path.join(import.meta.dirname, "src/features");
+const features = fs.existsSync(FEATURES_DIR)
+  ? fs.readdirSync(FEATURES_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+  : [];
+const publicFiles = (feature) => {
+  const index = path.join(FEATURES_DIR, feature, "index.ts");
+  if (!fs.existsSync(index)) return [];
+  return [...fs.readFileSync(index, "utf8").matchAll(/(?:from|import)\s+"\.\/([^"]+)"/g)].map((m) => `@/features/${feature}/${m[1]}`);
+};
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const PUBLIC = Object.fromEntries(features.map((f) => [f, publicFiles(f)]));
+const boundaryBlocks = [
+  {
+    files: ["src/shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{ group: ["@/features", "@/features/**", "@/app/**"], message: "src/shared 不能 import 功能或路由（docs/architecture.md 邊界規則）：要共用就把東西搬進 shared，或改由呼叫端傳進來。" }],
+      }],
+    },
+  },
+  ...features.map((self) => ({
+    files: [`src/features/${self}/**/*.{ts,tsx}`],
+    ignores: ["**/*.test.ts", "**/*.test.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["@/app/**"], message: "功能不能 import 路由（src/app）。" },
+          // regex 而不是 group＋!：group 是 gitignore 語法，上層資料夾被排除後子路徑不能再用 ! 加回來
+          ...features.filter((f) => f !== self).map((f) => ({
+            regex: `^@/features/${esc(f)}(?:/(?!(?:${PUBLIC[f].map((p) => esc(p.slice(`@/features/${f}/`.length))).join("|") || "(?!)"})$).*)?$`,
+            message: `只能用 ${f} 的 index.ts 列出的檔（直接寫檔案路徑、不要 import index.ts）。要公開新的東西：在 src/features/${f}/index.ts 加一行。`,
+          })),
+        ],
+      }],
+    },
+  })),
+];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -56,6 +101,7 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/await-thenable": "error",
     },
   },
+  ...boundaryBlocks,
 ]);
 
 export default eslintConfig;

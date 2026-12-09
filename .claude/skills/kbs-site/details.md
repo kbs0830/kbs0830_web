@@ -54,14 +54,14 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 | Portfolio | `ProjectFilter`（只管 tag 篩選，卡片是 server 產生後當 ReactNode 傳進去） |
 | Contact | `CopyEmailButton`、`Magnetic` |
 
-- 資料檔：About 的技能/時間軸/足跡在 `lib/content/about.ts`，作品在 `lib/content/projects.ts`
+- 資料檔：About 的技能/時間軸/足跡在 `features/about/lib/about.ts`，作品在 `features/projects/lib/projects.ts`
 - client 元件需要伺服器資料時，在 server 端先算好再當 prop 傳（例：`TerminalMode` 的
   `projectListing` 由 `page.tsx` 排好傳入，不在 client import `projects.ts`）
 - 字體一律用 `font-mono` / `font-serif` class（`globals.css` 的 `@theme inline` 已對應），
   不要再寫 `style={{ fontFamily: "var(--font-…)" }}`
 - 首頁以外的獨立頁面一律包 `<PageShell backHref backLabel printable eyebrow title intro>`
   （窄欄 + 返回連結；eyebrow/title/intro 是「小標＋大標＋一段說明」的頁首，/now、/uses、/blog、404 共用）
-- 網址、email、GitHub/FB/IG 連結一律從 `lib/site/site.ts` 引用，不要再寫字面值
+- 網址、email、GitHub/FB/IG 連結一律從 `shared/site/site.ts` 引用，不要再寫字面值
 - 重複出現的小區塊已經有元件，先找再寫：`SectionHeading`（小節標題）、`BulletList`（▸ 清單）、
   `StatusBadge`（作品狀態）、`ProjectHighlight`（作品成果一句話）、`JsonLd`（結構化資料）、
   `Eyebrow`、`TagBadge`
@@ -76,17 +76,17 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 
 | 需求 | 用什麼 | 位置 |
 |---|---|---|
-| 捲動到才淡入 | `<Reveal from delay distance duration>` | `components/ui/Reveal.tsx` + `globals.css [data-reveal]` |
+| 捲動到才淡入 | `<Reveal from delay distance duration>` | `shared/ui/Reveal.tsx` + `globals.css [data-reveal]` |
 | 標題逐字淡入 | `<RevealHeading>` | 同上 `[data-reveal-chars]`；每個字的序號 `--i` 來自 `.stagger`（下一列） |
 | 錯開序號 `--i` | 父元素加 `class="stagger"`，子元素自動有 `--i`（0 起） | `globals.css .stagger`：`sibling-index()`，不支援走 `:nth-child` 清單（到 40）。不要再寫 inline `style={{"--i": i}}` |
 | 頁面一載入就播的進場（Hero、NavBar） | `className="enter-up"` / `"enter-fade"` + CSS 變數 `--enter-delay` 等 | `globals.css`（純 CSS，不必等 hydration） |
-| 展開/收合 | `<Collapse open>`（grid-rows 0fr↔1fr，收合時 `inert`） | `components/ui/Collapse.tsx` |
-| 彈窗 | `<Modal open onClose label>`（原生 `<dialog>` + `@starting-style`）；要給按鈕 `command="show-modal" commandfor={id}` 打開時加 `id`＋`onOpen`（水合前被原生打開，`onOpen` 把狀態跟上） | `components/ui/Modal.tsx` + `globals.css dialog.modal` |
+| 展開/收合 | `<Collapse open>`（grid-rows 0fr↔1fr，收合時 `inert`） | `shared/ui/Collapse.tsx` |
+| 彈窗 | `<Modal open onClose label>`（原生 `<dialog>` + `@starting-style`）；要給按鈕 `command="show-modal" commandfor={id}` 打開時加 `id`＋`onOpen`（水合前被原生打開，`onOpen` 把狀態跟上） | `shared/ui/Modal.tsx` + `globals.css dialog.modal` |
 | 捲動進度條 | CSS `animation-timeline: scroll()` | `globals.css .scroll-progress` |
-| 讀 matchMedia / scrollY | `useMediaQuery` / `useScrolledPast`（`useSyncExternalStore`） | `lib/client/hooks.ts` |
-| 讀目前主題強調色（給 canvas／three.js 用） | `useAccentColor`（MutationObserver 看 `data-theme`） | `lib/client/hooks.ts` |
-| 分頁 | `<Tabs items label>`（ARIA tabs、←→ 換頁、沒選中的面板 `hidden="until-found"`：HTML 裡內容都在、Ctrl+F 找得到會自動切頁、列印全印） | `components/ui/Tabs.tsx` |
-| Hero 名字滑鼠解碼 | `data-scramble="hover"`（單一 text node） | `components/sections/HeroNameScramble.tsx`（只掛在 Hero） |
+| 讀 matchMedia / scrollY | `useMediaQuery` / `useScrolledPast`（`useSyncExternalStore`） | `shared/client/hooks.ts` |
+| 讀目前主題強調色（給 canvas／three.js 用） | `useAccentColor`（MutationObserver 看 `data-theme`） | `shared/client/hooks.ts` |
+| 分頁 | `<Tabs items label>`（ARIA tabs、←→ 換頁、沒選中的面板 `hidden="until-found"`：HTML 裡內容都在、Ctrl+F 找得到會自動切頁、列印全印） | `shared/ui/Tabs.tsx` |
+| Hero 名字滑鼠解碼 | `data-scramble="hover"`（單一 text node） | `features/home/components/HeroNameScramble.tsx`（只掛在 Hero） |
 | Hero 捲走時文字上飄淡出（零 JS） | `.hero-parallax` | `globals.css` `@supports (animation-timeline: view())` |
 
 - `useRevealOnce` 直接在 DOM 加 `data-shown`，不走 React state，捲動時零 re-render
@@ -102,7 +102,7 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 - **對話框裡的長清單只在打開時才畫**（2026-11-30，A21s）：`QuickJump` 原本關著也畫了 57～72 個 `<Link>`，每頁 HTML 都帶著、都要水合，打開時整串重畫。
   現在 `open && useDeferredValue(open)` 才畫（每頁少約 230 個 DOM 元素；開關的回應實測沒變快）。另外 `showModal()`／關閉會讓整頁變 inert、整頁重算樣式（A21s 首頁 140～190ms），成本跟 DOM 大小成正比——別讓每頁多背用不到的節點
 - **手機排版規則（2026-11-30 全站掃描後定的，`node scripts/ui-scan.mjs` 會檢查）**：
-  - 「中文 · English」「A · B · C」這種有「·」的一串，會換行的地方用 `<DotList items={[…]} />`（`components/ui/DotList.tsx`）：換行時「·」不掛行尾、不出現在行首，一行放得下時跟原本一樣。
+  - 「中文 · English」「A · B · C」這種有「·」的一串，會換行的地方用 `<DotList items={[…]} />`（`shared/ui/DotList.tsx`）：換行時「·」不掛行尾、不出現在行首，一行放得下時跟原本一樣。
   - **手機上的空格（2026-12-01，使用者看 A21s：「很多排版問題（空格太多之類的）」）**：`globals.css` 640px 以下 `.font-mono` 的 `word-spacing: -0.25em`、等寬＋拉開字距（`tracking-[0.…]`／`tracking-wide*`）`-0.35em`，`pre`／`code`／輸入框／`whitespace-pre*` 蓋回 `normal`；DotList 手機 `--dot-gap: 0.84em`（＝首頁「自己紹介 · 關於我」）。量法：全站每個「·」兩邊的空白（em）——內文 0.25；改前子頁大標題 0.7、等寬拉開字距的小標籤 0.8～0.95（等寬字的空格本身 0.6em，字距再加在空格上）→ 改後 0.45～0.6。**桌機照舊**（1280px 算出來的 word-spacing、--dot-gap 跟改前一樣）。新寫等寬小標籤不用自己處理空格；要在手機上更緊用 `max-sm:[word-spacing:…]`（首頁「高雄・福岡 &nbsp;/&nbsp;」用 -0.55em），DotList 在等寬字裡用 `[--dot-gap:1em] sm:[--dot-gap:1.6em]`
     頁面大標題（PageShell 的 `title`）全部改用它了，新頁面照做，不要再寫 `<>中文 &nbsp;·&nbsp; English</>`。間距 `--dot-gap` 預設 1.4em（＝原本標題），等寬字小標用 `[--dot-gap:1.6em]`
   - 中文標題包 `<Phrase>`（只在詞之間換行）：工具頁 h1 也要（`title={<Phrase>{…}</Phrase>}`），文章 MDX 的 h2／h3 已自動包。詞典切錯的詞加進 `Phrase.tsx` 的 KEEP（例：新千歲、那霸）
@@ -185,7 +185,7 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
 
 **A 組（Next 實驗功能）：上線一個、兩個不能用**
 - **`experimental.useOffline`（上線）**：站內換頁、預先載入、Server Action 的 fetch 連不上時不丟錯，停在載入中、HEAD 探連線（0.5／1／2／3 秒），
-  連上就自動做完；`next/offline` 的 `useOffline()` 給 `components/layout/OfflineNotice.tsx` 顯示「離線中 · 連上網路後會自動繼續」。
+  連上就自動做完；`next/offline` 的 `useOffline()` 給 `shared/layout/OfflineNotice.tsx` 顯示「離線中 · 連上網路後會自動繼續」。
   實測（換頁途中 `setOffline`／所有請求直接 abort 兩種，開關前後各 3 次）：
   沒預先載入的 `/radar`：開之前整頁跳到 `/offline.html`（有 SW）或 Chrome 錯誤頁（沒 SW），**網路恢復也回不來**；開之後停在原頁＋提示，恢復後自動換過去（6／6）。
   已預先載入的文章：開之後 6／6 直接打開（開之前有 SW 時會整頁跳離線頁）。代價：每頁 load 前 JS 多 1 KB。
@@ -199,7 +199,7 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   `ModuleId not found for ident: …mermaid@12.4.0/…/bpmnIcons-….mjs <internal part 1>`。文件寫「積極開發中」、build 跟 dev 預設都關；Next 升版後再試
 
 **B 組（瀏覽器原生功能取代 JS）：四個都上線**
-- **`<dialog closedby="any">`（`components/ui/Modal.tsx`）**：點外面關閉交給瀏覽器。抓到一個真的 bug：自己用 onClick 判斷 `e.target === e.currentTarget`
+- **`<dialog closedby="any">`（`shared/ui/Modal.tsx`）**：點外面關閉交給瀏覽器。抓到一個真的 bug：自己用 onClick 判斷 `e.target === e.currentTarget`
   時，在 Ctrl+K 搜尋框按住選字、拖到外面才放開，click 的 target 是兩者共同的祖先（dialog），對話框就被關掉（正式站重現）。原生版看按下跟放開都在外面才關。
   onClick 留著給不支援的瀏覽器（`"closedBy" in dialog` 判斷，免得支援的瀏覽器 onClose 跑兩次）。點外面、Esc 照樣會關
 - **textarea `field-sizing: content`（`globals.css` 的 base 層，一條規則管全部 7 個）**：開了之後 `rows` 不管用，最少高度改用
@@ -217,7 +217,7 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   `AskChat`／`AiCrawlers` 的 `ctrlRef` 存的是 AbortController（資源，不是最新值）；`HeroSceneGPU` 的 `accentRef`、`TravelGlobe` 的 `selectedRef`、
   `RadarLiveScreen` 的 `idleRef`／`focusRef`／`frameRef` 是 canvas／three.js 每幀讀的，照 CLAUDE.md 留在 ref。
   改找「effect 為了讀 callback 把它放進依賴」（`scratchpad` 的 find-resub 腳本：依賴不空、裡面掛監聽器／計時器的 effect），又找到兩處。改了：
-  - `lib/client/menu-dismiss.ts`：`close` 不再是依賴 → `NavBar`、`PageMenu` 拿掉 `useCallback`（以前沒包好的話，選單開著時重 render 會整組重跑：焦點被拉回第一個連結）
+  - `shared/client/menu-dismiss.ts`：`close` 不再是依賴 → `NavBar`、`PageMenu` 拿掉 `useCallback`（以前沒包好的話，選單開著時重 render 會整組重跑：焦點被拉回第一個連結）
   - `canvas/HeroSceneGPU.tsx`：`onFallback` 不再是依賴 → `HeroBackground` 拿掉 `useCallback`（以前沒包好，父層一 render 整個 WebGPU 場景就重建）
   - `live/IdleCarousel.tsx`：`keysRef`＋同步它的 effect → `const currentKeys = useEffectEvent(() => keyStr.split(…))`
   實測改前改後行為一樣（Playwright：手機選單打開焦點／Esc／點外面／捲動、WebGPU 正常與強制退回、輪播 0→14→29 秒換卡）。
@@ -225,7 +225,7 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
 - **`Temporal`（不換，等 Safari）**：TS 6.0.2、7.0.2 的 `esnext` lib 都有完整型別（故意寫錯會報 `ZonedDateTime` 型別錯）。
   **但正式版 iOS Safari 還沒有**（2026-10 MDN 資料；Safari Technology Preview 249 才有，27.3 beta 未證實）——Playwright 的 WebKit 27.2 偵測到 ✓
   是它提早開的，**不能拿 Playwright WebKit 判斷 Safari**。真實訪客 Safari 佔 20.5%（11/12 起 122 人，`data/visits-detail.json`），
-  所以會跑進瀏覽器的都不能換：`lib/tools/flight-time.ts`（`FlightTimeCalc`）、`scripts/lib/tw-time.js`（`KanjiN5` 也 import）。
+  所以會跑進瀏覽器的都不能換：`features/airport-distance/lib/flight-time.ts`（`FlightTimeCalc`）、`scripts/lib/tw-time.js`（`KanjiN5` 也 import）。
   實測比對（`temporal-compare.mts`）：tw-time 30 萬筆輸出一樣，Temporal 慢 3.6 倍（0.55 → 1.98µs）；flight-time 一般日子 3000 筆一樣、
   **`arrival()` 快 40 倍（247 → 6µs，現在每次都 new Intl.DateTimeFormat）**；夏令時間切換前後 500 筆有 40 筆不同：
   重複的那一小時（雪梨、倫敦、巴黎秋天）兩邊挑不同的合理答案；不存在的那一小時（美國春天 02:30）現在的寫法當成 01:30，
@@ -261,8 +261,8 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   觸發版：停住 1.2 秒後 1.00、捲回頂端 0 個變淡、捲到底 0 個沒出現。觸發點用 `entry 80px`（實測 70px 不觸發、90px 觸發），
   觸發前 backwards fill 停在 keyframes 起點 0.01（A21s 那條照舊）。Lightning CSS 照原樣輸出 `@supports (timeline-trigger-name:--t)`。
   還沒在 A21s 實機量第一次捲動的 fps (?)
-- **`Uint8Array.toBase64／fromBase64`、`RegExp.escape`（上線）**：`lib/tools/encode.ts`（瀏覽器跑，留 btoa／atob 退路，測試兩條路都跑）——4.8 MB 編碼 253 → 2.7ms、
-  解碼 325 → 4.6ms（Chromium 159；Node 26 是 415 → 2.8、443 → 4.7）；`lib/admin/auth.ts` 的 JWT 解碼（只在伺服器）；`lib/tools/robots.ts` 用 `RegExp.escape`——
+- **`Uint8Array.toBase64／fromBase64`、`RegExp.escape`（上線）**：`features/timestamp/lib/encode.ts`（瀏覽器跑，留 btoa／atob 退路，測試兩條路都跑）——4.8 MB 編碼 253 → 2.7ms、
+  解碼 325 → 4.6ms（Chromium 159；Node 26 是 415 → 2.8、443 → 4.7）；`features/admin/lib/auth.ts` 的 JWT 解碼（只在伺服器）；`features/ai-crawlers/lib/robots.ts` 用 `RegExp.escape`——
   順便修掉舊寫法漏跳脫中間的 `$`（「/price$list」永遠比不到）。`AtcMeter` 的 SHA-256 只有 32 bytes，沒換
 - **`text-box: trim-both`（不適合）**：注入正式站量，`cap alphabetic` 把「完成」徽章從 20.3 縮到 13.1px，中文字幾乎貼到框；中文要 `ideographic` 邊界，Chromium 159 還不支援
 
@@ -303,11 +303,11 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   順便看到：Hero 打字游標（`span.inline-block.bg-(--accent)`）每格都產生一筆 value 0 的 layout-shift（跟著字寬走），不影響分數
 
 **B 組（瀏覽器新功能）：兩個上線、一個不用做**
-- **B1 `CloseWatcher`（上線，`lib/client/menu-dismiss.ts`）**：Android 返回鍵／手勢、桌機 Esc 都是「關閉要求」。選單不是 `<dialog>`，以前開著按返回直接回上一頁。
+- **B1 `CloseWatcher`（上線，`shared/client/menu-dismiss.ts`）**：Android 返回鍵／手勢、桌機 Esc 都是「關閉要求」。選單不是 `<dialog>`，以前開著按返回直接回上一頁。
   支援的瀏覽器用 watcher、不支援的照舊聽 keydown；選單用別的方式收起時 `destroy()`（不然會吃掉下一次返回）。TS 6／7 都還沒有型別，檔案裡自己寫最小型別。
   瀏覽器測試多 3 個（`requestClose()` 模擬返回、收起後不再攔、沒有 CloseWatcher 退回 Esc）；故意拿掉 `destroy()`／讓 Esc 兩條路都觸發，各有一個測試失敗。
   **A21s 實按返回鍵**（`adb shell input keyevent KEYCODE_BACK`，先開 /blog 再開首頁、打開選單）：正式站（改前）第一下就回到 /blog；新版第一下只收起選單、停在首頁，第二下才回 /blog
-- **B2 Document Picture-in-Picture「⧉ 小視窗」（上線，`components/live/RadarPipButton.tsx`）**：`/radar/live` 滑鼠移上去才淡入（OBS 直播畫面看不到），
+- **B2 Document Picture-in-Picture「⧉ 小視窗」（上線，`features/radar/components/RadarPipButton.tsx`）**：`/radar/live` 滑鼠移上去才淡入（OBS 直播畫面看不到），
   開 640×360 永遠在最上層的小視窗，裡面放 `<iframe src="/radar/live">`——不搬 DOM：搬過去 React 事件收不到、rAF／ResizeObserver 要換成小視窗那份、原分頁到背景 rAF 就停。
   代價：`next.config.ts` 只對 `/radar/live` 放行同網域嵌入（`frame-ancestors 'self'`、`X-Frame-Options: SAMEORIGIN`；小視窗的空白文件沿用開啟頁的 CSP，所以 `frame-src 'self'` 也要）。
   有畫面的 Chromium 實測：平常 opacity 0、hover 1，按下開小視窗、iframe 載入且 canvas 在畫、iframe 裡不再出現按鈕、沒有 CSP 錯誤。只有桌機 Chrome／Edge 有 API，其他瀏覽器不顯示
@@ -315,11 +315,11 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
   scroll-state 只能判斷「有沒有捲過」，反而退步
 
 **C 組（寫法／工具）**
-- **C1 `Intl.DurationFormat`（上線，`lib/format.ts` 的 `durationText`）**：colophon、status、終端機、雷達輪播各一份「X 天 Y 小時」收成一份。會省掉 0 的單位（「2 天 0 小時」→「2 天」），
+- **C1 `Intl.DurationFormat`（上線，`shared/format.ts` 的 `durationText`）**：colophon、status、終端機、雷達輪播各一份「X 天 Y 小時」收成一份。會省掉 0 的單位（「2 天 0 小時」→「2 天」），
   分 → 分鐘。Node 26、Chromium 159、WebKit 27 逐字一樣；模組載入時不能直接 new（舊瀏覽器整個 format.ts 會丟錯）→ 沒有就退回手寫，測試兩條路各 9 個案例
 - **C2 `next analyze`（16.4.6 內建，不用裝）**：`next analyze -o` 12.5 秒，再 `next analyze export` 出 JSON Lines（Git Bash 要 `MSYS_NO_PATHCONV=1`，不然 `--route /` 會變成 `C:/Program Files/Git/`）。
   每頁初始 JS 壓縮後 263～302 KB，其中 Next＋React 218～228 KB；重的（three 345、mermaid＋elk＋cytoscape 1.6 MB）早就是延遲載入。
-  **抓到每一頁都多 7 KB 的 Node buffer 相容程式**：`lib/site/brand-icon.ts` 裡給伺服器用的 `Buffer.from()`，而 `StatusFavicon`（每頁的 client 元件）也 import 這個檔 →
+  **抓到每一頁都多 7 KB 的 Node buffer 相容程式**：`shared/site/brand-icon.ts` 裡給伺服器用的 `Buffer.from()`，而 `StatusFavicon`（每頁的 client 元件）也 import 這個檔 →
   改成 `TextEncoder`＋`Uint8Array.toBase64()`。再跑一次 analyze：0；實際頁面 JS 未壓縮 661 → 639 KB。
   錯誤頁＋404 的元件每頁約 8 KB 沒動：錯誤頁要在維修／斷線時也出得來，不能延遲載入；404 從 Server Component 用 `next/dynamic` Next 不拆 chunk（文件寫明），硬拆只省 3 KB
 - **C3 Node 26 權限模型 `--permission`（不上線）**：同一份 build 另開一個 port，`--permission`＋只准讀專案、只准寫 data／logs／build 快取，一步步看缺什麼：
@@ -337,8 +337,8 @@ Playwright 的 WebKit 有時比正式版 Safari 先開功能——Temporal 就�
 - **A1 上一頁快取（bfcache）**：11 個公開即時頁 Next 送 `no-store`，Chrome 158 的 `notRestoredReasons` 是 `response-cache-control-no-store`（＋`…-with-js-network-request`），按上一頁整頁重載。
   前門把這 11 頁 HTML 的 `no-store` 換成 `private, no-cache`（`scripts/lib/bfcache-pages.js`，細節 kbs-ops parts/03.md）。test-server 同一份 build 開關 `KBS_BFCACHE` 各量一輪（有畫面的系統 Chrome、整頁換到 /privacy 再上一頁）：
   改前 11/11 重載、改後 **11/11 從 bfcache 還原**（`persisted=true`、JS 狀態保留）。
-  回來之後的資料：`components/live/BfcacheRefresh.tsx`（掛在 SiteDocument）在 `pageshow.persisted` 時對白名單頁 `router.refresh()`——實測每頁剛好一個 `?_rsc=` 請求、靜態頁沒有；
-  `useJson` 也會重抓（`lib/client/bfcache.ts` 的 `onBfcacheRestore`，實測 /tools/jpy 的 `/api/jpy-rate`、首頁 `/api/footer-live`）；雷達、Spotify、Presence 本來就掛 `visibilitychange`，還原時會觸發。
+  回來之後的資料：`shared/layout/BfcacheRefresh.tsx`（掛在 SiteDocument）在 `pageshow.persisted` 時對白名單頁 `router.refresh()`——實測每頁剛好一個 `?_rsc=` 請求、靜態頁沒有；
+  `useJson` 也會重抓（`shared/client/bfcache.ts` 的 `onBfcacheRestore`，實測 /tools/jpy 的 `/api/jpy-rate`、首頁 `/api/footer-live`）；雷達、Spotify、Presence 本來就掛 `visibilitychange`，還原時會觸發。
   ⚠️ Playwright 預設帶 `--disable-back-forward-cache`，量 bfcache 要 `ignoreDefaultArgs`（kbs-testing）
 - **A3 站內換頁的 Web Vitals**：Chrome 文件寫 Soft Navigations 從 Chrome 151 預設開；Next 16.4 內建 web-vitals v6 而且已經 `reportSoftNavs: true`。
   改的是 `WebVitals.tsx` 怎麼記：照 `navigationType` 分開存、頁面用 `navigationURL`（以前首頁的 LCP 會記成換過去的頁）。細節跟正式資料的影響在 kbs-integrations parts/08.md
@@ -463,9 +463,9 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 - `min-h-svh` 不要 `min-h-screen`；量尺寸用 `ResizeObserver`；媒體查詢用範圍語法 `(width < 640px)`
 - fetch 用 async/await＋`AbortController`，背景分頁不輪詢；`error.tsx` 用 `retry` 不用 `reset`
 - 標題 `text-wrap: balance`、內文 `pretty`（已全域設好）；彈窗只用 `<Modal>`
-- **共用模組先用，不要再抄一份**：資料檔 `lib/data-file.ts`、台灣日期 `scripts/lib/tw-time.js`、真人判斷 `isBrowserUA`、client 抓 JSON `useJson`、
-  數字／畫面上的台灣時間／國名 `lib/format.ts`（`twClock`／`twDateTime`／`twStamp`，不要自己 new `Intl.DateTimeFormat` 或加 8 小時；`regionName` 會擋不合法國碼）、
-  頁名 `lib/site/page-title.ts`、POST body 大小與頻率限制 `lib/api/request-guard.ts`、localStorage `useLocalStorage`、分享圖 `lib/site/og-card.tsx`、腳本讀寫 `.env.local` `scripts/lib/env-file.js`
+- **共用模組先用，不要再抄一份**：資料檔 `shared/server/data-file.ts`、台灣日期 `scripts/lib/tw-time.js`、真人判斷 `isBrowserUA`、client 抓 JSON `useJson`、
+  數字／畫面上的台灣時間／國名 `shared/format.ts`（`twClock`／`twDateTime`／`twStamp`，不要自己 new `Intl.DateTimeFormat` 或加 8 小時；`regionName` 會擋不合法國碼）、
+  頁名 `features/seo/lib/page-title.ts`、POST body 大小與頻率限制 `shared/server/request-guard.ts`、localStorage `useLocalStorage`、分享圖 `shared/site/og-card.tsx`、腳本讀寫 `.env.local` `scripts/lib/env-file.js`
 - Node 內建模組用 `node:` 開頭；`.at(-1)`、`.toSorted()`；深拷貝用 `structuredClone()`（不要 `JSON.parse(JSON.stringify())`）；fetch 逾時用 `AbortSignal.timeout()`；`.mjs` 用 `import.meta.dirname`；Tailwind 拿掉外框用 `outline-hidden`（v4 的 `outline-none` 在高對比模式會連對焦框都沒了）；
   Node 端等待用 `node:timers/promises` 的 `setTimeout`（`page.evaluate` 裡是瀏覽器，照舊）；背景工作用 `after()`；讀磁碟／外部 API 的模組加 `import "server-only"`
 - effect 裡要呼叫最新的 callback／讀最新的值、又不該讓它變依賴：用 `useEffectEvent`，不要「ref＋同步 effect」，也不要叫呼叫端包 `useCallback`（canvas／three.js 每幀讀的值照舊放 ref）；
@@ -489,7 +489,7 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 
 **新的紀錄寫進對應的技能檔或寫成文章**，不要再加回這份 CLAUDE.md；只有「每次都要遵守」的規則才放這裡。
 **網站的特色功能要寫成部落格文章**（`content/blog/*.mdx`，使用者 2026-11-27：「這個網站特色要寫進 BLOG，記得改 MD 方便之後讀取」）：做完有意思的功能（新技術、踩到的坑、實測數字）就寫一篇，**同時**更新對應技能檔（後台、維運功能在 `kbs-site/parts/15.md`、`kbs-ops/parts/05～07.md`），並在技能檔裡寫出對應的文章 slug。文章只寫實測過的內容，不放雷達位置、本名這類不公開的東西。
-`tags` 只能從 `lib/content/blog-topics.ts` 的 11 個主題挑 1～3 個（2026-11-29，測試會擋），不要自己發明新 tag。
+`tags` 只能從 `features/blog/lib/blog-topics.ts` 的 11 個主題挑 1～3 個（2026-11-29，測試會擋），不要自己發明新 tag。
 
 #### 兩台開發機（先確認現在在哪一台）
 
@@ -527,14 +527,14 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 - E2E 每個測試用 `gotoReady(page, path)`，不要直接 `page.goto`
 - 改 Cloudflare 設定後要 `curl -sI` 實際看到結果才算數
 - 新增獨立頁面：包 `<PageShell>`、`metadata` 加 `alternates.canonical`、加進 `sitemap.ts`
-- **雙語（2026-12-01）**：中文頁放 `src/app/(zh)/`、英文頁放 `src/app/en/`（只有翻好的才有）。頁框文字改 `lib/i18n/ui.ts` 兩種語言都要寫；區塊元件收 `locale` prop、client 元件用 `useLocale()`；英文頁看得到的地方不能有漢字（`e2e/i18n.spec.ts`）。做法在 kbs-site `parts/17.md`
+- **雙語（2026-12-01）**：中文頁放 `src/app/(zh)/`、英文頁放 `src/app/en/`（只有翻好的才有）。頁框文字改 `shared/i18n/ui.ts` 兩種語言都要寫；區塊元件收 `locale` prop、client 元件用 `useLocale()`；英文頁看得到的地方不能有漢字（`e2e/i18n.spec.ts`）。做法在 kbs-site `parts/17.md`
 
 ---
 
 ### Key Constraints
 
 1. **名稱**：頁面上可見的內容（標題、內文、`<title>`、meta description、OG／Twitter 卡片）一律只用 `PINGWEI LI`，不寫中文本名「李秉威」。
-   **只有不可見、純給爬蟲讀的地方可以放本名**：Person JSON-LD 的 `alternateName`、`/llms.txt`、每頁的 Markdown 版（`lib/content/markdown.ts`）。
+   **只有不可見、純給爬蟲讀的地方可以放本名**：Person JSON-LD 的 `alternateName`、`/llms.txt`、每頁的 Markdown 版（`features/seo/lib/markdown.ts`）。
    使用者 2026-07、11-04、11-05 三次確認（「AI 跟搜尋要找得到我的名字，只是不要顯示在網頁上」）；已說明過只靠不可見資料很難排上 Google，
    **不要自己把本名加回頁面**。`e2e/privacy.spec.ts` 會擋：可見文字／title／description 有本名就失敗、首頁 JSON-LD 沒本名也失敗
 2. **語言**：中文優先，雙語格式 `中文 · English`

@@ -1,4 +1,4 @@
-// 日本氣象廳「平年値（年・月ごとの値）」1991～2020 → src/lib/travel/jma-normals.json（2026-12-02，流量待辦：札幌、那霸等新城市）。
+// 日本氣象廳「平年値（年・月ごとの値）」1991～2020 → src/features/japan-weather/data/jma-normals.json（2026-12-02，流量待辦：札幌、那霸等新城市）。
 // 用法：node scripts/gen-climate-jma.mjs（需要網路；結果進 git，頁面不會在執行時連氣象廳）
 // 來源頁：https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=<>&block_no=<>&view=a1（降水日數）／a2（氣溫）／a3（雪日數）
 import { writeFileSync } from "node:fs";
@@ -57,4 +57,4 @@ for (const [id, s] of Object.entries(STATIONS)) {
   console.log(id, a2.title, JSON.stringify(cities[id].months[0]), JSON.stringify(cities[id].months[7]));
   await sleep(1500);
 }
-writeFileSync(new URL("../src/lib/travel/jma-normals.json", import.meta.url), JSON.stringify({ source: "気象庁 平年値（1991〜2020年の30年平均）", period: [1991, 2020], generatedAt: new Date().toISOString().slice(0, 10), cities }, null, 1) + "\n");
+writeFileSync(new URL("../src/features/japan-weather/data/jma-normals.json", import.meta.url), JSON.stringify({ source: "気象庁 平年値（1991〜2020年の30年平均）", period: [1991, 2020], generatedAt: new Date().toISOString().slice(0, 10), cities }, null, 1) + "\n");

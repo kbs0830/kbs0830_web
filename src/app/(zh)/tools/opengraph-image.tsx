@@ -1,6 +1,6 @@
-import { pageCardImage } from "@/lib/site/og-card";
+import { pageCardImage } from "@/shared/site/og-card";
 
-// 小工具總覽的分享圖（2026-12-03，外部流量）：原本跟首頁共用「PINGWEI LI — Portfolio」那張，貼到 LINE／Facebook 看不出這頁是工具；版面在 lib/site/og-card.tsx
+// 小工具總覽的分享圖（2026-12-03，外部流量）：原本跟首頁共用「PINGWEI LI — Portfolio」那張，貼到 LINE／Facebook 看不出這頁是工具；版面在 shared/site/og-card.tsx
 export const alt = "PINGWEI LI · 小工具 Tools";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

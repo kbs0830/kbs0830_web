@@ -1,15 +1,15 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JsonLd from "@/components/ui/JsonLd";
-import SectionHeading from "@/components/ui/SectionHeading";
-import { breadcrumbLd } from "@/lib/site/json-ld";
-import { hasEnglish } from "@/lib/i18n/config";
-import { ALL_TOOL_PAGES } from "@/lib/site/tool-registry";
-import { TOOL_EN } from "@/lib/tools/tool-en";
-import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS, toolJa } from "@/lib/tools/tool-ja";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JsonLd from "@/shared/ui/JsonLd";
+import SectionHeading from "@/shared/ui/SectionHeading";
+import { breadcrumbLd } from "@/shared/site/json-ld";
+import { hasEnglish } from "@/shared/i18n/config";
+import { ALL_TOOL_PAGES } from "@/shared/registry/tool-registry";
+import { TOOL_EN } from "@/shared/registry/tool-en";
+import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS, toolJa } from "@/shared/registry/tool-ja";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 日本語版の旅行ツール一覧（2026-12-02 日文版第一階段）。日本語になっているツールを先に、日本語版のないツールは
 // 英語版（なければ中国語版）へのリンクとして、言語を明記して並べる。偽の日本語ページは作らない。

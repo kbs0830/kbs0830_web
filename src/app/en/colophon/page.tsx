@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import ColophonView from "@/components/content/ColophonView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import ColophonView from "@/features/ops/components/ColophonView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版「本站構造」/en/colophon（2026-12-01 雙語版第三階段）：畫面跟中文版共用 components/content/ColophonView.tsx，
-// 英文字在 lib/content/en/colophon.ts。hreflang（⇄ /colophon）由 withShare 依 canonical 自動產生。
+// 英文版「本站構造」/en/colophon（2026-12-01 雙語版第三階段）：畫面跟中文版共用 features/ops/components/ColophonView.tsx，
+// 英文字在 features/ops/lib/colophon-en.ts。hreflang（⇄ /colophon）由 withShare 依 canonical 自動產生。
 export const metadata: Metadata = withShare(
   {
     title: `How this site runs · Colophon — ${OWNER_NAME}`,

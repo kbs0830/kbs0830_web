@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// 2026-11-30：Cron 解讀、Base64／URL／JWT、Tunnel 設定檢查。計算邏輯在 lib/tools/ 有單元測試，這裡看畫面接得對不對。
+// 2026-11-30：Cron 解讀、Base64／URL／JWT、Tunnel 設定檢查。計算邏輯在 features/timestamp、features/csp 的 lib/ 有單元測試，這裡看畫面接得對不對。
 // 子頁面沒有 data-hydrated 標記，用 toPass 等 hydration。
 
 test("Cron：網址帶表達式 → 白話＋5 次執行時間", async ({ page }) => {

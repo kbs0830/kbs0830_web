@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import DevConvertView from "@/components/tools/pages/DevConvertView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import DevConvertView from "@/features/timestamp/components/DevConvertView";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-11-29：Unix 時間戳記轉換，邏輯在 lib/tools/timestamp.ts（有單元測試）。
+// 2026-11-29：Unix 時間戳記轉換，邏輯在 features/timestamp/lib/timestamp.ts（有單元測試）。
 // 2026-12-02 小工具整併：Base64・URL・JWT（/tools/encode）、Cron 表達式解讀（/tools/cron）併進來當分頁 #encode、#cron，舊網址在 next.config.ts 轉過來
 export const metadata: Metadata = withShare({
   title: `Unix 時間戳記轉換、Base64／JWT 解碼、Cron 表達式解讀：在瀏覽器裡算 · Dev Converters — ${OWNER_NAME}`,

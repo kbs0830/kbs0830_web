@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import DecisionTable from "@/components/admin/DecisionTable";
-import DemoShell from "@/components/admin/DemoShell";
-import { demoDecisions, demoTodos } from "@/lib/admin/demo-data";
+import DecisionTable from "@/features/admin/components/DecisionTable";
+import DemoShell from "@/features/admin/components/DemoShell";
+import { demoDecisions, demoTodos } from "@/features/admin/lib/demo-data";
 
 // 訪客參觀 · 待辦（TODO G4）：決策表可以按，但只在瀏覽器裡變（demo 模式不打 API）
 export const metadata: Metadata = { title: "待辦" };

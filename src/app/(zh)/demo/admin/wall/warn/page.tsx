@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import WallBoard from "@/components/admin/WallBoard";
-import { demoWallAlerts, demoWallTiles } from "@/lib/admin/demo-data";
+import WallBoard from "@/features/admin/components/WallBoard";
+import { demoWallAlerts, demoWallTiles } from "@/features/admin/lib/demo-data";
 
 // 維運看板「出事了」的範例：部署失敗、雷達離線，那兩格＋標題變 --warn 色（其餘照舊墨色）
 export const metadata: Metadata = { title: "看板範例（出事了）" };

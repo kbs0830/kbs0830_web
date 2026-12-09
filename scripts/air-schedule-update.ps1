@@ -49,7 +49,7 @@ if ($changed.Count -ne 1 -or $changed[0] -ne $jsonRel) {
 Log "  有新資料：$jsonRel 變動，開始驗證"
 
 $vitest = Join-Path $repo "node_modules\vitest\vitest.mjs"
-$r = Invoke-Native -File "node" -Arguments @($vitest, "run", "src/lib/tools/popular-routes.test.ts", "src/lib/tools/direct-flights-japan.test.ts")
+$r = Invoke-Native -File "node" -Arguments @($vitest, "run", "src/features/airport-distance/lib/popular-routes.test.ts", "src/features/direct-flights-japan/lib/direct-flights-japan.test.ts")
 if ($r.Code -ne 0) {
     Invoke-WtGit checkout -- . | Out-Null
     Fail "單元測試沒過（新資料不合理，沒有 commit）" $r.Out

@@ -1,7 +1,7 @@
 import { NextResponse, connection } from "next/server";
-import { dataFile } from "@/lib/data-file";
-import { clientIp, RateLimiter } from "@/lib/api/request-guard";
-import { lookupFlight, readIndex } from "../../../../../scripts/lib/radar-callsigns.js";
+import { dataFile } from "@/shared/server/data-file";
+import { clientIp, RateLimiter } from "@/shared/server/request-guard";
+import { lookupFlight, readIndex } from "@scripts/lib/radar-callsigns.js";
 
 // 自家雷達「航班號查詢」（2026-12-09）：/radar 的查詢小區塊用。GET ?q=CI104 → 這班在記錄的 N 天中有 M 天被收到、最近一次哪天。
 // 資料是 scripts/lib/radar-callsigns.js 的輕量索引（data/radar-callsigns.json：日期 → 商用航班呼號，留 120 天），雷達輪詢時順便記。

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// 2026-12-02：捷運小工具（/tools/mrt 一頁三分頁：站號、月台、平行轉乘；另有 /en/tools/mrt）。資料與規則在 src/lib/mrt/data.test.ts、answers.test.ts，這裡看頁面接得對。
+// 2026-12-02：捷運小工具（/tools/mrt 一頁三分頁：站號、月台、平行轉乘；另有 /en/tools/mrt）。資料與規則在 src/features/mrt/lib/data.test.ts、answers.test.ts，這裡看頁面接得對。
 // 2026-12-03：改交通共用版型（選站器、一句結論、圖＋圖說、可排序清單、網址 hash）。選擇器換了，測試的意圖不變。
 
 const hanOnPage = (page: Page) =>

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// 2026-12-02：台灣自來水硬度地圖（/tools/water-hardness、/en/tools/water-hardness）。數值與分類在 lib/water/hardness.test.ts，這裡看頁面接得對。
+// 2026-12-02：台灣自來水硬度地圖（/tools/water-hardness、/en/tools/water-hardness）。數值與分類在 features/water-hardness/lib/hardness.test.ts，這裡看頁面接得對。
 // 子頁面沒有 data-hydrated，所以用 page.goto＋等地圖出現。
 
 const countySel = (page: import("@playwright/test").Page) => page.locator(".wh-selects select").nth(0);

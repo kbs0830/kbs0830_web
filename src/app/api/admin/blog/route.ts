@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { connection } from "next/server";
-import { isAdminRequest, isSameOriginWrite } from "@/lib/admin/auth";
-import { REVIEW_STATUSES, reviewDraft, type ReviewStatus } from "@/lib/admin/blog-drafts";
-import { readLimitedJson } from "@/lib/api/request-guard";
+import { isAdminRequest, isSameOriginWrite } from "@/features/admin/lib/auth";
+import { REVIEW_STATUSES, reviewDraft, type ReviewStatus } from "@/features/admin/lib/blog-drafts";
+import { readLimitedJson } from "@/shared/server/request-guard";
 
 // 部落格草稿審批（/admin/blog 的按鈕）：只有站長能用，別人一律 404。草稿檔不存在的 slug 回 404。
 const noStore = { "cache-control": "private, no-store" };

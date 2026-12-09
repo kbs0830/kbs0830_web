@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JpHolidays from "@/components/tools/JpHolidays";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import ToolFaq from "@/components/tools/ToolFaq";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JpHolidays from "@/features/jp-holidays/components/JpHolidays";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）；計算の根拠は lib/tools/jp-holidays.ts
+// 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）；計算の根拠は features/jp-holidays/lib/jp-holidays.ts
 export const metadata: Metadata = withShare({
   title: `祝日・連休カレンダー｜ゴールデンウィーク・シルバーウィーク・年末年始（2022〜2099年）— ${OWNER_NAME}`,
   description: "国民の祝日・振替休日・国民の休日を、2022年から2099年まで年ごとに一覧。3日以上続く連休（ゴールデンウィーク、シルバーウィーク、年末年始）が何日間か、いつからいつまでかがすぐわかります。祝日法の規則から計算しているので、新しい年にも自動で対応します。",

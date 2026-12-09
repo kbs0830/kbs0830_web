@@ -2,9 +2,9 @@ import type { NextConfig } from "next";
 import { execFileSync, execSync } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import { GISCUS } from "./src/lib/site/giscus";
-import { hiddenProjectRedirects } from "./src/lib/content/projects";
-import { LEGACY_TAG_REDIRECTS } from "./src/lib/content/blog-topics";
+import { GISCUS } from "./src/features/blog/lib/giscus";
+import { hiddenProjectRedirects } from "./src/features/projects/lib/projects";
+import { LEGACY_TAG_REDIRECTS } from "./src/features/blog/lib/blog-topics";
 
 // 頁尾的「版本＋最後更新時間」：build 當下 HEAD 的 commit（hash 跟 commit 時間）。
 // 部署一定是在 git repo 裡 build；萬一讀不到（沒有 git）就顯示 dev，不讓 build 失敗
@@ -21,7 +21,7 @@ function gitHead() {
 }
 const head = gitHead();
 
-// /changelog 的資料（lib/ops/changelog.ts）：只留 feat commit 的「短 hash␟時間␟標題」。
+// /changelog 的資料（features/ops/lib/changelog.ts）：只留 feat commit 的「短 hash␟時間␟標題」。
 // 在這裡讀、用 env 傳給頁面——2026-11-21 第一次上線時頁面自己在產生靜態頁的 worker 裡跑 git log，
 // 自己 build 正常、CI runner 部署的 build 卻是空的（next.config 這裡的 git 一直正常），所以改成在這裡讀。
 // 第二次（同一天）改到這裡還是空的、也沒有錯誤：git 有跑、但輸出裡找不到 feat 那幾行。
@@ -60,7 +60,7 @@ function contentSecurityPolicy(dev: boolean, extraConnect = "", selfFraming = fa
     // cloudflareinsights.com：上面那支 beacon 把數據送回這裡（/cdn-cgi/rum）
     `connect-src 'self' https://cloudflareinsights.com${dev ? " ws: wss:" : ""}${extraConnect}`,
     "worker-src 'self' blob:",
-    // 文章留言（lib/site/giscus.ts 有設定才開）：giscus 的 iframe
+    // 文章留言（features/blog/lib/giscus.ts 有設定才開）：giscus 的 iframe
     ...(GISCUS || selfFraming ? [`frame-src${selfFraming ? " 'self'" : ""}${GISCUS ? " https://giscus.app" : ""}`] : []),
     "object-src 'none'",
     "base-uri 'self'",
@@ -132,7 +132,7 @@ const nextConfig: NextConfig = {
     // 照 Next 的已知限制，第一次載入時 CSS 在 <style> 跟 RSC payload 各一份），站內換頁到預先產生的頁面時照舊用 <link>。
     // 量法跟數字在 kbs-site details.md「inlineCss」；真實訪客的 Web Vitals 變差就拿掉這行
     inlineCss: true,
-    // 離線時站內換頁不丟錯、連上網路自動繼續（2026-11-30，Next 16.4 實驗功能）；畫面上的提示是 components/layout/OfflineNotice.tsx。
+    // 離線時站內換頁不丟錯、連上網路自動繼續（2026-11-30，Next 16.4 實驗功能）；畫面上的提示是 shared/layout/OfflineNotice.tsx。
     // 實測（Playwright 換頁途中斷網，開關前後各 4 種情境 × 3 次）：沒預先載入的頁面（/radar）原本整頁跳到 /offline.html 或 Chrome 錯誤頁、
     // 連上網路也回不來 → 開了之後停在原頁顯示「離線中」，網路一恢復自動換過去（6／6）；已預先載入的文章照樣直接打得開。代價：每頁 JS 多 1 KB。
     // 同一天也試了兩個、都沒留（數字在 kbs-site details.md「Next 16.4 實驗功能」）：
@@ -214,7 +214,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Markdown for Agents（lib/content/markdown.ts）：AI 工具帶 `Accept: text/markdown`、或網址加 `.md`，
+  // Markdown for Agents（features/seo/lib/markdown.ts）：AI 工具帶 `Accept: text/markdown`、或網址加 `.md`，
   // 就改回 app/md 產生的 Markdown 版。靜態設定、在 Next 內部比對，每個請求不用多跑任何程式。
   // 只列有 Markdown 版的頁面，不要寫成 /:path*（會把 /_next、/api 也一起轉走）
   async rewrites() {
@@ -289,7 +289,7 @@ const nextConfig: NextConfig = {
       { source: "/tools/tax-free", destination: "/tools/japan-tax#refund", permanent: true },
       { source: "/en/tools/tax-free", destination: "/en/tools/japan-tax#refund", permanent: true },
       { source: "/ja/tools/tax-free", destination: "/ja/tools/japan-tax#refund", permanent: true },
-      // 部落格 45 個 tag 收成 11 個主題（2026-11-29，lib/content/blog-topics.ts）：舊 tag 頁轉到併進去的主題，Markdown 版也一樣
+      // 部落格 45 個 tag 收成 11 個主題（2026-11-29，features/blog/lib/blog-topics.ts）：舊 tag 頁轉到併進去的主題，Markdown 版也一樣
       ...Object.entries(LEGACY_TAG_REDIRECTS).flatMap(([from, to]) => [
         { source: `/blog/tags/${from}`, destination: `/blog/tags/${to}`, permanent: true },
         { source: `/blog/tags/${from}.md`, destination: `/blog/tags/${to}.md`, permanent: true },

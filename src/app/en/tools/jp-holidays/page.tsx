@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JpHolidays from "@/components/tools/JpHolidays";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JpHolidays from "@/features/jp-holidays/components/JpHolidays";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"；邏輯與依據在 lib/tools/jp-holidays.ts
+// 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"；邏輯與依據在 features/jp-holidays/lib/jp-holidays.ts
 export const metadata: Metadata = withShare({
   title: `When Is Japan Least Crowded? 2027 Japan Long Weekends vs Taiwan Holidays (Golden Week, Obon, New Year) — ${OWNER_NAME}`,
   description: "Which months are quietest in Japan? See Golden Week, Obon and the New Year break lined up against Taiwan's long weekends (2027 included), month by month, from holiday data. Also look up Japan's national holidays, substitute holidays and citizens' holidays for any year from 2022 to 2099, plus every run of three or more days off (Golden Week, Silver Week, the New Year break). Plan trips around crowds and closures. Calculated from the holiday law, not a hand-typed list.",

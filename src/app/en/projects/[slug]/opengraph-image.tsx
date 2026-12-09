@@ -1,8 +1,8 @@
-import { projects } from "@/lib/content/projects";
-import { ogCardImage } from "@/lib/site/og-card";
-import { tagLabel } from "@/lib/content/tag-en";
+import { projects } from "@/features/projects/lib/projects";
+import { ogCardImage } from "@/shared/site/og-card";
+import { tagLabel } from "@/features/projects/lib/tag-en";
 
-// 英文作品頁的分享圖（2026-12-01 雙語版）：版面跟中文版一樣（lib/site/og-card.tsx），字全部換英文
+// 英文作品頁的分享圖（2026-12-01 雙語版）：版面跟中文版一樣（shared/site/og-card.tsx），字全部換英文
 export const alt = "PINGWEI LI · Work"; // metadata 檔的 alt 要寫死的字串（Next 靜態分析）
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

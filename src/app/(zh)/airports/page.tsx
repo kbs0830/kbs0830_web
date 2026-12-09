@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import AirportsView from "@/components/content/AirportsView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import AirportsView from "@/features/airports/components/AirportsView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 機場即時時刻表（TODO D6，2026-11-22）：小港（KHH）跟福岡（FUK），最上面是高雄 ⇄ 福岡的直飛班機。
-// 資料由伺服器 3 分鐘抓一次（lib/travel/airport-board.ts）。Cache Components：標題、說明、資料來源是 build 時畫好的外殼，
+// 資料由伺服器 3 分鐘抓一次（features/airports/lib/airport-board.ts）。Cache Components：標題、說明、資料來源是 build 時畫好的外殼，
 // 看板跟延誤統計在 <LiveBoards>（先 connection() 才讀「現在」），串流補進來。沒有 Markdown 版。
-// 畫面在 components/content/AirportsView.tsx（跟英文 /en/airports 共用，2026-12-02）。
+// 畫面在 features/airports/components/AirportsView.tsx（跟英文 /en/airports 共用，2026-12-02）。
 // 只放機場公開的航班表，跟自家雷達無關（雷達不公開位置，這頁也不拿雷達資料來比對）。
 
 export const metadata: Metadata = withShare(

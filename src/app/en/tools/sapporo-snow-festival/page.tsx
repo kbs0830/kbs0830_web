@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/layout/PageShell";
-import SnowFestivalBody from "@/components/tools/SnowFestivalBody";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import SnowFestivalBody from "@/features/sapporo-snow-festival/components/SnowFestivalBody";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版（2026-12-02）：內容與中文版共用 lib/tools/sapporo-snow-festival.ts
+// 英文版（2026-12-02）：內容與中文版共用 features/sapporo-snow-festival/lib/sapporo-snow-festival.ts
 export const metadata: Metadata = withShare({
   title: `2027 Sapporo Snow Festival Dates & Lunar New Year: What to Wear in Hokkaido in February — ${OWNER_NAME}`,
   description: "The 2027 Sapporo Snow Festival runs Feb 4 to Feb 11 (official site) and overlaps all 7 days of Taiwan's Lunar New Year holiday (Feb 4 to Feb 10), while Japan has a normal week. Sapporo December to February weather, what to wear, sunrise and sunset, and how to get there from Taiwan. Checked December 2, 2026.",

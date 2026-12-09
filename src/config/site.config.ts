@@ -1,6 +1,6 @@
 // 這個網站的「是誰的網站」設定（TODO E12 賣模板前置作業，2026-11-29）。
 // 想把這個網站改成自己的：先改這一個檔案，再看 docs 的 TEMPLATE.md（.claude/skills/kbs-site/parts/15.md 的「模板化」段）列的其他檔案。
-// 全站的網址、名字、信箱、社群、JSON-LD 的人物資料都從這裡來（lib/site/site.ts 只是把這裡的值用原本的名字匯出，其他檔案不用改 import）。
+// 全站的網址、名字、信箱、社群、JSON-LD 的人物資料都從這裡來（shared/site/site.ts 只是把這裡的值用原本的名字匯出，其他檔案不用改 import）。
 //
 // ⚠️ 隱私規則（CLAUDE.md Key Constraints 1）：頁面上看得到的地方只用 name；altNames（含中文本名）只放進不可見的 JSON-LD、/llms.txt、Markdown 版。
 // ⚠️ 只放確定正確的資料；不要放電話、住址、生日。

@@ -6,7 +6,7 @@
 /* 部落格文章（.mdx）也排除：文章裡會拿錯的 Tailwind 寫法當反例（2026-11-25「Tailwind v4 變數」那篇），不能被當成 class 編譯進來；文章本身沒用 class */
 @source not "../../content/**/*.mdx";
 /* Tailwind v4 變數寫法檢查工具的範例跟正規式長得像錯誤寫法（TODO J14），掃到會編出壞掉的 CSS */
-@source not "../lib/tools/tailwind-vars.ts";
+@source not "../features/csp/lib/tailwind-vars.ts";
 /* 選舉地圖的資料檔（JSON，3 MB）不是 class 來源 */
 @source not "../../public/election/**";
 
@@ -702,7 +702,7 @@ details[open]::details-content {
     animation: radar-blip 8s linear infinite;
   }
 }
-/* 404／維修頁的波浪線（TODO L4，components/fun/FlowLines.tsx）：寬度是 200%，往左移 50%＝剛好一個週期，無縫循環。reduced-motion 停住 */
+/* 404／維修頁的波浪線（TODO L4，shared/ui/FlowLines.tsx）：寬度是 200%，往左移 50%＝剛好一個週期，無縫循環。reduced-motion 停住 */
 @media (prefers-reduced-motion: no-preference) {
   .flow-line {
     animation: flow-drift 90s linear infinite;
@@ -945,7 +945,7 @@ details[open]::details-content {
   }
 }
 
-/* ── 首頁天空同步（2026-11-25，components/sections/HeroSky.tsx、lib/client/sky.ts）──────────
+/* ── 首頁天空同步（2026-11-25，features/home/components/HeroSky.tsx、features/home/lib/sky.ts）──────────
    四個時段各一層漸層，只顯示現在那層（4 秒交叉淡入）；多雲／雨加三朵慢慢飄的雲、霧加一層霧氣。
    淺色主題的透明度壓低，Hero 文字的對比不受影響（a11y.spec 會掃）。 */
 .hero-sky {
@@ -1315,7 +1315,7 @@ details[open]::details-content {
   to { translate: calc(100cqw - 16px) 0; }
 }
 
-/* GitHub 貢獻熱力圖的格子顏色（components/ui/ContribHeatmap.tsx，TODO Q2）：等級 0 是 --border 的灰，1～4 是 --accent 逐漸變濃 */
+/* GitHub 貢獻熱力圖的格子顏色（features/home/components/ContribHeatmap.tsx，TODO Q2）：等級 0 是 --border 的灰，1～4 是 --accent 逐漸變濃 */
 @layer components {
   .hm-l0 { fill: var(--border); }
   .hm-l1 { fill: color-mix(in srgb, var(--accent) 28%, var(--border)); }
@@ -1392,7 +1392,7 @@ details[open]::details-content {
   }
 }
 
-/* ── 記事列表的一列（2026-12-01 改版，components/content/BlogIndex.tsx 的 PostRow）────────────────
+/* ── 記事列表的一列（2026-12-01 改版，features/blog/components/BlogIndex.tsx 的 PostRow）────────────────
    手機：標題 → 一行摘要 → 「日期 · 閱讀時間 · 主題」；640px 以上日期移到左邊獨立一欄（同一份標記，用 grid-template-areas 換位置）。
    content-visibility: auto：畫面外的列不排版、不繪製（量過的數字見 kbs-site parts/07.md「列表效能」）。
    contain-intrinsic-size 的 auto＝畫過一次就記住真實高度，捲回來、按上一頁回到列表時位置不會跳。 */

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// 2026-11-30：高雄交通事故地圖（/tools/kaohsiung-accidents）。資料整理與篩選函式在 lib/accidents/model.test.ts，這裡看頁面接得對不對。
+// 2026-11-30：高雄交通事故地圖（/tools/kaohsiung-accidents）。資料整理與篩選函式在 features/kaohsiung-accidents/lib/model.test.ts，這裡看頁面接得對不對。
 // 子頁面沒有 data-hydrated（只有首頁的 KeyboardShortcuts 會加），所以用 page.goto、不用 gotoReady。
 
 test.describe("高雄交通事故地圖", () => {

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // 暖機會打本機 Ollama：測試換成計數的假函式
 const warmChatModel = vi.fn(async () => true);
 const warmRetrieval = vi.fn(async () => true);
-vi.mock("@/lib/ai/ollama", () => ({ warmChatModel }));
-vi.mock("@/lib/ai/retrieve", () => ({ warmRetrieval }));
+vi.mock("@/features/ai/lib/ollama", () => ({ warmChatModel }));
+vi.mock("@/features/ai/lib/retrieve", () => ({ warmRetrieval }));
 
 const post = (ua: string) => new Request("http://localhost/api/chat/warm", { method: "POST", headers: { "user-agent": ua } });
 

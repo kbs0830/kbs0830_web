@@ -1,4 +1,4 @@
-// 產生 src/lib/thsr/fares.json：高鐵起訖站票價（2026-12-09，日文版 /ja/tools/thsr 的運賃表用）。
+// 產生 src/features/thsr/data/fares.json：高鐵起訖站票價（2026-12-09，日文版 /ja/tools/thsr 的運賃表用）。
 // 端點：GET /v2/Rail/THSR/ODFare（每組起訖站：標準車廂對號座／商務車廂／自由座的各票種票價）。
 // 只在改版或票價調整時手動跑一次（1 次 TDX 呼叫＋token）；網站執行時不打 TDX、直接讀這份 JSON，不吃全站每分鐘 5 次的額度。
 // 金鑰：scripts/lib/tdx.mjs 讀 .env.local；金鑰與 token 不印出來。
@@ -9,7 +9,7 @@ import path from "node:path";
 import { tdxGet } from "./lib/tdx.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const OUT = path.join(ROOT, "src", "lib", "thsr", "fares.json");
+const OUT = path.join(ROOT, "src", "features", "thsr", "data", "fares.json");
 // 站序跟 timetable.json 一樣：0=南港 … 11=左營
 const IDS = ["0990", "1000", "1010", "1020", "1030", "1035", "1040", "1043", "1047", "1050", "1060", "1070"];
 

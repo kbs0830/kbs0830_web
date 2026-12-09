@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // 工具頁沒有 data-hydrated（只有首頁有），不能用 gotoReady：用 page.goto，互動用 toPass 等 hydration（照 japan-weather.spec 的寫法）
 
 // 回台灣入境免稅額檢查（2026-12-08）：/tools/taiwan-customs、/ja/tools/taiwan-customs、/en/tools/taiwan-customs。
-// 規則數字在 lib/taiwan-customs/rules.test.ts 驗；這裡看畫面：第一屏有答案、加東西結果即時變、網址可分享、日文版、手機不溢出、axe。
+// 規則數字在 features/taiwan-customs/lib/rules.test.ts 驗；這裡看畫面：第一屏有答案、加東西結果即時變、網址可分享、日文版、手機不溢出、axe。
 
 const result = (page: Page) => page.getByTestId("customs-result");
 

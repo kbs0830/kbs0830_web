@@ -1,5 +1,5 @@
 // @ts-check
-// 上一頁快取（bfcache）的白名單（2026-12-01，新技術第五輪 A1）：前門（lib/front-door.js）跟瀏覽器端（components/live/BfcacheRefresh.tsx）共用這一份。
+// 上一頁快取（bfcache）的白名單（2026-12-01，新技術第五輪 A1）：前門（lib/front-door.js）跟瀏覽器端（shared/layout/BfcacheRefresh.tsx）共用這一份。
 //
 // 為什麼：Cache Components 讀即時資料的頁（await connection()），Next 一律送
 // `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`。Chrome 看到主文件有 no-store 就不放進 bfcache

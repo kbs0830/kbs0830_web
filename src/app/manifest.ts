@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { OWNER_NAME } from "@/lib/site/site";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

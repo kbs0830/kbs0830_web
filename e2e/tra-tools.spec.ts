@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 // 2026-12-02：台鐵小工具（/tools/tra，有 /en/tools/tra）。2026-12-03 改「台灣交通共用版型」（parts/18.md §10）：
 // 5 個分頁併成 4 個——即時誤點（預設）、交會、車次與車種（車次解讀＋車種辨識）、注音略號；舊的 #trains 轉到 #numbers/type。
 // 即時誤點、交會的計算在伺服器（TDX、台鐵開放資料），畫面測試用 page.route 假資料＋page.clock 定時間，免得依賴外部網站；API 本身另有直接打的測試。
-// 判讀規則與資料在 src/lib/tra/*.test.ts（結論句模板在 lead.test.ts），這裡看頁面接得對、手機版輸入框與結論句在第一屏、英文版沒有漏翻。
+// 判讀規則與資料在 src/features/tra/lib/*.test.ts（結論句模板在 lead.test.ts），這裡看頁面接得對、手機版輸入框與結論句在第一屏、英文版沒有漏翻。
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {

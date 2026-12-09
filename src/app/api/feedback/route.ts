@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { clientIp, RateLimiter, readLimitedJson } from "@/lib/api/request-guard";
-import { getAllPosts } from "@/lib/content/blog";
-import { REASONS, recordFeedback, type Reason } from "@/lib/stats/feedback";
-import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
+import { clientIp, RateLimiter, readLimitedJson } from "@/shared/server/request-guard";
+import { getAllPosts } from "@/features/blog/lib/blog";
+import { REASONS, recordFeedback, type Reason } from "@/features/stats/lib/feedback";
+import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
 
 // 記事最後「這篇有幫到你嗎？」（TODO B20，2026-11-28）。body：{ slug, helpful: boolean, reason?: "unclear"|"unsolved"|"outdated" }。
 // 跟 /api/web-vitals 一樣：只收從 Cloudflare 進來（cf-ipcountry）、真人瀏覽器（isBrowserUA）的，本機測試、CI、爬蟲一律 204 不計；

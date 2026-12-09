@@ -1,6 +1,6 @@
-import { getAllPostsEn, topicLabelEn } from "@/lib/content/blog-en";
-import { markdownToHtml } from "@/lib/content/md-html";
-import { OWNER_NAME, SITE_URL } from "@/lib/site/site";
+import { getAllPostsEn, topicLabelEn } from "@/features/blog/lib/blog-en";
+import { markdownToHtml } from "@/features/blog/lib/md-html";
+import { OWNER_NAME, SITE_URL } from "@/shared/site/site";
 
 // /en/feed.xml：英文文章的 RSS 2.0（2026-12-01，待辦 A5）。格式跟中文的 /feed.xml 一樣（附全文），只收 content/blog-en 的文章。
 // 作者只寫 PINGWEI LI（CLAUDE.md Key Constraints 1）

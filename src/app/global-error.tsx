@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import MaintenancePage from "@/components/layout/MaintenancePage";
+import MaintenancePage from "@/shared/layout/MaintenancePage";
 import { fontVariables } from "./fonts";
 // 不 import globals.css（2026-12-08）：inlineCss 會把它整份再塞進每一頁的 RSC payload，原因與做法見 global-error.css
 import "./global-error.css";

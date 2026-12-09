@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import AirportRouteJaView from "@/components/tools/pages/AirportRouteJaView";
-import { withShare } from "@/lib/site/share-meta";
-import { allRouteSlugs, routeInfo } from "@/lib/tools/popular-routes";
-import { routeJa } from "@/lib/tools/popular-routes-ja";
+import AirportRouteJaView from "@/features/airport-distance/components/AirportRouteJaView";
+import { withShare } from "@/shared/site/share-meta";
+import { allRouteSlugs, routeInfo } from "@/features/airport-distance/lib/popular-routes";
+import { routeJa } from "@/features/airport-distance/lib/popular-routes-ja";
 
 // 日本語版の熱門航線ページ（2026-12-02 日文版第一階段）：日本の空港 → 台湾の空港の35路線を静的に生成。台湾発の路線は日本語版なし（404）。
-// 文案は lib/tools/popular-routes-ja.ts、数字は中文版と同じ routeInfo()。
+// 文案は features/airport-distance/lib/popular-routes-ja.ts、数字は中文版と同じ routeInfo()。
 export const ensureStatic = "navigation";
 
 type Props = { params: Promise<{ route: string }> };

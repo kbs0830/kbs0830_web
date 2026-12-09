@@ -1,8 +1,8 @@
-import { pageCardImage } from "@/lib/site/og-card";
-import { travelStats } from "@/lib/travel/travel";
-import { nf } from "@/lib/format";
+import { pageCardImage } from "@/shared/site/og-card";
+import { travelStats } from "@/features/travel/lib/travel";
+import { nf } from "@/shared/format";
 
-// 英文版分享圖（2026-12-02）：字全英文；版面在 lib/site/og-card.tsx
+// 英文版分享圖（2026-12-02）：字全英文；版面在 shared/site/og-card.tsx
 export const alt = "PINGWEI LI · Travel globe";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

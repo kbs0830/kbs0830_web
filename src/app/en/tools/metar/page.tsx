@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import MetarDecoder from "@/components/tools/MetarDecoder";
-import CollapsePanel from "@/components/ui/CollapsePanel";
-import MetarGuide from "@/components/tools/MetarGuide";
-import ToolFaq from "@/components/tools/ToolFaq";
-import SquawkPanel from "@/components/tools/panels/SquawkPanel";
-import Tabs from "@/components/ui/Tabs";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import { OWNER_NAME } from "@/lib/site/site";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import MetarDecoder from "@/features/metar/components/MetarDecoder";
+import CollapsePanel from "@/shared/ui/CollapsePanel";
+import MetarGuide from "@/features/metar/components/MetarGuide";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import SquawkPanel from "@/features/metar/components/SquawkPanel";
+import Tabs from "@/shared/ui/Tabs";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import { OWNER_NAME } from "@/shared/site/site";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
-// 英文版（2026-12-02）：解碼器、說明文件跟中文版共用，傳 locale="en"；解碼規則在 lib/tools/metar.ts
+// 英文版（2026-12-02）：解碼器、說明文件跟中文版共用，傳 locale="en"；解碼規則在 features/metar/lib/metar.ts
 export const metadata: Metadata = withShare({
   title: `METAR Decoder & Squawk Codes: Read Airport Weather and Radar Codes in Plain English — ${OWNER_NAME}`,
   description: "Paste an airport METAR weather report and get every field in plain English: wind direction and speed, visibility, cloud base, temperature and dew point, pressure and weather phenomena, plus the VFR/MVFR/IFR/LIFR flight category. Decoded in your browser; nothing is sent out. Also decodes squawk codes: 7500 hijack, 7600 radio failure, 7700 emergency, 1200 VFR.",

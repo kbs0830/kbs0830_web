@@ -1,8 +1,8 @@
 import { NextResponse, connection } from "next/server";
-import { liveContext, liveListOf } from "@/lib/tra/live";
-import { stationBoard, trainLive } from "@/lib/tra/live-answer";
-import { trainSummary, stationName } from "@/lib/tra/crossing-answer";
-import { STATION_NAMES } from "@/lib/tra/network-data";
+import { liveContext, liveListOf } from "@/features/tra/lib/live";
+import { stationBoard, trainLive } from "@/features/tra/lib/live-answer";
+import { trainSummary, stationName } from "@/features/tra/lib/crossing-answer";
+import { STATION_NAMES } from "@/features/tra/lib/network-data";
 
 // 台鐵即時誤點（小工具 /tools/tra 的「即時」分頁）。資料：交通部 TDX 運輸資料流通服務 v3/Rail/TRA/TrainLiveBoard（全站共用、快取 3 分鐘）＋今天的班表。
 //   ?train=車次 → 這班車目前在哪、誤點幾分、沿途預計時間

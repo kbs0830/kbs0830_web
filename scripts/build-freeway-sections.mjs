@@ -1,13 +1,13 @@
-// 產生 src/lib/freeway/sections.json：國道路段靜態資料（2026-12-06，/tools/freeway）。
+// 產生 src/features/freeway/data/sections.json：國道路段靜態資料（2026-12-06，/tools/freeway）。
 // 端點：GET /v2/Road/Traffic/Section/Freeway（每段：SectionID、國道名稱、方向、起訖交流道、起訖里程、長度、速限）。
-// 網站執行時不打這支（路段一年才變幾次），即時資料（TravelTime／TravelSpeed／CongestionLevel）才走 lib/tdx 的快取。
+// 網站執行時不打這支（路段一年才變幾次），即時資料（TravelTime／TravelSpeed／CongestionLevel）才走 shared/tdx 的快取。
 // 金鑰：scripts/lib/tdx.mjs 讀 .env.local；金鑰與 token 不印出來。用法：node scripts/build-freeway-sections.mjs
 // 驗證：每段有 id／里程／長度；同一條路同方向依里程排序後不重疊（對不上就失敗，不猜）。
 import fs from "node:fs";
 import path from "node:path";
 import { tdxGet } from "./lib/tdx.mjs";
 
-const OUT = path.join(import.meta.dirname, "..", "src", "lib", "freeway", "sections.json");
+const OUT = path.join(import.meta.dirname, "..", "src", "features", "freeway", "data", "sections.json");
 const res = await tdxGet("/v2/Road/Traffic/Section/Freeway");
 const list = res?.Sections;
 if (!Array.isArray(list) || list.length < 300) throw new Error(`路段數不對：${list?.length}`);

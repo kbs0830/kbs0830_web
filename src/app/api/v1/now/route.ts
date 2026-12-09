@@ -1,4 +1,4 @@
-import { apiJson, apiNow } from "@/lib/api/public-api";
+import { apiJson, apiNow } from "@/features/developers/lib/public-api";
 
 
 export function GET() {

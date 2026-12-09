@@ -4,7 +4,7 @@ import { gotoIsland } from "./helpers";
 // 工具頁沒有 data-hydrated（gotoReady 只給首頁）：用 gotoIsland 等物品按鈕被 React 接管再點
 
 // 台日行李規定速查（2026-12-09）：/tools/luggage-rules。
-// 規定內容在 lib/luggage-rules/rules.test.ts 驗；這裡看畫面：點物品出結論＋三關、切方向結論跟著變、搜尋、網址可分享、
+// 規定內容在 features/luggage-rules/lib/rules.test.ts 驗；這裡看畫面：點物品出結論＋三關、切方向結論跟著變、搜尋、網址可分享、
 // 全部一覽在 HTML 裡、手機 390 不溢出、按鈕 ≥44px、axe（淺色、深色）。
 
 const card = (page: Page) => page.getByTestId("luggage-card");

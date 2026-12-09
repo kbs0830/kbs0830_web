@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// 2026-11-30：日本祝日・連假、Squawk 解讀、WCAG 對比度。計算在 lib/tools/ 有單元測試，這裡看畫面接得對不對。
+// 2026-11-30：日本祝日・連假、Squawk 解讀、WCAG 對比度。計算在各功能的 lib/ 有單元測試，這裡看畫面接得對不對。
 // 2026-12-04：連假日期範圍拆成兩段不換行（c149d661），同一天會在祝日列表和連假範圍各出現一次 → .first()；範圍箭頭前後有空白
 // 子頁面沒有 data-hydrated 標記，用 toPass 等 hydration。
 

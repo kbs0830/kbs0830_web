@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import CustomsCheck from "@/components/taiwan-customs/CustomsCheck";
-import CustomsQuickList from "@/components/taiwan-customs/CustomsQuickList";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { CHECKED, SRC } from "@/lib/taiwan-customs/rules";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import CustomsCheck from "@/features/taiwan-customs/components/CustomsCheck";
+import CustomsQuickList from "@/features/taiwan-customs/components/CustomsQuickList";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { CHECKED, SRC } from "@/features/taiwan-customs/lib/rules";
 
-// 日本語版（2026-12-08）：台湾に入国する日本人向け。ルールは中文版と同じ lib/taiwan-customs/rules.ts
+// 日本語版（2026-12-08）：台湾に入国する日本人向け。ルールは中文版と同じ features/taiwan-customs/lib/rules.ts
 export const metadata: Metadata = withShare({
   title: `台湾入国の免税範囲チェック：お酒1.5L・たばこ1カートン・3万5千元 — ${OWNER_NAME}`,
   description: "台湾に入国するときの免税範囲：お酒1.5リットル（18歳以上）、紙巻たばこ200本（20歳以上）、その他の品物は合計3万5千台湾ドルまで。お酒・たばこ・薬・サプリ・お茶・現金を入力すると、緑と赤どちらの検査台か、どれだけ超えているかがわかります。肉製品・生の果物・電子たばこは持ち込めません。台湾の関務署・動植物防疫検疫署の公式ページの情報に基づいています。",

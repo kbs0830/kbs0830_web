@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import RadarDataView from "@/components/radar/RadarDataView";
-import { OWNER_NAME } from "@/lib/site/site";
+import RadarDataView from "@/features/radar-data/components/RadarDataView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // English /en/radar-data: same access rules as /radar-data (noindex, not in the sitemap)
 export const metadata: Metadata = {

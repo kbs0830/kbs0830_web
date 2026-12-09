@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import FlightPosterView from "@/components/tools/pages/FlightPosterView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import FlightPosterView from "@/features/flight-poster/components/FlightPosterView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 飛行紀錄海報產生器（TODO E8，2026-11-29）：免費工具帶流量，作品集接住流量。全部在瀏覽器裡跑，航線不上傳。
 export const metadata: Metadata = withShare({

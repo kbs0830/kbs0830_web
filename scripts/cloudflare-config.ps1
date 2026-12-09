@@ -45,7 +45,7 @@ if (-not (Test-Path (Join-Path $repo ".env.local"))) {
         if (Test-Path (Join-Path $main ".env.local")) { $repo = $main }
     }
 }
-$zone = "bedff9fea6cd187647a5f2dbd02ae833"  # kbs0830.com（不是機密，lib/stats/cloudflare-analytics.ts 也寫死）
+$zone = "bedff9fea6cd187647a5f2dbd02ae833"  # kbs0830.com（不是機密，features/stats/lib/cloudflare-analytics.ts 也寫死）
 $api = "https://api.cloudflare.com/client/v4/zones/$zone"
 $logFile = Join-Path $repo "logs\deploy.log"
 

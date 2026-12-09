@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import PlugCheck from "@/components/tools/PlugCheck";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import PlugCheck from "@/features/plug-check/components/PlugCheck";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-11-30：出國電器相容檢查，判斷邏輯在 lib/tools/plug-check.ts（有單元測試）
+// 2026-11-30：出國電器相容檢查，判斷邏輯在 features/plug-check/lib/plug-check.ts（有單元測試）
 export const metadata: Metadata = withShare({
   title: `吹風機、筆電、電鍋能帶去日本用嗎？台灣電器電壓插頭檢查 · Plug Check — ${OWNER_NAME}`,
   description: "台灣電器帶去日本能用嗎？吹風機、離子夾、筆電、手機快充、電動牙刷、電鍋等常見電器點一下就看答案。也能選要去的地方（日本東西日本頻率不同）、電器標示的電壓跟頻率、插頭型號，馬上告訴你要不要變壓器或轉接頭，吹風機這類電熱器具功率會變多少。",

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // 2026-12-02：高鐵小工具（/tools/thsr、/en/tools/thsr）三個分頁：待避、交會查詢、車次編號。
-// 演算法與規律在 lib/thsr/*.test.ts 驗證，這裡看頁面接得對。子頁面沒有 data-hydrated，用 networkidle 等 hydration。
+// 演算法與規律在 features/thsr/lib/*.test.ts 驗證，這裡看頁面接得對。子頁面沒有 data-hydrated，用 networkidle 等 hydration。
 const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
 const tab = (page: Page, name: RegExp | string) => page.getByRole("tab", { name });
 

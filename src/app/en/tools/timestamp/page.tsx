@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import DevConvertView from "@/components/tools/pages/DevConvertView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import DevConvertView from "@/features/timestamp/components/DevConvertView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 2026-12-02 小工具整併：Base64・URL・JWT、Cron 表達式解讀併進來當分頁（#encode、#cron）
 export const metadata: Metadata = withShare({

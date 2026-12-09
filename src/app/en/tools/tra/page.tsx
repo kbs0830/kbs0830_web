@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import TraView from "@/components/tra/TraView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import TraView from "@/features/tra/components/TraView";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 英文版（2026-12-02）：頁面本體跟中文版共用 components/tra/TraView.tsx（locale="en"），這裡只剩 metadata。站名是中文資料，元件裡標 lang="zh-Hant"
+// 英文版（2026-12-02）：頁面本體跟中文版共用 features/tra/components/TraView.tsx（locale="en"），這裡只剩 metadata。站名是中文資料，元件裡標 lang="zh-Hant"
 export const metadata: Metadata = withShare({
   // 2026-12-08 Search Console（12/04–05，英文頁剛有曝光）：查詢字是「train times」「delayed trains today」，排 8 名卻 0 點擊——舊標題開頭是 Guide、一長串功能，看不出「今天哪些車誤點」。
   // 標題開頭換成搜尋者要的答案；描述第一句講能查什麼（全線、單班、單站接下來的車與預計時間），不假裝有 A 到 B 的訂票查詢（Gemini 校對：不寫 train times、crossings 會被當成平交道改 where trains meet）

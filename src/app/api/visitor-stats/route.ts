@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse, after, connection } from "next/server";
-import { dataFile, readJsonFile, writeJsonFile } from "@/lib/data-file";
-import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
-import { readCloudflareSummary, refreshCloudflareIfStale } from "@/lib/stats/cloudflare-analytics";
-import { readFeatureRelease, readRawTraffic } from "@/lib/stats/site-stats";
-import { recordVisit, type VisitInput } from "@/lib/stats/visit-detail";
-import { isOwnerPath, isOwnerRequest } from "@/lib/stats/owner";
-import { clientIp, RateLimiter, readLimitedText } from "@/lib/api/request-guard";
+import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
+import { readCloudflareSummary, refreshCloudflareIfStale } from "@/features/stats/lib/cloudflare-analytics";
+import { readFeatureRelease, readRawTraffic } from "@/features/stats/lib/site-stats";
+import { recordVisit, type VisitInput } from "@/features/stats/lib/visit-detail";
+import { isOwnerPath, isOwnerRequest } from "@/features/stats/lib/owner";
+import { clientIp, RateLimiter, readLimitedText } from "@/shared/server/request-guard";
 
 // 灌數字的防線（2026-11-25 安全檢查）：一個 IP 10 分鐘最多記 20 次造訪（正常人換 20 頁的量），超過照樣回彙總、不記
 const recordLimit = new RateLimiter(600_000, 20);
@@ -18,7 +18,7 @@ const recordLimit = new RateLimiter(600_000, 20);
 // 都被這支 API route 依賴（deploy.log 曾經真的跳出這個 NFT over-trace 警告）。
 const statsFile = () => dataFile("VISITOR_STATS_FILE", "visitor-stats.json");
 
-export type { RawTraffic } from "@/lib/stats/site-stats";
+export type { RawTraffic } from "@/features/stats/lib/site-stats";
 
 const readStats = (): Record<string, number> => readJsonFile<Record<string, number>>(statsFile()) ?? {};
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     const text = await readLimitedText(req, 2000);
     if (text) input = JSON.parse(text);
   } catch {}
-  // 站長自己的瀏覽器（/stats 的「不計入」開關，lib/client/not-me.ts）：國家、明細都不記，只回彙總（新功能指示燈要用）
+  // 站長自己的瀏覽器（/stats 的「不計入」開關，features/stats/lib/not-me.ts）：國家、明細都不記，只回彙總（新功能指示燈要用）
   // 伺服器自己的判斷（2026-12-08）：站長專用路徑（/admin、/login）、請求本身證明是站長（登入 JWT、家裡 IP）也不記。
   // isOwnerRequest 有 await，所以放在同步區段之前、最後才檢查（便宜的條件先擋）
   if (input.notMe === true || isOwnerPath(input.path) || recordLimit.limited(clientIp(req)) || (await isOwnerRequest(req.headers))) return NextResponse.json(summarize(readStats()));

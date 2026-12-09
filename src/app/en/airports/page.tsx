@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import AirportsView from "@/components/content/AirportsView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import AirportsView from "@/features/airports/components/AirportsView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 英文版 /en/airports（2026-12-02）：畫面跟中文版共用 AirportsView。title 鎖「airport boards／Fukuoka／direct」，跟 /en/airports/khh（小港航班動態）不搶同一組字。
 export const metadata: Metadata = withShare(

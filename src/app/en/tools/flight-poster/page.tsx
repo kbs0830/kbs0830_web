@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import FlightPosterView from "@/components/tools/pages/FlightPosterView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import FlightPosterView from "@/features/flight-poster/components/FlightPosterView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `Flight Log Poster Maker: Paste Your Routes, Get a Route Map · Flight Poster — ${OWNER_NAME}`,

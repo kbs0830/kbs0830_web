@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell from "@/components/admin/AdminShell";
-import BlogReview from "@/components/admin/BlogReview";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { listDrafts } from "@/lib/admin/blog-drafts";
+import AdminShell from "@/features/admin/components/AdminShell";
+import BlogReview from "@/features/admin/components/BlogReview";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { listDrafts } from "@/features/admin/lib/blog-drafts";
 
 // 站長後台 · 部落格專區（2026-11-28，使用者：「部落格的審核不要在 todo 裡面，後台要有一個 blog 專區」）。
 // Claude 寫好的草稿在 content/drafts/（不進 git、不上線）；這裡看全文、核准或退回、留備註。

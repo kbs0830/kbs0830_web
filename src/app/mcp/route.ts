@@ -1,7 +1,7 @@
-import { handleRpc } from "@/lib/api/mcp";
-import { clientIp, RateLimiter } from "@/lib/api/request-guard";
+import { handleRpc } from "@/features/developers/lib/mcp";
+import { clientIp, RateLimiter } from "@/shared/server/request-guard";
 
-// MCP 伺服器的 HTTP 端點（TODO A9，2026-11-21）：POST JSON-RPC，邏輯在 lib/api/mcp.ts。
+// MCP 伺服器的 HTTP 端點（TODO A9，2026-11-21）：POST JSON-RPC，邏輯在 features/developers/lib/mcp.ts。
 // 無狀態：不發 session、不開 SSE（GET 回 405），通知回 202。瀏覽器裡的 MCP 客戶端要 CORS，所以全開（唯讀、公開內容）。
 
 const CORS = {

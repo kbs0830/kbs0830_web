@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import AirportRouteView from "@/components/tools/pages/AirportRouteView";
-import { withShare } from "@/lib/site/share-meta";
-import { allRouteSlugs, routeInfo } from "@/lib/tools/popular-routes";
+import AirportRouteView from "@/features/airport-distance/components/AirportRouteView";
+import { withShare } from "@/shared/site/share-meta";
+import { allRouteSlugs, routeInfo } from "@/features/airport-distance/lib/popular-routes";
 
 // 英文版的熱門航線頁（2026-12-02）：70 頁靜態產生，文案在 popular-routes.ts 的 r.en
 export const ensureStatic = "navigation";

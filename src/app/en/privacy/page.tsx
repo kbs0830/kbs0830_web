@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, Ext, In as InZh, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, Ext, In as InZh, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { EMAIL, OWNER_NAME } from "@/shared/site/site";
 import type { ReactNode } from "react";
 import type { Route } from "next";
 

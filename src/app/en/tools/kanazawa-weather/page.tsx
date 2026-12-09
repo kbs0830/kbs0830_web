@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import CityWeatherPage from "@/components/tools/CityWeatherPage";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import CityWeatherPage from "@/features/japan-weather/components/CityWeatherPage";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // English version (2026-12-02): the page body is the same CityWeatherPage as the Chinese and Japanese versions (locale="en").
 export const metadata: Metadata = withShare({

@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { clientIp, RateLimiter, readLimitedJson } from "@/lib/api/request-guard";
-import { ollamaToTextStream } from "@/lib/ai/chat-input";
-import { DOC_SYSTEM_PROMPT, MAX_BODY_BYTES, NOT_FOUND_ANSWER, buildDocPrompt, chunkDocument, parsePrivateBody } from "@/lib/ai/doc-qa";
-import { pickPassages } from "@/lib/ai/doc-qa-server";
-import { CHAT_MODEL, OLLAMA_URL } from "@/lib/ai/ollama";
+import { clientIp, RateLimiter, readLimitedJson } from "@/shared/server/request-guard";
+import { ollamaToTextStream } from "@/features/ai/lib/chat-input";
+import { DOC_SYSTEM_PROMPT, MAX_BODY_BYTES, NOT_FOUND_ANSWER, buildDocPrompt, chunkDocument, parsePrivateBody } from "@/features/ai/lib/doc-qa";
+import { pickPassages } from "@/features/ai/lib/doc-qa-server";
+import { CHAT_MODEL, OLLAMA_URL } from "@/features/ai/lib/ollama";
 
 // 私有文件問答示範（H8，2026-11-30）：POST /api/chat/private  body: { doc, question }
 // 訪客貼的文件**只存在這個請求的記憶體裡**：不存檔、不寫提問紀錄（不像 /api/chat 會記問題）、不記 IP。回應是純文字串流，

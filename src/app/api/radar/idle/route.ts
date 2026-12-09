@@ -1,20 +1,20 @@
 import { NextResponse, connection } from "next/server";
-import { dataFile } from "@/lib/data-file";
-import { getBoards, upcoming, type Flight } from "@/lib/travel/airport-board";
-import { getWeather } from "@/lib/live/weather";
-import { getAirQuality } from "@/lib/live/air-quality";
-import { getMetarRaw } from "@/lib/live/metar";
+import { dataFile } from "@/shared/server/data-file";
+import { getBoards, upcoming, type Flight } from "@/features/airports/lib/airport-board";
+import { getWeather } from "@/features/japan-weather/lib/weather";
+import { getAirQuality } from "@/features/now/lib/air-quality";
+import { getMetarRaw } from "@/features/metar/lib/metar-live";
 import path from "node:path";
-import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, flightsOf, readState } from "../../../../../scripts/lib/radar.js";
-import { passedEntries, readTrack, todayBest } from "../../../../../scripts/lib/radar-live.js";
-import { rareFromState } from "@/lib/live/rare-today";
-import { twDate } from "../../../../../scripts/lib/tw-time.js";
-import { twClock } from "@/lib/format";
-import { boardIndex, iataFlight, radarDone, staleRow, type Seen } from "@/lib/live/board-match";
+import { AIRLINE_NAMES, TYPE_NAMES, airlineOf, flightsOf, readState } from "@scripts/lib/radar.js";
+import { passedEntries, readTrack, todayBest } from "@scripts/lib/radar-live.js";
+import { rareFromState } from "@/features/radar/lib/rare-today";
+import { twDate } from "@scripts/lib/tw-time.js";
+import { twClock } from "@/shared/format";
+import { boardIndex, iataFlight, radarDone, staleRow, type Seen } from "@/features/airports/lib/board-match";
 
 // 直播畫面（/radar/live）「沒有飛機時」輪播的四張卡片用的資料：小港起飛、小港降落、現在天氣（含高雄機場 METAR 電報）、近三天雷達資料。
 // 主 API（/api/radar/live，5 秒一次）不放這些：外部資料第一次抓可能要幾秒，不能拖慢它；畫面閒置時才每分鐘來問一次這支。
-// 時刻表、天氣、空品都是各自 lib/live 的快取（3～30 分鐘才真的去抓）；任何一項抓不到就是 null，畫面那張卡就略過。
+// 時刻表、天氣、空品都是各自功能的 live-cache 快取（3～30 分鐘才真的去抓）；任何一項抓不到就是 null，畫面那張卡就略過。
 // 福岡不放（使用者：「天氣跟小港機場時刻表，跟福岡不要有關係」）。
 const radarFile = () => dataFile("RADAR_FILE", "radar.json");
 

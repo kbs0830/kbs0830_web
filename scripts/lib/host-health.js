@@ -27,7 +27,7 @@ const SAMPLER_TIMEOUT_MS = 20_000;
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
 
-// 告警門檻跟後台顏色門檻在 host-limits.js（src/lib/admin/host-health.ts 也讀同一份）
+// 告警門檻跟後台顏色門檻在 host-limits.js（src/features/admin/lib/host-health.ts 也讀同一份）
 const { LIMITS, WARN } = require("./host-limits.js");
 
 const num = (v) => (v === undefined || v === null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));

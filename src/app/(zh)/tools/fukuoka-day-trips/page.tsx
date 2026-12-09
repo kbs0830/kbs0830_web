@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/layout/PageShell";
-import DayTripsBody from "@/components/tools/DayTripsBody";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import DayTripsBody from "@/features/travel-guides/components/DayTripsBody";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-12-02：內容與官方來源在 lib/tools/japan-travel-guides.ts
+// 2026-12-02：內容與官方來源在 features/travel-guides/lib/japan-travel-guides.ts
 export const metadata: Metadata = withShare({
   title: `福岡一日遊交通｜博多到太宰府、柳川、門司港怎麼去 — ${OWNER_NAME}`,
   description: "從博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，每張卡片附官方來源與標資料更新日。",

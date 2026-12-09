@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import SiteDocument from "@/components/layout/SiteDocument";
-import { layoutMetadata } from "@/lib/site/home-meta";
-import { siteJsonLd } from "@/lib/site/json-ld";
-import { ui } from "@/lib/i18n/ui";
+import SiteDocument from "@/app/_shell/SiteDocument";
+import { layoutMetadata } from "@/features/home/lib/home-meta";
+import { siteJsonLd } from "@/shared/site/json-ld";
+import { ui } from "@/shared/i18n/ui";
 import "../globals.css";
 
 // 英文版的 root layout（2026-12-01 雙語版，待辦 A4）：<html lang="en"> 由伺服器直接輸出（Bing／ChatGPT 搜尋會看）。

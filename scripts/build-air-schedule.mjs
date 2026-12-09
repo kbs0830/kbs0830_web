@@ -11,7 +11,7 @@
 //  1. 只留「台灣機場 ↔ 日本機場」（國家看 airports.json），從建置當天（台灣日期）起 28 天，一天一天展開。
 //  2. 同一天同航線同起降時間的列合併成一班；營運班號用規則挑（見 pickOperator），其餘班號放進 cs（共掛）。
 //  3. 同航線同營運班號同起降時間的各天合起來：週幾飛、28 天內飛幾次（週班次＝次數 ÷ 4）、有效期間、共掛班號。
-//  4. 班號開頭不是航空公司代碼、名稱怪怪的都不處理；航空公司中英文名在 src/lib/tools/route-flights.ts（TDX 的 Airline 端點名稱很亂，例：MM 寫成 Euroatlantic）。
+//  4. 班號開頭不是航空公司代碼、名稱怪怪的都不處理；航空公司中英文名在 src/features/airport-distance/lib/route-flights.ts（TDX 的 Airline 端點名稱很亂，例：MM 寫成 Euroatlantic）。
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createRequire } from "node:module";

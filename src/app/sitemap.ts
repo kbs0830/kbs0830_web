@@ -1,12 +1,12 @@
 import { MetadataRoute } from "next";
-import { projects } from "@/lib/content/projects";
-import { getAllPosts } from "@/lib/content/blog";
-import { HIRE_ENABLED, SITE_URL } from "@/lib/site/site";
-import { POLICY_PAGES } from "@/lib/site/site-map";
-import { TOOL_PAGES } from "@/lib/site/tool-registry";
-import { UNLISTED_TOOL_SITEMAP, toolSitemap, type SitemapPage } from "@/lib/site/tool-details";
-import { englishPath, japanesePath } from "@/lib/i18n/config";
-import { sitemapLanguages } from "@/lib/i18n/seo";
+import { projects } from "@/features/projects/lib/projects";
+import { getAllPosts } from "@/features/blog/lib/blog";
+import { HIRE_ENABLED, SITE_URL } from "@/shared/site/site";
+import { POLICY_PAGES } from "@/shared/registry/site-map";
+import { TOOL_PAGES } from "@/shared/registry/tool-registry";
+import { UNLISTED_TOOL_SITEMAP, toolSitemap, type SitemapPage } from "@/features/tool-catalog/lib/tool-details";
+import { englishPath, japanesePath } from "@/shared/i18n/config";
+import { sitemapLanguages } from "@/shared/i18n/seo";
 
 type Entry = MetadataRoute.Sitemap[number];
 // 雙語版（2026-12-01，待辦 A4）：有英文版的頁面帶 hreflang（Next 輸出 xhtml:link），英文版另外一筆（englishVersions）

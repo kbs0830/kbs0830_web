@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { writeJsonFile } from "@/lib/data-file";
-import { readLimitedJson } from "@/lib/api/request-guard";
-import { KEEP_TARGETS, NAV_METRICS, isAttributed, p75, readTargets, readVitals, targetsFile, vitalsFile, vitalsKey } from "@/lib/stats/web-vitals";
-import { isVitalsNav } from "@/lib/stats/vitals-nav";
-import { isValidTarget } from "@/lib/stats/vitals-target";
-import { isBrowserUA } from "../../../../scripts/lib/bot-patterns.js";
+import { writeJsonFile } from "@/shared/server/data-file";
+import { readLimitedJson } from "@/shared/server/request-guard";
+import { KEEP_TARGETS, NAV_METRICS, isAttributed, p75, readTargets, readVitals, targetsFile, vitalsFile, vitalsKey } from "@/features/stats/lib/web-vitals";
+import { isVitalsNav } from "@/features/stats/lib/vitals-nav";
+import { isValidTarget } from "@/features/stats/lib/vitals-target";
+import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
 
 // 真實訪客的 Core Web Vitals（WebVitals.tsx 用 sendBeacon 回報）。用來回答「首頁 LCP 要不要
 // 為了分數縮短 Hero 進場動畫」這類問題——Lighthouse 是模擬值，這裡是訪客實際的體驗。
@@ -21,11 +21,11 @@ export const MAX_KEYS = 1500;
 // /tools/airport-distance/tpe-nrt、/blog/tags/隱私 這種三層的頁面，前端統一記成 /tools/airport-distance/slug；
 // 之前一律 400，42 頁的速度資料全丟、每個訪客 console 還多一行紅字
 const PATH_PATTERN = /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+(?:\/slug)?)?)?$/;
-// 「是哪個元素造成的」（2026-11-30）：格式跟檢查在 lib/stats/vitals-target.ts（前端組、這裡驗，同一份）；不合格的忽略、樣本本身照收
+// 「是哪個元素造成的」（2026-11-30）：格式跟檢查在 features/stats/lib/vitals-target.ts（前端組、這裡驗，同一份）；不合格的忽略、樣本本身照收
 // 手機的樣本存在「頁面|m」這個 key（桌機、舊資料沒有後綴），讀的地方用 mobileKey() 取（TODO R2）
 export const mobileKey = (page: string) => vitalsKey(page, true);
 // 站內換頁（nav: "soft"）、從上一頁快取回來（nav: "bfcache"）（2026-12-01）：只收 LCP／INP／CLS／FCP，存在「頁面|s」「頁面|m|b」這種 key，
-// 跟第一次載入的樣本分開（lib/stats/web-vitals.ts 的 vitalsKey）。nav 是其他值一律 400
+// 跟第一次載入的樣本分開（features/stats/lib/web-vitals.ts 的 vitalsKey）。nav 是其他值一律 400
 
 
 // GET：每頁每個指標的樣本數跟 p75（Google 判斷 Core Web Vitals 及格與否用的就是 p75）

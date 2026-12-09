@@ -1,10 +1,10 @@
 import Link from "next/link";
-import DotList from "@/components/ui/DotList";
-import PageShell from "@/components/layout/PageShell";
-import LostPlane from "@/components/fun/LostPlane";
-import FlowLines from "@/components/fun/FlowLines";
-import NotFoundTools from "@/components/fun/NotFoundTools";
-import NotFoundSuggest from "@/components/fun/NotFoundSuggest";
+import DotList from "@/shared/ui/DotList";
+import PageShell from "@/shared/layout/PageShell";
+import LostPlane from "@/features/fun/components/LostPlane";
+import FlowLines from "@/shared/ui/FlowLines";
+import NotFoundTools from "@/features/fun/components/NotFoundTools";
+import NotFoundSuggest from "@/features/fun/components/NotFoundSuggest";
 
 export default function NotFound() {
   return (

@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { connection } from "next/server";
-import { isAdminRequest, isSameOriginWrite } from "@/lib/admin/auth";
-import { CHOICES, listDecisions, saveDecision, type Choice } from "@/lib/admin/db";
-import { readTodo } from "@/lib/admin/todo";
-import { readLimitedJson } from "@/lib/api/request-guard";
+import { isAdminRequest, isSameOriginWrite } from "@/features/admin/lib/auth";
+import { CHOICES, listDecisions, saveDecision, type Choice } from "@/features/admin/lib/db";
+import { readTodo } from "@/features/admin/lib/todo";
+import { readLimitedJson } from "@/shared/server/request-guard";
 
 // 決策表（TODO G1）：GET 讀全部、POST 存一項。只有站長能用，別人一律 404（跟頁面一樣不讓人知道有這支）。
 const notFound = () => new NextResponse(null, { status: 404 });

@@ -1,4 +1,4 @@
-import { pageCardImage } from "@/lib/site/og-card";
+import { pageCardImage } from "@/shared/site/og-card";
 
 // 英文版分享圖（2026-12-02）：字全英文
 export const alt = "PINGWEI LI · Analytics";

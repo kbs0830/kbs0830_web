@@ -1,11 +1,11 @@
-import { getAllPosts } from "@/lib/content/blog";
-import { getAllPostsEn, topicLabelEn } from "@/lib/content/blog-en";
-import { listedProjects as projects } from "@/lib/content/projects";
-import { type JumpItem } from "@/lib/site/site-map";
-import { ALL_TOOL_PAGES, DIRECT_FLIGHT_PAGES } from "@/lib/site/tool-registry";
-import { hasEnglish, localeHref } from "@/lib/i18n/config";
-import { TOOL_EN } from "@/lib/tools/tool-en";
-import { monthPathEn, monthSummaryEn, MONTHS } from "@/lib/travel/japan-month-en";
+import { getAllPosts } from "@/features/blog/lib/blog";
+import { getAllPostsEn, topicLabelEn } from "@/features/blog/lib/blog-en";
+import { listedProjects as projects } from "@/features/projects/lib/projects";
+import { type JumpItem } from "@/shared/registry/site-map";
+import { ALL_TOOL_PAGES, DIRECT_FLIGHT_PAGES } from "@/shared/registry/tool-registry";
+import { hasEnglish, localeHref } from "@/shared/i18n/config";
+import { TOOL_EN } from "@/shared/registry/tool-en";
+import { monthPathEn, monthSummaryEn, MONTHS } from "@/features/japan-month/lib/japan-month-en";
 
 // Ctrl+K 快速跳轉的作品＋文章清單：build 時產生，第一次打開快速跳轉才下載（頁面清單直接編在 client 裡，不用等這個）。
 // 不放進 layout 的 props：那樣每一頁的 HTML 都會多帶一份，即時頁每次請求還要重讀一次文章。

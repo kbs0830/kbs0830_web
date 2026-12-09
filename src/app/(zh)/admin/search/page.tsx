@@ -3,10 +3,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell from "@/components/admin/AdminShell";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { MARK_CLOSE, MARK_OPEN, SEARCH_LABEL, searchAdmin, type SearchHit } from "@/lib/admin/db";
+import AdminShell from "@/features/admin/components/AdminShell";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { MARK_CLOSE, MARK_OPEN, SEARCH_LABEL, searchAdmin, type SearchHit } from "@/features/admin/lib/db";
 
 // 站長後台 · 全文搜尋（TODO S4，2026-11-27）：待辦、完成紀錄、操作紀錄一次搜。SQLite FTS5 trigram，中文任意 3 字以上的片段都搜得到；
 // 2 字以下退回 LIKE（沒有反白）。資料庫 migration 5 建的 search 表，用 trigger 跟原表同步。CLI：node scripts/admin-db.js search <字>

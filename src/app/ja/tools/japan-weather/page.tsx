@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import JapanWeatherPage from "@/components/tools/JapanWeatherPage";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import JapanWeatherPage from "@/features/japan-weather/components/JapanWeatherPage";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 日本語版（2026-12-02）：ページ本体は中文版と共通の JapanWeatherPage（locale="ja"）。
 export const metadata: Metadata = withShare({

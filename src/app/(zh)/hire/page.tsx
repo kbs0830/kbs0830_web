@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
+import DotList from "@/shared/ui/DotList";
 import type { Route } from "next";
 import Link from "next/link";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import SectionHeading from "@/components/ui/SectionHeading";
-import BulletList from "@/components/ui/BulletList";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import SectionHeading from "@/shared/ui/SectionHeading";
+import BulletList from "@/shared/ui/BulletList";
 import { notFound } from "next/navigation";
-import { EMAIL, HIRE_ENABLED, OWNER_NAME } from "@/lib/site/site";
+import { EMAIL, HIRE_ENABLED, OWNER_NAME } from "@/shared/site/site";
 
 // 接案頁（TODO E1，2026-11-27；docs/make-money.md 階段一第 1 項）。
 // 只寫「這個網站上看得到證據」的服務，每一項都連到做過的東西。
@@ -45,7 +45,7 @@ function Service({ title, en, children, proof }: { title: string; en: string; ch
 }
 
 export default function HirePage() {
-  if (!HIRE_ENABLED) notFound(); // 先隱藏，見 lib/site/site.ts
+  if (!HIRE_ENABLED) notFound(); // 先隱藏，見 shared/site/site.ts
   return (
     <PageShell
       eyebrow="Hire"

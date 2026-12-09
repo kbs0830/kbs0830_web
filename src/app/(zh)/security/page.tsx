@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { OWNER_NAME, REPO_URL, SECURITY_EMAIL } from "@/lib/site/site";
+import DotList from "@/shared/ui/DotList";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { OWNER_NAME, REPO_URL, SECURITY_EMAIL } from "@/shared/site/site";
 
 // 安全回報（2026-11-29）：/.well-known/security.txt（RFC 9116）的 Policy 指到這頁。
 // 聯絡信箱跟 security.txt 一樣用 SECURITY_EMAIL（2026-11-23 使用者指定系統信箱，TODO B8）。

@@ -86,16 +86,16 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
 
 ### 單元測試（Vitest）
 
-> **文章 MDX 編譯檢查**（2026-11-30）：`src/lib/content/mdx-compile.test.ts` 用文章頁同一份設定（`lib/content/mdx-options.ts`）把 `content/blog/*.mdx`、`content/drafts/*.mdx`（有才掃，worktree 會看正式站那份）各編譯＋render 一次，解析失敗、`{…}`／行首 import 會被 next-mdx-remote 默默拿掉的，都報「檔名:行:欄」。發布文章跑的 `vitest lib/content` 就會跑到。起因：1cb72e4 單反引號包反引號，部署 build 才失敗。next-mdx-remote 的錯誤沒有行號（讀 `error.position`，vfile-message 4 只有 `place`／`line`），失敗時改從它底下的 `@mdx-js/mdx` 再編一次拿行號。文章（草稿）：`mdx-compile-check-before-deploy`
+> **文章 MDX 編譯檢查**（2026-11-30）：`src/features/blog/lib/mdx-compile.test.ts` 用文章頁同一份設定（`features/blog/lib/mdx-options.ts`）把 `content/blog/*.mdx`、`content/drafts/*.mdx`（有才掃，worktree 會看正式站那份）各編譯＋render 一次，解析失敗、`{…}`／行首 import 會被 next-mdx-remote 默默拿掉的，都報「檔名:行:欄」。發布文章跑的 `vitest lib/content` 就會跑到。起因：1cb72e4 單反引號包反引號，部署 build 才失敗。next-mdx-remote 的錯誤沒有行號（讀 `error.position`，vfile-message 4 只有 `place`／`line`），失敗時改從它底下的 `@mdx-js/mdx` 再編一次拿行號。文章（草稿）：`mdx-compile-check-before-deploy`
 
 `src/**/*.test.ts`，`pnpm test:unit` 執行（`vitest.config.mts`，node 環境、`@/*` alias
 跟 `tsconfig.json` 對齊）。⚠️ Claude 的 Git Bash 有時會讓**所有**測試檔都報
 `Cannot read properties of undefined (reading 'config')`（0 tests）——環境問題不是程式壞掉，改用 PowerShell 跑就正常（2026-11-12）。跟 Playwright 分開維護：Vitest 測純函式跟 API route 的邏輯
 分支，不需要真的開瀏覽器。目前測：
-- `src/lib/content/blog.ts` 的 `getAllPosts()`／`getPostBySlug()`——直接讀 `content/blog/*.mdx`
+- `src/features/blog/lib/blog.ts` 的 `getAllPosts()`／`getPostBySlug()`——直接讀 `content/blog/*.mdx`
   真實文章，不 mock fs（三篇文章目前 date 剛好都相同，正好覆蓋排序 comparator 對
   「相同日期」的處理）
-- `src/lib/travel/aircraft.ts` 的 `formatFlightCode()`——原本這段「代碼 → 代碼(機型)」的格式化
+- `src/features/travel/lib/aircraft.ts` 的 `formatFlightCode()`——原本這段「代碼 → 代碼(機型)」的格式化
   邏輯是寫死在 `AboutSection.tsx` 裡的一行 inline expression，沒東西可以獨立測，抽成
   export function 之後才有辦法補單元測試，行為完全沒變
 - `src/app/api/visitor-stats/route.ts`——用 `VISITOR_STATS_FILE` 環境變數指到暫存檔
@@ -105,7 +105,7 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
   對 Spotify API 的呼叫，蓋掉環境變數缺漏／token 失效／換 token 時連不上（2026-12-01）／正在播放／fallback 到最近播放／
   網路錯誤這幾個分支；route 開頭有 `await connection()`，所以也 `vi.mock("next/server")`。快取／限流的測試用
   `vi.useFakeTimers({ toFake: ["Date"] })`＋`vi.setSystemTime` 推時間（只假 Date，`AbortSignal.timeout` 照常），每個測試 `vi.resetModules()` 清掉 module 層的快取；
-  共用的 token 快取、429 暫停在 `src/lib/live/spotify.test.ts`
+  共用的 token 快取、429 暫停在 `src/features/now/lib/spotify.test.ts`
 
 ### 元件／hook 測試：Vitest 瀏覽器模式（2026-11-30，新技術第三輪 C1）
 
@@ -117,8 +117,8 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
   `import { userEvent } from "vitest/browser"`（`click`、`keyboard("{Escape}")`）；非同步的狀態用 `vi.waitFor`。
   `tsconfig` 的 `jsx: preserve` 是給 Next 的，設定檔裡 `oxc.jsx.runtime: "automatic"` 讓 Vite 自己轉
 - 失敗時截圖寫在 `.vitest/attachments/`（gitignore）
-- 目前測：`lib/client/menu-dismiss`（焦點、Esc、點外面、捲動；**onClose 換成新函式不會把焦點拉回第一個連結**——故意改回「onClose 放進 effect 依賴」的舊寫法，這條實測會失敗；2026-12-01 加 CloseWatcher 三條：測試按不到 Android 返回鍵，就換掉 `globalThis.CloseWatcher` 抓到選單建立的那個、呼叫 `requestClose()`（跟返回鍵同一條路），要測不支援的瀏覽器就 `delete globalThis.CloseWatcher`、`afterEach` 放回去。真的返回鍵用 A21s：`adb shell input keyevent KEYCODE_BACK`）、
-  `lib/stats/vitals-target`（Web Vitals 元素選擇器：Tailwind 的 `sm:`、`w-1/2`、`mt-0.5` 跳過、5 層、SVG、**前端組出來的一定過得了 API 的檢查**）
+- 目前測：`shared/client/menu-dismiss`（焦點、Esc、點外面、捲動；**onClose 換成新函式不會把焦點拉回第一個連結**——故意改回「onClose 放進 effect 依賴」的舊寫法，這條實測會失敗；2026-12-01 加 CloseWatcher 三條：測試按不到 Android 返回鍵，就換掉 `globalThis.CloseWatcher` 抓到選單建立的那個、呼叫 `requestClose()`（跟返回鍵同一條路），要測不支援的瀏覽器就 `delete globalThis.CloseWatcher`、`afterEach` 放回去。真的返回鍵用 A21s：`adb shell input keyevent KEYCODE_BACK`）、
+  `features/stats/lib/vitals-target`（Web Vitals 元素選擇器：Tailwind 的 `sm:`、`w-1/2`、`mt-0.5` 跳過、5 層、SVG、**前端組出來的一定過得了 API 的檢查**）
 - 套件是使用者在 worktree 跑 `pnpm install --lockfile-only` 產生 lockfile、push 後 deploy.ps1 裝的（`block-package-install` 擋 Claude 自己裝）；
   部署那次停站約 37 秒（22:38:20 → 22:38:57）
 
@@ -187,11 +187,11 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
   依 `git diff origin/main...HEAD`＋還沒 commit 的改動＋新檔案，查 `scripts/lib/e2e-map.json` 挑 spec：改到哪個工具頁就跑那頁的 spec、改共用元件（layout／ui／全域 CSS）跑「共用組」、改首頁區塊跑「首頁組」、改文章跑文章組；
   **固定再加 smoke**（privacy、i18n、a11y 只掃首頁＋一篇文章、theme）；只改文件／技能檔／scripts／單元測試＝一個都不跑；沒有規則涵蓋的 `src/` 檔也是 smoke；改 `e2e/helpers.ts` 或 `playwright.config.ts` 跑整套。印出每支 spec 為什麼被挑到。
   **對照規則是資料不是程式**：新增頁面或 spec 時改 `e2e-map.json`（`scripts/lib/e2e-select.test.ts` 會擋「提到的 spec 不存在」「有 spec 沒被任何規則用到」）。
-  **慣例（2026-12-07）**：改到 `src/app/{(zh),en,ja}/tools/<slug>/**`（或同名工具的 `src/components/<slug>/**`、`src/lib/<slug>/**`），`e2e/<slug>.spec.ts` 存在就自動加跑（`conventionSpec`，跟規則聯集）——新工具的 spec 照網址命名就不用加規則，規則只寫「同名之外還要多跑什麼」。**工人只跑 `--changed`，整套由總機每批合併後跑一次**（見 kbs-dispatch）
+  **慣例（2026-12-07）**：改到 `src/app/{(zh),en,ja}/tools/<slug>/**`（或同名工具的 `src/features/<slug>/**`），`e2e/<slug>.spec.ts` 存在就自動加跑（`conventionSpec`，跟規則聯集）——新工具的 spec 照網址命名就不用加規則，規則只寫「同名之外還要多跑什麼」。**工人只跑 `--changed`，整套由總機每批合併後跑一次**（見 kbs-dispatch）
 - **E2E 本身**：`csp`、`a11y-sitemap` 原本各是「一個測試走完整個 sitemap」（3、5 分鐘），拆成 4 份平行跑（跟 `overflow-320` 同一招，頁面一個不少）；
 - **全站掃描平常只抽樣、每晚全掃（2026-12-02，使用者：「還能再加速嗎？」）**：量過整套（607 支、9.1 分）：`csp`（616 秒）、`a11y-sitemap`（615 秒）、`overflow-320`（550 秒）各自逐頁開 458 頁，三支佔全部工作量的 72%；
   其次 `alignment`（266 秒）、`a11y`（109 秒），其餘 50 支加起來不到 10%。所以三支掃全站的改成兩種模式（`e2e/sitemap-scan.ts` 的 `pickScanPaths`），**檢查一頁都沒拿掉**：
-  - **quick**（`test-server.js e2e` 預設；環境變數 `E2E_SCAN_MODE=quick`）：同模板的族（文章、作品、航線、月份；同一個父路徑底下 8 頁以上）每族 3 頁（第一、中間、最後），`/tools`、`/en/tools` 每頁是不同工具所以隔一頁掃一頁，其餘單獨頁面全掃，再加上「這批改到的頁」（`E2E_SCAN_ROUTES`，`scanScope` 看 git diff：`src/app/(zh)/tools/jpy/**` → `/tools/jpy`、`content/blog/foo.mdx` → `/blog/foo`＋`/en/blog/foo`、`src/components/sections/**` → `/`＋`/en`）。458 頁掃 91 頁左右
+  - **quick**（`test-server.js e2e` 預設；環境變數 `E2E_SCAN_MODE=quick`）：同模板的族（文章、作品、航線、月份；同一個父路徑底下 8 頁以上）每族 3 頁（第一、中間、最後），`/tools`、`/en/tools` 每頁是不同工具所以隔一頁掃一頁，其餘單獨頁面全掃，再加上「這批改到的頁」（`E2E_SCAN_ROUTES`，`scanScope` 看 git diff：`src/app/(zh)/tools/jpy/**` → `/tools/jpy`、`content/blog/foo.mdx` → `/blog/foo`＋`/en/blog/foo`、`src/features/home/components/**` → `/`＋`/en`）。458 頁掃 91 頁左右
   - **full**（沒設環境變數的預設，所以直接 `playwright test`、CI 的 e2e.yml、部署後的 overflow-check 都照舊每頁掃；或 `test-server.js e2e --full`）：每一頁。**改到全域樣式／layout／共用元件／i18n／依賴（`e2e-map.json` 的 `scanFull`）會自動改成 full**
   - **每晚完整掃描**：watchdog 掛 `scripts/nightly-scan.ps1`，03:00～06:00 對正式站跑三支的 full，有問題寄信（細節在 kbs-ops `parts/05.md`）。所以平常抽樣漏掉的頁，最晚隔天早上就會被抓到
   - **只改文件／scripts／.claude／單元測試時不用排 build**：`node scripts/test-server.js start --if-needed`（可加 `--base`）先看這批要不要跑 E2E，沒有就直接結束、不 build、不開站。排隊時每 30 秒本來就會印「前面還有 N 個，大約等 M 分鐘」（依歷史平均）
@@ -205,7 +205,7 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
 - `e2e/overflow-320.spec.ts`（2026-11-30）：sitemap 每一頁在 **320px** 寬不能橫向溢出（`<html>` scrollWidth > clientWidth），拆 3 份平行跑。失敗訊息會列出「沒被祖先 overflow 裁掉、右緣超出視窗」的元素，照著找就好；常見修法：flex／grid 子項 `min-w-0`、grid 用 `minmax(0, 1fr)`、長網址 `wrap-anywhere`＋`<wbr>`、不換行的列加 `flex-wrap`。新增頁面（尤其有橫向捲動的篩選列、長選項的 select）先在 320px 看一次。加進去當天就抓到剛上線的 `/tools/kaohsiung-accidents`（+26px，原因是「嚴重度」兩顆按鈕不換行）。⚠️ **失敗訊息列的是「被撐寬的元素」，不一定是兇手**：同一個 grid 欄裡的列會一起被撐寬、右緣都一樣，排第一的那時是年份列，結果在它加的 `min-w-0` 是多餘的（`overflow-x-auto` 的捲動容器，flex 自動最小寬度本來就是 0）。要確定原因就在頁面上把修法一個一個拿掉量 scrollWidth。文章 `overflow-320-every-page`（草稿，2026-11-30）。**每次部署後自動跑**（2026-11-30，`scripts/overflow-check.ps1`，部署成功後背景對正式站 3000 跑、有溢出寄信，細節在 kbs-ops `parts/03.md`）——但那是上線之後才抓到，**新增或改版面的 session 上線前還是自己跑** `node scripts/test-server.js e2e e2e/overflow-320.spec.ts`。`e2e.yml` 仍是手動觸發（使用者 11/29：「不要跑 E2E 直接部署」）
 - **掃整份 sitemap 的測試不要用 `gotoReady`**：它等的 `data-hydrated` 是首頁的 `KeyboardShortcuts` 設的，其他頁永遠等不到；用 `page.goto`＋`networkidle`（最多 15 秒）
 - `e2e/csp.spec.ts` 會逐頁開 sitemap 全部頁面，頁數增加時時間上限要跟著放寬（11/27 CI 因頁數增加在 240 秒逾時，已改 600 秒）
-- 新增文章加進既有系列時，`src/lib/content/blog.test.ts` 裡寫死的系列篇數要跟著改
+- 新增文章加進既有系列時，`src/features/blog/lib/blog.test.ts` 裡寫死的系列篇數要跟著改
 
 ### 平板實機檢查（TODO T2，2026-11-30）：`node scripts/tablet-check.mjs`
 

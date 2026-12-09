@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell from "@/components/admin/AdminShell";
-import DoneList from "@/components/admin/DoneList";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { listDone } from "@/lib/admin/db";
+import AdminShell from "@/features/admin/components/AdminShell";
+import DoneList from "@/features/admin/components/DoneList";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { listDone } from "@/features/admin/lib/db";
 
 // 站長後台 · 完成紀錄（data/admin.db 的 done_log 表；2026-11-26 從 DONE.md 搬進來，DONE.md 已刪）。
 // Claude 新增用 `node scripts/admin-db.js done add …`，查用 `done search <關鍵字>`。

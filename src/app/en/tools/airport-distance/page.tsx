@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import AirportDistanceView from "@/components/tools/pages/AirportDistanceView";
-import { hmShortEn, hubHighlights } from "@/lib/tools/popular-routes";
+import { withShare } from "@/shared/site/share-meta";
+import AirportDistanceView from "@/features/airport-distance/components/AirportDistanceView";
+import { hmShortEn, hubHighlights } from "@/features/airport-distance/lib/popular-routes";
 
 // 2026-12-05 answer first: numbers come from routeInfo(), same as the route pages
 const { fuk, nrt, kix, cts } = hubHighlights();

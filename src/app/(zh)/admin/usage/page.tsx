@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell from "@/components/admin/AdminShell";
-import UsageView from "@/components/admin/UsageView";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { readUsage } from "@/lib/stats/usage-events";
+import AdminShell from "@/features/admin/components/AdminShell";
+import UsageView from "@/features/admin/components/UsageView";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { readUsage } from "@/features/stats/lib/usage-events";
 
 // 站長後台 · 使用（2026-12-04）：不用 cookie、不帶識別碼，只存每天總數的「匿名使用數據」——捲動漏斗、互動、程式錯誤、停留時間、交通熱門起訖。
-// 收集端 components/stats/UsageTracker.tsx → /api/events → data/usage-events/<日期>.json（lib/stats/usage-events.ts，保留 90 天）。
+// 收集端 features/stats/components/UsageTracker.tsx → /api/events → data/usage-events/<日期>.json（features/stats/lib/usage-events.ts，保留 90 天）。
 // 站長自己的看板，訪客參觀（/demo/admin）看不到（nav 的 private）。
 export const metadata: Metadata = { title: "使用數據" };
 

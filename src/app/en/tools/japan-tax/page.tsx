@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JapanTax from "@/components/tools/JapanTax";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import TaxFreePanel from "@/components/tools/panels/TaxFreePanel";
-import Tabs from "@/components/ui/Tabs";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JapanTax from "@/features/japan-tax/components/JapanTax";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import TaxFreePanel from "@/features/japan-tax/components/TaxFreePanel";
+import Tabs from "@/shared/ui/Tabs";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
 // 英文版（2026-12-02，待辦「英文版全部翻譯：工具頁 B 組」）：工具元件跟中文版共用，傳 locale="en"；hreflang 由 withShare 依 canonical 自動產生
 export const metadata: Metadata = withShare({

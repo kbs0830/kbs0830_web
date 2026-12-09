@@ -1,9 +1,9 @@
 import Link from "next/link";
-import DotList from "@/components/ui/DotList";
-import PageShell from "@/components/layout/PageShell";
-import LostPlane from "@/components/fun/LostPlane";
-import FlowLines from "@/components/fun/FlowLines";
-import NotFoundTools from "@/components/fun/NotFoundTools";
+import DotList from "@/shared/ui/DotList";
+import PageShell from "@/shared/layout/PageShell";
+import LostPlane from "@/features/fun/components/LostPlane";
+import FlowLines from "@/shared/ui/FlowLines";
+import NotFoundTools from "@/features/fun/components/NotFoundTools";
 
 // 英文頁裡呼叫 notFound() 時的 404（2026-12-01 雙語版）。對不到任何路由的網址（例如 /en/xyz）走 app/global-not-found.tsx（中英雙語）。
 // 跟中文版一樣的飛機主題；「你是不是要找」（NotFoundSuggest）只有中文資料，這裡不放。

@@ -1,8 +1,8 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
-import { isSameOriginWrite } from "@/lib/admin/auth";
-import { whoCanReadRadarData } from "@/lib/radar-data/access";
-import { KEY_TTL_MS, activeKeyOf, createKey, revokeOwn } from "@/lib/radar-data/api-keys";
-import { RateLimiter } from "@/lib/api/request-guard";
+import { isSameOriginWrite } from "@/features/admin/lib/auth";
+import { whoCanReadRadarData } from "@/features/radar-data/lib/access";
+import { KEY_TTL_MS, activeKeyOf, createKey, revokeOwn } from "@/features/radar-data/lib/api-keys";
+import { RateLimiter } from "@/shared/server/request-guard";
 
 // 「我的 API 金鑰」：POST 產生（舊的作廢，回明文金鑰——只有這一次）、DELETE 撤銷。在 Access 保護範圍內（/api/radar-data/*），
 // 身分是 JWT 裡的 email（@nkust.edu.tw 或站長）；本機請求（沒有 email）用 "local"，只給開發測試。寫入類一定要同源（CSRF）。

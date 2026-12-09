@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import DotList from "@/components/ui/DotList";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import PrivateDocChat from "@/components/ask/PrivateDocChat";
-import { OWNER_NAME } from "@/lib/site/site";
+import DotList from "@/shared/ui/DotList";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import PrivateDocChat from "@/features/ai/components/PrivateDocChat";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 私有文件問答示範（H8，2026-11-30）：貼一份文件、只根據它回答。後端 /api/chat/private、檢索 lib/ai/doc-qa*.ts
+// 私有文件問答示範（H8，2026-11-30）：貼一份文件、只根據它回答。後端 /api/chat/private、檢索 features/ai/lib/doc-qa*.ts
 export const metadata: Metadata = withShare({
   title: `私有文件問答 · Private docs Q&A — 貼文件、只根據文件回答的本地 AI — ${OWNER_NAME}`,
   description: "貼上一份文件，本地 AI 只根據它回答，並標出依據的段落；文件裡沒寫就明講沒寫。跑在站長自己的桌機上，文件不存檔、不寫紀錄。",

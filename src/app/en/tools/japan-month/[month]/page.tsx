@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { JapanMonthPageEn } from "@/components/tools/JapanMonthPageEn";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
-import { parseMonth } from "@/lib/travel/japan-month";
-import { monthPathEn, monthSummaryEn, MONTHS } from "@/lib/travel/japan-month-en";
+import { JapanMonthPageEn } from "@/features/japan-month/components/JapanMonthPageEn";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
+import { parseMonth } from "@/features/japan-month/lib/japan-month";
+import { monthPathEn, monthSummaryEn, MONTHS } from "@/features/japan-month/lib/japan-month-en";
 
 // Japan in <month>, English (2026-12-09): /en/tools/japan-month/3. 12 pages generated statically; a month outside 1–12 is a 404.
 export const ensureStatic = "navigation";

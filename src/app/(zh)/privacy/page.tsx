@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME } from "@/lib/site/site";
+import DotList from "@/shared/ui/DotList";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { EMAIL, OWNER_NAME } from "@/shared/site/site";
 
 // 隱私權聲明（2026-11-29 第一版：Google OAuth 同意畫面（YouTube Analytics 授權）要求公開的隱私權政策網址；
 // 同一天擴充成完整版：使用者「幫我做網站的隱私權聲明跟各種妳懂得那種很多文字的頁面」）。
 // ⚠️ 每一句都要跟程式實際做的事一致，寫的時候對照過：
-//   訪客統計 lib/stats/visit-detail.ts＋api/visitor-stats（只存彙總、120 天）、未過濾流量 scripts/lib/raw-traffic.js、
+//   訪客統計 features/stats/lib/visit-detail.ts＋api/visitor-stats（只存彙總、120 天）、未過濾流量 scripts/lib/raw-traffic.js、
 //   404 scripts/lib/not-found.js（35 天）、回應時間 scripts/lib/response-times.js（90 天）、請求 log scripts/server.js（5MB 輪替、含網址參數、不含 IP／UA）、
-//   錯誤 lib/ops/server-errors.ts、Web Vitals api/web-vitals（每組 200 筆；元素選擇器每項 300 筆）、CSP api/csp-report、Hero 版本 api/hero-stats、
-//   /ask lib/ai/ask-log.ts（90 天、2000 筆、先遮個資）、回饋 lib/stats/feedback.ts（365 天）、在線人數 lib/stats/presence.ts（只在記憶體）、
-//   /go lib/stats/go-clicks.ts（120 天）、使用數據 api/events＋lib/stats/usage-events.ts（90 天，2026-12-04）、後台登入 lib/admin/login-log.ts、備份 scripts/backup.ps1、CSP 允許的外部網域 next.config.ts。
+//   錯誤 features/ops/lib/server-errors.ts、Web Vitals api/web-vitals（每組 200 筆；元素選擇器每項 300 筆）、CSP api/csp-report、Hero 版本 api/hero-stats、
+//   /ask features/ai/lib/ask-log.ts（90 天、2000 筆、先遮個資）、回饋 features/stats/lib/feedback.ts（365 天）、在線人數 features/stats/lib/presence.ts（只在記憶體）、
+//   /go features/stats/lib/go-clicks.ts（120 天）、使用數據 api/events＋features/stats/lib/usage-events.ts（90 天，2026-12-04）、後台登入 features/admin/lib/login-log.ts、備份 scripts/backup.ps1、CSP 允許的外部網域 next.config.ts。
 //   YouTube 那一節是 OAuth 審核要看的，改之前先確認 Google Cloud 同意畫面的設定。
 export const metadata: Metadata = withShare({
   title: `隱私權聲明 · Privacy — ${OWNER_NAME}`,

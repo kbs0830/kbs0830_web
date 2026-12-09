@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JpyExchangeFirst from "@/components/tools/JpyExchangeFirst";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import YenCardPanel from "@/components/tools/panels/YenCardPanel";
-import Tabs from "@/components/ui/Tabs";
-import { toolPath, toolUiEn } from "@/lib/tools/tool-en";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JpyExchangeFirst from "@/features/jpy/components/JpyExchangeFirst";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import YenCardPanel from "@/features/jpy/components/YenCardPanel";
+import Tabs from "@/shared/ui/Tabs";
+import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
 // 英文版（2026-12-02）：工具元件跟中文版共用，傳 locale="en"
 export const metadata: Metadata = withShare({

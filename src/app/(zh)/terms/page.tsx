@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME } from "@/lib/site/site";
+import DotList from "@/shared/ui/DotList";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, In, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { EMAIL, OWNER_NAME } from "@/shared/site/site";
 
 // 使用條款（2026-11-29）。寫的是這個網站實際有的東西：文章、即時資料（匯率、航班、天氣、雷達）、小工具、/ask（本機小模型）、
 // 公開 API（/api/v1，CORS 全開、快取一小時）與 MCP（/mcp，有次數限制）、/go 轉址。

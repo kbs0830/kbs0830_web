@@ -1,4 +1,4 @@
-// 產生 src/lib/transit/khh-bike-stations.json：高雄 YouBike 站名與座標（2026-12-06，/tools/kaohsiung-transit-live）。
+// 產生 src/features/kaohsiung-transit-live/data/khh-bike-stations.json：高雄 YouBike 站名與座標（2026-12-06，/tools/kaohsiung-transit-live）。
 // 端點：GET /v2/Bike/Station/City/Kaohsiung（1 次呼叫）。站點很少變，所以在建置時抓成檔案，執行時只打「可借可還」那支。
 // 金鑰：scripts/lib/tdx.mjs 讀 .env.local；金鑰與 token 不印出來。用法：node scripts/build-khh-youbike-stations.mjs
 // 輸出每站一列 [站號 StationID, 站名（去掉 "YouBike2.0_"）, 緯度, 經度, 車柱數]，依站號排序，方便 git diff。
@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { tdxGet } from "./lib/tdx.mjs";
 
-const OUT = path.join(import.meta.dirname, "..", "src", "lib", "transit", "khh-bike-stations.json");
+const OUT = path.join(import.meta.dirname, "..", "src", "features", "kaohsiung-transit-live", "data", "khh-bike-stations.json");
 const list = await tdxGet("/v2/Bike/Station/City/Kaohsiung");
 if (!Array.isArray(list) || list.length < 500) throw new Error(`站數不對：${list?.length}`);
 

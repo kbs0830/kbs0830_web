@@ -7,11 +7,11 @@
    顏色變數、keyframes 跟 globals.css 要一致：src/app/global-error-css.test.ts 會比對，改 globals.css 的這幾個值時一起改 */
 @import "tailwindcss" source(none);
 @source "./global-error.tsx";
-@source "../components/layout/MaintenancePage.tsx";
-@source "../components/layout/StatusFavicon.tsx";
-@source "../components/ui/Eyebrow.tsx";
-@source "../components/ui/icons.tsx";
-@source "../components/fun/FlowLines.tsx";
+@source "../shared/layout/MaintenancePage.tsx";
+@source "../shared/layout/StatusFavicon.tsx";
+@source "../shared/ui/Eyebrow.tsx";
+@source "../shared/ui/icons.tsx";
+@source "../shared/ui/FlowLines.tsx";
 
 /* 襯線標題的後備字型（照抄 globals.css，量過字寬的 7 條）：伺服器端出錯時標題跟平常一樣 */
 @font-face { /* 小寫跟其他拉丁字母 */

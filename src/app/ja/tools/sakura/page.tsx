@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import SakuraList, { ForecastLinks } from "@/components/tools/SakuraList";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import SakuraList, { ForecastLinks } from "@/features/sakura/components/SakuraList";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 日本語版（2026-12-02）：データと計算は中文・英文版と共通（lib/travel/sakura.ts）
+// 日本語版（2026-12-02）：データと計算は中文・英文版と共通（features/sakura/lib/sakura.ts）
 export const metadata: Metadata = withShare({
   title: `2027年 桜の開花はいつ？主要13都市の開花・満開の平年日とお花見のおすすめ時期 — ${OWNER_NAME}`,
   description: "福岡・大阪・東京・京都・名古屋・広島・仙台・熊本・鹿児島・函館・金沢・札幌・沖縄の桜の開花日と満開日（気象庁の平年値、1991〜2020年）を一覧。お花見におすすめの日程の目安と、2027年の開花予想を確認できるサイトもまとめました。沖縄はヒカンザクラで1月、札幌は東京より約5週間遅れです。",

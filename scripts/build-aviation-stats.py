@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""台日航空旅客統計：下載官方檔、整理成 src/lib/travel/aviation-stats.json（2026-11-30）。
+"""台日航空旅客統計：下載官方檔、整理成 src/features/air-travel-stats/data/aviation-stats.json（2026-11-30）。
 
 資料來源（都是政府公開資料）：
   - 交通部民用航空局「民航運輸各機場營運量－按國際、兩岸及國內航線分」

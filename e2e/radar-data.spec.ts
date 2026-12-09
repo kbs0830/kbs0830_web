@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 // 雷達 CSV 下載（給 @nkust.edu.tw 的 Google 帳號，2026-12-03）：本機放行、經過 Cloudflare 沒帶對的 JWT 一律 404、noindex、不進 sitemap、檔名白名單。
 // 這頁沒有首頁的 KeyboardShortcuts（不會設 data-hydrated），不用 gotoReady：直接等 h1。
-// （真正的 JWT 驗證——網域比對、aud、過期、後台擋掉這個身分——在 src/lib/radar-data/access.test.ts）
+// （真正的 JWT 驗證——網域比對、aud、過期、後台擋掉這個身分——在 src/features/radar-data/lib/access.test.ts）
 const PAGES = ["/radar-data", "/en/radar-data", "/api/radar-data?file=2026-01-01-flights.csv"];
 
 test("雷達資料下載：外部（沒有對的 JWT）404、本機頁面 200 且 noindex", async ({ request, page }) => {

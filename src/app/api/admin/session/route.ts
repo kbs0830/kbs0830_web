@@ -1,8 +1,8 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
-import { isAdminRequest, isSameOriginWrite } from "@/lib/admin/auth";
-import { KEEP_OFF, KEEP_ON, getSessionDuration, setSessionDuration } from "@/lib/admin/cf-access";
-import { logEvent } from "@/lib/admin/db";
-import { readLimitedJson } from "@/lib/api/request-guard";
+import { isAdminRequest, isSameOriginWrite } from "@/features/admin/lib/auth";
+import { KEEP_OFF, KEEP_ON, getSessionDuration, setSessionDuration } from "@/features/admin/lib/cf-access";
+import { logEvent } from "@/features/admin/lib/db";
+import { readLimitedJson } from "@/shared/server/request-guard";
 
 // 「維持登入」開關（TODO G6）：GET 讀現在的登入有效期、POST {keep} 改成 30 天／1 天（改 Cloudflare Access app，下次登入生效）。
 // 只有站長能用，別人 404。

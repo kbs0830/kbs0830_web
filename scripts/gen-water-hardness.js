@@ -1,4 +1,4 @@
-// 產生 src/lib/water/hardness.json：台灣自來水硬度地圖的整理檔（2026-12-02）。
+// 產生 src/features/water-hardness/data/hardness.json：台灣自來水硬度地圖的整理檔（2026-12-02）。
 // 用法：node scripts/gen-water-hardness.js            （下載最新 CSV）
 //       node scripts/gen-water-hardness.js --dir <資料夾>（讀 qual5.csv、tp.csv，離線重跑）
 // 來源（都是政府資料開放授權條款第 1 版）：
@@ -125,7 +125,7 @@ async function main() {
     taipei: b.taipei,
     towns: b.towns,
   };
-  const file = path.join(ROOT, "src/lib/water/hardness.json");
+  const file = path.join(ROOT, "src/features/water-hardness/data/hardness.json");
   fs.writeFileSync(file, JSON.stringify(out) + "\n");
   console.log(`${b.count} 個鄉鎮市區，${b.min}–${b.max} mg/L，北水 ${b.taipei.plants.map((p) => `${p.name}${p.value}`).join("、")} → ${path.relative(ROOT, file)}`);
 }

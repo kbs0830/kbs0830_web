@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import type { Route } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, Ext, In as InZh, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { OWNER_NAME, REPO_URL, SECURITY_EMAIL } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, Ext, In as InZh, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { OWNER_NAME, REPO_URL, SECURITY_EMAIL } from "@/shared/site/site";
 
 // 英文版安全回報（2026-12-02），跟 (zh)/security/page.tsx 一節對一節。「善意測試不追究」只承諾站長自己做得到的事，翻譯不能放大承諾。
 export const metadata: Metadata = withShare({

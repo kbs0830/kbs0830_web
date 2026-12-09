@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { withShare } from "@/lib/site/share-meta";
-import { getAllPosts, getAllTags, getPostsByTagSlug } from "@/lib/content/blog";
-import PageShell from "@/components/layout/PageShell";
-import { ArchiveNav, BlogLayout, PostArchive, TopicNav, groupByYearMonth, toListPost } from "@/components/content/BlogIndex";
+import { withShare } from "@/shared/site/share-meta";
+import { getAllPosts, getAllTags, getPostsByTagSlug } from "@/features/blog/lib/blog";
+import PageShell from "@/shared/layout/PageShell";
+import { ArchiveNav, BlogLayout, PostArchive, TopicNav, groupByYearMonth, toListPost } from "@/features/blog/components/BlogIndex";
 
 // 依 tag 列文章（TODO「Tag 頁」，2026-11-09）。網址用 tagSlug()：`Next.js` → /blog/tags/next-js
 type TagPageProps = { params: Promise<{ tag: string }> };

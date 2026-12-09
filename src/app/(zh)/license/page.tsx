@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME, REPO_URL } from "@/lib/site/site";
+import DotList from "@/shared/ui/DotList";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, Ext, In, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { EMAIL, OWNER_NAME, REPO_URL } from "@/shared/site/site";
 
 // 授權與版權（2026-11-29）。
 // 「文章與內容」：保留所有權利、歡迎附連結引用片段——使用者 2026-11-29 決定維持（「文章授權維持現狀」），不改 CC。
 // 網站原始碼：repo 根目錄 LICENSE.md＝PolyForm Noncommercial 1.0.0（使用者 2026-11-30 選的；MIT 會讓之後賣模板〔TODO E12〕沒有意義）。
 //   「程式碼」那一節是那份條款的白話摘要，改 LICENSE.md 的範圍（排除哪些資料夾）要同步改這裡。
 // 文章裡的程式碼片段：可以自由使用（2026-11-29 的預設，LICENSE.md 也寫了同一句）。
-// 第三方授權是 2026-11-29 從 node_modules 的 package.json 讀的；資料來源對照 lib/live/*.ts、lib/travel/*.ts、scripts/lib/radar.js。
+// 第三方授權是 2026-11-29 從 node_modules 的 package.json 讀的；資料來源對照 各功能 features/*/lib/ 的即時資料與旅行資料、scripts/lib/radar.js。
 export const metadata: Metadata = withShare({
   title: `授權與版權 · License — ${OWNER_NAME}`,
   description: `${OWNER_NAME} 個人網站的文章、照片、程式碼能不能用、要怎麼引用，以及網站用到的字型、程式庫、公開資料的來源與授權。`,

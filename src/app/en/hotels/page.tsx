@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import HotelsView from "@/components/content/HotelsView";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
-import { CITY_NAME_EN } from "@/lib/travel/travel-en";
-import { CITIES, hotelsByPlace } from "@/lib/travel/hotels";
+import HotelsView from "@/features/travel/components/HotelsView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
+import { CITY_NAME_EN } from "@/features/travel/lib/travel-en";
+import { CITIES, hotelsByPlace } from "@/features/travel/lib/hotels";
 
 // 英文版 /en/hotels（2026-12-02）：畫面跟中文版共用 HotelsView；只有飯店名稱＋城市，不記日期。城市名從資料產生，跟中文版一樣。
 const cityKey = new Map(Object.entries(CITIES).map(([k, c]) => [c.name, k]));

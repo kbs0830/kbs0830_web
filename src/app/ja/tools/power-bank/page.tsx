@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import PowerBankCheck from "@/components/power-bank/PowerBankCheck";
-import PowerBankGov from "@/components/power-bank/PowerBankGov";
-import PowerBankAirlines from "@/components/power-bank/PowerBankAirlines";
-import PowerBankQuick from "@/components/power-bank/PowerBankQuick";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { CHECKED, SRC } from "@/lib/power-bank/rules";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import PowerBankCheck from "@/features/power-bank/components/PowerBankCheck";
+import PowerBankGov from "@/features/power-bank/components/PowerBankGov";
+import PowerBankAirlines from "@/features/power-bank/components/PowerBankAirlines";
+import PowerBankQuick from "@/features/power-bank/components/PowerBankQuick";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { CHECKED, SRC } from "@/features/power-bank/lib/rules";
 
 // 日本語版（2026-12-08）：台湾の航空会社（チャイナエアライン・エバー航空・スターラックス・タイガーエア台湾）に乗る日本人向け。
-// ルールは中文版と同じ lib/power-bank/rules.ts
+// ルールは中文版と同じ features/power-bank/lib/rules.ts
 export const metadata: Metadata = withShare({
   title: `モバイルバッテリー機内持込みチェック：mAhからWh換算・100Wh／160Wh・2個まで — ${OWNER_NAME}`,
   description: "モバイルバッテリーのmAhと電圧を入力すると、何Whか、機内に持ち込めるかがすぐわかります。100Wh以下は持込み可、100〜160Whは航空会社に確認、160Wh超は不可。預け入れ不可で、台湾は2026年4月8日、日本は4月24日から1人2個まで・機内での充電は禁止。チャイナエアライン・エバー航空・スターラックス・タイガーエア台湾・ピーチ・JAL・ANAの公式ページの規定を出典と確認日つきで整理しました。",

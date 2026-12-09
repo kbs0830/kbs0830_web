@@ -231,7 +231,7 @@ def draw_plane(d, cx, cy, s, kind, fill, t=0.0):
 RATE, PITCH = "+18%", "+3Hz"
 
 
-LIVE_URL = "https://www.youtube.com/channel/UC6-bs8uaBaugLxMIdsN203Q/live"  # 同 src/lib/site/site.ts 的 RADAR_LIVE_URL
+LIVE_URL = "https://www.youtube.com/channel/UC6-bs8uaBaugLxMIdsN203Q/live"  # 同 src/shared/site/site.ts 的 RADAR_LIVE_URL
 
 
 CITY = {

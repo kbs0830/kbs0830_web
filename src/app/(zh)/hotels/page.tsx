@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import HotelsView from "@/components/content/HotelsView";
-import { withShare } from "@/lib/site/share-meta";
-import { hotelsByPlace } from "@/lib/travel/hotels";
+import HotelsView from "@/features/travel/components/HotelsView";
+import { withShare } from "@/shared/site/share-meta";
+import { hotelsByPlace } from "@/features/travel/lib/hotels";
 
 // 搜尋結果的標題跟說明（TODO R3，2026-11-28）：Search Console 看到 /hotels 有曝光、0 點擊，查的人是在找某間飯店或某個城市，
 // 原本那句「只記名稱跟城市，不記日期」是寫給自己的隱私說明，放在搜尋結果浪費了。改成列具體的城市名；隱私說明留在頁面內。

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import DotList from "@/components/ui/DotList";
-import PolicyPage, { Code, In, textLink, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { EMAIL, OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import DotList from "@/shared/ui/DotList";
+import PolicyPage, { Code, In, textLink, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { EMAIL, OWNER_NAME } from "@/shared/site/site";
 
 // 無障礙聲明（2026-11-29）。「目前怎麼做」每一項都對過程式：
 //   axe 掃描 e2e/a11y.spec.ts＋a11y-sitemap.spec.ts（WCAG 2.0／2.1 A、AA，淺色＋深色，只擋 serious／critical；E2E 是獨立 workflow，不擋部署）、

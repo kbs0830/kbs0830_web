@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import PageShell from "@/components/layout/PageShell";
-import JapanEntryBody from "@/components/tools/JapanEntryBody";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
+import PageShell from "@/shared/layout/PageShell";
+import JapanEntryBody from "@/features/travel-guides/components/JapanEntryBody";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 2026-12-02：內容與官方來源在 lib/tools/japan-travel-guides.ts
+// 2026-12-02：內容與官方來源在 features/travel-guides/lib/japan-travel-guides.ts
 export const metadata: Metadata = withShare({
   title: `日本入境懶人包｜Visit Japan Web 填寫步驟、免稅額度 — ${OWNER_NAME}`,
   description: "日本入境前的清單：Visit Japan Web 登錄、海關申報、酒菸香水與現金的免稅額度、不能帶的東西。每項附官方來源，標資料更新日。",

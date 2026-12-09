@@ -1,4 +1,4 @@
-import { pageCardImage } from "@/lib/site/og-card";
+import { pageCardImage } from "@/shared/site/og-card";
 
 // 英文版分享圖（2026-12-02）：字全英文，沒有任何位置資訊
 export const alt = "PINGWEI LI · My Radar";

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import DemoShell from "@/components/admin/DemoShell";
-import { ReportsBody } from "@/components/admin/ReportsView";
-import { demoFeedback, demoGsc, demoGscIndex, demoPostTitles, demoReport } from "@/lib/admin/demo-reports";
+import DemoShell from "@/features/admin/components/DemoShell";
+import { ReportsBody } from "@/features/admin/components/ReportsView";
+import { demoFeedback, demoGsc, demoGscIndex, demoPostTitles, demoReport } from "@/features/admin/lib/demo-reports";
 
-// 訪客參觀 · 報表（TODO G4；2026-11-29 補上真的畫面）：跟真的後台同一份畫面（ReportsBody），資料是編的（lib/admin/demo-reports.ts）。
+// 訪客參觀 · 報表（TODO G4；2026-11-29 補上真的畫面）：跟真的後台同一份畫面（ReportsBody），資料是編的（features/admin/lib/demo-reports.ts）。
 export const metadata: Metadata = { title: "報表" };
 
 export default function Page() {

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import AskChat from "@/components/ask/AskChat";
-import { HIRE_ENABLED, OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import AskChat from "@/features/ai/components/AskChat";
+import { HIRE_ENABLED, OWNER_NAME } from "@/shared/site/site";
 
 // 英文版「問我」（2026-12-02）：介面是英文，後端 /api/chat 跟中文頁是同一個。
-// ⚠️ 知識庫（lib/ai/knowledge.ts）跟系統提示都是中文：回答語言以頁面下方那段說明為準（用 test-server 實測過才寫），沒做到的事不要寫成支援。
+// ⚠️ 知識庫（features/ai/lib/knowledge.ts）跟系統提示都是中文：回答語言以頁面下方那段說明為準（用 test-server 實測過才寫），沒做到的事不要寫成支援。
 export const metadata: Metadata = withShare({
   title: `Ask — an AI assistant that answers from this site's projects and posts — ${OWNER_NAME}`,
   description: "A local AI assistant running on the owner's own RTX 3070 (Gemma 3 4B): ask what he has built and what he knows. It answers from the site's projects and posts and links its sources. Its knowledge base is in Chinese.",

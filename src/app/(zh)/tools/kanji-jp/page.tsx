@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import KanjiJp from "@/components/tools/KanjiJp";
-import KanjiN5 from "@/components/tools/KanjiN5";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import Tabs from "@/components/ui/Tabs";
-import RomajiPanel from "@/components/tools/panels/RomajiPanel";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import KanjiJp from "@/features/kanji-jp/components/KanjiJp";
+import KanjiN5 from "@/features/kanji-jp/components/KanjiN5";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import Tabs from "@/shared/ui/Tabs";
+import RomajiPanel from "@/features/kanji-jp/components/RomajiPanel";
 
 // 2026-12-02 小工具整併：「羅馬字轉換」（/tools/romaji）再併進來當第三個分頁 #romaji，舊網址在 next.config.ts 轉過來。
 // 日文漢字（2026-11-30 合併，使用者選了「日文漢字合成一個」）：原本「繁體→日文漢字」（TODO J7）跟「N5 漢字卡片」（J8）是兩頁，
-// 都是學日文漢字用。合成一頁兩個分頁；/tools/kanji-n5 轉到這裡的 #n5（next.config.ts）。計算全部在瀏覽器，邏輯在 lib/tools/
+// 都是學日文漢字用。合成一頁兩個分頁；/tools/kanji-n5 轉到這裡的 #n5（next.config.ts）。計算全部在瀏覽器，邏輯在 features/kanji-jp/lib/
 export const metadata: Metadata = withShare({
   // 2026-12-09 流量第二輪①：搜尋字最多的是「發 日文」（排第 9～10 名），舊標題 40 字被截斷、→ 縮短；Gemini 提醒標題直接寫「発」會變零點擊，改成「怎麼寫、怎麼唸？」＋其他字的例子，N5／羅馬字留在 description
   title: "發 日文怎麼寫、怎麼唸？台日寫法不同的漢字對照（學→学、鐵→鉄）",

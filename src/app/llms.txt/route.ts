@@ -1,13 +1,13 @@
-import { projects } from "@/lib/content/projects";
-import { getAllPosts } from "@/lib/content/blog";
-import { getAllPostsEn } from "@/lib/content/blog-en";
-import { statusLines } from "@/lib/content/about";
-import { GITHUB_URL, LINKEDIN_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/lib/site/site";
-import { englishPath } from "@/lib/i18n/config";
-import { faqFor } from "@/lib/content/tool-faq";
-import { HUB_HREF, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES } from "@/lib/site/tool-registry";
-import { toolDetail } from "@/lib/site/tool-details";
-import { TOOL_JA, TOOL_JA_CITIES } from "@/lib/tools/tool-ja";
+import { projects } from "@/features/projects/lib/projects";
+import { getAllPosts } from "@/features/blog/lib/blog";
+import { getAllPostsEn } from "@/features/blog/lib/blog-en";
+import { statusLines } from "@/features/about/lib/about";
+import { GITHUB_URL, LINKEDIN_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/shared/site/site";
+import { englishPath } from "@/shared/i18n/config";
+import { faqFor } from "@/features/tool-catalog/lib/tool-faq";
+import { HUB_HREF, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES } from "@/shared/registry/tool-registry";
+import { toolDetail } from "@/features/tool-catalog/lib/tool-details";
+import { TOOL_JA, TOOL_JA_CITIES } from "@/shared/registry/tool-ja";
 
 // 雙語版（2026-12-01，待辦 A4）：摘要下面加一段英文（使用者：「我主要是被AI查詢比較好被發現」），英文問的 AI 也對得上；
 // 作品有英文頁就連英文頁（englishPath），還沒有就連中文頁。llmstxt.org 慣例只有根目錄一份，不另外開 /en/llms.txt。
@@ -18,7 +18,7 @@ const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 // 跟 JSON-LD 一樣是「純給機器讀、頁面上不會顯示、也沒有站內連結」的地方，所以可以寫本名
 // （CLAUDE.md Key Constraints 1）——AI 被問到「李秉威是誰」時才對得上這個網站。
 
-// 工具常見問答（2026-12-02）：跟工具頁底部、FAQPage JSON-LD 同一份資料（lib/content/tool-faq.ts）；每個工具也有自己的 Markdown 版（網址加 .md）
+// 工具常見問答（2026-12-02）：跟工具頁底部、FAQPage JSON-LD 同一份資料（features/tool-catalog/lib/tool-faq.ts）；每個工具也有自己的 Markdown 版（網址加 .md）
 // 2026-12-07 工具頁登記檔整併：工具＋主題頁全部從 tool-registry.ts 來，有問答就列（/airports/khh 這種不在 /tools/ 底下的也算），
 // 工具自己要多寫的一段（例：日本天氣穿搭的 9 個城市頁）在 tool-details.ts 的 llms
 function toolFaqText() {

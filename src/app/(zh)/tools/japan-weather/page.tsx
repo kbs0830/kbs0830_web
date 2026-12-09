@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import JapanWeatherPage from "@/components/tools/JapanWeatherPage";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import JapanWeatherPage from "@/features/japan-weather/components/JapanWeatherPage";
+import { OWNER_NAME } from "@/shared/site/site";
 
-// 日本天氣與穿搭總覽（2026-12-02，使用者：「日本那幾個穿搭把他們合起來」）：13 個城市合成一個入口，頁面本體在 components/tools/JapanWeatherPage.tsx。
+// 日本天氣與穿搭總覽（2026-12-02，使用者：「日本那幾個穿搭把他們合起來」）：13 個城市合成一個入口，頁面本體在 features/japan-weather/components/JapanWeatherPage.tsx。
 // 13 個城市頁（/tools/fukuoka-weather 等）網址照舊，各自的標題、canonical 不動。
 export const metadata: Metadata = withShare({
   title: `日本天氣與穿搭：福岡、大阪、東京、札幌、沖繩現在幾度？要穿什麼 · Japan Weather — ${OWNER_NAME}`,

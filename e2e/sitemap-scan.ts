@@ -6,7 +6,7 @@ import type { APIRequestContext } from "@playwright/test";
 //   - quick（`node scripts/test-server.js e2e` 預設，環境變數 E2E_SCAN_MODE=quick）：平常合併時用。
 //       同一個模板的頁面（文章、作品、航線、月份）每族抽 FAMILY_SAMPLE 頁（平均分布）；/tools、/en/tools 這種「每頁都是不同工具」的隔一頁掃一頁；
 //       其餘單獨的頁面全掃；再加上「這批改到的頁」（test-server 看 git diff，把 src/app/(zh)/blog/** 轉成路由前綴放進 E2E_SCAN_ROUTES）。
-//       改到共用的版面／樣式（globals.css、layout、components/ui、components/layout…）test-server 會自動改成 full。
+//       改到共用的版面／樣式（globals.css、layout、shared/ui、shared/layout…）test-server 會自動改成 full。
 //   - full（沒設環境變數的預設，或 `e2e --full`、E2E_SCAN_MODE=full）：每一頁都掃。每晚由 watchdog 掛的 scripts/nightly-scan.ps1 對正式站跑一次，有問題寄告警信
 // 預設是 full：直接 `playwright test`、CI 的 e2e.yml 都不會悄悄少掃。
 const FAMILY_SAMPLE = 3;

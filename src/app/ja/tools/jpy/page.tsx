@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JpyExchangeFirst from "@/components/tools/JpyExchangeFirst";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import ToolFaq from "@/components/tools/ToolFaq";
-import { OWNER_NAME } from "@/lib/site/site";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JpyExchangeFirst from "@/features/jpy/components/JpyExchangeFirst";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import { OWNER_NAME } from "@/shared/site/site";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
 // 日本語版（2026-12-02 日文版第一階段）：ツール本体は中文・英文版と共通（locale="ja"）。hreflang は withShare が canonical から自動で出す
 export const metadata: Metadata = withShare({

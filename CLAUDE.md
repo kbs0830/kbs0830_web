@@ -60,14 +60,14 @@
 | 要找… | 在哪 |
 |---|---|
 | 頁面、API | 中文頁面 `src/app/(zh)/`（路由群組，網址沒有 `(zh)`；`admin/` 站長後台）、英文頁面 `src/app/en/`；API 在 `src/app/api/`（內部用）、`api/v1/`（公開） |
-| 首頁區塊／頁框導覽／基本元件 | `components/sections/`／`components/layout/`／`components/ui/` |
-| 即時資料小工具 | `components/live/`；資料來源 `lib/live/`；TDX（交通部）共用用戶端 `lib/tdx/client.ts`（全站每分鐘 5 次，新功能先算用量） |
-| 3D 背景 | `components/canvas/`（首頁天空同步：`lib/client/sky.ts`） |
+| 首頁區塊／頁框導覽／基本元件 | `features/home/components/`／`components/layout/`／`components/ui/` |
+| 即時資料小工具 | `components/live/`；資料來源 `lib/live/`；TDX（交通部）共用用戶端 `shared/tdx/client.ts`（全站每分鐘 5 次，新功能先算用量） |
+| 3D 背景 | `components/canvas/`（首頁天空同步：`features/home/lib/sky.ts`） |
 | 作品、文章、About 資料 | `lib/content/` |
 | 訪客統計／維運／旅行／網址 SEO | `lib/stats/`／`lib/ops/`／`lib/travel/`／`lib/site/` |
-| 本地 AI（Ollama 聊天 API，細節在 `kbs-integrations`） | `lib/ai/`、`app/api/chat/` |
+| 本地 AI（Ollama 聊天 API，細節在 `kbs-integrations`） | `features/ai/lib/`、`app/api/chat/` |
 | 只在瀏覽器跑的 hook | `lib/client/` |
-| 讀寫 `data/`、`logs/` | `lib/data-file.ts` |
+| 讀寫 `data/`、`logs/` | `shared/server/data-file.ts` |
 | 排程、部署、伺服器 | `scripts/`（⚠️ 不要搬，排程工作用絕對路徑指過去） |
 
 完整樹狀圖在 `kbs-site` 技能。
@@ -75,7 +75,7 @@
 ### 元件與寫法（細節在 details.md）
 - **首頁 section 都是 Server Component**，只把需要瀏覽器的小元件標 `"use client"`；不要為了一個互動把整個 section 改成 client
 - client 元件要伺服器資料時，server 端算好當 prop 傳（不要在 client import `projects.ts` 這類大檔）
-- 首頁以外的頁面包 `<PageShell>`；網址、email、社群連結從 `lib/site/site.ts` 引用
+- 首頁以外的頁面包 `<PageShell>`；網址、email、社群連結從 `shared/site/site.ts` 引用
 - 先找現成元件再寫：`SectionHeading`、`BulletList`、`StatusBadge`、`Tiles`、`Reveal`、`Collapse`、`Modal`、`Tabs`、`LoadingBlock`、`WidgetBoundary`；
   中文長標題包 `<Phrase>`（不在詞中間斷行，只能在 Server Component 用）
 - 動畫用現成的：`<Reveal>`、`.enter-up`／`.enter-fade`、`<Collapse>`、`<Modal>`（原生 `<dialog>`，要留在 `@layer components` 裡）、`useMediaQuery`／`useScrolledPast`／`useAccentColor`；唯一的 easing 是 `--ease-ma`
@@ -93,8 +93,8 @@
 
 ### 寫法慣例（使用者：「都用新技術新寫法」；完整清單在 details.md）
 - `min-h-svh`、`ResizeObserver`、媒體查詢範圍語法 `(width < 640px)`；fetch 用 async/await＋`AbortController`／`AbortSignal.timeout()`，背景分頁不輪詢；`error.tsx` 用 `retry`；彈窗只用 `<Modal>`；Tailwind 拿掉外框用 `outline-hidden`
-- **共用模組先用，不要再抄一份**：`lib/data-file.ts`（資料檔）、`scripts/lib/tw-time.js`（台灣日期）、`isBrowserUA`、`useJson`（可帶型別 guard）、`lib/format.ts`（數字、台灣時間 `twClock`／`twDateTime`／`twStamp`、`regionName`；不要自己 new `Intl.DateTimeFormat` 或加 8 小時）、
-  `lib/site/page-title.ts`、`lib/api/request-guard.ts`（POST 大小與頻率）、`useLocalStorage`、`lib/site/og-card.tsx`、`scripts/lib/env-file.js`（腳本讀寫 `.env.local`）
+- **共用模組先用，不要再抄一份**：`shared/server/data-file.ts`（資料檔）、`scripts/lib/tw-time.js`（台灣日期）、`isBrowserUA`、`useJson`（可帶型別 guard）、`shared/format.ts`（數字、台灣時間 `twClock`／`twDateTime`／`twStamp`、`regionName`；不要自己 new `Intl.DateTimeFormat` 或加 8 小時）、
+  `features/seo/lib/page-title.ts`、`shared/server/request-guard.ts`（POST 大小與頻率）、`useLocalStorage`、`shared/site/og-card.tsx`、`scripts/lib/env-file.js`（腳本讀寫 `.env.local`）
 - Node 內建模組 `node:` 開頭；Node 端等待用 `node:timers/promises`；背景工作用 `after()`；讀磁碟／外部 API 的模組加 `import "server-only"`
 - effect 裡要最新的 callback／值又不該變依賴：用 `useEffectEvent`（不要 ref＋同步 effect、不要叫呼叫端包 `useCallback`；canvas／three.js 每幀讀的值照舊放 ref）
 - **`Temporal` 只能在 Node 端用**（iOS Safari 正式版還沒有；會跑進瀏覽器的模組不要用；Playwright WebKit 不能拿來判斷 Safari 支援）
@@ -109,7 +109,7 @@
 - 專案技能 `kbs-testing`（測試）、`kbs-ops`（部署維運）、`kbs-site`（頁面元件、目錄、**details.md**）、`kbs-integrations`（CSP、統計、雷達、SEO）：碰到對應領域先讀
 - **新的紀錄寫進對應的技能檔或寫成文章**，不要加回這份；只有「每次都要遵守」的規則才放這裡
 - **網站特色功能要寫成部落格**（`content/blog/*.mdx`）：做完有意思的功能就寫一篇，同時更新技能檔（後台、維運在 `kbs-site/parts/15.md`、`kbs-ops/parts/05～07.md`）並寫出文章 slug。只寫實測過的內容，不放雷達位置、本名
-- `tags` 只能從 `lib/content/blog-topics.ts` 的 11 個主題挑 1～3 個（測試會擋）
+- `tags` 只能從 `features/blog/lib/blog-topics.ts` 的 11 個主題挑 1～3 個（測試會擋）
 
 ### 兩台開發機
 `$env:PROCESSOR_ARCHITECTURE` 是 `ARM64`＝筆電 A14（一般開發用的 clone；native 套件是另一份 binary；效能不能拿來判斷正式站）。
@@ -130,8 +130,8 @@
 - 找 port 的 PID **不要加 `-State Listen`**（dual-stack socket 會顯示 Closed）
 - E2E 用 `gotoReady(page, path)`，不要直接 `page.goto`（工具頁沒有 `data-hydrated`，照該頁現有 spec 的寫法；串流時兩份外殼會同時在 DOM，定位加 `.first()`）
 - 改 Cloudflare 設定後要 `curl -sI` 實際看到結果才算數
-- 新增獨立頁面：包 `<PageShell>`、`metadata` 加 `alternates.canonical`；**小工具**只登記 `lib/site/tool-registry.ts`＋`tool-details.ts`（sitemap、llms.txt、選單自動衍生，步驟在 kbs-site `parts/02.md`），其他頁加進 `sitemap.ts`
-- **雙語**：中文頁在 `src/app/(zh)/`、英文頁在 `src/app/en/`（只有翻好的才有）。頁框文字改 `lib/i18n/ui.ts` 兩種語言都要寫；區塊元件收 `locale` prop、client 元件用 `useLocale()`；英文頁看得到的地方不能有漢字（`e2e/i18n.spec.ts`）。做法在 kbs-site `parts/17.md`
+- 新增獨立頁面：包 `<PageShell>`、`metadata` 加 `alternates.canonical`；**小工具**只登記 `shared/registry/tool-registry.ts`＋`tool-details.ts`（sitemap、llms.txt、選單自動衍生，步驟在 kbs-site `parts/02.md`），其他頁加進 `sitemap.ts`
+- **雙語**：中文頁在 `src/app/(zh)/`、英文頁在 `src/app/en/`（只有翻好的才有）。頁框文字改 `shared/i18n/ui.ts` 兩種語言都要寫；區塊元件收 `locale` prop、client 元件用 `useLocale()`；英文頁看得到的地方不能有漢字（`e2e/i18n.spec.ts`）。做法在 kbs-site `parts/17.md`
 
 ---
 

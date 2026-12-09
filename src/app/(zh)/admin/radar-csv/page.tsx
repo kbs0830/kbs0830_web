@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell, { AdminSection } from "@/components/admin/AdminShell";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { RADAR_CSV_KEEP_DAYS, RADAR_TRACK_KEEP_DAYS, dailyHistoryFile, listRadarCsv, listRadarTracks } from "@/lib/admin/radar-csv";
-import { HISTORY_SOURCE, historyDailyFile, listHistoryFiles } from "@/lib/radar-data/history";
-import RevokeKeyButton from "@/components/admin/RevokeKeyButton";
-import { listKeys } from "@/lib/radar-data/api-keys";
-import { twDateTime } from "@/lib/format";
+import AdminShell, { AdminSection } from "@/features/admin/components/AdminShell";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { RADAR_CSV_KEEP_DAYS, RADAR_TRACK_KEEP_DAYS, dailyHistoryFile, listRadarCsv, listRadarTracks } from "@/features/radar/lib/radar-csv";
+import { HISTORY_SOURCE, historyDailyFile, listHistoryFiles } from "@/features/radar-data/lib/history";
+import RevokeKeyButton from "@/features/admin/components/RevokeKeyButton";
+import { listKeys } from "@/features/radar-data/lib/api-keys";
+import { twDateTime } from "@/shared/format";
 
 // 站長後台 · 雷達 CSV（2026-12-03）：每小時整點後把上一小時的雷達資料附加進當天的檔案，這裡列出來下載。
 export const metadata: Metadata = { title: "雷達 CSV" };

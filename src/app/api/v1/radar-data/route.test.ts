@@ -5,13 +5,13 @@ import path from "node:path";
 
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), connection: async () => {} }));
 
-import { __closeDb } from "@/lib/admin/db";
-import { createKey, revokeOwn } from "@/lib/radar-data/api-keys";
-import { PER_KEY_PER_MIN } from "@/lib/radar-data/api-auth";
+import { __closeDb } from "@/features/admin/lib/db";
+import { createKey, revokeOwn } from "@/features/radar-data/lib/api-keys";
+import { PER_KEY_PER_MIN } from "@/features/radar-data/lib/api-auth";
 import { GET as list } from "@/app/api/v1/radar-data/route";
 import { GET as file } from "@/app/api/v1/radar-data/[file]/route";
-import { parseCsv } from "@/lib/radar-data/public-csv";
-import { DAILY_COLUMNS, FLIGHT_COLUMNS, PUBLIC_COLUMNS, csvLine } from "../../../../../scripts/lib/radar-flights.js";
+import { parseCsv } from "@/features/radar-data/lib/public-csv";
+import { DAILY_COLUMNS, FLIGHT_COLUMNS, PUBLIC_COLUMNS, csvLine } from "@scripts/lib/radar-flights.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "radar-api-"));
 const row: Record<string, unknown> = { first_seen: "2026-12-03T10:00:12+08:00", last_seen: "2026-12-03T10:05:40+08:00", icao24: "8990ab", callsign: "CAL123", aircraft_type: "A333", airline_icao: "CAL", airline_name: "China Airlines",

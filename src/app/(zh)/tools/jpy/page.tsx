@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JpyExchangeFirst from "@/components/tools/JpyExchangeFirst";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import YenCardPanel from "@/components/tools/panels/YenCardPanel";
-import Tabs from "@/components/ui/Tabs";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JpyExchangeFirst from "@/features/jpy/components/JpyExchangeFirst";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import YenCardPanel from "@/features/jpy/components/YenCardPanel";
+import Tabs from "@/shared/ui/Tabs";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
 // 日幣換匯比價（TODO J1，2026-11-24）。頁面外殼靜態；牌價 2026-12-04 起由伺服器在 Suspense 裡先帶進來（JpyExchangeFirst，10 分鐘快取），之後 client 才自己讀 /api/jpy-rate。
 // 2026-12-02 小工具整併：「日圓速算卡」（/tools/yen-card）併進來當第二個分頁 #card，舊網址在 next.config.ts 轉過來

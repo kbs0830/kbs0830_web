@@ -1,18 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { clientIp, RateLimiter, readLimitedJson } from "@/lib/api/request-guard";
-import { MAX_BODY_BYTES, SYSTEM_PROMPT, ollamaToTextStream, parseChatBody } from "@/lib/ai/chat-input";
-import { contextBlock, sourcesOf, techLines, techSources } from "@/lib/ai/knowledge";
-import { CHAT_MODEL, OLLAMA_URL } from "@/lib/ai/ollama";
-import { logAsk } from "@/lib/ai/ask-log";
-import { retrieve } from "@/lib/ai/retrieve";
+import { clientIp, RateLimiter, readLimitedJson } from "@/shared/server/request-guard";
+import { MAX_BODY_BYTES, SYSTEM_PROMPT, ollamaToTextStream, parseChatBody } from "@/features/ai/lib/chat-input";
+import { contextBlock, sourcesOf, techLines, techSources } from "@/features/ai/lib/knowledge";
+import { CHAT_MODEL, OLLAMA_URL } from "@/features/ai/lib/ollama";
+import { logAsk } from "@/features/ai/lib/ask-log";
+import { retrieve } from "@/features/ai/lib/retrieve";
 
 // 站上 AI 小助理（2026-11-27）：POST /api/chat  body: { messages: [{ role, content }, ...] }
 // 轉給本機 Ollama（預設 gemma3:4b），回應是純文字串流（一邊生成一邊送）。
-// 回答前先依問題找網站內容（lib/ai/retrieve.ts：基本資料＋最相關的作品／文章）放進提示，來源連結放在 `x-sources` 標頭（URL 編碼的 JSON），
+// 回答前先依問題找網站內容（features/ai/lib/retrieve.ts：基本資料＋最相關的作品／文章）放進提示，來源連結放在 `x-sources` 標頭（URL 編碼的 JSON），
 // 瀏覽器在串流開始前就拿得到。
 // Ollama 只聽 127.0.0.1:11434，不對外開；這支是唯一入口，所以限流都在這裡：
 //   每個 IP 10 分鐘 12 則、全站每小時 200 則、同時最多 2 個在生成（RTX 3070 8GB 排隊只會更慢）。
-// 提問紀錄（2026-11-27，使用者決定要記）：問題、答案（截斷）、來源、花多久寫進 data/ask-log.jsonl（lib/ai/ask-log.ts），
+// 提問紀錄（2026-11-27，使用者決定要記）：問題、答案（截斷）、來源、花多久寫進 data/ask-log.jsonl（features/ai/lib/ask-log.ts），
 // email、電話、疑似金鑰先遮掉，**不記 IP**，保留 90 天，只有後台 /admin/ask 看得到；/ask 頁面有寫明。限流次數只在記憶體算。
 
 const TIMEOUT_MS = 120_000; // 冷啟動（載入模型）實測約 60 秒，再留生成的時間

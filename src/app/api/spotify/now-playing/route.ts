@@ -1,10 +1,10 @@
 import { NextResponse, connection } from "next/server";
-import { cached } from "@/lib/live/live-cache";
-import { spotifyBlockedUntil, spotifyConfigured, spotifyGet } from "@/lib/live/spotify";
+import { cached } from "@/shared/server/live-cache";
+import { spotifyBlockedUntil, spotifyConfigured, spotifyGet } from "@/features/now/lib/spotify";
 
 // 正在聽（Spotify）。前端 SpotifyNowPlaying 每分鐘輪詢；沒金鑰、換不到 token、Spotify 打不到或被限流都回 {isPlaying:false}，元件就不顯示。
 // 伺服器端快取（2026-12-01 被 Spotify 限流、429 約 4.6 小時之後加的）：不管幾個訪客、E2E 一次開多少頁，
-// 「正在播放」一分鐘最多問 Spotify 一次、「最近播放」5 分鐘一次；token 快取跟 429 暫停在 lib/live/spotify.ts。
+// 「正在播放」一分鐘最多問 Spotify 一次、「最近播放」5 分鐘一次；token 快取跟 429 暫停在 features/now/lib/spotify.ts。
 
 interface SpotifyArtist {
   name: string;

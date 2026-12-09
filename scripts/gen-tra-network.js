@@ -1,4 +1,4 @@
-// 台鐵路網資料產生器（2026-12-02）：抓政府資料開放平臺的兩份台鐵官方檔，寫成 src/lib/tra/network-data.ts。
+// 台鐵路網資料產生器（2026-12-02）：抓政府資料開放平臺的兩份台鐵官方檔，寫成 src/features/tra/lib/network-data.ts。
 //   里程：「臺鐵鐵路里程」https://data.gov.tw/dataset/6999（fkSta 車站代碼、staMil 公里；每條路線自己的起算點）
 //   站名：「臺鐵車站基本資料集」https://data.gov.tw/dataset/33425（stationCode、中英文站名）
 // 兩份都是國營臺灣鐵路股份有限公司提供，授權：政府資料開放授權條款第 1 版。
@@ -66,7 +66,7 @@ async function getJson(url) {
     `export interface NetLine {\n  id: string;\n  zh: string;\n  en: string;\n  /** 單線區間：交會只會發生在車站 */\n  single?: boolean;\n  /** [車站代碼, 公里]，依里程由小到大 */\n  stops: readonly (readonly [string, number])[];\n}\n\n` +
     `/** 車站代碼 → [中文站名, 英文站名]（只有時刻表會停靠的站有名字） */\nexport const STATION_NAMES: Readonly<Record<string, readonly [string, string]>> = ${JSON.stringify(stations)};\n\n` +
     `export const NET_LINES: readonly NetLine[] = ${JSON.stringify(lines)};\n`;
-  const dest = path.join(__dirname, "..", "src", "lib", "tra", "network-data.ts");
+  const dest = path.join(__dirname, "..", "src", "features", "tra", "lib", "network-data.ts");
   fs.writeFileSync(dest, out);
   console.log(`寫入 ${dest}：${lines.length} 條路線、${Object.keys(stations).length} 個站名、${[...used].length} 個節點`);
 })().catch((e) => {

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import CityMonthPage from "@/components/tools/CityMonthPage";
-import { withShare } from "@/lib/site/share-meta";
-import { cityMonthInfoJa } from "@/lib/travel/climate-ja";
-import { MONTHS, parseMonth } from "@/lib/travel/fukuoka-climate";
-import { OWNER_NAME } from "@/lib/site/site";
+import CityMonthPage from "@/features/japan-weather/components/CityMonthPage";
+import { withShare } from "@/shared/site/share-meta";
+import { cityMonthInfoJa } from "@/features/japan-weather/lib/climate-ja";
+import { MONTHS, parseMonth } from "@/features/japan-weather/lib/fukuoka-climate";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 東京の月別の天気と服装・日本語版（2026-12-02 日文版第一階段）：/ja/tools/tokyo-weather/3。12ページを静的に生成し、最初の一文が答えになる形。
-// 数字は中文版と同じデータ（lib/travel/climate-data.json の過去10年平均）、文章は lib/travel/climate-ja.ts。月が 1〜12 以外なら 404。
+// 数字は中文版と同じデータ（features/japan-weather/data/climate-data.json の過去10年平均）、文章は features/japan-weather/lib/climate-ja.ts。月が 1〜12 以外なら 404。
 export const ensureStatic = "navigation";
 
 type Props = { params: Promise<{ month: string }> };

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import { IntercityBusView } from "@/components/tools/pages/IntercityBusView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import { IntercityBusView } from "@/features/intercity-bus/components/IntercityBusView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `Taiwan Highway Bus Routes, Times and Fares Between Big Cities · Intercity Bus — ${OWNER_NAME}`,

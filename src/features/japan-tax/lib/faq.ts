@@ -1,0 +1,83 @@
+import type { FaqItem } from "@/shared/registry/faq-sources";
+import { NTA_RATE, NTA_REFUND, NTA_QA1, NTA_QA2 } from "@/shared/registry/faq-sources";
+
+export const JAPAN_TAX_FAQ: FaqItem[] = [
+  {
+    q: "日本消費稅是多少？",
+    a: "截至 2026-12，日本消費稅一般是 10%；外帶的食品、飲料（不含酒）適用 8% 輕減稅率，同一家店內用就是 10%。",
+    qJa: "日本の消費税はいくらですか？",
+    aJa: "2026年12月時点で、日本の消費税（国税と地方消費税の合計）は標準税率10%です。酒類・外食を除く飲食料品（持ち帰り）と定期購読の新聞には軽減税率8%が適用され、同じ店でも店内で食べる場合は10%です。",
+    source: NTA_RATE,
+  },
+  {
+    q: "日本標價「税抜（未稅）」1,000 日圓，含稅要付多少？",
+    a: "稅率 10% 的話是 1,100 日圓，8% 的話是 1,080 日圓。標價寫「税抜（未稅）」代表還沒加稅，結帳才加。",
+    qJa: "税抜1,000円の商品は、税込でいくらになりますか？",
+    aJa: "税率10%なら1,100円、8%なら1,080円です。「税抜」と書かれた価格は消費税が含まれておらず、会計のときに加算されます。",
+    source: NTA_RATE,
+  },
+  {
+    q: "含稅價要怎麼反推未稅價？",
+    a: "10% 的含稅價除以 1.1，8% 除以 1.08。工具的稅額小數一律捨去，店家的算法可能差 1 日圓。",
+    qJa: "税込価格から税抜価格を逆算するには？",
+    aJa: "10%の税込価格は1.1で、8%は1.08で割ります。このツールは税額の端数を切り捨てて計算しているため、店によって1円ずれることがあります。",
+  },
+  {
+    q: "外國旅客免稅也算在這個工具裡嗎？",
+    a: "不算。這個工具只做未稅／含稅換算，免稅門檻跟能退多少請看日本退稅試算。",
+    qJa: "外国人旅行者の免税も、このツールで計算できますか？",
+    aJa: "できません。このツールは税抜・税込の換算だけです。免税の基準や還付額は、免税（リファンド方式）計算をご利用ください。",
+  },
+  {
+    q: "日本退稅能退多少？",
+    a: "退的是商品的消費稅：稅抜價的 10%（食品、不含酒的飲料是 8%）。例如稅抜 5,000 日圓、稅率 10%，退 500 日圓。店家或退稅業者另收手續費的話，實際退回會變少（截至 2026-12）。",
+    qEn: "How much is the tax refund in Japan?",
+    aEn: "You get back the consumption tax on the goods: 10% of the pre-tax price (8% for food and non-alcoholic drinks). For example, ¥5,000 before tax at 10% returns ¥500. If the store or refund operator charges a fee, you receive less (as of December 2026).",
+    source: NTA_REFUND,
+  },
+  {
+    q: "2026 年 11 月起日本免稅制度怎麼改？",
+    a: "截至 2026-12，依日本國稅廳公告，令和 8 年 11 月 1 日起改成退稅方式（リファンド方式）：先付含稅價，出境時海關確認帶出國後，再退消費稅。一般物品／消耗品的區分與消耗品 50 萬日圓上限同時廢止。",
+    qEn: "How did Japan's tax-free shopping change in November 2026?",
+    aEn: "As of December 2026, per the National Tax Agency, tax-free shopping became a refund method on 1 November 2026: you pay the tax-included price, and the consumption tax is refunded after customs confirms at departure that you took the goods out. The split between general goods and consumables, and the ¥500,000 consumables cap, were abolished.",
+    qJa: "2026年11月から、日本の免税制度はどう変わりましたか？",
+    aJa: "2026年12月時点で、国税庁の案内によると、令和8年（2026年）11月1日から免税は「リファンド方式」になりました。店頭ではまず税込の金額を支払い、出国時に税関で確認を受けたあと、消費税が戻ります。一般物品と消耗品の区分、消耗品の50万円の上限も廃止されました。",
+    source: NTA_REFUND,
+  },
+  {
+    q: "日本退稅的最低消費門檻是多少？",
+    a: "同一位旅客、同一家店、同一天的稅抜合計要滿 5,000 日圓（截至 2026-12）。新制不再分一般物品與消耗品，合併一起算；用稅抜金額判斷，含稅 5,000 日圓不夠。",
+    qEn: "What is the minimum spend for a tax refund in Japan?",
+    aEn: "One traveler's purchases at one store on one day must total at least ¥5,000 before tax (as of December 2026). The new system no longer splits general goods and consumables; they are added together, and the test uses the pre-tax amount, so a ¥5,000 receipt with tax is not enough.",
+    qJa: "免税になる最低金額はいくらですか？",
+    aJa: "同じ旅行者が、同じ店で、同じ日に買った商品の税抜合計が5,000円以上であることが条件です（2026年12月時点）。新制度では一般物品と消耗品を分けずに合計し、判定は税抜金額で行うため、税込5,000円では足りません。",
+    source: NTA_REFUND,
+  },
+  {
+    q: "日本退稅有期限嗎？",
+    a: "有。購買日的翌日起 90 天內，要從出境的機場或港口讓海關確認（截至 2026-12）。例：11/1 購買，隔年 1/30 截止。",
+    qEn: "Is there a deadline for a tax refund in Japan?",
+    aEn: "Yes. Customs must confirm the goods at the airport or port you leave from within 90 days, counting from the day after purchase (as of December 2026). Bought on 1 November, the deadline is 30 January.",
+    qJa: "免税の手続きに期限はありますか？",
+    aJa: "あります。購入日の翌日から90日以内に、出国する空港や港で税関の確認を受ける必要があります（2026年12月時点）。11月1日に購入した場合の期限は翌年1月30日です。",
+    source: NTA_REFUND,
+  },
+  {
+    q: "新制度要先付稅金嗎？",
+    a: "要。新制是先付含稅價，出境時在機場的免稅手續機台刷護照（託運行李前先辦），海關確認後由店家或退稅業者退款。怎麼退、手續費誰出法令沒有規定，依店家與退稅業者（截至 2026-12）。",
+    qEn: "Do I pay the tax up front under the new system?",
+    aEn: "Yes. You pay the tax-included price, then scan your passport at the tax-free terminal at the airport before you check your bags. After customs confirms, the store or a refund operator pays you back. The law does not set how refunds are paid or who bears fees; that depends on the store and operator (as of December 2026).",
+    qJa: "新制度では、先に税金を払うのですか？",
+    aJa: "はい。まず税込の金額を支払い、出国する空港で、手荷物を預ける前に免税手続用の端末にパスポートをかざします。税関の確認後に、店舗または返金事業者が返金します。返金の方法や手数料は法令に定めがなく、店舗・返金事業者によります（2026年12月時点）。",
+    source: NTA_QA2,
+  },
+  {
+    q: "另行寄送的商品能退稅嗎？",
+    a: "不能。依日本國稅廳 Q&A，另行寄送的商品拿不到退稅，要自己帶出國（截至 2026-12）。店家或退稅業者另收的手續費也會讓實際退回金額變少。",
+    qEn: "Can goods I ship home get a refund?",
+    aEn: "No. Per the National Tax Agency Q&A, goods shipped separately cannot be confirmed and get no refund; you have to carry them out yourself (as of December 2026). Fees charged by the store or refund operator can also reduce what you actually get back.",
+    qJa: "別送した商品は免税になりますか？",
+    aJa: "なりません。国税庁のQ&Aによると、別送した商品は免税の対象外です（2026年12月時点）。また、店舗や還付を扱う事業者が別に手数料を取る場合、実際に戻る金額は少なくなります。",
+    source: NTA_QA1,
+  },
+];

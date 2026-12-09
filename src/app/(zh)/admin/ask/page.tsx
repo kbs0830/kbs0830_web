@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import AdminShell from "@/components/admin/AdminShell";
-import LoadingBlock from "@/components/ui/LoadingBlock";
-import PageShell from "@/components/layout/PageShell";
-import { Tiles } from "@/components/ui/StatCharts";
-import { KEEP_DAYS, readAskLog, summarizeAsk, type AskEntry } from "@/lib/ai/ask-log";
-import { topicsOf, type AskTopic } from "@/lib/ai/ask-topics";
-import { nf, twDateTime } from "@/lib/format";
+import AdminShell from "@/features/admin/components/AdminShell";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import PageShell from "@/shared/layout/PageShell";
+import { Tiles } from "@/shared/ui/StatCharts";
+import { KEEP_DAYS, readAskLog, summarizeAsk, type AskEntry } from "@/features/ai/lib/ask-log";
+import { topicsOf, type AskTopic } from "@/features/ai/lib/ask-topics";
+import { nf, twDateTime } from "@/shared/format";
 
 // 站長後台 · 問我（2026-11-27）：訪客在 /ask 問過什麼、小助理怎麼答、哪些沒答完、沒有來源的（＝知識庫可能缺東西）。
-// 資料 data/ask-log.jsonl（lib/ai/ask-log.ts）：不含 IP，email／電話已遮掉，保留 90 天。訪客參觀（/demo/admin）看不到這頁。
+// 資料 data/ask-log.jsonl（features/ai/lib/ask-log.ts）：不含 IP，email／電話已遮掉，保留 90 天。訪客參觀（/demo/admin）看不到這頁。
 export const metadata: Metadata = { title: "問我紀錄" };
 
 const intro = `訪客在 /ask 問的問題與小助理的回答，保留 ${KEEP_DAYS} 天。不含 IP。`;
@@ -68,7 +68,7 @@ async function AdminAsk() {
   );
 }
 
-// 主題分群（lib/ai/ask-topics.ts）：同一件事的不同問法放一起，標題是群裡最有代表性的那題；
+// 主題分群（features/ai/lib/ask-topics.ts）：同一件事的不同問法放一起，標題是群裡最有代表性的那題；
 // 「沒找到」＝檢索當下沒有任何對應的文章／作品／基本資料（只算 2026-11-30 之後的紀錄，更早的沒有這個欄位）
 function Topics({ topics }: { topics: AskTopic[] }) {
   const shown = topics.slice(0, 8);

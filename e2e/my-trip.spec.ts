@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // 工具頁沒有 data-hydrated（只有首頁有），不能用 gotoReady：用 page.goto，互動用 toPass 等 hydration（照 power-bank.spec 的寫法）
 // 串流時外殼與內容可能短暫同時在 DOM，定位一律 .first()
 
-// 我的日本旅程（2026-12-09）：/tools/my-trip。句子的組法在 lib/my-trip/plan.test.ts 驗；這裡看畫面：
+// 我的日本旅程（2026-12-09）：/tools/my-trip。句子的組法在 features/my-trip/lib/plan.test.ts 驗；這裡看畫面：
 // 範例行程第一屏就有結論、網址參數可分享、改城市寫回網址與 localStorage、六塊都連回原工具、手機不溢出、axe。
 // 測試站 JMA_QUAKE_OFFLINE=1 且沒有地震快照 → 地震那塊是「讀不到」的後備句。
 

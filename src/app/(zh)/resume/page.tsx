@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import { OWNER_NAME } from "@/lib/site/site";
-import ResumeView from "@/components/content/ResumeView";
+import { withShare } from "@/shared/site/share-meta";
+import { OWNER_NAME } from "@/shared/site/site";
+import ResumeView from "@/features/resume/components/ResumeView";
 
-// 內容在 components/content/ResumeView.tsx（2026-12-01 雙語版：中文、英文 /en/resume 共用）。
+// 內容在 features/resume/components/ResumeView.tsx（2026-12-01 雙語版：中文、英文 /en/resume 共用）。
 // public/resume.pdf 是部署時對這頁重印的快照（deploy.ps1 的 Update-ResumePdf）
 export const metadata: Metadata = withShare({
   title: `履歷 · Resume — ${OWNER_NAME}`,

@@ -31,14 +31,15 @@ const hit = (res, file) => res.some((r) => r.test(file));
  * 慣例（2026-12-07 工具頁登記檔整併）：改到某個工具底下的檔案、而且有同名的 e2e/<名字>.spec.ts，就加跑那支——新工具不用再到 e2e-map.json 加規則。
  * 跟 rules 是聯集（規則照舊第一條符合的算），rules 只需要寫「同名之外還要多跑什麼」。
  * - src/app/{(zh),en,ja}/tools/<名字>/**
- * - src/components/<名字>/**、src/lib/<名字>/**：<名字> 也要是一個工具目錄（tools），免得 src/lib/i18n 這種共用資料夾撞到同名 spec
+ * - src/features/<名字>/**：<名字> 也要是一個工具目錄（tools），免得 src/features/home 這種非工具的功能撞到同名 spec
+ *   （2026-12-09 模組化後功能名＝工具網址 slug；以前是 src/components/<名字>、src/lib/<名字>）
  * 沒給 available（不知道哪些 spec 存在）就不套慣例。
  */
 function conventionSpec(file, avail, toolSet) {
   if (!avail) return null;
   const app = /^src\/app\/(?:\(zh\)|en|ja)\/tools\/([^/]+)\//.exec(file);
   if (app) return avail.has(app[1]) ? app[1] : null;
-  const lib = /^src\/(?:components|lib)\/([^/]+)\//.exec(file);
+  const lib = /^src\/features\/([^/]+)\//.exec(file);
   return lib && toolSet.has(lib[1]) && avail.has(lib[1]) ? lib[1] : null;
 }
 
@@ -56,7 +57,7 @@ function loadMap(file = MAP_FILE) {
  * @param {string[]} files 改到的檔案（相對 repo 根目錄、正斜線）
  * @param {object} map e2e-map.json 的內容
  * @param {string[]} [available] 實際存在的 spec 名稱（不含 .spec.ts）；有給就會濾掉不存在的
- * @param {string[]} [tools] src/app/(zh)/tools 底下的工具目錄名（listTools）；慣例比對 src/components/<名字>、src/lib/<名字> 時只認這些名字
+ * @param {string[]} [tools] src/app/(zh)/tools 底下的工具目錄名（listTools）；慣例比對 src/features/<名字> 時只認這些名字
  * @returns {{ specs: string[], all: boolean, ignored: string[], reasons: Record<string,string[]>, env: Record<string,string> }}
  *   deferAll（工人模式）：規則要求「整套」時不回 all，只回挑得到的 spec＋smoke，並設 deferredAll=true（整套留給總機 --merge 跑）
  *   env：只因為「固定 smoke」才被挑到的 spec，可以用精簡模式跑（map.smokeEnv，例：a11y 只掃兩頁）；被別的規則挑到就照完整跑
@@ -140,7 +141,7 @@ function changedFiles(repo, base) {
  * - full：改到會影響每一頁的東西（全域樣式、layout、共用元件、i18n、依賴…，清單在 e2e-map.json 的 scanFull）→ 每頁都掃
  * - quick 選項（工人模式）：永遠不升成 full，改在 deferred 回報「本來會全掃的檔案」，由總機合併後 --merge 跑
  * - 否則 quick＋routes：只掃抽樣，再加上這批「改到的頁」。src/app/(zh)/blog/[slug]/page.tsx → /blog、src/app/en/tools/jpy/** → /en/tools/jpy、
- *   content/blog/foo.mdx → /blog/foo＋/en/blog/foo、首頁區塊（src/components/sections/**）→ / 跟 /en。/ 跟 /en 只算那一頁本身，不含底下的頁
+ *   content/blog/foo.mdx → /blog/foo＋/en/blog/foo、首頁區塊（src/features/home/components/**）→ / 跟 /en。/ 跟 /en 只算那一頁本身，不含底下的頁
  */
 function scanScope(files, map, { quick = false } = {}) {
   const full = compile(map.scanFull ?? []);
@@ -166,7 +167,7 @@ function scanScope(files, map, { quick = false } = {}) {
     } else if ((m = /^content\/blog\/(.+?)(?:\.en)?\.mdx$/.exec(file))) {
       routes.add(`/blog/${m[1]}`);
       routes.add(`/en/blog/${m[1]}`);
-    } else if (file.startsWith("src/components/sections/")) {
+    } else if (file.startsWith("src/features/home/components/")) {
       routes.add("/");
       routes.add("/en");
     }

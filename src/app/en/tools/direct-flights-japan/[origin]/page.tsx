@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import DirectFlightsJapanView from "@/components/tools/pages/DirectFlightsJapanView";
-import { withShare } from "@/lib/site/share-meta";
-import { originSlugs, originSummary } from "@/lib/tools/direct-flights-japan";
+import DirectFlightsJapanView from "@/features/direct-flights-japan/components/DirectFlightsJapanView";
+import { withShare } from "@/shared/site/share-meta";
+import { originSlugs, originSummary } from "@/features/direct-flights-japan/lib/direct-flights-japan";
 
 // 「從 X 飛日本有哪些直飛」總表（2026-12-02）：每個台灣機場一頁，畫面在 DirectFlightsJapanView（中英文共用）
 export const ensureStatic = "navigation";

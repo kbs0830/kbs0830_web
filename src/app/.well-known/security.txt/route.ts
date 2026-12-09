@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { SECURITY_EMAIL, SITE_URL } from "@/lib/site/site";
+import { SECURITY_EMAIL, SITE_URL } from "@/shared/site/site";
 
 // /.well-known/security.txt（RFC 9116，TODO B8，2026-11-23）：發現安全問題的人要聯絡誰。
 // Expires 是產生當下 + 180 天（RFC 建議不超過一年）。Cache Components 下用 "use cache"＋cacheLife("days")：

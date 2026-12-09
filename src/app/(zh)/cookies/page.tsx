@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import DotList from "@/components/ui/DotList";
+import DotList from "@/shared/ui/DotList";
 import type { ReactNode } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PolicyPage, { Code, In, type PolicySection } from "@/components/layout/PolicyPage";
-import BulletList from "@/components/ui/BulletList";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import PolicyPage, { Code, In, type PolicySection } from "@/features/policies/components/PolicyPage";
+import BulletList from "@/shared/ui/BulletList";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // Cookie 與本機儲存（2026-11-29）。下面的清單是 grep 整個 src 的 localStorage／sessionStorage 找出來的（2026-11-29 當下全部）：
 //   theme（ThemeToggle、layout 的 inline script）、kbs-visited／kbs-session（VisitBeacon）、kbs-tab（live/Presence）、
-//   hero-reported／hero-tier（HeroBackground）、fb:<slug>（PostFeedback）、n5-known（KanjiN5）、tool-favs（components/tools/overview/FavButton）、
-//   kbs-not-me（lib/client/not-me.ts）、kbs-not-me-auto（admin/AutoNotMe）、live-reload-at（RadarLiveScreen，OBS 直播畫面）。
+//   hero-reported／hero-tier（HeroBackground）、fb:<slug>（PostFeedback）、n5-known（KanjiN5）、tool-favs（features/tool-catalog/components/FavButton）、
+//   kbs-not-me（features/stats/lib/not-me.ts）、kbs-not-me-auto（admin/AutoNotMe）、live-reload-at（RadarLiveScreen，OBS 直播畫面）。
 // 正式站回應沒有 Set-Cookie（2026-11-29 curl -sI 首頁、/blog 確認）。Service Worker 規則見 public/sw.js。
 // ⚠️ 新增任何存在瀏覽器的東西，要加進這張表。
 export const metadata: Metadata = withShare({

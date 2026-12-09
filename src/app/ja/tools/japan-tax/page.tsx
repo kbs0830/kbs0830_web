@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import JapanTax from "@/components/tools/JapanTax";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import TaxFreePanel from "@/components/tools/panels/TaxFreePanel";
-import Tabs from "@/components/ui/Tabs";
-import ToolFaq from "@/components/tools/ToolFaq";
-import { OWNER_NAME } from "@/lib/site/site";
-import WidgetBoundary from "@/components/ui/WidgetBoundary";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import JapanTax from "@/features/japan-tax/components/JapanTax";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import TaxFreePanel from "@/features/japan-tax/components/TaxFreePanel";
+import Tabs from "@/shared/ui/Tabs";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import { OWNER_NAME } from "@/shared/site/site";
+import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 
 // 日本語版（2026-12-02 日文版第一階段）
 export const metadata: Metadata = withShare({

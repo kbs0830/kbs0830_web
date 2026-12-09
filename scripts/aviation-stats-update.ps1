@@ -2,7 +2,7 @@
 #
 # 做什麼：在專屬的 worktree（<repo>\.data-updater，gitignore；跟 .live、.pr-check、.preview 同一種做法）checkout 最新的 origin/main，
 #   跑 scripts\build-aviation-stats.py（下載民航局＋JNTO 的最新檔）→ 有變動才往下：
-#   只有 src\lib\travel\aviation-stats.json 這一個檔案有變 → 跑它的單元測試（資料完整性）→ commit → 推到 origin/main → CI 部署。
+#   只有 src\features\air-travel-stats\data\aviation-stats.json 這一個檔案有變 → 跑它的單元測試（資料完整性）→ commit → 推到 origin/main → CI 部署。
 #   沒有新資料（JNTO 約每月中旬、民航局約每月 25 日更新）就什麼都不做，只記一行 log。
 # 為什麼不在正式站資料夾直接改：部署只 build「已 push」的程式碼，在那邊改 tracked 檔案會擋住部署更新正式站資料夾。
 # 任何一步失敗：不 commit、不推，寄一封失敗通知（Send-Alert，同一個問題 24 小時內只寄一次），下次再試；恢復後補寄「已恢復」。
@@ -29,7 +29,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 Initialize-Updater -Repo $repo -LogName "aviation-stats-update.log" -AlertKey "aviation-update" -Label "航空統計" `
     -TaskName "kbs0830_AviationStats" -ScriptRel "scripts\aviation-stats-update.ps1"
 $wt = $script:UpWt
-$jsonRel = "src/lib/travel/aviation-stats.json"
+$jsonRel = "src/features/air-travel-stats/data/aviation-stats.json"
 
 Enter-UpdaterLock
 Log "=== 航空統計更新開始（PushRef=$PushRef NoPush=$NoPush Force=$Force）==="
@@ -70,7 +70,7 @@ Log "  有新資料：$jsonRel 變動，開始驗證"
 
 # 4. 單元測試（資料完整性：月份連續、各機場加總＝當月總計…）。worktree 在正式站資料夾底下，node_modules 往上層找得到
 $vitest = Join-Path $repo "node_modules\vitest\vitest.mjs"
-$r = Invoke-Native -File "node" -Arguments @($vitest, "run", "src/lib/travel/aviation-stats.test.ts")
+$r = Invoke-Native -File "node" -Arguments @($vitest, "run", "src/features/air-travel-stats/lib/aviation-stats.test.ts")
 if ($r.Code -ne 0) {
     Invoke-WtGit checkout -- . | Out-Null
     Fail "單元測試沒過（新資料不合理，沒有 commit）" $r.Out

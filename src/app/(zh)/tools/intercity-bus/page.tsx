@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import { IntercityBusView } from "@/components/tools/pages/IntercityBusView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import { IntercityBusView } from "@/features/intercity-bus/components/IntercityBusView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 2026-12-02：西部幹線國道客運（選兩個城市看班次、時間、業者）。資料在 public/intercity-bus/west.json（scripts/build-intercity-bus.mjs 產生）
 export const metadata: Metadata = withShare({

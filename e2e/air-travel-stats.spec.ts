@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // 2026-11-30：台日航空旅客統計（/tools/air-travel-stats）。子頁面沒有 data-hydrated（只有首頁的 KeyboardShortcuts 會加），所以用 page.goto、不用 gotoReady；
-// 這頁是純靜態 SVG、沒有 client 互動，不需要等 hydration。資料整理跟計算在 lib/travel/aviation-stats.test.ts，這裡看頁面接得對不對。
+// 這頁是純靜態 SVG、沒有 client 互動，不需要等 hydration。資料整理跟計算在 features/air-travel-stats/lib/aviation-stats.test.ts，這裡看頁面接得對不對。
 
 test("台日航空旅客統計：兩張圖、逐年表、各機場表、資料出處都在", async ({ page }) => {
   await page.goto("/tools/air-travel-stats");

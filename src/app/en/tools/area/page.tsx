@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import AreaView from "@/components/tools/pages/AreaView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import AreaView from "@/features/area/components/AreaView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `Japan Converter: Tsubo, Tatami, m² and Reiwa, Minguo, Gregorian Years · Area & Era — ${OWNER_NAME}`,

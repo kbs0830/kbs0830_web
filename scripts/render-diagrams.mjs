@@ -12,10 +12,10 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium } from "playwright";
-import { projects, detailCharts } from "../src/lib/content/projects.ts";
-import { projectDetailEn } from "../src/lib/content/en/projects.ts";
-import { mermaidConfig } from "../src/lib/content/mermaid-config.ts";
-import { diagramKey } from "../src/lib/content/diagram-key.ts";
+import { projects, detailCharts } from "../src/features/projects/lib/projects.ts";
+import { projectDetailEn } from "../src/features/projects/lib/en/projects.ts";
+import { mermaidConfig } from "../src/features/projects/lib/mermaid-config.ts";
+import { diagramKey } from "../src/features/projects/lib/diagram-key.ts";
 
 const root = path.join(import.meta.dirname, "..");
 const outDir = path.join(root, "src", "generated", "diagrams");
@@ -23,7 +23,7 @@ const outDir = path.join(root, "src", "generated", "diagrams");
 // 要往上層找到正式站資料夾那份。寫死路徑時 2026-11-28 起每次部署都 ENOENT、新的架構圖（fr24-receiver）一直沒畫出來
 const mermaidJs = createRequire(import.meta.url).resolve("mermaid/dist/mermaid.min.js");
 
-// 英文作品頁（/en/projects，2026-12-01 雙語版）的架構圖也一起畫（lib/content/en/projects.ts）。
+// 英文作品頁（/en/projects，2026-12-01 雙語版）的架構圖也一起畫（features/projects/lib/en/projects.ts）。
 // 一個作品可以有好幾張圖（2026-12-08）：architectureDiagram＋各段落的 diagram，detailCharts 全部列出來
 const charts = [
   ...projects.flatMap((p) => (p.detail ? detailCharts(p.detail).map((chart, i) => ({ slug: `${p.slug}#${i + 1}`, chart })) : [])),

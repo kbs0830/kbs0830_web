@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { withShare } from "@/lib/site/share-meta";
-import PageShell from "@/components/layout/PageShell";
-import LuggageFinder from "@/components/luggage-rules/LuggageFinder";
-import { AirlineLinks, LuggageAll } from "@/components/luggage-rules/LuggageAll";
-import ToolNote from "@/components/tools/ToolNote";
-import ToolFaq from "@/components/tools/ToolFaq";
-import ToolJsonLd from "@/components/tools/ToolJsonLd";
-import { OWNER_NAME } from "@/lib/site/site";
-import { CHECKED, SRC } from "@/lib/luggage-rules/rules";
+import { withShare } from "@/shared/site/share-meta";
+import PageShell from "@/shared/layout/PageShell";
+import LuggageFinder from "@/features/luggage-rules/components/LuggageFinder";
+import { AirlineLinks, LuggageAll } from "@/features/luggage-rules/components/LuggageAll";
+import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
+import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { OWNER_NAME } from "@/shared/site/site";
+import { CHECKED, SRC } from "@/features/luggage-rules/lib/rules";
 
 // 2026-12-09 新工具挑題「台日行李規定」：去日本、回台灣，這東西能不能帶、手提還是託運、入境會不會被沒收。
-// 規則與官方出處在 lib/luggage-rules/rules.ts；行動電源細節在 /tools/power-bank、回台灣免稅額在 /tools/taiwan-customs（不重複）
+// 規則與官方出處在 features/luggage-rules/lib/rules.ts；行動電源細節在 /tools/power-bank、回台灣免稅額在 /tools/taiwan-customs（不重複）
 export const metadata: Metadata = withShare({
   title: `台日行李規定速查：液體 100ml、剪刀、打火機、肉乾、水果能不能帶 · 手提還是託運 — ${OWNER_NAME}`,
   description: "去日本、回台灣，這東西能不能帶？搜尋或點物品，看手提、託運、入境三關：液體 100 ml 與 1 公升夾鏈袋、剪刀（日本 6 cm 以下可手提、台灣要託運）、打火機只能隨身 1 個、肉乾兩邊都不能帶、芒果不行但鳳梨申報可以。每項附台灣民航局、日本國交省、動物檢疫所、植物防疫所、防檢署出處與查證日。",

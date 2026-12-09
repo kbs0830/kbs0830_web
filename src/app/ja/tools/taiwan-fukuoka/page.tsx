@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import TaiwanFukuokaView from "@/components/tools/TaiwanFukuokaView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import TaiwanFukuokaView from "@/features/taiwan-fukuoka/components/TaiwanFukuokaView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 日本語版（2026-12-02 日文版第一階段）：ページ本体は中文・英文版と共通の TaiwanFukuokaView（locale="ja"）
 export const metadata: Metadata = withShare({

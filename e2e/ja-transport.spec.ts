@@ -1,10 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ZH_ONLY_CHARS } from "../src/lib/i18n/zh-only-chars";
+import { ZH_ONLY_CHARS } from "../src/shared/i18n/zh-only-chars";
 // 工具頁沒有 data-hydrated（只有首頁有），不能用 gotoReady：用 page.goto，互動用 toPass 等 hydration（照 power-bank.spec 的寫法）
 
 // 日文版の台湾交通（2026-12-09）：/ja/tools/thsr（台湾新幹線の料金・乗り方）、/ja/tools/tra（台鉄の乗り方・悠遊カード）。
-// 中英文版（待避・交会ツール）とは別内容だが、hreflang は中・英・日で互いに指す。運賃の数字は lib/thsr/fares.test.ts で公式の早割表と照合済み。
+// 中英文版（待避・交会ツール）とは別内容だが、hreflang は中・英・日で互いに指す。運賃の数字は features/thsr/lib/fares.test.ts で公式の早割表と照合済み。
 const abs = (p: string) => `https://kbs0830.com${p}`;
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 const hreflang = (html: string, lang: string) => attr(html, new RegExp(`<link rel="alternate" hrefLang="${lang}" href="([^"]+)"`, "i"));

@@ -3,12 +3,12 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import WallBoard from "@/components/admin/WallBoard";
-import { whoIsAdmin } from "@/lib/admin/auth";
-import { overviewModel } from "@/lib/admin/views";
+import WallBoard from "@/features/admin/components/WallBoard";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
+import { overviewModel } from "@/features/admin/lib/views";
 
 // 家裡的維運看板（TODO T1，2026-11-30）：給平板常駐用的全螢幕頁，資料沿用後台總覽（overviewModel），沒有分頁列、沒有搜尋框。
-// 只有站長看得到（跟其他後台頁一樣：proxy.ts 先擋、頁面裡再驗一次，驗不過回 404）。畫面與防烙印在 components/admin/WallBoard.tsx。
+// 只有站長看得到（跟其他後台頁一樣：proxy.ts 先擋、頁面裡再驗一次，驗不過回 404）。畫面與防烙印在 features/admin/components/WallBoard.tsx。
 export const metadata: Metadata = { title: "看板", robots: { index: false, follow: false } };
 
 export default function Page() {

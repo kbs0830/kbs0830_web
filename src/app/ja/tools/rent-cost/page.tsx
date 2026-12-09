@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { withShare } from "@/lib/site/share-meta";
-import RentCostView from "@/components/tools/pages/RentCostView";
-import { OWNER_NAME } from "@/lib/site/site";
+import { withShare } from "@/shared/site/share-meta";
+import RentCostView from "@/features/rent-cost/components/RentCostView";
+import { OWNER_NAME } from "@/shared/site/site";
 
 // 日本租屋初期費用試算：日本語版
 export const metadata: Metadata = withShare({
