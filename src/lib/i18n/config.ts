@@ -56,6 +56,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/,
   // 2026-12-02 滑雪場天氣（總覽＋4 個雪場；雪場名單跟 lib/travel/ski-resorts.ts 一致，ski-resorts.test 會擋）
   /^\/tools\/ski-weather(\/(niseko|hakuba|zao|karuizawa))?$/,
+  /^\/tools\/japan-month(\/([1-9]|1[0-2]))?$/, // 日本幾月去：索引＋12 個月（2026-12-09，GSC 英文月份天氣字群；寫給外國旅客，不是直譯）
   /^\/tools\/thsr$/, // 高鐵待避、交會查詢、車次編號（2026-12-02）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02，9 城合成一個入口）
   /^\/tools\/(air-tools|japan-guide|open-data)$/, // 三個總覽入口（2026-12-03，小工具整併第二輪）

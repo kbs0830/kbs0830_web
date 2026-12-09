@@ -213,6 +213,14 @@ export function SameMonthNav({ id, month, locale = "zh-Hant" }: { id: JpCityId; 
     <nav aria-label={en ? "Same month in other cities" : ja ? "ほかの都市の同じ月" : "其他城市同月份"} className="mb-10">
       <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? `Other cities · ${MONTH_EN[month - 1]}` : ja ? `ほかの都市・${month}月` : `其他城市 · ${month} 月`}</h2>
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
+        {/* 英文版才有（2026-12-09）：泛指「weather in japan in june」的字落在單一城市頁，連到 9 城總覽 /en/tools/japan-month/<月>。中文、日文輸出不變 */}
+        {en && (
+          <li>
+            <Link href={`/en/tools/japan-month/${month}` as Route} className={navItem}>
+              All of Japan in {MONTH_EN[month - 1]} →
+            </Link>
+          </li>
+        )}
         {others.map((c) => (
           <li key={c.id}>
             <Link href={monthHref(c.id, month, locale)} className={navItem}>

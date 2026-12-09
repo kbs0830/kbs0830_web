@@ -20,7 +20,9 @@ const PAIRS: [zh: string, en: string][] = [["/", "/en"], ["/resume", "/en/resume
   // 小工具 A 組（2026-12-02）
   ...TOOLS_A.map((t): [string, string] => [`/tools/${t}`, `/en/tools/${t}`]),
   ...TOOLS_TRA.map((t): [string, string] => [`/tools/${t}`, `/en/tools/${t}`]),
-  ["/tools/taiwan-customs", "/en/tools/taiwan-customs"], ["/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/tpe-fuk"], ["/tools/airport-distance/nrt-khh", "/en/tools/airport-distance/nrt-khh"]];
+  ["/tools/taiwan-customs", "/en/tools/taiwan-customs"], ["/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/tpe-fuk"], ["/tools/airport-distance/nrt-khh", "/en/tools/airport-distance/nrt-khh"],
+  // 日本幾月去（2026-12-09）
+  ["/tools/japan-month", "/en/tools/japan-month"], ["/tools/japan-month/6", "/en/tools/japan-month/6"]];
 // 部落格列表有英文版了（待辦 A5）；沒翻的文章還是只有中文
 // 文章的英文版全翻完了（2026-12-02），只有中文的頁面改用小工具（未翻的）、站長圖卡、私有問答當例子
 // 2026-12-02 日文版加入後 /tools 有日文版（hreflang 中・日），改用沒翻的選舉地圖當例子
@@ -110,7 +112,7 @@ for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/proj
   // 其他公開頁（2026-12-02）。/en/changelog 的項目內容是 git 訊息（標 lang="zh-Hant"），框架文字照樣不能有漢字
   "/en/2026", "/en/privacy", "/en/cookies", "/en/terms", "/en/accessibility", "/en/license", "/en/ai", "/en/security", "/en/ask", "/en/changelog", "/en/flights", "/en/hotels", "/en/travel",
   "/en/airports", "/en/airports/khh", "/en/radar", "/en/radar/zukan", "/en/stats", "/en/status", "/en/blog/tags/privacy",
-  ...TOOLS_A.map((t) => `/en/tools/${t}`), ...TOOLS_TRA.map((t) => `/en/tools/${t}`), "/en/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/nrt-khh"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
+  ...TOOLS_A.map((t) => `/en/tools/${t}`), ...TOOLS_TRA.map((t) => `/en/tools/${t}`), "/en/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/nrt-khh", "/en/tools/japan-month", "/en/tools/japan-month/1", "/en/tools/japan-month/5", "/en/tools/japan-month/12"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
   if (path === "/en") await gotoReady(page, path);
   else await page.goto(path);
   const leftovers = await page.evaluate(() => {

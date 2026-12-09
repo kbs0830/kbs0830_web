@@ -5,6 +5,7 @@ import { type JumpItem } from "@/lib/site/site-map";
 import { ALL_TOOL_PAGES, DIRECT_FLIGHT_PAGES } from "@/lib/site/tool-registry";
 import { hasEnglish, localeHref } from "@/lib/i18n/config";
 import { TOOL_EN } from "@/lib/tools/tool-en";
+import { monthPathEn, monthSummaryEn, MONTHS } from "@/lib/travel/japan-month-en";
 
 // Ctrl+K 快速跳轉的作品＋文章清單：build 時產生，第一次打開快速跳轉才下載（頁面清單直接編在 client 裡，不用等這個）。
 // 不放進 layout 的 props：那樣每一頁的 HTML 都會多帶一份，即時頁每次請求還要重讀一次文章。
@@ -43,6 +44,12 @@ export function GET() {
         sub: "",
         keywords: `direct flights nonstop Japan airlines flight time distance from airport ${p.href}`,
       })),
+      // Japan by month（2026-12-09）：不在 ALL_TOOL_PAGES／TOOL_EN（JAPAN_MONTH_PAGES 的 en 欄是中文 Ctrl+K 用的），英文名稱直接取英文頁的 h1
+      { href: "/en/tools/japan-month", title: "Japan by month: weather and what to wear", sub: "", keywords: "best time to visit japan weather by month what to wear when to go" },
+      ...MONTHS.map((m) => {
+        const s = monthSummaryEn(m)!;
+        return { href: monthPathEn(m), title: s.h1, sub: "", keywords: `${s.name} ${s.name.slice(0, 3)} weather temperature what to wear japan` };
+      }),
     ],
   };
   return Response.json(index, { headers: { "Cache-Control": "public, max-age=3600" } });
