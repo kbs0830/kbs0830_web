@@ -159,9 +159,47 @@ function applySample(prev, sample, now, types) {
     lastAircraftAt: current.length > 0 ? now : prevStatus.lastAircraftAt || null,
   };
 
+  // 永不歸零的累計（2026-12-09，使用者：「永不歸零」）。days 只留 KEEP_DAYS 天，過期那天刪掉之前先把它的架次併進 archived；
+  // 累計 ＝ archived ＋ days 裡所有日子（見 totals()）。做成「刪除時搬進去」而不是另外維護一個每次 +1 的計數器：
+  //   - 每一天只會被刪一次，所以不會重複計（輪詢 2 秒一次、重啟、新舊 server 短暫同時跑都不會多算）
+  //   - 當天的 unique 還在 days 裡、由上面的「今天看過的識別碼」去重，累計跟它同一份資料，不會對不上
+  //   - 跟 radar.json 同一次 rename 寫入（原子），不會出現「days 刪了、archived 還沒加」的中間狀態
+  // 定義＝每天不重複的飛機（ICAO 識別碼，含沒呼號的私人機、軍機）加總，同一架隔天再來算第二次，所以叫「架次」；跟 /radar 的「累計 N 架次」同一個數字
+  if (!state.archived || typeof state.archived !== "object") state.archived = { unique: 0, peak: 0, days: 0 };
   const cutoff = twDate(now - KEEP_DAYS * 86400_000);
-  for (const d of Object.keys(state.days)) if (d < cutoff) delete state.days[d];
+  for (const d of Object.keys(state.days))
+    if (d < cutoff) {
+      const v = state.days[d] || {};
+      const a = state.archived;
+      a.unique = num(a.unique) + num(v.unique);
+      a.peak = Math.max(num(a.peak), num(v.peak));
+      a.days = num(a.days) + 1;
+      delete state.days[d];
+    }
   return state;
+}
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+
+/**
+ * 開始記錄以來的累計：{ unique 架次, peak 最多同時, days 記錄天數, from 起算日 }。
+ * ＝ state.archived（已超過 KEEP_DAYS 被刪掉的日子）＋ state.days（還留著的日子）。
+ * 沒有 archived（剛部署、或讀到舊檔）就只有 days 的加總＝「讀不到累計時退回 120 天加總」，不會是 0；壞掉的欄位當 0。
+ * 起算日用 state.since（第一次記錄的日子，不隨 days 修剪往後滑）；since 不是日期就退回 days 最早一天。沒資料回 null
+ */
+function totals(state) {
+  if (!state || !state.days) return null;
+  const dates = Object.keys(state.days).sort();
+  const a = state.archived && typeof state.archived === "object" ? state.archived : {};
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(String(state.since)) ? state.since : dates[0];
+  if (!from) return null;
+  const all = dates.map((d) => state.days[d] || {});
+  return {
+    unique: num(a.unique) + all.reduce((n, v) => n + num(v.unique), 0),
+    peak: all.reduce((m, v) => Math.max(m, num(v.peak)), num(a.peak)),
+    days: num(a.days) + dates.length,
+    from,
+  };
 }
 
 /** 機體図鑑：[{ code, first, n }]，初見早的排前面。只有機型代碼、日期、架次（沒有識別碼、時間、位置） */
@@ -259,7 +297,6 @@ function detail(state, now) {
   for (const v of last7) for (const [k, n] of Object.entries(v.airlines || {})) weekCounts[k] = (weekCounts[k] || 0) + n;
   const weekTypeCounts = {};
   for (const v of last7) for (const [k, n] of Object.entries(v.types || {})) weekTypeCounts[k] = (weekTypeCounts[k] || 0) + n;
-  const all = Object.values(state.days);
   const s = state.status || {};
   return {
     ...base,
@@ -271,7 +308,7 @@ function detail(state, now) {
     hours,
     weekAirlines: topAirlines(weekCounts, 10),
     weekTypes: topTypes(weekTypeCounts, 10),
-    total: { unique: all.reduce((n, v) => n + v.unique, 0), peak: all.reduce((m, v) => Math.max(m, v.peak), 0), days: all.length },
+    total: (({ unique, peak, days }) => ({ unique, peak, days }))(totals(state) || { unique: 0, peak: 0, days: 0 }),
   };
 }
 
@@ -500,4 +537,4 @@ function startRadarPoller({ host, file, typesFile, log }) {
   return setInterval(() => void tick(), POLL_MS).unref();
 }
 
-module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, summarize, flightsOf, detail, dex, readState, startRadarPoller, flightsNow };
+module.exports = { AIRLINE_NAMES, TYPE_NAMES, lookupTypes, lookupRoutes, airlineOf, applySample, totals, summarize, flightsOf, detail, dex, readState, startRadarPoller, flightsNow };

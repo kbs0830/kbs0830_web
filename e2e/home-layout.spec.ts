@@ -99,6 +99,32 @@ test.describe("桌機 1440×900", () => {
     await expect(page.locator("#portfolio a[data-track^='home-work-']:visible")).toHaveCount(3);
     await expect(page.locator("#portfolio").getByRole("link", { name: /All \d+ projects/ })).toHaveAttribute("href", "/en/projects");
   });
+
+  // 桌機作品列的雷達那一列：2026-12-09 使用者「永不歸零」＋桌機也改成架次（原本「調整增益後，解碼從一則都沒有 → 41 分鐘 6,663 則」）。
+  // 跟手機旗艦卡同一個數字（永不歸零的累計）；沒有 radar.json 的測試站顯示說明文字
+  test("桌機作品列：雷達那一列寫累計架次（有資料）或說明文字（沒資料），沒有解碼數；三種語言", async ({ page }) => {
+    for (const [path, withData, without] of [
+      ["/", /從 (\d+ 年 )?\d+ 月 \d+ 日開始，總共收到\s*[\d,]+\s*架次/, "自己架的接收器"],
+      ["/en", /Aircraft tracked since \w{3} \d+(, \d{4})?:\s*[\d,]+\s*sightings/, "home-built receiver"],
+      ["/ja", /(\d+年)?\d+月\d+日からの延べ受信数\s*[\d,]+機/, "自作の受信機"],
+    ] as const) {
+      await gotoReady(page, path);
+      const row = page.locator("#portfolio a[data-track='home-work-fr24-receiver']");
+      await expect(row).toBeVisible();
+      const text = await row.innerText();
+      expect(text, path).not.toMatch(/解碼|decoded|デコード|6,663/);
+      const n = row.locator("[data-radar-total]");
+      if ((await n.count()) > 0) {
+        expect(Number(await n.getAttribute("data-radar-total")), path).toBeGreaterThan(0);
+        expect(text.replace(/\s+/g, " "), path).toMatch(withData);
+      } else {
+        expect(text, path).toContain(without);
+      }
+      // 一行成果不換行、不撐高列（line-clamp-1）
+      const sub = row.locator("span.line-clamp-1");
+      expect(await sub.evaluate((el) => el.scrollHeight <= el.clientHeight + 1), path).toBe(true);
+    }
+  });
 });
 
 test.describe("手機 390×844", () => {

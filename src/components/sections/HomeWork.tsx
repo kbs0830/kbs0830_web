@@ -2,7 +2,8 @@
 //   - 旗艦一件：桌機放「本站 kbs0830.com」、手機放「自家雷達」（使用者：「手機版呃我覺得旗艦放雷達」）。
 //     靜態封面圖＋一個數字，不用 iframe／即時元件（雷達的即時圖表在作品頁跟 /radar）。
 //     本站是「改前→改後」（部署停站秒數）；雷達原本也是（調整增益後的解碼數 0 → 6,663），
-//     2026-12-08 晚上使用者：「不要寫解碼數，你就寫總共收到幾架」→ 改成累計架次（HomeRadarTotal，每分鐘更新）
+//     2026-12-08 晚上使用者：「不要寫解碼數，你就寫總共收到幾架」→ 改成累計架次（HomeRadarTotal，每分鐘更新）；
+//     12-09 使用者：「永不歸零」，而且桌機作品列的雷達那一列也改成同一個數字（原本寫「0 → 6,663」解碼數）
 //   - 下面 3 列精簡作品列（縮圖小方塊＋標題＋一行成果）：另一個裝置的旗艦在這裡變成一列，所以兩種寬度都是「1 旗艦＋3 列」
 //   - 「看全部 N 件作品 →」
 // 中文、英文首頁由 PortfolioSection 從 projects.ts 組資料；日文首頁由 JaHome 用日文說明組（作品頁連到英文版）。
@@ -191,7 +192,10 @@ export default function HomeWork({
                         <span className="text-[15px] 3xl:text-base font-light text-(--text) group-hover:text-(--accent) transition-colors">{item.title}</span>
                         {item.sub && <span className="hidden sm:inline text-xs font-light text-(--muted)">{item.sub}</span>}
                       </span>
-                      <span className="mt-0.5 text-xs font-light text-(--muted) leading-relaxed line-clamp-1">{item.highlight}</span>
+                      <span className="mt-0.5 text-xs font-light text-(--muted) leading-relaxed line-clamp-1">
+                        {/* 雷達這一列（桌機；手機它是旗艦）放永不歸零的累計架次，不放 projects.ts 的解碼數 highlight（2026-12-09 使用者） */}
+                        {item.slug === MOBILE_FLAGSHIP ? <HomeRadarTotal locale={locale} variant="row" /> : item.highlight}
+                      </span>
                     </span>
                     <span aria-hidden className="shrink-0 font-mono text-sm text-(--muted) group-hover:text-(--accent) transition-colors">
                       →

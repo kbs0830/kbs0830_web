@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airlineOf, applySample, detail, dex, lookupRoutes, lookupTypes, flightsOf, summarize } from "./radar.js";
+import { airlineOf, applySample, detail, dex, lookupRoutes, lookupTypes, flightsOf, summarize, totals } from "./radar.js";
 import { twDate } from "./tw-time.js";
 
 type Plane = { hex: string; flight?: string; seen?: number; alt?: number | string };
@@ -243,5 +243,68 @@ describe("lookupRoutes（焦點航班的航線）", () => {
     const asked2: string[] = [];
     await lookupRoutes(acs, { CAL935: { at: T0 - 13 * 3600_000, o: {}, d: {} } }, T0, async (cs: string, now: number) => (asked2.push(cs), { miss: 1, at: now }));
     expect(asked2[0]).toBe("CAL935"); // 超過 12 小時重查
+  });
+});
+
+describe("totals（永不歸零的累計架次，2026-12-09）", () => {
+  const DAY = 86400_000;
+  const planes = (n: number, tag: string): Plane[] => Array.from({ length: n }, (_, i) => ({ hex: `${tag}${i}`, seen: 0 }));
+
+  it("同一天、同一架不重複算：輪詢多次、重啟（存檔再讀回來）都一樣", () => {
+    let s = applySample(null, ok(planes(3, "a")), T0);
+    for (let i = 1; i <= 50; i++) s = applySample(s, ok(planes(3, "a")), T0 + i * 2000); // 2 秒一次
+    s = JSON.parse(JSON.stringify(s)); // 重啟：從檔案讀回來
+    s = applySample(s, ok([...planes(3, "a"), ...planes(1, "b")]), T0 + 120_000);
+    expect(totals(s)).toMatchObject({ unique: 4, days: 1, from: "2026-11-21" });
+  });
+
+  it("跨日累加：每天各算一次，同一架隔天再來算第二次（架次）", () => {
+    let s = applySample(null, ok(planes(2, "a")), T0);
+    s = applySample(s, ok(planes(2, "a")), T0 + DAY);
+    s = applySample(s, ok(planes(5, "c")), T0 + 2 * DAY);
+    expect(totals(s)).toMatchObject({ unique: 9, peak: 5, days: 3, from: "2026-11-21" });
+    const d = detail(s, T0 + 2 * DAY);
+    if (!("total" in d)) throw new Error("detail 沒有 total");
+    expect(d.total).toEqual({ unique: 9, peak: 5, days: 3 }); // /radar 頁同一個數字
+  });
+
+  it("超過 120 天被刪掉的日子併進 archived：累計不減、起算日不往後滑、只併一次", () => {
+    let s = applySample(null, ok(planes(4, "a")), T0); // 第 0 天：4 架
+    s = applySample(s, ok(planes(6, "b")), T0 + 60 * DAY); // 第 60 天：6 架
+    expect(totals(s)).toMatchObject({ unique: 10, days: 2 });
+    s = applySample(s, ok(planes(1, "c")), T0 + 121 * DAY); // 第 0 天過期
+    expect(Object.keys(s.days)).toHaveLength(2);
+    expect(s.archived).toEqual({ unique: 4, peak: 4, days: 1 });
+    expect(totals(s)).toMatchObject({ unique: 11, peak: 6, days: 3, from: "2026-11-21" });
+    for (let i = 1; i <= 20; i++) s = applySample(s, ok(planes(1, "c")), T0 + 121 * DAY + i * 2000);
+    s = JSON.parse(JSON.stringify(s));
+    s = applySample(s, ok(planes(1, "c")), T0 + 122 * DAY); // 隔天，第 0 天已經不在 days 裡，不會再被併一次
+    expect(s.archived.unique).toBe(4);
+    expect(totals(s)?.unique).toBe(12);
+  });
+
+  it("起始值：剛部署、舊檔沒有 archived → 就是現在 days 的加總（120 天加總），之後照樣累加", () => {
+    const old = { since: "2026-11-21", status: {}, days: { "2026-11-21": { unique: 100 }, "2026-11-22": { unique: 50 } }, today: { date: "2026-11-22", seen: {} } };
+    expect(totals(old)).toMatchObject({ unique: 150, days: 2, from: "2026-11-21" });
+    const s = applySample(old, ok(planes(2, "a")), T0 + DAY);
+    expect(s.archived).toEqual({ unique: 0, peak: 0, days: 0 });
+    expect(totals(s)?.unique).toBe(152);
+  });
+
+  it("檔案壞掉的退路：archived 欄位亂寫當 0、since 不是日期退回最早一天、沒資料回 null（不會是 NaN）", () => {
+    const days = { "2026-12-01": { unique: 7, peak: 2 }, "2026-12-02": { unique: 3, peak: 5 } };
+    expect(totals({ since: "2026-11-21", days, archived: { unique: "x", peak: NaN, days: -5 } })).toMatchObject({ unique: 10, peak: 5, days: 2 });
+    expect(totals({ since: "亂碼", days, archived: null })).toMatchObject({ unique: 10, from: "2026-12-01" });
+    expect(totals({ since: "2026-11-21", days: {} })).toMatchObject({ unique: 0, from: "2026-11-21" });
+    expect(totals({ days: {} })).toBeNull();
+    expect(totals(null)).toBeNull();
+    expect(totals({})).toBeNull();
+    expect(totals({ since: "2026-11-21", days: { "2026-12-01": null } })).toMatchObject({ unique: 0, days: 1 });
+  });
+
+  it("archived 被寫壞的檔案，下一輪 applySample 照樣能跑、累計不丟", () => {
+    const bad = { since: "2026-11-21", status: {}, days: { "2026-11-21": { unique: 5, peak: 1 } }, archived: "oops", today: { date: "2026-11-21", seen: {} } };
+    const s = applySample(bad, ok(planes(1, "a")), T0);
+    expect(totals(s)?.unique).toBe(6);
   });
 });

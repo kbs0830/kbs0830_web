@@ -1,6 +1,6 @@
 import "server-only";
 import { dataFile } from "@/lib/data-file";
-import { readState, summarize } from "../../../scripts/lib/radar.js";
+import { readState, summarize, totals } from "../../../scripts/lib/radar.js";
 import { SITE_URL } from "@/lib/site/site";
 
 // 自家 ADS-B 雷達的統計（/api/radar 網站自用、/api/v1/radar 公開版、MCP radar_stats 共用同一份讀取邏輯，2026-12-03）。
@@ -49,16 +49,16 @@ export function apiRadar(now = Date.now()) {
 }
 
 /**
- * 首頁手機旗艦（雷達）卡片的「總共收到幾架次」（2026-12-08，使用者：「不要寫解碼數，你就寫總共收到幾架」）。
- * 每天不重複的架數加總（同一架飛機隔天再來算第二次，所以是「架次」；/radar 的「累計 N 架次」同一個算法）。
- * 起算日用 days 裡最早的一天，不用 state.since：days 只留 KEEP_DAYS（120）天，滿 120 天後最早的會被刪，
- * 寫 since 的話「從 X 開始」跟數字會對不上。只回數字跟日期，沒有位置、涵蓋範圍。沒設定／沒資料回 null
+ * 首頁雷達「總共收到幾架次」（2026-12-08 使用者：「不要寫解碼數，你就寫總共收到幾架」；12-09：「永不歸零」，手機旗艦卡與桌機作品列都用這個）。
+ * 每天不重複的架數加總（同一架飛機隔天再來算第二次，所以是「架次」；/radar 的「累計 N 架次」同一個數字）。
+ * 累計＝scripts/lib/radar.js 的 totals()：已超過 120 天被刪掉的日子（state.archived）＋還留著的日子，
+ * 所以數字只會增加、起算日是第一次記錄那天（state.since），不會跟著 120 天滑動。
+ * 讀不到累計（還沒有 archived 的舊檔）就是 120 天內的加總，不是 0；沒設定／檔案壞掉／沒資料回 null。
+ * 只回數字跟日期，沒有位置、涵蓋範圍
  */
 export function radarTotal(): { unique: number; from: string } | null {
-  const s = readState(radarFile()) as { status?: unknown; days?: Record<string, { unique?: number }> } | null;
-  if (!s?.status || !s.days) return null;
-  const dates = Object.keys(s.days).sort();
-  if (dates.length === 0) return null;
-  const unique = dates.reduce((n, d) => n + (s.days![d].unique ?? 0), 0);
-  return { unique, from: dates[0] };
+  const s = readState(radarFile()) as { status?: unknown } | null;
+  if (!s?.status) return null;
+  const t = totals(s) as { unique: number; from: string } | null;
+  return t ? { unique: t.unique, from: t.from } : null;
 }
