@@ -5,13 +5,13 @@ import type { AccidentData } from "@/features/kaohsiung-accidents/lib/model";
 import { hasEnglish } from "@/shared/i18n/config";
 import { parseFuk } from "@/features/airports/lib/airport-board";
 import { STATUS_EN } from "@/features/airports/lib/board-en";
-import { DESTINATIONS, VOLT_LABELS, checkFrequency, checkPlug, checkVoltage, destShort, type HzLabel, type Plug } from "../../plug-check/lib/plug-check";
-import { holidayNameEn, holidaysOfYear, longWeekends, MAX_YEAR, MIN_YEAR } from "../../jp-holidays/lib/jp-holidays";
-import { N5_KANJI, makeQuiz } from "../../kanji-jp/lib/kanji-n5";
-import { decodeMetar, METAR_EXAMPLE, METAR_STATIONS, stationName } from "../../metar/lib/metar";
-import { SQUAWKS, parseSquawk } from "../../metar/lib/squawk";
-import { TOOL_EN } from "../../../shared/registry/tool-en";
-import { TOOL_EN_B, bankEn } from "../../../shared/registry/tool-en-b";
+import { DESTINATIONS, VOLT_LABELS, checkFrequency, checkPlug, checkVoltage, destShort, type HzLabel, type Plug } from "@/features/plug-check/lib/plug-check";
+import { holidayNameEn, holidaysOfYear, longWeekends, MAX_YEAR, MIN_YEAR } from "@/features/jp-holidays/lib/jp-holidays";
+import { N5_KANJI, makeQuiz } from "@/features/kanji-jp/lib/kanji-n5";
+import { decodeMetar, METAR_EXAMPLE, METAR_STATIONS, stationName } from "@/features/metar/lib/metar";
+import { SQUAWKS, parseSquawk } from "@/features/metar/lib/squawk";
+import { TOOL_EN } from "@/shared/registry/tool-en";
+import { TOOL_EN_B, bankEn } from "@/shared/registry/tool-en-b";
 
 // 小工具英文版 B 組（2026-12-02）：英文版的畫面文字不能漏出漢字。這裡檢查「資料驅動」的那些——
 // 判斷邏輯、對照表、資料裡的標籤；頁面上寫死的英文由 e2e/i18n.spec.ts 掃整頁。

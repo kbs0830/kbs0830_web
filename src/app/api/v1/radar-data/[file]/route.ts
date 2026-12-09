@@ -1,6 +1,6 @@
 import { NextResponse, connection } from "next/server";
 import { authorizeRadarApi, radarApiHeaders, radarApiJson } from "@/features/radar-data/lib/api-auth";
-import { readPublicRadarCsv } from "@/features/radar/lib/radar-csv";
+import { readPublicRadarCsv } from "@/features/radar-data/lib/radar-csv";
 import { parseCsv } from "@/features/radar-data/lib/public-csv";
 
 // 下載一個雷達 CSV（公開版欄位）：GET /api/v1/radar-data/2026-12-03-flights.csv，?format=json 回同一份欄位的 JSON。

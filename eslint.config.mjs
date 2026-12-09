@@ -9,6 +9,7 @@ import path from "node:path";
 //  - 功能之間只能用對方 index.ts 列出的檔，而且要直接寫檔案路徑（@/features/x/lib/y）、不能 import index.ts 本身（barrel 會把
 //    用不到的 client 元件拖進別的頁面）。允許清單照各功能的 index.ts 自動產生，index.ts 加一行＝公開一個檔
 //  - 測試檔不受功能之間的限制（一致性測試要讀別的功能內部），但 shared 的測試一樣不能碰功能
+//  - 不能用 ../../ 相對路徑跨出資料夾（會繞過上面的規則），自己的 index.ts 也不能 import
 const FEATURES_DIR = path.join(import.meta.dirname, "src/features");
 const features = fs.existsSync(FEATURES_DIR)
   ? fs.readdirSync(FEATURES_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
@@ -20,22 +21,36 @@ const publicFiles = (feature) => {
 };
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const PUBLIC = Object.fromEntries(features.map((f) => [f, publicFiles(f)]));
+// 相對路徑往上兩層以上＝跨出自己的資料夾（Copilot 審查 2026-12-09：相對路徑能繞過上面的 @/ 規則）→ 一律改寫 @/。
+// public/*.json 例外（不在 @/ 底下）；projects/lib/en/entries 例外（會被 Node 直接執行，不認別名，見 architecture.md §4）
+const RELATIVE_UP = { regex: String.raw`^(\.\./){2,}(?!(\.\./)*public/)`, message: "不要用 ../../ 跨出資料夾，改寫 @/（docs/architecture.md 邊界規則）。" };
 const boundaryBlocks = [
   {
     files: ["src/shared/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": ["error", {
-        patterns: [{ group: ["@/features", "@/features/**", "@/app/**"], message: "src/shared 不能 import 功能或路由（docs/architecture.md 邊界規則）：要共用就把東西搬進 shared，或改由呼叫端傳進來。" }],
+        patterns: [
+          { group: ["@/features", "@/features/**", "@/app/**"], message: "src/shared 不能 import 功能或路由（docs/architecture.md 邊界規則）：要共用就把東西搬進 shared，或改由呼叫端傳進來。" },
+          { regex: String.raw`^(\.\./)+(features|app)(/|$)`, message: "src/shared 不能 import 功能或路由（相對路徑也一樣）。" },
+          RELATIVE_UP,
+        ],
       }],
     },
   },
+  // 功能裡的測試檔：功能之間不限（一致性測試要讀別的功能內部），只擋相對路徑跨資料夾
+  {
+    files: ["src/features/**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [RELATIVE_UP] }] },
+  },
   ...features.map((self) => ({
     files: [`src/features/${self}/**/*.{ts,tsx}`],
-    ignores: ["**/*.test.ts", "**/*.test.tsx"],
+    ignores: ["**/*.test.ts", "**/*.test.tsx", ...(self === "projects" ? ["src/features/projects/lib/en/entries/*.ts"] : [])],
     rules: {
       "no-restricted-imports": ["error", {
         patterns: [
           { group: ["@/app/**"], message: "功能不能 import 路由（src/app）。" },
+          { regex: `^@/features/${esc(self)}(?:/index)?$`, message: "不要 import 自己的 index.ts（那是給別的功能看的清單），直接寫檔案路徑。" },
+          RELATIVE_UP,
           // regex 而不是 group＋!：group 是 gitignore 語法，上層資料夾被排除後子路徑不能再用 ! 加回來
           ...features.filter((f) => f !== self).map((f) => ({
             regex: `^@/features/${esc(f)}(?:/(?!(?:${PUBLIC[f].map((p) => esc(p.slice(`@/features/${f}/`.length))).join("|") || "(?!)"})$).*)?$`,

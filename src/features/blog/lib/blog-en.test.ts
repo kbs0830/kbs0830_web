@@ -6,7 +6,7 @@ import { getAdjacentPostsEn, getAllPostsEn, getPostEnBySlug, topicLabelEn } from
 import { BLOG_TOPICS } from "./blog-topics";
 import { EN_POSTS, englishPath, hasEnglish } from "@/shared/i18n/config";
 import { languageAlternates } from "@/shared/i18n/seo";
-import { markdownPaths, renderMarkdown } from "../../seo/lib/markdown";
+import { markdownPaths, renderMarkdown } from "@/features/seo/lib/markdown";
 
 // 英文版文章（2026-12-01，待辦 A5）：content/blog-en/<slug>.mdx 跟 shared/i18n/config.ts 的 EN_POSTS 要一致——
 // 清單漏了：頁面在、但中文那篇沒有 hreflang 指過來（Google 整組忽略）；清單多了：hreflang、sitemap 指到 404。

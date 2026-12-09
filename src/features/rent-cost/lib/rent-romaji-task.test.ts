@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RENT_DEFAULTS, calcRent } from "./rent-cost";
-import { toRomaji } from "../../kanji-jp/lib/romaji";
-import { SAMPLE_TASK_XML, describeDuration, durationSeconds, parseXml, readTask } from "../../csp/lib/task-xml";
+import { toRomaji } from "@/features/kanji-jp/lib/romaji";
+import { SAMPLE_TASK_XML, describeDuration, durationSeconds, parseXml, readTask } from "@/features/csp/lib/task-xml";
 
 describe("rent-cost", () => {
   it("預設值的加總（手算：6+6+6.6+3.15+1.5+2+3.15+6.3 萬）", () => {

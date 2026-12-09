@@ -407,7 +407,7 @@
   "src/lib/admin/peer.test.ts": "src/features/admin/lib/peer.test.ts",
   "src/lib/admin/peer.ts": "src/features/admin/lib/peer.ts",
   "src/lib/admin/pi-health.ts": "src/features/admin/lib/pi-health.ts",
-  "src/lib/admin/radar-csv.ts": "src/features/radar/lib/radar-csv.ts",
+  "src/lib/admin/radar-csv.ts": "src/features/radar-data/lib/radar-csv.ts",
   "src/lib/admin/response-times.test.ts": "src/features/admin/lib/response-times.test.ts",
   "src/lib/admin/response-times.ts": "src/features/admin/lib/response-times.ts",
   "src/lib/admin/search-db.test.ts": "src/features/admin/lib/search-db.test.ts",

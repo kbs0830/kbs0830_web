@@ -1,6 +1,6 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
 import { isAdminRequest } from "@/features/admin/lib/auth";
-import { readRadarCsv, readRadarTrack } from "@/features/radar/lib/radar-csv";
+import { readRadarCsv, readRadarTrack } from "@/features/radar-data/lib/radar-csv";
 
 // 雷達每小時 CSV 下載（/admin/radar-csv 的連結）：GET /api/admin/radar-csv?file=2026-12-03-flights.csv。
 // proxy.ts 已經擋過一次，這裡再驗一次；不是站長一律 404（跟其他後台 API 一樣不透露存在）。

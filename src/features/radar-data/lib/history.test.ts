@@ -5,7 +5,7 @@ import path from "node:path";
 import { parseCsv } from "@/features/radar-data/lib/public-csv";
 import { PUBLIC_COLUMNS } from "@scripts/lib/radar-flights.js";
 import { isHistoryName, listHistoryFiles, readHistoryCsv } from "@/features/radar-data/lib/history";
-import { listPublicHistory, readPublicRadarCsv } from "@/features/radar/lib/radar-csv";
+import { listPublicHistory, readPublicRadarCsv } from "@/features/radar-data/lib/radar-csv";
 
 // adsb.lol 歷史回補檔：白名單、公開版欄位（含 source）、不給位置類欄位
 const HEAD = "first_seen,last_seen,duration_s,icao24,callsign,registration,aircraft_type,airline_icao,airline_name,operator,origin_iata,destination_iata,origin_icao,destination_icao,max_alt_ft,min_alt_ft,max_gs_kt,reports,squawk,source\r\n";

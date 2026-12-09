@@ -3,5 +3,4 @@
 // barrel 會把用不到的 client 元件一起拖進別的頁面（docs/architecture.md「邊界規則」）。
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
-export { historyDailyFile, historyKindOf, isHistoryName, listHistoryFiles, readHistoryCsv } from "./lib/history"; // ← radar
-export { toPublicCsv, type CsvKind } from "./lib/public-csv"; // ← radar
+export {};

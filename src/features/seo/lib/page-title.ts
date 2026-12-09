@@ -1,5 +1,5 @@
-import { POLICY_PAGES, SITE_GROUPS } from "../../../shared/registry/site-map";
-import { ALL_TOOL_PAGES } from "../../../shared/registry/tool-registry";
+import { POLICY_PAGES, SITE_GROUPS } from "@/shared/registry/site-map";
+import { ALL_TOOL_PAGES } from "@/shared/registry/tool-registry";
 import { projects } from "@/features/projects/lib/projects";
 import { getAllPosts } from "@/features/blog/lib/blog";
 import { getAllPostsEn } from "@/features/blog/lib/blog-en";

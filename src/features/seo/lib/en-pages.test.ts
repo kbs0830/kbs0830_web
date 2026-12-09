@@ -6,8 +6,8 @@ import { nowItems, nowItemsEn, usesGroups } from "@/features/seo/lib/page-conten
 import { markdownPaths, renderMarkdown } from "@/features/seo/lib/markdown";
 import { englishPath } from "@/shared/i18n/config";
 import { durationTextEn } from "@/shared/format";
-import { colophonEdgeLabelEn, colophonNodesEn } from "../../ops/lib/colophon-en";
-import { apiEndpointDescEn, mcpToolDescEn } from "../../developers/lib/developers-en";
+import { colophonEdgeLabelEn, colophonNodesEn } from "@/features/ops/lib/colophon-en";
+import { apiEndpointDescEn, mcpToolDescEn } from "@/features/developers/lib/developers-en";
 
 vi.mock("server-only", () => ({}));
 

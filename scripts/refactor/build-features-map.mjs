@@ -166,7 +166,7 @@ const FILE_RULES = {
   "lib/api/openapi.ts": "src/features/developers/lib/openapi.ts",
   "lib/api/public-api.ts": "src/features/developers/lib/public-api.ts",
   "lib/api/radar.ts": "src/features/radar/lib/radar-api.ts",
-  "lib/admin/radar-csv.ts": "src/features/radar/lib/radar-csv.ts",
+  "lib/admin/radar-csv.ts": "src/features/radar-data/lib/radar-csv.ts",
   // 統計
   "lib/stats/presence.ts": "src/features/stats/lib/presence.ts",
   "lib/stats/year-review.ts": "src/features/stats/lib/year-review.ts",

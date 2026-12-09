@@ -29,6 +29,24 @@ const ONLY_INDEX = process.argv.includes("--index");
 const posix = path.posix;
 
 const MAP = JSON.parse(fs.readFileSync("scripts/refactor/features-map.json", "utf8"));
+// 動手前先檢查對照表（Copilot 審查 2026-12-09）：一對一（兩個舊檔不能搬到同一個新路徑）、新舊不互相重疊（A→B、B→C 會連鎖）、
+// 舊路徑都在 src/lib 或 src/components、新路徑都在 src/features 或 src/shared（或 src/app/_shell）
+(function validateMap() {
+  const problems = [];
+  const seen = new Map();
+  for (const [from, to] of Object.entries(MAP)) {
+    if (seen.has(to)) problems.push(`兩個舊檔搬到同一處：${seen.get(to)}、${from} → ${to}`);
+    seen.set(to, from);
+    if (from === to) problems.push(`沒有搬：${from}`);
+    if (Object.hasOwn(MAP, to)) problems.push(`新路徑又是別人的舊路徑（會連鎖）：${from} → ${to}`);
+    if (!/^src\/(lib|components)\//.test(from)) problems.push(`舊路徑不在 src/lib、src/components：${from}`);
+    if (!/^src\/(features\/[\w-]+|shared|app\/_shell)\//.test(to)) problems.push(`新路徑不在 src/features、src/shared：${to}`);
+  }
+  if (problems.length) {
+    console.error(`features-map.json 有 ${problems.length} 個問題，什麼都沒動：\n  ${problems.join("\n  ")}`);
+    process.exit(1);
+  }
+})();
 const REV = Object.fromEntries(Object.entries(MAP).map(([a, b]) => [b, a]));
 // 被 Node 直接執行的 .ts（scripts/render-diagrams.mjs、build-favicon.mjs）：彼此只能用相對路徑＋.ts，不能用別名
 const NODE_RUN = new Set(["src/features/projects/lib/projects.ts", "src/features/projects/lib/mermaid-config.ts", "src/features/projects/lib/diagram-key.ts", "src/shared/site/brand-icon.ts", "src/features/projects/lib/en/projects.ts"]);
