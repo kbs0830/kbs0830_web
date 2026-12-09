@@ -69,6 +69,9 @@ try {
         Remove-Item $dataCopy, $logsCopy -Recurse -Force -ErrorAction SilentlyContinue
         New-Item -ItemType Directory -Path $dataCopy, $logsCopy -Force | Out-Null
         Get-ChildItem (Join-Path $repo "data") -File | Where-Object { $_.Name -notlike "admin.db*" -and $_.Name -notlike "*.bak*" } | Copy-Item -Destination $dataCopy
+        # tsconfig.deploy.json 每次重抄（跟 deploy.ps1、test-server.js、preview-deploy.ps1 一樣）：.pr-check 是長住的 worktree，
+        # next.config.ts 只在「沒有」時才補，舊副本會一直留著。2026-12-09 模組化加了 @scripts/* 別名，11/29 的舊副本沒有 → build 69 個 Can't resolve
+        Copy-Item (Join-Path $dir "tsconfig.json") (Join-Path $dir "tsconfig.deploy.json") -Force
         $env:NEXT_DIST_DIR = ".next-pr"
         $env:DATA_DIR = $dataCopy
         $env:LOGS_DIR = $logsCopy
