@@ -4,7 +4,7 @@ import type { Route } from "next";
 // 順序＝常用的在前面（2026-12-03 整理，手機一排只看得到前 4～5 個：待辦原本排第 13 個要橫向捲到底）。分三組，組與組之間分頁列畫一條細線：
 //   日常：每天會開的——總覽、待辦、部落格審核、完成紀錄
 //   監看：看站和機器有沒有事——維運、工人、樹莓派、看板
-//   數據：查數字、查紀錄——流量、報表、YouTube、雷達 CSV、問我、寄信
+//   數據：查數字、查紀錄——流量、報表、YouTube、雷達 CSV、證照、問我、寄信
 export type AdminGroup = "daily" | "watch" | "data";
 export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string; group: AdminGroup; /** 訪客參觀看不到（完成紀錄是站長自己的流水帳） */ private?: boolean }[] = [
   { href: "/admin", label: "總覽", en: "Overview", desc: "今天訪客、上次部署、最近告警、雷達、待辦、工人、下一封報表", group: "daily" },
@@ -20,6 +20,7 @@ export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string
   { href: "/admin/reports", label: "報表", en: "Reports", desc: "日報／週報／月報", group: "data" },
   { href: "/admin/youtube", label: "YouTube", en: "YouTube", desc: "雷達週報短片的觀看、讚、留言，以及 YouTube 帶了多少人來網站", group: "data", private: true },
   { href: "/admin/radar-csv", label: "雷達 CSV", en: "Radar CSV", desc: "雷達每小時更新的完整資料（每一架次、每小時彙總），下載 CSV", group: "data", private: true },
+  { href: "/admin/credentials", label: "證照", en: "Credentials", desc: "證照、競賽、研習、志工、學歷的清單與電子檔（只有站長看得到，檔案走要過門禁的 API）", group: "data", private: true },
   { href: "/admin/ask", label: "問我", en: "Ask", desc: "訪客在 /ask 問過什麼、小助理怎麼答、哪些沒有來源", group: "data", private: true },
   { href: "/admin/mail", label: "寄信", en: "Mail", desc: "週報／月報寄送紀錄、預覽、重寄", group: "data" },
 ];

@@ -3,7 +3,7 @@ import os from "node:os";
 import { gotoReady } from "./helpers";
 
 // 站長後台（TODO A1）的門禁：本機放行、經過 Cloudflare（帶 cf-connecting-ip）一律 404，而且不能進 sitemap
-const PATHS = ["/admin", "/admin/reports", "/admin/traffic", "/admin/ops", "/admin/mail", "/admin/todo", "/admin/workers", "/admin/radar-csv", "/api/admin/workers", "/api/admin/me", "/api/admin/decisions"];
+const PATHS = ["/admin", "/admin/reports", "/admin/traffic", "/admin/ops", "/admin/mail", "/admin/todo", "/admin/workers", "/admin/radar-csv", "/admin/credentials", "/api/admin/workers", "/api/admin/me", "/api/admin/decisions"];
 
 test("站長後台：外部請求 404、本機 200、不進 sitemap", async ({ request }) => {
   for (const p of PATHS) {
@@ -98,5 +98,17 @@ test("雷達 CSV 下載 API：外部 404、亂檔名 404", async ({ request }) =
   expect((await request.get(`${url}?file=2026-01-01-flights.csv`, { headers: { "cf-connecting-ip": "203.0.113.9" } })).status()).toBe(404);
   for (const f of ["", "../radar.json", "..%2Fradar.json", "2026-01-01-flights.csv/../../x", "2026-01-01-secret.csv", "2026-01-01-flights.csv"]) {
     expect((await request.get(`${url}?file=${f}`)).status(), f).toBe(404);
+  }
+});
+
+// 證照庫檔案 API（2026-12-10）：外部一律 404（連存在的 id 也是）；本機：沒登記的 id、路徑穿越、亂格式也 404，不洩漏任何內容
+test("證照庫檔案 API：外部 404、亂 id 404（沒有內容）", async ({ request }) => {
+  const url = "/api/admin/credentials/file";
+  expect((await request.get(`${url}?id=demo~0`, { headers: { "cf-connecting-ip": "203.0.113.9" } })).status()).toBe(404);
+  expect((await request.get(`${url}?id=demo~0&preview=1`, { headers: { "cf-ipcountry": "JP" } })).status()).toBe(404);
+  for (const id of ["", "demo", "demo~0", "../credentials.json", "..%2Fcredentials.json", "demo~0/../../credentials.json"]) {
+    const res = await request.get(`${url}?id=${id}`);
+    expect(res.status(), id).toBe(404);
+    expect(await res.text(), id).toBe("");
   }
 });
