@@ -20,7 +20,7 @@ export default function Page() {
 }
 
 // 「現在」放在元件外的函式（Cache Components：不能在元件本體呼叫 Date.now()）
-const load = () => ({ model: overviewModel(), at: Date.now() });
+const load = () => ({ model: overviewModel(new Date(), { inbox: false }), at: Date.now() });
 
 async function Wall() {
   await connection();

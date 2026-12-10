@@ -1,10 +1,11 @@
 import "server-only";
-import type { ViewModel } from "@/features/admin/components/AdminView";
+import type { InboxEntry, ViewModel } from "@/features/admin/components/AdminView";
+import { listDrafts } from "@/features/admin/lib/blog-drafts";
 import { ALERT_TAGS, DEPLOY_RESULT, MAIL_TAGS, nextReportTimes, readMailState, readWatchdog } from "@/features/admin/lib/data";
 import { recentLogins } from "@/features/admin/lib/db";
 import { VIA_LABEL } from "@/features/admin/lib/login-log";
 import { hostBlocks } from "@/features/admin/lib/host-health";
-import { readTodo } from "@/features/admin/lib/todo";
+import { readTodo, withoutDetail } from "@/features/admin/lib/todo";
 import { readWorkers } from "@scripts/lib/dispatch.js";
 import { piHealthLine } from "@/features/admin/lib/pi-health";
 import { deploySeries, responseSeries } from "@/features/admin/lib/response-times";
@@ -24,12 +25,37 @@ import { nf, regionName, twDateTime } from "@/shared/format";
 // HOST（主機硬體告警，2026-12-02）：寄出的是 warn、「✅ …恢復」是 ok
 const alertTone = (tag: string, text = "") => (tag === "FAILED" || tag === "WARN" || (tag === "HOST" && !text.startsWith("✅")) ? "warn" : "ok");
 
-export function overviewModel(now = new Date()): ViewModel {
+// 總覽頂端「要你處理」（2026-12-11，三家 AI 討論 C6）：進後台第一屏就看到哪些事在等站長，點一下直接到那一頁。
+// 只放真的要站長動手的：Claude 留了問題的待辦、等核准的文章、卡住或做完等你看的工人、24 小時內的 warn 告警。
+// 全部是 0 時畫面只剩一行「今天沒有要你處理的事」（AdminView 的 Inbox）
+const DAY = 86_400_000;
+function inboxEntries(now: Date, todos: ReturnType<typeof readTodo>, workers: { name: string; task: string; state: string }[], alerts: { time: string; text: string; tag: string }[]): InboxEntry[] {
+  const asked = withoutDetail(todos).filter((t) => t.asked);
+  let drafts: { title: string }[] = [];
+  try {
+    drafts = listDrafts().filter((d) => d.status === "pending");
+  } catch {}
+  const waiting = workers.filter((w) => w.state === "blocked" || w.state === "review");
+  const warns = alerts.filter((a) => alertTone(a.tag, a.text) === "warn" && now.getTime() - Date.parse(a.time) < DAY);
+  return [
+    { label: "Claude 有問題的待辦", count: asked.length, href: "/admin/todo", items: asked.map((t) => t.title) },
+    { label: "等核准的文章", count: drafts.length, href: "/admin/blog", items: drafts.map((d) => d.title) },
+    {
+      label: "等你看的工人",
+      count: waiting.length,
+      href: "/admin/workers",
+      items: waiting.map((w) => `${w.name}（${w.state === "blocked" ? "卡住要你決定" : "做完等合併"}）`),
+    },
+    { label: "24 小時內的告警", count: warns.length, href: "/admin/ops", tone: "warn", items: warns.map((a) => a.text) },
+  ];
+}
+
+export function overviewModel(now = new Date(), { inbox = true }: { inbox?: boolean } = {}): ViewModel {
   const facts = readSiteFacts(now.getTime());
   const today = buildReport(resolveRange("day", undefined, now), now);
   const last = readDeploys().find((d) => d.result !== "running");
-  const alerts = readWatchdog().filter((l) => ALERT_TAGS.has(l.tag)).slice(0, 5);
-  const next = nextReportTimes(now);
+  const alertLines = readWatchdog().filter((l) => ALERT_TAGS.has(l.tag)).slice(0, 20);
+  const alerts = alertLines.slice(0, 5);
   const pi = piHealthLine(now.getTime());
   let logins: ReturnType<typeof recentLogins> = [];
   try {
@@ -38,9 +64,11 @@ export function overviewModel(now = new Date()): ViewModel {
   // 待辦、工人（2026-12-03，總覽「一眼看到最重要的狀態」）：網站、雷達、部署、待辦、告警都在第一屏。資料庫／dispatch.json 都是幾 KB 的小讀取
   const todos = readTodo();
   const needYou = todos.filter((t) => t.needsYou).length;
-  const workers = (readWorkers() as { state: string }[]).filter((w) => w.state !== "merged");
+  const workers = (readWorkers() as { name: string; task: string; state: string }[]).filter((w) => w.state !== "merged");
   const stuck = workers.filter((w) => w.state === "blocked" || w.state === "review").length;
   return {
+    // 看板（/admin/wall）不需要，省掉讀草稿資料夾
+    inbox: inbox ? inboxEntries(now, todos, workers, alertLines) : undefined,
     tiles: [
       { label: "今天訪客", value: nf.format(today.visitors.cur.sessions), tone: "info" },
       { label: "現在線上", value: nf.format(presenceCount()), tone: "info" },
@@ -63,9 +91,7 @@ export function overviewModel(now = new Date()): ViewModel {
       },
       { label: "待辦", value: `${nf.format(todos.length)} 項`, sub: needYou > 0 ? `${needYou} 項要你處理` : undefined, tone: "info" },
       { label: "工人", value: workers.length > 0 ? `${nf.format(workers.length)} 個進行中` : "沒有", sub: stuck > 0 ? `${stuck} 個等你看` : undefined, tone: workers.length > 0 ? "info" : "muted" },
-      { label: "記憶體", value: `${facts.memoryMB} MB` },
-      { label: "下一封週報", value: twDateTime(next.week) },
-      { label: "下一封月報", value: twDateTime(next.month) },
+      // 記憶體移到維運、下一封週報／月報在寄信頁（C6：總覽只留「有沒有事」）
     ],
     blocks: [
       {
@@ -131,6 +157,7 @@ export function opsModel(): ViewModel {
       { label: "這次啟動多久", value: days > 0 ? `${days} 天` : `${Math.round(facts.processUptime / 3600)} 小時` },
       { label: "上次備份", value: facts.lastBackup ? twDateTime(facts.lastBackup) : "—", tone: facts.lastBackup ? "ok" : "warn" },
       { label: "90 天部署／退回", value: `${facts.deploys90}／${facts.rollbacks90}`, tone: facts.rollbacks90 > 0 ? "warn" : "ok" },
+      { label: "記憶體", value: `${facts.memoryMB} MB` }, // 從總覽搬過來（C6）
       readLiveKeyTile(), // 直播金鑰（obs-watch 每 5 分鐘檢查 OBS 網址有沒有 k=，2026-12-08）
     ],
     blocks: [

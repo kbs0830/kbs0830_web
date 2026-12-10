@@ -1,3 +1,5 @@
+import type { Route } from "next";
+import Link from "next/link";
 import { AdminSection, AdminTiles, type Tone } from "@/features/admin/components/AdminShell";
 import LogList from "@/features/admin/components/LogList";
 import SeriesChart, { type SeriesPoint } from "@/features/admin/components/SeriesChart";
@@ -15,11 +17,14 @@ export type ViewBlock =
   | { kind: "facts"; title: string; en?: string; rows: [string, string][] }
   // 有自己標題的一組數字磚（/admin/ops 的「主機」，2026-12-02）
   | { kind: "tiles"; title: string; en?: string; items: ViewTile[]; note?: string };
-export type ViewModel = { tiles: ViewTile[]; blocks: ViewBlock[] };
+/** 總覽頂端「要你處理」的一類（C6）：count 0 的不畫；href 沒給＝那一頁訪客參觀沒有，只顯示不連 */
+export type InboxEntry = { label: string; count: number; href?: Route; tone?: "warn"; items: string[] };
+export type ViewModel = { inbox?: InboxEntry[]; tiles: ViewTile[]; blocks: ViewBlock[] };
 
 export default function AdminView({ model }: { model: ViewModel }) {
   return (
     <>
+      {model.inbox && <Inbox entries={model.inbox} />}
       <AdminTiles items={model.tiles} />
       {model.blocks.map((b) =>
         b.kind === "log" ? (
@@ -58,5 +63,59 @@ export default function AdminView({ model }: { model: ViewModel }) {
         ),
       )}
     </>
+  );
+}
+
+/**
+ * 總覽頂端「要你處理」（2026-12-11，三家 AI 討論 C6）：手機第一屏就看到哪些事在等站長，一列一類、整列可點（≥ 44px）。
+ * 左邊一條狀態色：告警＝--warn，其他＝--accent（後台狀態色照現有的用）。每類最多列 2 個名稱，其餘寫「…等 N 項」。
+ * 全部是 0：只剩一行「今天沒有要你處理的事」，不佔版面
+ */
+function Inbox({ entries }: { entries: InboxEntry[] }) {
+  const due = entries.filter((e) => e.count > 0);
+  if (due.length === 0) {
+    return (
+      <p data-inbox className="mb-6 flex items-center gap-2 text-sm font-light text-(--muted)">
+        <span aria-hidden className="size-1.5 rounded-full bg-(--ok)" />
+        今天沒有要你處理的事
+      </p>
+    );
+  }
+  const total = due.reduce((n, e) => n + e.count, 0);
+  return (
+    <section data-inbox aria-labelledby="admin-inbox" className="mb-6">
+      <h2 id="admin-inbox" className="flex items-baseline gap-2 mb-2 text-sm text-(--text)">
+        要你處理
+        <span className="font-mono text-[10px] tracking-[0.15em] uppercase text-(--muted)">Inbox</span>
+        <span className="ml-auto font-mono text-[11px] text-(--muted)">{total}</span>
+      </h2>
+      <ul className="border border-(--border) rounded-sm divide-y divide-(--border)">
+        {due.map((e) => {
+          const names = e.items.slice(0, 2).join("、") + (e.count > 2 ? `…等 ${e.count} 項` : "");
+          const body = (
+            <>
+              <span aria-hidden className={`absolute left-0 inset-y-0 w-[3px] ${e.tone === "warn" ? "bg-(--warn)" : "bg-(--accent)"}`} />
+              <span className="flex items-baseline gap-2">
+                <span className="text-sm text-(--text)">{e.label}</span>
+                <span className={`ml-auto font-mono text-sm tabular-nums ${e.tone === "warn" ? "text-(--warn)" : "text-(--accent)"}`}>{e.count}</span>
+                {e.href && <span aria-hidden className="text-xs text-(--muted)">→</span>}
+              </span>
+              {names && <span className="block mt-0.5 text-xs font-light text-(--muted) truncate">{names}</span>}
+            </>
+          );
+          return (
+            <li key={e.label}>
+              {e.href ? (
+                <Link prefetch={false} href={e.href} className="relative block min-h-11 pl-4 pr-3 py-2.5 hover:bg-(--surface) transition-colors">
+                  {body}
+                </Link>
+              ) : (
+                <div className="relative min-h-11 pl-4 pr-3 py-2.5">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

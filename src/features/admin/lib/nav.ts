@@ -18,7 +18,7 @@ export const ADMIN_PAGES: {
   /** 手機分頁列固定顯示（其餘進「更多 ▾」） */
   mobile?: boolean;
 }[] = [
-  { href: "/admin", label: "總覽", en: "Overview", desc: "今天訪客、上次部署、最近告警、雷達、待辦、工人、下一封報表", group: "daily", mobile: true },
+  { href: "/admin", label: "總覽", en: "Overview", desc: "要你處理的事、今天訪客、上次部署、雷達、待辦、工人、最近告警", group: "daily", mobile: true },
   { href: "/admin/todo", label: "待辦", en: "Todo", desc: "每一項選先做／之後／不做、加備註", group: "daily", mobile: true },
   { href: "/admin/blog", label: "部落格", en: "Blog", desc: "Claude 寫好的文章草稿：看全文、核准發布或退回、留備註", group: "daily", private: true, mobile: true },
   { href: "/admin/done", label: "完成", en: "Done", desc: "做完的事，新的在上面、可搜尋", group: "daily", private: true },

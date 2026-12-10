@@ -21,10 +21,11 @@ const TONE_BAR: Record<Tone, string> = {
 export function AdminTiles({ items }: { items: { label: string; value: ReactNode; tone?: Tone; sub?: string }[] }) {
   return (
     <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-8">
+      {/* 手機 2 欄時單數個的最後一格撐滿一排（總覽 7 格，C6），不留半格空洞 */}
       {items.map(({ label, value, tone = "muted", sub }) => (
         <div
           key={label}
-          className={`relative bg-(--surface) rounded-sm pl-4 pr-3 py-3 flex flex-col-reverse overflow-hidden before:absolute before:left-0 before:inset-y-0 before:w-[3px] ${TONE_BAR[tone]}`}
+          className={`relative bg-(--surface) rounded-sm pl-4 pr-3 py-3 flex flex-col-reverse overflow-hidden max-sm:last:odd:col-span-2 before:absolute before:left-0 before:inset-y-0 before:w-[3px] ${TONE_BAR[tone]}`}
         >
           <dt className="text-[11px] text-(--muted) tracking-wide">{label}</dt>
           <dd className={`font-mono text-base sm:text-lg leading-tight mb-1 ${TONE_TEXT[tone]}`}>

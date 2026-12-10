@@ -9,15 +9,21 @@ import type { TodoItem } from "@/features/admin/lib/todo";
 const t = (md: string, hm: string) => `2026-${md}T${hm}:00+08:00`;
 
 export const demoOverview: ViewModel = {
+  // 「要你處理」範例（C6）：待辦連到範例待辦頁；文章、工人頁訪客參觀沒有，只顯示不連
+  inbox: [
+    { label: "Claude 有問題的待辦", count: 1, href: "/demo/admin/todo", items: ["要不要加英文版網站"] },
+    { label: "等核准的文章", count: 2, items: ["（範例）SQLite 備份怎麼做", "（範例）雷達週報短片"] },
+    { label: "等你看的工人", count: 1, items: ["home-polish（做完等合併）"] },
+    { label: "24 小時內的告警", count: 0, href: "/demo/admin/ops", tone: "warn", items: [] },
+  ],
   tiles: [
     { label: "今天訪客", value: "37", tone: "info" },
     { label: "現在線上", value: "2", tone: "info" },
     { label: "上次部署", value: "成功", sub: "11/26 16:20", tone: "ok" },
     { label: "自家雷達", value: "在線・6 架", sub: "樹莓派 58.2°C", tone: "ok" },
     { label: "30 天可用率", value: "99.98%", tone: "ok" },
-    { label: "記憶體", value: "168 MB" },
-    { label: "下一封週報", value: "11/30 09:00" },
-    { label: "下一封月報", value: "12/1 09:00" },
+    { label: "待辦", value: "5 項", sub: "2 項要你處理", tone: "info" },
+    { label: "工人", value: "3 個進行中", sub: "1 個等你看", tone: "info" },
   ],
   blocks: [
     {
@@ -50,6 +56,7 @@ export const demoOps: ViewModel = {
     { label: "這次啟動多久", value: "3 天" },
     { label: "上次備份", value: "11/26 03:00", tone: "ok" },
     { label: "90 天部署／退回", value: "228／1", tone: "warn" },
+    { label: "記憶體", value: "168 MB" },
   ],
   blocks: [
     // 「是不是越來越慢」（TODO W4）：每天一點。範例是編的曲線，只示範圖長怎樣
