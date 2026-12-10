@@ -1060,6 +1060,13 @@ details[open]::details-content {
   --moon-glow: 0.06;
   animation: enter-fade 2s var(--ease-ma) both;
 }
+/* xl 以上（2026-12-10 桌機改版）：月亮跟著內容欄走，不再貼視窗（2560 上原本在欄外 370px，跟文字斷成兩塊）。
+   --home-w 要跟 home-width.ts 的 HOME_WIDTH 一起改：1152／1344（3xl）／1440（4xl）。右欄是即時面板，月亮放在它上方 */
+@media (width >= 80rem) {
+  .hero-moon { --home-w: 72rem; top: 1%; right: calc((100% - min(100%, var(--home-w))) / 2 + 8px); }
+}
+@media (width >= 120rem) { .hero-moon { --home-w: 84rem; } }
+@media (width >= 150rem) { .hero-moon { --home-w: 90rem; } }
 .hero-moon-dark { opacity: 0.06; }
 .hero-moon-lit { opacity: 0.45; }
 [data-theme="dark"] .hero-moon { color: #f3e9c6; --moon-glow: 0.16; }

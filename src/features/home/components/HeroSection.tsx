@@ -7,7 +7,7 @@ import HeroBackground from "@/features/home/components/HeroBackground";
 import HeroSky from "@/features/home/components/HeroSky";
 import Typewriter from "@/features/home/components/Typewriter";
 import HeroNameScramble from "@/features/home/components/HeroNameScramble";
-import HeroEvidence from "@/features/home/components/HeroEvidence";
+import HeroEvidence, { HeroLivePanel } from "@/features/home/components/HeroEvidence";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import type { Locale } from "@/shared/i18n/config";
 
@@ -27,6 +27,11 @@ const enter = (delay: number, duration?: number) =>
 // 天氣小字（HeroSky）手機拿掉了，上留白不用為它讓位。矮螢幕（高 < 720px，例 iPhone SE 375×667）間距照舊收一點。
 // 桌機（2026-12-08，使用者：「靠左對齊好像不錯！」）：整塊靠左、對齊導覽列 logo 跟下面各區塊的小標；
 // 原本的熱門工具列＋「36 個工具・90+ 篇筆記」換成一行即時證據列（HeroEvidence，lg 以上）。工具入口在 03 Tools 區塊跟導覽列
+// 桌機 xl（≥1280）以上（2026-12-10，使用者在 2K 上看：「電腦的首頁也太醜了吧」，三家討論後選「右側即時面板＋滿版四角框架」）：
+//   - 7:5 兩欄：左邊照舊（地點、名字、副標、標語、按鈕），右邊「即時狀態」面板（HeroLivePanel）取代那一行證據列，
+//     份量來自真資料（雷達架數、作品數）而不是裝飾；面板頂緣對齊 h1 頂緣，月亮在它上方
+//   - 四角框架：左下天氣（HeroSky）、右下 SCROLL 跟導覽列的 logo／選單同一條邊（40px，3xl 64px）
+//   - xl 以下（含手機、平板）完全照舊
 
 const SUBTITLE_TEXT = "学生開発者  ·  AI × Web";
 // 英文首頁（/en，2026-12-01 雙語版）
@@ -55,11 +60,11 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
       <HeroNameScramble />
 
       {/* hero-parallax：往下捲時文字往上飄、慢慢淡出（globals.css，CSS scroll-driven，只有桌機） */}
-      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32`}>
+      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32 xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-x-14 3xl:gap-x-24 xl:items-start`}>
         {/* 桌機靠左（2026-12-08 首頁大改版第二輪，使用者看過置中／靠左模擬圖選靠左；2026-11-26 曾改成置中「這個要在中間阿!」，那時右邊空一大片——
             這次右邊有 3D 八面體（HeroScene Structures 移到右側）跟留白平衡，下面多了證據列）。手機本來就靠左：右側有直書片假名 */}
         {/* 手機（2026-12-09，使用者：「查看作品／聯絡我可以低一點吧」）：字這組 flex-1 在上面的空間垂直置中、按鈕被推到底部（捲動提示上面），拇指好按 */}
-        <div className="relative max-sm:flex-1 max-sm:flex max-sm:flex-col max-sm:justify-center">
+        <div className="relative max-sm:flex-1 max-sm:flex max-sm:flex-col max-sm:justify-center xl:col-start-1 xl:row-start-1">
         {/* 手機：直書片假名，貼在右側邊緣、跟文字區塊垂直置中（名字最寬到 14vw×約 5.7 ≈ 80% 螢幕寬，不會疊到） */}
         <span
           lang="ja"
@@ -127,7 +132,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
           </div>
         </div>
 
-        <div className="enter-up hidden sm:flex flex-row gap-10 items-center" style={enter(0.35, 0.5)}>
+        <div className="enter-up hidden sm:flex flex-row gap-10 items-center xl:col-start-1 xl:row-start-2" style={enter(0.35, 0.5)}>
           <Magnetic>
             <a href="#portfolio" className={`${underlineLinkClass} 3xl:text-base text-(--text)`}>
               {ja ? "作品を見る" : en ? "View Work" : "查看作品 · View Work"}
@@ -143,17 +148,19 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         </div>
 
         {/* 即時證據列（2026-12-08）：平板（md）以上、按鈕下面一行（md 兩格、lg 三格）；Suspense 串流、固定一行高不跳版。h1 在它前面、早就畫好，不受影響 */}
+        {/* xl 以上換成右欄的面板（證據列自己 xl:hidden） */}
         <HeroEvidence locale={locale} style={enter(0.45, 0.5)} />
+        <HeroLivePanel locale={locale} style={enter(0.45, 0.5)} />
       </div>
 
       <div
-        className="enter-fade absolute bottom-8 sm:bottom-10 max-sm:[@media(height<720px)]:bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-(--muted)"
+        className="enter-fade absolute bottom-8 sm:bottom-10 max-sm:[@media(height<720px)]:bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-(--muted) xl:left-auto xl:right-10 3xl:right-16 xl:translate-x-0 xl:flex-row xl:items-end xl:gap-3"
         style={enter(0.5, 0.5)}
         aria-hidden
         data-scroll-cue
       >
         <span className="max-sm:hidden text-[10px] tracking-[0.4em] uppercase font-mono opacity-60">Scroll</span>
-        {/* 一顆小光點沿著細線往下滑（globals.css .scroll-cue） */}
+        {/* 一顆小光點沿著細線往下滑（globals.css .scroll-cue）。xl 以上整組移到右下角（四角框架），字在線的左邊、底部跟左下的天氣對齊 */}
         <div className="relative w-[1px] h-8 sm:h-12 bg-(--border) max-sm:bg-(--muted)/30 overflow-hidden">
           <span className="scroll-cue absolute left-0 top-0 w-[1px] h-4 bg-(--accent)" />
         </div>

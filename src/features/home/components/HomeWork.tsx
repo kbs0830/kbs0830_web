@@ -156,7 +156,7 @@ export default function HomeWork({
   const mobile = items.find((i) => i.slug === MOBILE_FLAGSHIP);
   return (
     // cv-auto 的預估高度：手機約 950、桌機約 1,000（2026-12-08 量的）
-    <section id="portfolio" className="cv-auto [--cv-h:950px] md:[--cv-h:1000px] pt-10 sm:pt-16 pb-8 sm:pb-16 md:pb-20">
+    <section id="portfolio" className="cv-auto [--cv-h:950px] md:[--cv-h:1000px] pt-10 sm:pt-16 3xl:pt-8 pb-8 sm:pb-16 md:pb-20">
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         <Reveal className="mb-6 md:mb-10">
           <Eyebrow className="mb-4">01 — Work</Eyebrow>

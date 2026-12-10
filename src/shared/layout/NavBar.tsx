@@ -9,7 +9,7 @@ import { useMenuDismiss } from "@/shared/client/menu-dismiss";
 import QuickJumpButton from "@/shared/layout/QuickJumpButton";
 import ThemeToggle from "@/shared/layout/ThemeToggle";
 import { useMediaQuery, useScrolledPast } from "@/shared/client/hooks";
-import { HOME_WIDTH } from "@/shared/layout/home-width";
+import { FRAME_WIDTH } from "@/shared/layout/home-width";
 import LanguageLink, { LanguageCompact } from "@/shared/layout/LanguageLink";
 import { useLocale } from "@/shared/client/use-locale";
 import { ui } from "@/shared/i18n/ui";
@@ -39,7 +39,8 @@ const hitArea = "w-11 h-11 -m-1.5";
 const iconButton = `${hitArea} flex items-center justify-center text-(--muted) hover:text-(--accent) transition-colors`;
 
 // 桌機的文字連結：上下各擴 12px，平板用手指點也有 44px 高（版面不變）
-const deskLinkBase = "inline-block py-3 -my-3 text-sm font-light tracking-wide transition-colors";
+// 3xl（≥1920）15px：2026-12-10 桌機改版，2K 上 14px 跟 112px 的名字比例太懸殊
+const deskLinkBase = "inline-block py-3 -my-3 text-sm 3xl:text-[15px] font-light tracking-wide transition-colors";
 const deskLink = `${deskLinkBase} text-(--muted) hover:text-(--accent)`;
 
 // 登入（2026-12-07 首頁改版第二批 #2）：從頂端列移進選單（SiteIndex 最後一列「站長」）——手機頂端列加了語言切換之後放不下，訪客也用不到。
@@ -94,7 +95,8 @@ export default function NavBar() {
     >
       <div className="scroll-progress absolute top-0 left-0 right-0 h-[2px] bg-(--accent)" />
 
-      <nav className={`${HOME_WIDTH} mx-auto px-6 py-4 flex items-center justify-between`}>
+      {/* xl 以上滿版（四角框架，home-width.ts FRAME_WIDTH）：logo 貼左 40px／64px，跟 Hero 左下的天氣同一條邊 */}
+      <nav className={`${FRAME_WIDTH} mx-auto px-6 xl:px-10 3xl:px-16 py-4 flex items-center justify-between`}>
         <Link
           href="#top"
           className="inline-block py-3 -my-3 text-sm font-light tracking-[0.2em] max-[374px]:tracking-[0.12em] text-(--text) hover:text-(--accent) transition-colors font-mono"

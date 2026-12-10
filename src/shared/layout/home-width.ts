@@ -1,7 +1,17 @@
-// 首頁所有區塊（NavBar、Hero、About、作品、記事、Contact、頁尾）共用的內容寬度，改這一個地方就全部一起變，左緣永遠同一條線。
+// 首頁所有區塊（Hero、About、作品、記事、Contact、頁尾）共用的內容寬度，改這一個地方就全部一起變，左緣永遠同一條線。
 // 2026-11-26：5xl→6xl（1152px）；大螢幕再分兩級（斷點在 globals.css）：1920 以上 7xl（1280px）、2400 以上 88rem（1408px）。
 // 1920 以上 About／作品／記事／Contact 的標題跟內文也各大一級（各檔裡的 3xl: 字級）。
-// 子頁面不跟這個走（PageShell 的 3xl 是閱讀寬度）。
 // 2026-11-26 使用者：三種螢幕要等比例，大約佔 70-75% → 1920 以上改成 72vw（1920→1382、2560→1843），1920 以下維持 6xl
 // 2026-11-26 晚：72vw 在 2K 上 1843px，使用者：「太寬了，原本首頁第一次加寬的寬度可以」→ 所有螢幕一律 6xl（1152px），不再分級
-export const HOME_WIDTH = "max-w-6xl";
+// 2026-12-10 使用者在 2K 看首頁：「電腦的首頁也太醜了吧」——2560 只占 45%。三家討論（Claude／Gemini／Copilot）共識：
+//   只動 1920 以上，有天花板：3xl（≥1920）84rem＝1344px（70%）、4xl（≥2400）90rem＝1440px（56%）；1919 以下維持 1152（筆電沒人嫌）。
+//   月亮的位置跟著這個寬度（globals.css .hero-moon 的 --home-w，數字要一起改）
+export const HOME_WIDTH = "max-w-6xl 3xl:max-w-[84rem] 4xl:max-w-[90rem]";
+
+// 子頁面（PageShell）的內容寬度：2026-12-10 跟首頁拆開，維持 1152。子頁內容密、閱讀行寬不宜再拉長（三家討論共識）
+export const PAGE_WIDTH = "max-w-6xl";
+
+// 頁首（首頁 NavBar、子頁 PageTopBar）：2026-12-10 使用者選「滿版四角框架」——xl（≥1280）以上不再鎖在內容欄，
+// logo／返回連結貼左、選單貼右，離螢幕邊 40px（3xl 64px）；首頁 Hero 左下的天氣、右下的 SCROLL 對齊同一條邊，四個角成一個框。
+// 左右留白在各元件自己加（NavBar 是 px，PageTopBar 外層已經有 px-6）。xl 以下照舊跟內容欄同寬
+export const FRAME_WIDTH = "max-w-6xl xl:max-w-none";

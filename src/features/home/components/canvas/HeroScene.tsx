@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useMemo, useEffect, useState, type ReactNode, type RefObject } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float } from "@react-three/drei";
 import {
   BufferAttribute,
@@ -216,8 +216,25 @@ function Lines({ color, reduced }: { color: string; reduced: boolean }) {
 // 1280 寬約 1140px，文字（最寬那行證據列）到約 900px 為止，不會疊到。右上角留給夜晚的月亮（HeroSky）。
 // 往下捲 ScrollRig 把相機退到 z≈8.2，八面體往畫面中心收約 100px，同時 Hero 文字往上飄走（hero-parallax），也不會疊上去
 // 2026-11-26 使用者：「球球不要」→ 右後方的測地球面拿掉（右上角改給夜晚的月亮）。
+// 八面體的水平位置（2026-12-10 桌機改版）：原本固定 world x=4.6，螢幕上的位置跟著視窗比例漂（2560 上漂到右邊、跟文字斷開）。
+// xl 以上 Hero 右欄有即時面板（HeroLivePanel，data-hero-panel）：八面體中心放在面板左緣，一半從半透明面板後面透出來，
+// 夾在文字跟面板之間。面板不在（xl 以下、平板）就照舊 4.6。只在 Canvas 尺寸變時算一次，不是每幀。
+const CAMERA_Z = 6;
+const CAMERA_FOV = 55;
+const OCT_Z = -2;
+function octahedronX(w: number, h: number) {
+  const r = document.querySelector("#top [data-hero-panel]")?.getBoundingClientRect();
+  if (!r || r.width === 0 || w === 0 || h === 0) return 4.6;
+  const halfW = Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180) * (CAMERA_Z - OCT_Z) * (w / h);
+  return ((2 * r.left) / w - 1) * halfW;
+}
+
 function Structures({ color, reduced }: { color: string; reduced: boolean }) {
   const b = useRef<Group>(null);
+  const size = useThree((s) => s.size);
+  useEffect(() => {
+    if (b.current) b.current.position.x = octahedronX(size.width, size.height);
+  }, [size.width, size.height]);
   const geos = useMemo(() => {
     const oct = new OctahedronGeometry(0.9);
     const out = [new EdgesGeometry(oct)];
@@ -232,7 +249,7 @@ function Structures({ color, reduced }: { color: string; reduced: boolean }) {
   });
   return (
     <>
-      <group ref={b} position={[4.6, -0.7, -2]}>
+      <group ref={b} position={[4.6, -0.7, OCT_Z]}>
         <lineSegments geometry={geos[0]}>
           <lineBasicMaterial color={color} transparent opacity={0.16} depthWrite={false} />
         </lineSegments>
@@ -614,7 +631,7 @@ export default function HeroScene() {
   return (
     <div ref={container} className="absolute inset-0">
       <Canvas
-        camera={{ position: [0, 0, 6], fov: 55 }}
+        camera={{ position: [0, 0, CAMERA_Z], fov: CAMERA_FOV }}
         style={{ background: "transparent" }}
         dpr={[1, 1.5]}
         frameloop={onScreen ? "always" : "never"}

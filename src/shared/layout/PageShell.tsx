@@ -3,7 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import Eyebrow from "@/shared/ui/Eyebrow";
 import QuickJumpButton from "@/shared/layout/QuickJumpButton";
-import { HOME_WIDTH } from "@/shared/layout/home-width";
+import { FRAME_WIDTH, PAGE_WIDTH } from "@/shared/layout/home-width";
 import SiteFooter from "@/shared/layout/SiteFooter";
 import ThemeToggle from "@/shared/layout/ThemeToggle";
 import BackToTop from "@/shared/layout/BackToTop";
@@ -49,13 +49,15 @@ export default function PageShell({
   // 2026-11-26（TODO M2，使用者：「首頁滿版有張力，其他頁面擴一點」）：子頁 2xl→3xl、後台 3xl→4xl
   // 後台（compact）依螢幕加寬（2026-11-26 使用者：「2K 螢幕看了好擠」）：表格多，不是閱讀頁，可以用滿
   // 2026-11-26 使用者：「全部頁面跟首頁一樣的寬度（電腦版）」→ 子頁面也用 HOME_WIDTH（手機本來就滿版，不受影響）
-  const pageWidth = HOME_WIDTH;
+  // 2026-12-10：首頁 1920 以上加寬，子頁不跟（PAGE_WIDTH 維持 1152）；頁首照首頁一樣 xl 以上滿版（外層 px-6＋這裡 xl:px-4＝40px、3xl:px-10＝64px）
+  const pageWidth = PAGE_WIDTH;
   const width = `${pageWidth} ${printable ? "print:max-w-none" : ""}`;
+  const barWidth = `${FRAME_WIDTH} xl:px-4 3xl:px-10`;
   return (
     <>
       <div className={`flex-1 bg-(--bg) px-6 ${compact ? "pb-6 sm:pb-12" : "pb-12 sm:pb-20"} ${printable ? "print:py-0 print:px-0" : ""}`}>
         <div aria-hidden className="scroll-progress fixed top-0 left-0 right-0 z-50 h-[2px] bg-(--accent) print:hidden" />
-        <PageTopBar width={width} sticky={!compact}>
+        <PageTopBar width={barWidth} sticky={!compact}>
             <Link
               href={backHref}
               prefetch={compact ? false : undefined}

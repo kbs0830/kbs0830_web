@@ -16,6 +16,10 @@ async function scrollThrough(page: Page) {
   });
 }
 
+// 進場淡入（.enter-up 的 Y 位移）播完再量位置；SCROLL 光點（無限循環）、Hero 的捲動驅動動畫（不是時間軸）不等
+const enterDone = (page: Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+
 const heights = (page: Page) =>
   page.evaluate(() => {
     const h = (sel: string) => Math.round(document.querySelector(sel)?.getBoundingClientRect().height ?? -1);
@@ -41,39 +45,54 @@ test.describe("桌機 1440×900", () => {
     expect(m.doc, "整頁（原本 7,437）").toBeLessThanOrEqual(4800);
   });
 
-  // 2026-12-08 首頁大改版第二輪：桌機 Hero 靠左、按鈕下面一行即時證據列（稼働中・上次部署／雷達今天幾架／作品・工具・文章數）
-  test("Hero 靠左、即時證據列：數字從資料算、串流完沒有「—」、一行高；h1 不變", async ({ page }) => {
+  // 2026-12-08 首頁大改版第二輪：桌機 Hero 靠左＋即時證據；2026-12-10 桌機改版（使用者選「右側即時面板＋滿版四角框架」）：
+  // xl（≥1280）以上證據列換成 Hero 右欄的面板；導覽列滿版，logo／天氣在左邊 40px、選單／SCROLL 在右邊 40px（四個角一個框）
+  test("Hero：h1 跟各區塊同一條左緣、四角框架、右欄即時面板（數字從資料算、串流完沒有「—」）", async ({ page }) => {
     await gotoReady(page, "/");
     await expect(page.locator("h1")).toHaveText("PINGWEI LI");
-    // 靠左：h1 左緣跟導覽列 logo 對齊（同一條格線）
-    const h1x = (await page.locator("h1").boundingBox())!.x;
-    const logoX = (await page.locator("header nav > a").first().boundingBox())!.x;
-    expect(Math.abs(h1x - logoX), "h1 跟 logo 左緣對齊").toBeLessThan(4);
-    const strip = page.locator("#top [role=group][aria-label='即時狀態']");
-    await expect(strip).toBeVisible();
-    await expect(strip).toContainText("稼働中");
-    await expect(strip).not.toContainText("—"); // Suspense 的 fallback 已經換成真的資料
-    const text = (await strip.textContent()) ?? "";
-    const tools = Number(/(\d+) 工具/.exec(text)?.[1]);
+    await enterDone(page);
+    const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+    // 內容欄：h1 左緣＝作品區標題左緣
+    const h1 = await box("h1");
+    expect(Math.abs(h1.x - (await box("#portfolio h2")).x), "h1 跟作品區標題左緣對齊").toBeLessThan(4);
+    // 四角框架：logo、天氣貼左 40px，SCROLL 貼右 40px
+    const logo = await box("header nav > a");
+    expect(Math.abs(logo.x - 40), "logo 離左邊 40px").toBeLessThan(3);
+    const sky = page.locator("#top p[title]");
+    await expect(sky).toBeVisible();
+    expect(Math.abs((await sky.boundingBox())!.x - logo.x), "左下天氣跟 logo 同一條左緣").toBeLessThan(3);
+    const cue = await box("#top [data-scroll-cue]");
+    expect(Math.abs(1440 - (cue.x + cue.width) - 40), "右下 SCROLL 離右邊 40px").toBeLessThan(3);
+    // 證據列（md～xl 用）在這個寬度藏起來，換成右欄面板
+    await expect(page.locator("#top [role=group][aria-label='即時狀態']")).toBeHidden();
+    const panel = page.locator("#top [data-hero-panel]");
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute("aria-label", "即時狀態 · Live");
+    await expect(panel).toContainText("稼働中");
+    await expect(panel).not.toContainText("—"); // Suspense 的 fallback 已經換成真的資料
+    const p = (await panel.boundingBox())!;
+    expect(p.x, "面板在右欄、不壓到名字").toBeGreaterThan(h1.x + 600);
+    expect(Math.abs(p.y - h1.y), "面板頂緣對齊 h1 頂緣").toBeLessThan(16);
+    const text = (await panel.textContent()) ?? "";
+    const tools = Number(/(\d+)工具/.exec(text.replace(/\s/g, ""))?.[1]);
     expect(tools).toBeGreaterThan(20);
-    expect(text).toMatch(/\d+ 作品/);
-    expect(text).toMatch(/\d+ 篇/);
+    expect(text).toMatch(/\d+\s*作品/);
+    expect(text).toMatch(/\d+\s*篇/);
     // 數字跟「全部 N 個 →」（03 Tools 標題旁）是同一份資料
     await expect(page.locator("#tools").getByRole("link", { name: `全部 ${tools} 個 →` })).toBeVisible();
     // 每一格都是連結、有 data-track
-    for (const t of ["hero-proof-status", "hero-proof-radar", "hero-proof-projects", "hero-proof-tools", "hero-proof-blog"]) await expect(strip.locator(`a[data-track='${t}']`)).toHaveCount(1);
-    // 固定一行（h-6＋上內距 20px＋細線），不會因為數字長短換行
-    expect((await strip.boundingBox())!.height).toBeLessThanOrEqual(46);
+    for (const t of ["hero-proof-status", "hero-proof-radar", "hero-proof-projects", "hero-proof-tools", "hero-proof-blog"]) await expect(panel.locator(`a[data-track='${t}']`)).toHaveCount(1);
     // 舊的熱門工具列已經拿掉
     await expect(page.locator("#top a[data-track^='hero-tool']")).toHaveCount(0);
 
     await page.goto("/en");
-    const en = page.locator("#top [role=group][aria-label='Live proof']");
-    await expect(en).toContainText(/\d+ projects/);
-    await expect(en).toContainText(/\d+ tools/);
-    await expect(en).toContainText(/\d+ notes/);
+    const en = page.locator("#top [data-hero-panel]");
+    await expect(en).toHaveAttribute("aria-label", "Live status");
+    await expect(en).toContainText(/\d+\s*projects/);
+    await expect(en).toContainText(/\d+\s*tools/);
+    await expect(en).toContainText(/\d+\s*notes/);
     await page.goto("/ja");
-    await expect(page.locator("#top [role=group][aria-label='稼働状況']")).toContainText(/\d+ ツール/);
+    await expect(page.locator("#top [data-hero-panel]")).toContainText(/\d+\s*ツール/);
   });
 
   test("作品：桌機旗艦是本站（封面＋改前→改後數字）、下面 3 列（雷達、選舉地圖、機器人）；「看全部」連到 /projects", async ({ page }) => {
@@ -126,6 +145,36 @@ test.describe("桌機 1440×900", () => {
     }
   });
 });
+
+// 2026-12-10 桌機改版：1920 以上內容欄加寬（3xl 1344、4xl 1440，home-width.ts），子頁維持 1152；四角框架 64px
+for (const [w, h, col] of [
+  [1920, 1080, 1344],
+  [2560, 1440, 1440],
+] as const) {
+  test.describe(`寬螢幕 ${w}×${h}`, () => {
+    test.use({ viewport: { width: w, height: h } });
+    test(`首頁內容欄 ${col}px、置中；頁首四角離邊 64px；子頁內容維持 1152`, async ({ page }) => {
+      await gotoReady(page, "/");
+      await enterDone(page);
+      const inner = (await page.locator("#portfolio > div").first().boundingBox())!;
+      expect(Math.round(inner.width)).toBe(col);
+      expect(Math.abs(inner.x - (w - col) / 2), "內容欄置中").toBeLessThan(2);
+      const logo = (await page.locator("header nav > a").first().boundingBox())!;
+      expect(Math.abs(logo.x - 64), "logo 離左邊 64px").toBeLessThan(3);
+      const h1 = (await page.locator("h1").boundingBox())!;
+      expect(Math.abs(h1.x - (inner.x + 24)), "h1 在內容欄左緣").toBeLessThan(4);
+      const panel = (await page.locator("#top [data-hero-panel]").boundingBox())!;
+      expect(panel.x + panel.width, "面板右緣在內容欄裡").toBeLessThanOrEqual(inner.x + inner.width - 24 + 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), "沒有橫向捲動").toBe(w);
+
+      await page.goto("/tools");
+      const main = (await page.locator("main").boundingBox())!;
+      expect(Math.round(main.width), "子頁內容寬度不跟首頁加寬").toBe(1152);
+      const back = (await page.locator("main").evaluate((m) => m.previousElementSibling?.querySelector("a")?.getBoundingClientRect().x ?? -1));
+      expect(Math.abs(back - 64), "子頁頁首的返回連結也貼左 64px").toBeLessThan(3);
+    });
+  });
+}
 
 test.describe("手機 390×844", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

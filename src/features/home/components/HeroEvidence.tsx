@@ -87,7 +87,7 @@ export default function HeroEvidence({ locale, style }: { locale: Locale; style?
     <div
       role="group"
       aria-label={label}
-      className="enter-up hidden md:flex flex-nowrap items-center h-6 w-fit max-w-full gap-x-9 mt-10 pt-5 box-content border-t border-(--border) whitespace-nowrap font-mono text-xs tracking-[0.08em] text-(--muted)"
+      className="enter-up hidden md:flex xl:hidden flex-nowrap items-center h-6 w-fit max-w-full gap-x-9 mt-10 pt-5 box-content border-t border-(--border) whitespace-nowrap font-mono text-xs tracking-[0.08em] text-(--muted)"
       style={style}
     >
       <Suspense fallback={<LiveCells locale={locale} live={null} />}>
@@ -104,6 +104,93 @@ export default function HeroEvidence({ locale, style }: { locale: Locale; style?
           </span>
         ))}
       </span>
+    </div>
+  );
+}
+
+// ── xl（≥1280）以上：Hero 右欄的「即時狀態」面板（2026-12-10 桌機改版，使用者選三家討論的方向 B）──
+// 同一份資料（loadEvidenceLive、evidenceCounts），改成直排＋大數字：2K 上那一行 12px 的證據列像註腳，撐不起右半邊。
+// 證據列（md～xl）跟面板同時在 HTML 裡、用斷點切換；display:none 的那份不進無障礙樹，連結不會重複被念。
+// 天氣不放這裡：xl 以上天氣在 Hero 左下角（四角框架，HeroSky）。
+type PanelWords = { title: string; radarLabel: string; unit: string };
+const PANEL: Record<Locale, PanelWords> = {
+  "zh-Hant": { title: "即時狀態 · Live", radarLabel: "自家雷達 · 今天收到", unit: "架" },
+  en: { title: "Live status", radarLabel: "Home radar · today", unit: "aircraft" },
+  ja: { title: "稼働状況 · Live", radarLabel: "自宅レーダー · 今日", unit: "機" },
+};
+
+const panelRow = "py-4 border-t border-(--border)";
+const panelLink = "hover:text-(--accent) transition-colors";
+
+/** 面板上半（稼働中、雷達）。live 是 null＝串流中，數字畫「—」，版面高度跟有資料時一樣 */
+function PanelLive({ locale, live }: { locale: Locale; live: EvidenceLive | null }) {
+  const w = WORDS[locale];
+  const p = PANEL[locale];
+  const at = live?.deployedAt ?? null;
+  const deployed = at !== null && live ? <HeroAgo at={at} locale={locale} initial={agoText(live.now - at, locale)} /> : live ? null : "—";
+  const radar = live ? (live.radarToday != null ? nf.format(live.radarToday) : null) : "—";
+  return (
+    <>
+      <Link href={w.statusHref} data-track="hero-proof-status" className={`${panelRow} ${panelLink} flex items-center gap-2.5`}>
+        <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-(--accent)" />
+        <span className={keyClass}>{w.live}</span>
+        {deployed && (
+          <span className="ml-auto">
+            {w.deployed}
+            {deployed}
+          </span>
+        )}
+      </Link>
+      <Link href={w.radarHref} data-track="hero-proof-radar" className={`${panelRow} ${panelLink} block`}>
+        <span className="block mb-2.5">{p.radarLabel}</span>
+        {radar !== null ? (
+          <span className="block">
+            <span className="font-mono font-light text-[34px] 3xl:text-[40px] leading-none tracking-tight text-(--text)">{radar}</span>
+            <span className="ml-2">{p.unit}</span>
+          </span>
+        ) : (
+          <span className="block leading-[34px] 3xl:leading-[40px]">{w.radarOff}</span>
+        )}
+      </Link>
+    </>
+  );
+}
+
+async function PanelLiveCached({ locale }: { locale: Locale }) {
+  "use cache";
+  cacheLife("minutes");
+  return <PanelLive locale={locale} live={loadEvidenceLive()} />;
+}
+
+export function HeroLivePanel({ locale, style }: { locale: Locale; style?: CSSProperties }) {
+  const w = WORDS[locale];
+  const counts = evidenceCounts(locale);
+  return (
+    <div
+      role="group"
+      aria-label={PANEL[locale].title}
+      data-hero-panel
+      // 頂緣對齊 h1 頂緣（地點小標 16px＋mb-6；3xl 20px＋mb-8），月亮在上方不會壓到
+      className="enter-up hidden xl:flex flex-col xl:col-start-2 xl:row-start-1 xl:row-span-2 justify-self-end w-full max-w-[420px] 3xl:max-w-[460px] mt-12 3xl:mt-15 px-6.5 pt-6.5 pb-2.5 3xl:px-8 3xl:pt-8 3xl:pb-4 border border-(--border) rounded-sm bg-(--bg)/55 backdrop-blur-sm text-[13px] 3xl:text-sm font-light text-(--muted)"
+      style={style}
+    >
+      <p aria-hidden className="mb-4 font-mono text-[11px] tracking-[0.25em] uppercase">
+        {PANEL[locale].title}
+      </p>
+      <Suspense fallback={<PanelLive locale={locale} live={null} />}>
+        <PanelLiveCached locale={locale} />
+      </Suspense>
+      <div className={panelRow}>
+        <span className="block mb-2.5">{w.made}</span>
+        <span className="grid grid-cols-3 gap-3">
+          {counts.map((c) => (
+            <Link key={c.track} href={c.href} data-track={c.track} className={`${panelLink} block`}>
+              <span className="block font-mono font-light text-2xl 3xl:text-[28px] leading-none tracking-tight text-(--text)">{nf.format(c.n)}</span>
+              <span className="block mt-1.5">{c.label}</span>
+            </Link>
+          ))}
+        </span>
+      </div>
     </div>
   );
 }
