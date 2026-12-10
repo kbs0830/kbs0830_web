@@ -93,10 +93,15 @@ export default function CredentialsView({ items }: { items: Credential[] }) {
             ) : (
               <p className="mt-1.5 text-xs font-light text-(--muted)">沒有檔案（只有紀錄）</p>
             )}
-            {(c.notes || c.source) && (
+            {(c.notes || c.source || (c.publicOk === "yes" && c.publicId)) && (
               <details className="mt-1 text-[13px] font-light leading-relaxed text-(--muted)">
                 <summary className="inline-flex min-h-11 cursor-pointer items-center">備註與來源</summary>
                 {c.notes && <p className="pb-1">{c.notes}</p>}
+                {c.publicOk === "yes" && c.publicId && (
+                  <p className="pb-1">
+                    公開驗證網址：<a href={`/credentials/${c.publicId}`} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline-offset-4 hover:underline">/credentials/{c.publicId}</a>
+                  </p>
+                )}
                 {c.source && /^https?:\/\//.test(c.source.url) && (
                   <a href={c.source.url} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline-offset-4 hover:underline">
                     來源：{c.source.type === "drive" ? "雲端硬碟" : c.source.type === "gmail" ? "Gmail" : "連結"}

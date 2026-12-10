@@ -39,6 +39,8 @@ export type Credential = {
   source: { type: string; url: string } | null;
   /** 將來公開頁可不可以列出「名稱＋日期＋發證單位」（檔案本身預設都不公開） */
   publicOk: PublicOk;
+  /** 公開驗證頁的隨機 ID（/credentials/<publicId>）；只有 publicOk 是 yes 才會有人用到 */
+  publicId: string | null;
   notes: string;
 };
 
@@ -103,6 +105,7 @@ function toCredential(raw: RawCredential): Credential | null {
     files,
     source: src && typeof src.url === "string" ? { type: str(src.type, "other"), url: src.url } : null,
     publicOk,
+    publicId: /^[a-z0-9]{10}$/.test(str(raw.publicId)) ? str(raw.publicId) : null,
     notes: str(raw.notes),
   };
 }

@@ -55,6 +55,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/ask/private", "monthly", 0.4),
     ...(HIRE_ENABLED ? [page("/hire", "monthly", 0.6)] : []),
     page("/resume", "monthly", 0.6),
+    page("/credentials", "monthly", 0.4), // 公開的證照與獲獎清單（資料在 data/，標 yes 的才列；驗證頁 /credentials/<id> 不進 sitemap）
     page("/blog", "weekly", 0.8),
     page("/flights", "monthly", 0.3),
     page("/hotels", "monthly", 0.3),
