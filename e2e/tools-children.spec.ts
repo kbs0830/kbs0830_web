@@ -50,20 +50,22 @@ test("「N 個工具」說的數字＝清單上的主卡數；分類膠囊的數
   for (const g of await page.locator("[data-tools-list] section[data-group]").all()) expect(await g.locator("[data-tool]").count()).toBeGreaterThanOrEqual(4);
 });
 
-test("搜尋子頁的字：留下主卡那一列，「找到 1 個」", async ({ page }) => {
+test("搜尋子頁的字：留下主卡那一列（同一張主卡只算 1 個，不是子頁一個＋主卡一個）", async ({ page }) => {
   await page.goto("/tools");
   const box = page.getByRole("searchbox", { name: /找工具/ });
   await expect(async () => {
     await box.fill("");
     await box.focus();
     await page.keyboard.type("行動電源");
-    await expect(page.getByRole("status")).toHaveText("找到 1 個", { timeout: 1000 });
+    // my-trip 的說明本來就提到行動電源，所以不寫死 1：重點是 power-bank＋luggage-rules 只算一列
+    await expect(page.getByRole("status")).toHaveText(/^找到 [12] 個$/, { timeout: 1000 });
   }).toPass();
+  await expect(page.locator("[data-tools-list] [data-tool]:visible")).toHaveCount(await page.getByRole("status").innerText().then((t) => Number(/\d+/.exec(t)![0])));
   await expect(page.locator('[data-tools-list] [data-tool="/tools/luggage-rules"]')).toBeVisible();
   await expect(page.locator('[data-tools-list] [data-tool="/tools/jpy"]')).toBeHidden();
-  // Enter 開的是命中的那頁（行動電源本身），不是主卡
+  // Enter 開的是命中的那一頁（power-bank 或說明也提到的 my-trip），不會多繞一層
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/tools\/(power-bank|luggage-rules)$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/tools\/(power-bank|luggage-rules|my-trip)$/, { timeout: 15_000 });
 });
 
 test("收藏：子頁以前被收藏過，現在仍在「我的收藏」（key：tool-favs，空格分隔）", async ({ page }) => {
