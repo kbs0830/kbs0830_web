@@ -144,7 +144,7 @@ const sections: PolicySection[] = [
           Your browser remembers that you have answered for this post, so it does not ask again.
         </p>
         <p>
-          <strong className="font-normal">Search</strong> (Ctrl+K quick jump, the post search box on the notes page, and “Did you mean” on the 404 page): each character you type is sent to the server right away so it can match posts (words typed halfway are sent too; a list of post titles is also downloaded so your browser can match titles first), and search terms are not stored separately, but like any other request the URL briefly appears in the request log above.
+          <strong className="font-normal">Search</strong> (Ctrl+K quick jump, the post search box on the notes page, and “Did you mean” on the 404 page): each character you type is sent to the server right away so it can match posts (words typed halfway are sent too; a list of post titles is also downloaded so your browser can match titles first), and search terms are not stored separately, but like any other request the URL briefly appears in the request log above. Results for common search terms (post titles and excerpts only, with no personal data and no record of who searched) are cached on Cloudflare’s edge servers for up to a day, so the next person searching the same words gets them from there.
         </p>
         <p>
           <strong className="font-normal"><In href="/tools">Tools</In> (in Chinese)</strong>: most calculate in your browser, and what you type is not sent (for example the flight-log poster, the CSP explainer, the User-Agent parser).

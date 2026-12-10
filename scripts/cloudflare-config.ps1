@@ -16,6 +16,9 @@
 #      Accept 要 text/markdown 的請求（Markdown for Agents 跟網頁同一個網址，快取 key 不看 Accept，混在一起會互相蓋掉）、
 #      首頁的 RSC 預取 /?_rsc=…（2026-11-30，TODO C20：-Purge 對首頁只能清 https://kbs0830.com/ 這個網址，帶查詢字串的清不到，
 #      部署後 Cloudflare 一直回舊建置的預取，A21s 上出現「preload 了舊字型卻沒用到」的警告；其他路徑用 prefix 清得到，照舊快取）
+#   5b. 站內搜尋 API 快取（2026-12-10，使用者：「Cloudflare 快取搜尋結果改呀」）：/api/search/text 照 origin 的 Cache-Control
+#      （public, max-age=60, s-maxage=86400；429／500 是 no-store）存在邊緣，同一個字第二個人搜就不用穿過 Tunnel。
+#      5. 排除了整個 /api/，所以另外一條、只對這一個路徑；-Purge 也清 kbs0830.com/api/search/text（部署換了文章就清）
 #
 # 用法（Windows PowerShell 5.1）：
 #   powershell -File scripts\cloudflare-config.ps1          只檢查，列出跟預期不同的地方（不改任何東西）
@@ -121,6 +124,20 @@ $cacheRule = @{
     }
 }
 
+# 5b. 站內搜尋 API：回應只跟網址有關（沒有 cookie、不看是誰），照 origin 的 Cache-Control 存（s-maxage 1 天、瀏覽器 60 秒；429／500 是 no-store 不會存）
+$searchCacheExpr = '(http.host eq "kbs0830.com" and http.request.uri.path eq "/api/search/text")'
+$searchCacheRule = @{
+    ref = "kbs0830_cache_search"
+    description = "站內搜尋 API 快取，照 origin Cache-Control（s-maxage 1 天）；部署時 -Purge 清（scripts/cloudflare-config.ps1）"
+    expression = $searchCacheExpr
+    action = "set_cache_settings"
+    action_parameters = @{
+        cache = $true
+        edge_ttl = @{ mode = "respect_origin" }
+        browser_ttl = @{ mode = "respect_origin" }
+    }
+}
+
 # 權限不夠時 Cloudflare 回 10000 Authentication error／9109 Unauthorized
 function Test-NoPermission($err) { return "$err" -match "HTTP 403|10000|9109|Authentication error|Unauthorized|not authorized" }
 
@@ -137,7 +154,7 @@ if ($Purge -or $PurgeAll) {
                 # 路由群組本身不是網址，要往裡面再列一層；en 是一般資料夾，照第一層算（/en 底下全清）
                 $groupDirs = @(Get-ChildItem $appDir -Directory -ErrorAction Stop | Where-Object { $_.Name -match '^\(.+\)$' } | ForEach-Object { Get-ChildItem $_.FullName -Directory -ErrorAction Stop })
                 $dirs = @(@(Get-ChildItem $appDir -Directory -ErrorAction Stop) + $groupDirs | Where-Object { $_.Name -notmatch '^[_(\[@]' -and $_.Name -ne "api" } | ForEach-Object { $_.Name })
-                $roots = @("sitemap", "robots", "feed.xml", "llms", "manifest", "site.webmanifest", "sw.js", "offline.html", "icon", "apple-icon", "jump-index", "favicon")
+                $roots = @("sitemap", "robots", "feed.xml", "llms", "manifest", "site.webmanifest", "sw.js", "offline.html", "icon", "apple-icon", "jump-index", "favicon", "api/search/text")
                 $prefixes = @($dirs + $roots | Select-Object -Unique | ForEach-Object { "kbs0830.com/$_" })
                 if ($dirs.Count -lt 5) { throw "src/app 的資料夾只讀到 $($dirs.Count) 個，不像是對的" }
                 Cf POST "/purge_cache" @{ files = @("https://kbs0830.com/", "https://kbs0830.com") } | Out-Null
@@ -241,6 +258,21 @@ try {
     } catch {
         if (Test-NoPermission $_) { $report += "靜態頁快取：skipped（token 沒有 Cache Rules 權限）" } else { throw }
     }
+
+    # 5b. 站內搜尋 API 快取（跟 5. 同一個 phase、不同 ref；條件不同也算漂移）
+    try {
+        $r = Set-RuleIfMissing "http_request_cache_settings" $searchCacheRule { param($x) $x.ref -eq "kbs0830_cache_search" }
+        if ($r -eq "ok") {
+            $epCache = Get-Entrypoint "http_request_cache_settings"
+            $curSearch = @($epCache.rules) | Where-Object { $_.ref -eq "kbs0830_cache_search" } | Select-Object -First 1
+            if ($curSearch -and "$($curSearch.expression)" -ne $searchCacheExpr) {
+                if ($Apply) { Cf PATCH "/rulesets/$($epCache.id)/rules/$($curSearch.id)" (@{ enabled = $true } + $searchCacheRule) | Out-Null; $report += "搜尋 API 快取：規則條件已更新" }
+                else { $drift += "搜尋 API 快取：規則條件跟預期不同（-Apply 會更新）" }
+            } else { $report += "搜尋 API 快取：ok" }
+        } elseif ($Apply) { $report += "搜尋 API 快取：$r" } else { $drift += "搜尋 API 快取：$r" }
+    } catch {
+        if (Test-NoPermission $_) { $report += "搜尋 API 快取：skipped（token 沒有 Cache Rules 權限）" } else { throw }
+    }
 } catch {
     $err = "Cloudflare API 失敗：$($_.Exception.Message)"
     Say $err
@@ -296,6 +328,21 @@ if ($Apply) {
         $ok = ($want -eq "HIT" -and $s -eq "HIT") -or ($want -ne "HIT" -and $s -ne "HIT")
         $mark = "NG"; if ($ok) { $mark = "OK" }
         Say "  [$mark] 快取 $u：cf-cache-status=$s（預期 $want）"
+    }
+    # 搜尋 API（5b）：正式站要先部署送 public, s-maxage 的版本才會 HIT；還是 private 的舊版就只提示、不算 NG
+    $searchUrl = "https://kbs0830.com/api/search/text?kind=post&limit=10&q=cfcheck"
+    $searchCc = ""
+    try {
+        $wr = [Net.HttpWebRequest]::Create($searchUrl); $wr.UserAgent = "kbs0830-cloudflare-config"
+        $resp = $wr.GetResponse(); $searchCc = "$($resp.Headers["Cache-Control"])"; $resp.Close()
+    } catch { $searchCc = "error" }
+    if ($searchCc -notmatch "s-maxage") {
+        Say "  [--] 快取 $searchUrl：origin 送的是「$searchCc」，正式站部署新版（public, s-maxage）後再跑一次 -Apply 或 curl -sI 兩次看 HIT"
+    } else {
+        Start-Sleep -Seconds 2
+        $s = & $cacheStatus $searchUrl
+        $mark = "NG"; if ($s -eq "HIT") { $mark = "OK" }
+        Say "  [$mark] 快取 $searchUrl：cf-cache-status=$s（預期 HIT）"
     }
     Write-TimestampedLog -LogFile $logFile -Message "cloudflare-config -Apply：$($report -join '；')"
     exit 0

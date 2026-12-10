@@ -13,7 +13,8 @@ describe("GET /api/search/text", () => {
     const { GET } = await import("./route");
     const res = await GET(get("q=" + encodeURIComponent("工作排程器") + "&kind=post&limit=3"));
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("private, max-age=60");
+    // 可以給 Cloudflare 邊緣存（回應只跟網址有關），瀏覽器只存 60 秒
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=86400");
     const body = (await res.json()) as SearchResponse;
     expect(body.q).toBe("工作排程器");
     expect(body.results.length).toBeGreaterThan(0);
@@ -59,6 +60,23 @@ describe("GET /api/search/text", () => {
     const codes: number[] = [];
     for (let i = 0; i < 152; i++) codes.push((await GET(get("q=typescript", "9.9.9.9"))).status);
     expect(codes.filter((c) => c === 429)).toHaveLength(2);
+    // 429 不能被邊緣快取（不然所有人都拿到 429）
+    expect((await GET(get("q=typescript", "9.9.9.9"))).headers.get("cache-control")).toBe("no-store");
     expect((await GET(get("q=typescript", "8.8.8.8"))).status).toBe(200);
+  });
+
+  it("查詢出錯回 500＋no-store（邊緣不能存錯誤）", async () => {
+    vi.doMock("@/features/site-search/lib/site-index", () => ({
+      getSiteIndex: () => {
+        throw new Error("boom");
+      },
+    }));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { GET } = await import("./route");
+    const res = await GET(get("q=typescript", "7.7.7.7"));
+    expect(res.status).toBe(500);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    err.mockRestore();
+    vi.doUnmock("@/features/site-search/lib/site-index");
   });
 });
