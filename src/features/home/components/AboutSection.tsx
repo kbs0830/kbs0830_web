@@ -461,9 +461,9 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
           </Reveal>
         )}
 
-        <div className={`grid lg:grid-cols-2 gap-10 lg:gap-16 ${full ? "mb-14 md:mb-20" : ""}`}>
+        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 ${full ? "mb-14 md:mb-20" : ""}`}>
           <Reveal delay={0.1}>
-            <div className="space-y-5 font-light leading-relaxed text-[15px] 3xl:text-[17px] break-keep">
+            <div className="min-w-0 space-y-5 font-light leading-relaxed text-[15px] 3xl:text-[17px] break-keep">
               {/* 手機（TODO P1，2026-11-28）：照片縮成 64px、跟第一段並排（圖左字右），不再自己佔一行；桌機照舊照片在上 */}
               <div className="flex items-start gap-4 sm:block">
                 <Image

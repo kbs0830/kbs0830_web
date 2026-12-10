@@ -94,7 +94,7 @@ export default function ArchitectureDiagram({
       {/* 「可以左右滑」放在圖框上面：圖比一個手機螢幕還高，放下面進到圖時根本看不到 */}
       {scrolls && <p className="sm:hidden mb-1.5 text-[11px] font-light text-(--muted)">{en ? "← Wide diagram: swipe sideways →" : "← 圖比較寬，可以左右滑動 →"}</p>}
       {body}
-      {caption && <figcaption className="max-w-2xl mt-2.5 text-[13px] font-light text-(--muted) leading-relaxed">{caption}</figcaption>}
+      {caption && <figcaption className="max-w-2xl mt-2.5 wrap-anywhere text-[13px] font-light text-(--muted) leading-relaxed">{caption}</figcaption>}
     </figure>
   );
 }
