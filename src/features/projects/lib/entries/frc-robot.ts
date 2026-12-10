@@ -17,6 +17,8 @@ export default {
     "FRC 7527 隊成員。2022 新北鴻海區域賽拿下聯盟冠軍與自動控制獎，並參加美國休士頓的 FIRST Championship 世界賽。",
   tags: ["Python", "Raspberry Pi", "LabVIEW", "CNC", "FRC"],
   github: "",
+  sourceNote: "程式碼未公開（課程／團隊專題）",
+  sourceNoteEn: "Source not public (course/team project)",
   highlight: "2022 New Taipei x Hon Hai Regional Winner · FIRST Championship, Houston",
   highlightZh: "2022 新北鴻海區域賽聯盟冠軍 · 休士頓世界賽",
   status: "完成",

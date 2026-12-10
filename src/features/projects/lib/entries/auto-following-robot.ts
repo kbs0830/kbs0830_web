@@ -14,6 +14,8 @@ export default {
     "Jetson Nano 執行 YOLOv8 即時人員辨識，透過 Arduino ＋ H 橋馬達驅動器控制沿用自 FRC 的底盤追蹤目標。參加 2024 年全國專題競賽，獲動力機械群全國佳作。",
   tags: ["Python", "Jetson Nano", "YOLOv8", "OpenCV", "Arduino"],
   github: "",
+  sourceNote: "程式碼未公開（課程／團隊專題）",
+  sourceNoteEn: "Source not public (course/team project)",
   highlight: "2024 National Special Projects Competition — Excellence Award",
   highlightZh: "2024 全國專題競賽 · 動力機械群全國佳作",
   status: "完成",

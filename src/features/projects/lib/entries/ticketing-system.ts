@@ -14,6 +14,8 @@ export default {
     "文化活動線上報名系統。匯款付款、參加者用 LINE／Email 回報帳號後五碼對帳，Google Sheets 資料儲存、Email 重試機制，部署至 Render。",
   tags: ["Python", "Flask", "JavaScript", "Google Sheets API", "SMTP", "Gunicorn"],
   github: "",
+  sourceNote: "程式碼未公開（已停止維護）",
+  sourceNoteEn: "Source not public (no longer maintained)",
   highlight: "Full registration flow: form → payment → email notification",
   highlightZh: "完整報名流程：填表 → 付款確認 → Email 通知",
   status: "完成",

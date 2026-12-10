@@ -29,7 +29,8 @@ function Row({ label, labelEn, en, children }: { label: string; labelEn: string;
 
 export default function ProjectSummary({ project, en, className = "" }: { project: Project; en: boolean; className?: string }) {
   const role = (en ? projectDetailEn[project.slug] : project.detail)?.caseStudy?.role;
-  const hasLinks = !!project.live || !!project.github;
+  const sourceNote = en ? project.sourceNoteEn : project.sourceNote;
+  const hasLinks = !!project.live || !!project.github || !!sourceNote;
   const liveParts = project.live ? (en ? (projectLiveEn[project.slug] ?? project.live.label) : project.live.label).split(/\s*·\s*/) : [];
 
   return (
@@ -82,6 +83,7 @@ export default function ProjectSummary({ project, en, className = "" }: { projec
                 {en ? "Source code" : "原始碼 · Source Code"}
               </a>
             )}
+            {!project.github && sourceNote && <span className="text-xs text-(--muted) font-mono py-1 -my-1">{sourceNote}</span>}
           </span>
         </Row>
       )}

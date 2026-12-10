@@ -159,6 +159,9 @@ function ProjectCard({
                 <GitHubIcon />
               </a>
             )}
+            {!project.github && (en ? project.sourceNoteEn : project.sourceNote) && (
+              <span className="hidden sm:block relative z-20 text-xs text-(--muted) font-light ml-2 shrink-0">{en ? project.sourceNoteEn : project.sourceNote}</span>
+            )}
           </div>
 
           {/* 中文說明（主） */}

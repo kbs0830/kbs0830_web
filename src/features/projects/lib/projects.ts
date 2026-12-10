@@ -76,6 +76,9 @@ export interface Project {
   descriptionZh: string;
   tags: string[];
   github?: string;
+  /** 沒有 GitHub／Demo 的作品，在原本放 GitHub 連結的位置改顯示這句（中文）；英文頁用 sourceNoteEn */
+  sourceNote?: string;
+  sourceNoteEn?: string;
   highlight: string;
   highlightZh: string;
   status: "完成" | "製作中" | "學習記錄" | "課程專題";
