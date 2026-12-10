@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useJson } from "@/shared/client/hooks";
 import { useLocale } from "@/shared/client/use-locale";
 import { ui } from "@/shared/i18n/ui";
 
@@ -17,22 +17,10 @@ interface VisitorStatsData {
 }
 
 export default function VisitorStats() {
-  const [stats, setStats] = useState<VisitorStatsData | null>(null);
+  // 只讀。回報造訪是 layout 的 VisitBeacon（每一頁都算，2026-11-09 起），這裡再 POST 首頁會算兩次
+  const data = useJson<VisitorStatsData>("/api/visitor-stats");
+  const stats = data === "error" ? null : data; // 讀不到就不顯示
   const locale = useLocale();
-
-  useEffect(() => {
-    // 只讀。回報造訪是 layout 的 VisitBeacon（每一頁都算，2026-11-09 起），這裡再 POST 首頁會算兩次
-    const ac = new AbortController();
-    void (async () => {
-      try {
-        const res = await fetch("/api/visitor-stats", { signal: ac.signal });
-        setStats(await res.json());
-      } catch {
-        // 讀不到就不顯示
-      }
-    })();
-    return () => ac.abort();
-  }, []);
 
   if (!stats) return null;
   const t = ui(locale);
