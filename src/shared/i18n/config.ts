@@ -186,6 +186,10 @@ export function japanesePath(zhPath: string): Route | null {
   return (zhPath === "/" ? "/ja" : `/ja${zhPath}`) as Route;
 }
 
+/** 中文版已經併進別頁（308）、只剩英文頁的網址：中文網址 → 中文該去的頁（2026-12-10 /tools 整理）。
+ *  這些頁不寫 hreflang（只剩一種語言，寫了會指向轉址頁、seo-audit 擋），語言切換的「中文」直接連到併進去的那頁 */
+export const ZH_MOVED: Readonly<Record<string, string>> = { "/tools/fukuoka-day-trips": "/tools/japan-intercity#fukuoka" };
+
 /** 英文或日文網址 → 中文網址（有英文／日文頁一定有對應的中文頁） */
 export function chinesePath(path: string): Route {
   const rest = path.replace(/^\/(?:en|ja)(?=\/|$)/, "");

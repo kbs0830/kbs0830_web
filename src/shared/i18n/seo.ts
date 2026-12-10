@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/shared/site/site";
-import { chinesePath, englishPath, japanesePath, LOCALE_INFO, localeOf, type Locale } from "./config";
+import { chinesePath, englishPath, japanesePath, LOCALE_INFO, localeOf, ZH_MOVED, type Locale } from "./config";
 
 // 多語版的 SEO 小工具（2026-12-01 雙語版，待辦 A4；2026-12-02 加日文）：hreflang（alternates.languages）跟 og:locale 都從這裡產生，
 // 同一頁的每個語言版本互相指向（含自己）——hreflang 一定要雙向，只有一邊寫 Google 會整組忽略（e2e/i18n.spec.ts、i18n-ja.spec.ts 會擋）。
@@ -12,6 +12,7 @@ export function languageAlternates(path: string): Record<string, string> | undef
   const en = englishPath(zh);
   const ja = japanesePath(zh);
   if (!en && !ja) return undefined;
+  if (ZH_MOVED[zh]) return undefined; // 中文版已轉址、只剩英文頁：沒有第二種語言可以對照
   return {
     [LOCALE_INFO["zh-Hant"].hreflang]: zh,
     ...(en && { [LOCALE_INFO.en.hreflang]: en }),

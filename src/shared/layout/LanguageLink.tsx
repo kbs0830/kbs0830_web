@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { chinesePath, englishPath, japanesePath, localeOf, type Locale } from "@/shared/i18n/config";
+import { chinesePath, englishPath, japanesePath, localeOf, ZH_MOVED, type Locale } from "@/shared/i18n/config";
 
 // 語言切換（2026-12-01 雙語版，待辦 A4）：只放在右上角選單跟頁尾，頁首不放——使用者：「只放在選單和頁尾，我主要是被AI查詢比較好被發現」。
 // 2026-12-02 加日文：現在的語言以外的兩種都列出來（中文頁：English・日本語；英文頁：中文・日本語；日文頁：中文・English）。
@@ -20,7 +20,7 @@ function targets(path: string, withCurrent = false): Target[] {
   const en = englishPath(zh) as string | null;
   const ja = japanesePath(zh) as string | null;
   const all: Target[] = [
-    { locale: "zh-Hant", label: "中文", htmlLang: "zh-Hant", href: zh },
+    { locale: "zh-Hant", label: "中文", htmlLang: "zh-Hant", href: ZH_MOVED[zh] ?? zh },
     { locale: "en", label: "English", htmlLang: "en", href: (en ?? "/en") as Route, title: en ? "English version of this page" : here === "ja" || ja ? "This page has no English version — go to the English home page" : "This page is only in Chinese — go to the English home page" },
     { locale: "ja", label: "日本語", htmlLang: "ja", href: (ja ?? "/ja") as Route, title: ja ? "このページの日本語版" : "このページは日本語版がありません — 日本語のホームへ" },
   ];
