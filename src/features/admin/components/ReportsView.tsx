@@ -35,24 +35,87 @@ function Kpi({ label, value, cmp }: { label: string; value: string; cmp?: string
   );
 }
 
-function Block({ title, en, children, note }: { title: string; en: string; children: React.ReactNode; note?: React.ReactNode }) {
+// 2026-12-11（三家 AI 討論 C7）：報表手機 9.9 屏、沒有目錄。改成
+//   ① 頂端 sticky 段落 chip（黏在後台分頁列下面），點了跳到那一段
+//   ② 每個清單預設只列前 5 筆，其餘點「其餘 N 筆」；每段的次要明細收進「更多明細」<details>（全站 <details> 已有展開動畫）
+//   ③ 段標題旁直接寫「比上期 ±%」，不用捲到 KPI 才知道是升是降
+// 收合只省閱讀、不省伺服器計算（資料照樣一次讀完，demo 共用同一套畫面）
+const TOP = 5;
+/** 段落 chip 黏在後台分頁列（AdminNav，高 53px）下面；段落標題捲過去時要讓出兩條黏住的列 */
+const SECTIONS = [
+  { id: "rep-visitors", label: "訪客" },
+  { id: "rep-traffic", label: "流量" },
+  { id: "rep-ops", label: "維運" },
+  { id: "rep-radar", label: "雷達" },
+  { id: "rep-khh", label: "機場" },
+  { id: "rep-gsc", label: "搜尋" },
+  { id: "rep-index", label: "收錄" },
+  { id: "rep-feedback", label: "回饋" },
+  { id: "rep-changes", label: "更新" },
+] as const;
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** 比上期幾 %：前一期是 0 就不寫（沒得比） */
+const pct = (cur: number, prev: number) => {
+  if (prev <= 0) return null;
+  const p = Math.round(((cur - prev) / prev) * 100);
+  return `${p >= 0 ? "+" : ""}${p}%`;
+};
+
+function Block({ id, title, en, trend, children, note }: { id: SectionId; title: string; en: string; trend?: string | null; children: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <section className="mb-12 min-w-0">
-      <SectionHeading as="h2" en={en}>
-        {title}
-      </SectionHeading>
+    <section id={id} className="mb-12 min-w-0 scroll-mt-32">
+      <div className="flex items-baseline gap-3 mb-4">
+        <SectionHeading as="h2" en={en} className="">
+          {title}
+        </SectionHeading>
+        {trend && <span className="ml-auto shrink-0 font-mono text-[11px] text-(--muted)">{trend}</span>}
+      </div>
       {children}
       {note && <p className="text-xs text-(--muted) font-light mt-3 leading-relaxed">{note}</p>}
     </section>
   );
 }
 
+/** 一段的次要明細：預設收起來，標題列寫裡面有什麼（≥ 44px 整條可點） */
+function More({ what, children }: { what: string; children: React.ReactNode }) {
+  return (
+    <details className="group/more mt-6 border-y border-(--border)">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm text-(--muted) hover:text-(--text) transition-colors [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="font-mono transition-transform duration-300 ease-(--ease-ma) group-open/more:rotate-45">+</span>
+        <span className="min-w-0">
+          更多明細<span className="text-xs font-light">　{what}</span>
+        </span>
+      </summary>
+      <div className="space-y-8 pt-2 pb-6">{children}</div>
+    </details>
+  );
+}
+
+/** 清單只列前 5 筆，其餘收進「其餘 N 筆」；比例照全部的總數算 */
+function Rest({ count, children }: { count: number; children: React.ReactNode }) {
+  if (count <= 0) return null;
+  return (
+    <details className="group/rest">
+      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 text-xs text-(--accent) [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="transition-transform group-open/rest:rotate-90">▸</span>
+        其餘 {count} 筆
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function Shares({ label, entries, total }: { label?: string; entries: Entry[]; total?: number }) {
   if (!entries.length) return null;
+  const sum = total ?? entries.reduce((n, [, v]) => n + v, 0);
   return (
     <div className="min-w-0">
       {label && <p className="text-[11px] text-(--muted) font-mono tracking-wide mb-1">{label}</p>}
-      <ShareList entries={entries} total={total ?? entries.reduce((n, [, v]) => n + v, 0)} />
+      <ShareList entries={entries.slice(0, TOP)} total={sum} />
+      <Rest count={entries.length - TOP}>
+        <ShareList entries={entries.slice(TOP)} total={sum} />
+      </Rest>
     </div>
   );
 }
@@ -108,6 +171,16 @@ export function ReportsBody({
   const cmpLabel = period === "day" ? "前一天" : period === "week" ? "上週" : "上個月";
   const cmp = (cur: number, prev: number) => `${cmpLabel} ${N(prev)}${delta(cur, prev)}`;
   const sessionsTotal = r.direct != null ? r.direct + r.refKinds.reduce((n, [, c]) => n + c, 0) : undefined;
+  const vs = (cur: number, prev: number, label = cmpLabel) => {
+    const p = pct(cur, prev);
+    return p ? `比${label} ${p}` : null;
+  };
+  const cf = r.cloudflare && r.cloudflare.cur.days > 0 ? r.cloudflare : null;
+  // 有哪幾段（沒資料的段落整段不畫，chip 也不列）
+  const present = new Set<SectionId>(["rep-visitors", "rep-traffic", "rep-ops", "rep-radar", "rep-khh", "rep-changes"]);
+  if (gsc) present.add("rep-gsc");
+  if (gscIndex) present.add("rep-index");
+  if (feedback.length > 0) present.add("rep-feedback");
 
   return (
     <>
@@ -155,6 +228,25 @@ export function ReportsBody({
       </nav>
       )}
 
+      {/* 段落目錄：黏在後台分頁列下面，手機橫向捲 */}
+      <nav
+        aria-label="報表段落"
+        className="sticky top-[53px] z-20 -mx-6 px-6 py-2 mb-6 bg-(--nav-bg) backdrop-blur-md border-b border-(--border)"
+      >
+        <ul className="flex gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+          {SECTIONS.filter((x) => present.has(x.id)).map((x) => (
+            <li key={x.id} className="shrink-0">
+              <a
+                href={`#${x.id}`}
+                className="inline-flex items-center h-8 pill-3/8 rounded-full border border-(--border) text-xs text-(--muted) hover:text-(--text) hover:border-(--text) transition-colors"
+              >
+                {x.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-4">
         <Kpi label="真人瀏覽" value={N(v.cur.views)} cmp={cmp(v.cur.views, v.prev.views)} />
         <Kpi label="造訪" value={N(v.cur.sessions)} cmp={cmp(v.cur.sessions, v.prev.sessions)} />
@@ -167,8 +259,10 @@ export function ReportsBody({
       </p>
 
       <Block
+        id="rep-visitors"
         title="真人訪客"
         en="Visitors"
+        trend={vs(v.cur.views, v.prev.views)}
         note={r.detailSince && r.detailSince !== range.from ? `熱門頁面、來源、國家、裝置是 ${md(r.detailSince)} 起才逐日記的，之前只有總數。` : r.detailSince ? undefined : "這段期間還沒有逐日的分類（2026-11-25 起才開始記）。"}
       >
         <div className="border border-(--border) rounded-sm bg-(--bg) p-4 sm:p-5 mb-8">
@@ -201,18 +295,29 @@ export function ReportsBody({
             />
           )}
         </div>
+        {/* 熱門頁面、來源只放這裡（C10：/admin/traffic 改成連過來） */}
         <div className="space-y-8">
           <Shares label="熱門頁面（瀏覽）" entries={r.pages.map(([path, n]): Entry => [pageTitle(path), n])} />
           <Shares label="外部來源（造訪）" entries={r.direct != null ? [["直接進入", r.direct], ...r.refKinds] : r.refKinds} total={sessionsTotal} />
-          <Shares label="來源網域" entries={r.referrers} />
-          <Shares label="國家（瀏覽）" entries={r.countries.map(([c, n]): Entry => [`${regionName(c)}`, n])} />
-          <Shares label="裝置（造訪）" entries={r.devices} />
-          <Shares label="瀏覽器" entries={r.browsers} />
-          <Shares label="作業系統" entries={r.os} />
         </div>
+        {(r.referrers.length > 0 || r.countries.length > 0 || r.devices.length > 0) && (
+          <More what="來源網域、國家、裝置、瀏覽器、作業系統">
+            <Shares label="來源網域" entries={r.referrers} />
+            <Shares label="國家（瀏覽）" entries={r.countries.map(([c, n]): Entry => [`${regionName(c)}`, n])} />
+            <Shares label="裝置（造訪）" entries={r.devices} />
+            <Shares label="瀏覽器" entries={r.browsers} />
+            <Shares label="作業系統" entries={r.os} />
+          </More>
+        )}
       </Block>
 
-      <Block title="流量" en="Traffic" note="Cloudflare 含機器人、用 UTC 日期；到達主機的請求不含 Cloudflare 快取直接回的。">
+      <Block
+        id="rep-traffic"
+        title="流量"
+        en="Traffic"
+        trend={cf ? vs(cf.cur.requests, cf.prev.requests) : r.raw?.prev ? vs(r.raw.cur.total, r.raw.prev.total) : null}
+        note="Cloudflare 含機器人、用 UTC 日期；到達主機的請求不含 Cloudflare 快取直接回的。"
+      >
         {r.cloudflare && r.cloudflare.cur.days > 0 ? (
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-8">
             <Kpi label="Cloudflare 訪客" value={N(r.cloudflare.cur.uniques)} cmp={cmp(r.cloudflare.cur.uniques, r.cloudflare.prev.uniques)} />
@@ -229,19 +334,17 @@ export function ReportsBody({
             <Empty>Cloudflare 這段還沒有數字（它用 UTC 日期、網站一小時抓一次）。</Empty>
           </div>
         )}
-        <div className="space-y-8">
-          {r.raw ? (
-            <>
-              <Shares
-                label={`到達主機的頁面請求：${N(r.raw.cur.total)}${r.raw.prev ? delta(r.raw.cur.total, r.raw.prev.total) : ""}`}
-                entries={Object.entries(RAW_NAMES).map(([k, name]): Entry => [name, r.raw!.cur[k] ?? 0])}
-                total={r.raw.cur.total}
-              />
-              <Shares label="爬蟲" entries={r.raw.names} />
-            </>
-          ) : (
-            <Empty>到達主機的請求 11/25 起才逐日記。</Empty>
-          )}
+        {r.raw ? (
+          <Shares
+            label={`到達主機的頁面請求：${N(r.raw.cur.total)}${r.raw.prev ? delta(r.raw.cur.total, r.raw.prev.total) : ""}`}
+            entries={Object.entries(RAW_NAMES).map(([k, name]): Entry => [name, r.raw!.cur[k] ?? 0])}
+            total={r.raw.cur.total}
+          />
+        ) : (
+          <Empty>到達主機的請求 11/25 起才逐日記。</Empty>
+        )}
+        <More what="爬蟲、404、外部連結、站內搜尋、Web Vitals">
+          {r.raw && <Shares label="爬蟲" entries={r.raw.names} />}
           {r.notFound && (
             <div>
               <Shares label={`404：${N(r.notFound.total)} 次（掃描器另外 ${N(r.notFound.scanners)} 次）`} entries={r.notFound.paths} total={r.notFound.total} />
@@ -310,7 +413,7 @@ export function ReportsBody({
                 {m.metric} 是哪個元素造成的（全站最近 {m.total} 筆；超過 good 門檻的次數多的排前面；選擇器是訪客瀏覽器送來的，只當線索）
               </p>
               <ul className="border-y border-(--border) divide-y divide-(--border) text-sm">
-                {m.rows.map((x) => (
+                {m.rows.slice(0, TOP).map((x) => (
                   <li key={x.target} className="py-2">
                     <p className="font-mono text-xs break-all">{x.target}</p>
                     <p className="text-xs text-(--muted) font-light mt-0.5">
@@ -320,12 +423,13 @@ export function ReportsBody({
                   </li>
                 ))}
               </ul>
+              {m.rows.length > TOP && <p className="mt-1 text-xs font-light text-(--muted)">只列前 {TOP} 個，共 {m.rows.length} 個。</p>}
             </div>
           ))}
-        </div>
+        </More>
       </Block>
 
-      <Block title="維運" en="Operations">
+      <Block id="rep-ops" title="維運" en="Operations">
         <ul className="border-y border-(--border) divide-y divide-(--border) text-sm font-light">
           <li className="py-2.5 flex justify-between gap-4">
             <span>可用率</span>
@@ -362,7 +466,8 @@ export function ReportsBody({
           ))}
         </ul>
         {(r.boots.length > 0 || r.restarts.length > 0 || r.deploys.failed + r.deploys.rollback > 0) && (
-          <ul className="mt-6 space-y-2 text-sm font-light">
+          <More what={`開機、重啟、部署失敗 ${r.boots.length + r.restarts.length + r.deploys.failed + r.deploys.rollback} 筆`}>
+          <ul className="space-y-2 text-sm font-light">
             {r.boots.map((b) => (
               <li key={b.time}>
                 <span className="font-mono text-(--muted) mr-2">{twTime(b.time)}</span>開機：{b.text}
@@ -383,10 +488,11 @@ export function ReportsBody({
                 </li>
               ))}
           </ul>
+          </More>
         )}
       </Block>
 
-      <Block title="自家雷達" en="Radar">
+      <Block id="rep-radar" title="自家雷達" en="Radar">
         {r.radar ? (
           <>
             <dl className="grid grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-8">
@@ -394,17 +500,19 @@ export function ReportsBody({
               <Kpi label="最多同時" value={String(r.radar.peak)} />
               <Kpi label="在線" value={r.radar.onlinePct != null ? `${r.radar.onlinePct}%` : "–"} />
             </dl>
-            <div className="space-y-8">
-              <Shares label="航空公司" entries={r.radar.airlines} />
-              <Shares label="機型" entries={r.radar.types} />
-            </div>
+            <Shares label="航空公司" entries={r.radar.airlines} />
+            {r.radar.types.length > 0 && (
+              <More what="機型">
+                <Shares label="機型" entries={r.radar.types} />
+              </More>
+            )}
           </>
         ) : (
           <Empty>這段期間沒有雷達資料。</Empty>
         )}
       </Block>
 
-      <Block title="小港機場" en="KHH delays" note="準點＝比表定晚 15 分鐘以內；只算已經起飛／抵達／取消的班次。11/25 起才開始記。">
+      <Block id="rep-khh" title="小港機場" en="KHH delays" note="準點＝比表定晚 15 分鐘以內；只算已經起飛／抵達／取消的班次。11/25 起才開始記。">
         {r.delays.flights > 0 ? (
           <>
             <dl className="grid grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
@@ -414,7 +522,7 @@ export function ReportsBody({
             </dl>
             {r.delays.worst.length > 0 && (
               <ul className="border-y border-(--border) divide-y divide-(--border) text-sm font-light">
-                {r.delays.worst.map((w) => (
+                {r.delays.worst.slice(0, TOP).map((w) => (
                   <li key={w.code + w.dir} className="py-2.5 flex justify-between gap-4">
                     <span className="min-w-0 truncate">
                       <span className="font-mono">{w.code}</span> {w.dir === "dep" ? "→" : "←"} {w.place}
@@ -434,8 +542,10 @@ export function ReportsBody({
 
       {gsc && (
         <Block
+          id="rep-gsc"
           title="Google 搜尋"
           en="Search Console"
+          trend={vs(gsc.analytics.cur.clicks, gsc.analytics.prev.clicks, "前 28 天")}
           note={`近 ${gsc.analytics.days} 天（${gsc.analytics.range}，Google 的資料晚 2～3 天），不隨上面的期間切換；更新於 ${twTime(gsc.fetchedAt)}。搜尋字詞太冷門的 Google 會隱藏，所以通常只有幾個。搜尋字詞只在後台看。`}
         >
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-8">
@@ -444,15 +554,18 @@ export function ReportsBody({
             <Kpi label="點擊率" value={`${(gsc.analytics.cur.ctr * 100).toFixed(1)}%`} />
             <Kpi label="平均排名" value={gsc.analytics.cur.position ? gsc.analytics.cur.position.toFixed(1) : "–"} />
           </dl>
-          <div className="space-y-8">
-            <Shares label="搜尋字詞（曝光次數）" entries={gsc.analytics.queries.map((q): Entry => [q.key, q.impressions])} />
-            <Shares label="被搜尋到的頁面（曝光次數）" entries={gsc.analytics.pages.slice(0, 10).map((q): Entry => [pageTitle(q.key), q.impressions])} />
-          </div>
+          <Shares label="搜尋字詞（曝光次數）" entries={gsc.analytics.queries.map((q): Entry => [q.key, q.impressions])} />
+          {gsc.analytics.pages.length > 0 && (
+            <More what="被搜尋到的頁面">
+              <Shares label="被搜尋到的頁面（曝光次數）" entries={gsc.analytics.pages.slice(0, 10).map((q): Entry => [pageTitle(q.key), q.impressions])} />
+            </More>
+          )}
         </Block>
       )}
 
       {gscIndex && (
         <Block
+          id="rep-index"
           title="Google 收錄狀態"
           en="Index coverage"
           note={`每週逐網址問 Google（URL Inspection API）；更新於 ${twTime(gscIndex.fetchedAt)}。「已找到 - 尚未建立索引」＝Google 知道這頁但還沒排到去抓，通常等就好；「已檢索 - 尚未建立索引」才是內容太薄或太像別頁，要改。「Google 還不知道」多半是剛上線的新頁，sitemap 會帶它去。`}
@@ -463,7 +576,7 @@ export function ReportsBody({
             <Kpi label="這次新收錄" value={gscIndex.newlyIndexed.length ? `+${gscIndex.newlyIndexed.length}` : "0"} />
             <Kpi label="收錄率" value={`${Math.round((gscIndex.index.indexed / Math.max(1, gscIndex.index.total)) * 100)}%`} />
           </dl>
-          <div className="space-y-8">
+          <More what="各狀態頁數、還沒收錄的頁">
             <Shares label="各狀態頁數" entries={Object.entries(gscIndex.index.states).sort((a, b) => b[1] - a[1])} />
             {gscIndex.index.pages.some((p) => !p.indexed) && (
               <div>
@@ -483,32 +596,38 @@ export function ReportsBody({
             {gscIndex.newlyIndexed.length > 0 && (
               <p className="text-xs text-(--muted) font-light leading-relaxed">這次新收錄：{gscIndex.newlyIndexed.join("、")}</p>
             )}
-          </div>
+          </More>
         </Block>
       )}
 
       {feedback.length > 0 && (
         <Block
+          id="rep-feedback"
           title="文章回饋"
           en="Was it helpful?"
           note="記事最後「這篇有幫到你嗎？」的累計票數（不分期間，只算真人瀏覽器、不存是誰）。票數少的時候比例沒有意義，要有 5 票以上再看。「沒有」可以選原因，這裡列最多人選的那個。"
         >
-          <ul className="border-y border-(--border) divide-y divide-(--border) text-sm font-light">
-            {feedback.map((f) => (
-              <li key={f.slug} className="py-3">
-                <p className="text-(--text) [overflow-wrap:anywhere]">{postTitles.get(f.slug) ?? f.slug}</p>
-                <p className="mt-0.5 font-mono text-xs text-(--muted)">
-                  有 {f.yes}・沒有 {f.no}
-                  {f.yes + f.no >= 5 ? `・有幫助 ${f.helpfulPct}%` : "・（票數還太少）"}
-                  {f.topReason && `・沒有的原因：${REASON_LABEL[f.topReason]}`}
-                </p>
-              </li>
-            ))}
-          </ul>
+          {[feedback.slice(0, TOP), feedback.slice(TOP)].map((list, i) => {
+            const ul = (
+              <ul className="border-y border-(--border) divide-y divide-(--border) text-sm font-light">
+                {list.map((f) => (
+                  <li key={f.slug} className="py-3">
+                    <p className="text-(--text) [overflow-wrap:anywhere]">{postTitles.get(f.slug) ?? f.slug}</p>
+                    <p className="mt-0.5 font-mono text-xs text-(--muted)">
+                      有 {f.yes}・沒有 {f.no}
+                      {f.yes + f.no >= 5 ? `・有幫助 ${f.helpfulPct}%` : "・（票數還太少）"}
+                      {f.topReason && `・沒有的原因：${REASON_LABEL[f.topReason]}`}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            );
+            return i === 0 ? <div key="top">{ul}</div> : <Rest key="rest" count={list.length}>{ul}</Rest>;
+          })}
         </Block>
       )}
 
-      <Block title="網站更新" en="Changes">
+      <Block id="rep-changes" title="網站更新" en="Changes" trend={r.changes.length ? `${r.changes.length} 筆` : null}>
         {r.posts.length > 0 && (
           <ul className="mb-6 space-y-2">
             {r.posts.map((p) => (
@@ -522,18 +641,23 @@ export function ReportsBody({
           </ul>
         )}
         {r.changes.length ? (
-          <ul className="border-y border-(--border) divide-y divide-(--border) text-sm font-light">
-            {r.changes.map((c) => (
-              <li key={c.sha} className="py-2.5 grid grid-cols-[3rem_1fr] gap-3">
-                <span className="font-mono text-(--muted)">{md(c.date)}</span>
-                {/* overflow-wrap:anywhere：同 /changelog，commit 標題裡的長路徑不換行會把整頁撐寬（2026-12-01） */}
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="text-(--muted)">{c.scope}　</span>
-                  {c.text}
-                </span>
-              </li>
-            ))}
-          </ul>
+          [r.changes.slice(0, TOP), r.changes.slice(TOP)].map((list, i) => {
+            const ul = (
+              <ul className="border-y border-(--border) divide-y divide-(--border) text-sm font-light">
+                {list.map((c) => (
+                  <li key={c.sha} className="py-2.5 grid grid-cols-[3rem_1fr] gap-3">
+                    <span className="font-mono text-(--muted)">{md(c.date)}</span>
+                    {/* overflow-wrap:anywhere：同 /changelog，commit 標題裡的長路徑不換行會把整頁撐寬（2026-12-01） */}
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="text-(--muted)">{c.scope}　</span>
+                      {c.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            );
+            return i === 0 ? <div key="top">{ul}</div> : <Rest key="rest" count={list.length}>{ul}</Rest>;
+          })
         ) : (
           <Empty>這段期間沒有公開的更新。</Empty>
         )}
