@@ -148,7 +148,7 @@ const sections: PolicySection[] = [
           你的瀏覽器會記住「這篇答過了」，下次就不再問。
         </p>
         <p>
-          <strong className="font-normal">搜尋</strong>（Ctrl+K 快速跳轉、記事頁的文章搜尋框、404 頁的「你是不是要找」）：你打的字停下約 0.15 秒就會送到伺服器比對文章，搜尋字不另外儲存，但跟其他請求一樣，網址會短暫出現在上面的請求紀錄裡。
+          <strong className="font-normal">搜尋</strong>（Ctrl+K 快速跳轉、記事頁的文章搜尋框、404 頁的「你是不是要找」）：你每打一個字就會送到伺服器比對文章（打到一半的字也會送出；另外會先下載一份文章標題清單，在你的瀏覽器裡先比對標題），搜尋字不另外儲存，但跟其他請求一樣，網址會短暫出現在上面的請求紀錄裡。
         </p>
         <p>
           <strong className="font-normal"><In href="/tools">小工具</In></strong>：大部分在你的瀏覽器裡計算，輸入的內容不會送出（例如飛行紀錄海報、CSP 解讀、User-Agent 判斷）。

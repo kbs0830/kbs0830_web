@@ -30,13 +30,47 @@ test("全文搜尋：不再下載整份索引、2 字詞（航班）搜得到、
   expect(requested).toContain("/api/search/text");
 });
 
-test("全文搜尋：伺服器失敗時顯示錯誤訊息、不會卡在搜尋中", async ({ page }) => {
+test("全文搜尋：伺服器跟標題清單都失敗時顯示錯誤訊息、不會卡在搜尋中", async ({ page }) => {
   await page.route("**/api/search/text**", (route) => route.fulfill({ status: 500, body: "x" }));
+  await page.route("**/posts-lite.json", (route) => route.fulfill({ status: 500, body: "x" }));
   await page.goto("/blog");
   const box = page.getByRole("searchbox", { name: "搜尋文章" });
   await expect(box).toBeVisible();
   await box.fill("工作排程器");
   await expect(page.locator("#blog-search ~ p")).toHaveText("搜尋失敗，請稍後再試");
+});
+
+// 2026-12-10 提速：即時層（/posts-lite.json 的標題、標籤、摘要）打字當下就顯示，全文晚到只在後面補、已經顯示的列不換位置
+test("全文搜尋：即時層先出結果，全文晚到也不會讓前面的列換位置、列高不變", async ({ page }) => {
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route("**/api/search/text**", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/blog");
+  const box = page.getByRole("searchbox", { name: "搜尋文章" });
+  await expect(box).toBeVisible();
+  await box.focus();
+  await box.fill("排程");
+  const links = page.locator("#blog-search ~ ul li a");
+  await expect(links.first()).toBeVisible();
+  await expect(page.locator("#blog-search ~ p")).toHaveText(/^\d+ 篇・搜尋內文中…$/);
+  const before = await links.evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href"), h: a.getBoundingClientRect().height })));
+  release();
+  await expect(page.locator("#blog-search ~ p")).toHaveText(/^\d+ 篇$/);
+  const after = await links.evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href"), h: a.getBoundingClientRect().height })));
+  expect(after.slice(0, before.length)).toEqual(before);
+});
+
+test("全文搜尋：只有伺服器失敗時，即時層的結果照常顯示", async ({ page }) => {
+  await page.route("**/api/search/text**", (route) => route.fulfill({ status: 500, body: "x" }));
+  await page.goto("/blog");
+  const box = page.getByRole("searchbox", { name: "搜尋文章" });
+  await expect(box).toBeVisible();
+  await box.fill("工作排程器");
+  await expect(page.locator("#blog-search ~ ul li a").first()).toHaveAttribute("href", "/blog/task-scheduler-72-hours");
+  await expect(page.locator("#blog-search ~ p")).toHaveText(/內文搜尋失敗/);
 });
 
 test("程式碼區塊有複製按鈕、文章最後有對應的 commit", async ({ page }) => {

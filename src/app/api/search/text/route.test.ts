@@ -54,10 +54,10 @@ describe("GET /api/search/text", () => {
     expect(zh.results.every((r) => r.lang === "zh")).toBe(true);
   });
 
-  it("每個 IP 每分鐘 60 次，超過回 429；別的 IP 不受影響", async () => {
+  it("每個 IP 每分鐘 150 次（前端每打一個字送一次），超過回 429；別的 IP 不受影響", async () => {
     const { GET } = await import("./route");
     const codes: number[] = [];
-    for (let i = 0; i < 62; i++) codes.push((await GET(get("q=typescript", "9.9.9.9"))).status);
+    for (let i = 0; i < 152; i++) codes.push((await GET(get("q=typescript", "9.9.9.9"))).status);
     expect(codes.filter((c) => c === 429)).toHaveLength(2);
     expect((await GET(get("q=typescript", "8.8.8.8"))).status).toBe(200);
   });

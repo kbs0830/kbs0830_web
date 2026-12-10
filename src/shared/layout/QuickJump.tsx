@@ -10,14 +10,22 @@ import { useLocale } from "@/shared/client/use-locale";
 import { localeHref } from "@/shared/i18n/config";
 import { JA_JUMP_ITEMS } from "@/shared/registry/tool-ja";
 import type { SearchResponse } from "@/shared/site/search-types";
+import { matchPostsLite, mergeHits, type PostLite } from "@/shared/site/posts-lite";
+import { searchTerm } from "@/shared/site/search-text";
+import { loadPostsLite, usePostsLite } from "@/shared/client/use-posts-lite";
 
 type Index = { projects: JumpItem[]; toolsEn?: JumpItem[] };
 
 // 全站快速跳轉（2026-11-23）：Ctrl+K／⌘K，或 NavBar／PageShell 的搜尋按鈕（送 OPEN_QUICK_JUMP 事件）。
 // 掛在 layout，每一頁都能用。頁面清單編在 client 裡（shared/registry/site-map.ts）；作品清單第一次打開才下載 /jump-index.json。
-// 文章（2026-12-10）不再整份下載：停下打字 0.15 秒後問 /api/search/text（伺服器端 SQLite FTS5＋bm25，全文比對，跟 /blog 搜尋框同一支）。
+// 文章（2026-12-10）不再整份下載全文：兩層，跟 /blog 搜尋框同一套——
+//   即時層：第一次打開時另外下載文章的標題、標籤、摘要前 80 字（/posts-lite.json，br 約 22 KB），打字當下就比對、先列出來；
+//   全文：每個字都問 /api/search/text（伺服器端 SQLite FTS5＋bm25，新的字一到就 abort 舊的），回來後只在每一組後面補上「內文才有」的文章，已經列出的不換位置。
 // 頁面、作品、工具名稱還是在瀏覽器裡即時比對（不用等網路）；文章那一區失敗或還沒回來，不影響其他結果。
 // 結果是一般的 <Link>（可以中鍵開新分頁）；↑↓ 只是移動高亮，Enter 等於點那一個連結。
+/** 文章每一組最多幾篇（即時層＋全文合起來） */
+const POST_LIMIT = 6;
+
 export default function QuickJump() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -35,6 +43,7 @@ export default function QuickJump() {
     setActive(0);
     setSent("");
     setOpen(true);
+    loadPostsLite();
     if (loading.current) return;
     const ctrl = new AbortController();
     loading.current = ctrl;
@@ -94,37 +103,48 @@ export default function QuickJump() {
   // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
   const projectItems = index && !ja ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
   const projects = searching ? matchItems(projectItems, dq) : [];
-  const term = dq.trim();
+  const term = searchTerm(dq);
 
-  // 文章：伺服器端全文搜尋。結果連同它回答的字一起存，字改了舊結果就不顯示；失敗記下是哪個字（安靜失敗：其他區照常）。
+  // 文章：即時層（瀏覽器裡比對標題、標籤、摘要）先列，伺服器端全文搜尋的結果回來後接在後面（mergeHits：已經列出的不換位置）。
+  // 全文結果連同它回答的字一起存，字改了舊結果就不顯示；失敗記下是哪個字（安靜失敗：即時層跟其他區照常）。
   // 英文頁：有英文版的文章（lang=en）一區、沒有英文版的中文文章（lang=zh）另一區，伺服器照這個順序回
-  const [apiPosts, setApiPosts] = useState<{ q: string; items: (JumpItem & { lang: string })[] } | null>(null);
+  const lite = usePostsLite();
+  // key＝語言＋字（同一個字在中文頁、英文頁的結果不一樣；Ctrl+K 掛在 layout，換頁不會重新掛載）
+  const [apiPosts, setApiPosts] = useState<{ key: string; items: (JumpItem & { lang: string })[] } | null>(null);
   const [postsFailed, setPostsFailed] = useState("");
   const wantPosts = !ja && open && term.length > 0;
-  useEffect(() => {
-    if (!wantPosts) return;
+  // 在 onChange 當下就送：清單吃的是晚一拍的字（useDeferredValue），等它畫完才在 effect 裡送，慢手機上請求要晚出發幾十到一百毫秒。
+  // 回來的結果照樣連同字一起存，畫面用的是 dq 那個字，追上了就對得起來。同一個字不重送；新的字一到就 abort 上一個
+  const inflight = useRef<{ key: string; ctrl: AbortController } | null>(null);
+  const keyOf = (q: string) => `${locale}:${q}`;
+  const askPosts = (q: string) => {
+    const key = keyOf(q);
+    if (inflight.current?.key === key || (q && apiPosts?.key === key)) return;
+    inflight.current?.ctrl.abort();
+    inflight.current = null;
+    if (!q || ja) return;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await fetch(`/api/search/text?kind=post&limit=6${en ? "&locale=en" : ""}&q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
-          if (!res.ok) throw new Error(String(res.status));
-          const data = (await res.json()) as SearchResponse;
-          setApiPosts({ q: term, items: data.results.map((r) => ({ href: r.href, title: r.title, sub: r.sub, lang: r.lang })) });
-        } catch (e) {
-          if ((e as Error).name !== "AbortError") setPostsFailed(term);
-        }
-      })();
-    }, 150);
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [wantPosts, term, en]);
-  const postsDone = ja || !searching || apiPosts?.q === term || postsFailed === term;
-  const postItems = wantPosts && apiPosts?.q === term ? apiPosts.items : [];
-  const postsEn = en ? postItems.filter((p) => p.lang === "en") : [];
-  const posts = en ? postItems.filter((p) => p.lang !== "en") : postItems;
+    inflight.current = { key, ctrl };
+    void (async () => {
+      try {
+        const res = await fetch(`/api/search/text?kind=post&limit=${POST_LIMIT}${en ? "&locale=en" : ""}&q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as SearchResponse;
+        setApiPosts({ key, items: data.results.map((r) => ({ href: r.href, title: r.title, sub: r.sub, lang: r.lang })) });
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") setPostsFailed(key);
+      } finally {
+        if (inflight.current?.ctrl === ctrl) inflight.current = null;
+      }
+    })();
+  };
+  useEffect(() => () => inflight.current?.ctrl.abort(), []);
+  const postsDone = ja || !term || apiPosts?.key === keyOf(term) || postsFailed === keyOf(term);
+  const postItems = wantPosts && apiPosts?.key === keyOf(term) ? apiPosts.items : [];
+  const instantOf = (items: readonly PostLite[] | undefined) =>
+    wantPosts && items ? matchPostsLite(items, term, POST_LIMIT).map((p): JumpItem => ({ href: p.h, title: p.t, sub: p.d })) : [];
+  const postsEn = en ? mergeHits(instantOf(lite?.en), postItems.filter((p) => p.lang === "en"), POST_LIMIT) : [];
+  const posts = mergeHits(instantOf(lite?.zh), en ? postItems.filter((p) => p.lang !== "en") : postItems, POST_LIMIT);
   const literal = pages.length + projects.length + postsEn.length + posts.length;
 
   // 語意搜尋（TODO H5）：字面比對找不到幾個結果時，停下打字 0.5 秒後問本機 AI 的 embedding（/api/search）。
@@ -266,6 +286,7 @@ export default function QuickJump() {
               onChange={(e) => {
                 setQuery(e.target.value);
                 setActive(0);
+                askPosts(searchTerm(e.target.value));
               }}
               onKeyDown={onInputKeyDown}
               aria-label={ja ? "ページを検索" : en ? "Search pages, projects and posts" : "搜尋頁面、作品、文章"}

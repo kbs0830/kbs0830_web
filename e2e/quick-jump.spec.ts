@@ -32,11 +32,21 @@ test("文章區用伺服器全文搜尋（內文才有的字也找得到）；�
 
 test("文章搜尋失敗不擋頁面結果", async ({ page }) => {
   await page.route("**/api/search/text**", (route) => route.abort());
+  await page.route("**/posts-lite.json", (route) => route.abort());
   await gotoReady(page, "/");
   await page.keyboard.press("Control+k");
   await page.keyboard.type("福岡");
   await expect(dialog(page).getByRole("link", { name: /福岡穿搭/ })).toBeVisible();
   await expect(dialog(page).getByRole("region", { name: /文章/ })).toHaveCount(0);
+});
+
+// 2026-12-10 提速：文章的標題清單（/posts-lite.json）打開時下載，打字當下就比對；全文還沒回來（或失敗）時文章區已經有標題命中
+test("文章區先列即時層的標題命中，不用等全文", async ({ page }) => {
+  await page.route("**/api/search/text**", () => {}); // 永遠不回應
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("準時掛掉");
+  await expect(dialog(page).getByRole("region", { name: /文章/ }).getByRole("link", { name: /準時掛掉/ })).toBeVisible();
 });
 
 test("子頁面右上角「搜尋」也能打開；↑↓ 換選項；跳到首頁區塊", async ({ page }) => {

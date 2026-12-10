@@ -10,9 +10,10 @@
 //   - 切好的字用空白接起來再存進 tokenize='unicode61' 的 FTS5 表（unicode61 只負責在空白切開、轉小寫）。
 //   - 代價：1 個漢字沒有 bigram，查詢單字時改走 LIKE（見 fts-index.ts 的 searchLoneChars）。
 
-/** 漢字、假名、韓文：這些字連在一起時切 bigram。ー（長音）、々（疊字）、〆 的 script 是 Common，要自己列 */
-const CJK_CHAR = String.raw`\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々〆`;
-const RUN_RE = new RegExp(String.raw`([${CJK_CHAR}]+)|((?:(?![${CJK_CHAR}])[\p{L}\p{N}\p{M}])+)`, "gu");
+// 切成「漢字連續段／英數詞」的 runsOf 在 shared/site/search-text.ts：瀏覽器端的即時比對（Ctrl+K、/blog 搜尋框的文章標題清單）用同一份
+import { runsOf, type Run } from "@/shared/site/search-text";
+
+export { runsOf, type Run };
 
 /**
  * 查詢的上限（資安審查，2026-12-10）：一段漢字最多取前 16 個字、整句最多 16 段。
@@ -21,17 +22,6 @@ const RUN_RE = new RegExp(String.raw`([${CJK_CHAR}]+)|((?:(?![${CJK_CHAR}])[\p{L
  */
 export const MAX_QUERY_RUN = 16;
 export const MAX_QUERY_RUNS = 16;
-
-export type Run = { kind: "cjk" | "word"; text: string };
-
-/** 全形轉半形（NFKC）、小寫，再切成「漢字連續段」與「英數詞」；標點、空白、符號都是分隔 */
-export function runsOf(input: string): Run[] {
-  const out: Run[] = [];
-  for (const m of input.normalize("NFKC").toLowerCase().matchAll(RUN_RE)) {
-    out.push(m[1] ? { kind: "cjk", text: m[1] } : { kind: "word", text: m[2] });
-  }
-  return out;
-}
 
 /** 一段漢字 → 重疊的兩字一組；只有 1 個字回空陣列。用 Array.from 照 code point 切（罕用漢字在 BMP 外） */
 export function bigrams(cjk: string): string[] {

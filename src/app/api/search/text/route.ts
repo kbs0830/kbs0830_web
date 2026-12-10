@@ -8,12 +8,15 @@ import { SEARCH_KINDS, type SearchKind, type SearchResponse, type SearchResult }
 // 跟 /api/search（語意搜尋，問本機 Ollama 的 embedding）是兩支：那支吃 GPU、字面找不到時才問；這支純字面、不碰 AI、幾毫秒。
 // - 為什麼是 /api/search/text 而不是 /api/search：後者已經是語意搜尋，404 頁、MCP、Ctrl+K 都在用，改格式會一起壞。
 // - locale=en：先回有英文版的內容（lang=en），再接中文文章（lang=zh，前端標 in Chinese；有英文版的那篇，中文版也在這一組）；中文頁只回 lang=zh。
-// - 防濫用（request-guard.ts）：查詢最多 80 字、limit 最多 20；每個 IP 每分鐘 60 次、全站每分鐘 600 次（只在記憶體算）。
+// - 防濫用（request-guard.ts）：查詢最多 80 字、limit 最多 20；每個 IP 每分鐘 150 次、全站每分鐘 1500 次（只在記憶體算）。
+//   2026-12-10 提速後前端每打一個字就送一次（新的字一到就 abort 舊的，但送出去的請求伺服器照樣收到、照樣算次數）：
+//   英文一個字母一次，打一句 20 個字母的查詢就是 20 次，原本的每分鐘 60 次連續查三四句就會被擋。
+//   放寬到 150／1500：一次查詢伺服器只花 1～2 毫秒，全站每分鐘 1500 次＝每秒 25 次，也只佔一個核心的幾個百分點。
 // - 不記搜尋字（紀錄是 Ctrl+K 另外用 /api/site-search 送匿名彙總）。
 // - Cache Components：開頭 await connection()＝每次請求即時算（要限流、索引在 process 記憶體裡，不能在 build 時凍結）。
 //   回應 cache-control private、60 秒：同一個瀏覽器重打同一個字（退格再打）不用再問一次。
 
-const perIp = new RateLimiter(60_000, 60, 600);
+const perIp = new RateLimiter(60_000, 150, 1500);
 const MAX_QUERY = 80;
 const MAX_LIMIT = 20;
 const DEFAULT_LIMIT = 10;
