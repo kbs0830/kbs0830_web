@@ -1,3 +1,4 @@
+import "server-only";
 import fs from "node:fs";
 import type { CSSProperties } from "react";
 import path from "node:path";

@@ -21,13 +21,14 @@ export default function UsageTracker() {
         const skip = isAdminPath(pathname) || pathname.startsWith("/radar/live") || isNotMe();
         const h = idle(() => {
           if (skip && !loaded) return;
-          void import("@/features/stats/lib/usage-tracker")
-            .then((m) => {
+          void (async () => {
+            try {
+              const m = await import("@/features/stats/lib/usage-tracker");
               loaded = true;
               if (skip) m.leave();
               else m.pageview(pathname);
-            })
-            .catch(() => {});
+            } catch {}
+          })();
         });
         return () => ("cancelIdleCallback" in window ? cancelIdleCallback(h as number) : clearTimeout(h as ReturnType<typeof setTimeout>));
       }),

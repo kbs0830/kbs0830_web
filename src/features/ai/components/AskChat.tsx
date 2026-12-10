@@ -75,7 +75,7 @@ export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
     // 暖機失敗（Ollama 沒開）回 200＋ok:false：先在頁面上講「暫時不能用」，不要等訪客打完字才發現
     void (async () => {
       try {
-        const res = await fetch("/api/chat/warm", { method: "POST" });
+        const res = await fetch("/api/chat/warm", { method: "POST", signal: AbortSignal.timeout(130_000) }); // 伺服器端暖機最多等 120 秒
         const j = (await res.json()) as { ok?: boolean };
         if (j.ok === false) setAiDown(true);
       } catch {}

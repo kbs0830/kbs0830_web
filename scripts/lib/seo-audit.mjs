@@ -8,7 +8,7 @@ const SITE = "https://kbs0830.com";
 const TITLE_MAX = 40;
 const DESC_MAX = 120;
 export const WARN_TYPES = new Set(["title-long", "desc-long", "no-breadcrumb"]);
-const decode = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const decode = (s) => s.replaceAll("&amp;", "&").replaceAll("&quot;", '"').replace(/&#x27;|&#39;/g, "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">");
 const weight = (s) => [...s].reduce((n, c) => n + (/[\x00-\x7f]/.test(c) ? 0.5 : 1), 0);
 const attr = (tag, name) => decode(new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, "i").exec(tag)?.[1] ?? "");
 const tags = (html, re) => html.match(re) ?? [];
@@ -20,7 +20,7 @@ const norm = (u) => {
 
 /** sitemap 路徑＋它宣告的 hreflang（xhtml:link） */
 export async function readSitemap(base) {
-  const xml = await (await fetch(`${base}/sitemap.xml`)).text();
+  const xml = await (await fetch(`${base}/sitemap.xml`, { signal: AbortSignal.timeout(30_000) })).text();
   return [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({
     path: norm(/<loc>([^<]+)<\/loc>/.exec(m[1])[1]),
     langs: Object.fromEntries([...m[1].matchAll(/<xhtml:link[^>]*>/g)].map((l) => [attr(l[0], "hreflang"), norm(attr(l[0], "href"))])),
@@ -43,7 +43,7 @@ export async function audit(base, { concurrency = 6, log = () => {} } = {}) {
 
   await pool(entries, concurrency, async (e, idx) => {
     if (idx % 50 === 0) log(`  ${idx}/${entries.length}`);
-    const res = await fetch(`${base}${encodeURI(decodeURI(e.path))}`, { redirect: "manual" });
+    const res = await fetch(`${base}${encodeURI(decodeURI(e.path))}`, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
     if (res.status !== 200) return add(res.status >= 300 && res.status < 400 ? "redirect" : "status", e.path, `${res.status}`);
     const html = await res.text();
     const head = html.slice(0, html.indexOf("</head>") + 7);
@@ -137,14 +137,14 @@ export async function audit(base, { concurrency = 6, log = () => {} } = {}) {
   // 連到 sitemap 以外的站內網址：抓一次看是不是 200（排除靜態資源、API、.md）
   const extra = [...dead.keys()].filter((t) => !/^\/(_next|api|md|admin)(\/|$)|\.[a-z0-9]{2,5}$/i.test(t));
   await pool(extra, concurrency, async (t) => {
-    const r = await fetch(`${base}${encodeURI(decodeURI(t))}`, { redirect: "manual" });
+    const r = await fetch(`${base}${encodeURI(decodeURI(t))}`, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
     if (r.status !== 200) add("broken-link", t, `${r.status}，來自 ${dead.get(t).slice(0, 3).join(" , ")}（共 ${dead.get(t).length} 頁）`);
   });
 
   // OG 圖真的拿得到（同一張只抓一次；網址是正式網域，換成測試站）
   const imgs = [...new Set([...pages.values()].map((p) => p.img).filter(Boolean))];
   await pool(imgs, concurrency, async (u) => {
-    const r = await fetch(`${base}${new URL(u).pathname}`);
+    const r = await fetch(`${base}${new URL(u).pathname}`, { signal: AbortSignal.timeout(30_000) });
     if (r.status !== 200 || !(r.headers.get("content-type") ?? "").startsWith("image/")) {
       const who = [...pages].filter(([, p]) => p.img === u).map(([k]) => k);
       add("og-image-broken", who.slice(0, 3).join(" , "), `${r.status} ${u}（${who.length} 頁）`);

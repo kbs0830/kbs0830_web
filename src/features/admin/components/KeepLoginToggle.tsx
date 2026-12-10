@@ -45,6 +45,7 @@ export default function KeepLoginToggle() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ keep: !keep }),
+        signal: AbortSignal.timeout(10_000),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       setKeep(((await r.json()) as { keep: boolean }).keep);

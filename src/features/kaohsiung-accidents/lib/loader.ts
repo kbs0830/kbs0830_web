@@ -6,7 +6,7 @@ let cache: Promise<AccidentData> | null = null;
 export function loadAccidents(): Promise<AccidentData> {
   if (!cache) {
     cache = (async () => {
-      const res = await fetch("/accidents/kaohsiung.json");
+      const res = await fetch("/accidents/kaohsiung.json", { signal: AbortSignal.timeout(30_000) });
       if (!res.ok) throw new Error(`accidents: HTTP ${res.status}`);
       return (await res.json()) as AccidentData;
     })();

@@ -1,3 +1,4 @@
+import "server-only";
 import { twDate } from "@scripts/lib/tw-time.js";
 import { execFileSync } from "node:child_process";
 

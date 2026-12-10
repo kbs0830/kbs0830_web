@@ -49,10 +49,10 @@ async function serifTexts() {
     s
       .replace(/<[^>]+>/g, "")
       .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, "&")
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&quot;", '"')
+      .replaceAll("&amp;", "&")
       .replace(/\s+/g, " ")
       .trim();
   const texts = new Set();
@@ -60,9 +60,11 @@ async function serifTexts() {
   await Promise.all(
     Array.from({ length: 5 }, async () => {
       while (next < paths.length) {
-        const html = await fetch(base + paths[next++], { headers: { "User-Agent": "Mozilla/5.0 kbs0830-e2e" } })
-          .then((r) => r.text())
-          .catch(() => "");
+        let html = "";
+        try {
+          const res = await fetch(base + paths[next++], { headers: { "User-Agent": "Mozilla/5.0 kbs0830-e2e" }, signal: AbortSignal.timeout(30_000) });
+          html = await res.text();
+        } catch {}
         for (const m of html.matchAll(/<(h[1-6]|p|span|div|a|summary)\b[^>]*class="[^"]*\bfont-serif\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/g)) {
           const t = decode(m[2]);
           if (t && t.length < 200) texts.add(t);

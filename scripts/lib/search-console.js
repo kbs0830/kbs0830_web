@@ -351,80 +351,75 @@ const failCli = (e) => {
   process.exitCode = 1;
 };
 
-if (require.main === module && process.argv.includes("--index")) {
-  // 收錄狀態快取（TODO V6，2026-11-27）：每週一次，逐網址問 URL Inspection API（sitemap 55 頁約 1～2 分鐘，所以由 ps1 在背景跑），
-  // 寫 data/search-index.json：每頁收錄與否＋跟上次比「這次新收錄的頁」。後台 /admin/reports 的「Google 收錄狀態」讀它。
-  const out = process.env.GSC_INDEX_FILE || path.join(REPO, "data", "search-index.json");
-  run()
-    .catch((e) => ({ error: e.message }))
-    .then((r) => {
-      if (r.error || r.skipped || !r.index) {
-        process.stdout.write(JSON.stringify(r));
-        process.exitCode = 1;
-        return;
-      }
-      let before = [];
-      try {
-        before = JSON.parse(fs.readFileSync(out, "utf8")).index.pages;
-      } catch {}
-      const newlyIndexed = newlyIndexedPaths(before, r.index.pages);
-      fs.mkdirSync(path.dirname(out), { recursive: true });
-      const payload = { fetchedAt: new Date().toISOString(), site: r.site, index: r.index, newlyIndexed };
-      fs.writeFileSync(out, JSON.stringify(payload, null, 2));
-      // 歷史：每次都另存一份，之後才看得出哪天被收錄
-      saveIndexHistory(process.env.GSC_INDEX_HISTORY_DIR || path.join(path.dirname(out), "search-index-history"), payload);
-      process.stdout.write(JSON.stringify({ ok: true, total: r.index.total, indexed: r.index.indexed, newlyIndexed: newlyIndexed.length }));
-    })
-    .catch(failCli);
-} else if (require.main === module && process.argv.includes("--cache")) {
-  // 後台報表的快取（2026-11-26，TODO G9，使用者要把搜尋字詞放進後台）：只抓搜尋成效（近 28 天），寫 data/search-console.json。
-  // 這份檔案不進 git；搜尋字詞只在站長後台（/admin/reports）顯示。由 scripts/search-console-cache.ps1 每天一次呼叫（watchdog）。
-  const out = process.env.GSC_CACHE_FILE || path.join(REPO, "data", "search-console.json");
-  if (!process.argv.includes("--days")) process.argv.push("--days", "28");
-  run({ inspect: false })
-    .catch((e) => ({ error: e.message }))
-    .then((r) => {
-      if (r.error || r.skipped || !r.analytics) {
-        process.stdout.write(JSON.stringify(r));
-        process.exitCode = 1;
-        return;
-      }
-      fs.mkdirSync(path.dirname(out), { recursive: true });
-      fs.writeFileSync(out, JSON.stringify({ fetchedAt: new Date().toISOString(), site: r.site, analytics: r.analytics }, null, 2));
-      process.stdout.write(JSON.stringify({ ok: true, queries: r.analytics.queries.length, pages: r.analytics.pages.length }));
-    })
-    .catch(failCli);
-} else if (require.main === module && process.argv.includes("--daily")) {
-  // 每日存檔：data/search-console-daily/<日期>.json，每天一個檔、不覆蓋不刪除。第一次（資料夾空）會補抓 16 個月，所以由 ps1 丟背景跑。
-  // --limit N：這次最多抓 N 天（試跑用）。金鑰不會印出來
-  const dir = process.env.GSC_DAILY_DIR || path.join(REPO, "data", "search-console-daily");
-  const li = process.argv.indexOf("--limit");
-  const limit = li > 0 ? Math.max(1, Number(process.argv[li + 1]) || 1) : Infinity;
-  connect()
-    .catch((e) => ({ error: e.message }))
-    .then(async (c) => {
-      if (!c.api) {
-        process.stdout.write(JSON.stringify(c));
-        process.exitCode = 1;
-        return;
-      }
-      const q = (range, extra) =>
-        c.api(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(c.site)}/searchAnalytics/query`, { ...range, ...extra });
-      const r = await saveDaily({ dir, q, limit });
+/** 拿 promise 的結果；失敗就回 { error }（命令列模式一律印 JSON，不丟例外） */
+const settle = async (job) => {
+  try {
+    return await job;
+  } catch (e) {
+    return { error: e.message };
+  }
+};
+
+async function cli() {
+  if (process.argv.includes("--index")) {
+    // 收錄狀態快取（TODO V6，2026-11-27）：每週一次，逐網址問 URL Inspection API（sitemap 55 頁約 1～2 分鐘，所以由 ps1 在背景跑），
+    // 寫 data/search-index.json：每頁收錄與否＋跟上次比「這次新收錄的頁」。後台 /admin/reports 的「Google 收錄狀態」讀它。
+    const out = process.env.GSC_INDEX_FILE || path.join(REPO, "data", "search-index.json");
+    const r = await settle(run());
+    if (r.error || r.skipped || !r.index) {
       process.stdout.write(JSON.stringify(r));
-      if (r.failed) process.exitCode = 1;
-    })
-    .catch(failCli);
-} else if (require.main === module && process.argv.includes("--submit-sitemap")) {
-  submitSitemap()
-    .catch((e) => ({ error: e.message }))
-    .then((out) => process.stdout.write(JSON.stringify(out)))
-    .catch(failCli);
-} else if (require.main === module) {
-  run()
-    .catch((e) => ({ error: e.message }))
-    .then((out) => process.stdout.write(JSON.stringify(out)))
-    .catch(failCli);
+      process.exitCode = 1;
+      return;
+    }
+    let before = [];
+    try {
+      before = JSON.parse(fs.readFileSync(out, "utf8")).index.pages;
+    } catch {}
+    const newlyIndexed = newlyIndexedPaths(before, r.index.pages);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const payload = { fetchedAt: new Date().toISOString(), site: r.site, index: r.index, newlyIndexed };
+    fs.writeFileSync(out, JSON.stringify(payload, null, 2));
+    // 歷史：每次都另存一份，之後才看得出哪天被收錄
+    saveIndexHistory(process.env.GSC_INDEX_HISTORY_DIR || path.join(path.dirname(out), "search-index-history"), payload);
+    process.stdout.write(JSON.stringify({ ok: true, total: r.index.total, indexed: r.index.indexed, newlyIndexed: newlyIndexed.length }));
+  } else if (process.argv.includes("--cache")) {
+    // 後台報表的快取（2026-11-26，TODO G9，使用者要把搜尋字詞放進後台）：只抓搜尋成效（近 28 天），寫 data/search-console.json。
+    // 這份檔案不進 git；搜尋字詞只在站長後台（/admin/reports）顯示。由 scripts/search-console-cache.ps1 每天一次呼叫（watchdog）。
+    const out = process.env.GSC_CACHE_FILE || path.join(REPO, "data", "search-console.json");
+    if (!process.argv.includes("--days")) process.argv.push("--days", "28");
+    const r = await settle(run({ inspect: false }));
+    if (r.error || r.skipped || !r.analytics) {
+      process.stdout.write(JSON.stringify(r));
+      process.exitCode = 1;
+      return;
+    }
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, JSON.stringify({ fetchedAt: new Date().toISOString(), site: r.site, analytics: r.analytics }, null, 2));
+    process.stdout.write(JSON.stringify({ ok: true, queries: r.analytics.queries.length, pages: r.analytics.pages.length }));
+  } else if (process.argv.includes("--daily")) {
+    // 每日存檔：data/search-console-daily/<日期>.json，每天一個檔、不覆蓋不刪除。第一次（資料夾空）會補抓 16 個月，所以由 ps1 丟背景跑。
+    // --limit N：這次最多抓 N 天（試跑用）。金鑰不會印出來
+    const dir = process.env.GSC_DAILY_DIR || path.join(REPO, "data", "search-console-daily");
+    const li = process.argv.indexOf("--limit");
+    const limit = li > 0 ? Math.max(1, Number(process.argv[li + 1]) || 1) : Infinity;
+    const c = await settle(connect());
+    if (!c.api) {
+      process.stdout.write(JSON.stringify(c));
+      process.exitCode = 1;
+      return;
+    }
+    const q = (range, extra) =>
+      c.api(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(c.site)}/searchAnalytics/query`, { ...range, ...extra });
+    const r = await saveDaily({ dir, q, limit });
+    process.stdout.write(JSON.stringify(r));
+    if (r.failed) process.exitCode = 1;
+  } else if (process.argv.includes("--submit-sitemap")) {
+    process.stdout.write(JSON.stringify(await settle(submitSitemap())));
+  } else {
+    process.stdout.write(JSON.stringify(await settle(run())));
+  }
 }
+
+if (require.main === module) cli().catch(failCli);
 
 module.exports = { dailyTarget, dailyFile, savedDays, pendingDays, saveDaily, saveIndexHistory, fetchDay, newlyIndexedPaths, run, signJwt, pickSite, weekRanges, totals, topRows, summarizeInspections };

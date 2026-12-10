@@ -11,10 +11,13 @@ export async function register() {
   // unref：不要讓這個計時器擋住 process 結束。
   if (process.env.NODE_ENV === "production" && process.env.OLLAMA_PREWARM !== "0") {
     setTimeout(() => {
-      void import("@/features/ai/lib/ollama").then(async ({ warmChatModel }) => {
-        const { warmRetrieval } = await import("@/features/ai/lib/retrieve");
-        await Promise.all([warmChatModel(), warmRetrieval()]);
-      });
+      void (async () => {
+        try {
+          const { warmChatModel } = await import("@/features/ai/lib/ollama");
+          const { warmRetrieval } = await import("@/features/ai/lib/retrieve");
+          await Promise.all([warmChatModel(), warmRetrieval()]);
+        } catch {} // Ollama 沒開就安靜略過
+      })();
     }, 60_000).unref();
   }
   // 國道路況歷史（2026-12-07，features/freeway/lib/recorder.ts）：沒人看頁面時也維持 5 分鐘一筆；跟頁面共用同一份快取，TDX 用量不變。測試站的 DATA_DIR 是暫存區；FREEWAY_RECORDER=0 可關

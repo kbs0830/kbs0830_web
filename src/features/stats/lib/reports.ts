@@ -1,3 +1,4 @@
+import "server-only";
 import fs from "node:fs";
 import { dataFile, logFile, readJsonFile } from "@/shared/server/data-file";
 import { navSummary, p75, readTargets, readVitals, topTargets, type NavRow } from "@/features/stats/lib/web-vitals";

@@ -2,6 +2,7 @@
 // 原本寫在 android.mjs（2026-12-01 加的），桌機版也要用，搬出來；android.mjs 還是照樣 export 這兩個函式。
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 /**
  * 正式站的部署鎖（deploy.ps1 開始時寫 data/deploying.lock、結束刪掉）。部署最後會重啟 Next.js 幾秒，這時打到的頁面是錯誤頁
@@ -26,8 +27,8 @@ export function deploying() {
 export async function waitForDeploy() {
   if (!deploying()) return false;
   process.stdout.write("（正式站正在部署，等部署做完再繼續…）");
-  for (let i = 0; i < 180 && deploying(); i++) await new Promise((r) => setTimeout(r, 5000));
-  await new Promise((r) => setTimeout(r, 3000)); // 重啟完讓 server 先暖一下
+  for (let i = 0; i < 180 && deploying(); i++) await sleep(5000);
+  await sleep(3000); // 重啟完讓 server 先暖一下
   console.log(" 好了");
   return true;
 }

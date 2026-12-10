@@ -22,7 +22,7 @@ const CSS_URL = "https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const hash = (buf, n) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, n);
 
-const css = await (await fetch(CSS_URL, { headers: { "user-agent": UA } })).text();
+const css = await (await fetch(CSS_URL, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30_000) })).text();
 const faces = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map((m) => m[1]);
 if (faces.length < 50) throw new Error(`Google 回的 @font-face 只有 ${faces.length} 個，格式可能變了：\n${css.slice(0, 300)}`);
 
@@ -34,7 +34,7 @@ for (const f of faces) {
   const url = f.match(/url\(([^)]+)\)\s*format\(['"]woff2['"]\)/)?.[1];
   const range = f.match(/unicode-range:\s*([^;]+);/)?.[1].trim();
   if (!url || !range) throw new Error(`看不懂的 @font-face：${f.slice(0, 200)}`);
-  const buf = Buffer.from(await (await fetch(url, { headers: { "user-agent": UA } })).arrayBuffer());
+  const buf = Buffer.from(await (await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(60_000) })).arrayBuffer());
   const name = `${hash(buf, 16)}.woff2`;
   fs.writeFileSync(path.join(outDir, name), buf);
   keep.add(name);

@@ -27,15 +27,22 @@ function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   root.setAttribute("data-theme-vt", "");
   const vt = document.startViewTransition(applyTheme);
-  vt.ready
-    .then(() =>
+  void (async () => {
+    try {
+      await vt.ready;
       root.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
         { duration: 500, easing: "cubic-bezier(0.25, 0.1, 0.25, 1)", pseudoElement: "::view-transition-new(root)" },
-      ),
-    )
-    .catch(() => {});
-  vt.finished.finally(() => root.removeAttribute("data-theme-vt")).catch(() => {});
+      );
+    } catch {}
+  })();
+  void (async () => {
+    try {
+      await vt.finished;
+    } catch {} finally {
+      root.removeAttribute("data-theme-vt");
+    }
+  })();
 }
 
 export default function ThemeToggle({ className = "" }: { className?: string }) {

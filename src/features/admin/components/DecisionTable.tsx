@@ -194,7 +194,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
     if (!next || detail) return;
     setLoading(true);
     try {
-      const r = await fetch(`/api/admin/decisions?detail=${encodeURIComponent(item.id)}`);
+      const r = await fetch(`/api/admin/decisions?detail=${encodeURIComponent(item.id)}`, { signal: AbortSignal.timeout(10_000) });
       setDetail(r.ok ? ((await r.json()) as { detail: string }).detail : "讀不到說明，重新整理再試一次。");
     } catch {
       setDetail("讀不到說明，重新整理再試一次。");

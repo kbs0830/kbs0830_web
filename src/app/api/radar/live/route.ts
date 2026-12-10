@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   const frame = buildFrame(readTrack(path.join(dir, "radar-track.json")), readState(path.join(dir, "aircraft-types.json")), { airlines: AIRLINE_NAMES, types: TYPE_NAMES }, now, readState(path.join(dir, "flight-routes.json")), delayMs);
   // adsbdb 查不到航線的（德安航空的離島線 KHH↔七美／望安，呼號兩碼也對不到航空公司名）：用小港時刻表補（features/airports/lib/board-match.ts）。
   // 時刻表是 3 分鐘的記憶體快取；過期要重抓時最多等 0.3 秒，等不到這次就不補（重抓在背景繼續，下一次 5 秒後就有），不拖慢這支 5 秒一次的 API
-  const boards = await Promise.race([getBoards().catch(() => null), sleep(300).then(() => null)]);
+  const boards = await Promise.race([getBoards().catch(() => null), sleep(300, null)]);
   const board = boardIndex(boards?.khh?.value);
   if (board.size) {
     for (const x of [...Object.values(frame.info), ...frame.recent] as { f: string; an: string | null; rt?: unknown }[]) {

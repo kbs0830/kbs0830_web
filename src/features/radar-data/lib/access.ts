@@ -1,3 +1,4 @@
+import "server-only";
 import { isLocalRequest, verifyAccessToken } from "@/features/admin/lib/auth";
 
 // /radar-data（雷達 CSV 給 @nkust.edu.tw 的 Google 帳號下載，2026-12-03，使用者：「登錄如果用@nkust.edu.tw結尾的google帳號！可以看到csv檔案（只有csv檔案下載）」）的門禁。

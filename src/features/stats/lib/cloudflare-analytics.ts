@@ -1,3 +1,4 @@
+import "server-only";
 // Cloudflare 的流量數字（2026-11-06，使用者看 dashboard：「我的造訪資料沒那麼少啊」）。
 //
 // Footer 自己算的「造訪」只算執行 JS 的真人瀏覽器、只有首頁會回報；Cloudflare 看得到每一個經過 edge 的請求
@@ -110,16 +111,16 @@ export function refreshCloudflareIfStale(now = new Date()): Promise<void> {
   const lookback = stored ? 2 : 364;
   const since = new Date(now.getTime() - lookback * DAY_MS).toISOString().slice(0, 10);
   const until = now.toISOString().slice(0, 10);
-  inFlight = fetchDays(token, since, until)
-    .then((rows) => {
+  inFlight = (async () => {
+    try {
+      const rows = await fetchDays(token, since, until);
       const next: StoredStats = { updatedAt: now.toISOString(), days: mergeDays(stored?.days ?? {}, rows) };
       writeJsonFile(statsFile(), next);
-    })
-    .catch(() => {
+    } catch {
       // 網路／權限問題：沿用舊數字，下一個請求再試
-    })
-    .finally(() => {
+    } finally {
       inFlight = null;
-    });
+    }
+  })();
   return inFlight;
 }

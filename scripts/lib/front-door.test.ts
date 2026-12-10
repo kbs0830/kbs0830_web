@@ -3,6 +3,7 @@ import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { createProxy, forwardHeaders, staticFilePath, stripHopByHop } from "./front-door.js";
@@ -164,7 +165,7 @@ describe("front-door：串流與切換", () => {
     let cur = oldT;
     const port = await frontDoor(() => cur);
     const streaming = request(port, "/radar");
-    await new Promise((r) => setTimeout(r, 100));
+    await sleep(100);
     expect(oldT.inflight).toBe(1);
     cur = newT;
     const fresh = await request(port, "/");
@@ -205,7 +206,7 @@ describe("front-door：串流與切換", () => {
         });
       });
     });
-    for (let i = 0; i < 20 && !upstreamClosed; i++) await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; i < 20 && !upstreamClosed; i++) await sleep(50);
     expect(upstreamClosed).toBe(true);
     expect(t.inflight).toBe(0);
   });

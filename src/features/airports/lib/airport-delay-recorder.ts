@@ -1,3 +1,4 @@
+import "server-only";
 import fs from "node:fs";
 import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
 import { getBoards } from "@/features/airports/lib/airport-board";

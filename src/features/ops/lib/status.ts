@@ -1,3 +1,4 @@
+import "server-only";
 import fs from "node:fs";
 import { dataFile, logFile } from "@/shared/server/data-file";
 import { twDate } from "@scripts/lib/tw-time.js";

@@ -1,3 +1,4 @@
+import "server-only";
 import fs from "node:fs";
 import { dataFile, logFile } from "@/shared/server/data-file";
 import { availability, readDeploys, readRestarts, readUptime } from "@/features/ops/lib/status";

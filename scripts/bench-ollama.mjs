@@ -19,7 +19,7 @@ const LONG = `你是這個網站的小助理，只根據下面的參考資料回
 const median = (a) => a.toSorted((x, y) => x - y)[Math.floor(a.length / 2)];
 
 async function ps() {
-  return (await (await fetch(`${OLLAMA}/api/ps`)).json()).models ?? [];
+  return (await (await fetch(`${OLLAMA}/api/ps`, { signal: AbortSignal.timeout(10_000) })).json()).models ?? [];
 }
 async function unloadAll() {
   for (const m of await ps()) {

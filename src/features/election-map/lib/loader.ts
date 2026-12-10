@@ -11,7 +11,7 @@ function loadJson<T>(name: string): Promise<T> {
   let p = cache.get(name);
   if (!p) {
     p = (async () => {
-      const res = await fetch(`${BASE}/${name}.json`);
+      const res = await fetch(`${BASE}/${name}.json`, { signal: AbortSignal.timeout(30_000) });
       if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
       return (await res.json()) as unknown;
     })();

@@ -1,3 +1,4 @@
+import "server-only";
 import { cached, fetchJson, fetchText } from "@/shared/server/live-cache";
 import { twDate } from "@scripts/lib/tw-time.js";
 

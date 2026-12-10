@@ -1,3 +1,4 @@
+import "server-only";
 // 訪客分析的明細彙總（2026-11-09，使用者：「幫我做一個訪客分析的頁面」）。
 //
 // 資料來源：layout 的 VisitBeacon（瀏覽器真的執行 JS 才會送）→ POST /api/visitor-stats。

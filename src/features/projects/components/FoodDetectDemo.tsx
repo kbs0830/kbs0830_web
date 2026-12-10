@@ -34,7 +34,7 @@ async function loadModel(onProgress: (pct: number | null) => void): Promise<{ or
   const ort = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ ORT_URL)) as Ort;
   ort.env.wasm.wasmPaths = "/vendor/ort/";
   ort.env.wasm.numThreads = 1; // 多執行緒要 cross-origin isolation，這個網站沒開
-  const res = await fetch(MODEL_URL);
+  const res = await fetch(MODEL_URL, { signal: AbortSignal.timeout(300_000) }); // 模型檔較大，慢網路也要給足時間
   if (!res.ok || !res.body) throw new Error(`模型下載失敗（HTTP ${res.status}）`);
   const total = Number(res.headers.get("content-length")) || 0;
   const chunks: Uint8Array[] = [];
@@ -110,7 +110,7 @@ export default function FoodDetectDemo() {
 
   async function sample(file: string) {
     try {
-      const res = await fetch(`/image/food-demo/${file}`);
+      const res = await fetch(`/image/food-demo/${file}`, { signal: AbortSignal.timeout(15_000) });
       if (!res.ok) throw new Error(`範例照片載入失敗（HTTP ${res.status}）`);
       await detect(await res.blob());
     } catch (e) {

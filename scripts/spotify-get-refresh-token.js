@@ -56,6 +56,7 @@ async function main() {
       code,
       redirect_uri: REDIRECT_URI,
     }).toString(),
+    signal: AbortSignal.timeout(15_000),
   });
 
   const data = await res.json();

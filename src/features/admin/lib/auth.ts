@@ -1,3 +1,4 @@
+import "server-only";
 import type { NextRequest } from "next/server";
 import { SITE_URL } from "@/shared/site/site";
 import { isTrustedLocalPeer } from "@/features/admin/lib/peer";

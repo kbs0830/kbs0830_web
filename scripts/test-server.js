@@ -782,10 +782,12 @@ if (!run) {
   console.log("用法：node scripts/test-server.js start|e2e|stop|list（見檔案開頭）");
   process.exitCode = 1;
 } else {
-  Promise.resolve()
-    .then(run)
-    .catch((e) => {
+  void (async () => {
+    try {
+      await run();
+    } catch (e) {
       console.error(e instanceof Error ? e.message : e);
       process.exitCode = 1;
-    });
+    }
+  })();
 }

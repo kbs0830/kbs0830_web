@@ -16,6 +16,7 @@ async function embed(inputs) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: MODEL, input: inputs, truncate: true }),
+    signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) throw new Error(`Ollama embed ${res.status}`);
   return (await res.json()).embeddings;

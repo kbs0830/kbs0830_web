@@ -1,3 +1,4 @@
+import "server-only";
 // 本機 Ollama 的連線設定與 embedding 呼叫。Ollama 只聽 127.0.0.1，不對外（見 kbs-integrations 技能）。
 export const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://127.0.0.1:11434";
 export const CHAT_MODEL = process.env.OLLAMA_MODEL ?? "gemma3:4b";

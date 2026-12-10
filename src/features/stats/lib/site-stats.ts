@@ -1,3 +1,4 @@
+import "server-only";
 // 網站流量資料的讀取（頁尾 /api/visitor-stats 跟 /stats 頁共用）。只讀，寫入在別處：
 //   - data/visitor-stats.json：真人造訪的國家次數（/api/visitor-stats POST 寫）
 //   - data/raw-traffic.json：未過濾的每個頁面請求，依 UA 分類（scripts/server.js → scripts/lib/raw-traffic.js 寫）

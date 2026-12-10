@@ -16,7 +16,7 @@ export function loadPostsLite(): void {
   if (data || pending) return;
   pending = (async () => {
     try {
-      const res = await fetch(POSTS_LITE_URL);
+      const res = await fetch(POSTS_LITE_URL, { signal: AbortSignal.timeout(15_000) });
       if (!res.ok) {
         await res.body?.cancel().catch(() => {});
         throw new Error(`HTTP ${res.status}`);

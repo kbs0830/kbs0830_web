@@ -45,7 +45,7 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
     setLoading(true);
     setNote("");
     try {
-      const res = await fetch(`/api/metar?icao=${icao}`, { cache: "no-store" });
+      const res = await fetch(`/api/metar?icao=${icao}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
       if (!res.ok) throw new Error(String(res.status));
       const d: { raw?: unknown; at?: unknown } = await res.json();
       if (typeof d.raw !== "string" || typeof d.at !== "number") throw new Error("unexpected shape");

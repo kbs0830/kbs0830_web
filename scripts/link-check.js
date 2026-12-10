@@ -9,8 +9,9 @@ const base = (bi > 0 ? process.argv[bi + 1] : process.env.LINKCHECK_BASE) || "ht
 const siteUrl = process.env.SITE_URL || "https://kbs0830.com";
 const out = process.env.LINKCHECK_FILE || path.join(__dirname, "..", "data", "link-check.json");
 
-checkSite({ base, siteUrl })
-  .then((r) => {
+async function main() {
+  try {
+    const r = await checkSite({ base, siteUrl });
     const result = { checkedAt: new Date().toISOString(), ...r };
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, JSON.stringify(result, null, 2));
@@ -20,8 +21,10 @@ checkSite({ base, siteUrl })
       console.log(`  ✗ ${b.url}　${b.status ?? b.note}　← ${where}`);
     }
     process.exitCode = r.broken.length ? 1 : 0;
-  })
-  .catch((e) => {
+  } catch (e) {
     console.error("連結檢查失敗：", e.message);
     process.exitCode = 2;
-  });
+  }
+}
+
+void main();
