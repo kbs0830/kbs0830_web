@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import SortControl, { type SortOption } from "@/shared/ui/SortControl";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import { nf } from "@/shared/format";
@@ -196,7 +196,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
   }, [urlRead, d, year, sev, mode, dist, core]);
 
   // 每個格子屬於哪一區：用瀏覽器的 Path2D＋isPointInPath 判斷（先用外框過濾），資料載入後算一次
-  const cellTown = useMemo(() => {
+  const cellTown = (() => {
     if (!d) return null;
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx) return null;
@@ -213,7 +213,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
       }
       return -1;
     });
-  }, [d]);
+  })();
 
   const days = (year === null ? initial.years.length : 1) * 365;
   const yearChips = (

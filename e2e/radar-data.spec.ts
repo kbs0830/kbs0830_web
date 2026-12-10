@@ -60,8 +60,8 @@ test("/nkust 轉到 /radar-data；API 沒金鑰 401、產生金鑰後可用、�
   await expect(page.getByText(key.slice(0, 10)).first()).toBeVisible();
 
   await page.goto("/radar-data");
-  page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "撤銷" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "撤銷" }).click(); // 確認框是 <ConfirmModal>，不是原生 confirm
   await expect(page.getByText("還沒有金鑰")).toBeVisible();
   expect((await request.get("/api/v1/radar-data", { headers: { authorization: `Bearer ${key}` } })).status()).toBe(401);
 

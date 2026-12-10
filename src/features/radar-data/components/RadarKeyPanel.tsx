@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import ConfirmModal from "@/shared/ui/ConfirmModal";
 
 // /radar-data 的「我的 API 金鑰」（2026-12-03）：產生（只顯示一次）、撤銷、curl／Python 範例。
 // 金鑰只存在這個元件的 state 裡（沒寫進 localStorage、網址、cookie）；關掉頁面就看不到了，要用只能重新產生。
@@ -21,6 +22,7 @@ const T = {
     copied: "已複製",
     failed: "失敗了，請稍後再試",
     confirmRevoke: "撤銷後這把金鑰立刻失效，確定嗎？",
+    cancel: "取消",
     usage: "用法",
     note: "每把金鑰每分鐘最多 30 次；180 天到期。金鑰放在 Authorization 標頭，不要放在網址。API 回的欄位跟下載頁一樣（沒有接收器位置相關的欄位）。",
     placeholder: "<你的金鑰>",
@@ -38,6 +40,7 @@ const T = {
     copied: "Copied",
     failed: "Something went wrong, please try again later",
     confirmRevoke: "The key stops working immediately. Revoke it?",
+    cancel: "Cancel",
     usage: "Usage",
     note: "30 requests per minute per key; expires after 180 days. Send the key in the Authorization header, never in the URL. The API returns the same columns as the download page (nothing that reveals the receiver location).",
     placeholder: "<your-key>",
@@ -50,13 +53,14 @@ export default function RadarKeyPanel({ locale, status, origin }: { locale: Loca
   const [key, setKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [asking, setAsking] = useState(false);
   const keyRef = useRef<HTMLElement>(null);
 
   async function call(method: "POST" | "DELETE") {
     setBusy(true);
     setMsg("");
     try {
-      const r = await fetch("/api/radar-data/key", { method, headers: { "content-type": "application/json" } });
+      const r = await fetch("/api/radar-data/key", { method, headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10_000) });
       if (!r.ok) throw new Error(String(r.status));
       if (method === "POST") setKey(((await r.json()) as { key: string }).key);
       else setKey(null);
@@ -65,6 +69,15 @@ export default function RadarKeyPanel({ locale, status, origin }: { locale: Loca
       setMsg(t.failed);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function copyKey(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setMsg(t.copied);
+    } catch {
+      setMsg(t.failed);
     }
   }
 
@@ -96,9 +109,10 @@ export default function RadarKeyPanel({ locale, status, origin }: { locale: Loca
       <div className="flex flex-wrap gap-3">
         <button type="button" disabled={busy} className={btn} onClick={() => void call("POST")}>{status ? t.regen : t.gen}</button>
         {status && (
-          <button type="button" disabled={busy} className={btn} onClick={() => { if (confirm(t.confirmRevoke)) void call("DELETE"); }}>{t.revoke}</button>
+          <button type="button" disabled={busy} className={btn} onClick={() => setAsking(true)}>{t.revoke}</button>
         )}
       </div>
+      <ConfirmModal open={asking} message={t.confirmRevoke} confirmLabel={t.revoke} cancelLabel={t.cancel} onConfirm={() => { setAsking(false); void call("DELETE"); }} onCancel={() => setAsking(false)} />
       {msg && <p role="alert" className="mt-2 text-sm text-(--warn)">{msg}</p>}
       {key && (
         <div className="mt-4 rounded border border-(--border) bg-(--surface) p-3">
@@ -107,7 +121,7 @@ export default function RadarKeyPanel({ locale, status, origin }: { locale: Loca
           <button
             type="button"
             className={`${btn} mt-2`}
-            onClick={() => { void navigator.clipboard.writeText(key).then(() => setMsg(t.copied), () => setMsg(t.failed)); }}
+            onClick={() => void copyKey(key)}
           >{t.copy}</button>
         </div>
       )}

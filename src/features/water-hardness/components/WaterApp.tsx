@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import ElectionMap from "@/features/election-map/components/ElectionMap";
 import "@/features/election-map/components/election.css";
 import "./water.css";
@@ -151,22 +151,22 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
   const drilled = !!county;
   const hasTowns = !!county && !!DATA.towns[county];
   const row = county && town ? lookup(county, town) : null;
-  const sum = useMemo(() => summary(), []);
-  const countyStats = useMemo(() => COUNTIES.map((c) => ({ c, st: countyStat(c) })), []);
+  const sum = summary();
+  const countyStats = COUNTIES.map((c) => ({ c, st: countyStat(c) }));
   const stOf = (c: string) => countyStats.find((x) => x.c === c)?.st ?? null;
-  const natView = useMemo(() => (cGeo ? buildCountyMap(cGeo, locale) : null), [cGeo, locale]);
+  const natView = cGeo ? buildCountyMap(cGeo, locale) : null;
   const townView = geo && hasTowns ? buildWaterMap(county, geo, locale) : null;
   const view = drilled ? (hasTowns ? townView : null) : natView;
   const sel = drilled ? (county && town ? `${county}/${town}` : null) : peek || null;
 
   // 搜尋（中文介面）：鄉鎮名包含輸入字的前 8 筆。知道鄉鎮時一步到位，不用先點縣市
-  const hits = useMemo(() => {
+  const hits = (() => {
     const s = q.trim().replaceAll("臺", "台");
     if (s.length < 1) return [];
     const out: { c: string; k: string; name: string }[] = [];
     for (const c of Object.keys(DATA.towns)) for (const r of townsByName(c)) if (`${c}${r.name}`.replaceAll("臺", "台").includes(s) || r.k.includes(s)) out.push({ c, k: r.k, name: r.name });
     return out.slice(0, 8);
-  }, [q]);
+  })();
 
   const pick = (c: string, k: string) => {
     setCounty(c);
