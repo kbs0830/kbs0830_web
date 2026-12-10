@@ -14,6 +14,7 @@ import Eyebrow from "@/shared/ui/Eyebrow";
 import Link from "next/link";
 import { Fragment } from "react";
 import Tabs from "@/shared/ui/Tabs";
+import RomanPixel from "@/features/about/components/RomanPixel";
 import Phrase from "@/shared/ui/Phrase";
 import TimelineCard from "@/shared/ui/TimelineCard";
 import DotList from "@/shared/ui/DotList";
@@ -398,6 +399,7 @@ function FootprintPanel({ en }: { en: boolean }) {
           </div>
         </div>
       </div>
+      <RomanPixel en={en} />
       {/* 航班明細 2026-11-05 搬到獨立頁面：首頁的主角是程式，足跡只留國家跟城市 */}
       {/* 手機上下間距收一點（2026-12-02 改版）：足跡是手機最高的一頁，分頁最小高度照它定 */}
       <div className="mt-6 sm:mt-8 flex flex-wrap gap-x-8 gap-y-2">

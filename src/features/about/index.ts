@@ -4,3 +4,4 @@
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
 export { coreSkillNames, planningCountries, skills, skillTierOf, statusHiddenOnMobile, statusLines, statusLinesEn, timeline, visitedCountries } from "./lib/about"; // ← ai、developers、home、seo
+export { default as RomanPixel } from "./components/RomanPixel"; // ← home
