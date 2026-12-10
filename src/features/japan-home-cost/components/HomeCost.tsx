@@ -359,13 +359,13 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
                     aria-pressed={pickOnce === l.id}
                     onClick={() => setPickOnce(pickOnce === l.id ? null : l.id)}
                     onMouseEnter={() => setPickOnce(l.id)}
-                    className={`grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3 text-left transition-colors ${pickOnce === l.id ? "bg-(--accent-light)" : ""} ${l.amount === 0 ? "opacity-60" : ""}`}
+                    className={`grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3 text-left transition-colors ${pickOnce === l.id ? "bg-(--accent-light)" : ""}`}
                   >
-                    <span className="text-sm text-(--text)">
+                    <span className={`text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
                       {t.onceItems[l.id][0]}
                       <span className={`ml-2 inline-block rounded-sm border px-1.5 text-[11px] font-mono ${l.basis === "est" ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted)"}`}>{t.basis[l.basis]}</span>
                     </span>
-                    <span className="text-right font-mono text-sm text-(--text)">
+                    <span className={`text-right font-mono text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
                       {yen(l.amount)}
                       <span className="ml-2 text-xs text-(--muted)">{pct(l.amount)}</span>
                     </span>
