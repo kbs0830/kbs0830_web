@@ -30,7 +30,8 @@ test("清單頁：每一列都連到 /credentials/<10 碼隨機 ID>，點進去�
   expect(dts.length).toBeLessThanOrEqual(5);
   await expect(page.locator("main img")).toHaveCount(0);
   expect(await page.locator('meta[name="robots"]').getAttribute("content")).toMatch(/noindex/);
-  expect(await page.locator("body").innerText()).not.toMatch(/證號|身分證/);
+  // 只看資料欄位（說明文字本來就寫了「不含證書影本與證號」）：欄位裡不能有證號、身分證字號、電話這類東西
+  expect(await page.locator("main dl").innerText()).not.toMatch(/證號|身分證|[A-Z]\d{9}|\d{4}-\d{3}-\d{3}/);
 });
 
 test("不存在的驗證網址：顯示找不到、noindex、沒有任何證照內容", async ({ page }) => {
