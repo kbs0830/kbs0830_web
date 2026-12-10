@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PageShell from "@/shared/layout/PageShell";
 import AboutSection from "@/features/home/components/AboutSection";
 import type { Locale } from "@/shared/i18n/config";
@@ -15,6 +16,15 @@ export default function AboutView({ locale = "zh-Hant" }: { locale?: Locale }) {
       intro={en ? "Who I am, what I'm learning, where I've been." : "我是誰、在學什麼、去過哪裡。"}
     >
       <AboutSection locale={locale} variant="full" />
+      {/* 證照與獲獎（2026-12-11）：/credentials 只有中文版，這裡是它的站內入口（seo-audit 抓孤兒頁） */}
+      {!en && (
+        <p className="mt-12 text-sm font-light text-(--muted)">
+          證照、獲獎與研習時數：
+          <Link href="/credentials" className="inline-block py-3 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+            證照與獲獎 →
+          </Link>
+        </p>
+      )}
     </PageShell>
   );
 }
