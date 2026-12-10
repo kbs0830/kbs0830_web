@@ -16,7 +16,9 @@ export type ViewBlock =
   | { kind: "series"; title: string; en?: string; points: SeriesPoint[]; unit: string; warn?: number; min?: number; max?: number }
   | { kind: "facts"; title: string; en?: string; rows: [string, string][] }
   // 有自己標題的一組數字磚（/admin/ops 的「主機」，2026-12-02）
-  | { kind: "tiles"; title: string; en?: string; items: ViewTile[]; note?: string };
+  | { kind: "tiles"; title: string; en?: string; items: ViewTile[]; note?: string }
+  // 同一份資料已經在別頁、這裡只放連結（C10，2026-12-11：熱門頁面／來源只留在報表）
+  | { kind: "link"; title: string; en?: string; text: string; href: Route; cta: string };
 /** 總覽頂端「要你處理」的一類（C6）：count 0 的不畫；href 沒給＝那一頁訪客參觀沒有，只顯示不連 */
 export type InboxEntry = { label: string; count: number; href?: Route; tone?: "warn"; items: string[] };
 export type ViewModel = { inbox?: InboxEntry[]; tiles: ViewTile[]; blocks: ViewBlock[] };
@@ -39,6 +41,15 @@ export default function AdminView({ model }: { model: ViewModel }) {
           <AdminSection key={b.title} title={b.title} en={b.en}>
             <AdminTiles items={b.items} />
             {b.note && <p className="-mt-6 text-[13px] font-light text-(--muted) leading-relaxed">{b.note}</p>}
+          </AdminSection>
+        ) : b.kind === "link" ? (
+          <AdminSection key={b.title} title={b.title} en={b.en}>
+            <p className="text-sm font-light text-(--muted) leading-relaxed">
+              {b.text}
+              <Link prefetch={false} href={b.href} className="ml-1 text-(--accent) underline underline-offset-2">
+                {b.cta}
+              </Link>
+            </p>
           </AdminSection>
         ) : b.kind === "facts" ? (
           <AdminSection key={b.title} title={b.title} en={b.en}>

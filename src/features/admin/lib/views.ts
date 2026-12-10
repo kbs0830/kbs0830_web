@@ -1,4 +1,5 @@
 import "server-only";
+import type { Route } from "next";
 import type { InboxEntry, ViewModel } from "@/features/admin/components/AdminView";
 import { listDrafts } from "@/features/admin/lib/blog-drafts";
 import { ALERT_TAGS, DEPLOY_RESULT, MAIL_TAGS, nextReportTimes, readMailState, readWatchdog } from "@/features/admin/lib/data";
@@ -16,7 +17,6 @@ import { readServerErrors } from "@/features/ops/lib/server-errors";
 import { readDeploys, readRestarts } from "@/features/ops/lib/status";
 import { presenceCount } from "@/features/stats/lib/presence";
 import { buildReport, resolveRange } from "@/features/stats/lib/reports";
-import { pageTitle } from "@/features/seo/lib/page-title";
 import { nf, regionName, twDateTime } from "@/shared/format";
 
 // 真後台各頁的資料（TODO G4 拆層，2026-11-26）：從 data/、logs/、資料庫讀出來，整理成 AdminView 吃的格式。
@@ -244,7 +244,6 @@ export function trafficModel(now = new Date()): ViewModel {
   const r = buildReport(resolveRange("week", undefined, now), now);
   const rawEntries: [string, number][] = r.raw ? Object.entries(RAW).map(([k, name]) => [name, r.raw!.cur[k] ?? 0]) : [];
   const rawTotal = rawEntries.reduce((n, [, v]) => n + v, 0);
-  const sum = (e: [string, number][]) => e.reduce((n, [, v]) => n + v, 0);
   const blocks: ViewModel["blocks"] = [];
   if (r.raw) {
     blocks.push({
@@ -256,10 +255,15 @@ export function trafficModel(now = new Date()): ViewModel {
       note: r.raw.names.length ? `機器人前幾名：${r.raw.names.slice(0, 8).map(([n, v]) => `${n} ${nf.format(v)}`).join("、")}` : undefined,
     });
   }
-  blocks.push(
-    { kind: "share", title: "熱門頁面", en: "Pages", entries: r.pages.slice(0, 10).map(([p, v]) => [pageTitle(p), v]), total: sum(r.pages) },
-    { kind: "share", title: "來源", en: "Referrers", entries: r.refKinds, total: sum(r.refKinds) },
-  );
+  // 熱門頁面、來源只留在報表（C10，2026-12-11：三頁不合併，只去掉重複的區塊）——報表可以切日／週／月、看前後一期
+  blocks.push({
+    kind: "link",
+    title: "熱門頁面、來源",
+    en: "Pages & referrers",
+    text: "真人看了哪些頁、從哪裡來，在報表的「真人訪客」段（可以切日報／週報／月報）。",
+    href: "/admin/reports?p=week#rep-visitors" as Route,
+    cta: "看報表 →",
+  });
   if (r.notFound && r.notFound.paths.length > 0) {
     blocks.push({
       kind: "share",

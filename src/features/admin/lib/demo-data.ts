@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import type { ViewModel } from "@/features/admin/components/AdminView";
 import type { Decision } from "@/features/admin/lib/db";
 import type { TodoItem } from "@/features/admin/lib/todo";
@@ -135,8 +136,8 @@ export const demoTraffic: ViewModel = {
   ],
   blocks: [
     { kind: "share", title: "誰在打網站", en: "Raw traffic", total: 4820, entries: [["瀏覽器", 1310], ["AI 爬蟲", 1580], ["搜尋引擎", 1120], ["其他機器人", 810]], note: "機器人前幾名：GPTBot、ClaudeBot、Googlebot、bingbot（範例）" },
-    { kind: "share", title: "熱門頁面", en: "Pages", total: 631, entries: [["首頁", 240], ["製作物", 118], ["文章列表", 86], ["雷達", 64], ["本站構造", 41]] },
-    { kind: "share", title: "來源", en: "Referrers", total: 214, entries: [["直接開", 92], ["Google", 61], ["GitHub", 33], ["社群", 28]] },
+    // 熱門頁面、來源只留在報表（C10）
+    { kind: "link", title: "熱門頁面、來源", en: "Pages & referrers", text: "真人看了哪些頁、從哪裡來，在報表的「真人訪客」段。", href: "/demo/admin/reports#rep-visitors" as Route, cta: "看報表 →" },
     { kind: "share", title: "404 網址", en: "Not found", total: 96, entries: [["/wp-login.php", 41], ["/.env", 30], ["/admin.php", 14]], note: "其中掃描器（找 .env、wp-admin 這類）91 次。" },
   ],
 };
