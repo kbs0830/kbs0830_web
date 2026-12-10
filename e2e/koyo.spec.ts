@@ -142,3 +142,28 @@ test("第一屏：今天東京的銀杏、楓葉一句話（11/25、12/10、4/5�
   await page.goto("/tools/koyo");
   await expect(page.getByTestId("koyo-today")).toContainText("今天（4/5）不是東京的紅葉季");
 });
+
+// 2026-12-10（Meta AI 第二版實測）：還沒選日期時判定區不能空白；點快速日期後判定要捲進視野，不然訪客以為沒反應
+test("390 寬：還沒操作時就看得到平年判定；點快速日期後判定捲進視窗內", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tools/koyo");
+  const normal = page.getByTestId("sk-normal");
+  await expect(normal).toBeVisible();
+  await expect(normal).toContainText("平年 11/23 變黃、12/3 落葉");
+  await expect(normal).toContainText("平年 11/28 變紅、12/13 落葉");
+  await expect(headline(page)).toContainText("還沒選日期，先看東京的平年日");
+  // 預設結論（今天那句）在第一屏
+  const today = (await page.getByTestId("koyo-today").boundingBox())!;
+  expect(today.y + today.height).toBeLessThan(844);
+
+  await expect(async () => {
+    await page.getByRole("button", { name: "11 月中旬", exact: true }).click();
+    await expect(headline(page)).toContainText("你去的時候", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(async () => {
+    const box = (await result(page).boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  }).toPass({ timeout: 5000 });
+});

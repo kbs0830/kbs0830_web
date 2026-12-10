@@ -145,3 +145,18 @@ test("英文、日文頁：平年一句話搬到最上面（沒有「今天」�
     expect((await lead.boundingBox())!.y).toBeLessThan((await forecast.boundingBox())!.y);
   }
 });
+
+// 2026-12-10（Meta AI 第二版實測）：還沒選日期時日期檢查不能只有「先選日期」，要先給平年判定當預設答案
+test("中文頁日期檢查：還沒選日期就有平年判定（東京 3/24 開花、3/31 滿開、建議 3/28～4/4），換城市跟著換", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/sakura");
+  const box = page.getByTestId("sakura-date");
+  await expect(box.getByTestId("sd-result")).toBeVisible();
+  await expect(box.getByTestId("sd-result")).toContainText("東京的櫻花平年 3/24 開花、3/31 滿開，建議安排 3/28～4/4");
+  await expect(async () => {
+    await box.getByTestId("sd-city").selectOption("sapporo");
+    await expect(box.getByTestId("sd-result")).toContainText("札幌的櫻花平年 5/1 開花、5/6 滿開", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  // 頁面上「預測還沒公布、只是平年值」那句還在
+  await expect(page.locator("#sakura-forecast")).toContainText("2027 年的預測還沒公布");
+});

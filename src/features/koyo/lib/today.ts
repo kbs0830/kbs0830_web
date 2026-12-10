@@ -1,4 +1,4 @@
-import { dayOf, KIND_LABEL, RELEVANT_DAYS, spanOf, statusOf, verdictOf, AUTUMN } from "@/features/koyo/lib/status";
+import { AUTUMN, dayOf, fromDay, KIND_LABEL, RELEVANT_DAYS, spanOf, statusOf, verdictOf } from "@/features/koyo/lib/status";
 import type { MD, Station } from "@/features/koyo/lib/data";
 
 // 「今天」的一句話結論（2026-12-10，結論先行包）：櫻花頁、紅葉頁第一屏用。
@@ -35,4 +35,23 @@ export function koyoToday(s: Station, today: MD): { lead: string; rest: { label:
     lead: `今天（${date}）${s.zh}的${KIND_LABEL[first.kind]}：${first.text}`,
     rest: v.items.slice(1).map((it) => ({ label: KIND_LABEL[it.kind], text: it.text })),
   };
+}
+
+/** 還沒選日期時的預設答案（2026-12-10，Meta AI 第二版實測：判定區空白）：這個站的平年日一句話，不需要日期 */
+export function sakuraNormal(s: Station): string {
+  const sp = spanOf(s, "sakura");
+  if (!sp) return `${s.zh}沒有櫻花平年日資料`;
+  return `${s.zh}的櫻花平年 ${md(s.sakura!.bloom)} 開花、${md(s.sakura!.full)} 滿開，建議安排 ${md(fromDay(sp.best[0]))}～${md(fromDay(sp.best[1]))}。選一個日期，看那天大約幾分開。`;
+}
+
+/** 紅葉：每個有資料的現象一列「銀杏黃葉：平年 11/23 變黃、12/3 落葉，最好看 11/23～11/27」 */
+export function autumnNormal(s: Station): { label: string; text: string }[] {
+  return AUTUMN.flatMap((kind) => {
+    const sp = spanOf(s, kind);
+    if (!sp) return [];
+    const color = kind === "ichou" ? "變黃" : "變紅";
+    const best = `最好看 ${md(fromDay(sp.best[0]))}～${md(fromDay(sp.best[1]))}`;
+    const text = sp.end > sp.start ? `平年 ${md(fromDay(sp.start))} ${color}、${md(fromDay(sp.end))} 落葉，${best}` : `平年 ${md(fromDay(sp.start))} ${color}，${best}`;
+    return [{ label: KIND_LABEL[kind], text }];
+  });
 }

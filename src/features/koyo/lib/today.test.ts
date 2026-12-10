@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stationById } from "@/features/koyo/lib/data";
-import { koyoToday, sakuraToday } from "@/features/koyo/lib/today";
+import { autumnNormal, koyoToday, sakuraNormal, sakuraToday } from "@/features/koyo/lib/today";
 
 // 「今天」一句話結論（2026-12-10）：今天的日期由呼叫端傳進來，這裡指定幾個代表日期驗句子。
 const S = (id: string) => stationById(id)!;
@@ -44,5 +44,21 @@ describe("koyoToday（東京）", () => {
     expect(t.lead).toContain("今天（4/5）不是東京的紅葉季");
     expect(t.lead).toMatch(/平年 \d+\/\d+ 開始，約 \d+ 天後/);
     expect(t.rest).toEqual([]);
+  });
+});
+
+describe("還沒選日期時的預設答案（平年）", () => {
+  it("櫻花：東京平年 3/24 開花、3/31 滿開，建議 3/28～4/4", () => {
+    expect(sakuraNormal(S("tokyo"))).toContain("東京的櫻花平年 3/24 開花、3/31 滿開，建議安排 3/28～4/4");
+  });
+  it("紅葉：東京有銀杏跟楓葉兩列，日期跟時間軸一致", () => {
+    const rows = autumnNormal(S("tokyo"));
+    expect(rows.map((r) => r.label)).toEqual(["銀杏黃葉", "楓葉紅葉"]);
+    expect(rows[0]!.text).toContain("平年 11/23 變黃、12/3 落葉");
+    expect(rows[1]!.text).toContain("平年 11/28 變紅、12/13 落葉");
+  });
+  it("沒有楓葉銀杏資料的站回空陣列、沒有櫻花資料的站不丟例外", () => {
+    expect(autumnNormal({ ...S("tokyo"), ichou: undefined, kaede: undefined })).toEqual([]);
+    expect(sakuraNormal({ ...S("tokyo"), sakura: undefined })).toContain("沒有櫻花平年日資料");
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
@@ -8,7 +8,7 @@ import Timeline from "@/features/koyo/components/Timeline";
 import { AUTUMN_STATIONS, FORECAST_LINKS, POPULAR, REGIONS, stationById, weatherHref, type MD, type Station } from "@/features/koyo/lib/data";
 import { citiesAtBest } from "@/features/koyo/lib/best";
 import { AUTUMN, dayOf, headline, KIND_LABEL, verdictOf } from "@/features/koyo/lib/status";
-import { koyoToday } from "@/features/koyo/lib/today";
+import { autumnNormal, koyoToday } from "@/features/koyo/lib/today";
 import { useTodayMd } from "@/shared/client/use-today";
 
 // 紅葉・黃葉平年日（/tools/koyo）：選城市 → 選你預計去的日期 → 白話結論＋時間軸圖＋「這天哪些城市剛好」。
@@ -88,6 +88,17 @@ export default function KoyoTool() {
   const popular = POPULAR.map((id) => stationById(id)!);
   // 結論先行（2026-12-10）：第一屏先說「今天這個城市的楓葉、銀杏」，跟著下面選的城市換；日期在瀏覽器才知道，hydration 前先預留高度
   const todayMd = useTodayMd();
+  // 點了快速日期／選了日期後，判定在折疊下方、畫面不會跟著動，訪客以為沒反應（2026-12-10，Meta AI 第二版實測）：
+  // 判定不在視野內就捲過去（只捲到剛好看得到，不置中）；尊重 prefers-reduced-motion
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [reveal, setReveal] = useState(0);
+  useEffect(() => {
+    const el = resultRef.current;
+    if (!reveal || !el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= innerHeight) return;
+    el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [reveal]);
   const now = todayMd ? koyoToday(station, todayMd) : null;
 
   return (
@@ -143,14 +154,20 @@ export default function KoyoTool() {
             min={`${YEAR}-01-01`}
             max={`${YEAR}-12-31`}
             value={date ? toInput(date) : ""}
-            onChange={(e) => pickDate(parseMD(e.target.value.slice(5)))}
+            onChange={(e) => {
+              pickDate(parseMD(e.target.value.slice(5)));
+              setReveal((n) => n + 1);
+            }}
             className={`${field} sm:max-w-56`}
             data-testid="sk-date"
           />
         </label>
         <div className="flex flex-wrap gap-2" role="group" aria-label="快速選日期">
           {PRESETS.map((x) => (
-            <button key={x.label} type="button" aria-pressed={!!date && date[0] === x.md[0] && date[1] === x.md[1]} onClick={() => pickDate(x.md)} className={`${chipBase} ${date && date[0] === x.md[0] && date[1] === x.md[1] ? chipOn : chipOff}`}>
+            <button key={x.label} type="button" aria-pressed={!!date && date[0] === x.md[0] && date[1] === x.md[1]} onClick={() => {
+              pickDate(x.md);
+              setReveal((n) => n + 1);
+            }} className={`${chipBase} ${date && date[0] === x.md[0] && date[1] === x.md[1] ? chipOn : chipOff}`}>
               {x.label}
             </button>
           ))}
@@ -161,7 +178,7 @@ export default function KoyoTool() {
         <h2 id="sk-result-h" className="text-base font-normal text-(--text) tracking-wide">
           {station.zh}的楓葉、銀杏平年日
         </h2>
-        <div className="rounded-sm border border-(--border) bg-(--surface) p-4 space-y-3" aria-live="polite" data-testid="sk-result">
+        <div ref={resultRef} className="scroll-mb-6 rounded-sm border border-(--border) bg-(--surface) p-4 space-y-3" aria-live="polite" data-testid="sk-result">
           {verdict && date ? (
             <>
               <p className="text-lg font-light text-(--text) text-pretty" data-testid="sk-headline">
@@ -187,9 +204,20 @@ export default function KoyoTool() {
               )}
             </>
           ) : (
-            <p className="text-sm font-light text-(--muted) text-pretty" data-testid="sk-headline">
-              選一個日期，這裡會用白話告訴你：去的時候銀杏、楓葉大概是「還沒變色」「剛好」或「快掉光」。下面的圖先列出 {station.zh}的平年日。
-            </p>
+            <>
+              <p className="text-lg font-light text-(--text) text-pretty" data-testid="sk-headline">
+                還沒選日期，先看{station.zh}的平年日：
+              </p>
+              <ul className="divide-y divide-(--border) border-t border-(--border)" data-testid="sk-normal">
+                {autumnNormal(station).map((r) => (
+                  <li key={r.label} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:gap-3">
+                    <span className="shrink-0 text-[13px] font-mono text-(--muted) sm:w-24">{r.label}</span>
+                    <span className="text-sm font-light text-(--text) leading-relaxed text-pretty">{r.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm font-light text-(--muted) text-pretty">選一個日期，看那天是「還沒變色」「剛好」還是「快掉光」。</p>
+            </>
           )}
           <p className="border-t border-(--border) pt-3 text-xs font-light text-(--muted) leading-relaxed text-pretty">
             這是氣象廳的平年日（1991～2020 年平均），<strong className="font-normal text-(--text)">不是今年的預測</strong>。實際每年會前後差一週以上；「最好看的幾天」是本站用平年日粗估，不是官方說法。

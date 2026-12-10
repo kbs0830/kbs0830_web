@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { dayOf, headline, verdictOf } from "@/features/koyo/lib/status";
+import { sakuraNormal } from "@/features/koyo/lib/today";
 import type { MD, Station } from "@/features/koyo/lib/data";
 
 // /tools/sakura 補強（2026-12-09，總機：櫻花部分不另做重複的工具，只補缺的）：選城市＋你預計去的日期 → 「滿開後幾天、約幾分開」。
@@ -73,7 +74,7 @@ export default function SakuraDateCheck({ stations }: { stations: Station[] }) {
         ))}
       </div>
       <p className="text-sm font-light text-(--text) leading-relaxed text-pretty" aria-live="polite" data-testid="sd-result">
-        {verdict ? headline(station, verdict) : `選一個日期，這裡會寫「${station.zh}的櫻花，滿開後幾天、約幾分開」。`}
+        {verdict ? headline(station, verdict) : sakuraNormal(station)}
       </p>
       <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">
         用的是下面表格的平年日，不是今年的預測。「約幾分開」是把開花日當 1 分、滿開日當 8 分直線粗估，不是官方說法。秋天的楓葉、銀杏同樣可以選日期看，見<a href="/tools/koyo" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本紅葉・楓葉時間表</a>。
