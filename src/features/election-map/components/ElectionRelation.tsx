@@ -130,7 +130,7 @@ export default function ElectionRelation({ s, data }: { s: State; data: Data }) 
       </h2>
       <div className="elx-row">
         <span className="elx-lab">橫軸</span>
-        <div className="elx-seg" role="group" aria-label="橫軸：人口指標">
+        <div className="elx-seg filter-scroll" role="group" aria-label="橫軸：人口指標">
           {POP_METRICS.map((m) => (
             <button key={m.id} type="button" aria-pressed={m.id === xRaw} onClick={() => setX(m.id)}>
               {m.label}
@@ -140,7 +140,7 @@ export default function ElectionRelation({ s, data }: { s: State; data: Data }) 
       </div>
       <div className="elx-row">
         <span className="elx-lab">縱軸</span>
-        <div className="elx-seg" role="group" aria-label="縱軸：選舉結果">
+        <div className="elx-seg filter-scroll" role="group" aria-label="縱軸：選舉結果">
           {(ys.length ? ys : (["turnout"] as YId[])).map((id) => (
             <button key={id} type="button" aria-pressed={id === y} disabled={!ys.length} onClick={() => setY(id)}>
               {Y_LABEL[id]}

@@ -2,7 +2,7 @@
 
 import type { Locale } from "@/shared/i18n/config";
 import { useEffect, useState } from "react";
-import { nf, twClock } from "@/shared/format";
+import { nf, twClock, twHour } from "@/shared/format";
 import { RadarIcon } from "@/shared/ui/icons";
 
 // /radar 頁首：大數字「現在幾架」＋ 裝飾用的雷達圓盤（每 2 秒跟 /api/radar 更新；伺服器先給第一份數字，不會閃）。
@@ -20,6 +20,9 @@ interface Live {
 
 // 固定台灣時區：server、client 算出來一樣，不會 hydration 不一致
 
+
+/** 台灣時間 23:00～06:59：小港有宵禁、航班本來就少（只有這段才說「深夜／清晨」） */
+export const isQuietHour = (hour: number) => hour >= 23 || hour < 7;
 
 const MAX_BLIPS = 24;
 const SWEEP_SECONDS = 8; // 要跟 globals.css 的 radar-sweep 週期一樣
@@ -70,15 +73,18 @@ function RadarScope({ active, count }: { active: boolean; count: number }) {
   );
 }
 
-export default function RadarLive({ initial, locale = "zh-Hant" }: { initial: Live; locale?: Locale }) {
+export default function RadarLive({ initial, initialHour, locale = "zh-Hant" }: { initial: Live; /** server 算好的台灣幾點，hydration 才會跟 server 畫面一致；之後每次輪詢更新 */ initialHour: number; locale?: Locale }) {
   const en = locale === "en"; // 英文頁 /en/radar（2026-12-02）
   const [live, setLive] = useState<Live>(initial);
+  const [hour, setHour] = useState(initialHour);
+  const quiet = isQuietHour(hour);
   const empty = live.online && live.aircraftNow === 0;
 
   useEffect(() => {
     const ac = new AbortController();
     const load = async () => {
       if (document.hidden) return;
+      setHour(twHour(Date.now()));
       try {
         const res = await fetch("/api/radar", { signal: ac.signal });
         const d = (await res.json()) as Partial<Live> & { configured?: boolean };
@@ -113,7 +119,11 @@ export default function RadarLive({ initial, locale = "zh-Hant" }: { initial: Li
             <RadarIcon size={20} className="inline-block align-[-4px] mr-1.5 text-(--muted)" />
             {en ? "No aircraft overhead right now" : "目前上空沒有飛機"}
             {live.lastAircraftAt ? <span className="text-(--muted)">{en ? ` · last one passed at ${twClock(live.lastAircraftAt)}` : ` · 上一架 ${twClock(live.lastAircraftAt)} 經過`}</span> : null}
-            <span className="block text-xs text-(--muted) mt-1">{en ? "There are fewer flights late at night and early in the morning; check back in the daytime." : "深夜跟清晨航班比較少，白天再來看看。"}</span>
+            <span className="block text-xs text-(--muted) mt-1">
+              {quiet
+                ? en ? "There are fewer flights late at night and early in the morning; check back in the daytime." : "深夜跟清晨航班比較少，白天再來看看。"
+                : en ? "Flights come in waves; there is just a gap right now. Check again in a few minutes." : "航班有時會剛好空一段，過幾分鐘再來看看。"}
+            </span>
           </p>
         ) : null}
         <p className="text-xs text-(--muted) font-mono mt-4">{en ? "Aircraft in range now" : "現在收到的飛機 · Aircraft in range now"}</p>

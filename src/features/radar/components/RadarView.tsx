@@ -5,6 +5,7 @@ import { dataFile } from "@/shared/server/data-file";
 import PageShell from "@/shared/layout/PageShell";
 import SectionHeading from "@/shared/ui/SectionHeading";
 import BulletList from "@/shared/ui/BulletList";
+import CollapsePanel from "@/shared/ui/CollapsePanel";
 import RadarLive from "@/features/radar/components/RadarLive";
 import RadarHourly from "@/features/radar/components/RadarHourly";
 import RadarCapture from "@/features/radar/components/RadarCapture";
@@ -15,7 +16,7 @@ import { DEX_HIDDEN } from "@/features/radar/lib/aircraft-dex";
 import { ensureRadarReport, readRadarReport } from "@/features/radar/lib/radar-report";
 import { captureSummary } from "@/features/radar/lib/radar-capture";
 import { airlineIcaoName } from "@/features/travel/lib/airline-icao-en";
-import { nf, monthDay as md } from "@/shared/format";
+import { nf, monthDay as md, twHour } from "@/shared/format";
 import { Suspense } from "react";
 import { after, connection } from "next/server";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
@@ -35,6 +36,8 @@ const radarFile = () => dataFile("RADAR_FILE", "radar.json");
 // 讀檔＋算現在的數字放在元件外面：元件裡直接呼叫 Date.now() 會被 React 的 purity 規則擋（每次請求重算本來就是這頁要的）
 const loadRadar = () => detail(readState(radarFile()), Date.now());
 // 第一屏那句話用的「近 7 天捕捉率」：只有比例，沒有位置（Date.now 一樣放在元件外面）
+// 台灣現在幾點（0 架時的說明依時段改；Date.now 放在元件外面）
+const loadHour = () => twHour(Date.now());
 const loadWeekCapture = () => captureSummary(Date.now()).week.capturePct;
 /** detail().flightsNow 的一筆（radar.js 是 JS，型別在這裡補） */
 type DailyRow = { date: string; unique: number | null; peak: number | null; uptime: number | null };
@@ -99,7 +102,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
               : `今天收到 ${nf.format(todayAircraft)} 架飛機${weekCapture == null ? "。" : `，近 7 天時刻表上的航班收到了 ${weekCapture}%（捕捉率）。`}`}
           </p>
           {watchLive}
-          <RadarLive locale={locale} initial={{ online: Boolean(d.online), aircraftNow: d.aircraftNow ?? 0, lastAircraftAt: d.lastAircraftAt ?? null }} />
+          <RadarLive locale={locale} initialHour={loadHour()} initial={{ online: Boolean(d.online), aircraftNow: d.aircraftNow ?? 0, lastAircraftAt: d.lastAircraftAt ?? null }} />
 
           <Tiles
             items={[
@@ -249,8 +252,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
             </section>
           )}
 
-          <section className="mb-12">
-            <SectionHeading en={en ? undefined : "Live stream"}>{en ? "How to read the 24-hour live stream" : "24 小時直播怎麼看"}</SectionHeading>
+          <CollapsePanel title={en ? "How to read the 24-hour live stream" : "24 小時直播怎麼看"}>
             <BulletList
               items={
                 en
@@ -272,10 +274,9 @@ async function RadarContent({ locale }: { locale: Locale }) {
                     ]
               }
             />
-          </section>
+          </CollapsePanel>
 
-          <section className="mb-12">
-            <SectionHeading en={en ? undefined : "Numbers"}>{en ? "How the numbers are counted" : "數字怎麼算"}</SectionHeading>
+          <CollapsePanel title={en ? "How the numbers are counted" : "數字怎麼算"} className="-mt-px">
             <BulletList
               items={
                 en
@@ -295,10 +296,9 @@ async function RadarContent({ locale }: { locale: Locale }) {
                     ]
               }
             />
-          </section>
+          </CollapsePanel>
 
-          <section>
-            <SectionHeading en={en ? undefined : "About"}>{en ? "About this radar" : "關於這台雷達"}</SectionHeading>
+          <CollapsePanel title={en ? "About this radar" : "關於這台雷達"} className="-mt-px mb-4">
             <BulletList
               items={
                 en
@@ -327,7 +327,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
                 {en ? "Flights I have taken myself · Flight Log →" : "我自己搭過的航班 · Flight Log →"}
               </Link>
             </div>
-          </section>
+          </CollapsePanel>
         </>
       )}
     </Shell>

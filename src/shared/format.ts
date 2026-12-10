@@ -36,6 +36,10 @@ const twMonthFmt = new Intl.DateTimeFormat("en", { timeZone: TZ, month: "numeric
 /** ISO／毫秒 → 台灣的月份數字 1～12 */
 export const twMonth = (t: string | number | Date) => Number(twMonthFmt.format(new Date(t)));
 
+const twHourFmt = new Intl.DateTimeFormat("en", { timeZone: TZ, hour: "numeric", hourCycle: "h23" });
+/** ISO／毫秒 → 台灣的幾點 0～23（不要自己加 8 小時） */
+export const twHour = (t: string | number | Date) => Number(twHourFmt.format(new Date(t))) % 24;
+
 const twWeekMinFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 /** ISO／毫秒 → 台灣的星期（0＝週一）與當天第幾分鐘 */

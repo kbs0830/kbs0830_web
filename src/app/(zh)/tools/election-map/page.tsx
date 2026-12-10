@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
 import ToolNote from "@/shared/tool-kit/ToolNote";
+import ToolFold from "@/shared/tool-kit/ToolFold";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
 import DatasetJsonLd from "@/features/tool-catalog/components/DatasetJsonLd";
@@ -25,8 +26,6 @@ export const metadata: Metadata = withShare({
   alternates: { canonical: "/tools/election-map" },
 });
 
-const h2 = "mt-10 mb-3 text-xs text-(--muted) font-mono tracking-[0.2em] uppercase";
-
 export default function Page() {
   return (
     <PageShell
@@ -44,10 +43,10 @@ export default function Page() {
 
       {/* 地圖下面的說明（2026-12-08，桌機 LCP）：載入時地圖先留 3,080px 高，這段一定在第一屏外，先跳過排版。
           LCP＝第一次繪製，前面那次 Layout 在 CPU×4 下 ~430ms（大多是中文字 shaping）；注入同樣的 content-visibility 交錯 7 輪：
-          Layout 428→343ms、LCP 1,100→1,008ms（1366×768）。--cv-h＝實際內容高（2026-12-08 量：390px 寬 1,232、1366／1440 寬 648）。
+          Layout 428→343ms、LCP 1,100→1,008ms（1366×768）。--cv-h＝實際內容高（2026-12-08 量：390px 寬 1,232、1366／1440 寬 648；2026-12-11 兩段說明預設收合後量：263、271）。
           -m-2 p-2：content-visibility 帶 paint containment，貼邊的對焦框（outline-offset 2px）會被切掉，往外留 8px、版面不變 */}
-      <div className="cv-auto -m-2 p-2 [--cv-h:1232px] md:[--cv-h:648px]">
-        <h2 className={h2}>可以看什麼 · What</h2>
+      <div className="cv-auto -m-2 p-2 [--cv-h:263px] md:[--cv-h:271px]">
+        <ToolFold title="可以看什麼 · What">
         <ul className="space-y-2 text-sm text-(--text) font-light leading-relaxed list-disc pl-5">
           <li>
             <b className="font-medium">縣市長</b>（{span(D.M)}）、<b className="font-medium">總統</b>（{span(D.P)}）、<b className="font-medium">立委</b>（區域 {span(D.L)}，不分區政黨票 2008 起）、<b className="font-medium">議員</b>（{span(D.C)}）、<b className="font-medium">村里長</b>（{span(D.V)}）、<b className="font-medium">公投</b>（全國性 {D.R.n} 案，{span(D.R)}）
@@ -60,8 +59,9 @@ export default function Page() {
           <li>手機版：地圖在第一屏，選舉類型、年份收在「篩選」鈕裡，明細在地圖下方（捲到地圖時黏在畫面底部）；選到的縣市、年份會寫進網址，可以直接分享</li>
           <li>鍵盤：地圖只佔一個 Tab 停靠點，進到地圖後用方向鍵往東西南北移動、Home／End 跳到最北／最南、Enter 選取；太小點不到的縣市可以用「跳到」選單或下面的列表</li>
         </ul>
+        </ToolFold>
 
-        <h2 className={h2}>讀圖前要知道 · Notes</h2>
+        <ToolFold title="讀圖前要知道 · Notes">
         <ul className="space-y-2 text-sm text-(--muted) font-light leading-relaxed list-disc pl-5">
           <li>「換黨」是看當選人登記的政黨欄，不等於陣營真的變了（例：同一人從黨籍改登記無黨籍也算）。</li>
           <li>議員只計區域議員的政黨得票；原住民議員、原住民立委是另一張選票，不放進鄉鎮得票。村里長一個村里一場選舉，所以用占比呈現。</li>
@@ -74,6 +74,7 @@ export default function Page() {
             人口是<b className="font-medium">戶籍人口</b>（登記在那裡的人，不是實際住在那裡的人），取投票日前最後一個月底；戶政司的月資料從 2018 年起，更早的屆次沒有人口圖層。散布圖是地區層級的關係，<b className="font-medium">不能推論個人怎麼投</b>，也不是因果。烏坵鄉人口很少、地圖沒畫，只算進金門縣的縣市數字。
           </li>
         </ul>
+        </ToolFold>
 
         <ToolFaq href="/tools/election-map" />
         <ToolNote href="/tools/election-map">

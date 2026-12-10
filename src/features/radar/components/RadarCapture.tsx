@@ -169,6 +169,9 @@ function Missed({ days, en, locale }: { days: CaptureDay[]; en: boolean; locale:
         options={sortOptions(en)}
         defaultSort={{ key: "time", dir: "desc" }}
         className="divide-y divide-(--border) border-y border-(--border)"
+        limit={5}
+        moreLabel={en ? "Show {n} more" : "展開其餘 {n} 班"}
+        lessLabel={en ? "Show less" : "收起"}
         itemClassName="py-2.5 min-h-12 flex items-baseline gap-3 text-sm font-light"
         items={rows.map((m) => ({
           id: `${m.date}-${m.code}-${m.dir}-${m.time}`,
