@@ -12,6 +12,10 @@ import { twStamp } from "@/shared/format";
 // - 手機：三個選項按鈕撐滿一排、好按；備註平常收起來，按「備註」才出現輸入框
 // - 存好／失敗用畫面下方的小提示（toast），不再佔一行空白
 // 再按一次同一個選項＝取消。備註離開輸入框或按 Enter 才存。存失敗退回原本的值。
+// 2026-12-11（三家 AI 討論 C9）：30 多項真資料時手機很長，大部分是已經決定過的。
+// - 預設篩選「還沒決定」（沒有還沒決定的才是「全部」）
+// - 已決定的項目收成一行（標題＋目前選擇的小標），點開才出現三個選項跟備註；三種決策都還在、每次決定仍是 1 次點擊
+// - 在「還沒決定」裡按了選擇，那一列不會馬上消失（留到換篩選），按錯可以馬上改回來
 const LABEL: Record<Choice, string> = { now: "先做", later: "之後", skip: "不做" };
 const SIZE_LABEL = { L: "大", M: "中", S: "小" } as const;
 const FILLED: Record<Choice, string> = {
@@ -20,6 +24,7 @@ const FILLED: Record<Choice, string> = {
   skip: "bg-(--muted) text-(--bg) border-(--muted)",
 };
 const BAR: Record<Choice | "none", string> = { now: "bg-(--ok)", later: "bg-(--later)", skip: "bg-(--muted)", none: "bg-(--border)" };
+const CHIP: Record<Choice, string> = { now: "dt-chip-ok", later: "dt-chip-later", skip: "dt-chip-muted" };
 
 type Filter = "all" | "none" | Choice | "done" | "dropped";
 type Value = { choice: Choice | null; note: string };
@@ -42,7 +47,17 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
   const [state, setState] = useState<State>(() =>
     Object.fromEntries(decisions.map((d) => [d.itemId, { choice: d.choice, note: d.note }])),
   );
-  const [filter, setFilter] = useState<Filter>("all");
+  // 預設「還沒決定」：開待辦頁通常是來做決定的；全部都決定過了才退回「全部」
+  const [filter, setFilterState] = useState<Filter>(() => {
+    const decided = new Set(decisions.filter((d) => d.choice).map((d) => d.itemId));
+    return items.some((i) => i.status === "open" && !decided.has(i.id)) ? "none" : "all";
+  });
+  // 這次在目前篩選下按過的項目：就算不再符合篩選也先留著（換篩選才清掉）
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
+  const setFilter = (f: Filter) => {
+    setFilterState(f);
+    setKept(new Set());
+  };
   const [toast, setToast] = useState<Toast>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -65,6 +80,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
   async function save(id: string, title: string, next: Value) {
     const prev = state[id];
     setState((s) => ({ ...s, [id]: next }));
+    setKept((k) => new Set(k).add(id));
     try {
       if (!demo) await post(id, next.choice, next.note);
       if (!next.choice && !next.note.trim()) setState((s) => without(s, id));
@@ -77,7 +93,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
   }
 
   const isClosed = filter === "done" || filter === "dropped";
-  const visible = isClosed ? closed[filter] : open.filter((i) => match(filter, choiceOf(i.id)));
+  const visible = isClosed ? closed[filter] : open.filter((i) => match(filter, choiceOf(i.id)) || kept.has(i.id));
   const groups = Map.groupBy(visible, (i) => i.group ?? i.section);
 
   return (
@@ -184,6 +200,9 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
   const [draft, setDraft] = useState(note);
   const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  // 已決定的項目先收成一行（C9）；剛在這頁按過的、或還沒決定的照舊展開
+  const [full, setFull] = useState(choice === null);
+  const asked = (item.asked ?? /^>\s*\*\*Claude 問/m.test(item.detail)) && item.status === "open";
   // 真後台的列表不帶全文（item.detail 是空的、item.more 說有沒有更多），點開才抓；訪客參觀的範例資料直接帶全文
   const [detail, setDetail] = useState(item.detail);
   const [loading, setLoading] = useState(false);
@@ -208,6 +227,30 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
     if (draft.trim() !== note.trim()) onSave({ choice, note: draft });
   };
 
+  if (!readOnly && choice && !full) {
+    return (
+      <li className="dt-row dt-row-compact">
+        <span aria-hidden className={`dt-bar ${BAR[choice]}`} />
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={() => setFull(true)}
+          className="flex w-full min-h-11 items-center gap-2 py-2.5 pl-4 pr-3 text-left hover:bg-(--surface) transition-colors"
+        >
+          <span className="min-w-0 flex-1 truncate text-sm text-(--text)">
+            {item.code && <span className="font-mono text-[11px] text-(--muted) mr-1.5">{item.code}</span>}
+            {item.title}
+          </span>
+          {asked && <span className="dt-chip dt-chip-later shrink-0">Claude 有問題</span>}
+          {note && <span aria-hidden className="shrink-0 text-xs">📝</span>}
+          <span className={`dt-chip ${CHIP[choice]} shrink-0`}>{LABEL[choice]}</span>
+          <span className="sr-only">，點開修改</span>
+          <span aria-hidden className="shrink-0 text-xs text-(--muted)">▸</span>
+        </button>
+      </li>
+    );
+  }
+
   return (
     // content-visibility：捲不到的列先不排版、不繪製（手機上 98 列不用一次畫完；Ctrl+F 照樣找得到；TODO S2）
     <li className="dt-row">
@@ -219,9 +262,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
           {item.size && <span className="ml-1.5 font-mono text-[10px] text-(--muted)">{SIZE_LABEL[item.size]}</span>}
           {item.needsYou && <span className="dt-chip dt-chip-warn">要你</span>}
           {item.recommended && <span className="dt-chip dt-chip-accent">推薦</span>}
-          {(item.asked ?? /^>\s*\*\*Claude 問/m.test(item.detail)) && item.status === "open" && (
-            <span className="dt-chip dt-chip-later">Claude 有問題</span>
-          )}
+          {asked && <span className="dt-chip dt-chip-later">Claude 有問題</span>}
         </p>
         {item.summary && !expanded && (
           <p className="mt-1 text-[11px] font-light text-(--muted) line-clamp-2">{item.summary}</p>

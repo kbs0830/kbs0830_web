@@ -1414,6 +1414,10 @@ details[open]::details-content {
   .dt-chip-warn { background: var(--warn-lt); color: var(--warn); }
   .dt-chip-accent { background: var(--accent-lt); color: var(--accent); }
   .dt-chip-later { background: var(--later-lt); color: var(--later); }
+  .dt-chip-ok { background: var(--ok-lt); color: var(--ok); }
+  .dt-chip-muted { background: var(--surface); color: var(--muted); }
+  /* 已決定、收成一行的列（C9，2026-12-11）：整列是按鈕，留白交給按鈕自己（≥ 44px） */
+  .dt-row-compact { display: block; padding: 0; contain-intrinsic-size: auto 44px; }
   .dt-acts { margin-top: 0.625rem; display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.375rem; }
   @media (width >= 40rem) { .dt-acts { margin-top: 0; display: flex; align-self: start; } }
   .dt-act { height: 2.25rem; border-radius: 0.125rem; border: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; line-height: 1rem; transition: color 0.15s, border-color 0.15s, background-color 0.15s; }

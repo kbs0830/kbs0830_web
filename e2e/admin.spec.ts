@@ -56,10 +56,15 @@ test("訪客參觀的決策表：按了有變、但不送出", async ({ page }) 
   page.on("request", (r) => { if (r.method() === "POST" && r.url().includes("/api/admin")) posts.push(r.url()); });
   await page.goto("/demo/admin/todo"); // gotoReady 的 data-hydrated 只有首頁有（KeyboardShortcuts）
   await page.waitForLoadState("networkidle");
-  const group = page.getByRole("group", { name: /作品頁加「技術選擇的理由」/ });
+  // C9（2026-12-11）：預設篩「還沒決定」，D3 沒決定過 → 三個選項直接在；按了先留在畫面上（換篩選才消失）
+  const group = page.getByRole("group", { name: /每月外部連結檢查/ });
   await group.getByRole("button", { name: "先做" }).click();
   await expect(group.getByRole("button", { name: "先做" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("status")).toContainText("示範，不會存");
+  // 已決定的（D2＝之後）在「全部」裡收成一行，點開才出現選項
+  await page.getByRole("group", { name: "篩選" }).getByRole("button", { name: /全部/ }).click();
+  await page.getByRole("button", { name: /作品頁加「技術選擇的理由」.*之後/ }).click();
+  await expect(page.getByRole("group", { name: /作品頁加「技術選擇的理由」/ }).getByRole("button", { name: "之後" })).toHaveAttribute("aria-pressed", "true");
   expect(posts).toEqual([]);
 });
 
