@@ -1,19 +1,19 @@
 /**
  * 工具名單完整性（2026-12-07 工具頁登記檔整併）：src/app/(zh)/tools/ 底下每個工具目錄都要在 tool-registry.ts 登記，
- * 這樣選單、/tools、Ctrl+K、sitemap、llms.txt 才會自動跟上。刻意不進 /tools 總覽的頁要放在 registry 的「不進總覽」那幾份（主題頁、城市頁、日本幾月去、直飛總表）。
+ * 這樣選單、/tools、Ctrl+K、sitemap、llms.txt 才會自動跟上。刻意不進 /tools 總覽的頁要放在 registry 的「不進總覽」那幾份（城市頁、日本幾月去、直飛總表）。
  * 只有轉址的目錄（只有 route.ts、或 page.tsx 呼叫 redirect()）自動跳過。
  */
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES } from "@/shared/registry/tool-registry";
+import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_CHILD_PAGES, TOOL_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES, isTopLevelTool, toolParent } from "@/shared/registry/tool-registry";
 import { TOOL_DETAILS, UNLISTED_TOOL_SITEMAP, toolSitemap } from "@/features/tool-catalog/lib/tool-details";
 import { originSlugs } from "@/features/direct-flights-japan/lib/direct-flights-japan";
 
 const APP = path.resolve(import.meta.dirname, "../../../app/(zh)");
 const TOOLS = path.join(APP, "tools");
 
-const registered = [...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES, ...JAPAN_MONTH_PAGES, ...DIRECT_FLIGHT_PAGES].map((p) => p.href as string);
+const registered = [...TOOL_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES, ...JAPAN_MONTH_PAGES, ...DIRECT_FLIGHT_PAGES].map((p) => p.href as string);
 const isRegistered = (href: string) => registered.some((r) => r === href || r.startsWith(`${href}/`));
 
 /** 這個目錄只是轉址：沒有 page.tsx（只有 route.ts），或 page.tsx 一開始就 redirect() */
@@ -45,6 +45,37 @@ describe("工具名單完整性", () => {
     // 這種頁（例：/airports/khh）問答放自己的檔，登記在 tool-faq.ts 的 OTHER_FAQ
     const bad = TOOL_PAGES.filter((t) => !t.href.startsWith("/tools/") && TOOL_DETAILS[t.href].faq).map((t) => t.href as string);
     expect(bad, `改登記到 features/tool-catalog/lib/tool-faq.ts 的 OTHER_FAQ：\n${bad.join("\n")}`).toEqual([]);
+  });
+
+  it("清單合併：子頁跟主卡都在 TOOL_PAGES，主卡不是別人的子頁（不能串兩層）、不是自己的子頁", () => {
+    const hrefs = new Set<string>(TOOL_PAGES.map((t) => t.href));
+    for (const [child, parent] of Object.entries(TOOL_CHILD_PAGES)) {
+      expect(hrefs.has(child), `${child} 不在 TOOL_PAGES`).toBe(true);
+      expect(hrefs.has(parent), `${parent} 不在 TOOL_PAGES`).toBe(true);
+      expect(child).not.toBe(parent);
+      expect(toolParent(parent), `${parent} 自己也是子頁：兩層會讓小連結消失`).toBeUndefined();
+    }
+    expect(toolParent("/tools/jpy")).toBeUndefined();
+  });
+
+  it("季節工具的主卡平常就在清單上（不是子頁、不是季節工具自己）", () => {
+    for (const t of TOOL_PAGES) {
+      const season = TOOL_DETAILS[t.href].season;
+      if (!season) continue;
+      expect(season.parent, t.href).not.toBe(t.href);
+      expect(toolParent(season.parent), `${season.parent} 是子頁`).toBeUndefined();
+      expect(TOOL_DETAILS[season.parent].season, `${season.parent} 也是季節工具`).toBeUndefined();
+      expect(toolParent(t.href), `${t.href} 已經是永久子頁，不用再寫 season`).toBeUndefined();
+      expect(season.from).toMatch(/^\d\d-\d\d$/);
+      expect(season.to).toMatch(/^\d\d-\d\d$/);
+    }
+  });
+
+  it("isTopLevelTool：中文版子頁收進主卡；主卡在該語言沒頁面時子頁升成主卡", () => {
+    expect(isTopLevelTool("/tools/power-bank")).toBe(false);
+    expect(isTopLevelTool("/tools/luggage-rules")).toBe(true);
+    expect(isTopLevelTool("/tools/power-bank", () => false)).toBe(true);
+    expect(TOOL_PAGES.filter((t) => isTopLevelTool(t.href))).toHaveLength(TOOL_PAGES.length - Object.keys(TOOL_CHILD_PAGES).length);
   });
 
   it("直飛總表：Ctrl+K 的機場跟實際頁面（originSlugs）是同一組", () => {

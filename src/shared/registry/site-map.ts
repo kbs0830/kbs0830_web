@@ -1,5 +1,5 @@
 import { GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL, LINKEDIN_URL, OWNER_NAME, EMAIL } from "@/shared/site/site";
-import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES, type SitePage } from "@/shared/registry/tool-registry";
+import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES, type SitePage } from "@/shared/registry/tool-registry";
 
 // 全站頁面索引（2026-11-23，「頁面瀏覽方便程度」）：右上角選單（SiteIndex／PageMenu）跟 Ctrl+K 快速跳轉（QuickJump）共用這一份；
 // 頁尾（SiteFooter）2026-11-29 起不列頁面清單，只讀下面的 POLICY_PAGES（說明頁）。
@@ -73,8 +73,8 @@ export const POLICY_PAGES: (SitePage & { short: string })[] = [
 ];
 
 // 小工具名單 2026-12-07 搬到 tool-registry.ts；這裡留 re-export，還沒 rebase 的分支照舊 import 得到（新程式直接從 tool-registry 匯入）
-export { ALL_TOOL_PAGES, DIRECT_FLIGHT_PAGES, HUB_HREF, JAPAN_MONTH_PAGES, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES, toolGroup } from "@/shared/registry/tool-registry";
-export type { SitePage, ToolGroup, ToolGroupId, ToolHubId } from "@/shared/registry/tool-registry";
+export { ALL_TOOL_PAGES, DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_GROUPS, TOOL_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES, toolGroup } from "@/shared/registry/tool-registry";
+export type { SitePage, ToolGroup, ToolGroupId } from "@/shared/registry/tool-registry";
 
 /** 快速跳轉的一筆結果（頁面、作品、文章共用） */
 export interface JumpItem {
@@ -91,7 +91,7 @@ export const QUICK_JUMP_ID = "quick-jump";
 
 const pageItem = (p: SitePage): JumpItem => ({ href: p.href, title: p.zh, sub: p.en, keywords: `${p.desc} ${p.href}` });
 
-export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES, ...JAPAN_MONTH_PAGES, ...DIRECT_FLIGHT_PAGES, ...POLICY_PAGES].map(pageItem);
+export const PAGE_ITEMS: JumpItem[] = [...HOME_SECTIONS, ...SITE_GROUPS.flatMap((g) => g.pages), ...TOOL_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES, ...JAPAN_MONTH_PAGES, ...DIRECT_FLIGHT_PAGES, ...POLICY_PAGES].map(pageItem);
 
 /** 多個詞 AND、不分大小寫的「包含」比對；標題開頭符合的排前面 */
 export function matchItems(items: JumpItem[], query: string): JumpItem[] {

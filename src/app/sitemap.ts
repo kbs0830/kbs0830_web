@@ -3,7 +3,7 @@ import { projects } from "@/features/projects/lib/projects";
 import { getAllPosts } from "@/features/blog/lib/blog";
 import { HIRE_ENABLED, SITE_URL } from "@/shared/site/site";
 import { POLICY_PAGES } from "@/shared/registry/site-map";
-import { TOOL_PAGES } from "@/shared/registry/tool-registry";
+import { EN_ONLY_TOOL_PAGES, TOOL_PAGES } from "@/shared/registry/tool-registry";
 import { UNLISTED_TOOL_SITEMAP, toolSitemap, type SitemapPage } from "@/features/tool-catalog/lib/tool-details";
 import { englishPath, japanesePath } from "@/shared/i18n/config";
 import { sitemapLanguages } from "@/shared/i18n/seo";
@@ -81,5 +81,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getAllPosts().map((post) => page(`/blog/${post.slug}`, "monthly", 0.6, new Date(post.date))),
     // tag 頁 noindex（2026-11-12，見 app/blog/tags/[tag]/page.tsx），不列
   ];
-  return [...zh, ...englishVersions(zh), ...japaneseVersions(zh)];
+  // 只剩英文版的一日遊頁（2026-12-10，中文版已併進 /tools/japan-intercity 並轉址，所以不在 TOOL_PAGES；hreflang 不帶中文）
+  const enOnly: Entry[] = EN_ONLY_TOOL_PAGES.map((p) => ({ url: `${SITE_URL}/en${p.href}`, changeFrequency: "weekly", priority: 0.6 }));
+  return [...zh, ...englishVersions(zh), ...japaneseVersions(zh), ...enOnly];
 }

@@ -9,7 +9,6 @@ export const TOOL_EN_B: Record<string, { name: string; desc: string }> = {
   "/tools/kaohsiung-accidents": { name: "Kaohsiung Traffic Accident Map", desc: "Fatal (A1) and injury (A2) crash hotspots, time of day, police-assessed causes and vehicle types in Kaohsiung, from Taiwan's open data." },
   "/tools/metar": { name: "METAR & Squawk Decoder", desc: "Paste an airport weather report (METAR) and get wind, visibility, cloud base, temperature and pressure in plain English, with the VFR/IFR category; plus what squawk codes 7500, 7600, 7700 and 1200 mean. Decoded in your browser." },
   "/tools/plug-check": { name: "Travel Plug & Voltage Check", desc: "Can your hair dryer or laptop charger work in Japan? Check voltage, frequency (east vs west Japan) and plug type, and whether you need a transformer or adapter." },
-  "/tools/power-cost": { name: "Home Server Power Cost", desc: "How much does a computer running 24/7 cost in electricity per year, and does self-hosting beat renting a VPS?" },
   "/tools/taiwan-fukuoka": { name: "Taiwan ⇄ Fukuoka Direct Flights", desc: "Today's direct flights between Taiwan's airports and Fukuoka: times, airlines and delays, from Fukuoka Airport's live board." },
 };
 

@@ -4,7 +4,7 @@
 // 2026-12-07 B1：編號 — Tools、id="tools" 給鍵盤快捷鍵。第二批 #1：順序改成精選作品之後 → 編號 02（B1 時是 01、緊接 Hero）。手機：整列可點的清單（列高 ≥ 60px），sm 以上兩欄、lg 三欄的細框卡片。
 import Link from "next/link";
 import type { Locale } from "@/shared/i18n/config";
-import { TOOL_PAGES } from "@/shared/registry/tool-registry";
+import { toolCardCount } from "@/features/tool-catalog/lib/tool-cards";
 import { homeTools } from "@/features/home/lib/home-tools";
 import Reveal from "@/shared/ui/Reveal";
 import Eyebrow from "@/shared/ui/Eyebrow";
@@ -32,7 +32,7 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
             href={ja ? "/ja/tools" : en ? "/en/tools" : "/tools"}
             className="ml-auto shrink-0 inline-flex items-center min-h-11 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
           >
-            {ja ? "すべてのツール →" : en ? "All tools →" : `全部 ${TOOL_PAGES.length} 個 →`}
+            {ja ? "すべてのツール →" : en ? "All tools →" : `全部 ${toolCardCount()} 個 →`}
           </Link>
         </Reveal>
 

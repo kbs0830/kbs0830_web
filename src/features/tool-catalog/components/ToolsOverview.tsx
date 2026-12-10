@@ -6,16 +6,18 @@ import PageShell from "@/shared/layout/PageShell";
 import ToolRow, { type RowTool } from "@/features/tool-catalog/components/ToolRow";
 import ToolSearch from "@/features/tool-catalog/components/ToolSearch";
 import FavTools from "@/features/tool-catalog/components/FavTools";
-import { rankOverview, splitSeasonal, type OverviewTool } from "@/features/tool-catalog/lib/tools-overview";
+import { foldCards, rankOverview, splitSeasonal, type OverviewCard, type OverviewTool } from "@/features/tool-catalog/lib/tools-overview";
 import { readToolViews, toolsToday } from "@/features/tool-catalog/lib/tool-views";
-import { HUB_HREF, TOOL_PAGES, TOPIC_PAGES } from "@/shared/registry/tool-registry";
+import { EN_ONLY_TOOL_PAGES, TOOL_PAGES } from "@/shared/registry/tool-registry";
 import { hasEnglish } from "@/shared/i18n/config";
 import { TOOL_EN } from "@/shared/registry/tool-en";
 
 // 小工具總覽本體：中文 /tools、英文 /en/tools 共用（2026-12-01 改版；2026-12-03 全站 UI/UX 健檢包 B）。
 // - 分組只有一套：site-map.ts 的 TOOL_GROUPS（右上角選單、工具頁尾「同組小工具」同一份），組的順序固定、組內照近 30 天瀏覽數
 // - 三個總覽入口（機場與航班、日本旅行指南、台灣開放資料）拆掉：成員直接列在組裡，從這頁到任何工具都只要點一下；
-//   入口頁網址留著當「主題頁」，組的最後一行連過去（搜尋時藏起來）
+//   2026-12-10：主題頁網址也拆掉了，舊網址 308 到這頁的 #g-air／#g-jp-trip／#g-data（組的 section id＝`g-<組 id>`，scroll-mt-20 讓標題不被固定導覽列蓋住）
+// - 2026-12-10 清單合併：同一個情境的工具只留一張主卡，其他變成卡片底下一行小連結（foldCards；TOOL_CHILD_PAGES、tool-details.ts 的 season）。
+//   小連結照樣是各自的頁、各自的網址；搜尋、收藏、Ctrl+K 都找得到它們
 // - 最上面「最常用」3 個（原本 6 格、跟下面清單重複太多）；「新」只給 NEW_DAYS 天內上線的（features/tool-catalog/lib/tools-overview.ts）
 // - 2026-12-08（U11）：季節頁（櫻花、滑雪、雪祭、年末年始）從「天氣與行程」拆出另成一組（只在這頁；選單的分組不變，splitSeasonal）；☆ 在「最常用」下面加一行說明
 // - 分類膠囊列手機橫捲，用包 A 的共用 class filter-scroll（右側淡出＝還有更多）
@@ -30,19 +32,24 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
   const en = locale === "en";
   const { source, ranked, groups: allGroups } = rankOverview(readToolViews(), toolsToday());
   const has = (t: OverviewTool) => !en || (hasEnglish(t.href) && !!TOOL_EN[t.href]);
-  const groups = splitSeasonal(allGroups.map((g) => ({ ...g, tools: g.tools.filter(has) })).filter((g) => g.tools.length > 0));
+  // 英文版另外加「只有英文頁」的工具（中文版已併進別頁並轉址）；排在它那組的最後
+  const enOnly: OverviewCard[] = en
+    ? EN_ONLY_TOOL_PAGES.map((p) => ({ href: p.href, zh: p.zh, en: p.en, desc: p.desc, line: "", lineEn: p.lineEn, isNew: false, group: p.group, shortZh: p.zh, shortEn: p.en, kids: [] }))
+    : [];
+  const folded = foldCards(allGroups, has).map((g) => ({ ...g, tools: [...g.tools, ...enOnly.filter((t) => t.group === g.id)] }));
+  const groups = splitSeasonal(folded);
   const ordered = groups.flatMap((g) => g.tools);
+  const kids = ordered.flatMap((t) => t.kids);
   const popular = ranked.filter(has).slice(0, 3);
+  const shortName = (t: OverviewTool) => (en ? t.shortEn : t.shortZh);
   const row = (t: OverviewTool): RowTool =>
     en
       ? { href: t.href, link: `/en${t.href}` as Route, name: TOOL_EN[t.href].name, line: t.lineEn, isNew: t.isNew }
       : { href: t.href, link: t.href, name: t.zh, sub: t.en, line: t.line, isNew: t.isNew };
+  const card = (t: OverviewCard): RowTool => ({ ...row(t), kids: t.kids.map((k) => ({ href: k.href, link: row(k).link, name: shortName(k) })) });
   const groupName = (g: (typeof groups)[number]) => (en ? g.en : g.zh);
-  const chineseOnly = en ? TOOL_PAGES.length - ordered.length : 0;
-  const topicName = (id: keyof typeof HUB_HREF) => {
-    const p = TOPIC_PAGES.find((t) => t.href === HUB_HREF[id]);
-    return en ? (TOOL_EN[HUB_HREF[id]]?.name ?? p?.en ?? "") : (p?.zh ?? "");
-  };
+  // 英文版沒有英文頁的工具數：全部頁面（含只有英文頁的）扣掉畫面上列得到的（主卡＋小連結）
+  const chineseOnly = en ? TOOL_PAGES.length + enOnly.length - ordered.length - kids.length : 0;
 
   return (
     <PageShell
@@ -58,10 +65,22 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
       <div className="space-y-7 sm:space-y-10">
         <ToolSearch
           en={en}
-          items={ordered.map((t) => {
-            const r = row(t);
+          items={ordered.flatMap((t) => {
             const g = groups.find((x) => x.id === t.group);
-            return { href: t.href, link: r.link, title: r.name, sub: en ? "" : t.en, keywords: en ? `${t.lineEn} ${TOOL_EN[t.href]?.desc ?? ""} ${g?.en ?? ""}` : `${t.line} ${t.desc} ${g?.zh ?? ""} ${g?.en ?? ""}`, group: t.group };
+            const item = (x: OverviewTool, parent?: OverviewCard) => {
+              const r = row(x);
+              return {
+                href: x.href,
+                link: r.link,
+                title: r.name,
+                sub: en ? "" : x.en,
+                keywords: en ? `${x.lineEn} ${TOOL_EN[x.href]?.desc ?? ""} ${g?.en ?? ""}` : `${x.line} ${x.desc} ${g?.zh ?? ""} ${g?.en ?? ""}`,
+                group: t.group,
+                // 小連結沒有自己的列：搜到它就留下主卡那一列（ToolSearch 的 row）
+                ...(parent && { row: parent.href }),
+              };
+            };
+            return [item(t), ...t.kids.map((k) => item(k, t))];
           })}
         />
 
@@ -103,7 +122,7 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
           </p>
         </section>
 
-        <FavTools tools={ordered.map(row)} en={en} />
+        <FavTools tools={[...ordered, ...kids].map(row)} en={en} />
 
         <div data-tools-list className="space-y-8 sm:space-y-12">
           {groups.map((g) => (
@@ -129,20 +148,9 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
               <p className="mt-1 mb-2 text-xs font-light text-(--muted)">{en ? g.noteEn : g.note}</p>
               <ul className="grid md:grid-cols-2 lg:grid-cols-3 md:gap-x-8 border-t border-(--border)">
                 {g.tools.map((t) => (
-                  <ToolRow key={t.href} t={row(t)} en={en} />
+                  <ToolRow key={t.href} t={card(t)} en={en} />
                 ))}
               </ul>
-              {/* 主題頁（舊的總覽入口）：不是必經的一層，只是同主題的整理＋直飛總表等相關頁、常見問答 */}
-              {g.topic && (
-                <p data-tools-extra className="mt-1">
-                  <Link
-                    href={`${en ? "/en" : ""}${HUB_HREF[g.topic] as string}` as Route}
-                    className="inline-flex items-center min-h-11 text-xs font-light text-(--muted) hover:text-(--accent) transition-colors"
-                  >
-                    {en ? `Topic page: ${topicName(g.topic)} →` : `主題整理：${topicName(g.topic)} →`}
-                  </Link>
-                </p>
-              )}
             </section>
           ))}
         </div>

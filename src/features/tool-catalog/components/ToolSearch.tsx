@@ -11,7 +11,14 @@ import { matchItems } from "@/shared/registry/site-map";
 // 沒開 JS 就是完整清單。CSP 的 style-src 有 'unsafe-inline'（next.config.ts），行內 <style> 可以用。
 // 比對規則跟 Ctrl+K 同一套（matchItems）：名稱、英文名、原本的長說明、一句話、組名都比。
 // href＝中文網址（列的 key，跟 ToolRow 的 data-tool 一樣）；link＝Enter 要開的網址（英文頁是 /en/…）
-export type SearchItem = { href: Route; link: Route; title: string; sub: string; keywords: string; group: string };
+// row：這一項要顯示哪一列（data-tool）。清單合併的子頁沒有自己的列、住在主卡底下，搜到子頁就把主卡那一列留下來；沒填＝自己那一列（2026-12-10）
+export type SearchItem = { href: Route; link: Route; title: string; sub: string; keywords: string; group: string; row?: Route };
+
+// 分開寫不用 ??：兩個 Route 湊成聯集會 TS2590
+function rowOf(h: SearchItem): string {
+  if (h.row) return h.row;
+  return h.href;
+}
 
 const sel = (attr: string, values: Iterable<string>) => [...values].map((v) => `[${attr}="${v}"]`).join(",");
 
@@ -24,12 +31,14 @@ export default function ToolSearch({ items, en = false }: { items: SearchItem[];
   const hitSet = new Set(searching ? matchItems(items, query).map((i) => i.href) : []);
   // items 是畫面上的順序（組照常用排、組內也是），Enter 開的就是看到的第一個
   const hits = items.filter((i) => hitSet.has(i.href));
+  // 留下的列（子頁命中算主卡那一列）；「找到 N 個」數的是看得到的列，不是命中的項目
+  const hitRows = new Set<string>(hits.map(rowOf));
 
   let css = "";
   if (searching) {
     css = "[data-tools-extra]{display:none!important}";
     css += hits.length
-      ? `[data-tools-list] [data-tool]:not(${sel("data-tool", hitSet)}){display:none}` +
+      ? `[data-tools-list] [data-tool]:not(${sel("data-tool", hitRows)}){display:none}` +
         `[data-tools-list] [data-group]:not(${sel("data-group", new Set(hits.map((h) => h.group)))}){display:none}`
       : "[data-tools-list]{display:none}";
   }
@@ -65,10 +74,10 @@ export default function ToolSearch({ items, en = false }: { items: SearchItem[];
         {searching &&
           (en
             ? hits.length
-              ? `${hits.length} found`
+              ? `${hitRows.size} found`
               : `No tool matches "${query}". Try another word, or press Ctrl+K to search the whole site.`
             : hits.length
-              ? `找到 ${hits.length} 個`
+              ? `找到 ${hitRows.size} 個`
               : `沒有符合「${query}」的小工具。換個字試試，或按 Ctrl＋K 搜尋整個網站。`)}
       </p>
       {css && <style>{css}</style>}

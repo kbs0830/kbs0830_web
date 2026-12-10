@@ -29,7 +29,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/(projects|about)$/, // 2026-12-07 首頁改版第二批：全部作品、完整自介（以前是 307 回首頁錨點）
   /^\/(now|uses|developers|colophon)$/,
   // 2026-12-02 小工具 B 組（工具 A 組、其他頁各自在下面加一條）
-  /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|power-cost|sakura|taiwan-fukuoka)$/,
+  /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|sakura|taiwan-fukuoka)$/,
   /^\/tools\/taiwan-customs$/, // 回台灣入境免稅額檢查英文版（2026-12-08，給入境台灣的外國旅客）
   // 2026-12-02 其他公開頁：說明頁、年度回顧、接案、問我、更新紀錄、旅行紀錄、機場、雷達、訪客分析、維運狀態
   // （/radar/cards 是站長用圖卡工具、noindex、圖是中文社群圖卡，不做英文）
@@ -39,7 +39,8 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/(radar(\/zukan)?|stats|status)$/,
   // 2026-12-02 小工具英文版（工具頁 A 組；各組自己加一行，不要合併成一行免得衝突）。airport-distance 含 /[route] 子頁（70 頁）
   // 2026-12-02 旅遊指南（日本入境懶人包、福岡一日遊交通）
-  /^\/tools\/(japan-entry|fukuoka-day-trips|japan-new-year)$/,
+  /^\/tools\/(japan-entry|japan-new-year)$/,
+  /^\/tools\/fukuoka-day-trips$/, // 只剩英文版（2026-12-10：中文版併進 /tools/japan-intercity#fukuoka、308；英文版先留著，見 EN_ONLY_TOOL_PAGES）
   /^\/tools\/sapporo-snow-festival$/, // 2027 札幌雪祭 × 春節（2026-12-02）
   /^\/tools\/water-hardness$/, // 台灣自來水硬度地圖（2026-12-02）
   /^\/tools\/(ai-crawlers|air-travel-stats|airport-distance|area|csp)$/,
@@ -59,7 +60,6 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/japan-month(\/([1-9]|1[0-2]))?$/, // 日本幾月去：索引＋12 個月（2026-12-09，GSC 英文月份天氣字群；寫給外國旅客，不是直譯）
   /^\/tools\/thsr$/, // 高鐵待避、交會查詢、車次編號（2026-12-02）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02，9 城合成一個入口）
-  /^\/tools\/(air-tools|japan-guide|open-data)$/, // 三個總覽入口（2026-12-03，小工具整併第二輪）
   /^\/tools$/, // 英文工具總覽 /en/tools（2026-12-03 包 B；之前 307 到 /en#home-tools）
   // 2026-12-02 台鐵小工具（三合一）
   /^\/tools\/tra$/,

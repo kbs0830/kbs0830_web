@@ -289,6 +289,21 @@ const nextConfig: NextConfig = {
       { source: "/tools/tax-free", destination: "/tools/japan-tax#refund", permanent: true },
       { source: "/en/tools/tax-free", destination: "/en/tools/japan-tax#refund", permanent: true },
       { source: "/ja/tools/tax-free", destination: "/ja/tools/japan-tax#refund", permanent: true },
+      // 小工具整理（2026-12-10，站長：「幫我整理 tools，能合併就合併」）：網址合併，舊網址 308、帶查詢參數與 hash 的分頁。清單合併（網址不變）不在這裡，見 tool-registry.ts 的 TOOL_CHILD_PAGES
+      // 架站電費併進顯存計算機的 #power 分頁（中英都有）
+      { source: "/tools/power-cost", destination: "/tools/vram#power", permanent: true },
+      { source: "/en/tools/power-cost", destination: "/en/tools/vram#power", permanent: true },
+      { source: "/tools/power-cost.md", destination: "/tools/vram.md", permanent: true },
+      // 福岡一日遊併進日本城市間交通的 #fukuoka 分頁：只轉中文，英文一日遊頁（/en/tools/fukuoka-day-trips）先留著，因為城市間交通還沒有英文版
+      { source: "/tools/fukuoka-day-trips", destination: "/tools/japan-intercity#fukuoka", permanent: true },
+      { source: "/tools/fukuoka-day-trips.md", destination: "/tools/japan-intercity.md", permanent: true },
+      // 三個主題頁拆掉，轉到 /tools 對應那一組的錨點（組 id 見 tool-registry.ts 的 TOOL_GROUPS；日文版從來沒有主題頁）
+      { source: "/tools/air-tools", destination: "/tools#g-air", permanent: true },
+      { source: "/en/tools/air-tools", destination: "/en/tools#g-air", permanent: true },
+      { source: "/tools/japan-guide", destination: "/tools#g-jp-trip", permanent: true },
+      { source: "/en/tools/japan-guide", destination: "/en/tools#g-jp-trip", permanent: true },
+      { source: "/tools/open-data", destination: "/tools#g-data", permanent: true },
+      { source: "/en/tools/open-data", destination: "/en/tools#g-data", permanent: true },
       // 部落格 45 個 tag 收成 11 個主題（2026-11-29，features/blog/lib/blog-topics.ts）：舊 tag 頁轉到併進去的主題，Markdown 版也一樣
       ...Object.entries(LEGACY_TAG_REDIRECTS).flatMap(([from, to]) => [
         { source: `/blog/tags/${from}`, destination: `/blog/tags/${to}`, permanent: true },

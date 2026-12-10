@@ -19,6 +19,10 @@ const CASES = [
   { from: "/tools/ps1-encoding", to: "/tools/csp#ps1-encoding", tab: /PS1 亂碼/ },
   { from: "/tools/tailwind-v4-vars", to: "/tools/csp#tailwind-v4-vars", tab: /Tailwind v4/ },
   { from: "/en/tools/tailwind-v4-vars", to: "/en/tools/csp#tailwind-v4-vars", tab: /Tailwind v4/ },
+  // 2026-12-10 小工具整理（44 → 37）：網址合併
+  { from: "/tools/power-cost", to: "/tools/vram#power", tab: /架站電費/ },
+  { from: "/en/tools/power-cost", to: "/en/tools/vram#power", tab: /Power cost/ },
+  { from: "/tools/fukuoka-day-trips", to: "/tools/japan-intercity#fukuoka", tab: /福岡一日遊/ },
 ];
 
 for (const c of CASES) {
@@ -65,4 +69,77 @@ test("合併頁的分頁切換：點一下網址 hash 跟著變、手機上分�
   await expect(page).toHaveURL(/\/tools\/jpy#card$/);
   await page.getByRole("tab", { name: /匯率比價/ }).click();
   await expect(page).toHaveURL(/\/tools\/jpy#compare$/);
+});
+
+// 2026-12-10 小工具整理：主題頁拆掉，308 到 /tools 的組錨點；錨點要真的存在、捲過去標題不被固定導覽列蓋住
+const HUBS = [
+  { from: "/tools/air-tools", to: "/tools#g-air", id: "g-air", heading: /飛機與機場/ },
+  { from: "/tools/japan-guide", to: "/tools#g-jp-trip", id: "g-jp-trip", heading: /去日本・天氣與行程/ },
+  { from: "/tools/open-data", to: "/tools#g-data", id: "g-data", heading: /台灣資料地圖/ },
+  { from: "/en/tools/air-tools", to: "/en/tools#g-air", id: "g-air", heading: /Flights & airports/ },
+  { from: "/en/tools/japan-guide", to: "/en/tools#g-jp-trip", id: "g-jp-trip", heading: /Japan: weather & trips/ },
+  { from: "/en/tools/open-data", to: "/en/tools#g-data", id: "g-data", heading: /Taiwan data maps/ },
+];
+
+for (const h of HUBS) {
+  test(`${h.from} → ${h.to}：308、最後 200、組標題在畫面上且沒被固定導覽列蓋住`, async ({ page, request }) => {
+    const r = await request.get(h.from, { maxRedirects: 0 });
+    expect(r.status()).toBe(308);
+    expect(r.headers()["location"]).toBe(h.to);
+    await page.goto(h.from);
+    await expect(page).toHaveURL(new RegExp(`${h.to.replace("#", "#")}$`));
+    const section = page.locator(`section#${h.id}`);
+    await expect(section).toHaveCount(1);
+    const heading = section.getByRole("heading", { level: 2 });
+    await expect(heading).toContainText(h.heading);
+    await expect(heading).toBeInViewport();
+    // 標題頂端要在固定導覽列底下（scroll-mt）：header 底邊 ≤ 標題頂邊
+    const { headerBottom, headingTop } = await page.evaluate((id) => {
+      const header = document.querySelector("header");
+      const hd = document.querySelector(`section#${id} h2`)!;
+      const fixed = header && getComputedStyle(header).position === "fixed";
+      return { headerBottom: fixed ? header!.getBoundingClientRect().bottom : 0, headingTop: hd.getBoundingClientRect().top };
+    }, h.id);
+    expect(headingTop).toBeGreaterThanOrEqual(headerBottom);
+  });
+}
+
+test("拆掉的頁不在 sitemap、併進去的新頁在；英文一日遊頁留著（英文版先不轉）", async ({ request, page }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  for (const gone of ["/tools/power-cost", "/en/tools/power-cost", "/tools/fukuoka-day-trips", "/tools/air-tools", "/tools/japan-guide", "/tools/open-data", "/en/tools/air-tools", "/en/tools/japan-guide", "/en/tools/open-data"]) {
+    expect(locs, gone).not.toContain(gone);
+  }
+  for (const kept of ["/tools/vram", "/en/tools/vram", "/tools/japan-intercity", "/en/tools/fukuoka-day-trips", "/tools"]) expect(locs, kept).toContain(kept);
+  // 沒有任何頁面的 canonical 還指著舊網址
+  const en = await request.get("/en/tools/fukuoka-day-trips", { maxRedirects: 0 });
+  expect(en.status()).toBe(200);
+  await page.goto("/en/tools/fukuoka-day-trips");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en\/tools\/fukuoka-day-trips$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fukuoka Day Trips");
+});
+
+test("顯存計算機＋架站電費：兩個分頁都在、問答併成一份、電費可以算", async ({ page }) => {
+  await page.goto("/tools/vram");
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("本機 AI・架站算數");
+  await page.getByRole("tab", { name: /架站電費/ }).click();
+  await expect(page).toHaveURL(/\/tools\/vram#power$/);
+  await expect(page.getByText(/每年電費/).first()).toBeVisible();
+  // 兩份問答併成一份 FAQPage（顯存 4 題＋電費 4 題）
+  const html = await (await page.request.get("/tools/vram")).text();
+  const faq = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map((m) => JSON.parse(m[1])).filter((d) => d["@type"] === "FAQPage");
+  expect(faq).toHaveLength(1);
+  const qs = JSON.stringify(faq[0].mainEntity);
+  expect(qs).toContain("KV cache");
+  expect(qs).toContain("電費");
+});
+
+test("日本城市間交通＋福岡一日遊：兩個分頁、一日遊卡片在 #fukuoka、兩份排序參數不打架", async ({ page }) => {
+  await page.goto("/tools/japan-intercity#fukuoka");
+  await expect(page.getByRole("tab", { name: /福岡一日遊/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "太宰府" })).toBeVisible();
+  await page.getByRole("tab", { name: /城市間/ }).click();
+  await expect(page).toHaveURL(/\/tools\/japan-intercity#intercity$/);
+  await expect(page.getByTestId("intercity-list")).toBeVisible();
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODEL_PRESETS, estimateVram, fitVerdict } from "@/features/vram/lib/vram";
-import { breakEvenMonths, powerCost } from "@/features/power-cost/lib/power-cost";
+import { breakEvenMonths, powerCost } from "@/features/vram/lib/power-cost";
 import { TW_TO_JP, toJapaneseKanji } from "@/features/kanji-jp/lib/kanji-jp";
 
 describe("vram", () => {

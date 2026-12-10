@@ -109,8 +109,6 @@ test("事故資料檔只在這一頁載入（首頁、小工具清單都不抓�
   page.on("response", (r) => loaded.push(r.url()));
   await page.goto("/tools", { waitUntil: "networkidle" });
   expect(loaded.some((u) => u.includes("/accidents/kaohsiung.json"))).toBe(false);
-  await page.goto("/tools/open-data", { waitUntil: "networkidle" }); // 2026-12-03 起事故地圖收在「台灣開放資料」總覽裡
-  expect(loaded.some((u) => u.includes("/accidents/kaohsiung.json"))).toBe(false);
   // 在 main 的分組清單裡找，理由見 air-travel-stats.spec.ts 同一條
   await expect(page.getByRole("main").locator('a[href="/tools/kaohsiung-accidents"]')).toBeVisible();
 });

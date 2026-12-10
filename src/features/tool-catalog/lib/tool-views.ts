@@ -26,9 +26,13 @@ const MERGED: Record<string, string> = {
   "/tools/user-agent": "/tools/ai-crawlers",
   "/tools/kanji-n5": "/tools/kanji-jp",
   "/tools/flight-time": "/tools/airport-distance",
+  // 2026-12-10 小工具整理：轉址前記過的瀏覽算進新頁
+  "/tools/power-cost": "/tools/vram",
+  "/tools/fukuoka-day-trips": "/tools/japan-intercity",
 };
 
-// 2026-12-03 包 B：三個總覽入口拆掉，成員頁回到 /tools 各自一項，瀏覽數算自己（不再併進總覽）。
+// 2026-12-03 包 B：三個總覽入口拆掉，成員頁回到 /tools 各自一項，瀏覽數算自己（不再併進總覽）；2026-12-10 三個主題頁網址也轉走了，舊瀏覽數不算任何工具。
+// 清單合併的子頁（TOOL_CHILD_PAGES）瀏覽數仍算自己，/tools 排序時由 rankOverview 加進主卡。
 // 直飛總表（/tools/direct-flights-japan/xxx）不是 TOOL_PAGES 的一項，不算。
 
 /** 一個路徑算哪個工具；不是工具頁回 null */

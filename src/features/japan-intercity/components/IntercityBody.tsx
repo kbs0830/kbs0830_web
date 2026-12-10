@@ -152,9 +152,9 @@ export default function IntercityBody() {
             日本機場到市區
           </Link>
           ；福岡近郊（太宰府、柳川、門司港）看{" "}
-          <Link href="/tools/fukuoka-day-trips" className={link}>
+          <a href="#fukuoka" className={link}>
             福岡一日遊交通
-          </Link>
+          </a>
           ；要去的城市冷不冷看{" "}
           <Link href="/tools/japan-weather" className={link}>
             日本天氣與穿搭

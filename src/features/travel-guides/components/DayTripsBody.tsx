@@ -21,7 +21,8 @@ const sortOpts = (en: boolean): SortOption<TripSort>[] => [
 ];
 const h2 = "text-sm font-normal text-(--text) tracking-wide";
 
-export default function DayTripsBody({ locale = "zh-Hant" }: { locale?: Locale }) {
+// sortId：排序參數名（網址 ?<id>=…）。併進 /tools/japan-intercity 後同一頁有兩份清單，這邊改叫 trips-sort（2026-12-10）
+export default function DayTripsBody({ locale = "zh-Hant", sortId = "sort" }: { locale?: Locale; sortId?: string }) {
   const en = locale === "en";
   const related = [
     { href: "/tools/japan-entry", zh: "日本入境懶人包", en: "Japan entry guide" },
@@ -40,7 +41,7 @@ export default function DayTripsBody({ locale = "zh-Hant" }: { locale?: Locale }
       </p>
       <div className="mt-6">
         <SortableList
-          id="sort"
+          id={sortId}
           locale={locale}
           options={sortOpts(en)}
           defaultSort={{ key: "rec", dir: "asc" }}

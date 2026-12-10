@@ -80,7 +80,9 @@ describe("真實語料：不打空格的中文查詢（詞組找不到時退一�
   });
 
   it("高雄福岡航班、福岡天氣預報：整句沒有人這樣寫過，也找得到相關的工具", () => {
-    expect(top("高雄福岡航班")).toContain("/tools/air-tools");
+    // 2026-12-10：機場與航班主題頁拆掉了（轉到 /tools#g-air），整句改由航空類的工具接住
+    const airTools = ["/tools/taiwan-fukuoka", "/airports/khh", "/tools/airport-distance"];
+    expect(top("高雄福岡航班", ["tool"]).some((h) => airTools.includes(h))).toBe(true);
     expect(top("福岡天氣預報")).toContain("/tools/fukuoka-weather");
   });
 

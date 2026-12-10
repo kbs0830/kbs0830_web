@@ -2,7 +2,7 @@ import type { Route } from "next";
 import { JP_WEATHER_CITIES } from "@/shared/registry/weather-cities";
 import { TW_CITIES } from "@/shared/registry/taiwan-cities";
 
-// 小工具名單（2026-12-07 從 site-map.ts 搬出來，工具頁登記檔整併）：一個工具一筆，選單、/tools、Ctrl+K、sitemap、llms.txt、主題頁都從這裡衍生。
+// 小工具名單（2026-12-07 從 site-map.ts 搬出來，工具頁登記檔整併）：一個工具一筆，選單、/tools、Ctrl+K、sitemap、llms.txt 都從這裡衍生。
 // 這支會進 client（QuickJump 的 PAGE_ITEMS、選單）：**只放畫面上要用的欄位**，/tools 一句話、常見問答、sitemap 子頁這些 server 才用的放 tool-details.ts。
 // 新增工具＝這裡加一筆＋tool-details.ts 加一筆（步驟見 .claude/skills/kbs-site 的「新增工具頁」）。
 
@@ -20,9 +20,9 @@ export interface SitePage {
 // 工具頁尾的「同組小工具」、首頁「旅行工具」、日文版一覽全部吃 TOOL_GROUPS。以前選單用 TOOL_KINDS 4 類、/tools 用 OVERVIEW_GROUPS 7 組，
 // 同一個台鐵工具一邊叫「旅行」一邊叫「台灣交通」，健檢報告第 1 點「工具找不到」的主因。
 // 組照「訪客要做什麼」分，順序固定（搜尋流量最大的去日本兩組在前、小眾的架站在最後），選單跟 /tools 一樣；組內照瀏覽數排（features/tool-catalog/lib/tools-overview.ts）。
-// note：/tools 組名下面一行「這組給誰、什麼時候用」；topic：這組有一頁主題整理（舊的總覽入口，見下面 TOPIC_PAGES）
+// note：/tools 組名下面一行「這組給誰、什麼時候用」
+// （2026-12-10 小工具整理：三個主題頁 air-tools／japan-guide／open-data 拆掉，舊網址 308 到 /tools 的 #g-air／#g-jp-trip／#g-data，所以組的 id 就是對外的錨點，不要隨便改）
 export type ToolGroupId = "jp-money" | "jp-trip" | "air" | "transport" | "data" | "dev";
-export type ToolHubId = "air" | "japan-guide" | "open-data";
 export interface ToolGroup {
   id: ToolGroupId;
   zh: string;
@@ -30,14 +30,13 @@ export interface ToolGroup {
   ja: string;
   note: string;
   noteEn: string;
-  topic?: ToolHubId;
 }
 export const TOOL_GROUPS: ToolGroup[] = [
   { id: "jp-money", zh: "去日本・錢與購物", en: "Japan: money & shopping", ja: "お金・買い物", note: "換日幣、結帳算稅、出境退稅、日本租屋算錢", noteEn: "Exchange yen, work out tax and refunds, budget a rental in Japan" },
-  { id: "jp-trip", zh: "去日本・天氣與行程", en: "Japan: weather & trips", ja: "天気・旅の準備", note: "天氣穿搭、入境、連假與店休、季節活動、插頭、日文", noteEn: "Weather and what to wear, entry rules, holidays, seasonal events, plugs", topic: "japan-guide" },
-  { id: "air", zh: "飛機與機場", en: "Flights & airports", ja: "飛行機・空港", note: "今天的班機、機場距離、到市區、機場天氣與雷達代碼", noteEn: "Today's flights, airport distances, airport to city, airport weather codes", topic: "air" },
+  { id: "jp-trip", zh: "去日本・天氣與行程", en: "Japan: weather & trips", ja: "天気・旅の準備", note: "天氣穿搭、入境、連假與店休、季節活動、插頭、日文", noteEn: "Weather and what to wear, entry rules, holidays, seasonal events, plugs" },
+  { id: "air", zh: "飛機與機場", en: "Flights & airports", ja: "飛行機・空港", note: "今天的班機、機場距離、到市區、機場天氣與雷達代碼", noteEn: "Today's flights, airport distances, airport to city, airport weather codes" },
   { id: "transport", zh: "台灣交通", en: "Taiwan transport", ja: "台湾の交通", note: "高鐵、台鐵、捷運、國道客運：班次、交會、站號、票價", noteEn: "High-speed rail, railway, metro and highway buses" },
-  { id: "data", zh: "台灣資料地圖", en: "Taiwan data maps", ja: "台湾のデータ地図", note: "政府開放資料做成的地圖與統計", noteEn: "Maps and charts built from government open data", topic: "open-data" },
+  { id: "data", zh: "台灣資料地圖", en: "Taiwan data maps", ja: "台湾のデータ地図", note: "政府開放資料做成的地圖與統計", noteEn: "Maps and charts built from government open data" },
   { id: "dev", zh: "架站・寫程式", en: "Web & dev", ja: "サイト運営・開発", note: "自己架站、寫程式時順手的檢查、換算、估算", noteEn: "Checks, converters and estimates for running a site and writing code" },
 ];
 export const toolGroup = (id: ToolGroupId): ToolGroup => TOOL_GROUPS.find((g) => g.id === id)!;
@@ -69,8 +68,7 @@ const TOOL_LIST = [
   { group: "jp-trip", href: "/tools/koyo", zh: "日本紅葉・楓葉時間表", en: "Koyo", desc: "日本紅葉什麼時候？選城市（東京、京都、大阪、福岡、札幌等氣象廳觀測站）和你預計去的日期，算出那天楓葉、銀杏是快紅了、剛好、還是快掉光；紅葉日、黃葉日、落葉日平年日（氣象廳 1991～2020），賞楓、楓葉時期、銀杏、見頃、紅葉前線" },
   { group: "jp-trip", href: "/tools/ski-weather", zh: "滑雪場天氣", en: "Ski Weather", desc: "二世谷、白馬、藏王、輕井澤山上現在幾度、未來 3 天降雪幾公分，滑雪怎麼穿、雪季幾月、藏王樹冰、從台灣怎麼去" },
   { group: "jp-trip", href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
-  { group: "jp-trip", href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Day Trips", desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結" },
-  { group: "jp-trip", href: "/tools/japan-intercity", zh: "日本城市間交通時間", en: "Japan Intercity", desc: "東京到大阪、東京到京都新幹線要多久、多少錢；大阪到京都、神戶、奈良，博多到熊本、長崎、由布院，札幌到小樽、函館：坐什麼車、大約幾分鐘、班次多不多、官方票價（日本 新幹線 JR 特急 移動時間 時刻表）" },
+  { group: "jp-trip", href: "/tools/japan-intercity", zh: "日本城市間交通時間", en: "Japan Intercity", desc: "東京到大阪、東京到京都新幹線要多久、多少錢；大阪到京都、神戶、奈良，博多到熊本、長崎、由布院，札幌到小樽、函館：坐什麼車、大約幾分鐘、班次多不多、官方票價；福岡一日遊：博多、天神到太宰府、柳川、門司港、糸島怎麼去（日本 新幹線 JR 特急 移動時間 時刻表）" },
   { group: "jp-trip", href: "/tools/jr-pass", zh: "JR Pass 划算計算機", en: "JR Pass", desc: "選要搭的新幹線、特急區段，算每段單買、全國 JR Pass（7 日 5 萬日圓）、JR 九州／西日本／北海道地區周遊券哪個便宜、差多少；のぞみ・みずほ利用券、2023 漲價（日本 鐵路周遊券 划算嗎 回本）" },
   { group: "jp-trip", href: "/tools/kanji-jp", zh: "日文漢字・羅馬字", en: "Kanji", desc: "繁體轉日文寫法（學→学、發→発）；N5 漢字每日卡片＋10 題小測驗（進度只存在瀏覽器）；日文姓名假名轉羅馬字：護照式、標準ヘボン式、訓令式（辦護照、訂機票填英文名）" },
 
@@ -99,24 +97,55 @@ const TOOL_LIST = [
   { group: "dev", href: "/tools/ai-crawlers", zh: "爬蟲檢查", en: "Crawlers", desc: "網站的 robots.txt 擋了 GPTBot、ClaudeBot 哪些 AI 爬蟲；貼一串 User-Agent 判斷是瀏覽器、搜尋引擎還是爬蟲" },
   { group: "dev", href: "/tools/csp", zh: "自架網站檢查", en: "CSP", desc: "貼上 Content-Security-Policy 逐條解釋、標出 unsafe-inline 風險；另有 Cloudflare Tunnel config、排程工作 XML（72 小時上限）、PowerShell 亂碼（BOM）、Tailwind v4 變數寫法檢查" },
   { group: "dev", href: "/tools/timestamp", zh: "時間戳記・Base64・Cron", en: "Timestamp", desc: "Unix 時間戳記（秒、毫秒）跟日期互換，顯示 UTC、台北、東京時間；Base64、URL 編碼解碼與 JWT 解碼；Cron 表達式翻成白話、列出下 5 次執行時間" },
-  { group: "dev", href: "/tools/vram", zh: "顯存計算機", en: "VRAM", desc: "顯卡跑得動幾 B 模型？選顯存、量化、context 估算本機 LLM 要多少 VRAM" },
-  { group: "dev", href: "/tools/power-cost", zh: "架站電費", en: "Power", desc: "家裡電腦 24 小時開機一年多少電費、跟租 VPS 比划不划算" },
+  { group: "dev", href: "/tools/vram", zh: "顯存計算機・架站電費", en: "VRAM & Power", desc: "顯卡跑得動幾 B 模型？選顯存、量化、context 估算本機 LLM 要多少 VRAM；另有架站電費：家裡電腦 24 小時開機一年多少電費、跟租 VPS 比划不划算" },
 ] as const satisfies readonly ToolPage[];
 export type ToolHref = (typeof TOOL_LIST)[number]["href"];
 export const TOOL_PAGES: readonly (ToolPage & { href: ToolHref })[] = TOOL_LIST;
 
-// 主題頁（2026-12-03 包 B 之前叫「總覽入口」）：機場與航班、日本旅行指南、台灣開放資料。
-// 包 B 起 /tools 跟選單不再把它們當一個工具（以前要多點一層才到工具），成員直接列在對應的組裡；
-// 網址保留給搜尋（有曝光、有常見問答、有「也可以看」的直飛總表等），內容在 features/tool-catalog/lib/tool-hubs.ts，/tools 組標題旁有一個連結過去。
-export const HUB_HREF: Record<ToolHubId, Route> = {
-  air: "/tools/air-tools" as Route,
-  "japan-guide": "/tools/japan-guide" as Route,
-  "open-data": "/tools/open-data" as Route,
-};
-export const TOPIC_PAGES: (SitePage & { group: ToolGroupId })[] = [
-  { group: "air", href: "/tools/air-tools", zh: "機場與航班", en: "Airports & Flights", desc: "高雄小港機場航班動態、台灣飛福岡直飛班機、機場距離與抵達時間、日本機場到市區怎麼去、METAR 天氣電報與 Squawk 轉頻碼解讀、飛行紀錄海報；查班機、算航程、讀懂機場資訊的工具都在這裡" },
-  { group: "jp-trip", href: "/tools/japan-guide", zh: "日本旅行指南", en: "Japan Travel Guide", desc: "日本入境懶人包、年末年始店家有沒有開、福岡一日遊交通、札幌雪祭、櫻花開花時間、日本國定假日與連假、台灣電器能不能帶去日本用；排行程、打包、避人潮前看的整理" },
-  { group: "data", href: "/tools/open-data", zh: "台灣開放資料", en: "Taiwan Open Data", desc: "政府開放資料做成的地圖與統計：台灣選舉地圖、自來水硬度地圖、高雄交通事故熱點地圖、訪日台灣旅客與機場旅客統計" },
+// 清單合併（2026-12-10 小工具整理，站長：「幫我整理 tools，能合併就合併」）：同一個情境、但每個成員各自對應一個大搜尋字的工具，
+// /tools 與右上角選單只留主卡，其他變成主卡底下的小連結。**網址、標題、canonical、sitemap、Ctrl+K 全部不動**（成員照樣在 TOOL_PAGES 裡），
+// 跟 2026-12-02 日本天氣 13 城只留一項、城市頁網址照舊是同一個做法。成員在畫面上要直接看得到（主卡下面一行），不能藏在第二頁（12/03 拆主題頁的理由）。
+// key＝子頁、value＝主卡。主卡本身不能再是別人的子頁（tool-registry.test 會擋）。
+// 另有「淡季才收成子連結」的季節工具（tool-details.ts 的 season），那份只管 /tools 總覽，選單不動（選單是靜態的，不知道今天幾月）。
+export const TOOL_CHILD_PAGES = {
+  // 出入境帶東西：出發前打包、回台前整理行李，luggage-rules 本來就從 power-bank 匯入規則、每項「看更多」連到另外三頁
+  "/tools/power-bank": "/tools/luggage-rules",
+  "/tools/taiwan-customs": "/tools/luggage-rules",
+  "/tools/japan-entry": "/tools/luggage-rules",
+  // 櫻花・紅葉：同一套氣象廳平年日、程式互相依賴，情境都是「我那天去花開了沒」
+  "/tools/koyo": "/tools/sakura",
+  // 日本移動：japan-intercity 直接 import jr-pass 的票價與區段，先看多久多少錢、再算買 Pass 划不划算
+  "/tools/jr-pass": "/tools/japan-intercity",
+} as const satisfies Partial<Record<ToolHref, ToolHref>>;
+
+/** 這個網址（中文路徑）的主卡；它自己就是主卡（或不是工具）回 undefined */
+export function toolParent(href: string): ToolHref | undefined {
+  return Object.hasOwn(TOOL_CHILD_PAGES, href) ? TOOL_CHILD_PAGES[href as keyof typeof TOOL_CHILD_PAGES] : undefined;
+}
+
+/**
+ * 這個工具在清單（/tools、右上角選單）裡是不是一張主卡。子頁只有在「主卡在這個畫面不顯示」時才升成主卡：
+ * 例如英文版 luggage-rules 沒有英文頁，它的子頁 taiwan-customs、japan-entry 有英文頁，英文清單就要把它們各自列出來。
+ * parentShown 預設永遠 true（中文版：全部頁面都在）。
+ */
+export function isTopLevelTool(href: string, parentShown: (parent: ToolHref) => boolean = () => true): boolean {
+  const parent = toolParent(href);
+  return !parent || !parentShown(parent);
+}
+
+// 只有英文版的工具頁：中文網址已經併進別的頁（308），英文頁先留著（2026-12-10，報告建議 (b)「只轉中文」：福岡一日遊 → /tools/japan-intercity#fukuoka，
+// 但 /tools/japan-intercity 還沒有英文版）。不在 TOOL_PAGES（那邊是「中文頁一個一筆」，sitemap、選單、Ctrl+K 都吃它，列進去會把已經轉址的中文網址列進 sitemap），
+// 只在要查頁名的地方（ALL_TOOL_PAGES：JSON-LD、頁名、Markdown 版）、英文 /en/tools 清單（lineEn）、英文 sitemap（app/sitemap.ts）出現。
+// 英文名稱與說明在 tool-en.ts，問答在 tool-faq.ts 的 PAGE_FAQ。
+export const EN_ONLY_TOOL_PAGES: (SitePage & { group: ToolGroupId; lineEn: string })[] = [
+  {
+    group: "jp-trip",
+    href: "/tools/fukuoka-day-trips" as Route,
+    zh: "福岡一日遊交通",
+    en: "Day Trips",
+    desc: "博多、天神到太宰府、柳川、門司港、糸島怎麼去：交通方式、大約時間、適合半天或一天，附官方查詢連結（中文版在日本城市間交通的「福岡一日遊」分頁）",
+    lineEn: "Day trips from Fukuoka and how to get there",
+  },
 ];
 
 // 13 個城市的天氣穿搭頁（2026-12-02）：不在 TOOL_PAGES（那邊一個工具一筆，總覽、選單、排序統計都吃它），
@@ -140,8 +169,8 @@ export const TAIWAN_WEATHER_PAGES: (SitePage & { group: ToolGroupId })[] = TW_CI
   desc: `${c.zh}現在幾度、體感幾度、跟東京差多少，接下來幾天最高最低溫，每月平均氣溫與穿搭、幾月去最舒服（${c.ja} 天気 服装）`,
 }));
 
-/** 工具頁的網址對照（工具＋主題頁＋城市頁）：頁面層級的查表用（JSON-LD、頁名、Markdown 版、同組小工具） */
-export const ALL_TOOL_PAGES: (SitePage & { group: ToolGroupId })[] = [...TOOL_PAGES, ...TOPIC_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES];
+/** 工具頁的網址對照（工具＋只有英文版的頁＋城市頁）：頁面層級的查表用（JSON-LD、頁名、Markdown 版、同組小工具） */
+export const ALL_TOOL_PAGES: (SitePage & { group: ToolGroupId })[] = [...TOOL_PAGES, ...EN_ONLY_TOOL_PAGES, ...WEATHER_CITY_PAGES, ...TAIWAN_WEATHER_PAGES];
 
 // 直飛總表（2026-12-02）：每個台灣機場一頁（/tools/direct-flights-japan/khh），不在 TOOL_PAGES（那邊是「一個工具一筆」，
 // 排序統計與 /tools 分組都吃它），所以 Ctrl+K 另外補。英文版的名稱在 jump-index.json（toolsEn），這裡只有中文。

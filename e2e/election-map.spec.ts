@@ -30,9 +30,9 @@ test.describe("選舉地圖入口頁", () => {
     await expect(page.locator(".elx-map.elx-loading")).toHaveCount(0);
   });
   test("在小工具清單與 sitemap 裡，舊的靜態 App 已移除", async ({ page, request }) => {
-    // 2026-12-03 起 /tools 只列「台灣開放資料」總覽，選舉地圖收在總覽裡
-    await page.goto("/tools/open-data");
-    await expect(page.getByRole("link", { name: /台灣選舉地圖/ }).first()).toBeVisible();
+    // 2026-12-10：台灣開放資料主題頁拆掉，選舉地圖直接列在 /tools 的「台灣資料地圖」組
+    await page.goto("/tools");
+    await expect(page.getByRole("main").locator('a[href="/tools/election-map"]').first()).toBeVisible();
     const xml = await (await request.get("/sitemap.xml")).text();
     expect(xml).toContain("/tools/election-map");
     expect(xml).not.toContain("/apps/election-map");

@@ -18,11 +18,11 @@ test("7 組有標題、每組 ≥ 4 個工具；最常用 3 個；入口頁不�
     expect(await section.locator("[data-tool]").count(), name).toBeGreaterThanOrEqual(4);
   }
   await expect(page.getByRole("region", { name: /最常用/ }).locator("[data-tool]")).toHaveCount(3);
-  // 拆回來的成員直接在清單裡，點一下就到；入口頁只剩組尾的「主題整理」連結
+  // 拆回來的成員直接在清單裡，點一下就到；主題頁 2026-12-10 拆掉了（舊網址轉到對應那組的錨點，e2e/tools-merge.spec.ts），清單上不再有任何連結指過去
   for (const m of ["/tools/sakura", "/tools/metar", "/tools/water-hardness", "/airports/khh"]) await expect(list.locator(`[data-tool="${m}"]`), m).toHaveCount(1);
   for (const hub of ["/tools/air-tools", "/tools/japan-guide", "/tools/open-data"]) {
     await expect(list.locator(`[data-tool="${hub}"]`), hub).toHaveCount(0);
-    await expect(list.locator(`a[href="${hub}"]`), hub).toHaveText(/主題整理/);
+    await expect(list.locator(`a[href="${hub}"]`), hub).toHaveCount(0);
   }
 });
 

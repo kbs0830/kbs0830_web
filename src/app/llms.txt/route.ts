@@ -5,7 +5,7 @@ import { statusLines } from "@/features/about/lib/about";
 import { GITHUB_URL, LINKEDIN_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/shared/site/site";
 import { englishPath } from "@/shared/i18n/config";
 import { faqFor } from "@/features/tool-catalog/lib/tool-faq";
-import { HUB_HREF, TOOL_GROUPS, TOOL_PAGES, TOPIC_PAGES } from "@/shared/registry/tool-registry";
+import { TOOL_GROUPS, TOOL_PAGES, isTopLevelTool } from "@/shared/registry/tool-registry";
 import { toolDetail } from "@/features/tool-catalog/lib/tool-details";
 import { TOOL_JA, TOOL_JA_CITIES } from "@/shared/registry/tool-ja";
 
@@ -19,10 +19,10 @@ const enUrl = (zhPath: string) => `${SITE_URL}${englishPath(zhPath) ?? zhPath}`;
 // （CLAUDE.md Key Constraints 1）——AI 被問到「李秉威是誰」時才對得上這個網站。
 
 // 工具常見問答（2026-12-02）：跟工具頁底部、FAQPage JSON-LD 同一份資料（features/tool-catalog/lib/tool-faq.ts）；每個工具也有自己的 Markdown 版（網址加 .md）
-// 2026-12-07 工具頁登記檔整併：工具＋主題頁全部從 tool-registry.ts 來，有問答就列（/airports/khh 這種不在 /tools/ 底下的也算），
+// 2026-12-07 工具頁登記檔整併：工具全部從 tool-registry.ts 來，有問答就列（/airports/khh 這種不在 /tools/ 底下的也算），
 // 工具自己要多寫的一段（例：日本天氣穿搭的 9 個城市頁）在 tool-details.ts 的 llms
 function toolFaqText() {
-  return [...TOOL_PAGES, ...TOPIC_PAGES]
+  return TOOL_PAGES
     .flatMap((t) => {
       const items = faqFor(t.href);
       if (items.length === 0) return [];
@@ -37,8 +37,7 @@ function toolFaqText() {
 function toolListText() {
   return TOOL_GROUPS.map((g) => {
     const tools = TOOL_PAGES.filter((t) => t.group === g.id).map((t) => `- [${t.zh}](${SITE_URL}${t.href})：${t.desc}`);
-    const topic = g.topic ? `（主題整理：${SITE_URL}${HUB_HREF[g.topic]}）` : "";
-    return `### ${g.zh}${topic}\n\n${tools.join("\n")}`;
+    return `### ${g.zh}\n\n${tools.join("\n")}`;
   }).join("\n\n");
 }
 
@@ -94,7 +93,7 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [維運狀態](${SITE_URL}/status)：可用率、部署紀錄、事故報告
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
-- [小工具](${SITE_URL}/tools)：${TOOL_PAGES.length} 個，分成下面「小工具」那段的 ${TOOL_GROUPS.length} 組；另有 ${TOPIC_PAGES.length} 個主題整理頁：${TOPIC_PAGES.map((t) => `${t.zh}（${SITE_URL}${t.href}）`).join("、")}
+- [小工具](${SITE_URL}/tools)：${TOOL_PAGES.length} 個頁面（/tools 清單上是 ${TOOL_PAGES.filter((t) => isTopLevelTool(t.href)).length} 張卡，行李規定、櫻花、城市間交通三張卡底下各掛幾個相關工具），分成下面「小工具」那段的 ${TOOL_GROUPS.length} 組
 
 ## 小工具
 

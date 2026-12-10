@@ -10,7 +10,7 @@ import { toolJa } from "@/shared/registry/tool-ja";
 // 找不到強相關的就 0 個（不退回同組硬湊）。每一筆的一句話寫的是「為什麼接著看這個」（情境），放在 chip 的 title 跟 aria-description。
 // 英文：沒有英文版的工具不出現、英文那句不能有漢字。日文：目標要在 TOOL_JA 且有 ja 那句。
 // 新增工具：想想「看完它的人下一步最自然做什麼」，有就加一筆；單元測試擋「連到不存在的頁面」「連到自己」「超過 2 個」。
-// 城市天氣頁、主題頁、航線頁不在 TOOL_PAGES，這裡不接（另有負責的人）。
+// 城市天氣頁、航線頁不在 TOOL_PAGES，這裡不接（另有負責的人）。只有英文版的工具頁（EN_ONLY_TOOL_PAGES）可以當來源與目標。
 
 type Step = { href: Route; zh: string; en: string; ja?: string };
 const s = (href: string, zh: string, en: string, ja?: string): Step => ({ href: href as Route, zh, en, ja });
@@ -52,6 +52,7 @@ export const NEXT_STEPS: Record<string, Step[]> = {
   "/tools/koyo": [s("/tools/japan-weather", "選好日期後，看目的地現在幾度、要穿什麼", "Dates set? Check the destination's weather and what to wear", "日程が決まったら、行き先の天気と服装を確認")],
   "/tools/ski-weather": [s("/tools/sapporo-snow-festival", "2 月去北海道，雪祭日期跟春節連假怎麼對", "Going to Hokkaido in February? See how the Snow Festival lines up with Lunar New Year")],
   "/tools/sapporo-snow-festival": [s("/tools/ski-weather", "想順便滑雪，看雪場現在幾度、下不下雪", "Want to ski too? See temperature and snow at the resorts")],
+  // 只剩英文版的一日遊頁（中文版 2026-12-10 併進 /tools/japan-intercity）：這筆只有英文頁用得到
   "/tools/fukuoka-day-trips": [s("/tools/japan-weather", "出遊前看福岡幾度、要穿什麼", "Before heading out, check Fukuoka's weather and what to wear")],
   "/tools/taiwan-fukuoka": [
     s("/tools/airport-to-city", "落地福岡後，從機場到市區要多久、多少錢", "After landing, how long and how much from the airport into the city"),
@@ -62,7 +63,12 @@ export const NEXT_STEPS: Record<string, Step[]> = {
     s("/tools/metar", "延誤了？看機場天氣電報是不是天氣的關係", "Delayed? Read the airport weather report to see if weather is the reason"),
   ],
   "/tools/airport-distance": [s("/tools/airport-to-city", "確定飛哪裡後，查從機場進市區的路", "Once you know where you land, plan the trip into the city")],
-  "/tools/airport-to-city": [s("/tools/fukuoka-day-trips", "在福岡有空檔，太宰府、柳川怎麼去", "Got a free day in Fukuoka? How to reach Dazaifu or Yanagawa")],
+  // 福岡一日遊：中文版在 japan-intercity 的 #fukuoka 分頁（只有中文），英文版還是獨立的 fukuoka-day-trips 頁——所以寫兩筆，
+  // 空字串的那個語言會被略過（nextSteps 的 `if (!why) return []`），每個語言只看到自己有的那一筆
+  "/tools/airport-to-city": [
+    s("/tools/japan-intercity", "在福岡有空檔，太宰府、柳川怎麼去；也能查城市間要坐多久", ""),
+    s("/tools/fukuoka-day-trips", "", "Got a free day in Fukuoka? How to reach Dazaifu or Yanagawa"),
+  ],
   "/tools/metar": [s("/airports/khh", "想看今天小港機場的班機與延誤", "See today's Kaohsiung airport flights and delays")],
   "/tools/flight-poster": [s("/tools/airport-distance", "想知道哪條航線最遠、飛多久", "Curious how far and how long a route is")],
   "/tools/air-travel-stats": [s("/tools/taiwan-fukuoka", "想看今天台灣飛福岡有哪些班機", "See today's Taiwan to Fukuoka flights")],
@@ -74,8 +80,6 @@ export const NEXT_STEPS: Record<string, Step[]> = {
   "/tools/intercity-bus": [s("/tools/freeway", "看國道現在哪裡塞，估一下路上要多久", "See where the freeway is jammed to estimate travel time")],
   "/tools/ai-crawlers": [s("/tools/csp", "擋完爬蟲，再檢查 CSP 與 Tunnel 設定", "Crawlers handled; now check your CSP and tunnel config")],
   "/tools/csp": [s("/tools/ai-crawlers", "也確認 robots.txt 有沒有擋到 AI 爬蟲", "Also check whether robots.txt blocks AI crawlers")],
-  "/tools/vram": [s("/tools/power-cost", "本機跑模型要開機，算一下一年電費", "Running models locally? Work out the yearly power bill")],
-  "/tools/power-cost": [s("/tools/vram", "想在家跑 LLM，看顯卡顯存夠不夠", "Want to run an LLM at home? Check whether your GPU has enough VRAM")],
 };
 
 export type NextStep = { href: Route; title: string; why: string };

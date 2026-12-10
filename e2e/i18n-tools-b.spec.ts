@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // 小工具英文版 B 組（2026-12-02，待辦「英文版全部翻譯：工具頁 B 組」）：
-// japan-tax、jp-holidays、jpy、kanji-jp、kaohsiung-accidents、metar、plug-check、power-cost、taiwan-fukuoka（2026-12-02 小工具整併：squawk 併進 metar、tax-free 併進 japan-tax、yen-card 併進 jpy，舊網址轉址）。
+// japan-tax、jp-holidays、jpy、kanji-jp、kaohsiung-accidents、metar、plug-check、taiwan-fukuoka（2026-12-02 小工具整併：squawk 併進 metar、tax-free 併進 japan-tax、yen-card 併進 jpy，舊網址轉址）。
 // 跟 e2e/i18n.spec.ts 同樣的規則，另外放一支是為了不跟其他翻譯工人改同一份清單：
 //   - <html lang> 由伺服器輸出、canonical 指自己、hreflang 兩邊互指、x-default 指英文
 //   - 英文頁看得到的文字沒有漢字（標了 lang="ja"／"zh-Hant" 的不算：日文漢字工具的內容、地名路名）
 //   - sitemap 有英文網址
-const TOOLS = ["japan-tax", "jp-holidays", "jpy", "kanji-jp", "kaohsiung-accidents", "metar", "plug-check", "power-cost", "taiwan-fukuoka", "taiwan-customs"];
+const TOOLS = ["japan-tax", "jp-holidays", "jpy", "kanji-jp", "kaohsiung-accidents", "metar", "plug-check", "taiwan-fukuoka", "taiwan-customs"];
 
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 const hreflang = (html: string, lang: string) => attr(html, new RegExp(`<link rel="alternate" hrefLang="${lang}" href="([^"]+)"`, "i"));

@@ -33,9 +33,6 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/sakura": { name: "Japan Cherry Blossom Dates", desc: "When do cherry blossoms bloom in Japan in 2027? First-bloom and full-bloom normal dates for 13 cities from the Japan Meteorological Agency, suggested viewing dates, and links to the official forecasts." },
   // 小港機場航班動態不在 /tools/ 底下，但 2026-12-03 包 B 起是 /tools「飛機與機場」組的一項，英文總覽、同組小工具要有英文名
   "/airports/khh": { name: "Kaohsiung Airport Flights", desc: "Kaohsiung (KHH) departures and arrivals for the next hour, with delays and cancellations, today's hourly traffic, top destinations and how to get there by MRT." },
-  "/tools/air-tools": { name: "Airports & Flights", desc: "Nonstop flights between Taiwan and Fukuoka, live Kaohsiung airport flights, airport distance and arrival time, Japanese airport to city transport, METAR and squawk decoder, and a flight-route poster maker, all in one place." },
-  "/tools/japan-guide": { name: "Japan Travel Guide", desc: "Before you go to Japan: entry checklist, plug and voltage check, public holidays, New Year closures, cherry blossom dates, the Sapporo Snow Festival and Fukuoka day trips, each with official sources and a check date." },
-  "/tools/open-data": { name: "Taiwan Open Data", desc: "Maps and statistics built from Taiwan government open data: tap-water hardness, Kaohsiung traffic-accident hot spots, and monthly Taiwanese visitors to Japan." },
   ...TOOL_EN_B, // B 組（shared/registry/tool-en-b.ts）
   ...TOOL_EN_CUSTOMS, // 回台灣入境免稅額（shared/registry/tool-en-customs.ts）
   ...TOOL_EN_WEATHER, // 日本城市天氣（shared/registry/tool-en-weather.ts）

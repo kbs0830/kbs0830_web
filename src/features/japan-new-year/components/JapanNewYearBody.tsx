@@ -66,7 +66,8 @@ export default function JapanNewYearBody({ locale = "zh-Hant" }: { locale?: Loca
   const en = locale === "en";
   const related = [
     { href: "/tools/japan-entry", zh: "日本入境懶人包", en: "Japan entry guide" },
-    { href: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Fukuoka day trips" },
+    // 中文版的福岡一日遊已併進城市間交通的 #fukuoka 分頁（2026-12-10）；英文一日遊頁先留著，所以英文版連 hrefEn
+    { href: "/tools/japan-intercity#fukuoka", hrefEn: "/tools/fukuoka-day-trips", zh: "福岡一日遊交通", en: "Fukuoka day trips" },
     { href: "/tools/fukuoka-weather/12", zh: "福岡 12 月天氣與穿搭", en: "Fukuoka weather in December" },
     { href: "/tools/tokyo-weather/12", zh: "東京 12 月天氣與穿搭", en: "Tokyo weather in December" },
     { href: "/tools/osaka-weather/12", zh: "大阪 12 月天氣與穿搭", en: "Osaka weather in December" },
@@ -159,7 +160,7 @@ export default function JapanNewYearBody({ locale = "zh-Hant" }: { locale?: Loca
         <ul className="mt-3 grid grid-cols-2 gap-2">
           {related.map((r) => (
             <li key={r.href}>
-              <Link href={toolPath(locale, r.href)} className="flex h-full min-h-11 items-center border border-(--border) rounded-sm bg-(--surface) px-3 py-2 text-sm font-light leading-snug hover:border-(--accent) transition-colors">
+              <Link href={toolPath(locale, (en && r.hrefEn) || r.href)} className="flex h-full min-h-11 items-center border border-(--border) rounded-sm bg-(--surface) px-3 py-2 text-sm font-light leading-snug hover:border-(--accent) transition-colors">
                 {en ? r.en : r.zh}
               </Link>
             </li>

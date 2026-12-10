@@ -176,7 +176,7 @@ export default {
           "無障礙：地圖元素可用鍵盤操作、有朗讀用的名稱；被點到的元素不用瀏覽器預設的對焦外框（它在 SVG 上會被畫成一個蓋住整張地圖的大圓），改成只在鍵盤操作時才顯示自己的描邊",
           "狀態用推導、不在 effect 裡補：切資料集時不合法的年份、指標在渲染時就換掉，不會多渲染一次、也不會閃一下錯的畫面。選取狀態寫進網址，分享出去打開就是同一張圖",
         ],
-        links: [{ href: "/tools/election-map", label: "台灣選舉地圖 · 說明與資料出處" }, { href: "/tools/open-data", label: "台灣開放資料：地圖與統計總覽" }, { href: "/tools/water-hardness", label: "自來水硬度地圖" }, { href: "/tools/kaohsiung-accidents", label: "高雄交通事故熱點地圖" }],
+        links: [{ href: "/tools/election-map", label: "台灣選舉地圖 · 說明與資料出處" }, { href: "/tools#g-data", label: "台灣開放資料：地圖與統計總覽" }, { href: "/tools/water-hardness", label: "自來水硬度地圖" }, { href: "/tools/kaohsiung-accidents", label: "高雄交通事故熱點地圖" }],
       },
       {
         heading: "手機版",

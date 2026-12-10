@@ -1,6 +1,6 @@
 import "server-only";
 import type { MetadataRoute, Route } from "next";
-import { JAPAN_MONTH_PAGES, TOPIC_PAGES, type ToolHref } from "@/shared/registry/tool-registry";
+import { JAPAN_MONTH_PAGES, type ToolHref } from "@/shared/registry/tool-registry";
 import { allRouteSlugs } from "@/features/airport-distance/lib/popular-routes";
 import { originSlugs } from "@/features/direct-flights-japan/lib/direct-flights-japan";
 import { AIRPORT_SLUGS } from "@/features/airport-to-city/lib/airport-city";
@@ -9,7 +9,7 @@ import { JP_WEATHER_CITIES } from "@/shared/registry/weather-cities";
 import { TW_CITIES } from "@/shared/registry/taiwan-cities";
 import { SKI_RESORT_IDS } from "@/features/ski-weather/lib/ski-resorts";
 import { SITE_URL } from "@/shared/site/site";
-import type { FaqItem } from "@/shared/registry/faq-sources";
+import { mergeFaq, type FaqItem } from "@/shared/registry/faq-sources";
 import { AIRPORT_DISTANCE_FAQ } from "@/features/airport-distance/lib/faq";
 import { AIRPORT_TO_CITY_FAQ } from "@/features/airport-to-city/lib/faq";
 import { AIR_TRAVEL_STATS_FAQ } from "@/features/air-travel-stats/lib/faq";
@@ -41,7 +41,6 @@ import { LUGGAGE_RULES_FAQ } from "@/features/luggage-rules/lib/faq";
 import { MY_TRIP_FAQ } from "@/features/my-trip/lib/faq";
 import { JAPAN_INTERCITY_FAQ } from "@/features/japan-intercity/lib/faq";
 import { JR_PASS_FAQ } from "@/features/jr-pass/lib/faq";
-import { POWER_COST_FAQ } from "@/features/power-cost/lib/faq";
 import { RENT_COST_FAQ } from "@/features/rent-cost/lib/faq";
 import { SNOW_FAQ } from "@/features/sapporo-snow-festival/lib/sapporo-snow-festival";
 import { TAIWAN_FUKUOKA_FAQ } from "@/features/taiwan-fukuoka/lib/faq";
@@ -85,6 +84,15 @@ export interface ToolDetail {
   faq?: FaqItem[];
   /** llms.txt 這個工具的問答後面多加的一段（例：日本天氣穿搭列出 9 個城市頁） */
   llms?: () => string;
+  /**
+   * 季節工具（2026-12-10 清單合併）：from～to（MM-DD，跨年也行，例 12-01～01-04）之內在 /tools 照常一張卡，
+   * 季節外收成 parent 卡片底下的小連結（網址、sitemap、內容都不動，Ctrl+K 照樣找得到）。
+   * 「今天」用 toolsToday()（資料裡最新的台灣日期，prerender 不能讀現在時間），所以每次部署才會換；選單是靜態的，不跟著收。
+   * parent 必須是平常就在清單上的主卡（不是別人的子頁；tool-registry.test 會擋）。
+   */
+  season?: { from: string; to: string; parent: ToolHref };
+  /** 當主卡底下的小連結時顯示的短名（TOOL_CHILD_PAGES 的子頁、season 季節外的工具才需要；手機一行要放得下 3 個，所以每個 ≤ 6 個全形字） */
+  short?: { zh: string; en: string };
 }
 
 export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
@@ -107,7 +115,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
     llms: () => `城市頁（每城另有每月穿搭 12 頁，網址加 /1～/12）：${JP_WEATHER_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}；台灣城市（給來台灣的日本人，另有日文版）：${TW_CITIES.map((c) => `[${c.zh}](${SITE_URL}/tools/${c.slug})`).join("、")}`,
   },
   "/tools/my-trip": { added: "2026-12-09", line: { zh: "填日期與城市，一頁看天氣、連假、匯率", en: "One page for your Japan trip dates" }, faq: MY_TRIP_FAQ },
-  "/tools/japan-entry": { added: "2026-12-02", line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
+  "/tools/japan-entry": { added: "2026-12-02", short: { zh: "日本入境", en: "Japan entry" }, line: { zh: "入境懶人包：Visit Japan Web、免稅額度", en: "Visit Japan Web and duty-free allowances" }, faq: JAPAN_ENTRY_FAQ },
   "/tools/japan-earthquake": {
     added: "2026-12-08",
     line: { zh: "日本最新地震：震度、震央、電車會停嗎", en: "Latest Japan earthquakes for travelers" },
@@ -115,23 +123,22 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
     sitemap: { changeFrequency: "hourly", priority: 0.7 }, // 即時資料（伺服器最快 3 分鐘更新）
   },
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
-  "/tools/taiwan-customs": { added: "2026-12-08", line: { zh: "從日本帶回台灣：菸酒免稅額、禁帶品", en: "Taiwan duty-free allowance coming home" }, faq: TAIWAN_CUSTOMS_FAQ },
-  "/tools/power-bank": { added: "2026-12-08", line: { zh: "行動電源上飛機：算 Wh、限帶 2 顆", en: "Power banks on planes: Wh, limits, rules" }, faq: POWER_BANK_FAQ },
+  "/tools/taiwan-customs": { added: "2026-12-08", short: { zh: "回台免稅", en: "Taiwan customs" }, line: { zh: "從日本帶回台灣：菸酒免稅額、禁帶品", en: "Taiwan duty-free allowance coming home" }, faq: TAIWAN_CUSTOMS_FAQ },
+  "/tools/power-bank": { added: "2026-12-08", short: { zh: "行動電源", en: "Power banks" }, line: { zh: "行動電源上飛機：算 Wh、限帶 2 顆", en: "Power banks on planes: Wh, limits, rules" }, faq: POWER_BANK_FAQ },
   "/tools/luggage-rules": { added: "2026-12-09", line: { zh: "能不能帶：手提、託運、入境三關", en: "What you can pack: cabin, hold, customs" }, faq: LUGGAGE_RULES_FAQ },
-  "/tools/japan-intercity": { added: "2026-12-08", line: { zh: "東京到大阪、博多到熊本：坐車要多久", en: "Travel times between Japanese cities" }, faq: JAPAN_INTERCITY_FAQ },
-  "/tools/jr-pass": { added: "2026-12-09", line: { zh: "JR Pass 划算嗎：單買 vs 地區券", en: "Is a JR Pass worth it for your route" }, faq: JR_PASS_FAQ },
+  "/tools/japan-intercity": { added: "2026-12-08", line: { zh: "城市間坐車要多久、福岡一日遊", en: "Japan city-to-city times and Fukuoka day trips" }, faq: mergeFaq(JAPAN_INTERCITY_FAQ, FUKUOKA_DAY_TRIPS_FAQ) },
+  "/tools/jr-pass": { added: "2026-12-09", short: { zh: "JR Pass", en: "JR Pass" }, line: { zh: "JR Pass 划算嗎：單買 vs 地區券", en: "Is a JR Pass worth it for your route" }, faq: JR_PASS_FAQ },
   "/tools/plug-check": { added: "2026-11-30", line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
-  "/tools/japan-new-year": { added: "2026-12-02", line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ },
+  "/tools/japan-new-year": { added: "2026-12-02", short: { zh: "年末年始", en: "New Year" }, line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ, season: { from: "12-01", to: "01-04", parent: "/tools/jp-holidays" } },
   "/tools/sakura": { added: "2026-12-02", line: { zh: "櫻花何時開：13 城開花與滿開日", en: "Cherry blossom dates in 13 cities" }, faq: sakuraFaq() },
-  "/tools/koyo": { added: "2026-12-09", line: { zh: "紅葉時間表：你去那天紅了沒", en: "Autumn leaf dates by city" }, faq: KOYO_FAQ },
+  "/tools/koyo": { added: "2026-12-09", short: { zh: "紅葉", en: "Autumn leaves" }, line: { zh: "紅葉時間表：你去那天紅了沒", en: "Autumn leaf dates by city" }, faq: KOYO_FAQ },
   "/tools/ski-weather": {
     added: "2026-12-02",
     line: { zh: "二世谷、白馬、藏王、輕井澤現在幾度、降雪預報", en: "Niseko, Hakuba, Zao: temperature and snow" },
     faq: skiOverviewFaq(),
     subPages: () => SKI_RESORT_IDS.map((id) => sp(`/tools/ski-weather/${id}`, "weekly", 0.6)), // 4 個雪場各一頁（2026-12-02）
   },
-  "/tools/sapporo-snow-festival": { added: "2026-12-02", line: { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" }, faq: SNOW_FAQ },
-  "/tools/fukuoka-day-trips": { added: "2026-12-02", line: { zh: "福岡一日遊：太宰府、柳川、門司港怎麼去", en: "Day trips from Fukuoka and how to get there" }, faq: FUKUOKA_DAY_TRIPS_FAQ },
+  "/tools/sapporo-snow-festival": { added: "2026-12-02", short: { zh: "札幌雪祭", en: "Snow Festival" }, line: { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" }, faq: SNOW_FAQ, season: { from: "12-01", to: "02-11", parent: "/tools/ski-weather" } },
   "/tools/kanji-jp": { added: "2026-11-25", line: { zh: "日文漢字寫法、N5、羅馬字轉換", en: "Japanese kanji forms, N5 cards and romaji" }, faq: KANJI_JP_FAQ },
   "/tools/taiwan-fukuoka": { added: "2026-11-24", line: { zh: "今天台灣飛福岡的直飛班機、時間、延誤", en: "Today's Taiwan to Fukuoka nonstop flights" }, faq: TAIWAN_FUKUOKA_FAQ },
   "/airports/khh": {
@@ -167,16 +174,14 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/ai-crawlers": { added: "2026-11-24", line: { zh: "網站有沒有擋 GPTBot、ClaudeBot 等 AI 爬蟲", en: "Does a site block GPTBot or ClaudeBot" }, faq: AI_CRAWLERS_FAQ },
   "/tools/csp": { added: "2026-11-26", line: { zh: "CSP、Tunnel、排程 XML、PS1 亂碼檢查", en: "CSP, Tunnel config and other self-host checks" }, faq: CSP_FAQ },
   "/tools/timestamp": { added: "2026-11-29", line: { zh: "時間戳記、Base64／JWT、Cron 翻白話", en: "Timestamps, Base64, JWT and cron" }, faq: TIMESTAMP_FAQ },
-  "/tools/vram": { added: "2026-11-25", line: { zh: "顯卡跑得動幾 B 模型：本機 LLM 顯存估算", en: "How big an LLM fits on your GPU" }, faq: VRAM_FAQ },
-  "/tools/power-cost": { added: "2026-11-25", line: { zh: "家裡電腦 24 小時架站一年電費 vs VPS", en: "Home server electricity vs a VPS" }, faq: POWER_COST_FAQ },
+  "/tools/vram": { added: "2026-11-25", line: { zh: "顯卡跑得動幾 B 模型、開機一年電費", en: "What fits in your GPU, and the power bill" }, faq: VRAM_FAQ },
 };
 
 /**
- * 不在 TOOL_PAGES（不進 /tools 總覽）、但要進 sitemap 的工具頁：三個主題頁、日本幾月去（索引＋12 個月）、從台灣各機場直飛日本總表。
+ * 不在 TOOL_PAGES（不進 /tools 總覽）、但要進 sitemap 的工具頁：日本幾月去（索引＋12 個月）、從台灣各機場直飛日本總表（三個主題頁 2026-12-10 拆掉）。
  * 這些頁 Ctrl+K 的名稱在 tool-registry.ts；這裡只決定 sitemap 怎麼列。
  */
 export const UNLISTED_TOOL_SITEMAP = (): SitemapPage[] => [
-  ...TOPIC_PAGES.map((t) => sp(t.href, "weekly", 0.6)),
   ...JAPAN_MONTH_PAGES.map((p) => sp(p.href, "monthly", 0.6)),
   ...originSlugs().map((s) => sp(`/tools/direct-flights-japan/${s}`, "weekly", 0.6)),
 ];

@@ -5,6 +5,7 @@
 
 export { default as DatasetJsonLd } from "./components/DatasetJsonLd"; // ← air-travel-stats、intercity-bus、kaohsiung-accidents、tra、water-hardness
 export { default as ToolFaq } from "./components/ToolFaq"; // ← ai-crawlers、air-travel-stats、airport-distance、airport-to-city、airports、area、csp、direct-flights-japan、flight-poster、freeway、intercity-bus、japan-earthquake、japan-weather、kaohsiung-accidents、kaohsiung-transit-live、mrt、my-trip、rent-cost、ski-weather、taiwan-fukuoka、taiwan-weather、thsr、timestamp、tra、vram、water-hardness
+export { toolCardCount } from "./lib/tool-cards"; // ← home
 export { TOOL_FAQ, toolFaq } from "./lib/tool-faq"; // ← seo
 export { readToolViews, toolsToday } from "./lib/tool-views"; // ← home
 export { MANUAL_ORDER, rankOverview, TOOL_LINES } from "./lib/tools-overview"; // ← fun、home

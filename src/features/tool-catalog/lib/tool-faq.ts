@@ -10,7 +10,7 @@ import "server-only";
 // 2026-12-07 工具頁登記檔整併：這支以前是 99 KB 的一整份，好幾個工人同時加工具時一直衝突。現在
 // - 問答內容：每個工具一檔 features/<工具>/lib/faq.ts（2026-12-09 以前在 lib/content/faq/<slug>.ts），共用出處在 shared/registry/faq-sources.ts
 // - 掛到哪個工具：features/tool-catalog/lib/tool-details.ts 該工具的 faq 欄位（新增工具在那裡加一行，不用改這支）
-// - 這支只負責組成 TOOL_FAQ（key＝/tools/ 後面的 slug），外加不在 TOOL_PAGES 的頁（9 城頁、三個主題頁）
+// - 這支只負責組成 TOOL_FAQ（key＝/tools/ 後面的 slug），外加不在 TOOL_PAGES 的頁（城市頁、只有英文版的一日遊）
 
 import { TOOL_DETAILS } from "@/features/tool-catalog/lib/tool-details";
 import { TOOL_PAGES } from "@/shared/registry/tool-registry";
@@ -21,14 +21,12 @@ import { khhFaq } from "@/features/airports/lib/khh-faq";
 import { FUKUOKA_WEATHER_FAQ } from "@/features/japan-weather/lib/faq-fukuoka";
 import { OSAKA_WEATHER_FAQ } from "@/features/japan-weather/lib/faq-osaka";
 import { TOKYO_WEATHER_FAQ } from "@/features/japan-weather/lib/faq-tokyo";
-import { AIR_TOOLS_FAQ } from "@/features/tool-catalog/lib/faq-air-tools";
-import { JAPAN_GUIDE_FAQ } from "@/features/tool-catalog/lib/faq-japan-guide";
-import { OPEN_DATA_FAQ } from "@/features/tool-catalog/lib/faq-open-data";
+import { FUKUOKA_DAY_TRIPS_FAQ } from "@/features/travel-guides/lib/faq-day-trips";
 import type { FaqEntry, FaqItem } from "@/shared/registry/faq-sources";
 
 export type { FaqEntry, FaqItem, FaqSource } from "@/shared/registry/faq-sources";
 
-// 不在 TOOL_PAGES 的頁：日本天氣的城市頁（2026-12-02 合成 /tools/japan-weather 一個入口，城市頁網址與問答照舊）、三個主題頁（2026-12-03 小工具整併第二輪）
+// 不在 TOOL_PAGES 的頁：日本天氣的城市頁（2026-12-02 合成 /tools/japan-weather 一個入口，城市頁網址與問答照舊）（三個主題頁 2026-12-10 拆掉了）
 const PAGE_FAQ: Record<string, FaqItem[]> = {
   "fukuoka-weather": FUKUOKA_WEATHER_FAQ,
   "osaka-weather": OSAKA_WEATHER_FAQ,
@@ -37,9 +35,8 @@ const PAGE_FAQ: Record<string, FaqItem[]> = {
   ...Object.fromEntries(JP_WEATHER_CITIES.filter((c) => c.data === "jma").map((c) => [c.slug, cityFaq(c.id)])),
   // 台北、台中、高雄（2026-12-08）：問答由氣象署每月資料算出（features/taiwan-weather/lib/taiwan-weather.ts）
   ...Object.fromEntries(TW_CITIES.map((c) => [c.slug, twCityFaq(c.id)])),
-  "air-tools": AIR_TOOLS_FAQ,
-  "japan-guide": JAPAN_GUIDE_FAQ,
-  "open-data": OPEN_DATA_FAQ,
+  // 只有英文版的一日遊頁（中文版 2026-12-10 併進 /tools/japan-intercity#fukuoka，中文問答在那頁的 faq 裡）：英文頁的 ToolFaq 靠這筆
+  "fukuoka-day-trips": FUKUOKA_DAY_TRIPS_FAQ,
 };
 
 /** slug（/tools/ 後面那段）→ 問答。工具的部分從 tool-details.ts 的 faq 來 */

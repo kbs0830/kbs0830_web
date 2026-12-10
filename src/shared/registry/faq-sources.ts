@@ -57,3 +57,13 @@ export interface FaqEntry {
   a: string;
   source?: FaqSource;
 }
+
+/**
+ * 兩份（以上）問答併成一份時交錯排（2026-12-10 網址合併）：工具頁底部、FAQPage JSON-LD 只輸出前 3 題，
+ * 直接接在後面的話，併進來的那一份整份看不到（llms.txt 與 Markdown 版才有完整的）。交錯後前 3 題兩邊都有。
+ */
+export function mergeFaq<T>(...lists: T[][]): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}

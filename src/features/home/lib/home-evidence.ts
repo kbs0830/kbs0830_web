@@ -1,8 +1,7 @@
 import "server-only";
 import type { Route } from "next";
-import { hasEnglish, type Locale } from "@/shared/i18n/config";
-import { TOOL_PAGES } from "@/shared/registry/tool-registry";
-import { TOOL_EN } from "@/shared/registry/tool-en";
+import type { Locale } from "@/shared/i18n/config";
+import { toolCardCount } from "@/features/tool-catalog/lib/tool-cards";
 import { TOOL_JA } from "@/shared/registry/tool-ja";
 import { listedProjects } from "@/features/projects/lib/projects";
 import { getAllPosts } from "@/features/blog/lib/blog";
@@ -23,7 +22,7 @@ export type EvidenceCount = { n: number; label: string; href: Route; track: stri
 export function evidenceCounts(locale: Locale): EvidenceCount[] {
   const en = locale === "en";
   const ja = locale === "ja";
-  const tools = ja ? TOOL_JA.length : en ? TOOL_PAGES.filter((t) => hasEnglish(t.href) && !!TOOL_EN[t.href]).length : TOOL_PAGES.length;
+  const tools = ja ? TOOL_JA.length : toolCardCount(en ? "en" : "zh-Hant");
   // 日文作品頁還沒有：連到英文作品一覽（跟 JaHome 的作品連結一樣）。
   // 分開寫不用三元：「字面路徑 ? : localeHref()」在 next build 的 tsc 會報 TS2590（typedRoutes 的 Route 聯集太大）
   let projectsHref: Route = "/en/projects";

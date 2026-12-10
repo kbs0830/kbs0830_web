@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { breakEvenMonths, powerCost } from "@/features/power-cost/lib/power-cost";
+import { breakEvenMonths, powerCost } from "@/features/vram/lib/power-cost";
 import { nf } from "@/shared/format";
 import type { Locale } from "@/shared/i18n/config";
 

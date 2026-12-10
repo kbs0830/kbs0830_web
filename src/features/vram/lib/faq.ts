@@ -1,6 +1,8 @@
-import type { FaqItem } from "@/shared/registry/faq-sources";
+import { mergeFaq, type FaqItem } from "@/shared/registry/faq-sources";
+import { POWER_COST_FAQ } from "@/features/vram/lib/faq-power";
 
-export const VRAM_FAQ: FaqItem[] = [
+// 2026-12-10 /tools/power-cost 併進這頁（#power 分頁）：兩份問答交錯併成一份（頁面只顯示前 3 題），只輸出一個 FAQPage
+const VRAM_ONLY_FAQ: FaqItem[] = [
   {
     q: "跑一個 7B 的 LLM 要多少 VRAM？",
     a: "權重 = 參數量 × 量化平均位元數 ÷ 8，7B 以 4-bit 估約 3.5 GB；再加 KV cache（隨 context 長度增加）和約 0.8 GB 的執行環境開銷。選顯存、量化、context，工具直接算出總量。",
@@ -18,3 +20,5 @@ export const VRAM_FAQ: FaqItem[] = [
     a: "是用公式估算，不是實測；實際用量以你跑的程式為準。",
   },
 ];
+
+export const VRAM_FAQ: FaqItem[] = mergeFaq(VRAM_ONLY_FAQ, POWER_COST_FAQ);

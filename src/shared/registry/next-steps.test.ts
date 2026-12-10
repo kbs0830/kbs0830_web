@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { hasEnglish } from "@/shared/i18n/config";
 import { MAX_STEPS, NEXT_STEPS, nextSteps } from "@/shared/registry/next-steps";
-import { TOOL_PAGES } from "@/shared/registry/tool-registry";
+import { EN_ONLY_TOOL_PAGES, TOOL_PAGES } from "@/shared/registry/tool-registry";
 import { TOOL_EN } from "@/shared/registry/tool-en";
 import { TOOL_JA } from "@/shared/registry/tool-ja";
 
-const hrefs = new Set<string>(TOOL_PAGES.map((t) => t.href));
+// 只有英文版的頁（EN_ONLY_TOOL_PAGES）也算存在：中文版已併進別頁、英文頁還在
+const hrefs = new Set<string>([...TOOL_PAGES, ...EN_ONLY_TOOL_PAGES].map((t) => t.href));
 const CJK = /[぀-ヿ㐀-鿿]/;
 
 describe("接著用：手寫的強相關下一步", () => {

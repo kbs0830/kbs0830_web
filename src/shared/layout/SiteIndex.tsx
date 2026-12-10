@@ -4,8 +4,8 @@ import { useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CONTACT_LINKS, SITE_GROUPS } from "@/shared/registry/site-map";
-import { TOOL_GROUPS, TOOL_PAGES } from "@/shared/registry/tool-registry";
-import { localeHref, type Locale } from "@/shared/i18n/config";
+import { TOOL_GROUPS, TOOL_PAGES, isTopLevelTool } from "@/shared/registry/tool-registry";
+import { hasEnglish, localeHref, type Locale } from "@/shared/i18n/config";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/shared/registry/tool-ja";
 import { ui } from "@/shared/i18n/ui";
 import { useMediaQuery } from "@/shared/client/hooks";
@@ -39,6 +39,10 @@ function LoginRow({ onNavigate, locale }: { onNavigate?: () => void; locale: Loc
 // 英文頁（2026-12-01 雙語版）：頁名、組名換英文；目前大部分頁面只有中文版，最上面一行說一次，不在每個連結後面標（太吵）。
 // 有英文版的頁面（localeHref）連英文版。
 // 英文頁：有英文版的工具連英文版（localeHref），沒有的照舊連中文頁
+// 清單合併（2026-12-10）：選單跟 /tools 一樣只列主卡（TOOL_CHILD_PAGES 的子頁收在主卡底下）；英文版主卡沒有英文頁的子頁各自列（isTopLevelTool）。
+// 季節工具（tool-details.ts 的 season）選單不收：選單是靜態的，不知道今天幾月
+const topTools = (en: boolean) => TOOL_PAGES.filter((t) => isTopLevelTool(t.href, (p) => !(en && hasEnglish(t.href) && !hasEnglish(p))));
+
 function ToolGroups({ onNavigate, en }: { onNavigate?: () => void; en: boolean }) {
   return (
     <div className="space-y-2 sm:space-y-1">
@@ -46,7 +50,7 @@ function ToolGroups({ onNavigate, en }: { onNavigate?: () => void; en: boolean }
         <div key={g.id} className="sm:grid sm:grid-cols-[8.5rem_1fr] sm:items-baseline">
           <p className="text-[11px] text-(--muted) font-mono pt-1 sm:pt-0">{en ? g.en : g.zh}</p>
           <ul className="flex flex-wrap gap-x-5 sm:gap-x-4">
-            {TOOL_PAGES.filter((t) => t.group === g.id).map((t) => (
+            {topTools(en).filter((t) => t.group === g.id).map((t) => (
               <li key={t.href}>
                 <Link href={(en ? (localeHref("en", t.href) as string) : (t.href as string)) as Route} onClick={onNavigate} className={link}>
                   {en ? t.en : t.zh}
@@ -164,7 +168,7 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
           同一個 <details>，桌機（水合後才知道寬度）強制 open、藏 summary，桌機的標題列另外放。選單是關著載入的，水合前沒人看得到裡面 */}
       <div className="sm:pt-5 sm:border-t sm:border-(--border)">
         <p className={`hidden sm:block ${label} mb-2`}>
-          {en ? "Tools" : "小工具 · Tools"}（{TOOL_PAGES.length}）
+          {en ? "Tools" : "小工具 · Tools"}（{topTools(en).length}）
           <Link href={en ? "/en/tools" : "/tools"} onClick={onNavigate} className="ml-3 normal-case tracking-normal hover:text-(--accent) transition-colors">
             {en ? "All tools →" : "全部說明 →"}
           </Link>
@@ -177,7 +181,7 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
           }}
         >
           <summary className={`sm:hidden ${label} py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-            {en ? "Tools" : "小工具 · Tools"}（{TOOL_PAGES.length}）<span className="group-open/tools:hidden"> ▸</span>
+            {en ? "Tools" : "小工具 · Tools"}（{topTools(en).length}）<span className="group-open/tools:hidden"> ▸</span>
             <span className="hidden group-open/tools:inline"> ▾</span>
           </summary>
           <ToolGroups onNavigate={onNavigate} en={en} />

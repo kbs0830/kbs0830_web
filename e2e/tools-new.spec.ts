@@ -97,6 +97,6 @@ test("航班時差：日本 13:50 起飛飛 3 小時 → 台灣 15:50；對調�
 
 // 2026-12-07：「同類小工具」那串卡片已拿掉（頁首「返回小工具」跟選單就能找別的工具）
 test("工具頁尾沒有同類小工具卡片", async ({ page }) => {
-  await page.goto("/tools/power-cost");
+  await page.goto("/tools/vram");
   await expect(page.getByRole("complementary", { name: "其他小工具" })).toHaveCount(0);
 });

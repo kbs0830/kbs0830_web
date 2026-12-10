@@ -8,8 +8,8 @@ export const POST_TOOLS: Record<string, Route[]> = {
   "task-scheduler-72-hours": ["/tools/csp"],
   "visitor-stats-bot-pollution": ["/tools/ai-crawlers"],
   "ci-polluted-stats": ["/tools/ai-crawlers"],
-  "tunnel-down-four-days": ["/tools/power-cost", "/tools/csp"],
-  "vscode-locks-next": ["/tools/power-cost"],
+  "tunnel-down-four-days": ["/tools/vram", "/tools/csp"],
+  "vscode-locks-next": ["/tools/vram"],
   // 2026-12-02 補齊旅行／日本類（首頁、文章導流到熱門工具）：文章寫「怎麼做出來的」，讀完最自然的下一步是直接用
   "japan-travel-tools-refund-voltage-card": ["/tools/japan-tax", "/tools/plug-check", "/tools/jpy"],
   "generated-seo-pages-honest-numbers": ["/tools/airport-distance", "/tools/fukuoka-weather", "/tools/airport-to-city"],

@@ -17,8 +17,8 @@ import { TOOL_EN_B, bankEn } from "@/shared/registry/tool-en-b";
 // 判斷邏輯、對照表、資料裡的標籤；頁面上寫死的英文由 e2e/i18n.spec.ts 掃整頁。
 
 describe("工具登記", () => {
-  it("B 組 9 個工具都有英文名稱、說明、英文網址", () => {
-    expect(Object.keys(TOOL_EN_B)).toHaveLength(9);
+  it("B 組 8 個工具都有英文名稱、說明、英文網址", () => {
+    expect(Object.keys(TOOL_EN_B)).toHaveLength(8); // 2026-12-10 power-cost 併進 vram（vram 在 A 組）
     for (const [href, info] of Object.entries(TOOL_EN_B)) {
       expect(TOOL_EN[href], href).toBe(info);
       expect(hasEnglish(href), href).toBe(true);
