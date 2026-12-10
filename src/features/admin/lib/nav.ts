@@ -5,13 +5,24 @@ import type { Route } from "next";
 //   日常：每天會開的——總覽、待辦、部落格審核、完成紀錄
 //   監看：看站和機器有沒有事——維運、工人、樹莓派、看板
 //   數據：查數字、查紀錄——流量、報表、YouTube、雷達 CSV、證照、問我、寄信
+// mobile：手機分頁列固定顯示的 4 個（2026-12-11，三家 AI 討論 C8），其餘收進「更多 ▾」（AdminNav.tsx）；桌機照舊一排全部
 export type AdminGroup = "daily" | "watch" | "data";
-export const ADMIN_PAGES: { href: Route; label: string; en: string; desc: string; group: AdminGroup; /** 訪客參觀看不到（完成紀錄是站長自己的流水帳） */ private?: boolean }[] = [
-  { href: "/admin", label: "總覽", en: "Overview", desc: "今天訪客、上次部署、最近告警、雷達、待辦、工人、下一封報表", group: "daily" },
-  { href: "/admin/todo", label: "待辦", en: "Todo", desc: "每一項選先做／之後／不做、加備註", group: "daily" },
-  { href: "/admin/blog", label: "部落格", en: "Blog", desc: "Claude 寫好的文章草稿：看全文、核准發布或退回、留備註", group: "daily", private: true },
+export const ADMIN_PAGES: {
+  href: Route;
+  label: string;
+  en: string;
+  desc: string;
+  group: AdminGroup;
+  /** 訪客參觀看不到（完成紀錄是站長自己的流水帳） */
+  private?: boolean;
+  /** 手機分頁列固定顯示（其餘進「更多 ▾」） */
+  mobile?: boolean;
+}[] = [
+  { href: "/admin", label: "總覽", en: "Overview", desc: "今天訪客、上次部署、最近告警、雷達、待辦、工人、下一封報表", group: "daily", mobile: true },
+  { href: "/admin/todo", label: "待辦", en: "Todo", desc: "每一項選先做／之後／不做、加備註", group: "daily", mobile: true },
+  { href: "/admin/blog", label: "部落格", en: "Blog", desc: "Claude 寫好的文章草稿：看全文、核准發布或退回、留備註", group: "daily", private: true, mobile: true },
   { href: "/admin/done", label: "完成", en: "Done", desc: "做完的事，新的在上面、可搜尋", group: "daily", private: true },
-  { href: "/admin/ops", label: "維運", en: "Ops", desc: "部署紀錄、排程工作、告警歷史、備份", group: "watch" },
+  { href: "/admin/ops", label: "維運", en: "Ops", desc: "部署紀錄、排程工作、告警歷史、備份", group: "watch", mobile: true },
   { href: "/admin/workers", label: "工人", en: "Workers", desc: "總機派出去的工人：狀態、git 進度、測試排隊、部署（每 15 秒更新）", group: "watch", private: true },
   { href: "/admin/pi", label: "樹莓派", en: "Pi", desc: "雷達樹莓派的溫度、CPU、記憶體、供電、記憶卡，異常會寄信", group: "watch" },
   { href: "/admin/wall", label: "看板", en: "Wall", desc: "平板常駐的全螢幕維運看板：網站、部署、雷達、告警（深夜只留時鐘、防烙印）", group: "watch", private: true },
