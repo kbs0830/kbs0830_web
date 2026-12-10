@@ -233,7 +233,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
       <div className="wh-find">
         {!en && (
           <label>
-            {t.search}
+            <span className="wh-lab">{t.search}</span>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.searchPh} autoComplete="off" enterKeyHint="search" />
           </label>
         )}
@@ -248,7 +248,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         )}
         <div className="wh-selects">
           <label>
-            {t.county}
+            <span className="wh-lab">{t.county}</span>
             <select value={county} onChange={(e) => (e.target.value ? drillIn(e.target.value) : toNation())}>
               <option value="">{t.pickCounty}</option>
               {COUNTIES.map((c) => (
@@ -257,7 +257,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
             </select>
           </label>
           <label>
-            {t.town}
+            <span className="wh-lab">{t.town}</span>
             <select value={town} onChange={(e) => setTown(e.target.value)} disabled={!hasTowns}>
               <option value="">{t.pickTown}</option>
               {hasTowns && townsByName(county).map((r) => (
@@ -268,7 +268,8 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         </div>
       </div>
 
-      <section className="wh-result" aria-live="polite" aria-label={en ? "Result" : "查詢結果"}>
+      {/* wh-empty：還沒選任何地方時只有一句提示——手機把它縮成只給讀屏的（地圖要在第一屏），選了之後同一個元素長出結果（live region 照常念） */}
+      <section className={row || drilled ? "wh-result" : "wh-result wh-empty"} aria-live="polite" aria-label={en ? "Result" : "查詢結果"}>
         {row ? (
           <>
             <TownCard county={county} row={row} en={en} t={t} cName={cName} />
@@ -289,7 +290,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         )}
       </section>
 
-      <div className="elx-crumb" style={{ marginTop: "1.25rem" }}>
+      <div className={drilled ? "elx-crumb" : "elx-crumb wh-crumb-nat"} style={{ marginTop: "1.25rem" }}>
         {drilled ? (
           <>
             <button type="button" className="wh-back" onClick={toNation}>{t.back}</button>
@@ -301,7 +302,7 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         )}
       </div>
 
-      <div className="wh-quick" aria-label={t.quickLabel}>
+      <div className="wh-quick filter-scroll" role="group" aria-label={t.quickLabel}>
         <span>{t.quickLabel}</span>
         {QUICK.map((q) => (
           <button key={q} type="button" aria-pressed={q === county} onClick={() => drillIn(q)}>{en ? (COUNTY_EN[q] ?? q).replace(/ (City|County)$/, "") : q.replace(/[縣市]$/, "")}</button>

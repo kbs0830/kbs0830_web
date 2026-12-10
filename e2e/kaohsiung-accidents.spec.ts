@@ -79,6 +79,8 @@ test.describe("高雄交通事故地圖", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/tools/kaohsiung-accidents", { waitUntil: "networkidle" });
     await expect(page.locator("figure svg rect").first()).toBeVisible();
+    // 手機的篩選預設收在「篩選」列裡（2026-12-10）：展開之後才量年份鈕
+    await page.getByRole("button", { name: /篩選/ }).click();
     const small = await page.evaluate(() => {
       const out: string[] = [];
       // 只看這一頁自己的內容（data-acc）；頁框、相關工具這些共用元件不在包 F 範圍

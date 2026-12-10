@@ -126,3 +126,85 @@ export function fitBounds(points: { lat: number; lon: number }[], pad = 0.12, mi
   [south, north] = grow(south, north);
   return { west, east, south: Math.max(-85, south), north: Math.min(85, north) };
 }
+
+export interface LabelDot {
+  iata: string;
+  x: number;
+  y: number;
+  /** 越大越優先標（這個機場被飛了幾段）：擠在一起時留下主要的機場 */
+  weight: number;
+}
+
+export interface LabelSpot {
+  iata: string;
+  /** false＝四周都沒有空位，這個代碼不標（地圖上還是有點） */
+  show: boolean;
+  /** 文字起點（textAnchor＝start，y 是基線） */
+  x: number;
+  y: number;
+  /** 離點比較遠時畫一條引線：從點的邊緣到文字框最近的一點 */
+  leader: { x1: number; y1: number; x2: number; y2: number } | null;
+}
+
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const hit = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+/**
+ * 機場代碼避讓（2026-12-10，地圖頁無障礙包：原本只看「點跟點離 34 單位以上」，文字寬約 40，兩個點隔 35 就會讓文字壓到隔壁的點與字）。
+ * 照 weight 由大到小，每個點在四周 8 個方向、由近到遠 3 圈找第一個不碰到「任何點、已放的文字」而且在範圍內的位置；
+ * 第 2、3 圈離點較遠、畫引線連回去。三圈都沒位置就不標（show: false），留下主要機場。純函式，fontSize 由呼叫端依畫面大小給。
+ */
+export function placeLabels(dots: LabelDot[], opts: { fontSize: number; bounds: Box; dotR?: number }): LabelSpot[] {
+  const { fontSize: fs, bounds } = opts;
+  const r = opts.dotR ?? 4.5;
+  const w = 3 * (fs * 0.7 + fs * 0.1);
+  // 文字框＝瀏覽器量到的 <text> 外框（Helvetica／Arial：基線上方約 0.91 倍字級、下方約 0.22），不是只有大寫字形那一截
+  const h = fs * 1.13;
+  const descent = fs * 0.22;
+  const pad = fs * 0.15;
+  const dotBox = (d: LabelDot): Box => ({ x0: d.x - r - 2, y0: d.y - r - 2, x1: d.x + r + 2, y1: d.y + r + 2 });
+  const placed: Box[] = [];
+  const out = new Map<string, LabelSpot>();
+  const gaps = [r + fs * 0.3, r + fs * 1.1, r + fs * 2.1];
+  const order = dots.toSorted((a, b) => b.weight - a.weight || a.iata.localeCompare(b.iata));
+  for (const d of order) {
+    let spot: LabelSpot | null = null;
+    search: for (const [tier, g] of gaps.entries()) {
+      const k = g * 0.72;
+      const cands: [number, number][] = [
+        [d.x + g, d.y - h / 2], // 東
+        [d.x + k, d.y - k - h], // 東北
+        [d.x + k, d.y + k], // 東南
+        [d.x - g - w, d.y - h / 2], // 西
+        [d.x - k - w, d.y - k - h], // 西北
+        [d.x - k - w, d.y + k], // 西南
+        [d.x - w / 2, d.y - g - h], // 北
+        [d.x - w / 2, d.y + g], // 南
+      ];
+      for (const [x0, y0] of cands) {
+        const box: Box = { x0, y0, x1: x0 + w, y1: y0 + h };
+        if (box.x0 < bounds.x0 || box.x1 > bounds.x1 || box.y0 < bounds.y0 || box.y1 > bounds.y1) continue;
+        const grown: Box = { x0: box.x0 - pad, y0: box.y0 - pad, x1: box.x1 + pad, y1: box.y1 + pad };
+        if (placed.some((p) => hit(grown, p)) || dots.some((o) => hit(grown, dotBox(o)))) continue;
+        placed.push(grown);
+        let leader: LabelSpot["leader"] = null;
+        if (tier > 0) {
+          const nx = Math.min(Math.max(d.x, box.x0), box.x1);
+          const ny = Math.min(Math.max(d.y, box.y0), box.y1);
+          const len = Math.hypot(nx - d.x, ny - d.y) || 1;
+          leader = { x1: d.x + ((nx - d.x) / len) * r, y1: d.y + ((ny - d.y) / len) * r, x2: nx, y2: ny };
+        }
+        spot = { iata: d.iata, show: true, x: box.x0, y: box.y1 - descent, leader };
+        break search;
+      }
+    }
+    out.set(d.iata, spot ?? { iata: d.iata, show: false, x: d.x, y: d.y, leader: null });
+  }
+  return dots.map((d) => out.get(d.iata)!);
+}

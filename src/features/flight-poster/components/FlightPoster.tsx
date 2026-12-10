@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import type { Locale } from "@/shared/i18n/config";
 import { useJson } from "@/shared/client/hooks";
 import { nf } from "@/shared/format";
-import { arcPoints, fitBounds, parseRoutes, unwrapAirports, type PosterAirport } from "@/features/flight-poster/lib/flight-poster";
+import { arcPoints, fitBounds, parseRoutes, placeLabels, unwrapAirports, type PosterAirport } from "@/features/flight-poster/lib/flight-poster";
 
 // 飛行紀錄海報產生器（TODO E8，2026-11-29）：貼上航線 → 在瀏覽器裡畫一張航線海報，可下載 SVG／PNG。資料不上傳。
 // 機場座標用 /data/airports.json（OurAirports，跟機場距離工具同一份）。海報是獨立的配色（米白底、藍線），不跟網站深淺色走，下載的圖才會每次一樣。
@@ -21,6 +21,9 @@ const INK = "#1a1a1a";
 const MUTED = "#6b6b6b";
 const ACCENT = "#2d5a8e";
 const BG = "#fafaf8";
+/** 機場代碼的字級（海報座標）：下載的檔案固定 15；螢幕上的預覽在小螢幕放大，縮小後的字才至少約 SCREEN_PX 像素 */
+const LABEL_FS = 15;
+const SCREEN_PX = 11;
 const FONT = "Helvetica, Arial, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
 
 export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }) {
@@ -30,7 +33,17 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
   const [title, setTitle] = useState("MY FLIGHTS");
   const [sub, setSub] = useState("2026");
   const [pngFailed, setPngFailed] = useState(false);
-  const svgRef = useRef<SVGSVGElement>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  /** 海報在螢幕上實際的寬（CSS px）：手機上 1200 寬的海報縮到 300 上下，15 的字只剩 4px，預覽的代碼字級要跟著放大（下載檔不受影響） */
+  const [shownW, setShownW] = useState(0);
+  const measure = (el: SVGSVGElement | null) => {
+    svgRef.current = el;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setShownW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  };
+  const screenFs = shownW > 0 ? Math.min(44, Math.max(LABEL_FS, Math.round((SCREEN_PX * W) / shownW))) : LABEL_FS;
 
   const db = useMemo<Map<string, PosterAirport> | null>(
     () => (raw && raw !== "error" ? new Map(raw.airports.map(([iata, , , , lat, lon]) => [iata, { iata, lat, lon }])) : null),
@@ -56,16 +69,16 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
     const offY = (mapH - latSpan * scale) / 2;
     const project = (p: { lat: number; lon: number }) => ({ x: MAP_X + offX + (p.lon - bounds.west) * cos * scale, y: HEAD + offY + (bounds.north - p.lat) * scale });
     const maxCount = Math.max(...parsed.routes.map((r) => r.count));
-    // 標籤：位置太近的只標先出現的那個，避免擠成一團
+    // 機場代碼避讓：飛越多段的機場優先標，擠的往四周挪、遠一點的畫引線，都沒位置的不標（placeLabels，有單元測試）。
+    // 下載檔（固定字級）跟螢幕預覽（小螢幕放大字級）各算一份，匯出時換掉
     const dots = airports.map((a) => ({ a, ...project(a) }));
-    const labelled: { x: number; y: number }[] = [];
-    const labels = dots.map((d) => {
-      const show = labelled.every((l) => Math.hypot(l.x - d.x, l.y - d.y) > 34);
-      if (show) labelled.push(d);
-      return show;
-    });
-    return { arcs: arcs.map(({ r, pts }) => ({ r, d: pts.map((p, i) => `${i ? "L" : "M"}${project(p).x.toFixed(1)} ${project(p).y.toFixed(1)}`).join(" ") })), dots, labels, mapH, maxCount, project };
-  }, [parsed, db]);
+    const weight = (iata: string) => parsed.routes.reduce((n, r) => n + (r.a === iata || r.b === iata ? r.count : 0), 0);
+    const labelDots = dots.map((d) => ({ iata: d.a.iata, x: d.x, y: d.y, weight: weight(d.a.iata) }));
+    const box = { x0: MAP_X + 4, y0: HEAD + 4, x1: MAP_X + MAP_W - 4, y1: HEAD + mapH - 4 };
+    const labelsPrint = placeLabels(labelDots, { fontSize: LABEL_FS, bounds: box });
+    const labelsScreen = screenFs === LABEL_FS ? labelsPrint : placeLabels(labelDots, { fontSize: screenFs, bounds: box });
+    return { arcs: arcs.map(({ r, pts }) => ({ r, d: pts.map((p, i) => `${i ? "L" : "M"}${project(p).x.toFixed(1)} ${project(p).y.toFixed(1)}`).join(" ") })), dots, labelsPrint, labelsScreen, mapH, maxCount, project };
+  }, [parsed, db, screenFs]);
 
   const height = poster ? HEAD + poster.mapH + FOOT : 0;
 
@@ -74,6 +87,9 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
     if (!el) return "";
     const clone = el.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    // 螢幕預覽的代碼（放大字級）拿掉，換上固定字級那一份
+    clone.querySelectorAll("[data-labels=screen]").forEach((n) => n.remove());
+    clone.querySelector("[data-labels=print]")?.removeAttribute("display");
     clone.setAttribute("width", String(W));
     clone.setAttribute("height", String(height));
     return new XMLSerializer().serializeToString(clone);
@@ -176,41 +192,60 @@ export default function FlightPoster({ locale = "zh-Hant" }: { locale?: Locale }
             {raw === null ? (en ? "Loading airport data…" : "載入機場資料中…") : en ? "Paste at least one route and the poster appears here." : "貼上至少一條航線，這裡會出現海報。"}
           </div>
         ) : (
-          <svg
-            ref={svgRef}
-            viewBox={`0 0 ${W} ${height}`}
-            role="img"
-            aria-label={en ? `${title} ${sub}: ${parsed.airports.length} airports, ${parsed.routes.length} routes, ${nf.format(Math.round(parsed.totalKm))} km` : `${title} ${sub}：${parsed.airports.length} 個機場、${parsed.routes.length} 條航線、${nf.format(Math.round(parsed.totalKm))} 公里`}
-            className="w-full h-auto border border-(--border) rounded-sm"
-          >
-            <rect width={W} height={height} fill={BG} />
-            <text x={MAP_X} y={78} fontSize={46} letterSpacing={6} fill={INK} fontFamily={FONT} fontWeight={300}>
-              {title.toUpperCase()}
-            </text>
-            <text x={MAP_X} y={116} fontSize={22} letterSpacing={4} fill={MUTED} fontFamily={FONT}>
-              {sub}
-            </text>
-            <rect x={MAP_X} y={HEAD} width={MAP_W} height={poster.mapH} fill="none" stroke="#d8d4cc" strokeWidth={1} />
-            {poster.arcs.map(({ r, d }) => (
-              <path key={`${r.a}-${r.b}`} d={d} fill="none" stroke={ACCENT} strokeOpacity={0.35 + 0.5 * (r.count / poster.maxCount)} strokeWidth={1.2 + 2.2 * (r.count / poster.maxCount)} strokeLinecap="round" />
-            ))}
-            {poster.dots.map((d, i) => (
-              <g key={d.a.iata}>
-                <circle cx={d.x} cy={d.y} r={4.5} fill={BG} stroke={ACCENT} strokeWidth={2} />
-                {poster.labels[i] && (
-                  <text x={d.x + 9} y={d.y - 8} fontSize={15} letterSpacing={1.5} fill={INK} fontFamily={FONT}>
-                    {d.a.iata}
-                  </text>
-                )}
-              </g>
-            ))}
-            <text x={MAP_X} y={HEAD + poster.mapH + 52} fontSize={20} letterSpacing={2} fill={INK} fontFamily={FONT}>
-              {`${parsed.flights} FLIGHTS  ·  ${parsed.airports.length} AIRPORTS  ·  ${nf.format(Math.round(parsed.totalKm))} KM`}
-            </text>
-            <text x={W - MAP_X} y={HEAD + poster.mapH + 52} fontSize={14} letterSpacing={2} fill={MUTED} fontFamily={FONT} textAnchor="end">
-              {en ? "kbs0830.com/en/tools/flight-poster" : "kbs0830.com/tools/flight-poster"}
-            </text>
-          </svg>
+          <>
+            <svg
+              ref={measure}
+              viewBox={`0 0 ${W} ${height}`}
+              role="img"
+              aria-label={en ? `${title} ${sub}: ${parsed.airports.length} airports, ${parsed.routes.length} routes, ${nf.format(Math.round(parsed.totalKm))} km` : `${title} ${sub}：${parsed.airports.length} 個機場、${parsed.routes.length} 條航線、${nf.format(Math.round(parsed.totalKm))} 公里`}
+              className="w-full h-auto border border-(--border) rounded-sm"
+            >
+              <rect width={W} height={height} fill={BG} />
+              <text x={MAP_X} y={78} fontSize={46} letterSpacing={6} fill={INK} fontFamily={FONT} fontWeight={300}>
+                {title.toUpperCase()}
+              </text>
+              <text x={MAP_X} y={116} fontSize={22} letterSpacing={4} fill={MUTED} fontFamily={FONT}>
+                {sub}
+              </text>
+              <rect x={MAP_X} y={HEAD} width={MAP_W} height={poster.mapH} fill="none" stroke="#d8d4cc" strokeWidth={1} />
+              {poster.arcs.map(({ r, d }) => (
+                <path key={`${r.a}-${r.b}`} d={d} fill="none" stroke={ACCENT} strokeOpacity={0.35 + 0.5 * (r.count / poster.maxCount)} strokeWidth={1.2 + 2.2 * (r.count / poster.maxCount)} strokeLinecap="round" />
+              ))}
+              {poster.dots.map((d) => (
+                <circle key={d.a.iata} cx={d.x} cy={d.y} r={4.5} fill={BG} stroke={ACCENT} strokeWidth={2} />
+              ))}
+              {(
+                [
+                  ["screen", poster.labelsScreen, screenFs],
+                  ["print", poster.labelsPrint, LABEL_FS],
+                ] as const
+              ).map(([set, spots, fs]) => (
+                <g key={set} data-labels={set} display={set === "print" ? "none" : undefined}>
+                  {spots.map((l) =>
+                    l.show ? (
+                      <g key={l.iata}>
+                        {l.leader && <line x1={l.leader.x1} y1={l.leader.y1} x2={l.leader.x2} y2={l.leader.y2} stroke={MUTED} strokeWidth={Math.max(1, fs / 15)} />}
+                        <text x={l.x} y={l.y} fontSize={fs} letterSpacing={fs * 0.1} fill={INK} fontFamily={FONT} stroke={BG} strokeWidth={fs * 0.25} strokeLinejoin="round" paintOrder="stroke">
+                          {l.iata}
+                        </text>
+                      </g>
+                    ) : null,
+                  )}
+                </g>
+              ))}
+              <text x={MAP_X} y={HEAD + poster.mapH + 52} fontSize={20} letterSpacing={2} fill={INK} fontFamily={FONT}>
+                {`${parsed.flights} FLIGHTS  ·  ${parsed.airports.length} AIRPORTS  ·  ${nf.format(Math.round(parsed.totalKm))} KM`}
+              </text>
+              <text x={W - MAP_X} y={HEAD + poster.mapH + 52} fontSize={14} letterSpacing={2} fill={MUTED} fontFamily={FONT} textAnchor="end">
+                {en ? "kbs0830.com/en/tools/flight-poster" : "kbs0830.com/tools/flight-poster"}
+              </text>
+            </svg>
+            {screenFs > LABEL_FS && (
+              <p className="mt-2 text-xs text-(--muted) font-light leading-relaxed">
+                {en ? "On a small screen the preview draws the airport codes larger and drops the ones that don't fit; the downloaded file keeps the full layout." : "小螢幕的預覽把機場代碼放大、放不下的先不標；下載的檔案是完整版面。"}
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>

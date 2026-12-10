@@ -30,7 +30,7 @@ export default function WaterView({ locale = "zh-Hant" }: { locale?: Locale }) {
       backLabel={en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow="Tools · Water Hardness"
       title={en ? <>Is my tap water soft or hard?</> : <>台灣自來水硬度地圖</>}
-      intro={en ? "Start from the county map, tap a county to see its average and range, then see its townships. Or pick your township straight away to see the total hardness Taiwan Water publishes, whether that counts as soft or hard, and how it compares with the legal limit." : "先看全台縣市地圖，點縣市看平均與範圍，再點進去看各鄉鎮市區；知道自己住哪也可以直接搜尋或選鄉鎮，看台灣自來水公司公布的總硬度、是軟水還是硬水、離法定上限還有多遠。資料照實呈現，沒有數字的地方不猜。"}
+      intro={en ? <>Start from the county map, tap a county to see its average and range, then see its townships. <span className="wh-intro-more">Or pick your township straight away to see the total hardness Taiwan Water publishes, whether that counts as soft or hard, and how it compares with the legal limit.</span></> : <>先看全台縣市地圖，點縣市看平均與範圍，再點進去看各鄉鎮市區；<span className="wh-intro-more">知道自己住哪也可以直接搜尋或選鄉鎮，看台灣自來水公司公布的總硬度、是軟水還是硬水、離法定上限還有多遠。資料照實呈現，沒有數字的地方不猜。</span></>}
     >
       <ToolJsonLd href={href} locale={locale} />
       <DatasetJsonLd tool="water-hardness" locale={locale} />

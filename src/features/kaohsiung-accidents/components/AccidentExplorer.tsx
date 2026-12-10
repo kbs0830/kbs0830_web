@@ -70,26 +70,32 @@ function RankList({ rows, total, en = false }: { rows: [string, number][]; total
 }
 
 /** 一句結論＋四個數字的解讀（伺服器的 initial 與資料到之後的篩選結果共用） */
-function Headline({ en, periodLabel, sev, totals, days, top, peak }: { en: boolean; periodLabel: string; sev: Sev; totals: Totals; days: number; top: { name: string; n: number } | null; peak: { h: number; n: number; pct: number } }) {
+function Headline({ part, en, periodLabel, sev, totals, days, top, peak }: { part: "sentence" | "stats"; en: boolean; periodLabel: string; sev: Sev; totals: Totals; days: number; top: { name: string; n: number } | null; peak: { h: number; n: number; pct: number } }) {
   const what = en ? (sev === "a1" ? "fatal crashes" : "crashes with deaths or injuries") : sev === "a1" ? "死亡事故" : "傷亡事故";
   const denom = sevTotal(totals, sev);
   const perDay = denom / days;
   const topName = top ? (en ? <span lang="zh-Hant">{top.name.replace(/\s*\/\s*/, " / ")}</span> : top.name) : null;
+  // 結論句與四個數字分開兩塊：桌機一前一後照舊；手機（< 640px）都排到地圖之後（AccidentExplorer 根節點的 order，2026-12-10）
+  if (part === "sentence")
+    return (
+      <div className="max-sm:order-4 max-sm:mt-6">
+        <p className="font-serif text-lg sm:text-xl leading-relaxed text-(--text) text-pretty">
+          {en ? (
+            <>
+              {periodLabel}: the {top ? spotKind(top.name, true) : "place"} with the most {what} is {topName ?? "—"}
+              {top ? ` (${nf.format(top.n)})` : ""}, and they happen most often between {peak.h}:00 and {peak.h + 1}:00 ({peak.pct.toFixed(1)}% of the day&rsquo;s total).
+            </>
+          ) : (
+            <>
+              {periodLabel} 年{what}最多的{top ? spotKind(top.name, false) : "地點"}是<b className="font-medium">{topName ?? "—"}</b>一帶{top ? `（${nf.format(top.n)} 起）` : ""}，一天裡最常發生在 <b className="font-medium">{peak.h} 點到 {peak.h + 1} 點</b>（占全天 {peak.pct.toFixed(1)}%）。
+            </>
+          )}
+        </p>
+      </div>
+    );
   return (
-    <div className="mb-8">
-      <p className="font-serif text-lg sm:text-xl leading-relaxed text-(--text) text-pretty">
-        {en ? (
-          <>
-            {periodLabel}: the {top ? spotKind(top.name, true) : "place"} with the most {what} is {topName ?? "—"}
-            {top ? ` (${nf.format(top.n)})` : ""}, and they happen most often between {peak.h}:00 and {peak.h + 1}:00 ({peak.pct.toFixed(1)}% of the day&rsquo;s total).
-          </>
-        ) : (
-          <>
-            {periodLabel} 年{what}最多的{top ? spotKind(top.name, false) : "地點"}是<b className="font-medium">{topName ?? "—"}</b>一帶{top ? `（${nf.format(top.n)} 起）` : ""}，一天裡最常發生在 <b className="font-medium">{peak.h} 點到 {peak.h + 1} 點</b>（占全天 {peak.pct.toFixed(1)}%）。
-          </>
-        )}
-      </p>
-      <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 border-y border-(--border) py-4">
+    <div className="mt-4 mb-8 max-sm:order-5">
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 border-y border-(--border) py-4">
         <div>
           <dt className="text-xs text-(--muted)">{en ? "Crashes (A1 + A2)" : "傷亡事故（A1＋A2）"}</dt>
           <dd className="font-mono text-xl text-(--text)">{nf.format(totals.accidents)}</dd>
@@ -146,6 +152,8 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
   const [allDist, setAllDist] = useState(false);
   const [sel, setSel] = useState<number | null>(null);
   const [urlRead, setUrlRead] = useState(false);
+  /** 手機（< 640px）篩選抽屜是否展開；桌機一律展開（toggle 按鈕只在手機出現） */
+  const [fOpen, setFOpen] = useState(false);
   /** 地圖實際的寬（CSS px）：字級、外框粗細用 px 設計，要換成地圖座標單位（手機上地圖只有桌機的六成寬） */
   const [pxW, setPxW] = useState(PX);
   const measure = (el: SVGSVGElement | null) => {
@@ -217,7 +225,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
 
   const days = (year === null ? initial.years.length : 1) * 365;
   const yearChips = (
-    <div className="grid gap-3 mb-6" aria-label={en ? "Filters" : "篩選"}>
+    <div id="acc-year-filters" className={`grid gap-3 mb-6 max-sm:order-1 ${fOpen ? "" : "max-sm:hidden"}`} aria-label={en ? "Filters" : "篩選"}>
       {/* 320px（2026-11-30，e2e/overflow-320.spec.ts 抓到，整頁多 26px）：「嚴重度」兩顆按鈕不換行會把篩選格線撐寬，所以按鈕群組要 flex-wrap。
           年份列是 overflow-x-auto 的捲動容器，flex 子項的自動最小寬度本來就是 0。文章 overflow-320-every-page */}
       <div className="flex items-center gap-3 min-w-0">
@@ -247,6 +255,16 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
     </div>
   );
 
+  /** 手機的篩選列：一行摘要＋「篩選」鈕，點開才看到年份、嚴重度、地圖呈現與範圍（地圖要在第一屏；改前 320×568 地圖頂端在 975px）。桌機不顯示 */
+  const filterBar = (summary: string) => (
+    <button type="button" aria-expanded={fOpen} aria-controls="acc-year-filters" onClick={() => setFOpen((o) => !o)} className="group sm:hidden max-sm:order-0 mb-3 w-full flex items-center justify-between gap-3 min-h-14 pl-4 pr-1.5 text-left border border-(--border) rounded-[10px] bg-(--bg) cursor-pointer">
+      <span className="min-w-0 line-clamp-2 text-sm text-(--text)">{summary}</span>
+      <span className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border border-(--accent) text-sm text-(--accent) group-aria-expanded:bg-(--accent) group-aria-expanded:text-(--bg)">
+        {en ? "Filters" : "篩選"}
+        <span aria-hidden="true" className="text-[10px] transition-transform group-aria-expanded:rotate-180">▼</span>
+      </span>
+    </button>
+  );
   if (failed)
     return (
       <p role="alert" className="text-sm text-(--warn)">
@@ -259,12 +277,14 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
     const v0 = initial.core;
     const u0 = v0[2] / PX;
     return (
-      <div data-acc="">
+      <div data-acc="" className="max-sm:flex max-sm:flex-col">
+        {filterBar(`${allLabel}${en ? "" : " 年"} · ${en ? "Fatal + injury" : "傷亡事故"} · ${en ? "Heat grid" : "熱度格"} · ${en ? "Urban" : "市區"}`)}
         {yearChips}
-        <Headline en={en} periodLabel={allLabel} sev="all" totals={initial.totals} days={days} top={initial.top} peak={initial.peak} />
-        <div className="h-11 mb-4" />
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
-          <figure className="min-w-0">
+        <Headline part="sentence" en={en} periodLabel={allLabel} sev="all" totals={initial.totals} days={days} top={initial.top} peak={initial.peak} />
+        <Headline part="stats" en={en} periodLabel={allLabel} sev="all" totals={initial.totals} days={days} top={initial.top} peak={initial.peak} />
+        <div className="h-11 mb-4 max-sm:hidden" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start max-sm:contents">
+          <figure className="min-w-0 max-sm:order-3">
             <svg viewBox={v0.join(" ")} className="w-full max-w-xl h-auto rounded-sm bg-(--surface)" role="img" aria-label={en ? "Kaohsiung district map (crash data loading)" : "高雄行政區底圖（事故資料載入中）"} aria-busy="true">
               {initial.geo.towns.map((t) => (
                 <path key={t.n} d={t.d} fill="var(--bg)" stroke="var(--border)" strokeWidth={0.8} vectorEffect="non-scaling-stroke" fillRule="evenodd" />
@@ -276,10 +296,12 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
               ))}
             </svg>
           </figure>
-          <LoadingBlock label={en ? "Loading crash data…" : "載入事故資料…"} />
+          <div className="max-sm:order-6 max-sm:mt-6">
+            <LoadingBlock label={en ? "Loading crash data…" : "載入事故資料…"} />
+          </div>
         </div>
         {/* 佔位高度＝資料到之後「地圖以下」的高度（2026-12-03 量的），資料到了才不會把下面的說明往下推 */}
-        <div className="min-h-[2400px] sm:min-h-[1700px]" />
+        <div className="min-h-[2400px] sm:min-h-[1700px] max-sm:order-7" />
       </div>
     );
   }
@@ -334,11 +356,13 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
   const distRows = allDist ? townRank : townRank.slice(0, 10);
 
   return (
-    <div data-acc="">
+    <div data-acc="" className="max-sm:flex max-sm:flex-col">
+      {filterBar(`${periodLabel}${en ? "" : " 年"} · ${sev === "a1" ? (en ? "Fatal only" : "死亡事故") : en ? "Fatal + injury" : "傷亡事故"} · ${mode === "heat" ? (en ? "Heat grid" : "熱度格") : en ? "By district" : "依行政區"} · ${core ? (en ? "Urban" : "市區") : en ? "Whole city" : "全市"}`)}
       {yearChips}
-      <Headline en={en} periodLabel={periodLabel} sev={sev} totals={totals} days={days} top={spots[0] ? { name: spots[0].name, n: spots[0].n } : null} peak={peak} />
+      <Headline part="sentence" en={en} periodLabel={periodLabel} sev={sev} totals={totals} days={days} top={spots[0] ? { name: spots[0].name, n: spots[0].n } : null} peak={peak} />
+      <Headline part="stats" en={en} periodLabel={periodLabel} sev={sev} totals={totals} days={days} top={spots[0] ? { name: spots[0].name, n: spots[0].n } : null} peak={peak} />
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mb-4">
+      <div id="acc-map-opts" className={`flex flex-wrap items-center gap-x-6 gap-y-3 mb-4 max-sm:order-2 ${fOpen ? "" : "max-sm:hidden"}`}>
         <div className="flex items-center gap-3">
           <span className={`shrink-0 ${en ? "w-16" : "w-12"} text-xs text-(--muted) font-mono tracking-wide`}>{en ? "Map" : "地圖"}</span>
           <div role="group" aria-label={en ? "Map style" : "地圖呈現"} className="flex gap-1.5">
@@ -363,8 +387,8 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
-        <figure className="min-w-0">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start max-sm:contents">
+        <figure className="min-w-0 max-sm:order-3">
           <svg
             ref={measure}
             viewBox={view.join(" ")}
@@ -501,7 +525,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
           )}
         </figure>
 
-        <div>
+        <div className="max-sm:order-6 max-sm:mt-6">
           <p className="text-xs text-(--muted) font-mono tracking-wide mb-2">
             {en ? `Hotspot ranking · ${periodLabel} · ${sevLabel}` : `熱點排行 · ${periodLabel} · ${sevLabel}`}
           </p>
@@ -553,42 +577,45 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
         </div>
       </div>
 
-      <h3 className={h3}>{en ? "By hour of the day" : "一天裡的哪個時段 · By hour"}</h3>
-      <HourBars hours={hours} en={en} label={en ? `${sevLabel} by hour, ${periodLabel}` : `${periodLabel} 年${sevLabel}各小時事故數`} />
-      <p className="mt-3 text-sm text-(--text) font-light leading-relaxed">
-        {en
-          ? `The busiest hour is ${peak.h}:00 to ${peak.h + 1}:00, with ${nf.format(peak.n)} crashes (${peak.pct.toFixed(1)}%).`
-          : `最多的是 ${peak.h} 點到 ${peak.h + 1} 點，${nf.format(peak.n)} 起（${peak.pct.toFixed(1)}%）。`}
-      </p>
+      {/* 手機是 flex 直欄：地圖以下的段落包成一塊排最後（order 7） */}
+      <div className="max-sm:order-7">
+        <h3 className={h3}>{en ? "By hour of the day" : "一天裡的哪個時段 · By hour"}</h3>
+        <HourBars hours={hours} en={en} label={en ? `${sevLabel} by hour, ${periodLabel}` : `${periodLabel} 年${sevLabel}各小時事故數`} />
+        <p className="mt-3 text-sm text-(--text) font-light leading-relaxed">
+          {en
+            ? `The busiest hour is ${peak.h}:00 to ${peak.h + 1}:00, with ${nf.format(peak.n)} crashes (${peak.pct.toFixed(1)}%).`
+            : `最多的是 ${peak.h} 點到 ${peak.h + 1} 點，${nf.format(peak.n)} 起（${peak.pct.toFixed(1)}%）。`}
+        </p>
 
-      <h3 className={h3}>{en ? "Main cause, as first assessed by police" : "警方初判的主要肇因 · Main cause"}</h3>
-      <RankList rows={causeRows.map((r) => [tr(CAUSE_EN, r.label), r.n])} total={denom} en={en} />
-      <p className={`${small} mt-2`}>
-        {en ? "The cause is the preliminary assessment of the police who handled the crash, not a final finding of fault; each crash counts one main cause, taken from the first party." : "肇因是處理事故的警方「初步研判」，不等於最後的責任認定；一起事故只算一個主要肇因（第 1 當事者的）。"}
-      </p>
+        <h3 className={h3}>{en ? "Main cause, as first assessed by police" : "警方初判的主要肇因 · Main cause"}</h3>
+        <RankList rows={causeRows.map((r) => [tr(CAUSE_EN, r.label), r.n])} total={denom} en={en} />
+        <p className={`${small} mt-2`}>
+          {en ? "The cause is the preliminary assessment of the police who handled the crash, not a final finding of fault; each crash counts one main cause, taken from the first party." : "肇因是處理事故的警方「初步研判」，不等於最後的責任認定；一起事故只算一個主要肇因（第 1 當事者的）。"}
+        </p>
 
-      <h3 className={h3}>{en ? "Vehicle types involved" : "涉入的車種 · Who was involved"}</h3>
-      <RankList rows={kindRows.map((r) => [tr(KIND_EN, r.label), r.n])} total={denom} en={en} />
-      <p className={`${small} mt-2`}>
-        {en ? "\"Involved\" means someone in the crash belongs to this category. One crash can involve several types, so the percentages add up to more than 100%." : "「涉入」＝這起事故的當事者裡有這個類別，一起事故可以同時涉入好幾種，所以比例加起來會超過 100%。"}
-      </p>
+        <h3 className={h3}>{en ? "Vehicle types involved" : "涉入的車種 · Who was involved"}</h3>
+        <RankList rows={kindRows.map((r) => [tr(KIND_EN, r.label), r.n])} total={denom} en={en} />
+        <p className={`${small} mt-2`}>
+          {en ? "\"Involved\" means someone in the crash belongs to this category. One crash can involve several types, so the percentages add up to more than 100%." : "「涉入」＝這起事故的當事者裡有這個類別，一起事故可以同時涉入好幾種，所以比例加起來會超過 100%。"}
+        </p>
 
-      <h3 className={h3}>{en ? "First party" : "第 1 當事者 · First party"}</h3>
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div>
-          <p className="text-xs text-(--muted) font-mono tracking-wide mb-1">{en ? "Vehicle type" : "車種"}</p>
-          <RankList rows={first.map((r) => [tr(KIND_EN, r.label), r.n])} total={denom} en={en} />
+        <h3 className={h3}>{en ? "First party" : "第 1 當事者 · First party"}</h3>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <p className="text-xs text-(--muted) font-mono tracking-wide mb-1">{en ? "Vehicle type" : "車種"}</p>
+            <RankList rows={first.map((r) => [tr(KIND_EN, r.label), r.n])} total={denom} en={en} />
+          </div>
+          <div>
+            <p className="text-xs text-(--muted) font-mono tracking-wide mb-1">{en ? "Age" : "年齡"}</p>
+            <RankList rows={ageRows.map(([l, n]) => [tr(AGE_EN, l), n])} total={ageTotal} en={en} />
+          </div>
         </div>
-        <div>
-          <p className="text-xs text-(--muted) font-mono tracking-wide mb-1">{en ? "Age" : "年齡"}</p>
-          <RankList rows={ageRows.map(([l, n]) => [tr(AGE_EN, l), n])} total={ageTotal} en={en} />
-        </div>
+        <p className={`${small} mt-2`}>
+          {en
+            ? "The \"first party\" is the person the police registered as number 1 (usually the party with greater responsibility, but not always) and is not necessarily the person at fault; ages only count those recorded."
+            : "「第 1 當事者」是警方登記的順位 1（通常是肇事責任較重的一方，但不一定），不等於肇事者；年齡只統計有填的。"}
+        </p>
       </div>
-      <p className={`${small} mt-2`}>
-        {en
-          ? "The \"first party\" is the person the police registered as number 1 (usually the party with greater responsibility, but not always) and is not necessarily the person at fault; ages only count those recorded."
-          : "「第 1 當事者」是警方登記的順位 1（通常是肇事責任較重的一方，但不一定），不等於肇事者；年齡只統計有填的。"}
-      </p>
     </div>
   );
 }

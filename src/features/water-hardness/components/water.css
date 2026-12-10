@@ -44,6 +44,17 @@
   .wh .elx-map { margin-inline: -1rem; border-radius: 0; padding: 2px; }
   .wh .elx-map svg { max-height: calc(100svh - 300px); min-height: 320px; }
   .wh-num { font-size: 2.1rem; }
+  /* 手機第一屏要看得到地圖（2026-12-10；改前 320×568 地圖頂端在 783px、整張在螢幕外，390×844 只露 16%）：
+     搜尋與兩個選單壓成緊湊的一塊（欄位名稱改成只給讀屏的，選單第一個選項「選縣市」自己就是提示），
+     還沒選時的那句提示、地圖上方的操作提示（地圖下面的說明列有同一句）、換行的快速鍵都收掉。
+     選了縣市或鄉鎮之後結果照常顯示在上面（同一個 live region） */
+  .wh-intro-more { display: none; }
+  .wh-find { padding: 0.5rem 0.625rem; gap: 0.5rem; }
+  .wh-lab, .wh-result.wh-empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; border: 0; }
+  .wh-crumb-nat { display: none; }
+  .wh-quick { flex-wrap: nowrap; overflow-x: auto; margin-top: 0.625rem; }
+  .wh-quick > span, .wh-quick button { flex: none; white-space: nowrap; }
+  .wh-quick > span { padding-right: 0.25rem; }
 }
 
 /* 2026-12-02 縣市層級：點縣市先看摘要（桌機是上方卡片、手機是底部抽屜），再「看各鄉鎮」 */
