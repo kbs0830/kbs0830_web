@@ -16,9 +16,9 @@ async function scrollThrough(page: Page) {
   });
 }
 
-// 進場淡入（.enter-up 的 Y 位移）播完再量位置；SCROLL 光點（無限循環）、Hero 的捲動驅動動畫（不是時間軸）不等
-const enterDone = (page: Page) =>
-  page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+// 進場淡入（.enter-up 的 Y 位移，最晚 0.45 秒開始、0.5 秒播完）播完再量位置。
+// 不用 getAnimations().finished：Hero 裡有暫停中／捲動驅動的動畫，finished 永遠不會 resolve（第一版這樣寫，測試逾時）
+const enterDone = (page: Page) => page.waitForTimeout(1200);
 
 const heights = (page: Page) =>
   page.evaluate(() => {
