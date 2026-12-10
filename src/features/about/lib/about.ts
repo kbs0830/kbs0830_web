@@ -111,9 +111,9 @@ export const planningCountries = [
 
 export const timeline = [
   {
-    year: "2021", zh: "進入市立中正高工 資訊科",                      en: "Enrolled at Chung-Cheng Industrial High School — IT program",
+    year: "2021", zh: "進入市立中正高工 資訊科",                      en: "Enrolled at Chung-Cheng Industrial High School, IT program",
     detailZh: "從 HTML/CSS、C、Python 基礎課程開始，第一次接觸程式設計。",
-    detailEn: "Started with HTML/CSS, C and Python fundamentals — my first taste of programming.",
+    detailEn: "Started with HTML/CSS, C and Python fundamentals. My first taste of programming.",
   },
   {
     year: "2022", zh: "加入 FRC 機器人隊",      en: "Joined FRC robotics team",
@@ -137,9 +137,9 @@ export const timeline = [
     detailEn: "Shipped FoodLens Advisor (YOLOv8 + Gemini) and a Flask + Google Sheets event registration system.",
   },
   {
-    year: "2026", zh: "持續製作中",                                  en: "Still building",
-    detailZh: "打磨這個網站、開新專案，同時準備日本語 N5。",
-    detailEn: "Polishing this site and starting new projects while preparing for the JLPT N5.",
+    year: "2026", zh: "經營這個網站",                                  en: "Running this site",
+    detailZh: "架了自己的 ADS-B 飛機雷達，做了一批站內小工具、寫部落格，同時準備日本語 N5。",
+    detailEn: "Set up my own ADS-B aircraft receiver, built a set of small tools for this site and wrote blog posts, while preparing for the JLPT N5.",
   },
 ];
 

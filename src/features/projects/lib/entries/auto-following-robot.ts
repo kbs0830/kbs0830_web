@@ -16,7 +16,7 @@ export default {
   github: "",
   sourceNote: "程式碼未公開（課程／團隊專題）",
   sourceNoteEn: "Source not public (course/team project)",
-  highlight: "2024 National Special Projects Competition — Excellence Award",
+  highlight: "2024 National Special Projects Competition, Excellence Award",
   highlightZh: "2024 全國專題競賽 · 動力機械群全國佳作",
   status: "完成",
   period: { zh: "2024 · 高三專題", en: "2024 · final-year high school project" }, // about.ts 時間軸＋高工學習記錄的「高三專題」

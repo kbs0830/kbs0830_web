@@ -25,7 +25,7 @@ export default {
     ],
   },
   intro:
-    "A Python platform for monitoring and analysing yen exchange rates in real time. A config-driven design brings several banks' rates together: parallel scrapers fetch the latest rates, SQLite stores them, Flask serves the interface and a REST API, and there's an item converter and a historical trend chart. Final project for the Big Data Warehousing course.",
+    "A Python platform for monitoring and analysing yen exchange rates in real time. It brings several banks' rates together: scrapers fetch the latest rates in parallel, SQLite stores them, Flask serves the interface and a REST API, and there's an item converter and a historical trend chart. Final project for the Big Data Warehousing course.",
   sections: [
     {
       heading: "Architecture",

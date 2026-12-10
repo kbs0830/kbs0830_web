@@ -11,7 +11,7 @@ export default {
   titleJa: "自宅レーダー",
   titleZh: "自架 FR24 雷達站",
   description:
-    "A self-hosted ADS-B receiver (Raspberry Pi + SDR dongle) that decodes the 1090 MHz broadcasts aircraft send out and feeds Flightradar24. Its live status shows on this site, and a 24/7 YouTube live stream draws the aircraft on a map around Kaohsiung — with no receiver marker, no range rings.",
+    "A self-hosted ADS-B receiver (Raspberry Pi + SDR dongle) that decodes the 1090 MHz broadcasts aircraft send out and feeds Flightradar24. Its live status shows on this site, and a 24/7 YouTube live stream draws the aircraft on a map around Kaohsiung (no receiver marker, no range rings).",
   descriptionZh:
     "樹莓派＋SDR 電視棒，自己接收飛機在 1090 MHz 廣播的 ADS-B 訊號，解碼後分享給 Flightradar24。即時狀態（現在幾架、今天幾架、航空公司）接到本站；另外做成 YouTube 24 小時直播，在高雄周邊地圖上畫出飛機即時位置，但不標接收器、不畫距離圈。",
   tags: ["Raspberry Pi", "ADS-B", "SDR", "Node.js", "PowerShell"],

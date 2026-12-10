@@ -10,7 +10,7 @@ export default {
   titleJa: "学習記録",
   titleZh: "課程學習記錄",
   description:
-    "Coursework spanning HTML/CSS/PHP, Python, databases, big data, AI & deep learning, and investment analysis — organised by semester.",
+    "Coursework spanning HTML/CSS/PHP, Python, databases, big data, AI & deep learning, and investment analysis, organised by semester.",
   descriptionZh:
     "涵蓋 HTML／CSS／PHP、Python 程式設計二三、資料庫、大數據倉儲、人工智慧與深度學習、投資決策應用等課程，依學期整理。",
   tags: ["HTML/CSS", "PHP", "Python", "SQL", "PyQt5", "Flask", "Orange", "深度學習"],

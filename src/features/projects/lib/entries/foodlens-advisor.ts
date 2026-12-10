@@ -10,9 +10,9 @@ export default {
   titleJa: "フードレンズ",
   titleZh: "食物辨識助手",
   description:
-    "Browser-side YOLOv8 (ONNX Runtime) detects food in-device; only text labels are sent to Gemini for dietary analysis. Thin client + cloud brain architecture.",
+    "Browser-side YOLOv8 (ONNX Runtime) detects food in-device; only text labels are sent to Gemini for dietary analysis. The image never leaves the browser.",
   descriptionZh:
-    "瀏覽器端 YOLOv8（ONNX Runtime）辨識食物，影像不離裝置；僅傳送文字標籤至 Gemini 進行營養分析。薄客戶端＋雲端大腦架構，隱私優先。",
+    "瀏覽器端 YOLOv8（ONNX Runtime）辨識食物，影像不離裝置；僅傳送文字標籤至 Gemini 進行營養分析。圖片在瀏覽器裡辨識，只把食物名稱傳給 Gemini。",
   tags: ["Python", "FastAPI", "YOLOv8", "ONNX Runtime", "Gemini API", "TensorFlow.js"],
   github: "https://github.com/kbs0830/FoodLens-Advisor",
   highlight: "Images stay on device; ~50–150 tokens per analysis vs. 5,000–10,000 for an image",

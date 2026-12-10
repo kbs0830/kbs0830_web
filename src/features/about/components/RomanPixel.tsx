@@ -26,7 +26,7 @@ export default function RomanPixel({ en }: { en: boolean }) {
       <p className="text-sm font-light leading-relaxed text-(--muted) min-w-0">
         {en ? (
           <>
-            Adopted one pixel of the first images from NASA&apos;s Roman Space Telescope —{" "}
+            Adopted one pixel of the first images from NASA&apos;s Roman Space Telescope:{" "}
             <span className="font-mono text-xs text-(--text)">#{PIXEL_ID}</span>
           </>
         ) : (

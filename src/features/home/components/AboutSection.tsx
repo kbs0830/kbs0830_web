@@ -119,7 +119,7 @@ function SkillGroup({ group, defaultOpen, en }: { group: (typeof skills)[0]; def
           </span>
         </span>
         <span className="text-xs font-light text-(--muted) hidden sm:block group-open:invisible">
-          {en ? `${group.items.length} skills — click to expand` : `${group.items.length} 項技能，點擊展開`}
+          {en ? `${group.items.length} skills (click to expand)` : `${group.items.length} 項技能，點擊展開`}
         </span>
       </summary>
       {/* 熟練度高的排前面（同分照原本順序）。桌機（640px 以上）全部攤開＋小點，跟以前一樣 */}
@@ -458,7 +458,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
       <div className={full ? "" : `${HOME_WIDTH} mx-auto px-6`}>
         {!full && (
           <Reveal>
-            <Eyebrow className="mb-4">02 — About</Eyebrow>
+            <Eyebrow className="mb-4">02 · About</Eyebrow>
             <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-6 sm:mb-8 md:mb-10 font-serif" />
           </Reveal>
         )}
@@ -482,7 +482,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                 {en ? (
                   // 英文版（2026-12-01）：同樣三個具體事實，意譯；不用 break-keep 那套斷點
                   <p className="min-w-0 text-(--text) break-normal">
-                    I study in <span className="text-(--accent)">Kaohsiung</span> and often fly to <span className="text-(--accent)">Fukuoka</span> — half my ideas come from the flight between the two cities.
+                    I study in <span className="text-(--accent)">Kaohsiung</span> and often fly to <span className="text-(--accent)">Fukuoka</span>. Half my ideas come from the flight between the two cities.
                   </p>
                 ) : (
                   <p className="min-w-0 text-(--text)">
@@ -497,7 +497,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                   </p>
                   {/* 首頁手機不放這段（2026-12-08 第二輪，手機整頁目標 ≤ 4 屏）：正上方作品區就有「本站」那一列（部署停站 5～40 秒 → 1～2 秒） */}
                   <p className={`text-(--muted) break-normal ${full ? "" : "max-sm:hidden"}`}>
-                    This site is one example — I wrote it, it runs on a desktop at home, and it emails me when something breaks.
+                    This site is one example: I wrote it, it runs on a desktop at home, and it emails me when something breaks.
                   </p>
                 </>
               ) : (
@@ -507,7 +507,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                   </p>
                   {/* 首頁手機不放這段（同上英文版的說明） */}
                   <p className={`text-(--muted) ${full ? "" : "max-sm:hidden"}`}>
-                    這個網站就是例子——自己寫、架在家裡的桌機上，出問題會自己寄信通知我。
+                    這個網站就是例子：自己寫、架在家裡的桌機上，出問題會自己寄信通知我。
                   </p>
                 </>
               )}
@@ -569,7 +569,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
               data-track="home-full-about"
               className="inline-flex items-center min-h-11 text-sm font-light text-(--text) hover:text-(--accent) transition-colors"
             >
-              {en ? "Full story — timeline, skills, activity, footprint →" : "完整介紹：歷程、技能、開発活動、足跡 →"}
+              {en ? "Full story: timeline, skills, activity, footprint →" : "完整介紹：歷程、技能、開発活動、足跡 →"}
             </Link>
           </Reveal>
         )}

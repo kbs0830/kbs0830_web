@@ -105,7 +105,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         {/* 手機 pr-6：右側有直書片假名，標語剛好一行會貼上去；break-keep 讓中文只在標點換行（balance 會斷在「從／畫面」中間） */}
         {en || ja ? (
           <p className="enter-up text-xl 3xl:text-2xl font-light text-(--text) sm:text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.2)}>
-            {ja ? "小さくても完結したシステムを、画面からサーバーまで。" : "Small, complete systems — from the screen down to the server."}
+            {ja ? "小さくても完結したシステムを、画面からサーバーまで。" : "Small, complete systems, from the screen down to the server."}
           </p>
         ) : (
           <>
@@ -114,7 +114,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
             </p>
 
             <p className="enter-up text-[15px] sm:text-base 3xl:text-lg font-light text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.25)}>
-              Small, complete systems — from the screen down to the server.
+              Small, complete systems, from the screen down to the server.
             </p>
           </>
         )}

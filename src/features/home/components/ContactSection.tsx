@@ -46,7 +46,7 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
       <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-10 sm:pt-16 pb-20 flex flex-col`}>
         <div className="flex flex-col">
           {/* 編號：中英文首頁 05（作品／工具／自介／記事之後），日文首頁沒有記事 → 04 */}
-          <Eyebrow className="mb-4 sm:mb-5">{ja ? "04" : "05"} — Contact</Eyebrow>
+          <Eyebrow className="mb-4 sm:mb-5">{ja ? "04" : "05"} · Contact</Eyebrow>
           <h2 className="contact-title font-serif font-light leading-[1.1] text-[clamp(2rem,8vw,3.5rem)] tracking-[0.01em] mb-4 sm:mb-5">
             {ja ? (
               <span className="block sm:inline">連絡先</span>
@@ -66,11 +66,11 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
             </p>
           ) : en ? (
             <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-6 sm:mb-8">
-              Collaborations, tech talk, or just a chat about AI, the web, or planes — my inbox is open.
+              Collaborations, tech talk, or just a chat about AI, the web, or planes. My inbox is open.
             </p>
           ) : (
             <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed break-keep mb-6 sm:mb-8">
-              想合作、聊技術，或只是聊聊 AI、網頁跟飛機——都歡迎寫信來。
+              想合作、聊技術，或只是聊聊 AI、網頁跟飛機，都歡迎寫信來。
             </p>
           )}
 

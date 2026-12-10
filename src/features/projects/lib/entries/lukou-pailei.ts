@@ -16,7 +16,7 @@ export default {
   descriptionZh:
     "社群道路危險點地圖：在地圖上回報坑洞、危險路口，大家附議驗證，回報累積積分與徽章。Express ＋ SQLite 後端，展示帳號走獨立資料庫，管理後台審核狀態。小組專題，v2 重構版由我完成。",
   tags: ["JavaScript", "Node.js", "Express", "SQLite", "Leaflet", "PWA"],
-  highlight: "Demo accounts run on a separate database — real data is never touched",
+  highlight: "Demo accounts run on a separate database; real data is never touched",
   highlightZh: "展示帳號自動切到獨立資料庫，真實資料不會被動到",
   status: "課程專題",
   image: "/image/projects/cover/lukou-pailei.webp",

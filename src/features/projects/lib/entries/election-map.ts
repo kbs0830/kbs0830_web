@@ -9,11 +9,11 @@ export default {
   titleJa: "台湾選挙マップ",
   titleZh: "台灣選舉地圖",
   description:
-    "An interactive map of Taiwan's elections — mayors and magistrates, presidents, legislators, councilors, village chiefs and national referendums — down to 368 townships. Built with Python from the Central Election Commission's open data; every dataset is cross-checked against an independent total before it is drawn.",
+    "An interactive map of Taiwan's elections (mayors and magistrates, presidents, legislators, councilors, village chiefs and national referendums) down to 368 townships. Built with Python from the Central Election Commission's open data; every dataset is cross-checked against an independent total before it is drawn.",
   descriptionZh:
     "縣市長、總統、立委、議員、村里長與全國性公投的互動地圖，細到 368 個鄉鎮市區。資料來自中央選舉委員會的開放資料，用 Python 整理；每個資料集畫圖前都先和另一個層級或官方數字對過。只呈現資料，不評論。",
   tags: ["Python", "Data Viz", "SVG", "Open Data"],
-  highlight: "622 county-level tallies cross-checked against township sums — every one matched",
+  highlight: "622 county-level tallies cross-checked against township sums: every one matched",
   highlightZh: "歷屆縣市長 622 筆得票，縣市層級與鄉鎮加總完全相符",
   status: "完成",
   relatedPosts: ["election-map-open-data-pitfalls", "election-map-config-driven", "election-map-static-to-react", "election-map-population-structure", "election-map-modular-2028"],

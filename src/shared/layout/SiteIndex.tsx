@@ -145,7 +145,7 @@ export default function SiteIndex({ onNavigate, locale = "zh-Hant" }: { onNaviga
   if (locale === "ja") return <JaIndex onNavigate={onNavigate} />;
   return (
     <div className="space-y-4 sm:space-y-6">
-      {en && <p className="text-xs font-light text-(--muted)">Most pages are in Chinese for now — this site&apos;s English version is growing.</p>}
+      {en && <p className="text-xs font-light text-(--muted)">Most pages are in Chinese for now; this site&apos;s English version is growing.</p>}
       <div className="space-y-4 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-x-8">
         {SITE_GROUPS.map((g) => (
           <div key={g.label}>

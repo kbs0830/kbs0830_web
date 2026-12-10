@@ -14,7 +14,7 @@ export default {
     "在課程範例公司資料庫上寫了 30 多支分析查詢（業績、加班、請假、毛利）。其中一題發現參考答案少了一個 JOIN 條件，業績被灌大 18～27 倍，另外寫 Python 腳本證明。",
   tags: ["SQL", "Python"],
   github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
-  highlight: "Caught a missing JOIN in the reference answer — sales inflated 18–27×",
+  highlight: "Caught a missing JOIN in the reference answer: sales inflated 18–27×",
   highlightZh: "抓到參考答案少一個 JOIN，業績被灌大 18～27 倍",
   status: "課程專題",
   image: "/image/projects/cover/sql-analysis.webp",

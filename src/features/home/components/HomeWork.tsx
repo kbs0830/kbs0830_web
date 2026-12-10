@@ -159,13 +159,13 @@ export default function HomeWork({
     <section id="portfolio" className="cv-auto [--cv-h:950px] md:[--cv-h:1000px] pt-10 sm:pt-16 3xl:pt-8 pb-8 sm:pb-16 md:pb-20">
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         <Reveal className="mb-6 md:mb-10">
-          <Eyebrow className="mb-4">01 — Work</Eyebrow>
+          <Eyebrow className="mb-4">01 · Work</Eyebrow>
           <RevealHeading
             text={ja ? "製作物" : en ? "Work" : "製作物 · Portfolio"}
             className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) sm:mb-3 font-serif"
           />
           <p className="max-sm:hidden text-sm 3xl:text-[15px] font-light text-(--muted)">
-            {ja ? "自分で作ったものから、いくつか。" : en ? "A few things I built on my own — the rest are one click away." : "挑幾件自己做的作品，其他在作品頁。"}
+            {ja ? "自分で作ったものから、いくつか。" : en ? "A few things I built on my own. The rest are one click away." : "挑幾件自己做的作品，其他在作品頁。"}
           </p>
         </Reveal>
 

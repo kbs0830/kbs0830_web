@@ -7,7 +7,7 @@ export default {
   slug: "kbs0830-web",
   thumb: "/image/projects/icons/kbs0830-web.jpg",
   icon: "🌐",
-  title: "kbs0830.com — This Site",
+  title: "kbs0830.com: This Site",
   titleJa: "本サイト",
   titleZh: "個人網站（本站）",
   description:

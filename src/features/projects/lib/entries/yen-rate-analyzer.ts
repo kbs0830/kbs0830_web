@@ -10,13 +10,13 @@ export default {
   titleJa: "円相場分析システム",
   titleZh: "日圓匯率分析系統",
   description:
-    "Real-time JPY monitoring platform. Parallel crawlers scrape 6 banks; Yahoo Finance fills historical data. LKG fallback ensures HA. Purchase decision engine outputs 'buy now / wait' advice.",
+    "Real-time JPY rate monitor. Fetches the posted rates of 6 banks at once; if a bank can't be reached, it uses that bank's last successful rate. Yahoo Finance fills in the history. Shows 'buy now' or 'wait' based on the current rate and your budget.",
   descriptionZh:
-    "即時日圓匯率監控平台。配置驅動並行爬蟲抓取 6 家銀行資料，Yahoo Finance 補全歷史走勢，LKG 回退確保高可用。購買力決策引擎直接輸出「現在就買／再等等」建議。",
+    "即時日圓匯率監控平台。同時抓 6 家銀行的牌告匯率，某家抓不到時改用上一次成功抓到的資料；歷史走勢從 Yahoo Finance 補齊。依現在匯率和預算，直接顯示「現在買」或「再等等」。",
   tags: ["Python", "Flask", "SQLite", "BeautifulSoup4", "Pandas", "Matplotlib", "Yahoo Finance API"],
   github: "", // 2026-11-29：school 是私有 repo，訪客點了是 404，連結拿掉（使用者選 A）
-  highlight: "LKG fallback + purchase decision engine (actionable insight)",
-  highlightZh: "LKG 容錯回退 ＋ 可執行購買建議（非僅資料展示）",
+  highlight: "Falls back to the last good rate when a bank fails, and says 'buy now' or 'wait'",
+  highlightZh: "某家銀行抓不到時改用上次的資料，並直接給「現在買／再等等」建議",
   status: "課程專題",
   image: "/image/projects/cover/yen-rate-analyzer.webp",
   liveWidget: "jpy-rate",
@@ -58,7 +58,7 @@ export default {
       ]
     },
     intro:
-      "基於 Python 的即時日圓匯率監控與分析平台，採用配置驅動架構整合多家銀行匯率資訊，透過並行爬蟲抓取最新匯率、SQLite 落盤保存，Flask 提供介面與 REST API，並附商品換算與歷史趨勢圖。「大數據倉儲」課程期末專題。",
+      "基於 Python 的即時日圓匯率監控與分析平台，把多家銀行的匯率整合在一起，同時抓取各家最新匯率、SQLite 落盤保存，Flask 提供介面與 REST API，並附商品換算與歷史趨勢圖。「大數據倉儲」課程期末專題。",
     sections: [
       {
         heading: "架構重點",
