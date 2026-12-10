@@ -110,39 +110,63 @@ test.describe("P1-14 文章表格與程式碼", () => {
 
 test.describe("P1-13 回到頂部鈕不蓋住操作", () => {
   const BTN = "#back-to-top";
-  /** 把目標元素的中心捲到按鈕中心的高度（按鈕：視窗底往上 32～76px） */
-  const alignToButton = (page: Page, sel: string) =>
+  /**
+   * 目標：頁面下半段（離頁首 ≥ 1.5 個螢幕）最後一個符合的元素——不能挑第一個：第一個星星／＋在頁首附近，
+   * 捲到按鈕那個高度時頁面根本捲不到「過一個螢幕」，浮動鈕本來就沒出現，測試會空過（2026-12-10 寫的時候踩到）。
+   * 回傳 data-probe 標記，後面用屬性選擇器找回同一個元素
+   */
+  const mark = (page: Page, sel: string) =>
     page.evaluate((s) => {
-      const el = document.querySelector(s)!;
-      const r = el.getBoundingClientRect();
-      scrollBy({ top: r.top + r.height / 2 - (innerHeight - 54), behavior: "instant" });
+      const els = [...document.querySelectorAll(s)].filter((e) => e.getBoundingClientRect().top + scrollY >= innerHeight * 1.5);
+      document.querySelectorAll("[data-probe]").forEach((e) => e.removeAttribute("data-probe"));
+      const el = els.at(-1);
+      el?.setAttribute("data-probe", "");
+      return !!el;
     }, sel);
-  const topmostIsTarget = (page: Page, sel: string) =>
-    page.evaluate((s) => {
-      const el = document.querySelector(s)!;
+  /** 把目標元素的中心捲到按鈕中心的高度（按鈕：視窗底往上 32～76px） */
+  const alignToButton = async (page: Page) => {
+    // 最後一次捲動要是「往上」：先捲過頭 150px，再往上捲回來，浮動鈕才會醒著（往下捲會立刻收起）
+    await page.evaluate(() => {
+      const r = document.querySelector("[data-probe]")!.getBoundingClientRect();
+      scrollBy({ top: r.top + r.height / 2 - (innerHeight - 54) + 150, behavior: "instant" });
+    });
+    // scroll 事件是下一幀才發、同一幀內的兩次捲動會合成一次（淨位移向下就被當成往下捲）：兩次之間等兩幀
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.evaluate(() => scrollBy({ top: -150, behavior: "instant" }));
+  };
+  const topmostIsTarget = (page: Page) =>
+    page.evaluate(() => {
+      const el = document.querySelector("[data-probe]")!;
       const r = el.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !!hit && (hit === el || el.contains(hit));
-    }, sel);
+      return { self: !!hit && (hit === el || el.contains(hit)), hit: hit?.id || hit?.tagName, y: Math.round(scrollY), vh: innerHeight };
+    });
   const awake = (page: Page) => page.locator(BTN).evaluate((el) => el.parentElement!.hasAttribute("data-awake"));
 
-  test("JR Pass 區段的「＋」、/tools 的收藏星星：停下來後點得到自己（浮動鈕沒蓋住）", async ({ page }) => {
+  test("JR Pass 區段的「＋」、/tools 的收藏星星：停下來後點得到自己（浮動鈕沒蓋住），而且捲動中浮動鈕真的會出現", async ({ page }) => {
     await gotoIsland(page, "/tools/jr-pass", '[data-testid="jp-presets"] button');
     const plus = '[data-testid^="jp-area-"] button[aria-label$="多一次"]';
+    expect(await mark(page, plus), "找得到頁面下半段的「＋」").toBe(true);
     await page.evaluate(() => scrollTo({ top: 3000, behavior: "instant" }));
-    await page.evaluate(() => scrollBy({ top: -300, behavior: "instant" })); // 往上捲：浮動鈕出現
-    await page.waitForTimeout(100);
-    await alignToButton(page, plus);
-    await expect.poll(() => awake(page), { timeout: 4000 }).toBe(false); // 停下來約 2.2 秒後收起
-    expect(await topmostIsTarget(page, plus)).toBe(true);
+    await page.evaluate(() => scrollBy({ top: -100, behavior: "instant" })); // 往上捲：浮動鈕出現
+    await alignToButton(page);
+    await expect.poll(() => awake(page)).toBe(true);
+    const during = await topmostIsTarget(page);
+    expect(during.self, "捲動中（浮動鈕醒著）按鈕會蓋住「＋」——這是設計，證明測試點選對了").toBe(false);
+    expect(during.y).toBeGreaterThan(during.vh); // 頁面確實捲過一個螢幕，浮動鈕可以出現
+    await expect.poll(() => awake(page), { timeout: 5000 }).toBe(false); // 停下來約 2.2 秒後收起
+    await expect.poll(async () => (await topmostIsTarget(page)).self).toBe(true);
 
     await gotoTools(page);
     const star = "button[aria-label^='收藏']";
-    await page.evaluate(() => scrollTo({ top: 2500, behavior: "instant" }));
-    await page.evaluate(() => scrollBy({ top: -200, behavior: "instant" }));
-    await alignToButton(page, star);
-    await expect.poll(() => awake(page), { timeout: 4000 }).toBe(false);
-    expect(await topmostIsTarget(page, star)).toBe(true);
+    expect(await mark(page, star), "找得到頁面下半段的星星").toBe(true);
+    await page.evaluate(() => scrollTo({ top: 3000, behavior: "instant" }));
+    await page.evaluate(() => scrollBy({ top: -100, behavior: "instant" }));
+    await alignToButton(page);
+    await expect.poll(() => awake(page)).toBe(true);
+    expect((await topmostIsTarget(page)).self).toBe(false);
+    await expect.poll(() => awake(page), { timeout: 5000 }).toBe(false);
+    await expect.poll(async () => (await topmostIsTarget(page)).self).toBe(true);
   });
 
   test("往上捲才出現、往下捲立刻收起；點了回頂端", async ({ page }) => {
