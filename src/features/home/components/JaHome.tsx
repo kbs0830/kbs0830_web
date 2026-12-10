@@ -61,7 +61,7 @@ export function JaAbout() {
     // 2026-12-08 首頁大改版第二輪：順序 製作物 → 自己紹介 → ツール → 連絡先（中英文と同じ）、番号 02。上下余白は中文版の自介と同じ（py-24/32 → 16/20）
     <section id="about" className="py-16 md:py-20 bg-(--surface)">
       <div className={sectionClass}>
-        <Eyebrow className="mb-6">02 · About</Eyebrow>
+        <Eyebrow className="mb-6">02 — About</Eyebrow>
         <h2 className={h2Class}>自己紹介</h2>
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
           <Reveal>

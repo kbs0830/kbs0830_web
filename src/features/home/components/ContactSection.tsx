@@ -46,7 +46,7 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
       <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-10 sm:pt-16 pb-20 flex flex-col`}>
         <div className="flex flex-col">
           {/* 編號：中英文首頁 05（作品／工具／自介／記事之後），日文首頁沒有記事 → 04 */}
-          <Eyebrow className="mb-4 sm:mb-5">{ja ? "04" : "05"} · Contact</Eyebrow>
+          <Eyebrow className="mb-4 sm:mb-5">{ja ? "04" : "05"} — Contact</Eyebrow>
           <h2 className="contact-title font-serif font-light leading-[1.1] text-[clamp(2rem,8vw,3.5rem)] tracking-[0.01em] mb-4 sm:mb-5">
             {ja ? (
               <span className="block sm:inline">連絡先</span>

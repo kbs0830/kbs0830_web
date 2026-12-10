@@ -22,7 +22,7 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-6 sm:mb-8">
           <div>
-            <Eyebrow className="mb-3">03 · Tools</Eyebrow>
+            <Eyebrow className="mb-3">03 — Tools</Eyebrow>
             <h2 id="home-tools" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
               {ja ? "旅行ツール" : en ? "Travel tools" : "旅行工具 · Travel Tools"}
             </h2>

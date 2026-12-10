@@ -458,7 +458,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
       <div className={full ? "" : `${HOME_WIDTH} mx-auto px-6`}>
         {!full && (
           <Reveal>
-            <Eyebrow className="mb-4">02 · About</Eyebrow>
+            <Eyebrow className="mb-4">02 — About</Eyebrow>
             <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-6 sm:mb-8 md:mb-10 font-serif" />
           </Reveal>
         )}
