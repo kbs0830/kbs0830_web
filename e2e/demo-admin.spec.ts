@@ -26,7 +26,8 @@ test("訪客參觀：總覽有「要你處理」、報表有段落目錄與收�
   await toc.getByRole("link", { name: "搜尋" }).click();
   await expect(page).toHaveURL(/#rep-gsc$/);
   // 次要明細預設收起來，點開才看得到
-  const more = page.locator("#rep-visitors details").first();
+  // 「更多明細」那一個（清單自己的「其餘 N 筆」也是 <details>，要排除）
+  const more = page.locator("#rep-visitors details").filter({ has: page.locator("summary", { hasText: "更多明細" }) }).first();
   await expect(more.getByText("國家（瀏覽）")).toBeHidden();
   await more.locator("summary").click();
   await expect(more.getByText("國家（瀏覽）")).toBeVisible();
