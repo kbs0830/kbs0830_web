@@ -1,13 +1,12 @@
-// A2 備援 Worker 的測試：純函式＋假原站／假 Pages 的整合（全部本機、不碰 Cloudflare）。
+// A2 備援 Worker 的測試：純函式＋假原站／假 Azure Blob 的整合（全部本機、不碰 Cloudflare）。
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import * as core from "./core.mjs";
-import { startOriginSim, startS3Sim, makeSimHandler } from "./simulate.mjs";
-import { encodeS3Path, sha256Hex, signRequest } from "./sigv4.mjs";
-import { createS3Backup, s3List, s3Put } from "./s3.mjs";
-import { publishBundle, contentTypeOf } from "./publish-s3.mjs";
+import { startOriginSim, startAzureSim, makeSimHandler } from "./simulate.mjs";
+import { azDelete, azFetch, azList, azPut, blobUrl, createAzureBackup, encodeBlobPath, normalizeSas, parseSas, redact } from "./azure-blob.mjs";
+import { publishBundle, contentTypeOf, checkSas } from "./publish-azure.mjs";
 import { buildBundle, isExcludedRoute, routeToFile, selectRoutes } from "./build-bundle.mjs";
 
 const BASE = "https://kbs0830.com";
@@ -88,10 +87,10 @@ describe("純函式", () => {
   });
 });
 
-describe("handler（假原站＋假 S3，備份經 publishBundle 上傳、createS3Backup 讀回）", () => {
+describe("handler（假原站＋假 Azure，備份經 publishBundle 上傳、createAzureBackup 讀回）", () => {
   let dir: string;
   let origin: Awaited<ReturnType<typeof startOriginSim>>;
-  let s3: Awaited<ReturnType<typeof startS3Sim>>;
+  let az: Awaited<ReturnType<typeof startAzureSim>>;
   let clock = 1_000_000;
   let call: ReturnType<typeof makeSimHandler>;
 
@@ -106,15 +105,15 @@ describe("handler（假原站＋假 S3，備份經 publishBundle 上傳、create
     fs.writeFileSync(path.join(dir, "_next/static/a.js"), "console.log(1)");
     fs.writeFileSync(path.join(dir, "favicon.ico"), "ico");
     fs.mkdirSync(path.join(dir, "blog/tags"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "blog/tags/中文 標籤.html"), page("BACKUP-ZH-TAG")); // 中文＋空白的檔名：S3 key 編碼要對
+    fs.writeFileSync(path.join(dir, "blog/tags/中文 標籤.html"), page("BACKUP-ZH-TAG")); // 中文＋空白的檔名：blob 名稱編碼要對
     origin = await startOriginSim();
-    s3 = await startS3Sim();
-    await publishBundle({ dir, cfg: s3.cfg });
-    call = makeSimHandler({ originUrl: origin.url, s3cfg: s3.cfg, now: () => clock, originTimeoutMs: 300 });
+    az = await startAzureSim();
+    await publishBundle({ dir, cfg: az.cfg }); // 寫入用 SAS（racwdl）
+    call = makeSimHandler({ originUrl: origin.url, azureCfg: az.readCfg, now: () => clock, originTimeoutMs: 300 });
   });
   afterAll(async () => {
     await origin.close();
-    await s3.close();
+    await az.close();
     fs.rmSync(dir, { recursive: true, force: true });
   });
   const reset = (mode: string) => {
@@ -229,12 +228,12 @@ describe("handler（假原站＋假 S3，備份經 publishBundle 上傳、create
 
   it("路徑穿越／protocol-relative 都只會 404，不會連去別的主機", async () => {
     reset("530");
-    const before = { ...s3.stats };
+    const before = { ...az.stats };
     for (const p of ["//evil.com/x", "/.//evil.com", "/a/%2e%2e/%2e%2e/secret", "/%E0%A4%A", "/blog/..%5Csecret"]) {
       const res = await call(BASE + p);
       expect([404, 503], p).toContain(res.status);
     }
-    expect(s3.stats.badAuth).toBe(before.badAuth);
+    expect(az.stats.badAuth).toBe(before.badAuth);
   });
 
   it("HEAD 請求沒有 body", async () => {
@@ -313,30 +312,48 @@ describe("build-bundle", () => {
   });
 });
 
-describe("SigV4（AWS 官方文件的範例向量）", () => {
-  const base = { region: "us-east-1", accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", now: new Date("2013-05-24T00:00:00Z") };
-  const sig = (h: { authorization: string }) => h.authorization.split("Signature=")[1];
-  it("GET Object（帶 Range）", async () => {
-    const h = await signRequest({ ...base, method: "GET", url: "https://examplebucket.s3.amazonaws.com/test.txt", headers: { range: "bytes=0-9" } });
-    expect(sig(h)).toBe("f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41");
+describe("azure-blob 純函式", () => {
+  it("normalizeSas：去掉開頭 ?；整條 Blob SAS URL 只留 token", () => {
+    expect(normalizeSas("?sp=r&sig=abc")).toBe("sp=r&sig=abc");
+    expect(normalizeSas("  sp=r&sig=abc \n")).toBe("sp=r&sig=abc");
+    expect(normalizeSas("https://acct.blob.core.windows.net/failover?sp=r&sig=abc")).toBe("sp=r&sig=abc");
   });
-  it("PUT Object（key 含 $、自訂標頭）", async () => {
-    const h = await signRequest({
-      ...base,
-      method: "PUT",
-      url: "https://examplebucket.s3.amazonaws.com/" + encodeS3Path("test$file.text"),
-      headers: { date: "Fri, 24 May 2013 00:00:00 GMT", "x-amz-storage-class": "REDUCED_REDUNDANCY" },
-      payloadHash: await sha256Hex("Welcome to Amazon S3."),
-    });
-    expect(sig(h)).toBe("98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd");
+
+  it("parseSas：到期日、權限、範圍、有沒有簽名", () => {
+    const p = parseSas("sp=racwdl&st=2026-01-01T00%3A00%3A00Z&se=2027-06-01T00%3A00%3A00Z&spr=https&sv=2023-11-03&sr=c&sig=XYZ%2B");
+    expect(p.permissions).toBe("racwdl");
+    expect(p.resource).toBe("c");
+    expect(p.expires?.toISOString()).toBe("2027-06-01T00:00:00.000Z");
+    expect(p.hasSignature).toBe(true);
+    expect(parseSas("garbage").expires).toBeNull();
+    expect(parseSas("se=not-a-date&sig=x").expires).toBeNull();
   });
-  it("GET Bucket（List Objects，有查詢字串）", async () => {
-    const h = await signRequest({ ...base, method: "GET", url: "https://examplebucket.s3.amazonaws.com/?max-keys=2&prefix=J" });
-    expect(sig(h)).toBe("34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7");
+
+  it("redact：遮掉簽名", () => {
+    expect(redact("failed sp=r&sig=AbC%2Bdef&x=1 end")).not.toContain("AbC");
+    expect(redact("sig=AbC")).toBe("sig=…");
   });
-  it("不會把金鑰寫進回傳的標頭", async () => {
-    const h = await signRequest({ ...base, method: "GET", url: "https://examplebucket.s3.amazonaws.com/a" });
-    expect(JSON.stringify(h)).not.toContain(base.secretAccessKey);
+
+  it("blobUrl／encodeBlobPath：中文、空白、# ? 都編碼；endpoint 用 path-style", () => {
+    expect(encodeBlobPath("blog/tags/中文 標籤#1.html")).toBe("blog/tags/%E4%B8%AD%E6%96%87%20%E6%A8%99%E7%B1%A4%231.html");
+    expect(blobUrl({ account: "acc", container: "c" }, "a/b.html")).toBe("https://acc.blob.core.windows.net/c/a/b.html");
+    expect(blobUrl({ account: "acc", container: "c" })).toBe("https://acc.blob.core.windows.net/c");
+    expect(blobUrl({ account: "acc", container: "c", endpoint: "http://127.0.0.1:1/" }, "x.html")).toBe("http://127.0.0.1:1/acc/c/x.html");
+  });
+
+  it("checkSas：缺權限、範圍不對、已過期、快到期、沒有簽名", () => {
+    const now = new Date("2026-12-11T00:00:00Z");
+    const mk = (o: { sp?: string; se?: string; sr?: string; sig?: boolean }) => `sp=${o.sp ?? "racwdl"}&se=${encodeURIComponent(o.se ?? "2027-12-11T00:00:00Z")}&sr=${o.sr ?? "c"}${o.sig === false ? "" : "&sig=x"}`;
+    expect(checkSas(mk({}), { label: "W", need: "rcwdl", now })).toMatchObject({ errors: [], warnings: [] });
+    expect(checkSas(mk({ sp: "r" }), { label: "W", need: "rcwdl", now }).errors[0]).toContain("cwdl");
+    expect(checkSas(mk({ sr: "b" }), { label: "W", need: "r", now }).errors[0]).toContain("容器");
+    expect(checkSas(mk({ se: "2026-12-01T00:00:00Z" }), { label: "W", need: "r", now }).errors[0]).toContain("到期");
+    const soon = checkSas(mk({ se: "2026-12-25T00:00:00Z" }), { label: "R", need: "r", now });
+    expect(soon.errors).toEqual([]);
+    expect(soon.warnings[0]).toContain("剩 14 天");
+    expect(checkSas(mk({ sig: false }), { label: "W", need: "r", now }).errors[0]).toContain("sig=");
+    // 訊息只有欄位名稱與日期，不含 token
+    expect(JSON.stringify(checkSas("sp=r&se=2020-01-01T00:00:00Z&sr=c&sig=SECRETSIG", { label: "W", need: "r", now }))).not.toContain("SECRETSIG");
   });
 });
 
@@ -358,7 +375,7 @@ describe("pathToKey", () => {
   });
 });
 
-describe("publishBundle／s3（假 S3）", () => {
+describe("publishBundle／azure（假 Azure Blob）", () => {
   let dir: string;
   const write = (rel: string, content: string | Buffer) => {
     const f = path.join(dir, rel);
@@ -371,97 +388,179 @@ describe("publishBundle／s3（假 S3）", () => {
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   it("上傳、第二次跳過沒變的、改了才重傳、多的舊檔最後才刪、manifest 最後寫", async () => {
-    const s3 = await startS3Sim({ pageSize: 2 }); // 一頁只給 2 筆，測分頁
+    const az = await startAzureSim({ pageSize: 2 }); // 一頁只給 2 筆，測 marker 分頁
     try {
       write("index.html", "<html>home</html>");
       write("blog/a b.html", "<html>a</html>");
       write("_next/static/chunks/x.js", "console.log(1)");
       write("img/p.png", Buffer.from([1, 2, 3, 4]));
       write("failover-manifest.json", '{"v":1}');
-      const r1 = await publishBundle({ dir, cfg: s3.cfg });
+      const r1 = await publishBundle({ dir, cfg: az.cfg });
       expect(r1.upload).toBe(4);
-      expect([...s3.store.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))).toEqual(["_next/static/chunks/x.js", "blog/a b.html", "failover-manifest.json", "img/p.png", "index.html"]);
-      expect(s3.store.get("index.html")!.headers["content-encoding"]).toBe("gzip");
-      expect(s3.store.get("img/p.png")!.headers["content-encoding"]).toBeUndefined();
-      expect(s3.store.get("_next/static/chunks/x.js")!.headers["cache-control"]).toContain("immutable");
-      expect(s3.store.get("index.html")!.headers["content-type"]).toContain("text/html");
+      expect([...az.store.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))).toEqual(["_next/static/chunks/x.js", "blog/a b.html", "failover-manifest.json", "img/p.png", "index.html"]);
+      expect(az.store.get("index.html")!.headers["content-encoding"]).toBe("gzip");
+      expect(az.store.get("img/p.png")!.headers["content-encoding"]).toBeUndefined();
+      expect(az.store.get("_next/static/chunks/x.js")!.headers["cache-control"]).toContain("immutable");
+      expect(az.store.get("index.html")!.headers["cache-control"]).toBe("no-store");
+      expect(az.store.get("index.html")!.headers["content-type"]).toContain("text/html");
 
-      const putsBefore = s3.stats.puts;
-      const r2 = await publishBundle({ dir, cfg: s3.cfg });
+      const putsBefore = az.stats.puts;
+      const r2 = await publishBundle({ dir, cfg: az.cfg });
       expect(r2.upload).toBe(0);
       expect(r2.skipped).toBe(4);
-      expect(s3.stats.puts - putsBefore).toBe(1); // 只有 manifest 每次重寫
+      expect(az.stats.puts - putsBefore).toBe(1); // 只有 manifest 每次重寫
 
       write("index.html", "<html>home v2</html>");
-      s3.store.set("old-page.html", { body: Buffer.from("x"), headers: {} });
-      const r3 = await publishBundle({ dir, cfg: s3.cfg });
+      az.store.set("old-page.html", { body: Buffer.from("x"), headers: {} });
+      const r3 = await publishBundle({ dir, cfg: az.cfg });
       expect(r3.upload).toBe(1);
       expect(r3.deleted).toBe(1);
-      expect(s3.store.has("old-page.html")).toBe(false);
+      expect(az.store.has("old-page.html")).toBe(false);
     } finally {
-      await s3.close();
+      await az.close();
     }
   });
 
-  it("dry-run 不連網（假 S3 沒有收到任何請求）", async () => {
-    const s3 = await startS3Sim();
+  it("dry-run 不連網（假 Azure 沒有收到任何請求）", async () => {
+    const az = await startAzureSim();
     try {
       write("index.html", "<html>home</html>");
-      const r = await publishBundle({ dir, cfg: s3.cfg, dryRun: true });
+      const r = await publishBundle({ dir, cfg: az.cfg, dryRun: true });
       expect(r.dryRun).toBe(true);
-      expect(s3.stats.puts + s3.stats.lists + s3.stats.gets).toBe(0);
+      expect(az.stats.puts + az.stats.lists + az.stats.gets + az.stats.deletes).toBe(0);
     } finally {
-      await s3.close();
+      await az.close();
     }
   });
 
   it("一次要刪超過一半舊物件：拒絕（除非 force）", async () => {
-    const s3 = await startS3Sim();
+    const az = await startAzureSim();
     try {
-      for (let i = 0; i < 30; i++) s3.store.set(`p${i}.html`, { body: Buffer.from("x"), headers: {} });
-      await expect(publishBundle({ dir, cfg: s3.cfg })).rejects.toThrow(/太多/);
-      expect(s3.store.size).toBe(30); // 什麼都沒動
-      await publishBundle({ dir, cfg: s3.cfg, force: true });
-      expect(s3.store.has("p0.html")).toBe(false);
+      for (let i = 0; i < 30; i++) az.store.set(`p${i}.html`, { body: Buffer.from("x"), headers: {} });
+      await expect(publishBundle({ dir, cfg: az.cfg })).rejects.toThrow(/太多/);
+      expect(az.store.size).toBe(30); // 什麼都沒動
+      await publishBundle({ dir, cfg: az.cfg, force: true });
+      expect(az.store.has("p0.html")).toBe(false);
     } finally {
-      await s3.close();
+      await az.close();
     }
   });
 
-  it("金鑰不對：list 失敗、錯誤訊息不含 secret", async () => {
-    const s3 = await startS3Sim();
+  it("List 認得 Encoded=true 的名稱（含 XML 不允許字元）與 XML 跳脫（& <）", async () => {
+    const az = await startAzureSim();
     try {
-      const bad = { ...s3.cfg, accessKeyId: "AKIAWRONG", secretAccessKey: "do-not-leak-this" };
-      const err = await s3List(bad).catch((e) => e as Error);
-      expect(String(err)).toMatch(/403/);
-      expect(String(err)).not.toContain("do-not-leak-this");
+      for (const k of ["a&b<c>.html", "ctl\u0001char.html", "中文/標籤 1.html"]) await azPut(az.cfg, k, Buffer.from("x"));
+      const list = await azList(az.cfg);
+      const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+      expect([...list.keys()].sort(byCode)).toEqual(["a&b<c>.html", "ctl\u0001char.html", "中文/標籤 1.html"].sort(byCode));
+      expect(list.get("中文/標籤 1.html")!.size).toBe(1);
+      expect(list.get("a&b<c>.html")!.md5).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     } finally {
-      await s3.close();
+      await az.close();
     }
   });
 
-  it("createS3Backup：不存在（403／404）→ 404；S3 壞掉 → 丟例外", async () => {
-    for (const missingStatus of [403, 404]) {
-      const s3 = await startS3Sim({ missingStatus });
-      try {
-        await s3Put(s3.cfg, "blog.html", Buffer.from("<html>b</html>"), { contentType: "text/html" });
-        const get = createS3Backup(s3.cfg);
-        expect((await get("/blog")).status).toBe(200);
-        expect((await get("/nope")).status).toBe(404);
-        expect((await get("/a/../b")).status).toBe(404);
-      } finally {
-        await s3.close();
-      }
+  it("Content-MD5 不符：Azure 拒收（400），不會存進壞資料", async () => {
+    const az = await startAzureSim();
+    try {
+      await expect(azPut(az.cfg, "x.html", Buffer.from("abc"), { md5: Buffer.from("0123456789abcdef").toString("base64") })).rejects.toThrow(/400.*Md5Mismatch/);
+      expect(az.store.size).toBe(0);
+    } finally {
+      await az.close();
     }
-    const dead = await startS3Sim();
-    const cfg = dead.cfg;
+  });
+
+  it("唯讀 SAS 不能寫、不能刪、不能列（403 AuthorizationPermissionMismatch）；能讀", async () => {
+    const az = await startAzureSim();
+    try {
+      await azPut(az.cfg, "blog.html", Buffer.from("<html>b</html>"), { contentType: "text/html" });
+      await expect(azPut(az.readCfg, "evil.html", Buffer.from("x"))).rejects.toThrow(/403 AuthorizationPermissionMismatch/);
+      await expect(azDelete(az.readCfg, "blog.html")).rejects.toThrow(/403/);
+      await expect(azList(az.readCfg)).rejects.toThrow(/403/);
+      expect(az.store.has("evil.html")).toBe(false);
+      expect(az.store.has("blog.html")).toBe(true);
+      expect((await azFetch(az.readCfg, { method: "GET", key: "blog.html" })).status).toBe(200);
+    } finally {
+      await az.close();
+    }
+  });
+
+  it("SAS 過期／簽名錯：list 失敗、錯誤訊息不含 sig", async () => {
+    let t = 1_000_000;
+    const az = await startAzureSim({ nowMs: () => t });
+    try {
+      const short = { ...az.cfg, sas: az.issueSas({ permissions: "racwdl", expiresMs: t + 1000 }) };
+      expect((await azList(short)).size).toBe(0);
+      t += 2000; // 過期
+      const sig = /sig=([^&]+)/.exec(short.sas)![1];
+      const err = await azList(short).catch((e) => e as Error);
+      expect(String(err)).toMatch(/403 AuthenticationFailed/);
+      expect(String(err)).not.toContain(sig);
+      const bad = await azList({ ...az.cfg, sas: "sp=racwdl&sr=c&sig=do-not-leak-this" }).catch((e) => e as Error);
+      expect(String(bad)).toMatch(/403/);
+      expect(String(bad)).not.toContain("do-not-leak-this");
+    } finally {
+      await az.close();
+    }
+  });
+
+  it("createAzureBackup：不存在 → 404；SAS 壞掉（403）→ 丟例外（不能當成「沒有這頁」）；Azure 掛了 → 丟例外", async () => {
+    const az = await startAzureSim();
+    try {
+      await azPut(az.cfg, "blog.html", Buffer.from("<html>b</html>"), { contentType: "text/html" });
+      const get = createAzureBackup(az.readCfg);
+      const ok = await get("/blog");
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("content-type")).toContain("text/html");
+      expect(ok.headers.get("x-ms-request-id")).toBeNull(); // 內部標頭不外送
+      expect((await get("/nope")).status).toBe(404);
+      expect((await get("/a/../b")).status).toBe(404);
+      await expect(createAzureBackup({ ...az.readCfg, sas: "sp=r&sr=c&sig=wrong" })("/blog")).rejects.toThrow(/403/);
+    } finally {
+      await az.close();
+    }
+    const dead = await startAzureSim();
+    const cfg = dead.readCfg;
     await dead.close();
-    await expect(createS3Backup(cfg)("/blog")).rejects.toThrow();
+    await expect(createAzureBackup(cfg)("/blog")).rejects.toThrow();
   });
 
   it("contentTypeOf", () => {
     expect(contentTypeOf("a/b.html")).toContain("text/html");
     expect(contentTypeOf("x.woff2")).toBe("font/woff2");
     expect(contentTypeOf("noext")).toBe("application/octet-stream");
+  });
+});
+
+describe("handler：唯讀 SAS 過期或貼錯（原站掛掉時）", () => {
+  it("備份讀取失敗 → 502（不是假裝「備份沒有這頁」的 503），同時不洩漏 SAS", async () => {
+    let t = 1_000_000;
+    const az = await startAzureSim({ nowMs: () => t });
+    const origin = await startOriginSim();
+    try {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), "failover-sas-"));
+      fs.writeFileSync(path.join(d, "index.html"), "<html><head></head><body>BACKUP-HOME</body></html>");
+      await publishBundle({ dir: d, cfg: az.cfg });
+      fs.rmSync(d, { recursive: true, force: true });
+      const readSas = az.issueSas({ permissions: "r", expiresMs: t + 60_000 });
+      let clock = 5_000_000;
+      const call = makeSimHandler({ originUrl: origin.url, azureCfg: { ...az.readCfg, sas: readSas }, now: () => clock, originTimeoutMs: 300 });
+      origin.state.mode = "530";
+      const good = await call(BASE + "/");
+      expect(good.status).toBe(200);
+      expect(good.headers.get("x-failover")).toBe("1");
+      expect(await good.text()).toContain("BACKUP-HOME");
+
+      t += 120_000; // SAS 過期
+      clock += 60_000; // 斷路器過期
+      const expired = await call(BASE + "/");
+      expect(expired.status).toBe(502);
+      const text = await expired.text();
+      expect(text).toContain("backup unavailable");
+      expect(text).not.toContain(/sig=([^&]+)/.exec(readSas)![1]);
+    } finally {
+      await origin.close();
+      await az.close();
+    }
   });
 });

@@ -3,9 +3,29 @@
 2026-12-07｜階段：**設計＋原型＋本機驗證**。沒有改任何 Cloudflare 設定、沒有部署 Worker／Pages、沒有動排程工作。
 後台待辦：`node scripts/admin-db.js todo show A2`。原型程式在 `scripts/failover/`，測試 `scripts/failover/failover.test.ts`（18 個，全過）。
 
-## 更新 2026-12-10：備份來源改成 AWS S3（Pages 步驟作廢）
+## 更新 2026-12-11：備份來源改成 Azure Blob Storage（S3 版作廢）
 
-使用者決定備份放 **AWS S3**（原話「放aws，我到時候開」）。Worker 邏輯（`core.mjs`）不變，只換「備份從哪讀」，因此下面 §3～§5 的量測、行為表、斷路器都仍然適用；**§6 的「建 Pages 專案／Pages token」改看 [`docs/failover-s3-setup.md`](failover-s3-setup.md)**（建帳號、私有 bucket、兩個 IAM 使用者、預算告警、金鑰放哪）。
+使用者改用 Azure（學生方案 $100）。AWS 帳號還沒開（使用者 12/10 說「到時候開」；12/11 前沒有任何資料放進 S3 (?)），所以整套刪掉（`s3.mjs`、`sigv4.mjs`、`publish-s3.mjs`、`docs/failover-s3-setup.md`；要看的話在 git 歷史）。Worker 邏輯（`core.mjs`）不變，**使用者步驟看 [`docs/failover-azure-setup.md`](failover-azure-setup.md)**。
+
+| 項目 | 12/10（S3） | 12/11（Azure） |
+|---|---|---|
+| 備份存放 | 私有 S3 bucket（ap-northeast-1） | 私有 Blob 容器 `failover`（建議日本東部、Standard、Hot、LRS；匿名存取關閉） |
+| 認證 | SigV4 簽名（自己實作＋官方向量測試），兩個 IAM 使用者 | **容器層級 SAS token**，兩組：寫入（`racwdl`，桌機 `.env.local`）、唯讀（`r`，Worker secret）；都有到期日（建議 1 年）。不用帳戶金鑰（權限是整個帳戶）、不用使用者委派 SAS（最長 7 天） |
+| 用戶端 | `s3.mjs`＋`sigv4.mjs` | `azure-blob.mjs`（fetch＋SAS 放在查詢字串，沒有簽名程式碼；沒有裝任何套件） |
+| 發佈 | `publish-s3.mjs`（比對 ETag＝MD5 十六進位） | `publish-azure.mjs`（比對列表的 Content-MD5＝base64；Put 時帶 `Content-MD5` 讓 Azure 驗內容；dry-run、只傳有變的檔、先傳後刪、最後寫 manifest、一次刪超過一半拒絕、`--min-interval-hours` 全部沿用） |
+| Worker 設定 | vars `S3_BUCKET`、`S3_REGION`；secrets `S3_READ_KEY_ID`、`S3_READ_SECRET` | vars `AZURE_ACCOUNT`、`AZURE_CONTAINER`；secret `AZURE_READ_SAS` |
+| 桌機 `.env.local` | `AWS_FAILOVER_*` | `AZURE_FAILOVER_ACCOUNT`／`_CONTAINER`／`_WRITE_SAS`，選填 `_READ_SAS`（發佈後用它讀 manifest，驗證 Worker 那組沒壞、30 天內到期就警告） |
+| 讀取錯誤 | S3 沒給 List 權限時「不存在」是 403，只好把 403 當 404 | Azure 用 SAS 讀不存在的檔就是 404；**403（SAS 過期、貼錯）丟例外 → Worker 回 502「backup unavailable」**，不會默默變成「每頁備份都沒有」 |
+| 每月費用 | 約 $0.2～1 | 約 $0.2～0.8（單價取自 Azure Retail Prices API，2026-12-11；明細在 setup 文件） |
+
+**SAS 過期是新的營運風險**：寫入 SAS 剩不到 30 天，發佈腳本會警告；過期則停止（exit 4）。Worker 那組只能靠行事曆提醒＋發佈腳本的選填檢查。
+
+**本機驗證**：`simulate.mjs` 起假原站＋**假 Azure Blob**（認 SAS 的有效／過期／權限不足、List 分頁與 `Encoded` 名稱、`Content-MD5` 驗證、x-ms-error-code），13 個情境結果同 12/07；真實 bundle（1,741 檔、139.8 MB）第一次全傳、第二次 0 檔上傳。vitest 37 個。
+**沒驗證的**：真的 Azure（沒有連線）：`x-ms-version` 2023-11-03 與 portal 產生的 SAS 版本相容、`Content-Encoding: gzip` 經 Azure → Worker 的解壓行為、`cf.cacheTtl`、Put Blob 的 `x-ms-blob-content-*` 標頭是否如文件所述存下——都要第一次實機上傳與強制演練時確認。
+
+## （已作廢）更新 2026-12-10：備份來源改成 AWS S3（Pages 步驟作廢）
+
+使用者決定備份放 **AWS S3**（原話「放aws，我到時候開」）。Worker 邏輯（`core.mjs`）不變，只換「備份從哪讀」，因此下面 §3～§5 的量測、行為表、斷路器都仍然適用；**（12/11 再改成 Azure，見上一節；§6 的「建 Pages 專案／Pages token」改看 [`docs/failover-azure-setup.md`](failover-azure-setup.md)。）**
 
 | 項目 | 12/07（Pages） | 12/10（S3） |
 |---|---|---|

@@ -5,10 +5,10 @@ compatibility_date = "2026-12-01"
 workers_dev = false # 不開 *.workers.dev 網址：這個 Worker 只掛在 kbs0830.com 的路由上
 
 [vars]
-S3_BUCKET = "kbs0830-failover-CHANGEME"              # 建好 bucket 後改成實際名稱（全球唯一，S3 一律小寫）
-S3_REGION = "ap-northeast-1"                          # 東京
-# Secrets（不寫在這個檔案）：S3_READ_KEY_ID、S3_READ_SECRET＝唯讀 IAM 使用者的金鑰，
-# 在 Cloudflare dashboard → Workers → kbs0830-failover → Settings → Variables and Secrets 加（Type 選 Secret）
+AZURE_ACCOUNT = "kbs0830failCHANGEME"                # 儲存體帳戶名稱（3～24 字、只能小寫字母與數字、全 Azure 唯一）；建好後改成實際名稱
+AZURE_CONTAINER = "failover"                          # 容器名稱（私有，不開匿名存取）
+# Secret（不寫在這個檔案）：AZURE_READ_SAS＝容器層級、只有 Read 權限、有到期日的 SAS token，
+# 用 `npx wrangler@4 secret put AZURE_READ_SAS` 放，或在 Cloudflare dashboard → Workers → kbs0830-failover → Settings → Variables and Secrets 加（Type 選 Secret）
 FORCE_FAILOVER_ALLOWED = "0"                         # 預設關。演練（步驟 7）時才暫時改 "1" 部署，驗完改回 "0" 再部署（2026-12-11 安全檢查：不要把開著的設定留在 repo）
 
 # 路由先不寫進來：第一次部署只用 `wrangler deploy --dry-run`／`wrangler dev` 驗證，

@@ -1,16 +1,16 @@
 // 本機模擬「原站掛掉」：不用 wrangler、不碰 Cloudflare、不碰正式站。
-// 起兩個東西：假原站（可切 ok／530／503 維修／逾時／當掉）、假 S3（記憶體；用正式的 publish-s3.mjs 把 bundle 傳進去、正式的 createS3Backup 讀出來），
+// 起兩個東西：假原站（可切 ok／530／503 維修／逾時／當掉）、假 Azure Blob（記憶體；用正式的 publish-azure.mjs 把 bundle 傳進去、正式的 createAzureBackup 讀出來），
 // 然後把 core.mjs 的 handler 接在中間，用 Node 的 fetch 打一輪情境、印出結果。
 // 用法：node scripts/failover/simulate.mjs <bundle 資料夾>（資料夾用 build-bundle.mjs 產生）
-// 同樣的假原站／假 S3 也給 failover.test.ts 用（那邊用很小的 fixture）。
+// 同樣的假原站／假 Azure Blob 也給 failover.test.ts 用（那邊用很小的 fixture）。
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { createHandler } from "./core.mjs";
-import { createS3Backup } from "./s3.mjs";
-import { publishBundle } from "./publish-s3.mjs";
+import { createAzureBackup } from "./azure-blob.mjs";
+import { publishBundle } from "./publish-azure.mjs";
 
 /** 假原站：mode 可隨時改。ok＝回一頁正常 HTML；530＝Cloudflare Tunnel 斷線時的樣子；503＝維修頁；hang＝不回應；reset＝直接斷線；500＝程式錯誤 */
 export function startOriginSim() {
@@ -40,69 +40,90 @@ export function startOriginSim() {
 }
 
 /**
- * 假 S3（記憶體）：path-style（/<bucket>/<key>）。支援 ListObjectsV2（含分頁、encoding-type=url）、GET／PUT／DELETE 物件。
- * 會檢查有帶 SigV4 的 Authorization（Credential 的 access key 要對），簽名內容本身不驗（簽名正確性由 sigv4 的官方向量測試負責）。
- * missingStatus：物件不存在回 403（bucket 沒給 ListBucket 權限時真 S3 的行為）或 404。
+ * 假 Azure Blob（記憶體）：path-style（/<account>/<container>/<blob>，跟 Azurite 一樣）。支援 List Blobs（含 marker 分頁、Encoded 名稱）、GET／PUT／DELETE。
+ * 認證只看 SAS：sig 要是這個模擬器發出去的（issueSas）、sr=c、se 沒過期（用 sim.now()）、sp 含該操作需要的權限（讀 r、寫 w、刪 d、列 l）。
+ * 簽名演算法本身是 Azure 的事（入口網站產生），這裡只模擬「token 有效／過期／權限不夠」三種結果。
+ * 錯誤格式照 Azure：403 AuthenticationFailed（過期、簽名錯）、403 AuthorizationPermissionMismatch（權限不夠）、404 BlobNotFound，並帶 x-ms-error-code。
+ * PUT 要有 x-ms-blob-type: BlockBlob；有 Content-MD5 就驗（不符回 400 Md5Mismatch）；Azure 自己算 Content-MD5 放進列表。
  */
-export function startS3Sim({ bucket = "test-bucket", accessKeyId = "AKIATESTKEY", pageSize = 1000, missingStatus = 404 } = {}) {
+export function startAzureSim({ account = "testaccount", container = "failover", pageSize = 5000, nowMs = () => Date.now() } = {}) {
   const store = new Map(); // key → { body, headers }
+  const sasTokens = new Map(); // sig → { permissions, expiresMs }
   const stats = { puts: 0, gets: 0, deletes: 0, lists: 0, badAuth: 0 };
-  const md5 = (b) => crypto.createHash("md5").update(b).digest("hex");
+  const md5 = (b) => crypto.createHash("md5").update(b).digest("base64");
+  const xmlEsc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let sigSeq = 0;
+  /** 發一組 SAS（像入口網站 Shared access tokens 頁產生的字串）。expiresMs 預設一年後 */
+  const issueSas = ({ permissions = "r", expiresMs = nowMs() + 365 * 86_400_000, resource = "c" } = {}) => {
+    const sig = `sig-${++sigSeq}-${crypto.randomBytes(6).toString("hex")}`;
+    sasTokens.set(sig, { permissions, expiresMs });
+    return `sp=${permissions}&st=2026-01-01T00%3A00%3A00Z&se=${encodeURIComponent(new Date(expiresMs).toISOString().replace(/\.\d{3}Z$/, "Z"))}&spr=https&sv=2023-11-03&sr=${resource}&sig=${sig}`;
+  };
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");
-    const auth = req.headers.authorization ?? "";
-    if (!auth.startsWith(`AWS4-HMAC-SHA256 Credential=${accessKeyId}/`) || !req.headers["x-amz-date"] || !req.headers["x-amz-content-sha256"]) {
-      stats.badAuth++;
-      res.writeHead(403, { "Content-Type": "application/xml" });
-      return res.end("<Error><Code>InvalidAccessKeyId</Code></Error>");
-    }
-    const m = /^\/([^/]+)\/?(.*)$/.exec(u.pathname);
-    if (!m || m[1] !== bucket) {
-      res.writeHead(404);
-      return res.end("<Error><Code>NoSuchBucket</Code></Error>");
-    }
-    const key = decodeURIComponent(m[2]);
+    const deny = (status, code) => {
+      res.writeHead(status, { "Content-Type": "application/xml", "x-ms-error-code": code });
+      res.end(`<?xml version="1.0"?><Error><Code>${code}</Code><Message>${code} sig=${u.searchParams.get("sig") ?? ""}</Message></Error>`); // 故意把 sig 放進錯誤訊息：測「錯誤訊息不外洩簽名」
+    };
+    const sas = sasTokens.get(u.searchParams.get("sig") ?? "");
+    const m = /^\/([^/]+)\/([^/]+)\/?(.*)$/.exec(u.pathname);
+    const need = req.method === "PUT" ? "w" : req.method === "DELETE" ? "d" : u.searchParams.get("comp") === "list" ? "l" : "r";
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
+      if (!sas || u.searchParams.get("sr") !== "c" || sas.expiresMs <= nowMs()) {
+        stats.badAuth++;
+        return deny(403, "AuthenticationFailed");
+      }
+      if (!sas.permissions.includes(need)) {
+        stats.badAuth++;
+        return deny(403, "AuthorizationPermissionMismatch");
+      }
+      if (!m || m[1] !== account || m[2] !== container) return deny(404, "ContainerNotFound");
+      const key = decodeURIComponent(m[3]);
       if (req.method === "PUT") {
-        stats.puts++;
+        if (req.headers["x-ms-blob-type"] !== "BlockBlob") return deny(400, "MissingRequiredHeader");
         const body = Buffer.concat(chunks);
-        store.set(key, { body, headers: { "content-type": req.headers["content-type"], "content-encoding": req.headers["content-encoding"], "cache-control": req.headers["cache-control"] } });
-        res.writeHead(200, { ETag: `"${md5(body)}"` });
+        if (req.headers["content-md5"] && req.headers["content-md5"] !== md5(body)) return deny(400, "Md5Mismatch");
+        stats.puts++;
+        store.set(key, {
+          body,
+          headers: {
+            "content-type": req.headers["x-ms-blob-content-type"],
+            "content-encoding": req.headers["x-ms-blob-content-encoding"],
+            "cache-control": req.headers["x-ms-blob-cache-control"],
+          },
+        });
+        res.writeHead(201, { "Content-MD5": md5(body) });
         return res.end();
       }
       if (req.method === "DELETE") {
         stats.deletes++;
-        store.delete(key);
-        res.writeHead(204);
+        if (!store.delete(key)) return deny(404, "BlobNotFound");
+        res.writeHead(202);
         return res.end();
       }
-      if (req.method === "GET" && key === "") {
+      if (req.method === "GET" && u.searchParams.get("comp") === "list") {
         stats.lists++;
         const prefix = u.searchParams.get("prefix") ?? "";
         const keys = [...store.keys()].filter((k) => k.startsWith(prefix)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-        const start = Number(u.searchParams.get("continuation-token") || 0);
+        const start = Number(u.searchParams.get("marker") || 0);
         const page = keys.slice(start, start + pageSize);
         const more = start + pageSize < keys.length;
-        const enc = (k) => encodeURIComponent(k).replace(/%2F/g, "/");
+        const name = (k) => (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(k) ? `<Name Encoded="true">${encodeURIComponent(k)}</Name>` : `<Name>${xmlEsc(k)}</Name>`);
         const xml =
-          `<?xml version="1.0"?><ListBucketResult><IsTruncated>${more}</IsTruncated>` +
-          page.map((k) => `<Contents><Key>${enc(k)}</Key><ETag>&quot;${md5(store.get(k).body)}&quot;</ETag><Size>${store.get(k).body.length}</Size></Contents>`).join("") +
-          (more ? `<NextContinuationToken>${start + pageSize}</NextContinuationToken>` : "") +
-          "</ListBucketResult>";
+          `<?xml version="1.0"?><EnumerationResults ServiceEndpoint="x" ContainerName="${container}"><Blobs>` +
+          page.map((k) => `<Blob>${name(k)}<Properties><Content-Length>${store.get(k).body.length}</Content-Length><Content-MD5>${md5(store.get(k).body)}</Content-MD5><BlobType>BlockBlob</BlobType></Properties></Blob>`).join("") +
+          `</Blobs><NextMarker>${more ? start + pageSize : ""}</NextMarker></EnumerationResults>`;
         res.writeHead(200, { "Content-Type": "application/xml" });
         return res.end(xml);
       }
       if (req.method === "GET") {
         stats.gets++;
         const o = store.get(key);
-        if (!o) {
-          res.writeHead(missingStatus, { "Content-Type": "application/xml" });
-          return res.end("<Error><Code>NoSuchKey</Code></Error>");
-        }
+        if (!o) return deny(404, "BlobNotFound");
         const h = Object.fromEntries(Object.entries(o.headers).filter(([, v]) => v));
-        res.writeHead(200, h);
+        res.writeHead(200, { ...h, "x-ms-request-id": "sim", "x-ms-blob-type": "BlockBlob", ETag: '"0x8DC"' });
         return res.end(o.body);
       }
       res.writeHead(405);
@@ -110,19 +131,23 @@ export function startS3Sim({ bucket = "test-bucket", accessKeyId = "AKIATESTKEY"
     });
   });
   return new Promise((resolve) =>
-    server.listen(0, "127.0.0.1", () =>
+    server.listen(0, "127.0.0.1", () => {
+      const endpoint = `http://127.0.0.1:${server.address().port}`;
       resolve({
         store,
         stats,
-        cfg: { bucket, region: "ap-northeast-1", accessKeyId, secretAccessKey: "secret-for-tests", endpoint: `http://127.0.0.1:${server.address().port}` },
+        issueSas,
+        /** 寫入用（r a c w d l）與唯讀（r）的 cfg；sas 直接是 token 字串 */
+        cfg: { account, container, endpoint, sas: issueSas({ permissions: "racwdl" }) },
+        readCfg: { account, container, endpoint, sas: issueSas({ permissions: "r" }) },
         close: () => new Promise((r) => (server.closeAllConnections?.(), server.close(r))),
-      }),
-    ),
+      });
+    }),
   );
 }
 
-/** 把假原站、假 S3 接上 handler（備份用正式的 createS3Backup 讀）。originTimeoutMs 縮短，逾時情境才不用等 10 秒 */
-export function makeSimHandler({ originUrl, s3cfg, now = () => Date.now(), originTimeoutMs = 500, breakerMs = 15_000 }) {
+/** 把假原站、假 Azure 接上 handler（備份用正式的 createAzureBackup 讀，讀的是「唯讀 SAS」那組 cfg）。originTimeoutMs 縮短，逾時情境才不用等 10 秒 */
+export function makeSimHandler({ originUrl, azureCfg, now = () => Date.now(), originTimeoutMs = 500, breakerMs = 15_000 }) {
   const handler = createHandler(
     {
       // 字串相接，不用 new URL(path, base)：path 是 `//evil.com` 時會被當成 protocol-relative URL 連去別的主機（真的 Worker 把整個 request 往下送，沒有這個問題；這裡是模擬器自己要小心）
@@ -132,7 +157,7 @@ export function makeSimHandler({ originUrl, s3cfg, now = () => Date.now(), origi
         if (!target.startsWith(originUrl)) throw new Error("模擬器：目標不是假原站");
         return fetch(target, { method: req.method, headers: req.headers, signal });
       },
-      fetchBackup: createS3Backup(s3cfg),
+      fetchBackup: createAzureBackup(azureCfg),
       now,
     },
     { originTimeoutMs, breakerMs },
@@ -147,14 +172,14 @@ async function main() {
     process.exit(2);
   }
   const origin = await startOriginSim();
-  const s3 = await startS3Sim();
+  const az = await startAzureSim();
   const t0 = Date.now();
-  const first = await publishBundle({ dir, cfg: s3.cfg });
-  console.log(`第一次發佈到假 S3：上傳 ${first.upload} 檔／壓縮後 ${(first.bytesUpload / 1e6).toFixed(1)} MB／${Math.round((Date.now() - t0) / 1000)} 秒`);
-  const second = await publishBundle({ dir, cfg: s3.cfg });
+  const first = await publishBundle({ dir, cfg: az.cfg });
+  console.log(`第一次發佈到假 Azure：上傳 ${first.upload} 檔／壓縮後 ${(first.bytesUpload / 1e6).toFixed(1)} MB／${Math.round((Date.now() - t0) / 1000)} 秒`);
+  const second = await publishBundle({ dir, cfg: az.cfg });
   console.log(`第二次（內容沒變）：上傳 ${second.upload}（應該只有 manifest 以外的 0 檔）、跳過 ${second.skipped}`);
   let clock = 1_000_000;
-  const call = makeSimHandler({ originUrl: origin.url, s3cfg: s3.cfg, now: () => clock });
+  const call = makeSimHandler({ originUrl: origin.url, azureCfg: az.readCfg, now: () => clock });
   const BASE = "https://kbs0830.com";
   const rows = [];
   const run = async (label, mode, url, init) => {
@@ -196,7 +221,7 @@ async function main() {
   await run("原站恢復", "ok", "/");
   console.table(rows);
   await origin.close();
-  await s3.close();
+  await az.close();
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
