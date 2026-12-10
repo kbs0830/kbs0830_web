@@ -53,6 +53,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/intercity-bus$/, // 國道客運（單一頁面，2026-12-02）
   // 2026-12-02 租屋初期費用、羅馬字、排程工作 XML
   /^\/tools\/rent-cost$/,
+  /^\/tools\/japan-home-cost$/, // 日本買房・持有成本試算（2026-12-10）
   // 2026-12-02 日本城市天氣＋每月穿搭（9 城各 1＋12 頁；城市名單跟 shared/registry/weather-cities.ts 一致，weather-cities.test 會擋）
   /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/,
   // 2026-12-02 滑雪場天氣（總覽＋4 個雪場；雪場名單跟 features/ski-weather/lib/ski-resorts.ts 一致，ski-resorts.test 會擋）
