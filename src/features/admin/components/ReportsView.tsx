@@ -25,12 +25,12 @@ const BASE = "/admin/reports";
 
 function Kpi({ label, value, cmp }: { label: string; value: string; cmp?: string }) {
   return (
-    <div className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
+    <div className="bg-(--bg) px-3 py-2 sm:px-4 sm:py-4 flex flex-col-reverse">
       <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
         {label}
         {cmp && <span className="block mt-0.5">{cmp}</span>}
       </dt>
-      <dd className="text-xl font-light text-(--text) font-mono mb-1">{value}</dd>
+      <dd className="text-lg sm:text-xl font-light text-(--text) font-mono sm:mb-1">{value}</dd>
     </div>
   );
 }
@@ -40,6 +40,7 @@ function Kpi({ label, value, cmp }: { label: string; value: string; cmp?: string
 //   ② 每個清單預設只列前 5 筆，其餘點「其餘 N 筆」；每段的次要明細收進「更多明細」<details>（全站 <details> 已有展開動畫）
 //   ③ 段標題旁直接寫「比上期 ±%」，不用捲到 KPI 才知道是升是降
 // 收合只省閱讀、不省伺服器計算（資料照樣一次讀完，demo 共用同一套畫面）
+// 每段外面只留「數字格＋最多一個主清單」，長說明也收進「更多明細」：手機 9.9 → 目標 ≤ 4 屏
 const TOP = 5;
 /** 段落 chip 黏在後台分頁列（AdminNav，高 53px）下面；段落標題捲過去時要讓出兩條黏住的列 */
 const SECTIONS = [
@@ -64,8 +65,8 @@ const pct = (cur: number, prev: number) => {
 
 function Block({ id, title, en, trend, children, note }: { id: SectionId; title: string; en: string; trend?: string | null; children: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <section id={id} className="mb-12 min-w-0 scroll-mt-32">
-      <div className="flex items-baseline gap-3 mb-4">
+    <section id={id} className="mb-8 sm:mb-12 min-w-0 scroll-mt-32">
+      <div className="flex items-baseline gap-3 mb-3 sm:mb-4">
         <SectionHeading as="h2" en={en} className="">
           {title}
         </SectionHeading>
@@ -80,7 +81,7 @@ function Block({ id, title, en, trend, children, note }: { id: SectionId; title:
 /** 一段的次要明細：預設收起來，標題列寫裡面有什麼（≥ 44px 整條可點） */
 function More({ what, children }: { what: string; children: React.ReactNode }) {
   return (
-    <details className="group/more mt-6 border-y border-(--border)">
+    <details className="group/more mt-4 sm:mt-6 border-y border-(--border)">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm text-(--muted) hover:text-(--text) transition-colors [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="font-mono transition-transform duration-300 ease-(--ease-ma) group-open/more:rotate-45">+</span>
         <span className="min-w-0">
@@ -186,7 +187,7 @@ export function ReportsBody({
     <>
       {/* 期間切換：日／週／月，跟前後一期 */}
       {demo ? (
-        <p className="mb-8 border border-(--border) rounded-sm bg-(--surface) px-4 py-3 text-sm font-light leading-relaxed">
+        <p className="mb-6 sm:mb-8 border border-(--border) rounded-sm bg-(--surface) px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-light leading-relaxed">
           <span className="font-mono">{range.label}</span>　範例資料（一週）。真的後台可以切日報／週報／月報、看前後一期；這裡的數字是編的，只示範有哪些欄位。
         </p>
       ) : (
@@ -253,9 +254,9 @@ export function ReportsBody({
         <Kpi label="新訪客" value={N(v.cur.newVisitors)} cmp={cmp(v.cur.newVisitors, v.prev.newVisitors)} />
         <Kpi label="可用率" value={r.uptime.pct != null ? `${r.uptime.pct}%` : "–"} cmp={`${N(r.uptime.checks)} 次檢查`} />
       </dl>
-      <p className="text-xs text-(--muted) font-light mb-12 leading-relaxed">
+      <p className="text-xs text-(--muted) font-light mb-8 sm:mb-12 leading-relaxed">
         {range.partial ? `還沒結束的一期跟${cmpLabel}「同樣天數」比。` : range.today ? "今天還沒過完，跟昨天整天比會偏低。" : ""}
-        真人＝瀏覽器真的執行 JS、濾掉機器人跟站長自己的瀏覽器。
+        真人＝真的執行 JS 的瀏覽器，不含機器人與站長。
       </p>
 
       <Block
@@ -265,7 +266,7 @@ export function ReportsBody({
         trend={vs(v.cur.views, v.prev.views)}
         note={r.detailSince && r.detailSince !== range.from ? `熱門頁面、來源、國家、裝置是 ${md(r.detailSince)} 起才逐日記的，之前只有總數。` : r.detailSince ? undefined : "這段期間還沒有逐日的分類（2026-11-25 起才開始記）。"}
       >
-        <div className="border border-(--border) rounded-sm bg-(--bg) p-4 sm:p-5 mb-8">
+        <div className="border border-(--border) rounded-sm bg-(--bg) p-4 sm:p-5 mb-6 sm:mb-8">
           {period === "day" ? (
             v.hours ? (
               <BarChart
@@ -296,12 +297,10 @@ export function ReportsBody({
           )}
         </div>
         {/* 熱門頁面、來源只放這裡（C10：/admin/traffic 改成連過來） */}
-        <div className="space-y-8">
-          <Shares label="熱門頁面（瀏覽）" entries={r.pages.map(([path, n]): Entry => [pageTitle(path), n])} />
-          <Shares label="外部來源（造訪）" entries={r.direct != null ? [["直接進入", r.direct], ...r.refKinds] : r.refKinds} total={sessionsTotal} />
-        </div>
-        {(r.referrers.length > 0 || r.countries.length > 0 || r.devices.length > 0) && (
-          <More what="來源網域、國家、裝置、瀏覽器、作業系統">
+        <Shares label="熱門頁面（瀏覽）" entries={r.pages.map(([path, n]): Entry => [pageTitle(path), n])} />
+        {(r.refKinds.length > 0 || r.direct != null || r.countries.length > 0 || r.devices.length > 0) && (
+          <More what="外部來源、來源網域、國家、裝置、瀏覽器、作業系統">
+            <Shares label="外部來源（造訪）" entries={r.direct != null ? [["直接進入", r.direct], ...r.refKinds] : r.refKinds} total={sessionsTotal} />
             <Shares label="來源網域" entries={r.referrers} />
             <Shares label="國家（瀏覽）" entries={r.countries.map(([c, n]): Entry => [`${regionName(c)}`, n])} />
             <Shares label="裝置（造訪）" entries={r.devices} />
@@ -316,10 +315,9 @@ export function ReportsBody({
         title="流量"
         en="Traffic"
         trend={cf ? vs(cf.cur.requests, cf.prev.requests) : r.raw?.prev ? vs(r.raw.cur.total, r.raw.prev.total) : null}
-        note="Cloudflare 含機器人、用 UTC 日期；到達主機的請求不含 Cloudflare 快取直接回的。"
       >
         {r.cloudflare && r.cloudflare.cur.days > 0 ? (
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-8">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
             <Kpi label="Cloudflare 訪客" value={N(r.cloudflare.cur.uniques)} cmp={cmp(r.cloudflare.cur.uniques, r.cloudflare.prev.uniques)} />
             <Kpi label="頁面瀏覽" value={N(r.cloudflare.cur.pageViews)} cmp={cmp(r.cloudflare.cur.pageViews, r.cloudflare.prev.pageViews)} />
             <Kpi label="請求" value={N(r.cloudflare.cur.requests)} cmp={cmp(r.cloudflare.cur.requests, r.cloudflare.prev.requests)} />
@@ -330,20 +328,21 @@ export function ReportsBody({
             />
           </dl>
         ) : (
-          <div className="mb-8">
+          <div>
             <Empty>Cloudflare 這段還沒有數字（它用 UTC 日期、網站一小時抓一次）。</Empty>
           </div>
         )}
-        {r.raw ? (
-          <Shares
-            label={`到達主機的頁面請求：${N(r.raw.cur.total)}${r.raw.prev ? delta(r.raw.cur.total, r.raw.prev.total) : ""}`}
-            entries={Object.entries(RAW_NAMES).map(([k, name]): Entry => [name, r.raw!.cur[k] ?? 0])}
-            total={r.raw.cur.total}
-          />
-        ) : (
-          <Empty>到達主機的請求 11/25 起才逐日記。</Empty>
-        )}
-        <More what="爬蟲、404、外部連結、站內搜尋、Web Vitals">
+        <More what="到達主機的請求、爬蟲、404、外部連結、站內搜尋、Web Vitals">
+          <p className="text-xs text-(--muted) font-light leading-relaxed">Cloudflare 含機器人、用 UTC 日期；到達主機的請求不含 Cloudflare 快取直接回的。</p>
+          {r.raw ? (
+            <Shares
+              label={`到達主機的頁面請求：${N(r.raw.cur.total)}${r.raw.prev ? delta(r.raw.cur.total, r.raw.prev.total) : ""}`}
+              entries={Object.entries(RAW_NAMES).map(([k, name]): Entry => [name, r.raw!.cur[k] ?? 0])}
+              total={r.raw.cur.total}
+            />
+          ) : (
+            <Empty>到達主機的請求 11/25 起才逐日記。</Empty>
+          )}
           {r.raw && <Shares label="爬蟲" entries={r.raw.names} />}
           {r.notFound && (
             <div>
@@ -450,13 +449,8 @@ export function ReportsBody({
               自動救回 {r.restarts.filter((x) => x.auto).length} · 要人處理 {r.restarts.filter((x) => !x.auto).length}
             </span>
           </li>
-          <li className="py-2.5 flex justify-between gap-4">
-            <span>抖動</span>
-            <span className="font-mono text-(--muted) text-right">
-              外網 {r.jitter.tunnelOnce} · 本機 {r.jitter.localFail}
-            </span>
-          </li>
-          {r.disk.map((d) => (
+          {/* 磁碟只在快滿（剩不到 10%）時放外面，其他的在「更多明細」 */}
+          {r.disk.filter((d) => d.pct < 10).map((d) => (
             <li key={d.drive} className="py-2.5 flex justify-between gap-4">
               <span>磁碟 {d.drive}（現在）</span>
               <span className={`font-mono text-right ${d.pct < 10 ? "text-(--warn)" : "text-(--muted)"}`}>
@@ -465,8 +459,24 @@ export function ReportsBody({
             </li>
           ))}
         </ul>
-        {(r.boots.length > 0 || r.restarts.length > 0 || r.deploys.failed + r.deploys.rollback > 0) && (
-          <More what={`開機、重啟、部署失敗 ${r.boots.length + r.restarts.length + r.deploys.failed + r.deploys.rollback} 筆`}>
+        <More what={`抖動、磁碟、開機、重啟、部署失敗 ${r.boots.length + r.restarts.length + r.deploys.failed + r.deploys.rollback} 筆`}>
+            <ul className="border-y border-(--border) divide-y divide-(--border) text-sm font-light">
+              <li className="py-2.5 flex justify-between gap-4">
+                <span>抖動</span>
+                <span className="font-mono text-(--muted) text-right">
+                  外網 {r.jitter.tunnelOnce} · 本機 {r.jitter.localFail}
+                </span>
+              </li>
+              {r.disk.filter((d) => d.pct >= 10).map((d) => (
+                <li key={d.drive} className="py-2.5 flex justify-between gap-4">
+                  <span>磁碟 {d.drive}（現在）</span>
+                  <span className="font-mono text-right text-(--muted)">
+                    剩 {d.freeGb} GB · {d.pct}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          {(r.boots.length > 0 || r.restarts.length > 0 || r.deploys.failed + r.deploys.rollback > 0) && (
           <ul className="space-y-2 text-sm font-light">
             {r.boots.map((b) => (
               <li key={b.time}>
@@ -488,21 +498,21 @@ export function ReportsBody({
                 </li>
               ))}
           </ul>
-          </More>
-        )}
+          )}
+        </More>
       </Block>
 
       <Block id="rep-radar" title="自家雷達" en="Radar">
         {r.radar ? (
           <>
-            <dl className="grid grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-8">
+            <dl className="grid grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
               <Kpi label="架次" value={N(r.radar.unique)} />
               <Kpi label="最多同時" value={String(r.radar.peak)} />
               <Kpi label="在線" value={r.radar.onlinePct != null ? `${r.radar.onlinePct}%` : "–"} />
             </dl>
-            <Shares label="航空公司" entries={r.radar.airlines} />
-            {r.radar.types.length > 0 && (
-              <More what="機型">
+            {(r.radar.airlines.length > 0 || r.radar.types.length > 0) && (
+              <More what="航空公司、機型">
+                <Shares label="航空公司" entries={r.radar.airlines} />
                 <Shares label="機型" entries={r.radar.types} />
               </More>
             )}
@@ -512,7 +522,7 @@ export function ReportsBody({
         )}
       </Block>
 
-      <Block id="rep-khh" title="小港機場" en="KHH delays" note="準點＝比表定晚 15 分鐘以內；只算已經起飛／抵達／取消的班次。11/25 起才開始記。">
+      <Block id="rep-khh" title="小港機場" en="KHH delays" note="準點＝比表定晚 15 分鐘以內，只算已起飛／抵達／取消的班次。">
         {r.delays.flights > 0 ? (
           <>
             <dl className="grid grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
@@ -546,20 +556,20 @@ export function ReportsBody({
           title="Google 搜尋"
           en="Search Console"
           trend={vs(gsc.analytics.cur.clicks, gsc.analytics.prev.clicks, "前 28 天")}
-          note={`近 ${gsc.analytics.days} 天（${gsc.analytics.range}，Google 的資料晚 2～3 天），不隨上面的期間切換；更新於 ${twTime(gsc.fetchedAt)}。搜尋字詞太冷門的 Google 會隱藏，所以通常只有幾個。搜尋字詞只在後台看。`}
         >
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-8">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
             <Kpi label="點擊" value={N(gsc.analytics.cur.clicks)} cmp={cmp(gsc.analytics.cur.clicks, gsc.analytics.prev.clicks).replace(cmpLabel, "前 28 天")} />
             <Kpi label="曝光" value={N(gsc.analytics.cur.impressions)} cmp={cmp(gsc.analytics.cur.impressions, gsc.analytics.prev.impressions).replace(cmpLabel, "前 28 天")} />
             <Kpi label="點擊率" value={`${(gsc.analytics.cur.ctr * 100).toFixed(1)}%`} />
             <Kpi label="平均排名" value={gsc.analytics.cur.position ? gsc.analytics.cur.position.toFixed(1) : "–"} />
           </dl>
-          <Shares label="搜尋字詞（曝光次數）" entries={gsc.analytics.queries.map((q): Entry => [q.key, q.impressions])} />
-          {gsc.analytics.pages.length > 0 && (
-            <More what="被搜尋到的頁面">
-              <Shares label="被搜尋到的頁面（曝光次數）" entries={gsc.analytics.pages.slice(0, 10).map((q): Entry => [pageTitle(q.key), q.impressions])} />
-            </More>
-          )}
+          <More what="搜尋字詞、被搜尋到的頁面">
+            <p className="text-xs text-(--muted) font-light leading-relaxed">
+              近 {gsc.analytics.days} 天（{gsc.analytics.range}，Google 的資料晚 2～3 天），不隨上面的期間切換；更新於 {twTime(gsc.fetchedAt)}。搜尋字詞太冷門的 Google 會隱藏，所以通常只有幾個。搜尋字詞只在後台看。
+            </p>
+            <Shares label="搜尋字詞（曝光次數）" entries={gsc.analytics.queries.map((q): Entry => [q.key, q.impressions])} />
+            <Shares label="被搜尋到的頁面（曝光次數）" entries={gsc.analytics.pages.slice(0, 10).map((q): Entry => [pageTitle(q.key), q.impressions])} />
+          </More>
         </Block>
       )}
 
@@ -568,15 +578,15 @@ export function ReportsBody({
           id="rep-index"
           title="Google 收錄狀態"
           en="Index coverage"
-          note={`每週逐網址問 Google（URL Inspection API）；更新於 ${twTime(gscIndex.fetchedAt)}。「已找到 - 尚未建立索引」＝Google 知道這頁但還沒排到去抓，通常等就好；「已檢索 - 尚未建立索引」才是內容太薄或太像別頁，要改。「Google 還不知道」多半是剛上線的新頁，sitemap 會帶它去。`}
         >
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-8">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden">
             <Kpi label="已收錄" value={`${gscIndex.index.indexed}／${gscIndex.index.total}`} />
             <Kpi label="還沒收錄" value={N(gscIndex.index.total - gscIndex.index.indexed)} />
             <Kpi label="這次新收錄" value={gscIndex.newlyIndexed.length ? `+${gscIndex.newlyIndexed.length}` : "0"} />
             <Kpi label="收錄率" value={`${Math.round((gscIndex.index.indexed / Math.max(1, gscIndex.index.total)) * 100)}%`} />
           </dl>
           <More what="各狀態頁數、還沒收錄的頁">
+            <p className="text-xs text-(--muted) font-light leading-relaxed">{`每週逐網址問 Google（URL Inspection API）；更新於 ${twTime(gscIndex.fetchedAt)}。「已找到 - 尚未建立索引」＝Google 知道這頁但還沒排到去抓，通常等就好；「已檢索 - 尚未建立索引」才是內容太薄或太像別頁，要改。「Google 還不知道」多半是剛上線的新頁，sitemap 會帶它去。`}</p>
             <Shares label="各狀態頁數" entries={Object.entries(gscIndex.index.states).sort((a, b) => b[1] - a[1])} />
             {gscIndex.index.pages.some((p) => !p.indexed) && (
               <div>
@@ -605,7 +615,7 @@ export function ReportsBody({
           id="rep-feedback"
           title="文章回饋"
           en="Was it helpful?"
-          note="記事最後「這篇有幫到你嗎？」的累計票數（不分期間，只算真人瀏覽器、不存是誰）。票數少的時候比例沒有意義，要有 5 票以上再看。「沒有」可以選原因，這裡列最多人選的那個。"
+          note="記事最後「這篇有幫到你嗎？」的累計票數（不分期間、只算真人、不存是誰）；5 票以上比例才有意義。原因列最多人選的那個。"
         >
           {[feedback.slice(0, TOP), feedback.slice(TOP)].map((list, i) => {
             const ul = (

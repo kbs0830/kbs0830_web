@@ -16,11 +16,44 @@ test("訪客參觀：報表有各區塊、維運有新圖表、待辦有 Claude 
   await expect(page.getByText("Claude 有問題").first()).toBeVisible();
 });
 
+// 2026-12-11 三家 AI 討論 C6～C10：總覽頂端「要你處理」、報表段落目錄＋收合、流量頁的熱門頁面改連到報表、手機分頁列「更多」
+test("訪客參觀：總覽有「要你處理」、報表有段落目錄與收合、流量連到報表", async ({ page }) => {
+  await page.goto("/demo/admin");
+  await expect(page.getByRole("heading", { name: /要你處理/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Claude 有問題的待辦/ })).toHaveAttribute("href", "/demo/admin/todo");
+  await page.goto("/demo/admin/reports");
+  const toc = page.getByRole("navigation", { name: "報表段落" });
+  await toc.getByRole("link", { name: "搜尋" }).click();
+  await expect(page).toHaveURL(/#rep-gsc$/);
+  // 次要明細預設收起來，點開才看得到
+  const more = page.locator("#rep-visitors details").first();
+  await expect(more.getByText("國家（瀏覽）")).toBeHidden();
+  await more.locator("summary").click();
+  await expect(more.getByText("國家（瀏覽）")).toBeVisible();
+  await page.goto("/demo/admin/traffic");
+  await expect(page.getByRole("link", { name: "看報表 →" })).toHaveAttribute("href", "/demo/admin/reports#rep-visitors");
+});
+
+test("訪客參觀：手機分頁列固定 4 個＋更多，目前分頁一定看得到", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo/admin/mail");
+  const nav = page.getByRole("navigation", { name: "站長後台" });
+  // 寄信在「更多」裡：按鈕直接寫「寄信」
+  const btn = nav.getByRole("button", { name: /寄信/ });
+  await expect(btn).toBeInViewport({ ratio: 1 });
+  await btn.click();
+  const link = nav.getByRole("link", { name: /報表/ });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/\/demo\/admin\/reports$/);
+  await expect(nav.getByRole("button", { name: /報表/ })).toBeInViewport({ ratio: 1 });
+});
+
 test("訪客參觀：報表、維運、待辦沒有嚴重無障礙問題（淺色＋深色）", async ({ page }) => {
   await fixTaiwanTime(page, "14:00"); // 看板要白天才有數字格（22:00～06:00 只留暗時鐘，見 helpers.ts）
   await page.emulateMedia({ reducedMotion: "reduce" });
   const problems: string[] = [];
-  for (const path of ["/demo/admin/reports", "/demo/admin/ops", "/demo/admin/todo", "/demo/admin/wall", "/demo/admin/wall/warn"]) {
+  for (const path of ["/demo/admin", "/demo/admin/reports", "/demo/admin/traffic", "/demo/admin/ops", "/demo/admin/todo", "/demo/admin/wall", "/demo/admin/wall/warn"]) {
     await page.goto(path);
     for (const theme of ["light", "dark"] as const) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
