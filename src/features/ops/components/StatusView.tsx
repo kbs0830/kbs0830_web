@@ -22,7 +22,7 @@ import { Suspense } from "react";
 import Bonsai from "@/features/projects/components/Bonsai";
 import { connection } from "next/server";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
-import { durationText, durationTextEn, twStamp } from "@/shared/format";
+import { durationText, durationTextEn, twMonth, twStamp } from "@/shared/format";
 import { localeHref, type Locale } from "@/shared/i18n/config";
 
 // /status 跟 /en/status 共用的畫面（2026-12-02）。metadata 在各自的 page.tsx。
@@ -88,7 +88,7 @@ function loadBonsai(deploys: ReturnType<typeof readDeploys>, since: string | nul
     ageDays: Math.max(0, Math.floor((now - born) / 86400000)),
     fallen: days.filter((d) => d.checks > 0 && d.up < d.checks).length,
     scars: incidents.length,
-    month: new Date(now + 8 * 3600000).getUTCMonth() + 1,
+    month: twMonth(now),
   };
 }
 

@@ -7,6 +7,7 @@
 // 月相：?moon=<0～29.5 的月齡> 強制指定（手機夜空的月亮）
 
 import { useSyncExternalStore } from "react";
+import { twYmd } from "@/shared/format";
 
 export type Phase = "dawn" | "day" | "dusk" | "night";
 type SkyWeather = "clear" | "cloud" | "rain" | "storm" | "fog";
@@ -45,8 +46,8 @@ export function sunTimes(date: Date, lat = KAOHSIUNG.lat, lon = KAOHSIUNG.lon): 
 /** 日出前後是 dawn、日落前後是 dusk（各約一個半小時） */
 export function phaseAt(now: number, lat = KAOHSIUNG.lat, lon = KAOHSIUNG.lon): Phase {
   // 用台灣日期算當天的日出日落（UTC+8 的日期）
-  const tw = new Date(now + 8 * 3600_000);
-  const { sunrise, sunset } = sunTimes(new Date(Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate())), lat, lon);
+  const [y, m, d] = twYmd(now).split("-").map(Number);
+  const { sunrise, sunset } = sunTimes(new Date(Date.UTC(y, m - 1, d)), lat, lon);
   const MIN = 60_000;
   if (now >= sunrise - 40 * MIN && now < sunrise + 50 * MIN) return "dawn";
   if (now >= sunset - 50 * MIN && now < sunset + 40 * MIN) return "dusk";
@@ -65,8 +66,8 @@ export function skyWeather(code: number): SkyWeather {
 
 /** 福岡櫻花季：平年開花約 3/22、滿開約 3/30，抓 3/18～4/12（台灣日期） */
 export function isSakuraSeason(now: number): boolean {
-  const tw = new Date(now + 8 * 3600_000);
-  const md = (tw.getUTCMonth() + 1) * 100 + tw.getUTCDate();
+  const ymd = twYmd(now);
+  const md = Number(ymd.slice(5, 7)) * 100 + Number(ymd.slice(8, 10));
   return md >= 318 && md <= 412;
 }
 
@@ -142,7 +143,7 @@ function start() {
   const load = async () => {
     if (document.hidden) return;
     try {
-      const r = await fetch("/api/weather");
+      const r = await fetch("/api/weather", { signal: AbortSignal.timeout(10_000) });
       const { cities } = (await r.json()) as { cities: { id: string; temp: number; code: number }[] };
       const kh = cities.find((c) => c.id === "kh");
       if (kh) set({ weather: skyWeather(kh.code), temp: kh.temp, live: true });

@@ -1,4 +1,6 @@
+import "server-only";
 import { cached, fetchJson } from "@/shared/server/live-cache";
+import { twDate, twHour } from "@scripts/lib/tw-time.js";
 
 // 空氣品質作品的「線上版」（TODO D5，2026-11-22）：高雄現在的空氣品質，用環境部的公式從六項污染物算出 AQI 跟等級。
 // 作品（school repo 的 Orange 期末報告）是用機器學習從同樣這六項「預測」等級；這裡用官方公式「直接算」——
@@ -38,7 +40,7 @@ export function subIndex(kind: keyof typeof TABLE, c: number): number | null {
   for (const [cLo, cHi, iLo, iHi] of TABLE[kind]) {
     if (v >= cLo && v <= cHi) return Math.round(((iHi - iLo) / (cHi - cLo)) * (v - cLo) + iLo);
   }
-  const last = TABLE[kind][TABLE[kind].length - 1];
+  const last = TABLE[kind].at(-1)!;
   return v > last[1] ? last[3] : null;
 }
 
@@ -112,7 +114,7 @@ export function computeAirQuality(h: Hourly, nowHour: string): AirQuality {
   return { place: AQ_PLACE.name, time: h.time[i], aqi, status: aqiStatus(aqi), main: aqi > 50 ? top.name : null, pollutants };
 }
 
-const taipeiHour = (ms: number) => new Date(ms + 8 * 3600_000).toISOString().slice(0, 13) + ":00";
+const taipeiHour = (ms: number) => `${twDate(ms)}T${String(twHour(ms)).padStart(2, "0")}:00`;
 
 /** 30 分鐘抓一次（模型資料一小時才更新一次） */
 export function getAirQuality() {

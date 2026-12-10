@@ -1,5 +1,6 @@
 import { decodeMetar, type FlightCategory } from "@/features/metar/lib/metar";
 import type { Locale } from "@/shared/i18n/config";
+import { twClock } from "@/shared/format";
 
 // 小港機場「現在天氣、對起降的影響」（流量待辦 #15，2026-12-02）。輸入是 RCKH 的 METAR 原文（features/metar/lib/metar-live.ts），
 // 輸出一句白話＋保守的影響說法。純函式、不連網。規則刻意保守、只講「可能」，不保證能飛或不能飛，
@@ -45,8 +46,7 @@ export function obsAge(raw: string, now: number): { ageMin: number; hm: string }
   for (let back = 0; back < 2; back++) {
     const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, day, h, min);
     if (new Date(t).getUTCDate() === day && t <= now + 5 * 60_000) {
-      const tw = new Date(t + 8 * 3600_000);
-      return { ageMin: Math.round((now - t) / 60_000), hm: `${String(tw.getUTCHours()).padStart(2, "0")}:${String(tw.getUTCMinutes()).padStart(2, "0")}` };
+      return { ageMin: Math.round((now - t) / 60_000), hm: twClock(t) };
     }
   }
   return null;
