@@ -328,7 +328,7 @@ export function searchAdmin(query: string, limit = 40): SearchHit[] {
   const q = query.trim();
   if (!q) return [];
   if ([...q].length >= 3) {
-    const phrase = `"${q.replace(/"/g, '""')}"`; // 整串當一個片語，使用者打的 - * : 這類符號才不會被當成 FTS 語法
+    const phrase = `"${q.replaceAll('"', '""')}"`; // 整串當一個片語，使用者打的 - * : 這類符號才不會被當成 FTS 語法
     return sql(
       `SELECT src, ref, highlight(search, 2, ?, ?) AS title, snippet(search, 3, ?, ?, '…', 14) AS snippet
        FROM search WHERE search MATCH ? ORDER BY rank LIMIT ?`,

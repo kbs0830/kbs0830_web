@@ -169,7 +169,7 @@ test.describe("手機頂端列：語言切換不擠壓其他元素", () => {
           const logo = nav.querySelector("a")!.getBoundingClientRect();
           const bar = nav.querySelector("div.sm\\:hidden")!;
           const kids = [...bar.children].map((e) => e.getBoundingClientRect());
-          const menu = kids[kids.length - 1];
+          const menu = kids.at(-1)!;
           // 可點範圍：三個語言碼至少 24px 寬
           const links = [...bar.querySelectorAll("[aria-current], a[hreflang]")].map((e) => {
             const r = e.getBoundingClientRect();
@@ -198,7 +198,7 @@ test.describe("手機頂端列：語言切換不擠壓其他元素", () => {
     const m = await page.evaluate(() => {
       const bar = document.querySelector("header nav div.sm\\:hidden")!;
       const kids = [...bar.children];
-      return { menuRight: kids[kids.length - 1].getBoundingClientRect().right, langShown: getComputedStyle(kids[0]).display !== "none" };
+      return { menuRight: kids.at(-1)!.getBoundingClientRect().right, langShown: getComputedStyle(kids[0]).display !== "none" };
     });
     expect(m.langShown).toBe(false);
     expect(m.menuRight - 6).toBeLessThanOrEqual(320 - 24 + 1);

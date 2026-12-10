@@ -44,7 +44,7 @@ function dedent(ls) {
   let inTpl = false;
   return ls.map((l) => {
     const out = inTpl ? l : l.replace(/^ {2}/, "");
-    if (((l.replace(/\./g, "").match(/`/g) ?? []).length) % 2) inTpl = !inTpl;
+    if (((l.replaceAll(".", "").match(/`/g) ?? []).length) % 2) inTpl = !inTpl;
     return out;
   });
 }

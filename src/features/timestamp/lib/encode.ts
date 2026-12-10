@@ -15,7 +15,7 @@ export function base64Encode(text: string, urlSafe = false, native = nativeBase6
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   const b64 = btoa(bin);
-  return urlSafe ? b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : b64;
+  return urlSafe ? b64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "") : b64;
 }
 
 export type Decoded = { ok: true; text: string } | { ok: false; error: string };
@@ -28,7 +28,7 @@ export function base64Decode(input: string, native = nativeBase64, lang: EncodeL
   const s = input.replace(/\s+/g, "");
   if (!s) return { ok: false, error: M(lang, "請輸入 Base64 字串", "Enter a Base64 string") };
   if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(s)) return { ok: false, error: M(lang, "有不是 Base64 的字元（只能有英數字、+ / - _ 跟結尾的 =）", "Contains characters that aren't Base64 (only letters, digits, + / - _ and a trailing =)") };
-  const norm = s.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+  const norm = s.replaceAll("-", "+").replaceAll("_", "/").replace(/=+$/, "");
   if (norm.length % 4 === 1) return { ok: false, error: M(lang, "長度不對（少了字元）", "Wrong length (characters are missing)") };
   try {
     const bytes = native
@@ -44,7 +44,7 @@ export const urlEncode = (text: string) => encodeURIComponent(text);
 
 export function urlDecode(input: string, lang: EncodeLang = "zh"): Decoded {
   try {
-    return { ok: true, text: decodeURIComponent(input.replace(/\+/g, " ")) };
+    return { ok: true, text: decodeURIComponent(input.replaceAll("+", " ")) };
   } catch {
     return { ok: false, error: M(lang, "有不完整的 % 編碼（例如結尾是 %E4%B8 少了一段）", "Incomplete % escape (for example ending in %E4%B8 with a byte missing)") };
   }

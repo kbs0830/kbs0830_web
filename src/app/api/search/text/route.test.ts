@@ -46,7 +46,7 @@ describe("GET /api/search/text", () => {
     const en = (await (await GET(get("q=typescript&kind=post&locale=en"))).json()) as SearchResponse;
     const langs = en.results.map((r) => r.lang);
     expect(langs[0]).toBe("en");
-    expect(langs.indexOf("zh") === -1 || langs.lastIndexOf("en") < langs.indexOf("zh")).toBe(true);
+    expect(!langs.includes("zh") || langs.lastIndexOf("en") < langs.indexOf("zh")).toBe(true);
     // 有英文版的文章，中文版也在 zh 那一組（英文頁的 Ctrl+K 會顯示「同一篇的中文版」）
     const tw = (await (await GET(get("q=tailwind&kind=post&locale=en"))).json()) as SearchResponse;
     expect(tw.results.filter((r) => r.lang === "en").map((r) => r.href)).toContain("/en/blog/tailwind-v4-bracket-var");

@@ -185,8 +185,8 @@ function makeReplacer(pairs, { bare }) {
   }
   const keys = [...table.keys()].sort((a, b) => b.length - a.length);
   const re = new RegExp(`(?<![\\w./@-])(${keys.map(esc).join("|")})(?![\\w-])`, "g");
-  const reBack = new RegExp(`(?<![\\w.\\\\-])(${pairs.map(([f]) => esc(f.replace(/\//g, "\\"))).join("|")})(?![\\w-])`, "g");
-  const back = new Map(pairs.map(([f, t]) => [f.replace(/\//g, "\\"), t.replace(/\//g, "\\")]));
+  const reBack = new RegExp(`(?<![\\w.\\\\-])(${pairs.map(([f]) => esc(f.replaceAll("/", "\\"))).join("|")})(?![\\w-])`, "g");
+  const back = new Map(pairs.map(([f, t]) => [f.replaceAll("/", "\\"), t.replaceAll("/", "\\")]));
   return (text, backslash) => {
     let n = 0;
     let out = text.replace(re, (m) => (n++, table.get(m)));

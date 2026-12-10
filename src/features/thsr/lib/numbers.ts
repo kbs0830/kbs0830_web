@@ -39,7 +39,7 @@ function groupBy(trains: readonly Train[]): Series[] {
       const routes = new Map<string, [number, number]>();
       for (const t of ts) {
         const a = t.stops[0][0];
-        const b = t.stops[t.stops.length - 1][0];
+        const b = t.stops.at(-1)![0];
         const r: [number, number] = [Math.min(a, b), Math.max(a, b)];
         routes.set(r.join("-"), r);
       }

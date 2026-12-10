@@ -7,7 +7,7 @@ import { mermaidConfig } from "@/features/projects/lib/mermaid-config";
 // 預先畫成 SVG 時才會用到（例如剛改了圖、本機開發沒跑腳本）。mermaid 用動態 import，
 // 正常情況下這個 chunk 根本不會被下載。
 export default function MermaidDiagram({ chart, en = false }: { chart: string; en?: boolean }) {
-  const id = useId().replace(/:/g, "");
+  const id = useId().replaceAll(":", "");
   const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 

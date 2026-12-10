@@ -42,4 +42,4 @@ export function trainByNo(no: number): Train | undefined {
 }
 
 export const first = (t: Train) => t.stops[0];
-export const last = (t: Train) => t.stops[t.stops.length - 1];
+export const last = (t: Train) => t.stops.at(-1)!;

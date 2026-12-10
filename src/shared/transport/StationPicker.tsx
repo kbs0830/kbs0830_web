@@ -20,7 +20,7 @@ export interface PickStation {
 }
 
 const MAX = 50;
-const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "").replace(/臺/g, "台");
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "").replaceAll("臺", "台");
 
 export function matchStations(list: readonly PickStation[], q: string): PickStation[] {
   const n = norm(q);

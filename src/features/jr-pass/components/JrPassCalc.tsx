@@ -49,7 +49,7 @@ export default function JrPassCalc({ segments, areaLabel }: { segments: Segment[
     q.set("s", encodePicks(p));
     q.set("d", String(d));
     if (nz) q.set("nz", "1");
-    history.replaceState(null, "", `?${q.toString().replace(/%2C/g, ",")}`);
+    history.replaceState(null, "", `?${q.toString().replaceAll("%2C", ",")}`);
   };
   const update = (next: { picks?: Picks; days?: number; nozomi?: boolean }) => {
     const p = next.picks ?? picks;

@@ -29,7 +29,7 @@ const LEGACY_SLOT = ".preview/.next-preview";
 function pickSlot() {
   let spec = "";
   try {
-    spec = fs.readFileSync(path.join(dataDir, "next-dist-dir.txt"), "utf8").trim().replace(/\\/g, "/");
+    spec = fs.readFileSync(path.join(dataDir, "next-dist-dir.txt"), "utf8").trim().replaceAll("\\", "/");
   } catch {
     return LEGACY_SLOT;
   }

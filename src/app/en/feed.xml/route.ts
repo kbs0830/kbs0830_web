@@ -4,7 +4,7 @@ import { OWNER_NAME, SITE_URL } from "@/shared/site/site";
 
 // /en/feed.xml：英文文章的 RSS 2.0（2026-12-01，待辦 A5）。格式跟中文的 /feed.xml 一樣（附全文），只收 content/blog-en 的文章。
 // 作者只寫 PINGWEI LI（CLAUDE.md Key Constraints 1）
-const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const cdata = (html: string) => `<![CDATA[${html.replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
 const rfc822 = (date: string) => new Date(`${date}T09:00:00+08:00`).toUTCString();
 

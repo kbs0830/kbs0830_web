@@ -14,7 +14,7 @@ for (const path of ["/blog/task-scheduler-72-hours", "/projects/foodlens-advisor
     expect(ogTitle).not.toBe("PINGWEI LI — Portfolio");
     // 文章頁的 og:title 是畫面上的文章標題；<title> 可能是照搜尋字寫的 seoTitle（2026-11-25 I5），兩個刻意不同。其他頁跟 <title> 一樣
     if (path.startsWith("/blog/")) expect(title).toMatch(/ — PINGWEI LI$/);
-    else expect(title).toContain(ogTitle!.replace(/&amp;/g, "&"));
+    else expect(title).toContain(ogTitle!.replaceAll("&amp;", "&"));
     expect(meta(html, "og:url")).toContain(path);
     expect(meta(html, "og:image")).toBeTruthy();
     expect(meta(html, "twitter:title")).toBe(ogTitle);

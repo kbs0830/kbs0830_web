@@ -31,7 +31,7 @@ export const TRA_STATIONS: TraStation[] = TRA_STATION_CODES.map(([line, name, co
 
 /** 輸入正規化：台→臺、横寫的「丨」→ㄧ、去空白與「站」字、全形空白 */
 export function normalizeQuery(s: string): string {
-  return s.replace(/[\s\u3000]+/g, "").replace(/台/g, "臺").replace(/丨/g, "ㄧ").replace(/站$/, "");
+  return s.replace(/[\s\u3000]+/g, "").replaceAll("台", "臺").replaceAll("丨", "ㄧ").replace(/站$/, "");
 }
 
 const BOPOMOFO = /^[\u3105-\u312f\u31a0-\u31bf]+$/;

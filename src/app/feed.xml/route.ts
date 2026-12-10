@@ -8,7 +8,7 @@ import { SITE_URL, OWNER_NAME } from "@/shared/site/site";
 // 作者只寫 PINGWEI LI：RSS 閱讀器會直接顯示這個欄位給人看（CLAUDE.md Key Constraints 1）
 
 const escape = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 // CDATA 裡不能出現 "]]>"：拆成兩段
 const cdata = (html: string) => `<![CDATA[${html.replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;

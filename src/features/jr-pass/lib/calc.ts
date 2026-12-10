@@ -71,13 +71,13 @@ const clampDays = (d: number) => Math.min(MAX_DAYS, Math.max(1, Math.round(d) ||
 /** 全國 JR Pass（普通車）幾日券：第一個 ≥ 行程天數的 */
 export function jrpFor(days: number) {
   const d = clampDays(days);
-  return JRP.ordinary.find((p) => p.days >= d) ?? JRP.ordinary[JRP.ordinary.length - 1];
+  return JRP.ordinary.find((p) => p.days >= d) ?? JRP.ordinary.at(-1)!;
 }
 
 /** 地區券挑哪一種天數：wantDays 以上最便宜的一種；都不夠長就用最長的 */
 export function passPrice(p: RegionalPass, wantDays: number) {
   const ok = p.prices.filter((x) => x.days >= wantDays);
-  return ok.length ? ok.reduce((a, b) => (b.yen < a.yen ? b : a)) : p.prices[p.prices.length - 1];
+  return ok.length ? ok.reduce((a, b) => (b.yen < a.yen ? b : a)) : p.prices.at(-1)!;
 }
 
 const shortest = (p: RegionalPass) => p.prices.reduce((a, b) => (b.days < a.days ? b : a));

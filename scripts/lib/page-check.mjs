@@ -575,14 +575,14 @@ export function summaryTable(rows, { minFontPx = 11 } = {}) {
   const rowsMd = rows
     .map((r) =>
       r.error
-        ? `| \`${r.path}\` | ✗ ${r.error.replace(/\|/g, "／")} | | | | | | |`
-        : `| \`${r.path}\` | ${r.lcp}（${r.lcpEl.replace(/\|/g, "／")}） | ${r.cls} | ${r.loadMs} | ${r.idle?.fps}${r.hero ? `／Hero ${r.idle?.heroPerSec}` : ""} | ${r.scroll?.screen ? `${r.scroll.screen.fps}（掉格 ${r.scroll.screen.janky}）` : "—"}${r.scroll2?.screen ? `；第二遍 ${r.scroll2.screen.fps}（${r.scroll2.screen.janky}）` : ""} | ${r.scroll ? `${r.scroll.fps}（>50ms ${r.scroll.slow}、最長 ${r.scroll.max}ms）` : "—"} | ${r.consoleErrors.length}／${r.errors.length}／${r.failed.length} |`,
+        ? `| \`${r.path}\` | ✗ ${r.error.replaceAll("|", "／")} | | | | | | |`
+        : `| \`${r.path}\` | ${r.lcp}（${r.lcpEl.replaceAll("|", "／")}） | ${r.cls} | ${r.loadMs} | ${r.idle?.fps}${r.hero ? `／Hero ${r.idle?.heroPerSec}` : ""} | ${r.scroll?.screen ? `${r.scroll.screen.fps}（掉格 ${r.scroll.screen.janky}）` : "—"}${r.scroll2?.screen ? `；第二遍 ${r.scroll2.screen.fps}（${r.scroll2.screen.janky}）` : ""} | ${r.scroll ? `${r.scroll.fps}（>50ms ${r.scroll.slow}、最長 ${r.scroll.max}ms）` : "—"} | ${r.consoleErrors.length}／${r.errors.length}／${r.failed.length} |`,
     )
     .join("\n");
   return `| 頁面 | LCP ms（元素） | CLS | 載入 ms | 待機 fps／Hero 次/秒 | 捲動：螢幕 fps（第一遍；第二遍） | 捲動：主執行緒 fps | console 錯誤／例外／失敗請求 |
 |---|---|---|---|---|---|---|---|
 ${rowsMd}
-${rows.some((r) => r.ux?.smallText || r.ux?.clippedN) ? `\n## UX：小於 ${minFontPx}px 的字、被裁掉的字\n\n${rows.filter((r) => r.ux?.smallText || r.ux?.clippedN).map((r) => `- \`${r.path}\`：小字 ${r.ux.smallText}（${Object.entries(r.ux.smallSizes).map(([k, v]) => `${k}px×${v}`).join("、")}）例：${r.ux.smallEx.map((x) => `${x.px}px「${x.text}」`).join("、")}${r.ux.clippedN ? `；裁字 ${r.ux.clippedN}：${r.ux.clipped.map((x) => `「${x.text}」+${x.over}px ${x.el}`).join("、")}` : ""}`.replace(/\|/g, "／")).join("\n")}\n` : ""}${rows.some((r) => r.axe?.length) ? `\n## axe（減少動態效果下掃）\n\n${rows.filter((r) => r.axe?.length).map((r) => `- \`${r.path}\`：${r.axe.map((v) => `${v.id}（${v.impact}）×${v.n}：${v.targets.join("、")}${v.why ? `——${v.why}` : ""}`).join("；")}`).join("\n")}\n` : ""}`;
+${rows.some((r) => r.ux?.smallText || r.ux?.clippedN) ? `\n## UX：小於 ${minFontPx}px 的字、被裁掉的字\n\n${rows.filter((r) => r.ux?.smallText || r.ux?.clippedN).map((r) => `- \`${r.path}\`：小字 ${r.ux.smallText}（${Object.entries(r.ux.smallSizes).map(([k, v]) => `${k}px×${v}`).join("、")}）例：${r.ux.smallEx.map((x) => `${x.px}px「${x.text}」`).join("、")}${r.ux.clippedN ? `；裁字 ${r.ux.clippedN}：${r.ux.clipped.map((x) => `「${x.text}」+${x.over}px ${x.el}`).join("、")}` : ""}`.replaceAll("|", "／")).join("\n")}\n` : ""}${rows.some((r) => r.axe?.length) ? `\n## axe（減少動態效果下掃）\n\n${rows.filter((r) => r.axe?.length).map((r) => `- \`${r.path}\`：${r.axe.map((v) => `${v.id}（${v.impact}）×${v.n}：${v.targets.join("、")}${v.why ? `——${v.why}` : ""}`).join("；")}`).join("\n")}\n` : ""}`;
 }
 
 /** 有問題的頁（出錯、橫向溢出、console 錯誤或頁面例外）——有的話進入點把 exit code 設成 1 */

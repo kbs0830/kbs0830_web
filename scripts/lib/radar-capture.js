@@ -65,7 +65,7 @@ function coverageWindows(hourly, nowMs) {
   /** @type {[number, number][]} */
   const merged = [];
   for (const w of out) {
-    const last = merged[merged.length - 1];
+    const last = merged.at(-1);
     if (last && w[0] <= last[1] + 1000) last[1] = Math.max(last[1], w[1]);
     else merged.push([w[0], w[1]]);
   }

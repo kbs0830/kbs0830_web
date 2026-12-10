@@ -73,7 +73,7 @@ describe("真實時刻表", () => {
     for (let i = 1; i < ev.length; i++) expect(ev[i].time).toBeGreaterThanOrEqual(ev[i - 1].time);
     for (const e of ev.filter((e) => e.kind === "cross")) {
       expect(e.time).toBeGreaterThanOrEqual(x.stops[0][1]);
-      expect(e.time).toBeLessThanOrEqual(x.stops[x.stops.length - 1][1]);
+      expect(e.time).toBeLessThanOrEqual(x.stops.at(-1)![1]);
       expect(e.other.dir).toBe("N");
     }
   });

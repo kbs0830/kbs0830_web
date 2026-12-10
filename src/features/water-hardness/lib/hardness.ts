@@ -40,7 +40,7 @@ export const CLASSES: readonly HardClass[] = [
 
 /** 數值 → 分類：≤60 軟、≤120 中等、≤180 硬、其餘很硬（小數照數值比，60.4 算中等） */
 export function classify(v: number): HardClass {
-  return CLASSES.find((c) => v <= c.max) ?? CLASSES[CLASSES.length - 1];
+  return CLASSES.find((c) => v <= c.max) ?? CLASSES.at(-1)!;
 }
 
 type Rec = readonly [value: number, name: string];
@@ -120,8 +120,8 @@ export function countyStat(county: string, data: Raw = DATA): CountyStat | null 
   const byClass: Record<ClassId, number> = { soft: 0, moderate: 0, hard: 0, "very-hard": 0 };
   for (const x of v) byClass[classify(x).id]++;
   return {
-    county, n: v.length, mean, median, min: v[0], max: v[v.length - 1],
-    minTown: rows[0].name, maxTown: rows[rows.length - 1].name,
+    county, n: v.length, mean, median, min: v[0], max: v.at(-1)!,
+    minTown: rows[0].name, maxTown: rows.at(-1)!.name,
     cls: classify(mean), byClass, spread: Object.values(byClass).filter(Boolean).length,
   };
 }

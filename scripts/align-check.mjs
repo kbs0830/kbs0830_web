@@ -139,7 +139,7 @@ for (const f of found) {
 }
 const ORDER = ["rows", "left", "spacing", "icons", "error"];
 const list = [...groups.values()].sort((a, b) => ORDER.indexOf(a.check) - ORDER.indexOf(b.check) || b.max - a.max);
-const esc = (s) => String(s).replace(/\|/g, "\\|");
+const esc = (s) => String(s).replaceAll("|", "\\|");
 const lines = [
   `# 對齊檢查 ${stamp}`,
   "",

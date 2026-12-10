@@ -390,7 +390,7 @@ export function alignScan({ only, scope, exclude, tol = 2 }) {
       out.push({
         check: "icons",
         kind: "圖示跟文字沒有垂直置中",
-        sig: `${desc(host)}：${el.tagName.toLowerCase()} ${Math.round(r.width)}×${Math.round(r.height)} 比字${d > 0 ? "低" : "高"}（字 ${cs(best.n.parentElement).fontSize} ${cs(best.n.parentElement).fontFamily.split(",")[0].replace(/"/g, "")}）`,
+        sig: `${desc(host)}：${el.tagName.toLowerCase()} ${Math.round(r.width)}×${Math.round(r.height)} 比字${d > 0 ? "低" : "高"}（字 ${cs(best.n.parentElement).fontSize} ${cs(best.n.parentElement).fontFamily.split(",")[0].replaceAll('"', "")}）`,
         px: r1(Math.abs(d)),
         ids: [idOf(el), idOf(host)],
       });

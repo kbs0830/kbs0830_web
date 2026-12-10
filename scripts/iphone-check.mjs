@@ -329,13 +329,13 @@ function summary() {
   const compact = rows
     .map((r) =>
       r.error
-        ? `| \`${r.path}\` | ✗ ${r.error.replace(/\|/g, "／")} | | | | | | |`
+        ? `| \`${r.path}\` | ✗ ${r.error.replaceAll("|", "／")} | | | | | | |`
         : `| \`${r.path}\` | ${r.lcpSupported ? r.lcp : "—（沒有 LCP 觀察器）"} | ${r.fcp} | ${clsOk ? r.cls : "—"} | ${r.overflowX > 0 ? `${r.overflowX}px` : "0"} | ${r.consoleErrors.length}／${r.errors.length}／${r.failed.length} | ${r.axe ? r.axe.length : "（沒跑）"} | ${r.ux ? `${r.ux.smallText}／${r.ux.clippedN}` : ""} |`,
     )
     .join("\n");
   const details = rows
     .filter((r) => r.consoleErrors.length || r.errors.length || r.failed.length || r.overflowX > 0)
-    .map((r) => `- \`${r.path}\`：${[r.overflowX > 0 && `橫向溢出 ${r.overflowX}px`, ...r.consoleErrors.slice(0, 3).map((x) => `console：${x}`), ...r.errors.slice(0, 3).map((x) => `例外：${x}`), ...r.failed.slice(0, 3).map((x) => `失敗：${x}`)].filter(Boolean).join("；")}`.replace(/\|/g, "／"))
+    .map((r) => `- \`${r.path}\`：${[r.overflowX > 0 && `橫向溢出 ${r.overflowX}px`, ...r.consoleErrors.slice(0, 3).map((x) => `console：${x}`), ...r.errors.slice(0, 3).map((x) => `例外：${x}`), ...r.failed.slice(0, 3).map((x) => `失敗：${x}`)].filter(Boolean).join("；")}`.replaceAll("|", "／"))
     .join("\n");
   // summaryTable 前面那張表是手機／桌機的欄位（待機 fps、捲動 fps），iPhone 沒有，只拿後面 UX、axe 兩段
   const extra = summaryTable(rows, { minFontPx: target.minFontPx }).split(/\n(?=## )/).slice(1).join("\n").replace("axe（減少動態效果下掃）", "axe（iPhone 不能開減少動態效果：先把整頁捲過一遍讓淡入播完再掃）");

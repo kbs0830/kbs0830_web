@@ -51,7 +51,7 @@ const KUNREI: Record<string, string> = {
 };
 
 const toHira = (s: string) =>
-  s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/ヷ/g, "ゔぁ").replace(/ヴ/g, "ゔ");
+  s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replaceAll("ヷ", "ゔぁ").replaceAll("ヴ", "ゔ");
 
 interface Syl {
   /** ヘボン式（小寫）；"N"＝ん、"Q"＝っ、"L"＝長音符號ー */
@@ -116,7 +116,7 @@ function convertWord(hira: string, sys: RomajiSystem, lang: Lang): { ok: true; t
       continue;
     }
     // 長音：ああ、うう、ええ、おお、おう（い 接 い 不算長音：ii）
-    const v = s.r[s.r.length - 1];
+    const v = s.r.at(-1)!;
     const isLongSecond =
       prevVowel !== "" &&
       s.r.length === 1 &&

@@ -4,7 +4,7 @@
 // 文章是自己寫的、沒有 JSX 元件；之後文章用到新語法（表格、圖片），這裡要跟著補，md-html.test.ts 有每篇都轉得出來的檢查。
 import { SITE_URL } from "@/shared/site/site";
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escapeHtml = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 /** 行內：`code`、**粗體**、[文字](網址)。程式碼裡的東西不再處理 */
 export function inline(text: string): string {

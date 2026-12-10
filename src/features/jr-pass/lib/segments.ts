@@ -35,7 +35,7 @@ const IDS = [
 const AREA_OF: Record<string, Area> = { "shin-osaka-hiroshima": "kansai", "hakata-hiroshima": "kyushu" };
 
 /** 新幹線車名裡的「」拿掉、多個車名用／分隔，畫面短一點 */
-const trainName = (s: string) => s.replace(/」「/g, "／").replace(/[「」]/g, " ").replace(/\s+/g, " ").trim();
+const trainName = (s: string) => s.replaceAll("」「", "／").replace(/[「」]/g, " ").replace(/\s+/g, " ").trim();
 
 function fromRoutes(): Segment[] {
   return IDS.map((id) => {

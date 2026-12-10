@@ -10,7 +10,7 @@ const BLOCKED = new Set([401, 403, 429, 999]);
 function extractExternalLinks(html, siteHost) {
   const out = new Set();
   for (const m of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
-    const raw = (m[1] ?? m[2] ?? "").replace(/&amp;/g, "&").trim();
+    const raw = (m[1] ?? m[2] ?? "").replaceAll("&amp;", "&").trim();
     if (!/^https?:\/\//i.test(raw)) continue;
     let u;
     try {

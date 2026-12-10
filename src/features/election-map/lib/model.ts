@@ -205,7 +205,7 @@ export function summarize(hs: HistRow[]): HistSummary | null {
   let i = hs.length - 1;
   while (i > 0 && hs[i - 1].p === hs[i].p) i--;
   const terms = hs.length - i;
-  const years = (new Date(hs[hs.length - 1].d).getTime() - new Date(hs[i].d).getTime()) / 31_557_600_000;
+  const years = (new Date(hs.at(-1)!.d).getTime() - new Date(hs[i].d).getTime()) / 31_557_600_000;
   let flips = 0;
   for (let j = 1; j < hs.length; j++) if (hs[j].p !== hs[j - 1].p) flips++;
   let prev: HistSummary["prev"] = null;

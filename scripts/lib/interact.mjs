@@ -556,7 +556,7 @@ export function summary(results, { title, stamp, base, dark, kind = "phone", not
   const rows = results
     .map(
       (r) =>
-        `| ${r.name} | ${r.ok ? "✓" : `✗ ${String(r.why ?? "").replace(/\|/g, "／")}`} | ${r.responseMs ? `${r.responseMs}（${r.responseBy}）` : "<16"} | ${r.screen ? (kind === "desktop" ? `${r.screen.frames}／${r.screen.janky}／${r.screen.maxMs}` : `${r.screen.frames}／${r.screen.maxMs}／${r.screen.stalls}`) : "—"} | ${r.loaf50 ?? "—"}（${r.loafMax ?? "—"}） | ${r.errors?.length ? r.errors.join("；").replace(/\|/g, "／") : "—"} |`,
+        `| ${r.name} | ${r.ok ? "✓" : `✗ ${String(r.why ?? "").replaceAll("|", "／")}`} | ${r.responseMs ? `${r.responseMs}（${r.responseBy}）` : "<16"} | ${r.screen ? (kind === "desktop" ? `${r.screen.frames}／${r.screen.janky}／${r.screen.maxMs}` : `${r.screen.frames}／${r.screen.maxMs}／${r.screen.stalls}`) : "—"} | ${r.loaf50 ?? "—"}（${r.loafMax ?? "—"}） | ${r.errors?.length ? r.errors.join("；").replaceAll("|", "／") : "—"} |`,
     )
     .join("\n");
   const screenNote = kind === "desktop" ? "螢幕：動畫時間窗內 Chrome 合成器畫出來的影格數／掉格數（Chrome 判定會影響順暢度的）／最長一次有掉格的更新間隔 ms" : "螢幕：動畫時間窗內 SurfaceFlinger 的影格數／最長間隔 ms／>50ms 停頓次數";

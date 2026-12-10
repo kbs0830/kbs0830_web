@@ -99,7 +99,7 @@ function shell(s) {
     .replace(/(<tbody[^>]*>).*?(<\/tbody>)/gs, "$1⟨ROWS⟩$2")
     .replace(/>[^<]+</g, ">·<")
     .replace(/="[^"]*"/g, (m) => m.replace(/\d+(\.\d+)?/g, "0"))
-    .replace(/<!-- -->/g, "");
+    .replaceAll("<!-- -->", "");
 }
 
 function simpleDiff(a, b, max = 40) {

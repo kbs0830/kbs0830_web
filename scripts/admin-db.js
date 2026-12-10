@@ -97,7 +97,7 @@ const need = (cond, msg) => { if (!cond) { console.error(msg); process.exit(1); 
 
 function readDetail(a) {
   if (a["detail-file"]) return fs.readFileSync(a["detail-file"], "utf8").replace(/\r\n/g, "\n").trimEnd();
-  if (typeof a.detail === "string") return a.detail.replace(/\\n/g, "\n");
+  if (typeof a.detail === "string") return a.detail.replaceAll("\\n", "\n");
   return undefined;
 }
 
@@ -110,7 +110,7 @@ if (cmd === "search") {
   const LABEL_SRC = { todo: "待辦", "todo:done": "待辦（已完成）", "todo:dropped": "待辦（不做）", done: "完成紀錄", log: "操作紀錄" };
   let rows;
   if ([...q].length >= 3) {
-    const phrase = `"${q.replace(/"/g, '""')}"`;
+    const phrase = `"${q.replaceAll('"', '""')}"`;
     rows = db
       .prepare("SELECT src, ref, highlight(search, 2, '【', '】') AS title, snippet(search, 3, '【', '】', '…', 14) AS snippet FROM search WHERE search MATCH ? ORDER BY rank LIMIT 40")
       .all(phrase);
@@ -126,7 +126,7 @@ if (cmd === "search") {
   need(dest, "用法：node scripts/admin-db.js backup <備份檔路徑>");
   fs.mkdirSync(path.dirname(path.resolve(dest)), { recursive: true });
   fs.rmSync(dest, { force: true });
-  db.exec(`VACUUM INTO '${path.resolve(dest).replace(/'/g, "''")}'`);
+  db.exec(`VACUUM INTO '${path.resolve(dest).replaceAll("'", "''")}'`);
   // using（Node 24 起的 Explicit Resource Management，2026-11-30）：離開這個區塊就自動 close，
   // 中間的 prepare 丟錯（備份檔壞掉、少了 todos 表）也一樣會關，不用自己寫 try/finally
   let ok, n;
@@ -222,7 +222,7 @@ if (cmd === "search") {
     const t = getTodo(a._[0]);
     need(t, `找不到 ${a._[0]}`);
     let detail = readDetail(a) ?? t.detail;
-    if (typeof a.append === "string") detail = `${detail}\n${a.append.replace(/\\n/g, "\n")}`.trim();
+    if (typeof a.append === "string") detail = `${detail}\n${a.append.replaceAll("\\n", "\n")}`.trim();
     need(!a.size || SIZE[a.size], "--size 只能 S／M／L");
     db.prepare("UPDATE todos SET title = ?, detail = ?, size = ?, section = ?, grp = ?, needs_you = ?, recommended = ?, updated_at = ? WHERE id = ?").run(
       typeof a.title === "string" ? a.title : t.title,
@@ -254,13 +254,13 @@ ${line}`.trim(), now, t.id);
     need(sub !== "drop" || typeof a.note === "string", "不做要寫理由：--note \"…\"");
     const status = sub === "done" ? "done" : sub === "drop" ? "dropped" : "open";
     const tag = sub === "done" ? "✅ 完成" : sub === "drop" ? "不做的理由" : "重新打開";
-    const detail = typeof a.note === "string" ? `${t.detail}\n**${tag}（${tw(now).slice(0, 10)}）**：${a.note.replace(/\\n/g, "\n")}`.trim() : t.detail;
+    const detail = typeof a.note === "string" ? `${t.detail}\n**${tag}（${tw(now).slice(0, 10)}）**：${a.note.replaceAll("\\n", "\n")}`.trim() : t.detail;
     db.prepare("UPDATE todos SET status = ?, detail = ?, done_at = ?, updated_at = ? WHERE id = ?").run(status, detail, status === "open" ? null : now, now, t.id);
     // 完成的歷史只留 /admin/done 一份：待辦標完成時順手補一筆完成紀錄（2026-11-26，使用者同意「待辦的已完成跟完成會衝突」）
     if (sub === "done" && version >= 4) {
       const minSort = db.prepare("SELECT MIN(sort) m FROM done_log").get().m ?? 10;
       const title = `${t.code ? `${t.code} ` : ""}${t.title}`;
-      const doneNote = typeof a.note === "string" ? a.note.replace(/\\n/g, "\n") : "完成";
+      const doneNote = typeof a.note === "string" ? a.note.replaceAll("\\n", "\n") : "完成";
       const body = [`- [x] ${doneNote}`, "", "**原待辦說明**", t.detail].join("\n");
       db.prepare("INSERT INTO done_log (day, title, body, sort, created_at) VALUES (?, ?, ?, ?, ?)").run(tw(now).slice(0, 10), title, body, minSort - 10, now);
       log("done.add", `（待辦完成）${title}`);

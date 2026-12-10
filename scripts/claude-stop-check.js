@@ -59,7 +59,7 @@ function ownToolInputs(file) {
       for (const c of msg.content) if (c && c.type === "tool_use") parts.push(touchedText(c));
     }
     // Windows 路徑的反斜線統一成 / 方便跟 git 的路徑比對
-    return parts.filter(Boolean).join("\n").replace(/\\/g, "/");
+    return parts.filter(Boolean).join("\n").replaceAll("\\", "/");
   } catch {
     return "";
   }

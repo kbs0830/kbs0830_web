@@ -66,7 +66,7 @@ export default function TypeQuiz({ locale = "zh-Hant", onNumbers }: { locale?: L
   const [path, setPath] = useState<string[]>(["start"]);
   const [result, setResult] = useState<TrainType | null>(null);
   const [sort, setSort] = useState<{ key: TypeSort; desc: boolean }>({ key: "default", desc: false });
-  const node = QUIZ[path[path.length - 1]];
+  const node = QUIZ[path.at(-1)!];
 
   const pick = (o: (typeof node.options)[number]) => {
     if (o.result) setResult(TRAIN_TYPES.find((t) => t.id === o.result) ?? null);

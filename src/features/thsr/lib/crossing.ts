@@ -26,7 +26,7 @@ export function buildChainage(trains: readonly Train[], stationCount = 12): numb
 /** t 分鐘時列車的位置（chainage）；不在行駛時間內回傳 undefined */
 export function positionAt(train: Train, t: number, ch: readonly number[]): number | undefined {
   const s = train.stops;
-  if (t < s[0][1] || t > s[s.length - 1][1]) return undefined;
+  if (t < s[0][1] || t > s.at(-1)![1]) return undefined;
   for (let i = 0; i + 1 < s.length; i++) {
     const [a, ta] = s[i];
     const [b, tb] = s[i + 1];
@@ -91,7 +91,7 @@ function locate(x: Train, p: number, ch: readonly number[]): Pick<CrossEvent, "s
 export function oppositeCrossings(x: Train, y: Train, ch: readonly number[]): { time: number; pos: number } | undefined {
   if (x.dir === y.dir) return undefined;
   const lo = Math.max(x.stops[0][1], y.stops[0][1]);
-  const hi = Math.min(x.stops[x.stops.length - 1][1], y.stops[y.stops.length - 1][1]);
+  const hi = Math.min(x.stops.at(-1)![1], y.stops.at(-1)![1]);
   if (lo > hi) return undefined;
   const pts = new Set<number>([lo, hi]);
   for (const [, t] of x.stops) if (t > lo && t < hi) pts.add(t);

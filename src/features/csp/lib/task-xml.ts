@@ -31,9 +31,9 @@ export function parseXml(src: string, lang: Lang = "zh"): { ok: true; root: XNod
     if (m.index !== last) return { ok: false, error: L(lang, `第 ${s.slice(0, last).split("\n").length} 行附近看不懂，可能不是 XML`, `Can't make sense of the text near line ${s.slice(0, last).split("\n").length}; this may not be XML`) };
     last = re.lastIndex;
     if (m[5] !== undefined) {
-      if (stack.length) stack[stack.length - 1].text += m[5];
+      if (stack.length) stack.at(-1)!.text += m[5];
     } else if (m[6] !== undefined) {
-      if (stack.length) stack[stack.length - 1].text += decode(m[6]);
+      if (stack.length) stack.at(-1)!.text += decode(m[6]);
       else if (m[6].trim()) return { ok: false, error: L(lang, "XML 最外層之外有多餘的文字", "There is extra text outside the root element") };
     } else if (m[1]) {
       const top = stack.pop();
@@ -42,14 +42,14 @@ export function parseXml(src: string, lang: Lang = "zh"): { ok: true; root: XNod
       const attrs: Record<string, string> = {};
       for (const a of m[3].matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1]] = decode(a[2] ?? a[3] ?? "");
       const node: XNode = { name: m[2], attrs, children: [], text: "" };
-      if (stack.length) stack[stack.length - 1].children.push(node);
+      if (stack.length) stack.at(-1)!.children.push(node);
       else if (root) return { ok: false, error: L(lang, "有兩個最外層元素", "There are two root elements") };
       else root = node;
       if (!m[4]) stack.push(node);
     }
   }
   if (last !== s.length) return { ok: false, error: L(lang, "後面有看不懂的內容", "Unreadable content at the end") };
-  if (stack.length) return { ok: false, error: L(lang, `<${stack[stack.length - 1].name}> 沒有結束（XML 被截斷了？）`, `<${stack[stack.length - 1].name}> is never closed (was the XML cut off?)`) };
+  if (stack.length) return { ok: false, error: L(lang, `<${stack.at(-1)!.name}> 沒有結束（XML 被截斷了？）`, `<${stack.at(-1)!.name}> is never closed (was the XML cut off?)`) };
   if (!root) return { ok: false, error: L(lang, "沒有找到 XML 元素", "No XML element found") };
   return { ok: true, root };
 }

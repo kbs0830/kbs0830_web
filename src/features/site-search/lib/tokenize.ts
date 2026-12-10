@@ -89,7 +89,7 @@ export function parseQuery(raw: string): ParsedQuery {
       if (grams.length > 1) {
         looseParts.push(`(${grams.map((g) => `"${g}"`).join(" OR ")})`);
         looseRuns.push(grams);
-      } else looseParts.push(parts[parts.length - 1]);
+      } else looseParts.push(parts.at(-1)!);
       needles.push(text);
       return;
     }

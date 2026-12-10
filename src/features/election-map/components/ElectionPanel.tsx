@@ -271,7 +271,7 @@ function History({ s, k, ds }: { s: State; k: string; ds: PartyDs }) {
   if (!sum) return null;
   const def = dsDef(s.ds);
   const pname = (p: number) => partyShort(ds.parties[p] ?? "");
-  const last = hs[hs.length - 1];
+  const last = hs.at(-1)!;
   const T0 = Math.floor(yearFrac(hs[0].d));
   const T1 = Math.ceil(yearFrac(last.d) + 4.2);
   const pos = (y: number) => ((y - T0) / (T1 - T0)) * 100;

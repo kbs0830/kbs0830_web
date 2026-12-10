@@ -374,7 +374,7 @@ await browser.close();
 
 // ---------- 3. 輸出 ----------
 const rows = results.map((r) => {
-  const c = (k) => `${r.cases[k].s} ${r.cases[k].note.replace(/\|/g, "／")}`;
+  const c = (k) => `${r.cases[k].s} ${r.cases[k].note.replaceAll("|", "／")}`;
   return `| \`${r.path}\`<br><sub>${r.apis.map((a) => a.replace(/^GET /, "")).join("<br>")}</sub> | ${c("a")} | ${c("b")} | ${c("c")} | ${c("d")} |`;
 });
 const md = ["| 頁面（打的 API） | (a) 500 | (b) 空 | (c) 300 字 | (d) 延遲 15 秒 |", "|---|---|---|---|---|", ...rows].join("\n");

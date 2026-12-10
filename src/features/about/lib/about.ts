@@ -167,7 +167,7 @@ export const skillTiers = [
   { min: 1, zh: "学習中", en: "Learning" },
 ] as const;
 export type SkillTier = (typeof skillTiers)[number];
-export const skillTierOf = (level: number): SkillTier => skillTiers.find((t) => level >= t.min) ?? skillTiers[skillTiers.length - 1];
+export const skillTierOf = (level: number): SkillTier => skillTiers.find((t) => level >= t.min) ?? skillTiers.at(-1)!;
 
 // 英文首頁的同一張卡（2026-12-01 雙語版）：格式一樣「標籤＋全形空格＋值」，值用「 · 」分段（AboutSection 照這個切）
 export const statusLinesEn = [

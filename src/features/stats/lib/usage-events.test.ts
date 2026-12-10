@@ -126,8 +126,8 @@ describe("儲存與彙總", () => {
   });
 
   it("summarize：漏斗比例的分母是停留事件數、停留分區、點擊／起訖由多到少、錯誤依訊息合併", () => {
-    const a = JSON.parse(JSON.stringify({ scroll: { "/blog/x|25": 8, "/blog/x|50": 5, "/blog/x|75": 3, "/blog/x|100": 2 }, click: { "/tools|tool-fav": 3, "/now|theme-toggle": 9 }, dwell: { "/blog/x|0": 4, "/blog/x|3": 6 }, route: { "/thsr/seats|台北|左營": 2, "/bus|高雄|台北": 5 }, err: { "/x.js:1|boom": { n: 2, last: 100, pages: { "/a": 2 }, br: { c: 2 } } } })) as DayStore;
-    const b = JSON.parse(JSON.stringify({ scroll: { "/blog/x|25": 2 }, click: { "/tools|tool-fav": 4 }, dwell: { "/blog/x|3": 2 }, route: { "/thsr/seats|台北|左營": 9 }, err: { "/x.js:1|boom": { n: 1, last: 300, pages: { "/b": 1 }, br: { s: 1 } } } })) as DayStore;
+    const a = structuredClone({ scroll: { "/blog/x|25": 8, "/blog/x|50": 5, "/blog/x|75": 3, "/blog/x|100": 2 }, click: { "/tools|tool-fav": 3, "/now|theme-toggle": 9 }, dwell: { "/blog/x|0": 4, "/blog/x|3": 6 }, route: { "/thsr/seats|台北|左營": 2, "/bus|高雄|台北": 5 }, err: { "/x.js:1|boom": { n: 2, last: 100, pages: { "/a": 2 }, br: { c: 2 } } } }) as DayStore;
+    const b = structuredClone({ scroll: { "/blog/x|25": 2 }, click: { "/tools|tool-fav": 4 }, dwell: { "/blog/x|3": 2 }, route: { "/thsr/seats|台北|左營": 9 }, err: { "/x.js:1|boom": { n: 1, last: 300, pages: { "/b": 1 }, br: { s: 1 } } } }) as DayStore;
     const s = summarize([a, b]);
     expect(s.funnel).toEqual([{ path: "/blog/x", views: 12, steps: [10, 5, 3, 2] }]);
     expect(s.dwell).toEqual([{ path: "/blog/x", buckets: [4, 0, 0, 8, 0], total: 12 }]);
