@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compare, decodePicks, encodePicks, jrpFor, PRESETS, verdict, type Picks } from "@/features/jr-pass/lib/calc";
+import { compare, decodePicks, encodePicks, jrpFor, passPrice, PRESETS, verdict, type Picks } from "@/features/jr-pass/lib/calc";
 import { JRP, NOZOMI_TICKET, REGIONAL_PASSES } from "@/features/jr-pass/lib/passes";
 import { SEGMENTS } from "@/features/jr-pass/lib/segments";
 
@@ -112,6 +112,51 @@ describe("比較", () => {
     const c = run(preset("golden").picks);
     expect(c.single.yen).toBe(32040);
     expect(c.regional?.yen).toBe(41440);
+  });
+
+  it("JR 東日本券：東京⇄輕井澤來回（3 天）單買 12,260 比東京廣域券 16,000 便宜；來回 3 次以上才輪到廣域券", () => {
+    // 單買 6,130×2 = 12,260；東京廣域券 3 日 16,000（只涵蓋輕井澤）；全國 JR Pass 7 日 50,000
+    const c = run({ "tokyo-karuizawa": 2 }, 3);
+    expect(c.single.yen).toBe(12260);
+    expect(c.regional?.yen).toBe(16000);
+    expect(c.regional?.passes.map((p) => `${p.id}:${p.days}`)).toEqual(["east-wide:3"]);
+    expect(c.best).toBe("single");
+    expect(verdict(c)).toBe("你的行程單買便宜 37,740 日圓，不建議買全國 JR Pass。地區券也沒有比較省（東京廣域券合計多 3,740 日圓）。");
+    // 6,130×3 = 18,390 > 16,000：廣域券省 2,390
+    const three = run({ "tokyo-karuizawa": 3 }, 3);
+    expect(three.single.yen).toBe(18390);
+    expect(three.regional?.yen).toBe(16000);
+    expect(three.best).toBe("regional");
+    expect(verdict(three)).toBe("買東京廣域券（3 日）最划算：比單買省 2,390 日圓，比全國 JR Pass 省 34,000 日圓。");
+  });
+
+  it("JR 東日本券：東京→仙台來回單買 23,260，東日本券 5 日 35,000 沒有比較省；仙台來回＋輕井澤來回（5 天）才回本", () => {
+    // 11,630×2 = 23,260；東日本券 5 日 35,000（涵蓋仙台）；東京廣域券不涵蓋仙台；東日本・南北海道券 6 日 40,000
+    const s = run({ "tokyo-sendai": 2 }, 5);
+    expect(s.single.yen).toBe(23260);
+    expect(s.regional?.yen).toBe(35000);
+    expect(s.regional?.passes.map((p) => p.id)).toEqual(["east-pass"]);
+    expect(s.best).toBe("single");
+    // 仙台來回 23,260＋輕井澤來回 12,260 = 35,520；東日本券 5 日 35,000 一張全包（省 520）；東京廣域券 16,000＋仙台單買 23,260 = 39,260 比較貴
+    const both = run({ "tokyo-sendai": 2, "tokyo-karuizawa": 2 }, 5);
+    expect(both.single.yen).toBe(35520);
+    expect(both.regional?.yen).toBe(35000);
+    expect(both.regional?.passes.map((p) => `${p.id}:${p.days}`)).toEqual(["east-pass:5"]);
+    expect(both.best).toBe("regional");
+    // 行程超過 5 天：東日本券改用 10 日券 50,000
+    expect(passPrice(REGIONAL_PASSES.find((p) => p.id === "east-pass")!, 8)).toEqual({ days: 10, yen: 50000 });
+  });
+
+  it("沒涵蓋的區段不算：東京→金澤、札幌→旭川、東京→大阪都不在 JR 東日本券範圍", () => {
+    for (const id of ["tokyo-kanazawa", "sapporo-asahikawa", "tokyo-shin-osaka"] as const) {
+      for (const p of REGIONAL_PASSES.filter((x) => x.id.startsWith("east-"))) expect(p.covers).not.toContain(id);
+    }
+    // 東京→金澤：JR 東日本三張券都不涵蓋，所以沒有地區券方案
+    expect(run({ "tokyo-kanazawa": 2 }, 5).regional).toBeNull();
+    // 東日本・南北海道券涵蓋函館、小樽，但 40,000 遠比單買貴；札幌→旭川不算
+    const h = run({ "sapporo-otaru": 2, "sapporo-hakodate": 2 }, 6);
+    expect(h.regional?.passes.map((p) => `${p.id}:${p.days}`)).toEqual(["hokkaido:7"]);
+    expect(REGIONAL_PASSES.find((p) => p.id === "east-hokkaido")?.prices).toEqual([{ days: 6, yen: 40000 }]);
   });
 
   it("8 天的行程要用 14 日券", () => {

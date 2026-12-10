@@ -7,9 +7,14 @@
 // - JR 西日本各券頁尾寫「Displayed information (including prices) is current as of August 1, 2024」，2026-12-09 實際打開頁面價格仍是這些
 // - 涵蓋範圍：只標「官方頁面或路線圖上看得到」的區段。JR 西日本地區券官方路線圖寫「Including NOZOMI and MIZUHO」；
 //   JR 九州券寫「MIZUHO, SAKURA, TSUBAME」都可坐，但博多～小倉（山陽新幹線）不行
-// 查證紀錄：side-session-notes 的 jr-pass-research-2026-12-09.md
+// - JR 東日本的三張外國旅客券（2026-12-10 用瀏覽器讀官網頁，官網對自動查詢回 403）：價格讀頁面文字、涵蓋範圍讀頁面的「使用區域」路線圖。
+//   只算官方明確寫涵蓋的區段：東京廣域券北陸新幹線只到輕井澤・佐久平、東北新幹線只到那須鹽原（仙台、金澤不算）；
+//   東日本券北陸新幹線只到上越妙高（金澤不算）；東日本・南北海道券路線圖寫「輕井澤・熱海・大月、旭川・富良野・美瑛在可利用區域外」
+// 查證紀錄：side-session-notes 的 jr-pass-research-2026-12-09.md、jr-east-passes-research-2026-12-10.md
 
 export const PASS_CHECKED = "2026-12-09";
+/** JR 東日本三張券的查證日 */
+export const EAST_CHECKED = "2026-12-10";
 
 export interface PassSrc {
   label: string;
@@ -27,6 +32,9 @@ export const PASS_SRC = {
   kansaiWide: { label: "JR 西日本：Kansai WIDE Area Pass", url: "https://www.westjr.co.jp/travel-information/en/tickets-passes/jrwest-rail-pass/kansai_wide/" },
   kansaiHiroshima: { label: "JR 西日本：Kansai-Hiroshima Area Pass", url: "https://www.westjr.co.jp/travel-information/en/tickets-passes/jrwest-rail-pass/kansai_hiroshima/" },
   sanyoSanin: { label: "JR 西日本：Sanyo-San'in Area Pass", url: "https://www.westjr.co.jp/travel-information/en/tickets-passes/jrwest-rail-pass/sanyo_sanin/" },
+  eastWide: { label: "JR 東日本：JR TOKYO Wide Pass（JR東京廣域周遊券）", url: "https://www.jreast.co.jp/zh-CHT/multi/pass/tokyowidepass.html" },
+  eastPass: { label: "JR 東日本：JR EAST PASS（Tohoku area）（JR東日本鐵路周遊券）", url: "https://www.jreast.co.jp/zh-CHT/multi/pass/eastpass.html" },
+  eastHokkaido: { label: "JR 東日本：JR EAST-SOUTH HOKKAIDO Rail Pass（JR東日本・南北海道鐵路周遊券）", url: "https://www.jreast.co.jp/zh-CHT/multi/pass/easthokkaido.html" },
   hokkaido: { label: "JR 北海道：Hokkaido Rail Pass 等", url: "https://www.jrhokkaido.co.jp/global/english/ticket/railpass/index.html" },
 } as const satisfies Record<string, PassSrc>;
 
@@ -199,5 +207,42 @@ export const REGIONAL_PASSES: RegionalPass[] = [
     covers: ["sapporo-otaru", "sapporo-asahikawa"],
     coverNote: "新千歲機場、札幌、小樽、富良野、美瑛、旭川；到不了函館。",
     src: PASS_SRC.hokkaido,
+  },
+  // 以下三張是 JR 東日本的外國旅客券（官網只有一種價格，網路預約與窗口價沒有差別；連續天數；兒童半價）。2026-12-10 查證
+  {
+    id: "east-wide",
+    name: "JR 東京廣域周遊券（JR TOKYO Wide Pass）",
+    short: "東京廣域券",
+    company: "JR 東日本",
+    prices: [{ days: 3, yen: 16000 }],
+    covers: ["tokyo-karuizawa"],
+    coverNote:
+      "JR 東日本線的東京近郊：北陸新幹線到輕井澤・佐久平、上越新幹線到越後湯澤・GALA 湯澤、東北新幹線只到那須鹽原（到不了仙台）；另含日光・鬼怒川（東武直通特急）、富士急行、伊豆急行。不含東海道新幹線，也到不了金澤。",
+    src: PASS_SRC.eastWide,
+  },
+  {
+    id: "east-pass",
+    name: "JR 東日本鐵路周遊券（JR EAST PASS Tohoku area）",
+    short: "東日本券",
+    company: "JR 東日本",
+    prices: [
+      { days: 5, yen: 35000 },
+      { days: 10, yen: 50000 },
+    ],
+    covers: ["tokyo-sendai", "tokyo-karuizawa"],
+    coverNote:
+      "JR 東日本全線：東北、上越、山形、秋田新幹線（到新青森，含仙台）、北陸新幹線到上越妙高（輕井澤、長野可以，金澤不行），另含日光・鬼怒川（東武直通特急）、區域內 JR 巴士；富士急行、伊豆急行不行，東海道新幹線也不行。",
+    src: PASS_SRC.eastPass,
+  },
+  {
+    id: "east-hokkaido",
+    name: "JR 東日本・南北海道鐵路周遊券（JR EAST-SOUTH HOKKAIDO Rail Pass）",
+    short: "東日本南北海道券",
+    company: "JR 東日本",
+    prices: [{ days: 6, yen: 40000 }],
+    covers: ["tokyo-sendai", "sapporo-otaru", "sapporo-hakodate"],
+    coverNote:
+      "JR 東日本線（東北、北海道新幹線）＋JR 北海道的函館・札幌・小樽地區；路線圖寫旭川・富良野・美瑛、輕井澤・熱海・大月在可利用區域外，所以札幌→旭川、東京→輕井澤不算涵蓋；不含東海道新幹線、道南漁火鐵道。",
+    src: PASS_SRC.eastHokkaido,
   },
 ];

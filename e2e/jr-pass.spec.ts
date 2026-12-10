@@ -56,6 +56,14 @@ test("分享網址打開結果一樣；不認得的區段丟掉", async ({ page 
   await expect(page.getByTestId("jp-bar-jrp")).toHaveAttribute("data-best", "true");
 });
 
+test("JR 東日本券：東京⇄輕井澤來回單買較省，來回 3 次以上才輪到東京廣域券", async ({ page }) => {
+  await page.goto("/tools/jr-pass?s=tokyo-karuizawa.2&d=3");
+  await expect(verdict(page)).toHaveText("你的行程單買便宜 37,740 日圓，不建議買全國 JR Pass。地區券也沒有比較省（東京廣域券合計多 3,740 日圓）。");
+  await expect(page.getByTestId("jp-bar-regional")).toContainText("東京廣域券 3 日 16,000 日圓");
+  await page.goto("/tools/jr-pass?s=tokyo-karuizawa.3&d=3");
+  await expect(verdict(page)).toHaveText("買東京廣域券（3 日）最划算：比單買省 2,390 日圓，比全國 JR Pass 省 34,000 日圓。");
+});
+
 test("規則說明收合在 HTML 裡、官方出處、FAQPage、canonical", async ({ page }) => {
   await page.goto("/tools/jr-pass");
   const nozomi = page.locator("#nozomi");
@@ -64,8 +72,8 @@ test("規則說明收合在 HTML 裡、官方出處、FAQPage、canonical", asyn
   await expect(nozomi).toContainText("每坐一次買一張");
   await expect(nozomi).toContainText("4,960 日圓");
   await expect(page.locator("#jrp-price")).toContainText("29,650 日圓");
-  await expect(page.locator("#regional li")).toHaveCount(7);
-  for (const host of ["japanrailpass.net", "jr-central.co.jp", "jrkyushu.co.jp", "westjr.co.jp", "jrhokkaido.co.jp", "jr-odekake.net"]) {
+  await expect(page.locator("#regional li")).toHaveCount(10);
+  for (const host of ["japanrailpass.net", "jr-central.co.jp", "jrkyushu.co.jp", "westjr.co.jp", "jrhokkaido.co.jp", "jr-odekake.net", "jreast.co.jp"]) {
     await expect(page.locator(`a[href*="${host}"]`).first(), host).toBeAttached();
   }
   expect(await page.locator('script[type="application/ld+json"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").includes('"FAQPage"')))).toBe(true);

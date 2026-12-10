@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { yen } from "@/features/jr-pass/lib/calc";
-import { JRP, NOZOMI_TICKET, PASS_CHECKED, PASS_SRC, REGIONAL_PASSES, type PassSrc } from "@/features/jr-pass/lib/passes";
+import { EAST_CHECKED, JRP, NOZOMI_TICKET, PASS_CHECKED, PASS_SRC, REGIONAL_PASSES, type PassSrc } from "@/features/jr-pass/lib/passes";
 import { FARE_CHECKED, FARE_SRC, SEGMENTS } from "@/features/jr-pass/lib/segments";
 
 // JR Pass 划算計算機的規則說明（Server Component，整段在 HTML 裡、收合在原生 <details>）：
@@ -99,8 +99,12 @@ export default function JrPassRules() {
             ))}
           </ul>
           <p className="mt-3 text-xs text-(--muted) text-pretty">
-            JR 九州另有南九州券（3 日 12,000，熊本～鹿兒島中央），這裡的區段用不到所以沒放進計算。JR 西日本頁面寫價格是 2024-08-01 的資訊，{PASS_CHECKED} 打開頁面仍是這些數字。JR
-            東日本的外國旅客券（JR TOKYO Wide Pass 等）官網對自動查詢回 403、沒讀到價格，所以東京出發的區段只比單買跟全國 JR Pass。
+            JR 九州另有南九州券（3 日 12,000，熊本～鹿兒島中央），這裡的區段用不到所以沒放進計算。JR 西日本頁面寫價格是 2024-08-01 的資訊，{PASS_CHECKED} 打開頁面仍是這些數字。
+          </p>
+          <p className="mt-2 text-xs text-(--muted) text-pretty">
+            JR 東日本的三張券（東京廣域券、東日本券、東日本・南北海道券）官網對自動查詢回 403，{EAST_CHECKED} 改用瀏覽器開官方頁，價格讀頁面文字、涵蓋範圍看頁面的使用區域路線圖；只算官方明確涵蓋的區段，
+            例如東京廣域券的北陸新幹線只到輕井澤、東北新幹線只到那須鹽原，所以仙台、金澤不算。官方網站另有「JR 東北・南北海道券」（32,000 日圓、6 日）等券，這裡沒收；
+            東京廣域券含富士急行、伊豆急行，但計算機沒有新宿→河口湖這類區段，所以那種用法沒算進去。
           </p>
         </Fold>
 
@@ -123,8 +127,8 @@ export default function JrPassRules() {
         </Fold>
       </div>
       <p className="mt-3 text-xs font-light leading-relaxed text-(--muted) text-pretty">
-        券價查證日 {PASS_CHECKED}、單程票價查證日 {FARE_CHECKED}。出處：<A s={PASS_SRC.jrpPrice} />、<A s={PASS_SRC.jrpRoute} />、<A s={PASS_SRC.kyushu} />、
-        <A s={PASS_SRC.kansaiWide} />、<A s={PASS_SRC.kansaiHiroshima} />、<A s={PASS_SRC.sanyoSanin} />、<A s={PASS_SRC.hokkaido} />。價格會調整，購買前以官網為準。
+        券價查證日 {PASS_CHECKED}（JR 東日本三張券 {EAST_CHECKED}）、單程票價查證日 {FARE_CHECKED}。出處：<A s={PASS_SRC.jrpPrice} />、<A s={PASS_SRC.jrpRoute} />、<A s={PASS_SRC.kyushu} />、
+        <A s={PASS_SRC.kansaiWide} />、<A s={PASS_SRC.kansaiHiroshima} />、<A s={PASS_SRC.sanyoSanin} />、<A s={PASS_SRC.hokkaido} />、<A s={PASS_SRC.eastWide} />、<A s={PASS_SRC.eastPass} />、<A s={PASS_SRC.eastHokkaido} />。價格會調整，購買前以官網為準。
       </p>
     </section>
   );

@@ -42,11 +42,11 @@ export default function Page() {
       <ToolFaq href="/tools/jr-pass" />
       <ToolNote>
         <p>
-          券價只寫官方網站讀到的數字（JAPAN RAIL PASS 官網、JR 九州、JR 西日本、JR 北海道、JR 集團新聞稿），單程票價跟{" "}
+          券價只寫官方網站讀到的數字（JAPAN RAIL PASS 官網、JR 九州、JR 西日本、JR 北海道、JR 東日本、JR 集團新聞稿），單程票價跟{" "}
           <Link href="/tools/japan-intercity" className={link}>
             日本城市間交通時間
           </Link>{" "}
-          同一批官方檢索。JR 東日本的地區券沒讀到官方價格，不列入比較。價格會調整（JR 每年 3 月改點、JR Pass 官網價格維持期間未定），買之前請再看一次官網。
+          同一批官方檢索。JR 東日本的三張外國旅客券（東京廣域券、東日本券、東日本・南北海道券）也納入比較，只算官方路線圖明確涵蓋的區段。價格會調整（JR 每年 3 月改點、JR Pass 官網價格維持期間未定），買之前請再看一次官網。
         </p>
       </ToolNote>
     </PageShell>
