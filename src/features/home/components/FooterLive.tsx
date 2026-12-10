@@ -18,7 +18,7 @@ export default function FooterLive({ className = "" }: { className?: string }) {
   return (
     <>
       {status && (
-        <Link href="/status" data-track="footer:status" className={`${className} inline-flex items-center gap-1.5 py-1 -my-1 transition-colors hover:text-(--accent) enter-fade`} title={t.statusTitle}>
+        <Link href="/status" data-track="footer:status" className={`${className} inline-flex items-center gap-1.5 max-sm:min-h-11 max-sm:-my-3 sm:py-1 sm:-my-1 transition-colors hover:text-(--accent) enter-fade`} title={t.statusTitle}>
           <span aria-hidden className={`size-1.5 rounded-full ${ok ? "bg-(--ok)" : "bg-(--warn)"}`} />
           <span className={ok ? "" : "text-(--warn)"}>{ok ? t.statusOk : t.statusDown(status.downMinutes)}</span>
         </Link>

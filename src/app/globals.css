@@ -749,18 +749,23 @@ details[open]::details-content {
   }
 }
 
-/* 手機最小字級（2026-12-03 全站 UI/UX 健檢包 A）：全站的分組小標、標籤、數字單位大量用 11px（桌機 10px）等寬灰字，
-   /flights 一頁就 106 處、高雄事故 99 處。一處一處改要動 360 多個地方、還會跟正在改頁面的工人撞檔案，所以從這裡一次拉：
-   手機（< 640px）10／11px 一律算 12px，桌機 10px 算 11px。顏色是 --muted（淺色 5.1:1、深色 5.4:1，都過 4.5:1）。
-   - 不放 @layer：要壓過 Tailwind 的 .text-[11px]（utilities 層）。手機這條只在 < 640px 生效，不會跟 sm:／md: 的字級打架；
-     桌機那條排除了同時寫 md:／lg:／xl: 字級的元素（例：text-[10px] md:text-sm，那顆在 md 以上要照它自己的）
+/* 最小字級 12px（2026-12-03 包 A 先做手機；2026-12-10 觸控範圍包：桌機也拉到 12px，使用者：「分組小標 11px→12px」）：
+   全站的分組小標、標籤、數字單位大量用 10／11px 等寬灰字，/flights 一頁就 106 處、高雄事故 99 處。一處一處改要動 360 多個地方、
+   還會跟正在改頁面的工人撞檔案，所以從這裡一次拉：所有寬度 9／10／11px 一律算 12px（text-xs 的大小）。
+   顏色是 --muted（淺色 5.1:1、深色 5.4:1，都過 4.5:1）。
+   - 不放 @layer：要壓過 Tailwind 的 .text-[11px]（utilities 層）
+   - 640px 以上排除同時寫 md:／lg:／xl: 字級的元素（例：text-[10px] md:text-sm，那顆在 md 以上要照它自己的）；
+     但這種元素在 640～767px（md 還沒生效）用的還是 10／11px，下面第三條補上
    - SVG 裡的文字不動：圖表座標軸字是照 viewBox 排好的，放大會疊在一起
-   - 新寫的元件還是直接用 text-xs（12px）；這裡是兜底，不是鼓勵繼續寫 11px */
+   - 新寫的元件直接用 text-xs（12px）；這裡是兜底，不是鼓勵繼續寫 10／11px */
 @media (width < 640px) {
   :is(.text-\[9px\], .text-\[10px\], .text-\[11px\], .max-md\:text-\[10px\]):not(svg *) { font-size: 12px; }
 }
 @media (width >= 640px) {
-  :is(.text-\[9px\], .text-\[10px\], .sm\:text-\[10px\]):not(svg *, [class*="md:text-"], [class*="lg:text-"], [class*="xl:text-"]) { font-size: 11px; }
+  :is(.text-\[9px\], .text-\[10px\], .text-\[11px\], .sm\:text-\[10px\]):not(svg *, [class*="md:text-"], [class*="lg:text-"], [class*="xl:text-"]) { font-size: 12px; }
+}
+@media (640px <= width < 768px) {
+  :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]):not(svg *, [class*="sm:text-"]) { font-size: 12px; }
 }
 
 /* 輸入框手機字級 ≥ 16px（2026-12-03 包 A）：iPhone Safari 點進字級 < 16px 的輸入框會把整頁放大，打完字還要自己縮回來
@@ -770,6 +775,14 @@ details[open]::details-content {
 @media (width < 640px) {
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"]), select, textarea):not([class*="text-lg"], [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"]) {
     font-size: 16px;
+  }
+}
+
+/* 輸入框手機高度 ≥ 44px（2026-12-10 觸控範圍包）：文字輸入框、下拉選單、多行輸入框一律 min-height 44px（元件上已經 min-h-11 的不受影響）。
+   勾選框、單選、滑桿這些不是文字框的不管（勾選框的可點範圍是外層 <label>，量 label） */
+@media (width < 640px) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="button"], [type="submit"], [type="reset"], [type="image"]), select, textarea) {
+    min-height: 44px;
   }
 }
 

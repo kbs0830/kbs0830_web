@@ -130,7 +130,7 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
         {allRoutes.length > TOP_ROUTES && (
           // 原生 <details>：零 JS、鍵盤可操作；::details-content 的展開動畫沿用 globals.css
           <details className="group">
-            <summary className="cursor-pointer list-none py-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono">
+            <summary className="cursor-pointer list-none py-3.5 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono">
               <span className="group-open:hidden">{en ? `+ ${allRoutes.length - TOP_ROUTES} more routes` : `＋ 其他 ${allRoutes.length - TOP_ROUTES} 條航線 · More`}</span>
               <span className="hidden group-open:inline">{en ? "− Less" : "－ 收起 · Less"}</span>
             </summary>
@@ -174,7 +174,7 @@ export default function FlightsView({ locale = "zh-Hant" }: { locale?: Locale })
         </ul>
       </section>
 
-      <Link href={localeHref(locale, "/hotels")} className="inline-block mt-12 py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
+      <Link href={localeHref(locale, "/hotels")} className="inline-block mt-12 py-3.5 -my-3.5 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
         <BedIcon size={14} className="inline-block align-[-2px] mr-1.5" />
         {en ? "Hotel Log →" : "住宿紀錄 · Hotel Log →"}
       </Link>

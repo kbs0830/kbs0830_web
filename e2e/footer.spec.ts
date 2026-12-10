@@ -6,7 +6,7 @@ import { gotoReady } from "./helpers";
 //   - 手機：版權與「12-08 更新」同一列、沒有「· kbs0830」連結；第二列語言＋隱私權＋無障礙＋「更多 +」
 //   - 每個連結都有 data-track="footer:*"（只存彙總次數；沒有它就查不到頁尾連結的點擊）
 // 高度上限是防退步：改版前手機子頁 173px、首頁 266px（390px）。量 <footer> 的 getBoundingClientRect。
-// 實測（正式站模擬）：390／375＝109px、360／320＝141px（「更多 +」放不進第二列，多一列）；首頁 390＝156px。
+// 實測（正式站模擬）：390／375＝109px、360／320＝141px（「更多 +」放不進第二列，多一列；2026-12-10 連結改 44px 高後 153px）；首頁 390＝156px。
 
 const footerHeight = (page: Page) => page.evaluate(() => Math.round(document.querySelector("footer")!.getBoundingClientRect().height));
 
@@ -20,8 +20,8 @@ test.describe("手機頁尾高度", () => {
   const cases: { width: number; sub: number }[] = [
     { width: 390, sub: 125 },
     { width: 375, sub: 125 },
-    { width: 360, sub: 150 },
-    { width: 320, sub: 150 },
+    { width: 360, sub: 160 }, // 2026-12-10 觸控範圍 44px：360／320 放不下的第三列從 32 變 44px，141 → 153
+    { width: 320, sub: 160 },
   ];
   for (const { width, sub } of cases) {
     test(`${width}px：子頁頁尾 ≤ ${sub}px、首頁 ≤ ${width >= 375 ? 200 : 235}px`, async ({ page }) => {
@@ -45,7 +45,7 @@ test.describe("手機頁尾高度", () => {
     await expect(update).toHaveAttribute("href", "/changelog");
     const top = (loc: ReturnType<typeof footer.locator>) => loc.evaluate((el) => Math.round(el.getBoundingClientRect().top));
     const copyright = footer.getByText(/© 20\d\d PINGWEI LI/);
-    expect(Math.abs((await top(copyright)) - (await top(update)))).toBeLessThan(12); // 同一列（兩者都是 32px 高的列，文字置中）
+    expect(Math.abs((await top(copyright)) - (await top(update)))).toBeLessThan(12); // 同一列（兩者都是 44px 高的列，文字置中）
     const row = [footer.getByRole("link", { name: "English", exact: true }), footer.getByRole("link", { name: "日本語", exact: true }), footer.getByRole("link", { name: "隱私權" }), footer.getByRole("link", { name: "無障礙" }), footer.locator("summary")];
     const tops = await Promise.all(row.map((l) => top(l as never)));
     expect(new Set(tops).size).toBe(1); // 390px 放得進同一列

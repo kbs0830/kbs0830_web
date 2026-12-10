@@ -54,7 +54,7 @@ function BlockView({ id, title, block }: { id: string; title: string; block: Blo
           {block.lines.map((l) => (
             <li key={l.key} className="text-sm font-light leading-relaxed text-(--muted) text-pretty">
               {l.href ? (
-                <Link href={l.href as Route} className={link}>
+                <Link href={l.href as Route} className={`${link} max-sm:inline-block max-sm:py-3.5 max-sm:-my-2`}>
                   {l.text}
                   <span aria-hidden> →</span>
                 </Link>

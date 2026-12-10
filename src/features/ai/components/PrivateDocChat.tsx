@@ -87,7 +87,7 @@ export default function PrivateDocChat() {
   }
 
   const btn =
-    "pill-3/7.5 py-1.5 text-xs border border-(--border) rounded-full text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50 disabled:hover:border-(--border) disabled:hover:text-(--text)";
+    "pill-3/7.5 py-1.5 min-h-11 text-xs border border-(--border) rounded-full text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50 disabled:hover:border-(--border) disabled:hover:text-(--text)";
 
   return (
     <div className="max-w-3xl">
@@ -141,7 +141,7 @@ export default function PrivateDocChat() {
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={MAX_QUESTION_CHARS}
             placeholder="例如：週日有營業嗎？"
-            className="min-w-0 flex-1 px-3 py-2 text-sm font-light bg-transparent border border-(--field-border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden"
+            className="min-w-0 flex-1 px-3 py-2 min-h-11 text-sm font-light bg-transparent border border-(--field-border) rounded-sm text-(--text) placeholder:text-(--muted) focus:border-(--accent) outline-hidden"
           />
           <button type="submit" disabled={busy || docLen < MIN_DOC_CHARS || tooLong || !question.trim()} className={`${btn} px-5`}>
             {busy ? "思考中…" : "問"}

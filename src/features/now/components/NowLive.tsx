@@ -65,7 +65,7 @@ export default async function NowLive({ locale = "zh-Hant" }: { locale?: Locale 
             </ul>
           )}
           <p className="mt-3 text-xs font-mono text-(--muted)">
-            <Link href="/changelog" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+            <Link href="/changelog" className="inline-block py-3.5 -my-3.5 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
               {en ? "changelog (in Chinese)" : "更新紀錄"}
             </Link>
           </p>

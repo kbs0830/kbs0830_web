@@ -528,6 +528,14 @@ node scripts/iphone-check.mjs --dark                            # 深色（先�
 用掉的 BrowserStack：連同除錯共約 45 分鐘（23 個 session）；正常一輪 5 頁含 axe、待機約 4 分鐘。
 - 文章（草稿，2026-12-08，待核准）：`playwright-real-iphone-safari-browserstack`
 
+### 觸控範圍量測（2026-12-10）：`node scripts/touch-target-check.mjs`
+
+axe 的 `target-size` 只檢查 **24px**（WCAG 2.2 AA），站內規格是 **44px**（見 kbs-site `details.md`「觸控範圍規格」），44px 靠這支量：390×844 手機模擬逐頁數「獨立的可點目標框 < 44×44」（含 `::before`／`::after` 擴出去的範圍、勾選框量外層 label、句子裡的連結不算）、文字輸入框 < 16px、有文字的元素 < 12px、頁面高度（幾個螢幕）。
+- `MSYS_NO_PATHCONV=1 node scripts/touch-target-check.mjs --base http://localhost:3200 --paths /,/tools --out r.json`（Git Bash 會把 `/…` 改寫成 `C:/Program Files/Git/…`；`--paths-file` 一行一個路徑）；`--width 1280` 量桌機（看小字）；`--dark`
+- 改前打正式站、改後打測試站，各跑一次比對。測試站沒有即時資料，雷達／統計／天氣頁的螢幕數不能跟正式站比
+- 2026-12-10 實測（45 頁，390px）：獨立目標 < 44px **442 → 13**（剩 6 個語言碼：390px 頂端列放不下三個 44px；3 個 `/flights` 連結：換行後行距太小；4 個凍結頁）；桌機 1280px 小字 < 12px **644 → 0**；手機輸入框 < 16px、小字 < 12px 改前就是 0（2026-12-03 全域規則）。文章草稿 `touch-targets-44px`
+- 同一次發現 `ui-scan.mjs --only axe` 的 `/colophon` target-size 違規（兩個連結換行後框互相蓋住）改前就有，`gap-y-7` 修掉；footer.spec 360／320px 上限 150 → 160（頁尾第三列 32 → 44px）
+
 ### 手機落地頁效能量測（2026-12-02）：`node scripts/perf-landing.mjs`
 
 使用者：「我感覺他們都是靠手機版進來的」——Search Console 曝光手機 421、桌機 218，12/02 又新增一堆旅行工具頁。A21s 使用者在外面不能開，先用桌機 Chrome 模擬低階手機。

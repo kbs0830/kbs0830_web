@@ -113,7 +113,7 @@ export function TopicNav({ posts, active }: { posts: BlogPost[]; active?: string
               <Link
                 href={it.href}
                 aria-current={on ? "page" : undefined}
-                className={`group inline-flex items-center min-h-11 lg:min-h-0 gap-1.5 lg:py-1 text-[13px] font-mono transition-colors ${
+                className={`group inline-flex items-center min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 gap-1.5 lg:py-1 text-[13px] font-mono transition-colors ${
                   on ? "text-(--accent) underline decoration-1 underline-offset-[6px]" : "text-(--muted) hover:text-(--accent)"
                 }`}
               >
@@ -181,7 +181,7 @@ export function PostArchive({ groups, locale = "zh-Hant", yearLevel = 3, jump = 
             <nav aria-label={`${y.year} ${t.archiveNav}`} className="lg:hidden mb-4 flex flex-wrap items-center gap-2 text-xs font-mono text-(--muted)">
               <span aria-hidden>{t.jumpTo}</span>
               {y.months.map((m) => (
-                <a key={m.key} href={`#${monthId(m.key)}`} className="inline-flex min-h-8 items-center rounded-full border border-(--border) px-3 transition-colors hover:border-(--accent) hover:text-(--accent) active:border-(--accent) active:text-(--accent)">
+                <a key={m.key} href={`#${monthId(m.key)}`} className="inline-flex min-h-11 min-w-11 justify-center items-center rounded-full border border-(--border) px-3 transition-colors hover:border-(--accent) hover:text-(--accent) active:border-(--accent) active:text-(--accent)">
                   {t.month(m.month)}
                 </a>
               ))}

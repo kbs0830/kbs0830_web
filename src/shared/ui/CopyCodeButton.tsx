@@ -40,7 +40,7 @@ export default function CopyCodeButton() {
       hidden
       onClick={() => void copy()}
       aria-label={t.copyCodeLabel}
-      className="absolute top-2 right-2 px-2 py-1 text-[11px] font-mono rounded-sm border border-(--border) bg-(--bg) text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+      className="absolute top-2 right-2 px-2 py-1 text-[11px] before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] max-sm:before:-inset-y-3.5 font-mono rounded-sm border border-(--border) bg-(--bg) text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
     >
       <span aria-live="polite">{state === "copied" ? t.copyCodeDone : state === "failed" ? t.copyCodeFailed : t.copyCode}</span>
     </button>

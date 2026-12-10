@@ -176,7 +176,7 @@
   .elx-crumb button { min-height: 2.75rem; }
   .elx-hint { display: none; }
   .elx-quick { display: flex; }
-  .elx-quick button { min-height: 2.75rem; padding: 0 0.875rem; font-size: 0.875rem; }
+  .elx-quick button { min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.875rem; font-size: 0.875rem; }
   .elx-quick span { font-size: 0.75rem; }
   /* minmax(0, 1fr)（2026-11-30）：1fr 的下限是內容的最小寬度，320px 時地圖把整頁撐寬 32px */
   .elx-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -196,7 +196,7 @@
   .elx-tblwrap { margin: 1.25rem -1rem 0; border-radius: 0; border-inline: 0; padding: 0.5rem 0.625rem; }
   .elx-list { font-size: 0.8rem; }
   .elx-list th, .elx-list td { padding: 0.5rem 0.3rem; white-space: normal; }
-  .elx-list tbody th button { min-height: 2.75rem; }
+  .elx-list tbody th button { min-height: 2.75rem; min-width: 2.75rem; }
   /* 收合時固定 92px（min-height＝max-height，2026-11-30 A21s 實機）：資料到之前抽屜只有一行提示、50px，
      資料一到撐成 92px，固定在底部的抽屜頂端往上跳 42px（CLS 0.009）。
      2026-12-03 健檢包 F：從 position: fixed 改成 sticky（bottom: 0）。fixed 整頁都蓋著畫面最下面 92px（關係圖、列表、頁尾都被擋，

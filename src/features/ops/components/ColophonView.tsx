@@ -317,7 +317,7 @@ async function ColophonContent({ locale }: { locale: Locale }) {
               </ul>
             )}
             {n.links && (
-              <p className="flex flex-wrap gap-x-4 mt-3">
+              <p className="flex flex-wrap gap-x-4 gap-y-7 mt-3">
                 {n.links.map((l) => (
                   <Link
                     key={l.href}

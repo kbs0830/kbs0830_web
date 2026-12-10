@@ -10,12 +10,13 @@ import { homeHref, localeHref, type Locale } from "@/shared/i18n/config";
 
 const small = "text-xs text-(--muted) font-light font-mono";
 // 點擊範圍：桌機往上下各擴 4px（外觀不變，WCAG 2.2 最小 24px，TODO M12）；
-// 手機（2026-12-03 全站 UI/UX 健檢包 A）原本每一列撐到 44px 高；2026-12-06 使用者截圖「頁底真的分行分太開了」→ 手機改 32px 高、最窄 32px
-// （仍大於 WCAG 2.2 AA 的 24px），版權與最後更新同一列、放不下才換行
-const tap = "inline-flex items-center min-h-8 sm:min-h-0 sm:py-1 sm:-my-1";
-// 「最後更新 2026-…」裡面有好幾段文字跟 <time>，inline-flex 會把中間的空格吃掉，改用 inline-block＋上下內距（12px 字的行高 16＋16＝32）
-const tapText = "inline-block py-2 sm:py-1 sm:-my-1";
-const navLinkBase = `text-[13px] sm:text-xs font-light font-mono ${tap} justify-center min-w-8 px-1.5 sm:min-w-0 sm:px-0 tracking-[0.1em] hover:text-(--accent) transition-colors`;
+// 手機（2026-12-03 全站 UI/UX 健檢包 A）原本每一列撐到 44px 高；2026-12-06 使用者截圖「頁底真的分行分太開了」→ 改成 32px 高；
+// 2026-12-10 觸控範圍包（使用者決定 WCAG AA 24px → 44px）：每個連結回到 44×44，「分太開」改用收掉頁尾上下內距（pt-5 pb-6 → pt-2 pb-3）補回來，
+// 整個頁尾 109px → 約 112px（390px）。版權與最後更新同一列、放不下才換行
+const tap = "inline-flex items-center min-h-11 sm:min-h-0 sm:py-1 sm:-my-1";
+// 「最後更新 2026-…」裡面有好幾段文字跟 <time>，inline-flex 會把中間的空格吃掉，改用 inline-block＋上下內距（12px 字的行高 16＋28＝44）
+const tapText = "inline-block py-3.5 sm:py-1 sm:-my-1";
+const navLinkBase = `text-[13px] sm:text-xs font-light font-mono ${tap} justify-center min-w-11 px-1.5 sm:min-w-0 sm:px-0 tracking-[0.1em] hover:text-(--accent) transition-colors`;
 const navLink = `${navLinkBase} text-(--muted)`;
 
 // 手機頁尾直接顯示的說明頁（其餘收進「更多」）
@@ -73,7 +74,7 @@ export default function SiteFooter({
     <footer className={`border-t border-(--border) print:hidden ${inset === "outer" ? "px-6" : ""} ${className}`}>
       {/* 右下角固定的 ↑ 按鈕（BackToTop）會壓到最後幾行——sm 以上右側多留按鈕的寬度，寬螢幕時按鈕在欄位外面；
           手機不用留：頁尾進到畫面時按鈕自己淡出（2026-12-07，使用者「甲」） */}
-      <div className={`${box} ${inset === "inner" ? "sm:pr-20 xl:pr-6" : "sm:pr-14 xl:pr-0"} pt-5 pb-6 sm:pt-8 sm:pb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-4 gap-y-1 sm:gap-y-2`}>
+      <div className={`${box} ${inset === "inner" ? "sm:pr-20 xl:pr-6" : "sm:pr-14 xl:pr-0"} pt-2 pb-3 sm:pt-8 sm:pb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-4 gap-y-1 sm:gap-y-2`}>
         {extra && (
           <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1.5 pb-4 mb-2 border-b border-(--border) sm:order-last sm:gap-y-1 sm:p-0 sm:m-0 sm:border-0">
             {extra}
@@ -81,7 +82,7 @@ export default function SiteFooter({
         )}
         <div className="flex flex-col sm:gap-2.5">
           <div className="flex flex-row flex-wrap items-center gap-x-3 sm:gap-1.5 sm:gap-x-4">
-            <p className={`${small} tracking-[0.2em] max-sm:py-2`}>
+            <p className={`${small} tracking-[0.2em] max-sm:py-3.5`}>
               © {years} {OWNER_NAME}
               {/* 手機拿掉（左上 logo 就是回首頁），版權列只剩一個字串，讓「更新」跟它同一列 */}
               <span className="max-sm:hidden">

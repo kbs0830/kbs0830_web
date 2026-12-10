@@ -323,7 +323,7 @@ export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: A
                 cam.current.target = { ...VIEWS[k] };
                 kick.current();
               }}
-              className={`px-2.5 py-1.5 transition-colors ${view === k ? "bg-(--accent) text-(--bg)" : "text-(--muted) hover:text-(--accent)"}`}
+              className={`px-2.5 py-1.5 max-sm:min-h-11 max-sm:min-w-11 transition-colors ${view === k ? "bg-(--accent) text-(--bg)" : "text-(--muted) hover:text-(--accent)"}`}
             >
               {k === "globe" ? (en ? "World" : "全球") : en ? "East Asia" : "東亞"}
             </button>
@@ -349,7 +349,7 @@ export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: A
       <div className="mt-6 space-y-3">
         {[...byCountry.entries()].map(([country, list]) => (
           // gap-y-2：城市按鈕上下各延伸 4px（點擊範圍 24px），行距要 8px 才不會跟下一行重疊（axe target-size「partially obscured」）
-          <div key={country} className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+          <div key={country} className="flex flex-wrap items-baseline gap-x-3 gap-y-2 max-sm:items-center max-sm:gap-x-0 max-sm:gap-y-0">
             <span className="text-xs text-(--muted) font-mono w-14 shrink-0">{country}</span>
             {list.map((pl) => (
               <button
@@ -357,8 +357,8 @@ export default function TravelGlobe({ places, arcs }: { places: Place[]; arcs: A
                 type="button"
                 onClick={() => focus(pl)}
                 aria-pressed={selected?.id === pl.id}
-                // py-1 -my-1：點擊範圍 24px（WCAG 2.2 target-size，2026-11-30 手機寬度掃描），行距不變
-                className={`py-1 -my-1 text-[13px] font-light transition-colors ${selected?.id === pl.id ? "text-(--accent)" : "text-(--text) hover:text-(--accent)"}`}
+                // py-1 -my-1：桌機點擊範圍 24px（WCAG 2.2 target-size，行距不變）；手機（2026-12-10）改成 44×44 的實際框，列與列貼齊、不重疊
+                className={`py-1 -my-1 max-sm:min-h-11 max-sm:min-w-11 max-sm:px-1.5 max-sm:my-0 text-[13px] font-light transition-colors ${selected?.id === pl.id ? "text-(--accent)" : "text-(--text) hover:text-(--accent)"}`}
               >
                 {pl.name}
                 {pl.hotels > 0 && <span className="text-(--muted) text-[11px] font-mono"> {pl.hotels}</span>}

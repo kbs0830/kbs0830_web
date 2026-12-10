@@ -137,7 +137,7 @@ export default function HotelsView({ locale = "zh-Hant" }: { locale?: Locale }) 
         </ul>
       </section>
 
-      <Link href={localeHref(locale, "/flights")} className="inline-block py-3 -my-3 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
+      <Link href={localeHref(locale, "/flights")} className="inline-block py-3.5 -my-3.5 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide">
         {en ? "Flight Log →" : "飛行紀錄 · Flight Log →"}
       </Link>
     </PageShell>

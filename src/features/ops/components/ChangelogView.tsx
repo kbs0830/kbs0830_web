@@ -70,7 +70,7 @@ export default function ChangelogView({ locale = "zh-Hant" }: { locale?: Locale 
                 <div className="border-t border-(--border)">
                   {groupByWeek(items).map((w) => (
                     <details key={w.from} open={w.items[0] === first} className="group border-b border-(--border)">
-                      <summary className="flex items-baseline gap-3 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-(--muted) hover:text-(--accent) transition-colors">
+                      <summary className="flex items-baseline gap-3 py-3.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-(--muted) hover:text-(--accent) transition-colors">
                         <span aria-hidden="true" className="group-open:hidden">▸</span>
                         <span aria-hidden="true" className="hidden group-open:inline">▾</span>
                         <span>
@@ -82,7 +82,7 @@ export default function ChangelogView({ locale = "zh-Hant" }: { locale?: Locale 
                       <EntryList items={w.items.slice(0, SHOW)} en={en} />
                       {w.items.length > SHOW && (
                         <details className="group/more border-t border-(--border)">
-                          <summary className="py-3 pl-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-(--muted) hover:text-(--accent) transition-colors">
+                          <summary className="py-3.5 pl-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono text-(--muted) hover:text-(--accent) transition-colors">
                             <span className="group-open/more:hidden">{en ? `${w.items.length - SHOW} more this week` : `這週其他 ${w.items.length - SHOW} 項`} ▸</span>
                             <span className="hidden group-open/more:inline">{en ? `${w.items.length - SHOW} more this week` : `這週其他 ${w.items.length - SHOW} 項`} ▾</span>
                           </summary>
@@ -137,7 +137,7 @@ function Entry({ e, en }: { e: ChangelogEntry; en: boolean }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={en ? `commit ${e.sha} (GitHub)` : `commit ${e.sha}（GitHub）`}
-        className="text-[11px] text-(--muted) hover:text-(--accent) transition-colors font-mono py-2 -my-2"
+        className="text-[11px] text-(--muted) hover:text-(--accent) transition-colors font-mono max-sm:inline-flex max-sm:items-center max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:-my-3.5 sm:py-2 sm:-my-2"
       >
         {e.sha}
       </a>

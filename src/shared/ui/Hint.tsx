@@ -25,7 +25,7 @@ export default function Hint({ id, label, children, lang }: { id: string; label:
         popoverTarget={popId}
         {...interest(popId)}
         aria-label={lang === "en" ? `About: ${label}` : lang === "ja" ? `説明：${label}` : `說明：${label}`}
-        className="hint-trigger relative inline-grid place-items-center size-4 ml-1 align-[-2px] rounded-full border border-(--border) text-[11px] leading-none text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors cursor-help before:absolute before:-inset-x-2.5 before:-inset-y-1.5 before:content-['']"
+        className="hint-trigger relative inline-grid place-items-center size-4 ml-1 align-[-2px] rounded-full border border-(--border) text-[11px] leading-none text-(--muted) hover:text-(--accent) hover:border-(--accent) transition-colors cursor-help before:absolute before:-inset-4 before:content-['']"
       >
         ?
       </button>

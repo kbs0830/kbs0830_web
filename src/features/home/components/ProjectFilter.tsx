@@ -91,7 +91,7 @@ export default function ProjectFilter({
       key={label}
       onClick={() => select(tag)}
       aria-pressed={activeTag === tag}
-      className={`shrink-0 snap-start px-3 py-1.5 sm:py-1 text-[11px] font-light rounded-sm border tracking-wide transition-colors font-mono ${
+      className={`shrink-0 snap-start px-3 py-1.5 max-sm:min-h-11 sm:py-1 text-[11px] font-light rounded-sm border tracking-wide transition-colors font-mono ${
         activeTag === tag
           ? "text-(--accent) border-(--accent) bg-(--accent-lt)"
           : "text-(--muted) border-(--border) bg-(--surface) hover:border-(--accent) hover:text-(--accent)"
@@ -113,7 +113,7 @@ export default function ProjectFilter({
           <button
             onClick={() => setShowMore((v) => !v)}
             aria-expanded={showMore}
-            className="shrink-0 snap-start px-3 py-1.5 sm:py-1 text-[11px] font-light tracking-wide font-mono text-(--muted) hover:text-(--accent) transition-colors"
+            className="shrink-0 snap-start px-3 py-1.5 max-sm:min-h-11 sm:py-1 text-[11px] font-light tracking-wide font-mono text-(--muted) hover:text-(--accent) transition-colors"
           >
             {showMore ? (en ? "Less" : "收合 · Less") : en ? `+${moreTags.length} more` : `+${moreTags.length} 更多 · More`}
           </button>

@@ -108,7 +108,11 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
   - 中文標題包 `<Phrase>`（只在詞之間換行）：工具頁 h1 也要（`title={<Phrase>{…}</Phrase>}`），文章 MDX 的 h2／h3 已自動包。詞典切錯的詞加進 `Phrase.tsx` 的 KEEP（例：新千歲、那霸）
   - 手機上看得到的字至少 11px：`text-[11px] sm:text-[10px]`（桌機維持原本的 10px 小標）；分頁旁的計數也是（`text-[11px] sm:text-[9px]`）
   - 會左右捲的區塊（`overflow-x-auto` 的表格、程式碼）加 `tabIndex={0}`，鍵盤才捲得動（axe scrollable-region-focusable）
-  - 小連結／小按鈕點擊範圍至少 24px：`inline-block py-1 -my-1`（行高不變）；上下兩行之間要留 ≥ 8px（`gap-y-2`），不然延伸的範圍互相蓋住，axe target-size 一樣算失敗
+  - **觸控範圍規格＝44×44px（2026-12-10 起，使用者決定從 WCAG 2.2 AA 的 24px 提高到 Apple HIG／WCAG AAA；axe 只檢查 24px，44px 靠自己量）**：手機上每個獨立的連結、按鈕、摘要列都要 ≥44×44。
+    寫法三選一：①真的 `min-h-11 min-w-11`（寬度窄的短字也要 `min-w-11`）；②單行文字連結 `inline-block py-3.5 -my-3.5`（12px 字行高 16＋28＝44，版面不變）；③`before:-inset-*` 虛擬範圍（Hint、複製鈕）。
+    **相鄰兩個目標的框不要重疊**（axe 會算「被擋住」；/colophon 就這樣失敗過）：上下相鄰時優先用①讓框貼齊（頁尾、旅行城市清單），不要靠負 margin 疊在一起；桌機（≥sm）維持 24px 即可。
+    句子裡的連結（`display:inline` 且同一段有別的文字）是 WCAG 的 inline 例外，不用撐
+  - 手機文字輸入框 ≥16px（`globals.css`，iOS 聚焦不放大）＋ `min-height:44px`；全站最小字級 12px（`globals.css` 把 `text-[9px]`／`[10px]`／`[11px]` 一律算 12px，SVG 內不動）
   - 統計長條（`StatCharts` 的 `Share`）手機上標籤吃剩下的寬度、長條固定 4.5rem：7rem 的標籤欄會把「A320neo（A20N）」截成「A320neo（A2…」
   - 載入後才出現、會佔位置的東西（搜尋框、資料列），一開始就要佔好高度（`noscript:hidden`、`min-height`），不然低階手機上整頁會被推（見 kbs-testing「版面位移」）
   - 工具頁用 `useSearchParams` 的元件包在 `<Suspense fallback={<div className="min-h-[…]" />}>`（Cache Components 下只能在瀏覽器渲染）：**fallback 高度要接近工具載入後的實際高度**，

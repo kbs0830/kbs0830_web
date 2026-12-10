@@ -42,7 +42,7 @@ export default function JapanEntryBody({ locale = "zh-Hant" }: { locale?: Locale
         </dl>
         <p className="mt-3 text-xs text-(--muted) font-light leading-relaxed text-pretty">
           {en ? "Cash and other means of payment worth over ¥1,000,000 must be declared (checks, traveler's checks, securities and gold over 1 kg of 90%+ purity too). " : "攜帶現金或其他支付工具超過 100 萬日圓要申報（含外幣現金、支票、旅行支票、有價證券，以及超過 1 公斤、純度 90% 以上的金塊）。"}
-          <a href={SRC.customs.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-block py-3`}>{en ? SRC.customs.labelEn : SRC.customs.label}</a>
+          <a href={SRC.customs.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-block py-3.5`}>{en ? SRC.customs.labelEn : SRC.customs.label}</a>
         </p>
       </section>
       <section aria-labelledby="entry-banned" className="mt-8">
@@ -54,9 +54,9 @@ export default function JapanEntryBody({ locale = "zh-Hant" }: { locale?: Locale
         </ul>
         <p className="mt-3 text-xs text-(--muted) font-light">
           {en ? "Official: " : "官方："}
-          <a href={SRC.customs.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-block py-3`}>{en ? SRC.customs.labelEn : SRC.customs.label}</a>
+          <a href={SRC.customs.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-block py-3.5`}>{en ? SRC.customs.labelEn : SRC.customs.label}</a>
           {en ? ", " : "、"}
-          <a href={SRC.customsLaw.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-block py-3`}>{en ? SRC.customsLaw.labelEn : SRC.customsLaw.label}</a>
+          <a href={SRC.customsLaw.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-block py-3.5`}>{en ? SRC.customsLaw.labelEn : SRC.customsLaw.label}</a>
         </p>
       </section>
     </>

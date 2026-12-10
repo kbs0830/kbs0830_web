@@ -183,7 +183,7 @@ export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          className="h-10 px-6 text-sm rounded-sm bg-(--accent) text-(--bg) font-light tracking-wide hover:opacity-85 transition-opacity disabled:opacity-40"
+          className="h-11 px-6 text-sm rounded-sm bg-(--accent) text-(--bg) font-light tracking-wide hover:opacity-85 transition-opacity disabled:opacity-40"
         >
           {busy ? t.answering : t.send}
         </button>
@@ -255,7 +255,7 @@ export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
                 key={s}
                 type="button"
                 onClick={() => void send(s)}
-                className="px-3 py-2 text-sm border border-(--border) rounded-sm text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors"
+                className="px-3 py-2 min-h-11 text-sm border border-(--border) rounded-sm text-(--text) hover:border-(--accent) hover:text-(--accent) transition-colors"
               >
                 {s}
               </button>

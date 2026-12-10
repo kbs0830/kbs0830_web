@@ -6,7 +6,7 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 
 // 連結文字用短名（頁名全文在 title，長的頁名會在手機上折成兩三行）；日期是官網頁上標的發布日，沒標日期的官網頁就不寫
 const A = ({ s, ja, label }: { s: Src; ja: boolean; label: string }) => (
-  <a href={s.url} target="_blank" rel="noopener noreferrer" title={ja ? s.ja : s.zh} className={`${link} text-xs`}>
+  <a href={s.url} target="_blank" rel="noopener noreferrer" title={ja ? s.ja : s.zh} className={`${link} text-xs inline-block py-3.5 -my-3.5 px-2.5 -mx-2.5`}>
     {label}
     {s.published ? `（${s.published}）` : ""}
   </a>
