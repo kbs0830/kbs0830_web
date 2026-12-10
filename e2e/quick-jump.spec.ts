@@ -158,8 +158,10 @@ test("Ctrl+K 搜「櫻花」：第一位是櫻花工具，前段沒有月份頁"
   const pages = dialog(page).getByRole("region", { name: /頁面/ });
   await expect(pages.getByRole("link").first()).toHaveAttribute("href", "/tools/sakura");
   const hrefs = await pages.getByRole("link").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
+  // 月份頁排在所有非月份結果後面（2026-12-11：/tools 整理後非月份的命中只剩 2 個，不寫死名次）
   const firstMonth = hrefs.findIndex((h) => h.includes("/japan-month/"));
-  expect(firstMonth).toBeGreaterThan(2);
+  expect(firstMonth).toBeGreaterThan(0);
+  expect(hrefs.slice(firstMonth).every((h) => h.includes("/japan-month/"))).toBe(true);
 });
 
 test("Ctrl+K：「JR Pass」「換匯」仍找得到正確工具", async ({ page }) => {
