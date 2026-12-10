@@ -5,8 +5,11 @@ compatibility_date = "2026-12-01"
 workers_dev = false # 不開 *.workers.dev 網址：這個 Worker 只掛在 kbs0830.com 的路由上
 
 [vars]
-PAGES_ORIGIN = "https://kbs0830-failover.pages.dev" # 建好 Pages 專案後確認實際網址
-FORCE_FAILOVER_ALLOWED = "1"                         # 只在驗證階段開（?__failover=1 強制看備份，只會給備份、不會抓外部網址）；步驟 7 驗完就改 "0" 再部署一次
+S3_BUCKET = "kbs0830-failover-CHANGEME"              # 建好 bucket 後改成實際名稱（全球唯一，S3 一律小寫）
+S3_REGION = "ap-northeast-1"                          # 東京
+# Secrets（不寫在這個檔案）：S3_READ_KEY_ID、S3_READ_SECRET＝唯讀 IAM 使用者的金鑰，
+# 在 Cloudflare dashboard → Workers → kbs0830-failover → Settings → Variables and Secrets 加（Type 選 Secret）
+FORCE_FAILOVER_ALLOWED = "1"                         # 只在驗證階段開（?__failover=1 強制看備份）；步驟 7 驗完就改 "0" 再部署一次
 
 # 路由先不寫進來：第一次部署只用 `wrangler deploy --dry-run`／`wrangler dev` 驗證，
 # 確定 OK 之後才加路由（加了才會真的接管 kbs0830.com 的流量）。上線時加：

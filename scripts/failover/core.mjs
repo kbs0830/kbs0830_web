@@ -79,6 +79,28 @@ export function backupPath(pathname) {
   return p === "" ? "/" : p;
 }
 
+/**
+ * 請求路徑 → S3 物件 key（對應 build-bundle.mjs 的檔案配置：/ → index.html、/blog/x → blog/x.html、有副檔名照原樣）。
+ * 不合法的路徑回 null（呼叫端當作「備份裡沒有」）：解碼失敗、含 `.`／`..` 區段、反斜線、控制字元。
+ * 備份網址是 bucket 加這個 key，主機固定，沒有任何地方會用請求內容決定「連去哪個主機」。
+ */
+export function pathToKey(pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const segs = decoded.split("/").filter((x) => x !== "");
+  if (segs.length === 0) return "index.html";
+  for (const seg of segs) {
+    if (seg === "." || seg === ".." || /[\\\u0000-\u001f]/.test(seg)) return null;
+  }
+  const last = segs[segs.length - 1];
+  if (/\.[a-z0-9]+$/i.test(last)) return segs.join("/");
+  return segs.join("/") + ".html";
+}
+
 export function langOf(pathname) {
   if (pathname === "/en" || pathname.startsWith("/en/")) return "en";
   if (pathname === "/ja" || pathname.startsWith("/ja/")) return "ja";

@@ -4,7 +4,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import * as core from "./core.mjs";
-import { startOriginSim, startPagesSim, makeSimHandler } from "./simulate.mjs";
+import { startOriginSim, startS3Sim, makeSimHandler } from "./simulate.mjs";
+import { encodeS3Path, sha256Hex, signRequest } from "./sigv4.mjs";
+import { createS3Backup, s3List, s3Put } from "./s3.mjs";
+import { publishBundle, contentTypeOf } from "./publish-s3.mjs";
 import { buildBundle, isExcludedRoute, routeToFile, selectRoutes } from "./build-bundle.mjs";
 
 const BASE = "https://kbs0830.com";
@@ -85,10 +88,10 @@ describe("純函式", () => {
   });
 });
 
-describe("handler（假原站＋假 Pages）", () => {
+describe("handler（假原站＋假 S3，備份經 publishBundle 上傳、createS3Backup 讀回）", () => {
   let dir: string;
   let origin: Awaited<ReturnType<typeof startOriginSim>>;
-  let pages: Awaited<ReturnType<typeof startPagesSim>>;
+  let s3: Awaited<ReturnType<typeof startS3Sim>>;
   let clock = 1_000_000;
   let call: ReturnType<typeof makeSimHandler>;
 
@@ -102,13 +105,16 @@ describe("handler（假原站＋假 Pages）", () => {
     fs.writeFileSync(path.join(dir, "failover-miss.html"), page("MISS-PAGE"));
     fs.writeFileSync(path.join(dir, "_next/static/a.js"), "console.log(1)");
     fs.writeFileSync(path.join(dir, "favicon.ico"), "ico");
+    fs.mkdirSync(path.join(dir, "blog/tags"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "blog/tags/中文 標籤.html"), page("BACKUP-ZH-TAG")); // 中文＋空白的檔名：S3 key 編碼要對
     origin = await startOriginSim();
-    pages = await startPagesSim(dir);
-    call = makeSimHandler({ originUrl: origin.url, pagesUrl: pages.url, now: () => clock, originTimeoutMs: 300 });
+    s3 = await startS3Sim();
+    await publishBundle({ dir, cfg: s3.cfg });
+    call = makeSimHandler({ originUrl: origin.url, s3cfg: s3.cfg, now: () => clock, originTimeoutMs: 300 });
   });
   afterAll(async () => {
     await origin.close();
-    await pages.close();
+    await s3.close();
     fs.rmSync(dir, { recursive: true, force: true });
   });
   const reset = (mode: string) => {
@@ -214,6 +220,23 @@ describe("handler（假原站＋假 Pages）", () => {
     expect(off.headers.get("x-failover")).toBeNull();
   });
 
+  it("中文路徑：/blog/tags/<中文> 找得到備份", async () => {
+    reset("530");
+    const res = await call(BASE + "/blog/tags/" + encodeURIComponent("中文 標籤"));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("BACKUP-ZH-TAG");
+  });
+
+  it("路徑穿越／protocol-relative 都只會 404，不會連去別的主機", async () => {
+    reset("530");
+    const before = { ...s3.stats };
+    for (const p of ["//evil.com/x", "/.//evil.com", "/a/%2e%2e/%2e%2e/secret", "/%E0%A4%A", "/blog/..%5Csecret"]) {
+      const res = await call(BASE + p);
+      expect([404, 503], p).toContain(res.status);
+    }
+    expect(s3.stats.badAuth).toBe(before.badAuth);
+  });
+
   it("HEAD 請求沒有 body", async () => {
     reset("530");
     const res = await call(BASE + "/blog", { method: "HEAD" });
@@ -287,5 +310,158 @@ describe("build-bundle", () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("SigV4（AWS 官方文件的範例向量）", () => {
+  const base = { region: "us-east-1", accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", now: new Date("2013-05-24T00:00:00Z") };
+  const sig = (h: { authorization: string }) => h.authorization.split("Signature=")[1];
+  it("GET Object（帶 Range）", async () => {
+    const h = await signRequest({ ...base, method: "GET", url: "https://examplebucket.s3.amazonaws.com/test.txt", headers: { range: "bytes=0-9" } });
+    expect(sig(h)).toBe("f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41");
+  });
+  it("PUT Object（key 含 $、自訂標頭）", async () => {
+    const h = await signRequest({
+      ...base,
+      method: "PUT",
+      url: "https://examplebucket.s3.amazonaws.com/" + encodeS3Path("test$file.text"),
+      headers: { date: "Fri, 24 May 2013 00:00:00 GMT", "x-amz-storage-class": "REDUCED_REDUNDANCY" },
+      payloadHash: await sha256Hex("Welcome to Amazon S3."),
+    });
+    expect(sig(h)).toBe("98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd");
+  });
+  it("GET Bucket（List Objects，有查詢字串）", async () => {
+    const h = await signRequest({ ...base, method: "GET", url: "https://examplebucket.s3.amazonaws.com/?max-keys=2&prefix=J" });
+    expect(sig(h)).toBe("34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7");
+  });
+  it("不會把金鑰寫進回傳的標頭", async () => {
+    const h = await signRequest({ ...base, method: "GET", url: "https://examplebucket.s3.amazonaws.com/a" });
+    expect(JSON.stringify(h)).not.toContain(base.secretAccessKey);
+  });
+});
+
+describe("pathToKey", () => {
+  it("對應 build-bundle 的檔案配置", () => {
+    expect(core.pathToKey("/")).toBe("index.html");
+    expect(core.pathToKey("/blog")).toBe("blog.html");
+    expect(core.pathToKey("/en/tools/jpy")).toBe("en/tools/jpy.html");
+    expect(core.pathToKey("/_next/static/chunks/a.js")).toBe("_next/static/chunks/a.js");
+    expect(core.pathToKey("/favicon.ico")).toBe("favicon.ico");
+    expect(core.pathToKey("/blog/tags/" + encodeURIComponent("中文"))).toBe("blog/tags/中文.html");
+  });
+  it("不合法的路徑回 null", () => {
+    expect(core.pathToKey("/a/../b")).toBeNull();
+    expect(core.pathToKey("/a/./b")).toBeNull();
+    expect(core.pathToKey("/%E0%A4%A")).toBeNull();
+    expect(core.pathToKey("/a%5Cb")).toBeNull();
+    expect(core.pathToKey("/a%00b")).toBeNull();
+  });
+});
+
+describe("publishBundle／s3（假 S3）", () => {
+  let dir: string;
+  const write = (rel: string, content: string | Buffer) => {
+    const f = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, content);
+  };
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "failover-pub-"));
+  });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it("上傳、第二次跳過沒變的、改了才重傳、多的舊檔最後才刪、manifest 最後寫", async () => {
+    const s3 = await startS3Sim({ pageSize: 2 }); // 一頁只給 2 筆，測分頁
+    try {
+      write("index.html", "<html>home</html>");
+      write("blog/a b.html", "<html>a</html>");
+      write("_next/static/chunks/x.js", "console.log(1)");
+      write("img/p.png", Buffer.from([1, 2, 3, 4]));
+      write("failover-manifest.json", '{"v":1}');
+      const r1 = await publishBundle({ dir, cfg: s3.cfg });
+      expect(r1.upload).toBe(4);
+      expect([...s3.store.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))).toEqual(["_next/static/chunks/x.js", "blog/a b.html", "failover-manifest.json", "img/p.png", "index.html"]);
+      expect(s3.store.get("index.html")!.headers["content-encoding"]).toBe("gzip");
+      expect(s3.store.get("img/p.png")!.headers["content-encoding"]).toBeUndefined();
+      expect(s3.store.get("_next/static/chunks/x.js")!.headers["cache-control"]).toContain("immutable");
+      expect(s3.store.get("index.html")!.headers["content-type"]).toContain("text/html");
+
+      const putsBefore = s3.stats.puts;
+      const r2 = await publishBundle({ dir, cfg: s3.cfg });
+      expect(r2.upload).toBe(0);
+      expect(r2.skipped).toBe(4);
+      expect(s3.stats.puts - putsBefore).toBe(1); // 只有 manifest 每次重寫
+
+      write("index.html", "<html>home v2</html>");
+      s3.store.set("old-page.html", { body: Buffer.from("x"), headers: {} });
+      const r3 = await publishBundle({ dir, cfg: s3.cfg });
+      expect(r3.upload).toBe(1);
+      expect(r3.deleted).toBe(1);
+      expect(s3.store.has("old-page.html")).toBe(false);
+    } finally {
+      await s3.close();
+    }
+  });
+
+  it("dry-run 不連網（假 S3 沒有收到任何請求）", async () => {
+    const s3 = await startS3Sim();
+    try {
+      write("index.html", "<html>home</html>");
+      const r = await publishBundle({ dir, cfg: s3.cfg, dryRun: true });
+      expect(r.dryRun).toBe(true);
+      expect(s3.stats.puts + s3.stats.lists + s3.stats.gets).toBe(0);
+    } finally {
+      await s3.close();
+    }
+  });
+
+  it("一次要刪超過一半舊物件：拒絕（除非 force）", async () => {
+    const s3 = await startS3Sim();
+    try {
+      for (let i = 0; i < 30; i++) s3.store.set(`p${i}.html`, { body: Buffer.from("x"), headers: {} });
+      await expect(publishBundle({ dir, cfg: s3.cfg })).rejects.toThrow(/太多/);
+      expect(s3.store.size).toBe(30); // 什麼都沒動
+      await publishBundle({ dir, cfg: s3.cfg, force: true });
+      expect(s3.store.has("p0.html")).toBe(false);
+    } finally {
+      await s3.close();
+    }
+  });
+
+  it("金鑰不對：list 失敗、錯誤訊息不含 secret", async () => {
+    const s3 = await startS3Sim();
+    try {
+      const bad = { ...s3.cfg, accessKeyId: "AKIAWRONG", secretAccessKey: "do-not-leak-this" };
+      const err = await s3List(bad).catch((e) => e as Error);
+      expect(String(err)).toMatch(/403/);
+      expect(String(err)).not.toContain("do-not-leak-this");
+    } finally {
+      await s3.close();
+    }
+  });
+
+  it("createS3Backup：不存在（403／404）→ 404；S3 壞掉 → 丟例外", async () => {
+    for (const missingStatus of [403, 404]) {
+      const s3 = await startS3Sim({ missingStatus });
+      try {
+        await s3Put(s3.cfg, "blog.html", Buffer.from("<html>b</html>"), { contentType: "text/html" });
+        const get = createS3Backup(s3.cfg);
+        expect((await get("/blog")).status).toBe(200);
+        expect((await get("/nope")).status).toBe(404);
+        expect((await get("/a/../b")).status).toBe(404);
+      } finally {
+        await s3.close();
+      }
+    }
+    const dead = await startS3Sim();
+    const cfg = dead.cfg;
+    await dead.close();
+    await expect(createS3Backup(cfg)("/blog")).rejects.toThrow();
+  });
+
+  it("contentTypeOf", () => {
+    expect(contentTypeOf("a/b.html")).toContain("text/html");
+    expect(contentTypeOf("x.woff2")).toBe("font/woff2");
+    expect(contentTypeOf("noext")).toBe("application/octet-stream");
   });
 });

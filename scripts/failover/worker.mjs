@@ -1,22 +1,17 @@
-// Cloudflare Worker 進入點（原型，還沒部署）。邏輯全在 core.mjs，這裡只接 Cloudflare 的 fetch 與環境變數。
-// 部署用 wrangler（見 wrangler.toml 與 docs/failover-design.md「上線步驟」）。
+// Cloudflare Worker 進入點（原型，還沒部署）。邏輯全在 core.mjs，備份從私有 S3 bucket 讀（s3.mjs，用唯讀金鑰簽名）。
+// 設定（wrangler.toml 的 [vars]＋dashboard 的 Secrets）：
+//   S3_BUCKET、S3_REGION（vars）；S3_READ_KEY_ID、S3_READ_SECRET（secrets，唯讀 IAM 使用者的金鑰；寫入用的金鑰絕對不要放在 Worker 上）
 import { createHandler } from "./core.mjs";
+import { createS3Backup } from "./s3.mjs";
 
 let handler;
 
 export default {
   async fetch(request, env) {
-    // PAGES_ORIGIN：備份的 Pages 網址，例如 https://kbs0830-failover.pages.dev（wrangler.toml 的 [vars]）
     handler ??= createHandler({
       // 原站：照原樣往下送（Cloudflare 會走 Tunnel 到桌機；快取規則照常生效）。
       fetchOrigin: (req, signal) => fetch(req, { signal }),
-      fetchBackup: (path) => {
-        // 第二道防線：解析後的主機必須還是 Pages（core.backupPath 已把開頭斜線收成一個，這裡防未來有人改壞）
-        const base = new URL(env.PAGES_ORIGIN);
-        const target = new URL(path, base);
-        if (target.origin !== base.origin) return Promise.resolve(new Response("bad path", { status: 400 }));
-        return fetch(target, { redirect: "manual", headers: { Accept: "*/*" } });
-      },
+      fetchBackup: createS3Backup({ bucket: env.S3_BUCKET, region: env.S3_REGION, accessKeyId: env.S3_READ_KEY_ID, secretAccessKey: env.S3_READ_SECRET }),
       now: () => Date.now(),
     });
     try {
