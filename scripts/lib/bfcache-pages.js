@@ -46,10 +46,11 @@ const BFCACHE_PAGES = [
   "/tools/hakodate-weather",
   "/tools/kanazawa-weather",
   "/tools/ski-weather",
+  "/credentials", // 公開的證照清單（2026-12-11）；驗證頁 /credentials/<id> 維持 no-store（見 KEEP_NO_STORE）
 ];
 
 /** 刻意維持 no-store 的即時頁（前綴）：後台 */
-const KEEP_NO_STORE = ["/admin"];
+const KEEP_NO_STORE = ["/admin", "/credentials/[id]"]; // 驗證頁只給拿到連結的人，不放進 bfcache
 
 const RELAXED = "private, no-cache, max-age=0, must-revalidate";
 

@@ -37,6 +37,7 @@
     "api": ["api", "csp", "redirects", "sitemap", "seo-audit"]
   },
   "rules": [
+    { "match": ["src/app/(zh)/credentials/**", "src/features/credentials/**", "src/features/admin/lib/credentials.ts", "src/features/admin/components/CredentialsView.tsx"], "specs": ["credentials", "privacy"] },
     { "match": ["e2e/*.spec.ts"], "self": true },
     { "match": ["e2e/helpers.ts", "playwright.config.ts"], "all": true },
     { "match": ["e2e/**"], "smoke": true },

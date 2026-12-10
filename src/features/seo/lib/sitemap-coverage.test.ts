@@ -30,6 +30,7 @@ const NOINDEX: { prefix: string; reason: string }[] = [
   { prefix: "/radar/cards", reason: "雷達截圖卡，給分享用的圖，不是內容頁" },
   { prefix: "/radar/live", reason: "直播畫面專用頁（OBS），不是給人搜尋的" },
   { prefix: "/reports", reason: "站長週報／月報，私人" },
+  { prefix: "/credentials/", reason: "證照驗證頁（網址是隨機 ID，只給拿到連結的人），清單頁 /credentials 才是入口" },
   { prefix: "/radar-data", reason: "雷達 CSV 下載，只給 @nkust.edu.tw 的 Google 帳號（Cloudflare Access 後面，沒登入是 404），不是公開內容" },
 ];
 
@@ -48,8 +49,10 @@ function routeOf(file: string): string {
   return "/" + rel.join("/");
 }
 
-async function expand(file: string, route: string): Promise<string[]> {
+async function expand(file: string, route: string, text: string): Promise<string[]> {
   if (!route.includes("[")) return [route];
+  // noindex 的動態路由（網址靠隨機 ID，例 /credentials/[id]）列不出所有網址，也不需要：照原樣當一筆，交給 NOINDEX 清單檢查
+  if (!text.includes("generateStaticParams") && isNoindex(text)) return [route];
   const mod = (await import(/* @vite-ignore */ file)) as { generateStaticParams?: () => Promise<Record<string, string>[]> | Record<string, string>[] };
   if (typeof mod.generateStaticParams !== "function") throw new Error(`${file} 是動態路由但沒有 generateStaticParams，無法展開`);
   const params = await mod.generateStaticParams();
@@ -62,7 +65,7 @@ async function discover(): Promise<Found[]> {
   const out: Found[] = [];
   for (const file of pageFiles) {
     const text = readFileSync(file, "utf8");
-    for (const url of await expand(file, routeOf(file))) out.push({ url: url === "/" ? "/" : url, file, text });
+    for (const url of await expand(file, routeOf(file), text)) out.push({ url: url === "/" ? "/" : url, file, text });
   }
   return out;
 }
