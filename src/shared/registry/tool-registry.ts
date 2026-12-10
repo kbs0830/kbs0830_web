@@ -62,6 +62,7 @@ const TOOL_LIST = [
   { group: "jp-trip", href: "/tools/japan-weather", zh: "日本天氣與穿搭", en: "Japan Weather", desc: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤 13 個城市現在幾度、體感幾度、跟高雄差多少，這幾天最高最低溫與穿搭，每月穿什麼、幾月去最好（切換城市、13 城今天溫度一覽）" },
   { group: "jp-trip", href: "/tools/japan-entry", zh: "日本入境懶人包", en: "Japan Entry", desc: "Visit Japan Web 出發前清單（可勾選）、海關申報、酒菸香水與現金的免稅額度、不能帶的東西，每項附日本官方來源與更新日" },
   { group: "jp-trip", href: "/tools/jp-holidays", zh: "日本祝日・連假", en: "JP Holidays", desc: "日本國定假日、振替休日、黃金週、銀色週、年末年始連假幾天（2022–2099 年，依祝日法算），規劃旅行避開人潮與店休" },
+  { group: "jp-trip", href: "/tools/leave-planner", zh: "請假攻略 × 日本連假人潮", en: "Leave Planner", desc: "請幾天假可以連休幾天：2027 台灣連假（春節、228、清明、端午、中秋、國慶、元旦）加請假的最佳組合，標出日本黃金週、お盆、年末年始等連假人潮期，給推薦、普通、避開；2027 請假攻略、補班、連假怎麼請" },
   { group: "jp-trip", href: "/tools/japan-earthquake", zh: "日本地震即時・旅客版", en: "Japan Earthquake", desc: "日本剛剛地震了嗎？氣象廳最新有感地震的時間、震央、規模、最大震度與地圖；震度 4、5 弱在室內是什麼感覺、新幹線電車會不會停、緊急地震速報與海嘯警報怎麼做（日本地震 震度 速報 旅遊 安全）" },
   { group: "jp-trip", href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },
   { group: "jp-trip", href: "/tools/japan-new-year", zh: "日本年末年始", en: "New Year", desc: "12/29–1/3 日本跨年店家有開嗎：官廳、銀行、郵局、電車、百貨超商、神社初詣，逐日卡片，法令與官方公告標出處、標資料查證日" },

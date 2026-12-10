@@ -45,7 +45,11 @@ export const NEXT_STEPS: Record<string, Step[]> = {
   ],
   "/tools/japan-earthquake": [s("/tools/japan-weather", "地震看完，再看目的地這幾天的天氣與穿搭", "Next, the weather at your destination this week")],
   "/tools/plug-check": [s("/tools/japan-entry", "電器確認好了，接著看入境前要準備什麼", "Appliances sorted; next, what to prepare before entering Japan")],
-  "/tools/jp-holidays": [s("/tools/japan-new-year", "年底連假去的話，看 12/29～1/3 哪些店沒開", "Going over New Year? See what is closed from 29 Dec to 3 Jan")],
+  "/tools/jp-holidays": [
+    s("/tools/leave-planner", "排 2027 年的假：請幾天假可以連休幾天", "Planning 2027 leave? See how many days off each leave day buys"),
+    s("/tools/japan-new-year", "年底連假去的話，看 12/29～1/3 哪些店沒開", "Going over New Year? See what is closed from 29 Dec to 3 Jan"),
+  ],
+  "/tools/leave-planner": [s("/tools/jp-holidays", "想看日本每個月哪裡人潮多、完整的祝日與連假", "Want Japan's full holiday list and the quietest months?")],
   "/tools/japan-new-year": [s("/tools/jp-holidays", "再對一次日本國定假日與連假，避開人潮", "Check Japanese public holidays and long weekends too", "祝日・連休もあわせて確認")],
   "/tools/japan-weather": [s("/tools/japan-entry", "天氣看完了，接著看入境前要準備什麼", "Weather checked; next, what to prepare before entering Japan")],
   "/tools/sakura": [s("/tools/japan-weather", "賞櫻那幾天要穿什麼，看目的地的天氣", "What to wear for blossom season: check the destination's weather", "お花見の時期の服装は、行き先の天気で確認")],

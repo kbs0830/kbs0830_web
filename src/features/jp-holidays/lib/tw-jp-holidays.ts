@@ -2,8 +2,8 @@
 // 不是主觀說法：只用假日資料推——某個月裡，日本連休（3 天以上，含年末年始）、お盆（約 8/13～16）、台灣連假（3 天以上）
 // 涵蓋了幾天，天數越多代表「日本人出遊多」或「台灣人出國多」，機票、住宿、景點人潮越擠。實際人潮還受賞櫻、紅葉、學校假期、活動影響，這裡沒算。
 // 日本：照 features/jp-holidays/lib/jp-holidays.ts（祝日法規則，內閣府公布的日期對照過）。
-// 台灣：行政院人事行政總處公布的辦公日曆。2027 年（民國 116 年）已於 2026-05-21 公布，日期取自媒體轉述
-// （ETtoday、104 職場力，兩者互相核對；勞動節連假 4/30～5/2 只有 104 寫範圍）；其他年份還沒收錄，沒資料就只算日本。
+// 台灣：行政院人事行政總處公布的辦公日曆。2027 年（民國 116 年）已於 2026-05-21 公布；2026-12-10 已逐日對過官方辦公日曆原文
+// （features/leave-planner/lib/tw-calendar.ts 記著來源，planner.test.ts 守著 TW_LONG 跟它一致）；其他年份還沒收錄，沒資料就只算日本。
 // 官方來源：https://www.dgpa.gov.tw/ （人事行政總處）。要加新年份就在 TW_LONG 補一筆，測試會檢查天數。
 import { addDays, longWeekends, supportedYear, type LongWeekend } from "@/features/jp-holidays/lib/jp-holidays";
 

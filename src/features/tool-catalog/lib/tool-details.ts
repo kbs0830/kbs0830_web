@@ -29,6 +29,7 @@ import { JAPAN_TAX_FAQ } from "@/features/japan-tax/lib/faq";
 import { JAPAN_WEATHER_FAQ } from "@/features/japan-weather/lib/faq";
 import { JPY_FAQ } from "@/features/jpy/lib/faq";
 import { JP_HOLIDAYS_FAQ } from "@/features/jp-holidays/lib/faq";
+import { LEAVE_PLANNER_FAQ } from "@/features/leave-planner/lib/faq";
 import { KANJI_JP_FAQ } from "@/features/kanji-jp/lib/faq";
 import { KAOHSIUNG_ACCIDENTS_FAQ } from "@/features/kaohsiung-accidents/lib/faq";
 import { KHH_TRANSIT_FAQ } from "@/features/kaohsiung-transit-live/lib/khh-faq";
@@ -126,6 +127,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
     sitemap: { changeFrequency: "hourly", priority: 0.7 }, // 即時資料（伺服器最快 3 分鐘更新）
   },
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
+  "/tools/leave-planner": { added: "2026-12-10", line: { zh: "請幾天假連休幾天，日本人潮一起標", en: "Days off per leave day, with Japan crowds" }, faq: LEAVE_PLANNER_FAQ },
   "/tools/taiwan-customs": { added: "2026-12-08", short: { zh: "回台免稅", en: "Taiwan customs" }, line: { zh: "從日本帶回台灣：菸酒免稅額、禁帶品", en: "Taiwan duty-free allowance coming home" }, faq: TAIWAN_CUSTOMS_FAQ },
   "/tools/power-bank": { added: "2026-12-08", short: { zh: "行動電源", en: "Power banks" }, line: { zh: "行動電源上飛機：算 Wh、限帶 2 顆", en: "Power banks on planes: Wh, limits, rules" }, faq: POWER_BANK_FAQ },
   "/tools/luggage-rules": { added: "2026-12-09", line: { zh: "能不能帶：手提、託運、入境三關", en: "What you can pack: cabin, hold, customs" }, faq: LUGGAGE_RULES_FAQ },

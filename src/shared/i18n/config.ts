@@ -32,6 +32,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/(japan-tax|jp-holidays|jpy|kanji-jp|kaohsiung-accidents|metar|plug-check|sakura|taiwan-fukuoka)$/,
   /^\/tools\/flight-number$/, // 班號查詢（2026-12-10）
   /^\/tools\/taiwan-customs$/, // 回台灣入境免稅額檢查英文版（2026-12-08，給入境台灣的外國旅客）
+  /^\/tools\/leave-planner$/, // 台灣請假攻略 × 日本連假人潮（2026-12-10，中英文；沒有日文版：目標是排假的台灣上班族）
   // 2026-12-02 其他公開頁：說明頁、年度回顧、接案、問我、更新紀錄、旅行紀錄、機場、雷達、訪客分析、維運狀態
   // （/radar/cards 是站長用圖卡工具、noindex、圖是中文社群圖卡，不做英文）
   /^\/(privacy|cookies|terms|accessibility|license|ai|security)$/,
