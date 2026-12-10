@@ -137,15 +137,15 @@ function ProjectCard({
                 )}
               </div>
               {!en && <p className="hidden sm:block text-xs text-(--muted) font-light mt-0.5">{project.title}</p>}
-              {/* 手機（使用者：「中文大字、英文備註、最後才是日文」）：英文 · 日文併一行、不換行，放不下就截斷（日文先截） */}
-              <p className="sm:hidden mt-1 flex items-baseline gap-x-2 text-xs text-(--muted) font-light whitespace-nowrap overflow-hidden">
+              {/* 手機（使用者：「中文大字、英文備註、最後才是日文」）：英文 · 日文併一行；放不下就換行完整顯示，不截斷（2026-12-10 健檢：英文名被截成「FoodLens Advisor…」） */}
+              <p className="sm:hidden mt-1 flex flex-wrap items-baseline gap-x-2 text-xs text-(--muted) font-light">
                 {!en && (
                   <>
-                    <span className="truncate min-w-0">{project.title}</span>
+                    <span className="min-w-0 text-pretty">{project.title}</span>
                     <span aria-hidden className="shrink-0">·</span>
                   </>
                 )}
-                <span lang="ja" className="tracking-[0.15em] font-mono truncate min-w-0 shrink-[2]">{project.titleJa}</span>
+                <span lang="ja" className="tracking-[0.15em] font-mono min-w-0">{project.titleJa}</span>
               </p>
             </div>
             {project.github && (

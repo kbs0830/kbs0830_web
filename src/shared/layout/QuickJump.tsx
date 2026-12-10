@@ -5,7 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import Modal from "@/shared/ui/Modal";
 import { SearchIcon } from "@/shared/ui/icons";
-import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, matchItems, type JumpItem } from "@/shared/registry/site-map";
+import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, isMonthPage, rankItems, type JumpItem } from "@/shared/registry/site-map";
 import { useLocale } from "@/shared/client/use-locale";
 import { localeHref } from "@/shared/i18n/config";
 import { JA_JUMP_ITEMS } from "@/shared/registry/tool-ja";
@@ -99,10 +99,10 @@ export default function QuickJump() {
   // 比對跟清單吃「晚一拍的字」（2026-12-02，A2）：輸入框先更新、先畫，幾十個 <Link> 的清單在可中斷的背景渲染裡換，打快時中間的字直接跳過
   const dq = useDeferredValue(query);
   const searching = dq.trim().length > 0;
-  const pages = matchItems(pageItems, dq);
+  const pages = rankItems(pageItems, dq, isMonthPage);
   // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
   const projectItems = index && !ja ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
-  const projects = searching ? matchItems(projectItems, dq) : [];
+  const projects = searching ? rankItems(projectItems, dq) : [];
   const term = searchTerm(dq);
 
   // 文章：即時層（瀏覽器裡比對標題、標籤、摘要）先列，伺服器端全文搜尋的結果回來後接在後面（mergeHits：已經列出的不換位置）。

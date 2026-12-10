@@ -149,3 +149,24 @@ test.describe("JS 還沒載完就按搜尋", () => {
     await expect(input(page)).toBeFocused();
   });
 });
+
+// 2026-12-10 健檢 P1-15：標題命中排在說明／標籤的弱命中前面；月份頁排在弱命中最後
+test("Ctrl+K 搜「櫻花」：第一位是櫻花工具，前段沒有月份頁", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("櫻花");
+  const pages = dialog(page).getByRole("region", { name: /頁面/ });
+  await expect(pages.getByRole("link").first()).toHaveAttribute("href", "/tools/sakura");
+  const hrefs = await pages.getByRole("link").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
+  const firstMonth = hrefs.findIndex((h) => h.includes("/japan-month/"));
+  expect(firstMonth).toBeGreaterThan(2);
+});
+
+test("Ctrl+K：「JR Pass」「換匯」仍找得到正確工具", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("JR Pass");
+  await expect(dialog(page).getByRole("link").first()).toHaveAttribute("href", "/tools/jr-pass");
+  await input(page).fill("換匯");
+  await expect(dialog(page).locator('a[href="/tools/jpy"]')).toBeVisible();
+});

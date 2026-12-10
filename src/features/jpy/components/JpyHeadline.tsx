@@ -1,4 +1,5 @@
 import type { JpyRate } from "@/features/jpy/lib/jpy-rate";
+import { cheapestCashBanks } from "@/features/jpy/lib/cheapest";
 import type { Locale } from "@/shared/i18n/config";
 import { bankEn } from "@/shared/registry/tool-en-b";
 import { bankJa } from "@/shared/registry/tool-ja";
@@ -48,6 +49,10 @@ export default function JpyHeadline({ banks, trend, locale = "zh-Hant" }: { bank
   const en = locale === "en";
   const ja = locale === "ja";
   const best = cheapestCashBank(banks);
+  // 同價並列（例：台灣銀行與兆豐現鈔價相同）時，引言列出全部並列的銀行，不只第一家
+  const names = (cheapestCashBanks(banks)?.banks ?? []).map((b) => nameOf(b, locale));
+  const nameText = names.join(ja ? "・" : en ? ", " : "、");
+  const tie = names.length > 1;
   const pct = cheaperThanPct(trend);
   if (!best && pct == null) return null;
   const tenK = best ? Math.round(10000 * best.rate) : 0;
@@ -61,15 +66,15 @@ export default function JpyHeadline({ banks, trend, locale = "zh-Hant" }: { bank
         {best &&
           (ja ? (
             <>
-              今日、円の現金を一番安く買えるのは <B>{nameOf(best.bank, locale)}</B>：1円 ≈ NT${best.rate.toFixed(4)}、1万円 ≈ <B>NT${tenK.toLocaleString("en-US")}</B>。
+              今日、円の現金を一番安く買えるのは <B>{nameText}</B>{tie ? "（同率）" : ""}：1円 ≈ NT${best.rate.toFixed(4)}、1万円 ≈ <B>NT${tenK.toLocaleString("en-US")}</B>。
             </>
           ) : en ? (
             <>
-              Cheapest bank for yen cash today: <B>{nameOf(best.bank, locale)}</B> — ¥1 ≈ NT${best.rate.toFixed(4)}, so ¥10,000 ≈ <B>NT${tenK.toLocaleString("en-US")}</B>.
+              {tie ? "Cheapest banks for yen cash today (tied)" : "Cheapest bank for yen cash today"}: <B>{nameText}</B> — ¥1 ≈ NT${best.rate.toFixed(4)}, so ¥10,000 ≈ <B>NT${tenK.toLocaleString("en-US")}</B>.
             </>
           ) : (
             <>
-              今天換日幣現鈔最便宜的是 <B>{nameOf(best.bank, locale)}</B>：1 日圓 ≈ NT${best.rate.toFixed(4)}，1 萬日圓約 <B>NT${tenK.toLocaleString("en-US")}</B>。
+              今天換日幣現鈔最便宜的是 <B>{nameText}</B>{tie ? "（同價並列）" : ""}：1 日圓 ≈ NT${best.rate.toFixed(4)}，1 萬日圓約 <B>NT${tenK.toLocaleString("en-US")}</B>。
             </>
           ))}
         {pct != null &&

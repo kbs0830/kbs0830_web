@@ -108,6 +108,29 @@ export function matchItems(items: JumpItem[], query: string): JumpItem[] {
   return scored.sort((a, b) => a.score - b.score).map((s) => s.item);
 }
 
+/**
+ * Ctrl+K 專用的排序（2026-12-10，健檢 P1-15）：跟 matchItems 同一套「全部詞 AND、包含」比對，但分四級——
+ * 0 標題開頭、1 標題或英文名包含、2 只有說明／網址等隱藏欄位命中（弱命中）、3 弱命中裡的大量套版頁（每月頁等，用 bulk 判斷）。
+ * 有精確標題命中時，弱命中自然排在後面；月份頁不移出索引，只排到弱命中的最後。/tools 頁內搜尋仍用 matchItems，不受影響。
+ */
+export function rankItems(items: JumpItem[], query: string, isBulk?: (item: JumpItem) => boolean): JumpItem[] {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return items;
+  const scored: { item: JumpItem; score: number; i: number }[] = [];
+  items.forEach((item, i) => {
+    const title = item.title.toLowerCase();
+    const strong = `${title} ${item.sub}`.toLowerCase();
+    const hay = `${strong} ${item.keywords ?? ""}`.toLowerCase();
+    if (!terms.every((t) => hay.includes(t))) return;
+    const score = title.startsWith(terms[0]) ? 0 : terms.every((t) => strong.includes(t)) ? 1 : isBulk?.(item) ? 3 : 2;
+    scored.push({ item, score, i });
+  });
+  return scored.sort((a, b) => a.score - b.score || a.i - b.i).map((s) => s.item);
+}
+
+/** 每月頁（/tools/japan-month/N）：套版產生的大量頁面，Ctrl+K 弱命中時排最後 */
+export const isMonthPage = (item: JumpItem) => item.href.includes("/japan-month/");
+
 // 「找我」一欄（TODO F8，2026-11-26）：外部連結跟 mailto 不是站內 Route，獨立一份；之後 /hire、贊助連結也加在這。
 // 原本在頁尾，2026-11-29 頁尾索引拿掉後只剩右上角選單（SiteIndex：首頁 NavBar 抽屜、其他頁 PageMenu）。
 export const CONTACT_LINKS: { label: string; en: string; href: string; external?: boolean }[] = [
