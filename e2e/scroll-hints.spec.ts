@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoIsland, gotoReady } from "./helpers";
+import { gotoIsland } from "./helpers";
+
+// 這幾頁沒有 data-hydrated（gotoReady 只等得到首頁），用 gotoIsland 等一個互動元素被 React 接管
+const gotoTools = (page: Page) => gotoIsland(page, "/tools", "button[aria-label^='收藏']");
+const gotoPost = (page: Page, path: string) => gotoIsland(page, path, "pre + button");
 
 // 2026-12-10 Meta AI 第二版健檢（手機 ~443px 實測）共用層四項：
 //   P1-8  橫向捲動列「還能滑」的提示（.filter-scroll 右緣淡出，滑到底消失）
@@ -33,7 +37,7 @@ test.describe("P1-8 橫捲列的「還能滑」提示", () => {
   });
 
   test("/tools 分類 chips、/projects 篩選列：同一套淡出", async ({ page }) => {
-    await gotoReady(page, "/tools");
+    await gotoTools(page);
     await expectFadeFollowsScroll(page, "nav[data-tools-extra].filter-scroll");
     await gotoIsland(page, "/projects", ".filter-scroll button");
     await expectFadeFollowsScroll(page, ".filter-scroll");
@@ -45,7 +49,7 @@ test.describe("P1-14 文章表格與程式碼", () => {
 
   test("表格：行內 code 不在單字中間斷行，欄放不下就整張表橫捲並有淡出提示", async ({ page }) => {
     await page.setViewportSize({ width: 443, height: 844 }); // Meta 實測寬度
-    await gotoReady(page, post);
+    await gotoPost(page, post);
     const broken = await page.evaluate(() =>
       [...document.querySelectorAll("td code, th code")].filter((c) => c.getClientRects().length > 1 && !/\s/.test(c.textContent?.trim() ?? "")).map((c) => c.textContent),
     );
@@ -62,7 +66,7 @@ test.describe("P1-14 文章表格與程式碼", () => {
 
   test("程式碼：橫捲＋淡出提示、不斷字，手機的「複製」鈕在程式碼上方、不壓任何一行字", async ({ page }) => {
     await page.setViewportSize({ width: 443, height: 844 });
-    await gotoReady(page, post);
+    await gotoPost(page, post);
     const pres = page.locator("pre");
     const n = await pres.count();
     expect(n).toBeGreaterThan(0);
@@ -97,7 +101,7 @@ test.describe("P1-14 文章表格與程式碼", () => {
 
   test("複製鈕照樣能複製（按鈕還是 div 的直接子元素）", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await gotoReady(page, post);
+    await gotoPost(page, post);
     const btn = page.locator("pre").first().locator("xpath=..").getByRole("button");
     await btn.click();
     await expect(btn).toContainText("已複製");
@@ -132,7 +136,7 @@ test.describe("P1-13 回到頂部鈕不蓋住操作", () => {
     await expect.poll(() => awake(page), { timeout: 4000 }).toBe(false); // 停下來約 2.2 秒後收起
     expect(await topmostIsTarget(page, plus)).toBe(true);
 
-    await gotoReady(page, "/tools");
+    await gotoTools(page);
     const star = "button[aria-label^='收藏']";
     await page.evaluate(() => scrollTo({ top: 2500, behavior: "instant" }));
     await page.evaluate(() => scrollBy({ top: -200, behavior: "instant" }));
@@ -142,7 +146,7 @@ test.describe("P1-13 回到頂部鈕不蓋住操作", () => {
   });
 
   test("往上捲才出現、往下捲立刻收起；點了回頂端", async ({ page }) => {
-    await gotoReady(page, "/tools");
+    await gotoTools(page);
     await page.evaluate(() => scrollTo({ top: 2500, behavior: "instant" }));
     await page.waitForTimeout(150);
     expect(await awake(page), "只往下捲：不出現").toBe(false);
@@ -161,7 +165,7 @@ test.describe("P1-13 回到頂部鈕不蓋住操作", () => {
   });
 
   test("鍵盤 Tab 對焦到鈕上就顯示（收起時 pointer-events:none，但沒有被拿掉）", async ({ page }) => {
-    await gotoReady(page, "/tools");
+    await gotoTools(page);
     await page.evaluate(() => scrollTo({ top: 2500, behavior: "instant" }));
     await page.locator(BTN).focus();
     await expect(page.locator(BTN)).toBeFocused();
@@ -169,36 +173,25 @@ test.describe("P1-13 回到頂部鈕不蓋住操作", () => {
   });
 });
 
-test.describe("P2-11#10 /about 切換分頁", () => {
-  test("分頁列半截在置頂列底下時切換分頁：分頁列被捲回置頂列正下方", async ({ page }) => {
-    await gotoIsland(page, "/about", "#about [role=tab]");
-    const geo = () =>
-      page.evaluate(() => ({
-        tab: document.querySelector(".tab-list")!.getBoundingClientRect().top,
-        nav: document.querySelector(".nav-fade")!.getBoundingClientRect().bottom,
-      }));
-    // 把分頁列捲到上緣在置頂列底下 20px（露出下半截還點得到）
-    await page.evaluate(() => {
-      const t = document.querySelector(".tab-list")!;
-      scrollTo({ top: t.getBoundingClientRect().top + scrollY - 36, behavior: "instant" });
+test.describe("P2-11#10 /about 切換分頁（驗證紀錄：誤判，沒改程式，這裡留成防退步的測試）", () => {
+  // 實測（正式站 390／443／1280）：分頁列從沒被置頂列（.nav-fade，高 56px）遮到——頁面最多捲到分頁列上緣離視窗頂 78px（最高的分頁）；
+  // 換分頁時頁面變矮、瀏覽器把捲動夾回頁尾，分頁列只會往下掉、不會鑽到置頂列底下。Meta 看到的「標題被半遮」是夾回頁尾之後
+  // 上方「現況」卡片的標題貼在置頂列下面被切，那是頁面變矮的正常結果。所以不加 scrollIntoView，只守住「分頁列永遠在置頂列下面」
+  for (const from of ["timeline", "skills", "activity", "footprint"]) {
+    test(`在「${from}」分頁捲到最底再切到其他分頁：分頁列上緣都在置頂列下方`, async ({ page }) => {
+      await gotoIsland(page, `/about#${from}`, "#about [role=tab]");
+      const geo = () =>
+        page.evaluate(() => ({
+          tab: document.querySelector(".tab-list")!.getBoundingClientRect().top,
+          nav: document.querySelector(".nav-fade")!.getBoundingClientRect().bottom,
+        }));
+      for (const key of ["timeline", "skills", "activity", "footprint"]) {
+        await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        await page.locator(`#about [role=tab][data-key="${key}"]`).click();
+        await page.waitForTimeout(250);
+        const g = await geo();
+        expect(g.tab, `切到 ${key}`).toBeGreaterThanOrEqual(g.nav);
+      }
     });
-    await page.waitForTimeout(200);
-    const before = await geo();
-    expect(before.tab).toBeLessThan(before.nav);
-    await page.locator('#about [role=tab][data-key="skills"]').click({ position: { x: 20, y: 30 } });
-    await expect.poll(async () => (await geo()).tab, { timeout: 3000 }).toBeGreaterThanOrEqual(before.nav);
-  });
-
-  test("分頁列本來就在畫面中段：切換分頁不會讓頁面跳動（沒被遮就不動）", async ({ page }) => {
-    await gotoIsland(page, "/about", "#about [role=tab]");
-    await page.evaluate(() => {
-      const t = document.querySelector(".tab-list")!;
-      scrollTo({ top: t.getBoundingClientRect().top + scrollY - 200, behavior: "instant" });
-    });
-    await page.waitForTimeout(200);
-    const y = await page.evaluate(() => scrollY);
-    await page.locator('#about [role=tab][data-key="timeline"]').click();
-    await page.waitForTimeout(600);
-    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(2);
-  });
+  }
 });

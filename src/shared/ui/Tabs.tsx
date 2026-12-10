@@ -47,7 +47,6 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
     return () => window.removeEventListener("hashchange", onHash);
   }, [keys]);
   const list = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   // 分頁比可見寬度多的時候（台鐵 5 個分頁在手機）：哪一邊還有沒看到的分頁。2026-12-03 全站 UI/UX 健檢包 A——
   // 原本最後一顆剛好整顆落在畫面外，看不出來可以往右滑
@@ -125,13 +124,6 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
   const choose = (key: string) => {
     setActive(key);
     setSwitched(true);
-    // 分頁列半截在置頂列底下時（2026-12-10 健檢 P2-11#10）：換頁後內容高度變了、瀏覽器把捲動位置夾回頁尾，標題就貼在置頂列下面被切一半。
-    // 把分頁列捲回置頂列正下方（只在被蓋到時才動，不會每次換頁都跳）
-    requestAnimationFrame(() => {
-      const top = bar.current?.getBoundingClientRect().top;
-      const navBottom = document.querySelector(".nav-fade")?.getBoundingClientRect().bottom ?? 0;
-      if (top !== undefined && top < navBottom + 8) window.scrollBy({ top: top - navBottom - 8, behavior: scrollBehavior() });
-    });
     if (syncHash) history.replaceState(null, "", `${location.pathname}#${key}`); // 查詢參數是前一個分頁的，一起丟掉
   };
 
@@ -156,7 +148,7 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
   return (
     <div>
       {/* 外層 relative 放兩側的「還有」提示：提示不能放在捲動容器裡面（會跟著內容捲走） */}
-      <div ref={bar} className="tab-list relative scroll-mt-20 -mx-6 sm:mx-0 mb-10 md:mb-12">
+      <div className="tab-list relative -mx-6 sm:mx-0 mb-10 md:mb-12">
       <div
         ref={list}
         role="tablist"
