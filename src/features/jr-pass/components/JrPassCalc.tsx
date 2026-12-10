@@ -72,7 +72,8 @@ export default function JrPassCalc({ segments, areaLabel }: { segments: Segment[
       <div>
         <p className="text-[11px] font-mono tracking-wide text-(--muted)">常見行程（點一下帶入）</p>
         {/* 手機：一排橫向捲（5 個按鈕疊起來會把結論推出第一屏）；sm 以上換行 */}
-        <div className="-mx-6 mt-2 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="jp-presets">
+        {/* filter-scroll（2026-12-10 健檢 P1-8）：右緣淡出提示還能橫滑（第二顆原本只露「京…」卻沒有任何提示），滑到底就消失 */}
+        <div className="filter-scroll -mx-6 mt-2 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-testid="jp-presets">
           {PRESETS.map((p) => {
             const on = sameMap(p.picks, picks) && p.days === days;
             return (

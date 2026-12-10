@@ -41,6 +41,7 @@
     { "match": ["e2e/helpers.ts", "playwright.config.ts"], "all": true },
     { "match": ["e2e/**"], "smoke": true },
 
+    { "match": ["src/shared/layout/BackToTop.tsx", "src/shared/ui/Tabs.tsx", "src/shared/ui/ScrollEnd.tsx", "src/features/blog/components/post-mdx.tsx", "src/shared/ui/CopyCodeButton.tsx", "src/features/jr-pass/components/JrPassCalc.tsx"], "specs": ["scroll-hints", "about-tabs", "blog-article", "jr-pass"] },
     { "match": ["src/app/globals.css", "src/app/layout.tsx", "src/app/(zh)/layout.tsx", "src/app/en/layout.tsx", "next.config.ts", "src/proxy.ts", "src/middleware.ts"], "groups": ["shared", "api"] },
     { "match": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "postcss.config.mjs"], "groups": ["shared"] },
     { "match": ["src/features/airport-distance/components/AirportRouteJaView.tsx", "src/features/airport-distance/components/AirportRouteView.tsx", "src/features/japan-weather/components/route-weather/**", "src/features/japan-weather/lib/route-cards.ts", "src/features/japan-weather/lib/route-weather-links*.ts"], "specs": ["popular-routes", "i18n-ja", "i18n", "weather-cities", "weather-new-cities", "city-months", "weather-en", "fukuoka-months", "overflow-320"] },

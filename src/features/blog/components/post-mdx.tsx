@@ -102,11 +102,13 @@ export function postMdxComponents(locale: Locale = "zh-Hant") {
     // 鍵盤要能對焦到才捲得動。桌機通常放得下所以之前的 a11y 測試沒抓到；e2e/a11y.spec.ts 的手機段加了這頁
     // ⚠️ 按鈕要是這個 div 的直接子元素：CopyCodeButton 用 parentElement 找 <pre>。2026-11-25 列印版在按鈕外面包了一層
     // <span className="print:hidden">，之後「複製」按了都沒反應（找到的是 span），到 2026-12-01 改版才發現；列印隱藏改寫在 div 上
+    // 2026-12-10（健檢 P1-14）：① 底色與邊框搬到外層 div——pre 自己要套 .filter-scroll（右緣淡出提示還能橫捲），遮罩會把 pre 的底色邊框一起淡掉；
+    // ② 手機（< 640px）pre 上方多留 40px（pt-10）給「複製」鈕：原本鈕絕對定位壓在第一、二行的行尾；桌機鈕只在 hover 才出現，照舊浮在右上角
     pre: (props: React.ComponentPropsWithoutRef<"pre">) => (
-      <div className={`relative group ${BOX_GAP} -mx-6 sm:mx-0 print:mx-0 print:[&>button]:hidden`}>
+      <div className={`relative group ${BOX_GAP} -mx-6 sm:mx-0 rounded-none sm:rounded-sm border-y sm:border-x bg-(--surface) border-(--border) print:mx-0 print:border print:[&>button]:hidden`}>
         <pre
           tabIndex={0}
-          className={`${SMALL} leading-relaxed p-4 rounded-none sm:rounded-sm border-y sm:border-x bg-(--surface) border-(--border) overflow-x-auto [&_code]:bg-transparent [&_code]:border-0 [&_code]:p-0 font-mono print:whitespace-pre-wrap print:break-words print:overflow-visible print:border`}
+          className={`filter-scroll ${SMALL} leading-relaxed p-4 max-sm:pt-10 print:pt-4 overflow-x-auto [&_code]:bg-transparent [&_code]:border-0 [&_code]:p-0 font-mono print:whitespace-pre-wrap print:break-words print:overflow-visible`}
           {...props}
         />
         <CopyCodeButton />
@@ -125,7 +127,7 @@ export function postMdxComponents(locale: Locale = "zh-Hant") {
     // Markdown 表格（remark-gfm，2026-11-09）：窄螢幕可以左右滑，不會把整頁撐寬。
     // tabIndex：可以左右捲的區塊要能用鍵盤對焦（axe scrollable-region-focusable，2026-11-30 手機寬度全站掃描）
     table: (props: React.ComponentPropsWithoutRef<"table">) => (
-      <div tabIndex={0} className={`overflow-x-auto ${BOX_GAP} -mx-6 sm:mx-0 px-6 sm:px-0 print:mx-0 print:px-0 print:overflow-visible`}>
+      <div tabIndex={0} className={`filter-scroll overflow-x-auto ${BOX_GAP} -mx-6 sm:mx-0 px-6 sm:px-0 print:mx-0 print:px-0 print:overflow-visible`}>
         <table className={`w-full ${SMALL} leading-relaxed border-collapse`} {...props} />
       </div>
     ),
@@ -136,7 +138,7 @@ export function postMdxComponents(locale: Locale = "zh-Hant") {
     // 壓到一個字寬、一字一行。keep-all 讓漢字之間不能自己斷，只在空白、標點換行；只放第一欄，後面的長句照常折行。
     // min-w-[6em]（2026-12-01 改版）：其他欄也至少 6 個字寬，欄位多的表格寧可左右滑，也不要擠成一欄兩三個字
     td: (props: React.ComponentPropsWithoutRef<"td">) => (
-      <td className="font-light text-(--text) border-b border-(--border) py-2 pr-4 last:pr-0 align-top min-w-[6em] first:min-w-0 first:break-keep" {...props} />
+      <td className="font-light text-(--text) border-b border-(--border) py-2 pr-4 last:pr-0 align-top min-w-[6em] first:min-w-0 first:break-keep [&_code]:whitespace-nowrap" {...props} />
     ),
     tr: (props: React.ComponentPropsWithoutRef<"tr">) => <tr className="break-inside-avoid" {...props} />,
     // 註腳（remark-gfm 的 [^1]）：內文的上標用等寬小字，文末那一區跟圖說同一級（12px 灰字），上面一條細線隔開。

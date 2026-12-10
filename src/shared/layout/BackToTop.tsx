@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useScrolledPast } from "@/shared/client/hooks";
 import { useLocale } from "@/shared/client/use-locale";
 import { ui } from "@/shared/i18n/ui";
@@ -59,15 +59,77 @@ function useFooterInView(): boolean {
   return inView;
 }
 
+/** 往上捲停下來之後，按鈕還留多久（毫秒）。夠人伸手去點，又不會一直壓在右側操作欄上 */
+const AWAKE_MS = 2200;
+
+/**
+ * 「想回頂端」才出現（2026-12-10 健檢 P1-13）：原本捲過一個螢幕後常駐右下角，剛好壓在右側的操作欄上——
+ * JR Pass 區段列的「＋」、/tools 每一列的收藏星星、機場頁右邊的班次字，手機上都被它蓋住。
+ * 現在只在「往上捲」的時候出現（人往上捲通常就是想回頂端），往下捲立刻收起，停止捲動 AWAKE_MS 後淡出；
+ * 滑鼠停在鈕上、鍵盤對焦到鈕上時不收。收起時 pointer-events:none（點擊直接穿過去點到底下的東西），但仍然可以用 Tab 對焦——對焦到就顯示。
+ * 直接改外層元素的 data-awake，不經過 React state：捲動時不會重繪。
+ */
+function useAwakeOnScrollUp(wrap: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    let lastY = window.scrollY;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let held = false; // 滑鼠在鈕上
+    const sleep = () => el.removeAttribute("data-awake");
+    const arm = () => {
+      clearTimeout(timer);
+      if (!held) timer = setTimeout(sleep, AWAKE_MS);
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      if (dy < -2) {
+        el.setAttribute("data-awake", "");
+        arm();
+      } else if (dy > 2) {
+        clearTimeout(timer);
+        sleep();
+      }
+    };
+    const onEnter = () => {
+      held = true;
+      clearTimeout(timer);
+    };
+    const onLeave = () => {
+      held = false;
+      arm();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const btn = el.querySelector("button");
+    btn?.addEventListener("pointerenter", onEnter);
+    btn?.addEventListener("pointerleave", onLeave);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      btn?.removeEventListener("pointerenter", onEnter);
+      btn?.removeEventListener("pointerleave", onLeave);
+    };
+  }, [wrap]);
+}
+
 export default function BackToTop() {
   const visible = useScrolledPast(oneScreen);
   const atFooter = useFooterInView();
   const t = ui(useLocale());
+  const wrap = useRef<HTMLDivElement>(null);
+  useAwakeOnScrollUp(wrap);
 
   return (
     // 頁尾在畫面時整顆淡出（2026-12-07，使用者「甲」）：外層只管 opacity／visibility／inert，不跟按鈕自己的捲動動畫（.back-to-top-fade 會蓋過按鈕的 opacity）搶；
     // inert＝不能點、不能 Tab、螢幕閱讀器也讀不到
-    <div inert={atFooter} className={`transition-[opacity,visibility] duration-250 ${atFooter ? "invisible opacity-0" : "opacity-100"}`}>
+    // 平常 opacity-0＋pointer-events-none（見 useAwakeOnScrollUp）；往上捲時 data-awake、鍵盤對焦到鈕時 focus-within 才亮
+    <div
+      ref={wrap}
+      inert={atFooter}
+      className={`opacity-0 pointer-events-none data-awake:opacity-100 data-awake:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-[opacity,visibility] duration-250 ${atFooter ? "invisible opacity-0!" : ""}`}
+    >
       <button
         type="button"
         id="back-to-top"
