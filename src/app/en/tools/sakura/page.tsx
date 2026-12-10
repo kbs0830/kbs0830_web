@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
-import SakuraList, { ForecastLinks } from "@/features/sakura/components/SakuraList";
+import SakuraList, { ForecastLinks, SakuraLead } from "@/features/sakura/components/SakuraList";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -21,6 +21,7 @@ export default function EnglishSakuraPage() {
   return (
     <PageShell locale="en" narrow backHref={toolPath("en", "/tools")} backLabel={toolUiEn.backToTools} eyebrow="Tools · Sakura" title={<>Japan Cherry Blossom Dates</>} intro="When will the cherry blossoms bloom in 2027? Start with the Japan Meteorological Agency's normal dates: one row per city, with first bloom, full bloom and suggested dates, earliest first.">
       <ToolJsonLd href="/tools/sakura" locale="en" />
+      <SakuraLead locale="en" />
       <section className="mb-10 rounded-sm border border-(--border) p-4" aria-labelledby="sakura-forecast">
         <h2 id="sakura-forecast" className="text-sm font-normal text-(--text)">The 2027 forecasts are not out yet</h2>
         <p className="mt-2 text-sm font-light text-(--muted) leading-relaxed text-pretty">

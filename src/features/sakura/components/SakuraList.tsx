@@ -150,21 +150,20 @@ const SORT_OPTIONS: Record<Locale, SortOption<SortKey>[]> = {
 
 const B = ({ children }: { children: React.ReactNode }) => <strong className="font-normal text-(--accent)">{children}</strong>;
 
-/** 一句結論＋全日本一條時間軸（2026-12-03，UX 健檢包 C）：從平年值資料算，沒有寫死的日期。
- *  資料是氣象廳平年值（過去 30 年平均），不是 2027 年的預測——文字裡照實寫「平年」。 */
-function SakuraSummary({ locale }: { locale: Locale }) {
+/** 一句結論（2026-12-03，UX 健檢包 C；2026-12-10 結論先行包：從列表裡拉出來放在頁面最上面，第一屏就看得到）：從平年值資料算，沒有寫死的日期。
+ *  資料是氣象廳平年值（過去 30 年平均），不是 2027 年的預測——文字裡照實寫「平年」。
+ *  頁面把它放在標題下面（中文頁前面再加「今天」那句，見 SakuraToday）。 */
+export function SakuraLead({ locale = "zh-Hant", className = "mb-8", skipFukuoka = false }: { locale?: Locale; className?: string; /** 上面已經有「今天福岡」那句（日期重複）時不再寫福岡 */ skipFukuoka?: boolean }) {
   const en = locale === "en";
   const ja = locale === "ja";
   const rows = SAKURA_NORMALS.toSorted((a, b) => dayOfYear(a.bloom) - dayOfYear(b.bloom));
   const earliest = rows[0];
   const firstSomei = rows.find((n) => n.species === "someiyoshino")!;
-  const fuk = SAKURA_NORMALS.find((n) => n.id === "fk");
+  const fuk = skipFukuoka ? undefined : SAKURA_NORMALS.find((n) => n.id === "fk");
   const [fw1, fw2] = fuk ? viewingWindow(fuk) : ([[0, 0], [0, 0]] as [[number, number], [number, number]]);
   const fmt = (d: [number, number]) => fmtMD(d, locale);
-  const ticks: [number, number][] = [[2, 1], [3, 1], [4, 1], [5, 1]];
-  const tickName = (d: [number, number]) => T[locale].months[d[0] - 1];
   return (
-    <div className="mb-10">
+    <div className={className}>
       <p className="border-l-2 border-(--accent) pl-4 text-lg font-light leading-relaxed text-(--text) sm:pl-6 sm:text-xl">
         {ja ? (
           <>
@@ -186,7 +185,21 @@ function SakuraSummary({ locale }: { locale: Locale }) {
       <p className="mt-1 pl-4 text-xs font-light text-(--muted) sm:pl-6">
         {ja ? "気象庁の平年値（1991〜2020年平均）で、2027年の予想ではありません。" : en ? "JMA normal dates (1991–2020 average), not a 2027 forecast." : "氣象廳平年值（1991～2020 年平均），不是 2027 年的預測。"}
       </p>
-      <figure className="mt-6">
+    </div>
+  );
+}
+
+/** 全日本一條時間軸（2026-12-03，UX 健檢包 C） */
+function SakuraTimeline({ locale }: { locale: Locale }) {
+  const en = locale === "en";
+  const ja = locale === "ja";
+  const rows = SAKURA_NORMALS.toSorted((a, b) => dayOfYear(a.bloom) - dayOfYear(b.bloom));
+  const fmt = (d: [number, number]) => fmtMD(d, locale);
+  const ticks: [number, number][] = [[2, 1], [3, 1], [4, 1], [5, 1]];
+  const tickName = (d: [number, number]) => T[locale].months[d[0] - 1];
+  return (
+    <div className="mb-10">
+      <figure>
         <figcaption className={label}>{ja ? "全国の開花〜満開（平年）" : en ? "Bloom to full bloom, all cities (normal year)" : "全日本一條時間軸 · 開花到滿開"}</figcaption>
         <div className="mt-3">
           <div className="relative ml-20 h-5 sm:ml-28" aria-hidden>
@@ -230,7 +243,7 @@ export default function SakuraList({ locale = "zh-Hant" }: { locale?: Locale }) 
   }));
   return (
     <section aria-label={T[locale].listLabel}>
-      <SakuraSummary locale={locale} />
+      <SakuraTimeline locale={locale} />
       <SortableList locale={locale} options={SORT_OPTIONS[locale]} defaultSort={{ key: "bloom", dir: "asc" }} items={items} itemClassName="py-6" />
     </section>
   );

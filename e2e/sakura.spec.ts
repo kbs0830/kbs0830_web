@@ -112,3 +112,36 @@ test("中文頁日期檢查：手機 390 不溢出、axe 沒有違規", async ({
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
+
+// 2026-12-10 結論先行包：第一屏先給「今天福岡的櫻花」＋平年一句話，預測公布狀態、日期檢查、列表都在後面。時間用 page.clock 定住（頁面在瀏覽器才讀今天）
+test("中文頁第一屏：今天（花季外／花季中）福岡的櫻花一句話，下面接平年一句話，都在 844px 以內", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00+08:00"));
+  await page.goto("/tools/sakura");
+  const today = page.getByTestId("sakura-today");
+  await expect(today).toContainText("今天（12/10）還不是賞櫻季");
+  await expect(today).toContainText("福岡平年 3/22 開花、3/31 滿開");
+  const lead = page.getByText("平年最早開的是");
+  await expect(lead).toBeVisible();
+  const box = await lead.boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(844);
+  // 順序：結論在「預測還沒公布」「你預計哪天去」之前
+  const y = async (loc: ReturnType<typeof page.locator>) => (await loc.first().boundingBox())!.y;
+  expect(await y(today)).toBeLessThan(await y(page.locator("#sakura-forecast")));
+  expect(await y(lead)).toBeLessThan(await y(page.getByTestId("sakura-date")));
+
+  await page.clock.setFixedTime(new Date("2027-04-02T12:00:00+08:00"));
+  await page.reload();
+  await expect(page.getByTestId("sakura-today")).toHaveText("今天（4/2）福岡的櫻花：滿開後 2 天，還在最好看的時候");
+});
+
+test("英文、日文頁：平年一句話搬到最上面（沒有「今天」那句，不會冒出中文）", async ({ page }) => {
+  for (const [path, text] of [["/en/tools/sakura", "In a normal year"], ["/ja/tools/sakura", "平年では"]] as const) {
+    await page.goto(path);
+    await expect(page.getByTestId("sakura-today")).toHaveCount(0);
+    const lead = page.getByText(text).first();
+    await expect(lead).toBeVisible();
+    const forecast = page.locator("#sakura-forecast");
+    expect((await lead.boundingBox())!.y).toBeLessThan((await forecast.boundingBox())!.y);
+  }
+});

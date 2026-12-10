@@ -84,3 +84,27 @@ test("RSS 有全文", async ({ request }) => {
   expect(xml).toContain("<content:encoded><![CDATA[");
   expect(xml).toContain("<pre><code");
 });
+
+// 2026-12-10 結論先行包（P2-10）：系列書架以前桌機、手機各渲染一份 DOM（CSS 藏一份），文字版每個系列名、32 篇系列文的連結都出現兩次。現在只有一份
+test("/blog 系列書架只有一份 DOM：標題一個、每篇系列文連結一個", async ({ page }) => {
+  await page.goto("/blog");
+  await expect(page.locator("#blog-series")).toHaveCount(1);
+  const hrefs = await page.locator("details.blog-series a[href^='/blog/']").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  expect(hrefs.length).toBeGreaterThan(10);
+  expect(new Set(hrefs).size).toBe(hrefs.length);
+  // 系列文不會在整頁別的地方（單篇列表）再出現一次
+  const all = await page.locator("main a[href^='/blog/']").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  for (const h of hrefs) expect(all.filter((x) => x === h), h!).toHaveLength(1);
+});
+
+test("/blog 系列書架：桌機永遠攤開、不能收合；手機預設收合、點標題才展開", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/blog");
+  const shelf = page.locator("details.blog-series");
+  const firstSeries = shelf.locator("> ul > li").first();
+  await expect(firstSeries).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(firstSeries).toBeHidden();
+  await shelf.locator("> summary").click();
+  await expect(firstSeries).toBeVisible();
+});

@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { stationById } from "@/features/koyo/lib/data";
+import { koyoToday, sakuraToday } from "@/features/koyo/lib/today";
+
+// 「今天」一句話結論（2026-12-10）：今天的日期由呼叫端傳進來，這裡指定幾個代表日期驗句子。
+const S = (id: string) => stationById(id)!;
+
+describe("sakuraToday（福岡：平年 3/22 開花、3/31 滿開）", () => {
+  it("12/10：離花季太遠，講平年日與還有幾天，不是「還沒開花」的細節", () => {
+    const t = sakuraToday(S("fukuoka"), [12, 10]);
+    expect(t).toContain("今天（12/10）還不是賞櫻季");
+    expect(t).toContain("3/22 開花");
+    expect(t).toContain("3/31 滿開");
+    expect(t).toMatch(/約 \d+ 天後/);
+  });
+  it("3/15：快開花，用「今天（日期）福岡的櫻花：…」", () => {
+    expect(sakuraToday(S("fukuoka"), [3, 15])).toMatch(/^今天（3\/15）福岡的櫻花：還沒開花，平年再 7 天才開/);
+  });
+  it("4/2：滿開後 2 天，還在最好看的時候", () => {
+    expect(sakuraToday(S("fukuoka"), [4, 2])).toBe("今天（4/2）福岡的櫻花：滿開後 2 天，還在最好看的時候");
+  });
+  it("4/20：花期剛過，直接講已經落花", () => {
+    expect(sakuraToday(S("fukuoka"), [4, 20])).toContain("花期已過");
+  });
+  it("沒有櫻花資料的站不丟例外", () => {
+    const noSakura = { ...S("fukuoka"), sakura: undefined };
+    expect(sakuraToday(noSakura, [12, 10])).toContain("沒有櫻花平年日資料");
+  });
+});
+
+describe("koyoToday（東京）", () => {
+  it("12/10：葉子多半掉光，第二個現象放 rest", () => {
+    const t = koyoToday(S("tokyo"), [12, 10]);
+    expect(t.lead).toMatch(/^今天（12\/10）東京的(銀杏黃葉|楓葉紅葉)：/);
+    expect(t.rest.length).toBe(1);
+  });
+  it("11/25：兩個現象都在，lead 是離期間最近的那個", () => {
+    const t = koyoToday(S("tokyo"), [11, 25]);
+    expect(t.lead).toContain("今天（11/25）東京的");
+    expect(t.rest.length).toBe(1);
+  });
+  it("4/5：不是紅葉季，講最近的是什麼、平年幾號開始、幾天後", () => {
+    const t = koyoToday(S("tokyo"), [4, 5]);
+    expect(t.lead).toContain("今天（4/5）不是東京的紅葉季");
+    expect(t.lead).toMatch(/平年 \d+\/\d+ 開始，約 \d+ 天後/);
+    expect(t.rest).toEqual([]);
+  });
+});

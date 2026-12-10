@@ -1447,6 +1447,22 @@ details[open]::details-content {
   .blog-row { content-visibility: visible; }
 }
 
+/* 記事列表的系列書架（src/app/(zh)/blog/page.tsx）：一份 <details>，手機收合、桌機（≥ 64rem）永遠攤開（2026-12-10）。
+   ::details-content 的 content-visibility 預設在沒打開時是 hidden；桌機改成 visible、不要動畫，標題那一行不能點、不顯示箭頭。
+   不支援 ::details-content 的瀏覽器（舊版）整段不套，桌機看到的就跟手機一樣可以展開收合，不會變成打不開。 */
+@supports selector(::details-content) {
+  @media (width >= 64rem) {
+    .blog-series > summary { pointer-events: none; cursor: default; }
+    .blog-series .blog-series-arrow { display: none; }
+    .blog-series::details-content {
+      content-visibility: visible;
+      block-size: auto;
+      opacity: 1;
+      transition: none;
+    }
+  }
+}
+
 /* 記事列表的主題（BlogIndex.tsx TopicNav）：手機一排左右滑、貼齊螢幕邊；桌機在左欄直排。
    主題頁打開時，選中的那個自動捲進來（scroll-initial-target，不支援的瀏覽器就停在最左邊，h1 本來就寫著主題名） */
 @media (width < 64rem) {

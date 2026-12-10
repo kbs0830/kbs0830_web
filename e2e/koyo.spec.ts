@@ -120,3 +120,25 @@ test("深色模式：axe 沒有違規（時間軸色塊、結論卡）", async (
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`), path).toEqual([]);
   }
 });
+
+// 2026-12-10 結論先行包：第一屏先說「今天這個城市的楓葉、銀杏」，跟著選的城市換。時間用 page.clock 定住
+test("第一屏：今天東京的銀杏、楓葉一句話（11/25、12/10、4/5）；換城市跟著換；手機在 844px 以內", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-11-25T12:00:00+08:00"));
+  await page.goto("/tools/koyo");
+  const today = page.getByTestId("koyo-today");
+  await expect(today).toContainText("今天（11/25）東京的");
+  await expect(today).toContainText("不是今年的預測");
+  const box = await today.boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(844);
+  // 離「1. 你要去哪個城市」的標題比較上面
+  expect(box!.y).toBeLessThan((await page.locator("#sk-city-h").boundingBox())!.y);
+  await expect(async () => {
+    await page.getByTestId("sk-select").selectOption("sapporo");
+    await expect(today).toContainText("今天（11/25）札幌的", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+
+  await page.clock.setFixedTime(new Date("2027-04-05T12:00:00+08:00"));
+  await page.goto("/tools/koyo");
+  await expect(page.getByTestId("koyo-today")).toContainText("今天（4/5）不是東京的紅葉季");
+});

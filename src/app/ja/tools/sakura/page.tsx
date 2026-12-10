@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
-import SakuraList, { ForecastLinks } from "@/features/sakura/components/SakuraList";
+import SakuraList, { ForecastLinks, SakuraLead } from "@/features/sakura/components/SakuraList";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -20,6 +20,7 @@ export default function JapaneseSakuraPage() {
   return (
     <PageShell locale="ja" narrow backHref="/ja/tools" backLabel="旅行ツール一覧" eyebrow="Tools · 桜" title={<>桜の開花・満開 平年日</>} intro="2027年の桜はいつ咲く？まずは気象庁の平年日から。13都市を1都市ずつ、開花日・満開日・おすすめの日程を、早い順に並べました。">
       <ToolJsonLd href="/tools/sakura" locale="ja" />
+      <SakuraLead locale="ja" />
       <section className="mb-10 rounded-sm border border-(--border) p-4" aria-labelledby="sakura-forecast">
         <h2 id="sakura-forecast" className="text-sm font-normal text-(--text)">2027年の開花予想は、まだ発表されていません</h2>
         <p className="mt-2 text-sm font-light text-(--muted) leading-relaxed text-pretty">

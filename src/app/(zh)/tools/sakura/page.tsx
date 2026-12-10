@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
-import SakuraList, { ForecastLinks } from "@/features/sakura/components/SakuraList";
+import SakuraList, { ForecastLinks, SakuraLead } from "@/features/sakura/components/SakuraList";
 import SakuraDateCheck from "@/features/sakura/components/SakuraDateCheck";
+import SakuraToday from "@/features/sakura/components/SakuraToday";
 import { sakuraStations } from "@/features/koyo/lib/data";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
@@ -18,9 +19,15 @@ export const metadata: Metadata = withShare({
 });
 
 export default function SakuraPage() {
+  const stations = sakuraStations();
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Sakura" title={<>日本櫻花開花時間</>} intro="2027 年的櫻花什麼時候開？先看氣象廳的平年值：13 個城市一城一列，開花日、滿開日、建議安排的日期，由早到晚排。">
       <ToolJsonLd href="/tools/sakura" />
+      {/* 結論先行（2026-12-10）：今天福岡的櫻花狀態＋平年一句話放在最上面，預測公布狀態、日期檢查、列表都在後面 */}
+      <div className="mb-8 space-y-3">
+        <SakuraToday station={stations.find((s) => s.id === "fukuoka")!} />
+        <SakuraLead className="" skipFukuoka />
+      </div>
       <section className="mb-10 rounded-sm border border-(--border) p-4" aria-labelledby="sakura-forecast">
         <h2 id="sakura-forecast" className="text-sm font-normal text-(--text)">2027 年的預測還沒公布</h2>
         <p className="mt-2 text-sm font-light text-(--muted) leading-relaxed text-pretty">
@@ -28,7 +35,7 @@ export default function SakuraPage() {
         </p>
         <ForecastLinks />
       </section>
-      <SakuraDateCheck stations={sakuraStations()} />
+      <SakuraDateCheck stations={stations} />
       <SakuraList />
       <section className="mt-12 space-y-3 text-sm font-light text-(--text) leading-relaxed text-pretty" aria-labelledby="sakura-howto">
         <h2 id="sakura-howto" className="text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">

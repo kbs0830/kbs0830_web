@@ -41,21 +41,17 @@ export default function BlogIndexPage() {
         {/* 搜尋放右欄最上面：桌機跟左欄「主題」頂端對齊（以前搜尋獨立一列在兩欄上面，差 85px） */}
         <BlogSearch />
 
-        {/* 桌機：系列照舊攤在單篇前面 */}
-        <section aria-labelledby="blog-series" className="mb-14 max-lg:hidden">
-          <h2 id="blog-series" className="mb-3 text-xs font-mono tracking-[0.2em] uppercase text-(--muted)">
-            系列 · Series <span>{series.length}</span>
-          </h2>
-          <SeriesShelf series={series} />
-        </section>
-
-        {/* 手機（2026-12-07 U8）：預設收合成一行，最新一篇單篇進第一～二屏；展開才看得到 4 個系列。
-            用另一份 DOM（<details>，零 JS）而不是 JS 判斷螢幕寬度：避免水合後版面跳動 */}
-        <details className="group mb-6 lg:hidden">
+        {/* 系列書架（2026-12-10 結論先行包 P2-10）：以前桌機、手機各渲染一份 DOM（max-lg:hidden＋lg:hidden），
+            文字版（爬蟲、AI 讀到的 HTML）每個系列名、32 篇系列文的連結都出現兩次。現在只有一份 <details>：
+            手機預設收合成一行，最新一篇單篇進第一～二屏（2026-12-07 U8）；桌機用 CSS（globals.css .blog-series）讓內容永遠攤開、不能收合，看起來跟以前一樣。
+            零 JS：沒有用 JS 判斷螢幕寬度，水合後版面不會跳 */}
+        <details className="blog-series group mb-6 lg:mb-14">
           <summary className="flex min-h-11 items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-mono tracking-[0.2em] uppercase text-(--muted) hover:text-(--accent) transition-colors">
-            <span aria-hidden="true" className="group-open:hidden">▸</span>
-            <span aria-hidden="true" className="hidden group-open:inline">▾</span>
-            系列 · Series <span>{series.length}</span>
+            <span aria-hidden="true" className="blog-series-arrow group-open:hidden">▸</span>
+            <span aria-hidden="true" className="blog-series-arrow hidden group-open:inline">▾</span>
+            <h2 id="blog-series" className="font-normal">
+              系列 · Series <span>{series.length}</span>
+            </h2>
           </summary>
           <SeriesShelf series={series} />
         </details>

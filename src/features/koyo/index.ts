@@ -6,3 +6,4 @@
 export { type MD, type Station } from "./lib/data"; // ← sakura
 export { KOYO_FAQ } from "./lib/faq"; // ← tool-catalog
 export { dayOf, headline, verdictOf } from "./lib/status"; // ← sakura
+export { sakuraToday } from "./lib/today"; // ← sakura

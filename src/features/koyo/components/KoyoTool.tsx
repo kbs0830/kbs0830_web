@@ -8,6 +8,8 @@ import Timeline from "@/features/koyo/components/Timeline";
 import { AUTUMN_STATIONS, FORECAST_LINKS, POPULAR, REGIONS, stationById, weatherHref, type MD, type Station } from "@/features/koyo/lib/data";
 import { citiesAtBest } from "@/features/koyo/lib/best";
 import { AUTUMN, dayOf, headline, KIND_LABEL, verdictOf } from "@/features/koyo/lib/status";
+import { koyoToday } from "@/features/koyo/lib/today";
+import { useTodayMd } from "@/shared/client/use-today";
 
 // 紅葉・黃葉平年日（/tools/koyo）：選城市 → 選你預計去的日期 → 白話結論＋時間軸圖＋「這天哪些城市剛好」。
 // 全部在瀏覽器算、不存輸入；城市與日期寫進網址（?c=tokyo&d=04-02），可以分享。資料與算法在 features/koyo/lib/。
@@ -84,9 +86,25 @@ export default function KoyoTool() {
   const here = day !== null ? citiesAtBest(day, AUTUMN) : [];
   const wHref = weatherHref(station);
   const popular = POPULAR.map((id) => stationById(id)!);
+  // 結論先行（2026-12-10）：第一屏先說「今天這個城市的楓葉、銀杏」，跟著下面選的城市換；日期在瀏覽器才知道，hydration 前先預留高度
+  const todayMd = useTodayMd();
+  const now = todayMd ? koyoToday(station, todayMd) : null;
 
   return (
     <div className="space-y-10">
+      <div className="mt-4 min-h-28 sm:min-h-24" aria-live="polite" data-testid="koyo-today">
+        {now && (
+          <div className="border-l-2 border-(--accent) pl-4">
+            <p className="text-base font-normal leading-relaxed text-(--text) text-pretty">{now.lead}</p>
+            {now.rest.map((r) => (
+              <p key={r.label} className="mt-1 text-sm font-light leading-relaxed text-(--muted) text-pretty">
+                {r.label}：{r.text}
+              </p>
+            ))}
+            <p className="mt-1 text-xs font-light text-(--muted)">平年日（過去 30 年平均），不是今年的預測。</p>
+          </div>
+        )}
+      </div>
       <section aria-labelledby="sk-city-h" className="space-y-3">
         <h2 id="sk-city-h" className="text-base font-normal text-(--text) tracking-wide">
           1. 你要去哪個城市
