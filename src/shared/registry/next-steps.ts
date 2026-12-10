@@ -62,6 +62,10 @@ export const NEXT_STEPS: Record<string, Step[]> = {
     s("/tools/taiwan-fukuoka", "要去福岡的話，直接看各機場的直飛班機", "Heading to Fukuoka? See nonstop flights from every Taiwan airport"),
     s("/tools/metar", "延誤了？看機場天氣電報是不是天氣的關係", "Delayed? Read the airport weather report to see if weather is the reason"),
   ],
+  "/tools/flight-number": [
+    s("/airports/khh", "想看今天小港機場整體的起降與延誤", "See all of today's Kaohsiung departures, arrivals and delays"),
+    s("/tools/airport-distance", "看這條航線多遠、飛多久、當地幾點到", "See how far the route is and the local arrival time"),
+  ],
   "/tools/airport-distance": [s("/tools/airport-to-city", "確定飛哪裡後，查從機場進市區的路", "Once you know where you land, plan the trip into the city")],
   // 福岡一日遊：中文版在 japan-intercity 的 #fukuoka 分頁（只有中文），英文版還是獨立的 fukuoka-day-trips 頁——所以寫兩筆，
   // 空字串的那個語言會被略過（nextSteps 的 `if (!why) return []`），每個語言只看到自己有的那一筆

@@ -13,6 +13,7 @@ import { mergeFaq, type FaqItem } from "@/shared/registry/faq-sources";
 import { AIRPORT_DISTANCE_FAQ } from "@/features/airport-distance/lib/faq";
 import { AIRPORT_TO_CITY_FAQ } from "@/features/airport-to-city/lib/faq";
 import { AIR_TRAVEL_STATS_FAQ } from "@/features/air-travel-stats/lib/faq";
+import { FLIGHT_NUMBER_FAQ } from "@/features/flight-number/lib/faq";
 import { AI_CRAWLERS_FAQ } from "@/features/ai-crawlers/lib/faq";
 import { AREA_FAQ } from "@/features/area/lib/faq";
 import { CSP_FAQ } from "@/features/csp/lib/faq";
@@ -142,6 +143,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   },
   "/tools/sapporo-snow-festival": { added: "2026-12-02", short: { zh: "札幌雪祭", en: "Snow Festival" }, line: { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" }, faq: SNOW_FAQ, season: { from: "12-01", to: "02-11", parent: "/tools/ski-weather" } },
   "/tools/kanji-jp": { added: "2026-11-25", line: { zh: "日文漢字寫法、N5、羅馬字轉換", en: "Japanese kanji forms, N5 cards and romaji" }, faq: KANJI_JP_FAQ },
+  "/tools/flight-number": { added: "2026-12-10", line: { zh: "班號查詢：航線、起降時間、週幾飛、今天狀態", en: "Look up a flight number: route, times, today" }, faq: FLIGHT_NUMBER_FAQ },
   "/tools/taiwan-fukuoka": { added: "2026-11-24", line: { zh: "今天台灣飛福岡的直飛班機、時間、延誤", en: "Today's Taiwan to Fukuoka nonstop flights" }, faq: TAIWAN_FUKUOKA_FAQ },
   "/airports/khh": {
     added: "2026-12-02",

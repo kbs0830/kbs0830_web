@@ -3,6 +3,7 @@
 // barrel 會把用不到的 client 元件一起拖進別的頁面（docs/architecture.md「邊界規則」）。
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
+export { AIRCRAFT_CHECKED, aircraftByFlight } from "./lib/aircraft"; // ← flight-number
 export { airlineIcaoName } from "./lib/airline-icao-en"; // ← radar
 export { AIRLINES, AIRPORTS, airportsByCountry, flightStats, routes } from "./lib/flights"; // ← airport-distance、developers、home、seo
 export { GROUP_NAMES, hotelsByPlace, hotelStats, membershipsByKind } from "./lib/hotels"; // ← home、seo
