@@ -6,7 +6,8 @@ import { gotoReady } from "./helpers";
 // 起始狀態如果殘留、或 view transition 卡住，標題會停在看不見的狀態。
 test("點作品卡片進詳細頁，標題可見且可以返回", async ({ page }) => {
   await gotoReady(page, "/");
-  const card = page.getByRole("link", { name: /查看「台灣選舉地圖」/ });
+  // 首頁作品清單的連結名稱＝畫面上的文字（已拿掉 aria-label）；限定在清單裡，避免跟精選卡片撞名
+  const card = page.locator('[data-track^="home-work-"]').filter({ hasText: "台灣選舉地圖" }).first();
   await card.scrollIntoViewIfNeeded();
   await card.click();
 

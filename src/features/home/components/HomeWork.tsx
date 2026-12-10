@@ -183,7 +183,6 @@ export default function HomeWork({
                     href={item.href}
                     hrefLang={ja ? "en" : undefined}
                     data-track={`home-work-${item.slug}`}
-                    aria-label={detailsLabel(item.title, locale)}
                     className="group flex items-center gap-4 sm:gap-5 min-h-16 py-3 sm:py-4"
                   >
                     <Thumb item={item} className="size-12 sm:size-14" />
