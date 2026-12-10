@@ -71,33 +71,28 @@ async function WeatherCard({ r, locale }: { r: RouteInfo; locale: Locale }) {
 }
 
 async function YenCard({ locale }: { locale: Locale }) {
-  const yen = await loadYenToday();
+  // 讀不到就整張卡不顯示（不秀錯誤句；2026-12-11）：loadYenToday 全部銀行都沒抓到時會丟錯（丟錯才不會被 "use cache" 存起來），這裡接住
+  const yen = await loadYenToday().catch(() => null);
   const ja = locale === "ja";
   const en = locale === "en";
   const q = ja ? yen?.buy : yen?.sell;
+  if (!yen || !q) return null;
+  const n = yen.count;
   return (
     <Card title={en ? "Yen today" : ja ? "円⇄台湾ドル" : "日幣今天多少"}>
       <Lead>
-        {q ? (
-          en ? (
-            <>
-              ¥10,000 costs about <span className="font-mono text-(--accent)">NT${twd10k(q.rate)}</span> in cash today (cheapest of 5 Taiwanese banks: {BANK_EN[q.bank]}, {q.rate}).
-            </>
-          ) : ja ? (
-            <>
-              1万円は、台湾の銀行で約 <span className="font-mono text-(--accent)">NT${twd10k(q.rate)}</span> に両替できます（5行のうち現金買取レートが最も高い{BANK_JA[q.bank]}：{q.rate}）。
-            </>
-          ) : (
-            <>
-              今天 1 萬日幣約 <span className="font-mono text-(--accent)">NT${twd10k(q.rate)}</span>（5 家銀行現金賣出最便宜：{BANK_ZH[q.bank]} {q.rate}）。
-            </>
-          )
-        ) : en ? (
-          "Today's bank rates are temporarily unavailable."
+        {en ? (
+          <>
+            ¥10,000 costs about <span className="font-mono text-(--accent)">NT${twd10k(q.rate)}</span> in cash today (cheapest of {n} Taiwanese banks: {BANK_EN[q.bank]}, {q.rate}).
+          </>
         ) : ja ? (
-          "今日のレートを一時的に取得できません。"
+          <>
+            1万円は、台湾の銀行で約 <span className="font-mono text-(--accent)">NT${twd10k(q.rate)}</span> に両替できます（{n}行のうち現金買取レートが最も高い{BANK_JA[q.bank]}：{q.rate}）。
+          </>
         ) : (
-          "今天的銀行牌價暫時讀不到。"
+          <>
+            今天 1 萬日幣約 <span className="font-mono text-(--accent)">NT${twd10k(q.rate)}</span>（{n} 家銀行現金賣出最便宜：{BANK_ZH[q.bank]} {q.rate}）。
+          </>
         )}
       </Lead>
       <div className="mt-2">

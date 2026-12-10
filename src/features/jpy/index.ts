@@ -6,6 +6,6 @@
 export { cheaperThanPct, cheapestCashBank } from "./components/JpyHeadline"; // ← my-trip
 export { default as JpyRateLive } from "./components/JpyRateLive"; // ← projects
 export { JPY_FAQ } from "./lib/faq"; // ← tool-catalog
-export { getJpyRate, type JpyRate } from "./lib/jpy-rate"; // ← japan-tax、japan-weather、my-trip、taiwan-customs、thsr
+export { getJpyBankRates, getJpyRate, type JpyRate } from "./lib/jpy-rate"; // ← japan-tax、japan-weather、my-trip、taiwan-customs、thsr
 export { isJpyRate } from "./lib/jpy-rate-guard"; // ← japan-tax、taiwan-customs、thsr
 export { bestCashSell } from "./lib/yen-card"; // ← japan-tax

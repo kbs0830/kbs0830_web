@@ -1,4 +1,5 @@
 import "server-only"; // 只能在伺服器跑（抓外部 API、記憶體快取）：被 client 元件 import 到時 build 直接報錯
+import { setTimeout as wait } from "node:timers/promises";
 // 外部 API 的伺服器端快取（TODO D 系列，2026-11-22）：天氣、匯率、空氣品質、機場航班共用。
 // 做法照 Cloudflare 流量那套：伺服器去抓、存在記憶體，訪客的瀏覽器不連第三方（不用改 CSP、不把訪客 IP 給別人）。
 //   - 過期才重抓；同一時間只抓一次（很多人同時打開頁面也只有一個請求出去）
@@ -29,7 +30,7 @@ export async function cached<T>(
   key: string,
   ttlMs: number,
   loader: () => Promise<T>,
-  { failRetryMs = 60_000, now = Date.now() }: { failRetryMs?: number; now?: number } = {},
+  { failRetryMs = 60_000, now = Date.now(), maxWaitMs }: { failRetryMs?: number; now?: number; maxWaitMs?: number } = {},
 ): Promise<Cached<T> | null> {
   let e = entries.get(key) as Entry<T> | undefined;
   if (!e) {
@@ -55,7 +56,9 @@ export async function cached<T>(
       .finally(() => {
         entry.pending = null;
       });
-    await entry.pending;
+    // maxWaitMs：重抓最多等這麼久，超過就先給上一次成功的（沒有才是 null）；重抓照樣在背景跑完、存起來。不給就等到抓完（原本行為）
+    if (maxWaitMs === undefined) await entry.pending;
+    else await Promise.race([entry.pending, wait(maxWaitMs, undefined, { ref: false })]);
   }
   if (e.value === null) return null;
   return { value: e.value, at: e.at, stale: e.failedAt > e.at };

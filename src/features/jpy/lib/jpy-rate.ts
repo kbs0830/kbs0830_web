@@ -146,10 +146,24 @@ const BANKS = [
   },
 ];
 
+/** 5 家銀行各自快取 10 分鐘（key 跟 getJpyRate 共用，不會多打一次）。maxWaitMs＝每家各自最多等多久（同時等，總共不超過這個數字） */
+async function loadBanks(maxWaitMs?: number): Promise<BankRate[]> {
+  const rows = await Promise.all(BANKS.map(async (b) => ({ b, c: await cached(`jpy:${b.id}`, 10 * 60_000, b.load, { failRetryMs: 5 * 60_000, maxWaitMs }) })));
+  return rows.flatMap(({ b, c }) => (c ? [{ id: b.id, name: b.name, ...c.value, at: c.at, stale: c.stale }] : []));
+}
+
+/**
+ * 只要銀行牌價、不等 Yahoo 走勢（航線頁的日幣卡用）：每家最多等 maxWaitMs，慢的那家先給上次成功的（LKG），沒有 LKG 就跳過它、背景照樣抓完。
+ * 一家都沒有就回空陣列（呼叫端自己決定要丟錯還是隱藏）。
+ */
+export async function getJpyBankRates(maxWaitMs: number): Promise<BankRate[]> {
+  return loadBanks(maxWaitMs);
+}
+
 /** 牌價 10 分鐘抓一次（作品是 5 分鐘），走勢 6 小時一次。每家各自快取：一家壞了另一家照常、壞的那家給上次的 */
 export async function getJpyRate(): Promise<JpyRate | null> {
-  const [banks, trend] = await Promise.all([
-    Promise.all(BANKS.map(async (b) => ({ b, c: await cached(`jpy:${b.id}`, 10 * 60_000, b.load, { failRetryMs: 5 * 60_000 }) }))),
+  const [list, trend] = await Promise.all([
+    loadBanks(),
     cached(
       "jpy:yahoo",
       6 * 3600_000,
@@ -157,7 +171,6 @@ export async function getJpyRate(): Promise<JpyRate | null> {
       { failRetryMs: 10 * 60_000 },
     ),
   ]);
-  const list: BankRate[] = banks.flatMap(({ b, c }) => (c ? [{ id: b.id, name: b.name, ...c.value, at: c.at, stale: c.stale }] : []));
   if (!list.length && !trend) return null;
   // Yahoo 的 range=90d 實際回傳約 4 個月（2026-11-22 看到從 7/20 開始），自己切最近 90 天
   const since = twDate(Date.now() - 90 * 86400_000);
