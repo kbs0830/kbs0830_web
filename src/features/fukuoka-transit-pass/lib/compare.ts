@@ -47,6 +47,8 @@ export interface Option {
   /** 比單買多（正）或少（負）幾円 */
   diff: number;
   parts: Part[];
+  /** 這張票在目前設定下的提醒（例：有觸碰支付就不必買一日券）；沒有就不寫 */
+  note?: string;
 }
 
 export interface Comparison {
@@ -93,17 +95,23 @@ export function compare(input: Trip): Comparison {
     ...(dz > 0 ? [{ label: "太宰府電車來回", yen: dz }] : []),
   ];
 
-  const raw: { id: TicketId; name: string; parts: Part[] }[] = [
+  const raw: { id: TicketId; name: string; parts: Part[]; note?: string }[] = [
     {
       id: "single",
       name: "每趟單買",
       parts: [...(subway > 0 ? [{ label: `地下鐵單買 ${subwayRides} 趟`, yen: subway }] : []), ...(bus > 0 ? [{ label: `巴士單買 ${busRides} 趟`, yen: bus }] : []), ...(dz > 0 ? [{ label: "太宰府電車來回", yen: dz }] : [])],
     },
   ];
-  // 地下鐵：有觸碰支付就用每日封頂（沒到封頂照實付）；沒有就只能靠 1 日乘車券（一律 640）。只有真的搭地下鐵才有意義
+  // 地下鐵：有觸碰支付就列每日封頂（沒到封頂照實付）；1 日乘車券「一律列出」（2026-12-12：為一日券搜尋進來的人，預設清單要看得到它；
+  // 有觸碰支付時多寫一行說明「用不到它」，不是把它藏起來）。只有真的搭地下鐵才有意義
   if (subwayRides > 0) {
     if (input.touch) raw.push({ id: "touch", name: "觸碰支付（每日封頂 640）", parts: rest([{ label: subway > TOUCH_CAP_YEN ? "地下鐵觸碰（封頂）" : "地下鐵觸碰（未達封頂）", yen: Math.min(subway, TOUCH_CAP_YEN) }]) });
-    else raw.push({ id: "subway-day", name: "地下鐵 1 日乘車券", parts: rest([{ label: "地下鐵 1日乗車券", yen: SUBWAY_DAY_YEN }]) });
+    raw.push({
+      id: "subway-day",
+      name: "地下鐵 1 日乘車券",
+      parts: rest([{ label: "地下鐵 1日乗車券", yen: SUBWAY_DAY_YEN }]),
+      note: input.touch ? "用觸碰支付就不必買：封頂一樣 640，沒搭滿還更便宜" : undefined,
+    });
   }
   // 巴士一日券：只有真的搭巴士才有意義；不含地下鐵與電車。地下鐵那份用「封頂／單買取便宜」（沒到 640 就單買，超過就封頂或買一日券）
   if (busRides > 0) {

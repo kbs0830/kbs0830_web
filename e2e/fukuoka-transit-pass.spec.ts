@@ -29,6 +29,12 @@ test("剛好打平：3 区＋4 区各 1 趟＝640，建議單買", async ({ page
   await expect(page.getByTestId("ft-cap-caption")).toContainText("剛好 640 日圓");
 });
 
+test("預設清單就看得到「地下鐵 1 日乘車券」那一列（有觸碰支付時附說明）", async ({ page }) => {
+  await ready(page);
+  await expect(page.getByTestId("ft-bar-subway-day")).toBeVisible();
+  await expect(page.getByTestId("ft-note-subway-day")).toContainText("不必買");
+});
+
 test("按 +／−、關觸碰支付、開太宰府：結果即時變", async ({ page }) => {
   await ready(page);
   await page.getByRole("button", { name: "全部清掉" }).click();

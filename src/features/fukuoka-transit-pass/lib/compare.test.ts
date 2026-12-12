@@ -62,8 +62,24 @@ describe("地下鉄一日券 640", () => {
     expect(ids(t)).not.toContain("subway-day");
     expect(ids(t)).not.toContain("touch");
   });
-  it("有觸碰支付時不另外列一日券（效果一樣、不重複）", () => {
-    expect(ids(trip({ zones: [0, 0, 0, 3], tourist: false }))).not.toContain("subway-day");
+  it("有觸碰支付時一日券仍然列出（為一日券搜尋進來的人要看得到），並附「不必買」說明", () => {
+    const c = compare(trip({ zones: [0, 0, 0, 3], tourist: false }));
+    const o = c.options.find((x) => x.id === "subway-day");
+    expect(o?.total).toBe(640);
+    expect(o?.note).toContain("不必買");
+    expect(c.options.find((x) => x.id === "touch")?.total).toBe(640);
+    const light = compare(trip({ zones: [2, 0, 0, 0], tourist: false })); // 420：沒搭滿，觸碰比一日券便宜
+    expect(light.best.id).not.toBe("subway-day");
+    expect(light.options.find((x) => x.id === "subway-day")?.diff).toBe(640 - 420);
+  });
+  it("預設行程（2 趟 1 区＋2 趟 2 区、有觸碰）就看得到一日券，且最便宜仍是觸碰或單買、不是一日券", () => {
+    const c = compare(trip({ zones: [2, 2, 0, 0] }));
+    expect(c.options.map((x) => x.id)).toContain("subway-day");
+    expect(c.best.id).not.toBe("subway-day");
+  });
+  it("沒有觸碰支付時一日券不附「不必買」說明", () => {
+    const o = compare(trip({ zones: [1, 1, 1, 0], touch: false, tourist: false })).options.find((x) => x.id === "subway-day");
+    expect(o?.note).toBeUndefined();
   });
   it("巴士券搭配地下鉄封頂：1,200 ＋ 640", () => {
     const t = trip({ zones: [4, 4, 0, 0], busRides: 8, busFare: 240, tourist: false });

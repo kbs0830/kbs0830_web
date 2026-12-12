@@ -97,7 +97,10 @@ function Bar({ o, max, best, open, onToggle }: { o: Option; max: number; best: b
           <span className={`block h-full rounded-full bg-(--accent) transition-[width] duration-300 ease-(--ease-ma) ${best ? "" : "opacity-35"}`} style={{ width: `${pct}%` }} />
         </span>
         <span className="mt-1 flex items-baseline justify-between gap-3 text-xs font-light text-(--muted)">
-          <span>{diffText(o)}</span>
+          <span>
+            {diffText(o)}
+            {o.note && <span data-testid={`ft-note-${o.id}`}>・{o.note}</span>}
+          </span>
           <span aria-hidden>{open ? "收起 −" : "含什麼？+"}</span>
         </span>
       </button>
