@@ -55,9 +55,18 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
   return (
     <div className="space-y-10 min-h-[420px]">
       <PlugAppliances locale={locale} />
-      <h2 className="text-base font-normal text-(--text) tracking-wide">
-        {ja ? "自分の機器で詳しく判定する" : en ? "Check your own appliance in detail" : "用你的電器標示詳細判斷"}
-      </h2>
+      <div className="space-y-1">
+        <h2 className="text-base font-normal text-(--text) tracking-wide">
+          {ja ? "自分の機器で詳しく判定する（行き先を選べます）" : en ? "Check your own appliance in detail (any destination)" : "用你的電器標示詳細判斷（可選其他國家）"}
+        </h2>
+        <p className="text-xs text-(--muted) font-light leading-relaxed">
+          {ja
+            ? "上の家電リストは「日本の家電を台湾で使う」場合に固定です。ここでは行き先を自由に選べて、上のリストとは連動しません。"
+            : en
+            ? "The appliance list above is fixed to Taiwan-to-Japan. Here you can pick any destination; the two parts are not linked."
+            : "上面的電器清單固定是「台灣電器帶去日本」。這一段可以自己選要去哪個國家，跟上面不連動。"}
+        </p>
+      </div>
       <div className="grid sm:grid-cols-2 gap-6">
         <label className={lbl}>
           {ja ? "行き先（コンセントのある場所）" : en ? "Going to (where the socket is)" : "要去（插座在）"}

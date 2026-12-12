@@ -44,3 +44,39 @@ test("日本連假：2027 台日對照有 9 段台灣連假、重疊清單，沒
   await page.getByRole("button", { name: /看 2027 年/ }).click();
   await expect(page.getByRole("heading", { name: /兩邊同時放假/ })).toBeVisible();
 });
+
+test.describe("電器清單：手機 390px 的回饋（結果捲回來、不連動說明、資料來源在第一屏）", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("點下方的醫療設備：結果被捲回畫面內、是 status 區", async ({ page }) => {
+    await page.goto("/tools/plug-check");
+    await page.getByRole("button", { name: /醫療/ }).scrollIntoViewIfNeeded();
+    const result = page.getByRole("status", { name: "判斷結果" });
+    await page.getByRole("button", { name: /醫療/ }).click();
+    await expect(result).toContainText("醫療");
+    await expect(async () => {
+      const box = (await result.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(844);
+    }).toPass();
+    await expect(result).toHaveAttribute("aria-live", "polite");
+  });
+
+  test("下方說明這段可選國家、跟上面不連動；資料來源在電器清單開頭", async ({ page }) => {
+    await page.goto("/tools/plug-check");
+    await expect(page.getByText("跟上面不連動")).toBeVisible();
+    const src = page.getByTestId("plug-sources");
+    await expect(src).toContainText("資料來源");
+    await expect(src.getByRole("link").first()).toHaveAttribute("href", /meti\.go\.jp/);
+    const y = (await src.boundingBox())!.y;
+    expect(y).toBeLessThan(844);
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(w).toBeLessThanOrEqual(390);
+  });
+
+  test("320px 沒有橫向捲動", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/tools/plug-check");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+});

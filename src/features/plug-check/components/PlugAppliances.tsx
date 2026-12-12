@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { APPLIANCES, APPLIANCE_SOURCES, applianceText } from "@/features/plug-check/lib/plug-appliances";
 import type { Locale } from "@/shared/i18n/config";
+import { resultOutOfView } from "@/features/plug-check/lib/result-visible";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 常見電器一次看（2026-12-02，流量研究 #9）：點電器看「能不能用、要注意什麼」。手機第一屏就是這排按鈕。網址 ?a= 可分享
 const MARK = {
@@ -33,6 +35,14 @@ export default function PlugAppliances({ locale = "zh-Hant" }: { locale?: Locale
   const [id, setId] = useState(() => APPLIANCES.find((a) => a.id === p.get("a"))?.id ?? APPLIANCES[0].id);
   const cur = APPLIANCES.find((a) => a.id === id) ?? APPLIANCES[0];
   const m = MARK[cur.level];
+  const resultRef = useRef<HTMLDivElement>(null);
+  // 手機上按鈕在結果下方：點了之後結果若不在畫面內，捲回來（減少動態時直接跳）；結果區是 role=status，讀屏會念
+  const show = (next: string) => {
+    setId(next);
+    history.replaceState(null, "", `?a=${next}`);
+    const el = resultRef.current;
+    if (el && resultOutOfView(el.getBoundingClientRect(), innerHeight)) el.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+  };
   const t = (x: readonly [string, string, string]) => applianceText(x, locale);
 
   return (
@@ -44,9 +54,20 @@ export default function PlugAppliances({ locale = "zh-Hant" }: { locale?: Locale
         <p className="text-xs text-(--muted) font-light leading-relaxed">
           {ja ? "日本（100V）の家電を台湾（110V・60Hz）へ持っていく場合の目安です。" : en ? "For taking a Taiwanese appliance (110V/60Hz) to Japan (100V; 50Hz in the east, 60Hz in the west)." : "台灣電器（110V／60Hz）帶去日本（100V，東日本 50Hz、西日本 60Hz）的情況。"}
         </p>
+      <p data-testid="plug-sources" className="text-xs text-(--muted) font-light leading-relaxed">
+        {ja ? "出典：" : en ? "Sources: " : "資料來源："}
+        {APPLIANCE_SOURCES.map((s, i) => (
+          <span key={s.url}>
+            {i > 0 && (ja ? "、" : ", ")}
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
+              <span lang={s.label.startsWith("台灣") ? "zh-Hant" : "ja"}>{s.label}</span>
+            </a>
+          </span>
+        ))}
+      </p>
       </div>
       {/* 直接給答案（預設：吹風機）；下面的圖示格換別的電器 */}
-      <div className="space-y-3 border-y border-(--border) py-4" role="status" aria-label={ja ? "判定結果" : en ? "Result" : "判斷結果"}>
+      <div ref={resultRef} className="scroll-mt-24 space-y-3 border-y border-(--border) py-4" role="status" aria-live="polite" aria-atomic="true" aria-label={ja ? "判定結果" : en ? "Result" : "判斷結果"}>
         <p className="font-mono text-[11px] tracking-wide text-(--muted)">
           {t(cur.name)} · {ja ? "日本の家電を台湾で" : en ? "Taiwan appliance in Japan" : "台灣電器在日本"}
         </p>
@@ -65,10 +86,7 @@ export default function PlugAppliances({ locale = "zh-Hant" }: { locale?: Locale
             key={a.id}
             type="button"
             aria-pressed={a.id === id}
-            onClick={() => {
-              setId(a.id);
-              history.replaceState(null, "", `?a=${a.id}`);
-            }}
+            onClick={() => show(a.id)}
             className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-sm border px-2 py-2 text-center text-sm font-light leading-snug transition-colors ${a.id === id ? "border-(--accent) bg-(--accent-lt) text-(--accent)" : "border-(--border) text-(--text) hover:border-(--accent)"}`}
           >
             <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
@@ -83,17 +101,6 @@ export default function PlugAppliances({ locale = "zh-Hant" }: { locale?: Locale
           </button>
         ))}
       </div>
-      <p className="text-xs text-(--muted) font-light leading-relaxed">
-        {ja ? "出典：" : en ? "Sources: " : "資料來源："}
-        {APPLIANCE_SOURCES.map((s, i) => (
-          <span key={s.url}>
-            {i > 0 && (ja ? "、" : ", ")}
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">
-              <span lang={s.label.startsWith("台灣") ? "zh-Hant" : "ja"}>{s.label}</span>
-            </a>
-          </span>
-        ))}
-      </p>
     </section>
   );
 }
