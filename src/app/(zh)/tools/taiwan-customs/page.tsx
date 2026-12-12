@@ -5,6 +5,7 @@ import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
 import CustomsCheck from "@/features/taiwan-customs/components/CustomsCheck";
 import CustomsQuickList from "@/features/taiwan-customs/components/CustomsQuickList";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -41,7 +42,7 @@ export default function Page() {
         <CustomsQuickList />
       </div>
       <ToolFaq href="/tools/taiwan-customs" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/taiwan-customs" inFold />}>
         <p>
           這頁只寫在台灣官方頁面讀到的規定：
           <a href={SRC.tobaccoAlcohol.url} target="_blank" rel="noopener noreferrer" className={link}>菸酒</a>、

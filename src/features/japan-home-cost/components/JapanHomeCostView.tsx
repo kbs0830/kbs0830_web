@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { Suspense } from "react";
 import PageShell from "@/shared/layout/PageShell";
 import Phrase from "@/shared/ui/Phrase";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -97,7 +98,7 @@ export default function JapanHomeCostView({ locale = "zh-Hant" }: { locale?: "zh
       <div className="mt-12">
         <ToolFaq href={HREF} locale={locale} />
       </div>
-      <ToolNote href={HREF} locale={locale}>
+      <ToolNote href={HREF} locale={locale} related={<RelatedPostsForTool href="/tools/japan-home-cost" inFold locale={locale} />}>
         {en ? (
           <>
             <p>

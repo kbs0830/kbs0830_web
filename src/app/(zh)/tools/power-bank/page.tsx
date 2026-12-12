@@ -7,6 +7,7 @@ import PowerBankCheck from "@/features/power-bank/components/PowerBankCheck";
 import PowerBankGov from "@/features/power-bank/components/PowerBankGov";
 import PowerBankAirlines from "@/features/power-bank/components/PowerBankAirlines";
 import PowerBankQuick from "@/features/power-bank/components/PowerBankQuick";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -49,7 +50,7 @@ export default function Page() {
         <PowerBankQuick />
       </div>
       <ToolFaq href="/tools/power-bank" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/power-bank" inFold />}>
         <p>
           這頁只寫在官方頁面讀到的規定：
           <a href={SRC.caa2026.url} target="_blank" rel="noopener noreferrer" className={link}>台灣民航局 2026 新聞稿</a>、

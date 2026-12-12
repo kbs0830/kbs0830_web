@@ -2,6 +2,7 @@ import PageShell from "@/shared/layout/PageShell";
 import Phrase from "@/shared/ui/Phrase";
 import Tabs from "@/shared/ui/Tabs";
 import DatasetJsonLd from "@/features/tool-catalog/components/DatasetJsonLd";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -83,7 +84,7 @@ export default function TraView({ locale = "zh-Hant" }: { locale?: Locale }) {
         ]}
       />
       <ToolFaq href={href} locale={locale} />
-      <ToolNote href={href} locale={locale}>
+      <ToolNote href={href} locale={locale} related={<RelatedPostsForTool href="/tools/tra" inFold locale={locale} />}>
         <TraNotes en={en} />
       </ToolNote>
     </PageShell>

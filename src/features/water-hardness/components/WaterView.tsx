@@ -1,4 +1,5 @@
 import PageShell from "@/shared/layout/PageShell";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -85,7 +86,7 @@ export default function WaterView({ locale = "zh-Hant" }: { locale?: Locale }) {
       )}
 
       <ToolFaq href={href} locale={locale} />
-      <ToolNote href={href} locale={locale}>
+      <ToolNote href={href} locale={locale} related={<RelatedPostsForTool href="/tools/water-hardness" inFold locale={locale} />}>
         {en ? (
           <>
             <p>

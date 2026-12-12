@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import PageShell from "@/shared/layout/PageShell";
 import JrPassCalc from "@/features/jr-pass/components/JrPassCalc";
 import JrPassRules from "@/features/jr-pass/components/JrPassRules";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -40,7 +41,7 @@ export default function Page() {
       </Suspense>
       <JrPassRules />
       <ToolFaq href="/tools/jr-pass" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/jr-pass" inFold />}>
         <p>
           券價只寫官方網站讀到的數字（JAPAN RAIL PASS 官網、JR 九州、JR 西日本、JR 北海道、JR 東日本、JR 集團新聞稿），單程票價跟{" "}
           <Link href="/tools/japan-intercity" className={link}>

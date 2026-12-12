@@ -7,3 +7,4 @@ export { getAllPosts, getAllTags, getPostBySlug, getPostsByTagSlug, readingMinut
 export { getAllPostsEn, getPostEnBySlug, topicLabelEn } from "./lib/blog-en"; // ← home、now、ops、projects、seo
 export { BLOG_TOPICS } from "./lib/blog-topics"; // ← admin
 export { plainText } from "./lib/plain-text"; // ← site-search
+export { RelatedPostsForTool } from "./components/RelatedLinks"; // ← 各工具頁（ToolNote 收合區的相關記事）

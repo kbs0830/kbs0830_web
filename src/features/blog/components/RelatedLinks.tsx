@@ -50,7 +50,31 @@ export function RelatedTools({ slug, locale = "zh-Hant" }: { slug: string; local
 }
 
 /** 工具頁：寫過這個工具背後的故事的文章 */
-export function RelatedPostsForTool({ href, locale = "zh-Hant" }: { href: string; locale?: Locale }) {
+export function RelatedPostsForTool({ href, locale = "zh-Hant", inFold = false }: { href: string; locale?: Locale; inFold?: boolean }) {
+  // inFold：放進 ToolNote「出處與說明」收合區（2026-12-13 使用者決定）：只留一行文字連結、最多 2 篇、不另開區塊；中文頁與有英文版的文章才顯示
+  if (inFold) {
+    if (locale === "ja") return null;
+    const bySlug = new Map((locale === "en" ? getAllPostsEn() : getAllPosts()).map((p) => [p.slug, p]));
+    const posts = postsForTool(href)
+      .filter((slug) => locale !== "en" || EN_POSTS.includes(slug))
+      .flatMap((slug) => bySlug.get(slug) ?? [])
+      .slice(0, 2);
+    if (posts.length === 0) return null;
+    const base = locale === "en" ? "/en/blog" : "/blog";
+    return (
+      <p>
+        {locale === "en" ? "Behind this tool: " : "這個工具背後的故事："}
+        {posts.map((p, i) => (
+          <span key={p.slug}>
+            {i > 0 && (locale === "en" ? " · " : "、")}
+            <Link href={`${base}/${p.slug}` as Route} data-track={`rel-post-${i + 1}`} className="underline underline-offset-4 decoration-(--border) hover:text-(--accent) transition-colors">
+              {p.title}
+            </Link>
+          </span>
+        ))}
+      </p>
+    );
+  }
   if (locale === "en") {
     // 英文頁：只列有英文版的文章，連到 /en/blog/<slug>
     const enBySlug = new Map(getAllPostsEn().map((p) => [p.slug, p]));

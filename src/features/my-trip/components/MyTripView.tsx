@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import PageShell from "@/shared/layout/PageShell";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -26,7 +27,7 @@ function Shell({ children }: { children: ReactNode }) {
       <ToolJsonLd href={HREF} />
       {children}
       <ToolFaq href={HREF} />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/my-trip" inFold />}>
         <p>
           你填的行程只存在這台瀏覽器（localStorage），分享連結只帶日期與城市。天氣：出發在 4 天內用 Open-Meteo 預報，其他用每月平均（日本氣象廳平年值或 Open-Meteo 近 10 年）；
           假日照祝日法計算、台灣連假照人事行政總處辦公日曆（目前收錄 2027 年）；櫻花是氣象廳開花、滿開平年日；匯率、地震與各工具頁共用同一份資料。每一塊的出處在點進去的工具頁。

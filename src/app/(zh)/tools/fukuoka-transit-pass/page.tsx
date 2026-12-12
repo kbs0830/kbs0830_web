@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PageShell from "@/shared/layout/PageShell";
 import TransitPassCalc from "@/features/fukuoka-transit-pass/components/TransitPassCalc";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -30,7 +31,7 @@ export default function Page() {
       <p className="text-xs font-light text-(--muted)">官方價格查證日：{CHECKED}</p>
       <TransitPassCalc />
       <ToolFaq href="/tools/fukuoka-transit-pass" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/fukuoka-transit-pass" inFold />}>
         <p>
           價格只寫官方網站讀到的數字：福岡市交通局（普通券、1 日乘車券、タッチ決済 1 日上限）、西日本鉄道（福岡市內 1 日フリー乗車券、福岡（天神）〜太宰府運賃）、GO FUKUOKA（FUKUOKA TOURIST CITY PASS）。每個價格的網址在結果裡點開就看得到。價格會調整（西鐵電車 2026-04-01 才改過運賃），買之前請再看一次官網。
         </p>

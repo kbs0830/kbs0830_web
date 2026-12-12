@@ -7,7 +7,7 @@ import type { Locale } from "@/shared/i18n/config";
 // 出處、說明文字整段放進一個預設收合的 <details>（內容還在 HTML 裡，搜尋引擎照讀）。href 參數保留（舊呼叫端還在傳），不再用。
 const LABEL = { "zh-Hant": "出處與說明", en: "Sources & notes", ja: "出典・補足" } as const;
 
-export default function ToolNote({ children, locale = "zh-Hant" }: { children: ReactNode; href?: string; locale?: Locale }) {
+export default function ToolNote({ children, related, locale = "zh-Hant" }: { children: ReactNode; related?: ReactNode; href?: string; locale?: Locale }) {
   return (
     <details data-tool-footer className="group/note border-t border-b border-(--border)">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-sm font-light text-(--muted) [&::-webkit-details-marker]:hidden">
@@ -16,7 +16,9 @@ export default function ToolNote({ children, locale = "zh-Hant" }: { children: R
           +
         </span>
       </summary>
-      <div className="pb-4 text-xs text-(--muted) font-light leading-relaxed space-y-2">{children}</div>
+      <div className="pb-4 text-xs text-(--muted) font-light leading-relaxed space-y-2">{children}
+        {related}
+      </div>
     </details>
   );
 }

@@ -14,6 +14,14 @@ describe("文章 ↔ 工具對應表（V8）", () => {
     }
   });
 
+  it("2026-12-13 新配的文章↔工具：每篇最多 2 個工具、新配的工具頁最多 2 篇文章（頁尾不能比主角長）", () => {
+    for (const t of ["/tools/flight-number", "/tools/fukuoka-garbage", "/tools/fukuoka-transit-pass", "/tools/taiwan-fukuoka", "/tools/jr-pass"]) {
+      expect(postsForTool(t).length, t).toBeLessThanOrEqual(2);
+    }
+    for (const slug of Object.keys(POST_TOOLS)) expect(toolsForPost(slug).length, slug).toBeLessThanOrEqual(3);
+    expect(toolsForPost("fukuoka-garbage-tool")).toEqual(["/tools/fukuoka-garbage"]);
+  });
+
   it("兩個方向查得到彼此", () => {
     expect(toolsForPost("tailwind-v4-bracket-var")).toEqual(["/tools/csp"]);
     expect(postsForTool("/tools/csp")).toContain("task-scheduler-72-hours");

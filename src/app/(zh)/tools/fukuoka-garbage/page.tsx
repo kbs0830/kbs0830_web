@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PageShell from "@/shared/layout/PageShell";
 import GarbageGuide from "@/features/fukuoka-garbage/components/GarbageGuide";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -28,7 +29,7 @@ export default function Page() {
       <ToolJsonLd href="/tools/fukuoka-garbage" />
       <GarbageGuide />
       <ToolFaq href="/tools/fukuoka-garbage" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/fukuoka-garbage" inFold />}>
         <p>內容是福岡市官網（家庭ごみの出し方、燃えるごみ、燃えないごみ、空きびん・ペットボトル、粗大ごみ、プラスチック分別）的頁面文字，用自己的話改寫，每個分類下面有原頁連結。各地區的收集日、行政區的細項與例外，請以官網與你住的區公所為準。</p>
         <p>沒有做品項查詢、也沒有拍照辨識：官方的品項明細只在 PDF，沒有開放再利用的授權；查品項請用官方手冊與「ごみしるべ」。</p>
       </ToolNote>

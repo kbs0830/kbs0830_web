@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PageShell from "@/shared/layout/PageShell";
 import ParcelCalc from "@/features/tw-jp-parcel/components/ParcelCalc";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -30,7 +31,7 @@ export default function Page() {
       <p className="text-xs font-light text-(--muted)">官方價格查證日：{CHECKED}</p>
       <ParcelCalc />
       <ToolFaq href="/tools/tw-jp-parcel" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/tw-jp-parcel" inFold />}>
         <p>
           價格與天數只寫中華郵政官網讀到的數字（國際航空包裹、水陸包裹、國際快捷、國際 e 小包），關稅規則取自日本稅關官網；每個數字的出處網址在結果裡點開就看得到。官網資費表不含每月公告的緊急情況附加費，費率也會調整，寄之前請再看一次官網或問郵局。
         </p>

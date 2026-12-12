@@ -5,6 +5,7 @@ import SakuraList, { ForecastLinks, SakuraLead } from "@/features/sakura/compone
 import SakuraDateCheck from "@/features/sakura/components/SakuraDateCheck";
 import SakuraToday from "@/features/sakura/components/SakuraToday";
 import { sakuraStations } from "@/features/koyo/lib/data";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -45,7 +46,7 @@ export default function SakuraPage() {
         <p>沖繩看的是寒緋櫻（1 月中旬開、2 月初滿開），跟本州的染井吉野是不同品種，3、4 月去已經過了。北海道晚得多：札幌平年 5/1 開花，比東京晚約 5 週；道東、道北的氣象廳測站看的是蝦夷山櫻，更晚。</p>
       </section>
       <ToolFaq href="/tools/sakura" />
-      <ToolNote href="/tools/sakura">
+      <ToolNote href="/tools/sakura" related={<RelatedPostsForTool href="/tools/sakura" inFold />}>
         <p>
           開花日、滿開日取自氣象廳「生物季節觀測」的平年日（1991～2020 年平均，2026-12-02 讀取）：
           <a href="https://www.data.jma.go.jp/sakura/data/sakura_kaika.html" target="_blank" rel="noopener noreferrer" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">開花</a>、

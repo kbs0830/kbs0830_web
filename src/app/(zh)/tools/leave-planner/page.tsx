@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
 import LeavePlanner from "@/features/leave-planner/components/LeavePlanner";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -21,7 +22,7 @@ export default function Page() {
       <ToolJsonLd href="/tools/leave-planner" />
       <LeavePlanner />
       <ToolFaq href="/tools/leave-planner" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/leave-planner" inFold />}>
         <p>
           台灣的放假日取自行政院人事行政總處公告的政府行政機關辦公日曆表：
           <a href={TW_SOURCE_DGPA.url} className="text-(--accent) underline underline-offset-4" rel="noopener noreferrer">

@@ -4,6 +4,7 @@ import JsonLd from "@/shared/ui/JsonLd";
 import PageShell from "@/shared/layout/PageShell";
 import SortableList, { type SortableItem } from "@/shared/ui/SortableList";
 import type { SortOption } from "@/shared/ui/SortControl";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -178,7 +179,7 @@ function Related({ a, en, locale }: { a: CityAirport; en: boolean; locale: Local
 
 function SourcesNote({ sources, en }: { sources: { label: string; url: string }[]; en: boolean }) {
   return (
-    <ToolNote locale={en ? "en" : "zh-Hant"}>
+    <ToolNote locale={en ? "en" : "zh-Hant"} related={<RelatedPostsForTool href="/tools/airport-to-city" inFold locale={en ? "en" : "zh-Hant"} />}>
       <p>
         {en ? `Data last updated ${AS_OF}. ` : `資料更新日：${AS_OF}。`}
         {en

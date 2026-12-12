@@ -1,5 +1,6 @@
 import PageShell from "@/shared/layout/PageShell";
 import Phrase from "@/shared/ui/Phrase";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -56,7 +57,7 @@ export function IntercityBusView({ locale = "zh-Hant" }: { locale?: Locale }) {
         locale={locale}
         items={HUB_FAQ.map((f) => ({ q: en ? (f.qEn ?? f.q) : f.q, a: en ? (f.aEn ?? f.a) : f.a, source: f.source && { ...f.source, label: en ? (f.source.labelEn ?? f.source.label) : f.source.label } }))}
       />
-      <ToolNote locale={en ? "en" : "zh-Hant"}>
+      <ToolNote locale={en ? "en" : "zh-Hant"} related={<RelatedPostsForTool href="/tools/intercity-bus" inFold locale={en ? "en" : "zh-Hant"} />}>
         <MethodNote summary={en ? `How it is worked out · data dated ${DATA_UPDATED}` : `怎麼算的・資料出處（${DATA_UPDATED}）`}>
           <p>
             {en ? `Data dated ${DATA_UPDATED}. ` : `資料日期：${DATA_UPDATED}。`}

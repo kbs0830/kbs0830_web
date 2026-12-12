@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import PageShell from "@/shared/layout/PageShell";
 import SectionHeading from "@/shared/ui/SectionHeading";
 import AutoRefresh from "@/shared/tool-kit/AutoRefresh";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -140,7 +141,7 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
         </>
       )}
       <ToolFaq href="/tools/taiwan-fukuoka" locale={locale} />
-      <ToolNote locale={locale}>
+      <ToolNote locale={locale} related={<RelatedPostsForTool href="/tools/taiwan-fukuoka" inFold locale={locale} />}>
         {ja ? (
           <>
             <p>

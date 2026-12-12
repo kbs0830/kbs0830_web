@@ -1,6 +1,7 @@
 import PageShell from "@/shared/layout/PageShell";
 import Phrase from "@/shared/ui/Phrase";
 import Tabs from "@/shared/ui/Tabs";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -87,7 +88,7 @@ export default function ThsrView({ locale = "zh-Hant" }: { locale?: Locale }) {
         ]}
       />
       <ToolFaq href={href} locale={locale} />
-      <ToolNote locale={locale}>
+      <ToolNote locale={locale} related={<RelatedPostsForTool href="/tools/thsr" inFold locale={locale} />}>
         <MethodNote summary={en ? `How it is worked out · data effective ${ymdEn(EFFECTIVE)}` : `怎麼算的・資料出處（${ymdZh(EFFECTIVE)} 起適用）`}>
         {en ? (
           <>

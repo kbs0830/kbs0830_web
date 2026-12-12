@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import PageShell from "@/shared/layout/PageShell";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import FlightResult, { flightHref } from "@/features/flight-number/components/FlightResult";
@@ -86,7 +87,7 @@ export default function FlightNumberView({ locale = "zh-Hant", searchParams }: {
         <Result en={en} q={q} />
       </Suspense>
       <ToolFaq href="/tools/flight-number" locale={locale} />
-      <ToolNote locale={locale}>
+      <ToolNote locale={locale} related={<RelatedPostsForTool href="/tools/flight-number" inFold locale={locale} />}>
         {en ? (
           <>
             <p>

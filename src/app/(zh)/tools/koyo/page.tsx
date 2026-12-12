@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
 import KoyoTool from "@/features/koyo/components/KoyoTool";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -39,7 +40,7 @@ export default function Page() {
         <KoyoTool />
       </Suspense>
       <ToolFaq href="/tools/koyo" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/koyo" inFold />}>
         <p>
           紅葉、黃葉、落葉的日期來自日本氣象廳「生物季節観測」（{FETCHED} 讀取；平年＝1991～2020 年平均）：
           <a href={SOURCES.kaedeRed.url} target="_blank" rel="noopener noreferrer" className={link}>楓葉紅葉日</a>、

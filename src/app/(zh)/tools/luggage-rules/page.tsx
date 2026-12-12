@@ -5,6 +5,7 @@ import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
 import LuggageFinder from "@/features/luggage-rules/components/LuggageFinder";
 import { AirlineLinks, LuggageAll } from "@/features/luggage-rules/components/LuggageAll";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -44,7 +45,7 @@ export default function Page() {
         <AirlineLinks />
       </div>
       <ToolFaq href="/tools/luggage-rules" />
-      <ToolNote>
+      <ToolNote related={<RelatedPostsForTool href="/tools/luggage-rules" inFold />}>
         <p>
           這頁只寫在官方頁面讀到的規定：
           <a href={SRC.caaNotice.url} target="_blank" rel="noopener noreferrer" className={link}>台灣民航局公告（2024-06-18）</a>、

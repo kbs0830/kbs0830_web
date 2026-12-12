@@ -1,5 +1,6 @@
 import PageShell from "@/shared/layout/PageShell";
 import Phrase from "@/shared/ui/Phrase";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -172,7 +173,7 @@ export function MrtView({ locale = "zh-Hant" }: { locale?: Locale }) {
         ]}
       />
       <ToolFaq href={href} locale={locale} />
-      <ToolNote href={href} locale={locale}>
+      <ToolNote href={href} locale={locale} related={<RelatedPostsForTool href="/tools/mrt" inFold locale={locale} />}>
         <MethodNote summary={en ? "How it is worked out · sources · data of 2026-12-02" : "怎麼整理的・資料出處（2026-12-02）"}>
           <p>{en ? "Sources:" : "資料來源："}</p>
           <Sources en={en} ids={["krtcStations", "klrtStations", "trtcList", "trtcCodeRule", "trtcLineNumber", "crossPlatform", "colors"]} />

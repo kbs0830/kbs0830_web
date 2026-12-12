@@ -28,6 +28,27 @@ export const POST_TOOLS: Record<string, Route[]> = {
   "election-map-population-structure": ["/tools/election-map"],
   "election-map-static-to-react": ["/tools/election-map"],
   "csp-cloudflare-injected": ["/tools/csp"],
+  // 2026-12-13 補齊文章↔工具（麻糬 L-03／S-18）：只配強相關；每篇文章最多 2 個工具、每個新配的工具頁最多 2 篇文章
+  "flight-number-lookup-no-new-api": ["/tools/flight-number"],
+  "fukuoka-garbage-tool": ["/tools/fukuoka-garbage"],
+  "fukuoka-transit-pass-worth-it": ["/tools/fukuoka-transit-pass"],
+  "taiwan-airports-direct-flights-japan-cities": ["/tools/airport-to-city"],
+  "taiwan-to-fukuoka-flights-by-airport-winter-2026": ["/tools/taiwan-fukuoka", "/tools/fukuoka-weather"],
+  "jr-pass-after-price-hike-who-still-wins": ["/tools/jr-pass", "/tools/japan-intercity"],
+  "fukuoka-35sqm-condo-costs-taiwanese-buyer": ["/tools/japan-home-cost"],
+  "japan-living-cost-official-rates": ["/tools/japan-living-cost"],
+  "japan-voltage-100v-taiwan-appliances": ["/tools/plug-check"],
+  "intercity-bus-half-routes-have-fares": ["/tools/intercity-bus"],
+  "leave-planner-taiwan-holidays-japan-crowds": ["/tools/leave-planner"],
+  "luggage-rules-official-sources-surprises": ["/tools/luggage-rules", "/tools/power-bank"],
+  "my-trip-one-page-japan-planner": ["/tools/my-trip"],
+  "tw-jp-parcel-shipping-compare": ["/tools/tw-jp-parcel"],
+  "sakura-koyo-north-south": ["/tools/sakura", "/tools/koyo"],
+  "taiwan-customs-official-vs-blog-posts": ["/tools/taiwan-customs", "/tools/japan-tax"],
+  "mrt-platforms-official-source-no-internal-api": ["/tools/mrt"],
+  "tra-train-numbers-bopomofo-codes": ["/tools/tra"],
+  "thsr-crossing-timetable-pdf-chainage": ["/tools/thsr"],
+  "taiwan-water-hardness-map": ["/tools/water-hardness"],
 };
 
 export const toolsForPost = (slug: string): Route[] => POST_TOOLS[slug] ?? [];

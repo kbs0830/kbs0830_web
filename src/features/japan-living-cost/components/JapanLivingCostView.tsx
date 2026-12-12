@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { Suspense } from "react";
 import PageShell from "@/shared/layout/PageShell";
 import Phrase from "@/shared/ui/Phrase";
+import { RelatedPostsForTool } from "@/features/blog/components/RelatedLinks";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -49,7 +50,7 @@ export default function JapanLivingCostView() {
       <div className="mt-12">
         <ToolFaq href={HREF} />
       </div>
-      <ToolNote href={HREF}>
+      <ToolNote href={HREF} related={<RelatedPostsForTool href="/tools/japan-living-cost" inFold />}>
         <p>
           房租、伙食、交通、水電網路手機、其他這五格是你自己估的，工具預設（福岡房租 5 萬、東京 7 萬日圓等）只是起點，不是統計。要估房租與入住前一次付多少，用{" "}
           <Link href={"/tools/rent-cost" as Route} className={link}>
