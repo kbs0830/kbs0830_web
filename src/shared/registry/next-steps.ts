@@ -43,6 +43,10 @@ export const NEXT_STEPS: Record<string, Step[]> = {
     s("/tools/area", "看房源寫 6 畳，換成坪跟平方公尺是多大", "A listing says 6 tatami; see how big that is in tsubo and square meters"),
     s("/tools/jpy", "初期費用要付日幣，先比哪家銀行比較便宜", "The move-in cost is paid in yen; compare banks first", "初期費用は円払い。まず銀行のレートを比較"),
   ],
+  "/tools/japan-living-cost": [
+    s("/tools/rent-cost", "房租談好之後，算入住前要先付多少", "Once the rent is settled, work out the move-in cost"),
+    s("/tools/jpy", "每月生活費要換日幣，先比哪家銀行比較便宜", "You will need yen every month; compare banks first"),
+  ],
   "/tools/area": [s("/tools/rent-cost", "房間大小確定後，算入住前要付多少錢", "Once you know the room size, work out the move-in cost")],
   "/tools/japan-entry": [
     s("/tools/japan-tax", "入境前順便看免稅額度與退稅怎麼算", "Next, how duty-free allowances and tax refunds work"),

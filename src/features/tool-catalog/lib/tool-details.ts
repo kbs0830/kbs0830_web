@@ -48,6 +48,7 @@ import { FUKUOKA_TRANSIT_PASS_FAQ } from "@/features/fukuoka-transit-pass/lib/fa
 import { TW_JP_PARCEL_FAQ } from "@/features/tw-jp-parcel/lib/faq";
 import { RENT_COST_FAQ } from "@/features/rent-cost/lib/faq";
 import { JAPAN_HOME_COST_FAQ } from "@/features/japan-home-cost/lib/faq";
+import { JAPAN_LIVING_COST_FAQ } from "@/features/japan-living-cost/lib/faq";
 import { SNOW_FAQ } from "@/features/sapporo-snow-festival/lib/sapporo-snow-festival";
 import { TAIWAN_FUKUOKA_FAQ } from "@/features/taiwan-fukuoka/lib/faq";
 import { THSR_FAQ } from "@/features/thsr/lib/faq";
@@ -105,6 +106,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/jpy": { added: "2026-11-24", line: { zh: "日幣換匯哪家銀行便宜、速算卡桌布", en: "Which Taiwan bank sells yen cheapest today" }, faq: JPY_FAQ },
   "/tools/japan-tax": { added: "2026-11-24", line: { zh: "日本消費稅換算、退稅門檻試算", en: "Japan consumption tax and tax-free refunds" }, faq: JAPAN_TAX_FAQ },
   "/tools/japan-home-cost": { added: "2026-12-10", line: { zh: "日本買房：交屋雜費、每年稅金與管理費", en: "Closing and yearly costs of a home in Japan" }, faq: JAPAN_HOME_COST_FAQ },
+  "/tools/japan-living-cost": { added: "2026-12-12", line: { zh: "留學、打工度假每月預算與國保年金", en: "Monthly budget for studying in Japan" }, faq: JAPAN_LIVING_COST_FAQ },
   "/tools/rent-cost": { added: "2026-12-02", line: { zh: "日本租屋初期費用：敷金、礼金、仲介費上限", en: "Move-in cost when renting in Japan" }, faq: RENT_COST_FAQ },
   "/tools/area": { added: "2026-11-29", line: { zh: "日本租屋 6 畳幾坪、令和幾年？換算", en: "Tatami, tsubo and Japanese era years" }, faq: AREA_FAQ },
   "/tools/japan-weather": {
