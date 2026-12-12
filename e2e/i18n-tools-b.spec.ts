@@ -77,7 +77,7 @@ test("/en/tools/metar：預設範例解碼成英文、換機場名稱也是英�
 });
 
 test("/en/tools/plug-check：預設（台灣電器去日本西部）有英文判斷", async ({ page }) => {
-  await page.goto("/en/tools/plug-check");
+  await page.goto("/en/tools/plug-check?to=jp-west&v=110&hz=both&plug=A");
   await expect(page.getByText(/about 83% of their rated power/)).toBeVisible();
   expect(await leftovers(page)).toEqual([]);
 });

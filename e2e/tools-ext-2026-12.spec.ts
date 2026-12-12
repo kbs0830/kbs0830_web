@@ -68,9 +68,9 @@ test.describe("電器清單：手機 390px 的回饋（結果捲回來、不連�
     await expect(result).toHaveAttribute("aria-live", "polite");
   });
 
-  test("下方說明這段可選國家、跟上面不連動；資料來源在電器清單開頭", async ({ page }) => {
+  test("下方說明改欄位會換成這裡的結論；資料來源在電器清單開頭", async ({ page }) => {
     await page.goto("/tools/plug-check");
-    await expect(page.getByText("跟上面不連動")).toBeVisible();
+    await expect(page.getByText(/同一時間只有一個結論/)).toBeVisible();
     const src = page.getByTestId("plug-sources");
     await expect(src).toContainText("資料來源");
     await expect(src.getByRole("link").first()).toHaveAttribute("href", /meti\.go\.jp/);
@@ -84,5 +84,47 @@ test.describe("電器清單：手機 390px 的回饋（結果捲回來、不連�
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/tools/plug-check");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+});
+
+// A-12：電器快速答案與自訂判斷同一時間只有一個結論；URL、按鈕選取狀態、結論三者一致
+test.describe("電器相容：單一結論（A-12）", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("切換輸入時不會同時出現兩種結論，URL 與選取狀態跟著走，重新整理可還原", async ({ page }) => {
+    await page.goto("/tools/plug-check");
+    const quick = page.getByRole("status", { name: "判斷結果" });
+    const custom = page.getByTestId("plug-custom-result");
+    const medical = page.getByRole("button", { name: /醫療/ });
+    // 預設：只有電器快速答案
+    await expect(quick).toContainText("吹風機");
+    await expect(custom.getByText(/三項都可以|能用，但有要注意|有一項不行/)).toHaveCount(0);
+    // 點醫療設備：快速答案換成醫療、按鈕亮、網址 a=medical
+    await medical.click();
+    await expect(quick).toContainText("醫療");
+    await expect(medical).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/a=medical/);
+    // 改目的地：自訂結論出現，快速答案收起、按鈕不再亮、網址換成 to=kr 且沒有 a=
+    await page.getByLabel("要去（插座在）").selectOption("kr");
+    await expect(custom.getByText(/有一項不行/)).toBeVisible();
+    await expect(page.getByTestId("plug-custom-note")).toContainText("韓國");
+    await expect(quick).not.toContainText("醫療");
+    await expect(medical).toHaveAttribute("aria-pressed", "false");
+    await expect(page).toHaveURL(/to=kr/);
+    expect(page.url()).not.toMatch(/[?&]a=/);
+    // 任何時刻畫面上只有一個結論句
+    await expect(page.getByText(/三項都可以|能用，但有要注意|有一項不行/)).toHaveCount(1);
+    // 重新整理還原成自訂結論
+    await page.reload();
+    await expect(page.getByLabel("要去（插座在）")).toHaveValue("kr");
+    await expect(custom.getByText(/有一項不行/)).toBeVisible();
+    await expect(page.getByTestId("plug-custom-note")).toBeVisible();
+    // 再點電器：回到快速答案，自訂結論收起
+    await medical.click();
+    await expect(quick).toContainText("醫療");
+    await expect(custom.getByText(/有一項不行/)).toHaveCount(0);
+    await expect(page).toHaveURL(/a=medical/);
+    await page.reload();
+    await expect(medical).toHaveAttribute("aria-pressed", "true");
   });
 });

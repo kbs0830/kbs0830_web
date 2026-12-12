@@ -238,7 +238,7 @@ test("日本語の祝日カレンダー：2026年の祝日（元日・振替休�
 });
 
 test("日本語の家電チェック：初期値は日本の家電（100V）を台湾へ、台湾の 110V は「注意」", async ({ page }) => {
-  await page.goto("/ja/tools/plug-check");
+  await page.goto("/ja/tools/plug-check?to=tw&v=100&hz=both&plug=A");
   await expect(page.getByLabel("行き先（コンセントのある場所）")).toHaveValue("tw");
   await expect(page.getByLabel(/機器に表示された電圧/)).toHaveValue("100");
   // 家電チェック（PlugAppliances、role=status）が上に増えたので、電圧判定（PlugCheck）の aria-live だけを取る

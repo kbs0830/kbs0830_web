@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { DESTINATIONS, VOLT_LABELS, checkFrequency, checkPlug, checkVoltage, destShort, worst, type HzLabel, type Level, type Plug, type VoltLabelId } from "@/features/plug-check/lib/plug-check";
 import type { Locale } from "@/shared/i18n/config";
 import PlugAppliances from "@/features/plug-check/components/PlugAppliances";
+import { APPLIANCES } from "@/features/plug-check/lib/plug-appliances";
 
 // 出國電器相容檢查：電壓、頻率、插頭三項分開看。全部在瀏覽器算；網址 ?to=&v=&hz=&plug= 可以分享
 const PLUGS: { id: Plug; label: string; en: string; ja: string }[] = [
@@ -38,7 +39,19 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
   const [hz, setHz] = useState<HzLabel>(() => pick(p.get("hz"), HZ, "both"));
   const [plug, setPlug] = useState<Plug>(() => pick(p.get("plug"), PLUGS, "A"));
 
-  const sync = (n: Record<string, string>) => history.replaceState(null, "", `?${new URLSearchParams({ to, v: volt, hz, plug, ...n })}`);
+  // 單一結論（A-12）：quick＝上面的電器快速答案（台灣電器去日本，網址 ?a=）、custom＝下面自訂判斷（網址 ?to=&v=&hz=&plug=）。
+  // 同一時間只有一邊顯示結論，另一邊收成一句提示；網址只寫目前這一邊的參數，重新整理能還原
+  const [appliance, setAppliance] = useState(() => APPLIANCES.find((a) => a.id === p.get("a"))?.id ?? APPLIANCES[0].id);
+  const [mode, setMode] = useState<"quick" | "custom">(() => (!APPLIANCES.some((a) => a.id === p.get("a")) && ["to", "v", "hz", "plug"].some((k) => p.has(k)) ? "custom" : "quick"));
+  const pickAppliance = (id: string) => {
+    setAppliance(id);
+    setMode("quick");
+    history.replaceState(null, "", `?a=${id}`);
+  };
+  const sync = (n: Record<string, string>) => {
+    setMode("custom");
+    history.replaceState(null, "", `?${new URLSearchParams({ to, v: volt, hz, plug, ...n })}`);
+  };
   const dest = DESTINATIONS.find((d) => d.id === to)!;
   const rows = [
     { name: ja ? "電圧" : en ? "Voltage" : "電壓", v: checkVoltage(volt, dest, locale) },
@@ -54,17 +67,29 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
 
   return (
     <div className="space-y-10 min-h-[420px]">
-      <PlugAppliances locale={locale} />
+      <PlugAppliances
+        locale={locale}
+        id={appliance}
+        active={mode === "quick"}
+        onPick={pickAppliance}
+        customNote={
+          ja
+            ? `下の「自分の機器で詳しく判定」の結果を表示中です（行き先：${destShort(dest, locale)}）。家電を選ぶと、ここが「日本の家電を台湾で」の答えに戻ります。`
+            : en
+            ? `Showing your custom result below (going to: ${destShort(dest, locale)}). Pick an appliance to switch back to the quick answer for Taiwan-to-Japan.`
+            : `目前顯示下方「用你的電器標示詳細判斷」的結果（目的地：${destShort(dest, locale)}）。點上面任一電器，這裡就回到「台灣電器去日本」的快速答案。`
+        }
+      />
       <div className="space-y-1">
         <h2 className="text-base font-normal text-(--text) tracking-wide">
           {ja ? "自分の機器で詳しく判定する（行き先を選べます）" : en ? "Check your own appliance in detail (any destination)" : "用你的電器標示詳細判斷（可選其他國家）"}
         </h2>
         <p className="text-xs text-(--muted) font-light leading-relaxed">
           {ja
-            ? "上の家電リストは「日本の家電を台湾で使う」場合に固定です。ここでは行き先を自由に選べて、上のリストとは連動しません。"
+            ? "上の家電リストは「日本の家電を台湾で使う」場合に固定です。ここで行き先や表示を変えると、答えはこちらに切り替わり、上の結論は閉じます（結論は常に1つだけ）。"
             : en
-            ? "The appliance list above is fixed to Taiwan-to-Japan. Here you can pick any destination; the two parts are not linked."
-            : "上面的電器清單固定是「台灣電器帶去日本」。這一段可以自己選要去哪個國家，跟上面不連動。"}
+            ? "The appliance list above is fixed to Taiwan-to-Japan. Change anything here and the answer switches to this part while the one above closes (only one conclusion at a time)."
+            : "上面的電器清單固定是「台灣電器帶去日本」。這一段改任何一欄，答案就換成這裡的結果、上面的結論會收起來（同一時間只有一個結論）。"}
         </p>
       </div>
       <div className="grid sm:grid-cols-2 gap-6">
@@ -138,7 +163,13 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
         </label>
       </div>
 
-      <div className="space-y-4" aria-live="polite">
+      <div className="space-y-4" aria-live="polite" data-testid="plug-custom-result">
+        {mode !== "custom" ? (
+          <p className="text-sm font-light leading-relaxed text-(--muted)">
+            {ja ? "上の家電の答えを表示中です。ここの項目を変えると、あなたの機器の判定に切り替わります。" : en ? "The appliance answer above is showing. Change any field here to switch to your own check." : "目前顯示上面的電器答案。改上方選單的任一欄，就會換成你自己電器的判斷結果。"}
+          </p>
+        ) : (
+          <>
         <p className={`text-lg font-light ${MARK[overall].cls}`}>
           {MARK[overall].sym} {summary}
         </p>
@@ -153,6 +184,8 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
             </li>
           ))}
         </ul>
+          </>
+        )}
       </div>
 
       <section aria-labelledby="plug-ref" className="space-y-3">
