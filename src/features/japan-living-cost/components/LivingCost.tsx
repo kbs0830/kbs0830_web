@@ -167,7 +167,7 @@ export default function LivingCost() {
 
       <p data-testid="lc-headline" aria-live="polite" className="font-serif text-xl leading-relaxed text-(--text) sm:text-2xl">
         每個月要準備{roundK(r.total)}，其中國保、年金、住民稅合計 {yen100(r.nhiMonthly + r.pensionMonthly + r.taxMonthly)}
-        {input.hours > 0 && input.wage > 0 ? (diff >= 0 ? `；打工收入約 ${roundK(r.income)}，夠付、還剩 ${roundK(diff)}。` : `；打工收入約 ${roundK(r.income)}，還差 ${roundK(-diff)}。`) : "。"}
+        {input.hours > 0 && input.wage > 0 ? (diff >= 0 ? `；打工收入 ${roundK(r.income)}，夠付、還剩 ${roundK(diff)}。` : `；打工收入 ${roundK(r.income)}，還差 ${roundK(-diff)}。`) : "。"}
       </p>
 
       <section aria-labelledby="lc-bar" className="space-y-4">

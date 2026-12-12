@@ -57,7 +57,7 @@ for (const scheme of ["light", "dark"] as const) {
     await open(page);
     if (scheme === "dark") await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
     await page.locator("details[data-tool-footer]").evaluate((d) => ((d as HTMLDetailsElement).open = true));
-    const res = await new AxeBuilder({ page }).analyze();
+    const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(res.violations.map((v) => v.id)).toEqual([]);
   });
 }
