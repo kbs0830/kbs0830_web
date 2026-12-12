@@ -49,7 +49,7 @@ export default function JapaneseJpyPage() {
           <Link href="/en/projects/yen-rate-analyzer" className={link} lang="en" hrefLang="en">
             Yen Rate Analyzer（英語）
           </Link>
-          ）のWeb版です。元のシステムは6行をスクレイピングしていましたが、Web版は安定して取得できる5行に絞っています：台湾銀行（公式CSV）、玉山、兆豊、永豊、華南。国泰・中信・台新・富邦はレートを JavaScript で計算していたり、スクレイピングを遮断していたりして、安定した取得先が見つからなかったため含めていません。
+          ）のWeb版です。元のシステムは6行をスクレイピングしていましたが、Web版は最大5行です（その時点で取得できた銀行が対象で、一時的に取得できない銀行は最後に並べて「一時的に取得できません」と表示します）：台湾銀行（公式CSV）、玉山、兆豊、永豊、華南。国泰・中信・台新・富邦はレートを JavaScript で計算していたり、スクレイピングを遮断していたりして、安定した取得先が見つからなかったため含めていません。
         </p>
       </ToolNote></div>
     </PageShell>

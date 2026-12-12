@@ -20,7 +20,7 @@ export default function YenCardPanel({ locale = "zh-Hant" }: { locale?: Locale }
         {en ? (
           <>
             <p>
-              The rate is the lowest cash selling rate among five Taiwanese banks (Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan), from the same data as the{" "}
+              The rate is the lowest cash selling rate among up to five Taiwanese banks, whichever have data right now (Bank of Taiwan, E.SUN, Mega, SinoPac and Hua Nan), from the same data as the{" "}
               <a href="#compare" className={link}>
                 yen exchange comparison
               </a>
@@ -31,7 +31,7 @@ export default function YenCardPanel({ locale = "zh-Hant" }: { locale?: Locale }
         ) : (
           <>
             <p>
-              匯率是 5 家銀行（台灣銀行、玉山、兆豐、永豐、華南）現金賣出價裡最低的那一家，跟{" "}
+              匯率是最多 5 家銀行（台灣銀行、玉山、兆豐、永豐、華南，依當下有資料的為準）現金賣出價裡最低的那一家，跟{" "}
               <a href="#compare" className={link}>
                 匯率比價
               </a>{" "}
