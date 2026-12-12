@@ -177,6 +177,9 @@ export default function ParcelCalc() {
         <p aria-live="polite" className="text-lg font-light leading-relaxed text-(--text) text-pretty" data-testid="tp-verdict">
           {verdict(c, parcel, opts)}
         </p>
+        <p className="mt-2 text-xs font-light text-(--muted)" data-testid="tp-source">
+          郵資：中華郵政官網 {CHECKED} 查證，不含緊急情況附加費
+        </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-(--border) pt-3">
           <p className="text-xs font-light text-(--muted)">點一條看含什麼、限制、官方出處</p>
           <SortControl options={SORTS} value={sort} onChange={setSort} />

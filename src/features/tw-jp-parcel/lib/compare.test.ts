@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airTwd, billedKgOf, clampKg, compare, emsTwd, epacketTwd, quotes, seaTwd, verdict, volumeKg, within } from "@/features/tw-jp-parcel/lib/compare";
+import { airTwd, billedKgOf, clampKg, compare, emsTwd, epacketTwd, quotes, seaTwd, verdict, volumeKg, weightPhrase, within } from "@/features/tw-jp-parcel/lib/compare";
 import { TW_JP_PARCEL_FAQ } from "@/features/tw-jp-parcel/lib/faq";
 
 // 對照點全是 2026-12-12 在中華郵政官網讀到的原文數字（見 data/rates.ts）
@@ -79,6 +79,41 @@ describe("compare", () => {
     expect(v).toContain("NT$ 680");
     expect(v).toContain("NT$ 1,130");
     expect(v).toContain("多付 NT$ 450");
+  });
+});
+
+describe("結論的重量用計費重量", () => {
+  const big = { kg: 5, dims: { lengthCm: 60, widthCm: 40, heightCm: 40 } }; // 材積 16 公斤
+  it("沒有尺寸或材積較小：照實重", () => {
+    expect(weightPhrase(compare({ kg: 5 }), { kg: 5 })).toMatchObject({ volumetric: false, text: "5 公斤" });
+    const small = { kg: 5, dims: { lengthCm: 30, widthCm: 20, heightCm: 20 } };
+    expect(weightPhrase(compare(small), small).volumetric).toBe(false);
+    expect(verdict(compare(small), small)).toContain("5 公斤寄日本");
+  });
+  it("大箱子：結論寫材積重與實重，不再只寫 5 公斤", () => {
+    const w = weightPhrase(compare(big), big);
+    expect(w).toMatchObject({ volumetric: true, mixed: false, billedKg: 16 });
+    const v = verdict(compare(big), big);
+    expect(v).toContain("以材積重 16 公斤計費（實重 5 公斤）");
+    expect(v).not.toMatch(/^5 公斤/);
+    expect(v).toContain("NT$ 1,"); // 材積重 16 公斤的價格（最快的 EMS 超過一千）
+  });
+  it("e 小包只看實重：e 小包能用但其他被材積加價時，不暗示同一個重量", () => {
+    const mid = { kg: 1, dims: { lengthCm: 40, widthCm: 30, heightCm: 20 } }; // 材積 4 公斤，e 小包尺寸可用
+    const c = compare(mid);
+    expect(c.quotes.find((q) => q.id === "epacket")?.twd).not.toBeNull();
+    const w = weightPhrase(c, mid);
+    expect(w.mixed).toBe(true);
+    expect(w.text).toContain("實重 1 公斤");
+    expect(w.text).toContain("材積重 4 公斤");
+    expect(w.text).toContain("e 小包只看實重");
+  });
+  it("有預算限制時結論也帶計費重量", () => {
+    expect(verdict(compare(big), big, { budget: 9999 })).toContain("以材積重 16 公斤計費");
+  });
+  it("全部不能寄時照舊", () => {
+    const c = compare({ kg: 2, dims: { lengthCm: 100, widthCm: 60, heightCm: 40 } });
+    expect(weightPhrase(c, { kg: 2 }).volumetric).toBe(false);
   });
 });
 

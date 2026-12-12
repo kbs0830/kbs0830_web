@@ -56,6 +56,14 @@ test("外箱尺寸：材積重量讓計費重量變重", async ({ page }) => {
   // 50×40×40÷6000 = 13.3 → 計費 13.5 公斤：官網 EMS 13.5 公斤 = 2,250
   await expect(page.getByTestId("tp-bar-ems")).toContainText("NT$ 2,250");
   await expect(page.getByTestId("tp-bar-epacket")).toContainText("不能寄");
+  // 結論用計費重量，不能還只寫 2 公斤
+  await expect(verdict(page)).toContainText("以材積重 13.5 公斤計費（實重 2 公斤）");
+});
+
+test("第一屏有資費出處與查證日", async ({ page }) => {
+  await ready(page);
+  await expect(page.getByTestId("tp-source")).toContainText("中華郵政");
+  await expect(page.getByTestId("tp-source")).toContainText(/20\d\d-\d\d-\d\d/);
 });
 
 test("排序可切換、點一條看含什麼與官方出處", async ({ page }) => {

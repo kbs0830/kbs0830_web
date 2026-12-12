@@ -124,18 +124,34 @@ export function within(c: Comparison, opts: { budget?: number | null; maxDays?: 
   return c.usable.filter((q) => (opts.budget ? q.twd! <= opts.budget : true) && (opts.maxDays ? q.daysMax <= opts.maxDays : true));
 }
 
+/**
+ * 結論裡的重量說法：用「計費重量」而不是實重。
+ * 航空／水陸／EMS 取實重與材積重較大者；e 小包只看實重（官網未提材積），所以兩邊可能不同。
+ * 回傳 volumetric＝有任何能用的方式被材積重加價；text 是放進句子前面的說法。
+ */
+export function weightPhrase(c: Comparison, p: Parcel): { volumetric: boolean; mixed: boolean; billedKg: number; text: string } {
+  const kg = clampKg(p.kg);
+  const billed = c.usable.length ? Math.max(...c.usable.map((q) => q.billedKg)) : billedKgOf({ ...p, kg });
+  const heavier = c.usable.filter((q) => q.billedKg > kg + 1e-9);
+  if (heavier.length === 0) return { volumetric: false, mixed: false, billedKg: kg, text: kgText(kg) };
+  const mixed = heavier.length < c.usable.length;
+  const text = mixed ? `實重 ${kgText(kg)}（航空、水陸、EMS 以材積重 ${kgText(billed)}計費，e 小包只看實重）` : `以材積重 ${kgText(billed)}計費（實重 ${kgText(kg)}）`;
+  return { volumetric: true, mixed, billedKg: billed, text };
+}
+
 /** 一句白話結論 */
 export function verdict(c: Comparison, p: Parcel, opts: { budget?: number | null; maxDays?: number | null } = {}): string {
   const kg = clampKg(p.kg);
   if (!c.cheapest || !c.fastest) return `${kgText(kg)}超過所有方式的限重（每件 30 公斤），要分開寄，或詢價民營快遞。`;
+  const w = weightPhrase(c, p);
   const ok = within(c, opts);
   const constrained = !!(opts.budget || opts.maxDays);
   if (constrained) {
     if (ok.length === 0) return "你設的預算與時限沒有任何方式同時符合，放寬其中一項看看。";
     const best = [...ok].sort((a, b) => a.twd! - b.twd!)[0];
-    return `符合你條件裡最便宜的是「${best.name}」：${nt(best.twd!)}，約 ${daysText(best)}。`;
+    return `${w.volumetric ? `${w.text}，` : ""}符合你條件裡最便宜的是「${best.name}」：${nt(best.twd!)}，約 ${daysText(best)}。`;
   }
-  if (c.same) return `${kgText(kg)}寄日本，「${c.cheapest.name}」又快又便宜：${nt(c.cheapest.twd!)}，約 ${daysText(c.cheapest)}。`;
+  if (c.same) return `${w.text}寄日本，「${c.cheapest.name}」又快又便宜：${nt(c.cheapest.twd!)}，約 ${daysText(c.cheapest)}。`;
   const extra = c.fastest.twd! - c.cheapest.twd!;
-  return `${kgText(kg)}寄日本，最便宜是「${c.cheapest.name}」${nt(c.cheapest.twd!)}（約 ${daysText(c.cheapest)}）；最快是「${c.fastest.name}」${nt(c.fastest.twd!)}（約 ${daysText(c.fastest)}），快的要多付 ${nt(extra)}。`;
+  return `${w.text}寄日本，最便宜是「${c.cheapest.name}」${nt(c.cheapest.twd!)}（約 ${daysText(c.cheapest)}）；最快是「${c.fastest.name}」${nt(c.fastest.twd!)}（約 ${daysText(c.fastest)}），快的要多付 ${nt(extra)}。`;
 }
