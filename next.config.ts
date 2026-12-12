@@ -268,6 +268,10 @@ const nextConfig: NextConfig = {
       { source: "/nkust", destination: "/radar-data", permanent: false },
       // 小工具合併（2026-11-30）：舊網址轉到合併後那頁的指定分頁（Tabs 認得 #<分頁 key>）。
       // /tools/flight-time 要改參數名，另外寫在 app/tools/flight-time/route.ts
+      // 猜錯的網址（2026-12-12 使用者實玩打到 404；站內沒有連過去，推測是瀏覽器補完或瀏覽工具猜的）
+      { source: "/tools/baggage-rules", destination: "/tools/luggage-rules", permanent: true },
+      { source: "/tools/airport-to-city/:city", destination: "/tools/airport-to-city", permanent: true },
+      { source: "/en/tools/airport-to-city/:city", destination: "/en/tools/airport-to-city", permanent: true },
       { source: "/tools/user-agent", destination: "/tools/ai-crawlers#ua", permanent: true },
       { source: "/tools/kanji-n5", destination: "/tools/kanji-jp#n5", permanent: true },
       { source: "/tools/tailwind-v4-vars", destination: "/tools/csp#tailwind-v4-vars", permanent: true },

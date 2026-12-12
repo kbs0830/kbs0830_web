@@ -83,6 +83,7 @@ const TOOL_LIST = [
   { group: "air", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
   { group: "air", href: "/tools/flight-number", zh: "班號查詢", en: "Flight No.", desc: "輸入班號（CI110、IT241、BR101、B7 8689）查這班是哪家航空公司、飛哪兩個機場、表定幾點起降（台灣時間與當地時間）、週幾飛、飛多久，以及小港、福岡機場今天的即時狀態與近 28 天準點紀錄；共掛班號也查得到" },
   { group: "air", href: "/tools/typhoon-flights", zh: "颱風來了，小港會不會停飛", en: "Typhoon × KHH Flights", desc: "颱風來了小港機場會停飛嗎：現在有沒有颱風（日本氣象廳、台灣氣象署）、氣象署有沒有對高雄發警報、小港看板已取消與延誤幾班、福岡與日本航線狀態，只講現況不預測（颱風 停飛 取消 延誤 高雄機場 福岡）" },
+  { group: "air", href: "/tools/khh-punctuality", zh: "小港機場準點率", en: "KHH On-time", desc: "小港機場（高雄 KHH）各航空公司、各航點的準點率、平均延誤、取消率，日本線與福岡線最準的是哪家；用本站自己累積的起降看板記錄算，晚 15 分鐘內算準點；高雄機場準點率、小港航班誤點統計" },
   { group: "air", href: "/airports/khh", zh: "小港機場航班動態", en: "KHH Flights", desc: "高雄小港機場接下來一小時的出發、抵達航班，延誤、取消，今天起降時間與每小時班次、常飛航點、捷運交通（高雄國際機場 KHH 航班查詢）" },
   { group: "air", href: "/tools/airport-distance", zh: "機場距離・抵達時間", en: "Distance", desc: "兩個機場代碼算大圓距離、大概飛多久；起飛當地時間加飛行時間，算降落地幾點到、隔不隔天（時差）" },
   { group: "air", href: "/tools/airport-to-city", zh: "日本機場到市區", en: "Airport to City", desc: "福岡機場到博多幾分鐘？成田、羽田、關西、中部、新千歲、那霸到市區的地鐵、電車、單軌、巴士大概時間與票價（附官方來源、更新日）" },

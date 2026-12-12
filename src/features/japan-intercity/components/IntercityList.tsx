@@ -9,7 +9,7 @@ import { compareBy, useSortState } from "@/shared/client/use-sort";
 // 地區不放網址（排序有：?sort=time.asc），地區是看完就換的，分享網址時通常想給的是「全部」。
 type Key = "rec" | "time";
 const OPTIONS: SortOption<Key>[] = [
-  { key: "rec", label: "依地區（東京到北海道）", asc: "東京 → 北海道", desc: "北海道 → 東京" },
+  { key: "rec", label: "依地區", asc: "東京 → 北海道", desc: "北海道 → 東京" },
   { key: "time", label: "最快要多久", asc: "短 → 長", desc: "長 → 短" },
 ];
 
