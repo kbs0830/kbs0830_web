@@ -61,8 +61,8 @@ test("About 歷程：最新一項預設展開；分頁列 sticky，捲到下面�
   const cards = page.locator("#about [role=button][aria-expanded]");
   await expect(cards.last()).toHaveAttribute("aria-expanded", "true");
   await expect(cards.first()).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("tab", { name: /Footprint/ }).click();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  // 黏在分頁區（Tabs 外層）裡：捲到歷程面板中間（分頁區捲完之後就跟著離開）
+  await page.evaluate(() => window.scrollTo(0, document.querySelector("#about [role=tabpanel]:not([hidden])")!.getBoundingClientRect().top + scrollY + 150));
   const box = await page.locator("#about [role=tablist]").boundingBox();
   // 手機分頁列被頁首（56px）擋住不會有 y < 56；沒黏的話捲到底會在畫面外
   expect(box && box.y >= 50 && box.y < 120).toBe(true);
