@@ -6,7 +6,7 @@
   "/image/projects/cover/foodlens-advisor.webp": "FoodLens Advisor 網頁上半部：紫色標題列、「連線檢測」區的「測試 BFF 連線」按鈕，下方是「上傳食物圖像」標題",
   "/image/projects/cover/fr24-receiver.webp": "雷達站統計頁：一天各小時同時收到的飛機數長條圖、近 30 天每日飛機數長條圖，以及中華、長榮、立榮航空的占比橫條",
   "/image/projects/frc-robot.jpg": "室內地毯上的 FRC 比賽機器人，銀色鋁架、綠色輪子，保險桿是紅色布套，上面印著 7527",
-  "/image/projects/cover/kbs0830-web-left.webp": "本站首頁（淺藍灰色背景）：靠左的 PINGWEI LI 大標題、「学生開発者 · AI × Web」副標、兩個連結與一行即時狀態，右側有一個細線八面體，四周飄著細線與粒子",
+  "/image/projects/cover/kbs0830-web-hero-live.webp": "本站首頁（淺藍灰色背景）：靠左的 PINGWEI LI 大標題、「学生開発者 · AI × Web」副標與兩個連結，右側是「即時狀態」卡（稼働中、自家雷達今天收到的飛機數、作品／工具／文章數量），背景有稀疏細線與粒子",
   "/image/projects/cover/lukou-pailei.webp": "路口排雷的深色介面：左邊是管理後台，有危險點數量統計、類別甜甜圈圖與嚴重度長條圖；右邊是手機版社群附議清單",
   "/image/projects/cover/ma-backtest.webp": "台積電 2024 年均線交叉回測折線圖：收盤價、MA10、MA60 三條線，並標出綠色買進與紅色賣出的三角形訊號，股價從約 600 元漲到約 1,080 元",
   "/image/projects/cover/sql-analysis.webp": "終端機執行 verify_cartesian_product.py 的輸出：說明答案的 SQL 少了 product 的 JOIN 條件，造成笛卡爾積，算出的 2017、2018 年數字與目標誤差都是 0%",

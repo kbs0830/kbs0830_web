@@ -31,7 +31,7 @@ export default {
     "multiple-ai-sessions-one-folder",
   ],
   // 2026-11-25 圖：正式站首頁截圖
-  image: "/image/projects/cover/kbs0830-web-left.webp",
+  image: "/image/projects/cover/kbs0830-web-hero-live.webp",
   imageDark: "/image/projects/cover/kbs0830-web-left-dark.webp",
   isPersonal: true,
   live: { href: "/colophon", label: "看架構圖（即時數字）· Colophon" },
