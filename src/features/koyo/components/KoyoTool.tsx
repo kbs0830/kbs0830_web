@@ -187,16 +187,6 @@ export default function KoyoTool() {
               <p className="text-xs text-(--muted) font-light tabular-nums">
                 你選的日期：{date[0]}/{date[1]}
               </p>
-              {verdict.items.length > 1 && (
-                <ul className="divide-y divide-(--border) border-t border-(--border)" data-testid="sk-items">
-                  {verdict.items.slice(1).map((it) => (
-                    <li key={it.kind} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:gap-3">
-                      <span className="shrink-0 text-[13px] font-mono text-(--muted) sm:w-24">{KIND_LABEL[it.kind]}</span>
-                      <span className="text-sm font-light text-(--text) leading-relaxed text-pretty">{it.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
               {verdict.items.length === 0 && verdict.next && (
                 <p className="text-sm font-light text-(--muted) text-pretty">
                   平年的 {verdict.next.at[0]}/{verdict.next.at[1]} 前後開始。想賞楓，選秋天（10～12 月）的日期再看一次。

@@ -39,10 +39,13 @@ export function koyoToday(s: Station, today: MD): { lead: string; rest: { label:
     if (!v.next) return { lead: `今天（${date}）${s.zh}沒有紅葉平年日資料`, rest: [] };
     return { lead: `今天（${date}）不是${s.zh}的紅葉季：最近的是${KIND_LABEL[v.next.kind]}，平年 ${md(v.next.at)} 開始，約 ${v.next.inDays} 天後。`, rest: [] };
   }
-  return {
-    lead: `今天（${date}）${s.zh}的${KIND_LABEL[first.kind]}：${first.text}`,
-    rest: v.items.slice(1).map((it) => ({ label: KIND_LABEL[it.kind], text: it.text })),
-  };
+  const rest = v.items.slice(1).map((it) => ({ label: KIND_LABEL[it.kind], text: it.text }));
+  // 日期附近只有銀杏、這個站有楓葉資料：補一列楓葉離多遠，不讓人以為只有銀杏沒有紅葉（2026-12-12）
+  if (first.kind === "ichou" && s.kaede?.color) {
+    const k = statusOf(s, "kaede", dayOf(today));
+    if (k) rest.unshift({ label: KIND_LABEL.kaede, text: k.text });
+  }
+  return { lead: `今天（${date}）${s.zh}的${KIND_LABEL[first.kind]}：${first.text}`, rest };
 }
 
 /** 還沒選日期時的預設答案（2026-12-10，Meta AI 第二版實測：判定區空白）：這個站的平年日一句話，不需要日期 */

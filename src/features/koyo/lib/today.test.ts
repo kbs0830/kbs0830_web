@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stationById } from "@/features/koyo/lib/data";
+import { stationById, type MD } from "@/features/koyo/lib/data";
 import { autumnNormal, daysUntilMd, koyoToday, sakuraNormal, sakuraToday } from "@/features/koyo/lib/today";
 
 // 「今天」一句話結論（2026-12-10）：今天的日期由呼叫端傳進來，這裡指定幾個代表日期驗句子。
@@ -49,6 +49,18 @@ describe("koyoToday（東京）", () => {
     const t = koyoToday(S("tokyo"), [11, 25]);
     expect(t.lead).toContain("今天（11/25）東京的");
     expect(t.rest.length).toBe(1);
+  });
+  it("京都 11/25：銀杏離期間比較近，lead 仍然是楓葉（還沒變色），銀杏放 rest", () => {
+    const t = koyoToday(S("kyoto"), [11, 25]);
+    expect(t.lead).toMatch(/^今天（11\/25）京都的楓葉紅葉：離平年的紅葉日還有 \d+ 天/);
+    expect(t.rest.map((r) => r.label)).toEqual(["銀杏黃葉"]);
+  });
+  it("楓葉很遠、只有銀杏在期間內：lead 是銀杏，rest 補一列楓葉狀態", () => {
+    const kyoto = S("kyoto");
+    const far = { ...kyoto, kaede: { ...kyoto.kaede!, color: [2, 20] as MD, fall: [3, 5] as MD } };
+    const t = koyoToday(far, [11, 25]);
+    expect(t.lead).toContain("京都的銀杏黃葉");
+    expect(t.rest[0]!.label).toBe("楓葉紅葉");
   });
   it("4/5：不是紅葉季，講最近的是什麼、平年幾號開始、幾天後", () => {
     const t = koyoToday(S("tokyo"), [4, 5]);

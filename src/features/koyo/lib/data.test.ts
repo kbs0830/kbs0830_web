@@ -194,6 +194,31 @@ describe("你去的那天：狀態判斷", () => {
     expect(headline(S("tokyo"), v)).toBe("你去的時候：東京的櫻花，滿開後 2 天，約 8 分～滿開（估計），還在最好看的時候，約 3 天後開始落花");
   });
 
+  it("秋天結論楓葉先講（2026-12-12 訪客實測）：京都 11/25 銀杏離期間比較近，結論仍是「楓葉：還沒紅…；銀杏：…」", () => {
+    const v = verdictOf(S("kyoto"), day(11, 25), AUTUMN);
+    expect(v.items.map((i) => i.kind)).toEqual(["kaede", "ichou"]); // 銀杏的 gap 比較小，但楓葉排前面
+    const h = headline(S("kyoto"), v);
+    expect(h).toMatch(/^你去的時候：京都的楓葉：離平年的紅葉日還有 \d+ 天，楓葉大多還沒變色；銀杏：/);
+    expect(h.indexOf("楓葉：")).toBeLessThan(h.indexOf("銀杏："));
+  });
+
+  it("秋天結論：楓葉比銀杏近（京都 12/5）時一樣楓葉先、銀杏接後面", () => {
+    const h = headline(S("kyoto"), verdictOf(S("kyoto"), day(12, 5), AUTUMN));
+    expect(h).toMatch(/^你去的時候：京都的楓葉：.*；銀杏：/);
+  });
+
+  it("秋天結論：日期附近只有銀杏、楓葉還很遠時，仍寫出楓葉的狀態（不讓人以為只有銀杏）", () => {
+    const kyoto = S("kyoto");
+    const far = { ...kyoto, kaede: { ...kyoto.kaede!, color: [2, 20] as MD, fall: [3, 5] as MD } };
+    const v = verdictOf(far, day(11, 25), AUTUMN);
+    expect(v.items.map((i) => i.kind)).toEqual(["ichou"]);
+    expect(headline(far, v)).toMatch(/^你去的時候：京都的楓葉：.*；銀杏：/);
+  });
+
+  it("櫻花結論的寫法不變（只有秋天改成楓葉先）", () => {
+    expect(headline(S("kyoto"), verdictOf(S("kyoto"), day(4, 5), ["sakura"]))).toMatch(/^你去的時候：京都的櫻花，/);
+  });
+
   it("同一天哪些城市剛好：4/5 有京都、大阪，沒有札幌；日期要在區間內才算", () => {
     const g = citiesAtBest(day(4, 5));
     const sakura = g.find((x) => x.kind === "sakura")!;

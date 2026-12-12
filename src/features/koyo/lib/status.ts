@@ -128,6 +128,8 @@ export const RELEVANT_DAYS = 45;
 export interface Verdict {
   /** 日期附近有的現象，由近到遠 */
   items: Status[];
+  /** 查的是哪一天（dayOfYear） */
+  day?: number;
   /** 都太遠時，下一個最近的現象（幾天後） */
   next?: { kind: Phenomenon; inDays: number; at: MD };
 }
@@ -139,7 +141,11 @@ export const AUTUMN: Phenomenon[] = ["ichou", "kaede"];
 export function verdictOf(s: Station, day: number, kinds: Phenomenon[] = KINDS): Verdict {
   const all = kinds.map((k) => statusOf(s, k, day)).filter((x): x is Status => !!x);
   const items = all.filter((x) => x.gap <= RELEVANT_DAYS).toSorted((a, b) => a.gap - b.gap);
-  if (items.length) return { items };
+  // 2026-12-12（訪客實測：京都 11 月下旬結論寫銀杏最盛、楓葉還沒紅只縮在小字，為紅葉來的人誤以為楓葉正盛）：
+  // 兩個秋天現象都在時，楓葉永遠排第一（「紅葉」＝楓葉；銀杏是配角），不管誰離期間比較近
+  const k = items.findIndex((x) => x.kind === "kaede");
+  if (k > 0 && items[0]!.kind === "ichou") items.unshift(...items.splice(k, 1));
+  if (items.length) return { items, day };
   let next: Verdict["next"];
   for (const k of kinds) {
     const sp = spanOf(s, k);
@@ -148,7 +154,7 @@ export function verdictOf(s: Station, day: number, kinds: Phenomenon[] = KINDS):
     const inDays = (key - day + YEAR) % YEAR;
     if (!next || inDays < next.inDays) next = { kind: k, inDays, at: fromDay(key) };
   }
-  return { items: [], next };
+  return { items: [], next, day };
 }
 
 export function fromDay(n: number): MD {
@@ -165,5 +171,18 @@ export function headline(s: Station, v: Verdict): string {
     if (!v.next) return `${s.zh}沒有這個日期附近的櫻花或紅葉資料`;
     return `這個日期不在${s.zh}的${v.next.kind === "sakura" ? "櫻花" : "紅葉"}季：最近的是${KIND_LABEL[v.next.kind]}，從你選的日期算起約 ${v.next.inDays} 天後（${v.next.at[0]}/${v.next.at[1]}）`;
   }
+  if (first.kind === "kaede" || first.kind === "ichou") return autumnHeadline(s, v);
   return `你去的時候：${s.zh}的${KIND_LABEL[first.kind]}，${first.text}`;
+}
+
+/** 秋天的結論：楓葉的狀態先講、講白（「楓葉：還沒紅…；銀杏：正盛…」），銀杏接在後面，不讓「銀杏最盛」被讀成「紅葉最盛」。
+ *  日期附近只有銀杏、但這個站有楓葉資料時，也補一句楓葉離多遠（例：楓葉還沒紅）。 */
+export function autumnHeadline(s: Station, v: Verdict): string {
+  const parts = v.items.filter((x) => x.kind !== "sakura").map((x) => ({ label: TREE[x.kind as "ichou" | "kaede"], text: x.text }));
+  if (!parts.some((x) => x.label === "楓葉") && s.kaede?.color) {
+    const st = v.day === undefined ? null : statusOf(s, "kaede", v.day);
+    if (st) parts.unshift({ label: "楓葉", text: st.text });
+  }
+  parts.sort((a, b) => (a.label === "楓葉" ? -1 : b.label === "楓葉" ? 1 : 0));
+  return `你去的時候：${s.zh}的${parts.map((x) => `${x.label}：${x.text}`).join("；")}`;
 }
