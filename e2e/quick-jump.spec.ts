@@ -176,3 +176,51 @@ test("Ctrl+K：「JR Pass」「換匯」仍找得到正確工具", async ({ page
   await input(page).fill("換匯");
   await expect(dialog(page).locator('a[href="/tools/jpy"]')).toBeVisible();
 });
+
+// 2026-12-13（S-13／S-14／S-17）：同義詞、Enter 提示跟實際第一筆一致、空結果的下一步
+test("「日本指南」第一筆是日本旅行分組；右下角 Enter 提示寫的就是它，按 Enter 真的去那裡", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused();
+  await page.keyboard.type("日本指南");
+  const firstLink = dialog(page).locator("a[data-index='0']");
+  await expect(firstLink).toHaveAttribute("href", /\/tools#g-jp-trip$/);
+  const title = (await firstLink.locator("span").first().textContent())!.trim();
+  await expect(dialog(page).getByTestId("quick-jump-enter")).toContainText(title);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/tools#g-jp-trip$/);
+});
+
+test("同義詞：「文章」第一筆是記事（/blog）、提示一致", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused();
+  await page.keyboard.type("文章");
+  const firstLink = dialog(page).locator("a[data-index='0']");
+  await expect(firstLink).toHaveAttribute("href", "/blog");
+  await expect(dialog(page).getByTestId("quick-jump-enter")).toContainText("記事");
+});
+
+test("查無結果：一句「找不到」＋熱門小工具，不留死路", async ({ page }) => {
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused();
+  await page.keyboard.type("zzzqqxx");
+  const empty = dialog(page).getByTestId("quick-jump-empty");
+  await expect(empty).toContainText("找不到「zzzqqxx」", { timeout: 15_000 });
+  await expect(empty.getByRole("link")).toHaveCount(3);
+});
+
+test("查無結果有同義詞建議時，點建議就換成那個字", async ({ page }) => {
+  await page.route(/\/api\/search(\/text)?\?/, (route) => route.fulfill({ json: { q: "", results: [], tookMs: 0 } })); // 全文與語意搜尋都回空（語意搜尋沒回來時空結果畫面會先等它）
+  await gotoReady(page, "/");
+  await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused();
+  await page.keyboard.type("垃圾zzq");
+  const empty = dialog(page).getByTestId("quick-jump-empty");
+  await expect(empty).toBeVisible({ timeout: 15_000 });
+  const btn = empty.getByRole("button", { name: "ごみzzq", exact: true });
+  await expect(btn).toBeVisible();
+  await btn.click();
+  await expect(input(page)).toHaveValue("ごみzzq");
+});

@@ -5,13 +5,14 @@ import type { Route } from "next";
 import Link from "next/link";
 import Modal from "@/shared/ui/Modal";
 import { SearchIcon } from "@/shared/ui/icons";
-import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, isMonthPage, rankItems, type JumpItem } from "@/shared/registry/site-map";
+import { OPEN_QUICK_JUMP, PAGE_ITEMS, QUICK_JUMP_ID, isMonthPage, rankItems, searchPages, type JumpItem } from "@/shared/registry/site-map";
 import { useLocale } from "@/shared/client/use-locale";
 import { localeHref } from "@/shared/i18n/config";
 import { JA_JUMP_ITEMS } from "@/shared/registry/tool-ja";
 import type { SearchResponse } from "@/shared/site/search-types";
 import { matchPostsLite, mergeHits, type PostLite } from "@/shared/site/posts-lite";
 import { searchTerm } from "@/shared/site/search-text";
+import { JP_TRIP_ANCHOR, suggestWords } from "@/shared/site/search-synonyms";
 import { loadPostsLite, usePostsLite } from "@/shared/client/use-posts-lite";
 
 type Index = { projects: JumpItem[]; toolsEn?: JumpItem[] };
@@ -25,6 +26,8 @@ type Index = { projects: JumpItem[]; toolsEn?: JumpItem[] };
 // 結果是一般的 <Link>（可以中鍵開新分頁）；↑↓ 只是移動高亮，Enter 等於點那一個連結。
 /** 文章每一組最多幾篇（即時層＋全文合起來） */
 const POST_LIMIT = 6;
+/** 查無結果時列的熱門工具（2026-12-13，S-17）；找不到對應語言版本的就略過 */
+const POPULAR_TOOLS = ["/tools/jpy", "/tools/japan-weather", "/tools/jp-holidays"] as const;
 
 export default function QuickJump() {
   const [open, setOpen] = useState(false);
@@ -99,7 +102,13 @@ export default function QuickJump() {
   // 比對跟清單吃「晚一拍的字」（2026-12-02，A2）：輸入框先更新、先畫，幾十個 <Link> 的清單在可中斷的背景渲染裡換，打快時中間的字直接跳過
   const dq = useDeferredValue(query);
   const searching = dq.trim().length > 0;
-  const pages = rankItems(pageItems, dq, isMonthPage);
+  // 「日本指南」「福岡攻略」「懶人包」：站上沒有獨立的指南頁，導到 /tools 的日本旅行分組，放第一筆（2026-12-13，S-13）
+  const guide: JumpItem = {
+    href: localeHref(locale, JP_TRIP_ANCHOR as Route),
+    title: ja ? "日本旅行ツール一覧" : en ? "Japan trip tools" : "日本旅行工具（入境、天氣、連假）",
+    sub: ja ? "ガイド" : en ? "guide" : "指南",
+  };
+  const pages = searchPages(pageItems, dq, isMonthPage, guide);
   // 英文頁：作品的英文名在前、連 /en/projects/…（每個作品都有英文頁）
   const projectItems = index && !ja ? (en ? index.projects.map((p) => ({ ...p, title: p.sub || p.title, sub: "", keywords: `${p.title} ${p.keywords ?? ""}`, href: localeHref("en", p.href as Route) })) : index.projects) : [];
   const projects = searching ? rankItems(projectItems, dq) : [];
@@ -192,6 +201,16 @@ export default function QuickJump() {
 
   const close = () => setOpen(false);
 
+  // 查無結果的下一步（2026-12-13，S-17）：同義詞建議（點了直接換成那個字）＋熱門工具 3 個。AI 語意搜尋還在找、清單還沒載好時先不顯示，免得閃一下
+  const emptyState = open && searching && total === 0 && dq === query && (index !== null || failed) && postsDone && !(wantSemantic && semantic?.q !== term);
+  const suggestions = emptyState ? suggestWords(term, { latinOnly: en }).slice(0, 4) : [];
+  const popular = emptyState ? POPULAR_TOOLS.flatMap((h) => pageItems.find((p) => p.href === localeHref(locale, h as Route)) ?? []) : [];
+  const trySuggestion = (w: string) => {
+    setQuery(w);
+    setActive(0);
+    askPosts(searchTerm(w));
+  };
+
   // 搜尋字紀錄（2026-12-02，流量第二輪⑤）：只記「停下打字 1.5 秒」的那個字＋有沒有結果，同一個字同一次打開只送一次；
   // 點了結果再送「字＋點了哪一頁」。匿名（沒有 cookie、IP 不存；字串先在伺服器端過濾 email、網址、長數字），站長自己逛後台不送。
   // 搜尋結果要等作品、文章清單載入（或失敗）才算數，不然會把「還沒載入」當成沒結果。細節見 features/stats/lib/site-search.ts
@@ -245,6 +264,8 @@ export default function QuickJump() {
     linkAt(next)?.scrollIntoView({ block: "nearest" });
   };
 
+  // Enter 會開的那一筆（畫面上高亮的）：右下角的提示照實寫出它的名字，跟實際第一筆一致（S-14）
+  const target = dq === query && total > 0 ? sections.flatMap((s) => s.items)[current] : undefined;
   const status = ja
     ? searching
       ? total === 0 ? "該当するページがありません" : `${total} 件`
@@ -339,11 +360,50 @@ export default function QuickJump() {
                 </section>
               ),
           )}
+          {open && listOpen && emptyState && (
+            <div data-testid="quick-jump-empty" className="px-4 py-3 space-y-4">
+              <p className="text-[15px] sm:text-sm font-light text-(--text) [overflow-wrap:anywhere]">
+                {ja ? `「${term}」は見つかりません` : en ? `Nothing found for "${term}"` : `找不到「${term}」`}
+              </p>
+              {suggestions.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{ja ? "言い換えてみる" : en ? "Try instead" : "換個說法試試"}</p>
+                  <ul className="flex flex-wrap gap-2">
+                    {suggestions.map((w) => (
+                      <li key={w}>
+                        <button type="button" onClick={() => trySuggestion(w)} className="min-h-11 sm:min-h-0 px-3 py-1.5 text-sm font-light text-(--accent) border border-(--accent) rounded-sm hover:bg-(--accent-lt) transition-colors">
+                          {w}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {popular.length > 0 && (
+                <div>
+                  <p className="pb-1 text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono">{ja ? "よく使うツール" : en ? "Popular tools" : "熱門小工具"}</p>
+                  <ul className="-mx-4">
+                    {popular.map((item) => (
+                      <li key={item.href}>
+                        <Link href={item.href as Route} onClick={close} className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-(--text) hover:bg-(--accent-lt) hover:text-(--accent) transition-colors">
+                          <span className="text-[15px] sm:text-sm font-light truncate">{item.title}</span>
+                          <span className="shrink-0 text-[11px] text-(--muted) font-mono">{item.sub}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between gap-4 px-4 py-2.5 border-t border-(--border) text-[11px] text-(--muted) font-mono">
           <p aria-live="polite">{status}</p>
-          <p className="hidden pointer-fine:block shrink-0">{ja ? "↑↓ 選択 · Enter 移動" : en ? "↑↓ select · Enter go" : "↑↓ 選擇 · Enter 前往"}</p>
+          <p data-testid="quick-jump-enter" className="hidden pointer-fine:block min-w-0 truncate text-right">
+            {ja ? "↑↓ 選択 · Enter " : en ? "↑↓ select · Enter " : "↑↓ 選擇 · Enter "}
+            {target ? `→ ${target.title}` : ja ? "移動" : en ? "go" : "前往"}
+          </p>
         </div>
       </div>
     </Modal>

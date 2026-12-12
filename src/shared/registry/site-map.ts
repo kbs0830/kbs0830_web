@@ -1,4 +1,5 @@
 import { GITHUB_URL, HIRE_ENABLED, INSTAGRAM_URL, LINKEDIN_URL, OWNER_NAME, EMAIL } from "@/shared/site/site";
+import { isGuideIntent, synonymVariants } from "@/shared/site/search-synonyms";
 import { DIRECT_FLIGHT_PAGES, JAPAN_MONTH_PAGES, TOOL_PAGES, WEATHER_CITY_PAGES, TAIWAN_WEATHER_PAGES, type SitePage } from "@/shared/registry/tool-registry";
 
 // 全站頁面索引（2026-11-23，「頁面瀏覽方便程度」）：右上角選單（SiteIndex／PageMenu）跟 Ctrl+K 快速跳轉（QuickJump）共用這一份；
@@ -116,16 +117,37 @@ export function matchItems(items: JumpItem[], query: string): JumpItem[] {
 export function rankItems(items: JumpItem[], query: string, isBulk?: (item: JumpItem) => boolean): JumpItem[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return items;
-  const scored: { item: JumpItem; score: number; i: number }[] = [];
-  items.forEach((item, i) => {
+  // 同義詞（2026-12-13，S-13）：原本的字找得到的照舊（0～3 級）排前面；只有同義詞才找得到的接在後面（原字的 1 級與 2 級之間起算：同義詞的名稱命中，贏過原字只有說明命中的弱命中）。表在 shared/site/search-synonyms.ts
+  const variants = synonymVariants(query).map((v) => v.split(/\s+/).filter(Boolean));
+  const tier = (item: JumpItem, ts: string[]): number => {
     const title = item.title.toLowerCase();
     const strong = `${title} ${item.sub}`.toLowerCase();
     const hay = `${strong} ${item.keywords ?? ""}`.toLowerCase();
-    if (!terms.every((t) => hay.includes(t))) return;
-    const score = title.startsWith(terms[0]) ? 0 : terms.every((t) => strong.includes(t)) ? 1 : isBulk?.(item) ? 3 : 2;
-    scored.push({ item, score, i });
+    if (!ts.every((t) => hay.includes(t))) return -1;
+    return title.startsWith(ts[0]) ? 0 : ts.every((t) => strong.includes(t)) ? 1 : isBulk?.(item) ? 3 : 2;
+  };
+  const scored: { item: JumpItem; score: number; i: number }[] = [];
+  items.forEach((item, i) => {
+    let score = tier(item, terms);
+    if (score < 0) {
+      for (const v of variants) {
+        const s = tier(item, v);
+        if (s >= 0 && (score < 0 || s + 1.5 < score)) score = s + 1.5;
+      }
+    }
+    if (score >= 0) scored.push({ item, score, i });
   });
   return scored.sort((a, b) => a.score - b.score || a.i - b.i).map((s) => s.item);
+}
+
+/**
+ * Ctrl+K 頁面區的結果（2026-12-13）：rankItems＋「指南」意圖。打「日本指南」「福岡攻略」「懶人包」這類字時，
+ * 把 guide（呼叫端依語言組好的「日本旅行工具」入口，連到 /tools#g-jp-trip）放在第一筆；其他字照 rankItems。
+ */
+export function searchPages(items: JumpItem[], query: string, isBulk: ((item: JumpItem) => boolean) | undefined, guide: JumpItem): JumpItem[] {
+  const ranked = rankItems(items, query, isBulk);
+  if (!isGuideIntent(query)) return ranked;
+  return [guide, ...ranked.filter((i) => i.href !== guide.href)];
 }
 
 /** 每月頁（/tools/japan-month/N）：套版產生的大量頁面，Ctrl+K 弱命中時排最後 */

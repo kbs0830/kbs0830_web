@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import { isGuideIntent, synonymVariants } from "@/shared/site/search-synonyms";
 
 // /tools 頁內搜尋的比對與排序（2026-12-12：搜「地震」「連假」時「我的日本旅程」排在真正的工具前面，Enter 開錯）。
 // 原本只用 matchItems 判斷「中不中」，順序沿用畫面上的組別順序；現在中的列照相關度排：
@@ -21,10 +22,7 @@ export type SearchHit = { item: SearchItem; row: string; score: number };
 
 const terms = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
 
-/** 0 名稱開頭、1 名稱包含、2 一句話包含、3 只有隱藏字命中；沒全中回 -1（多個詞 AND、不分大小寫、包含） */
-export function scoreItem(item: SearchItem, query: string): number {
-  const ts = terms(query);
-  if (ts.length === 0) return -1;
+function scoreWith(item: SearchItem, ts: string[]): number {
   const name = `${item.title} ${item.sub}`.toLowerCase();
   const line = (item.line ?? "").toLowerCase();
   const hay = `${name} ${line} ${item.keywords}`.toLowerCase();
@@ -33,6 +31,24 @@ export function scoreItem(item: SearchItem, query: string): number {
   if (ts.every((t) => name.includes(t))) return 1;
   if (ts.every((t) => `${name} ${line}`.includes(t))) return 2;
   return 3;
+}
+
+/**
+ * 0 名稱開頭、1 名稱包含、2 一句話包含、3 只有隱藏字命中；沒全中回 -1（多個詞 AND、不分大小寫、包含）。
+ * 同義詞（2026-12-13，S-13；表在 shared/site/search-synonyms.ts）：原本的字找不到、換同義詞才找到的，分數＋1.5（同樣的四級）：同義詞的名稱命中，排在原字的名稱命中之後、原字只有說明命中之前。
+ */
+export function scoreItem(item: SearchItem, query: string): number {
+  const ts = terms(query);
+  if (ts.length === 0) return -1;
+  const own = scoreWith(item, ts);
+  if (own >= 0) return own;
+  // 「日本指南」「福岡攻略」：沒有指南頁，日本旅行那一組的工具算 4 級（原字命中之後、同義詞之前）
+  let best = isGuideIntent(query) && item.group === "jp-trip" ? 4 : -1;
+  for (const v of synonymVariants(query)) {
+    const s = scoreWith(item, terms(v));
+    if (s >= 0 && (best < 0 || s + 1.5 < best)) best = s + 1.5;
+  }
+  return best;
 }
 
 /** 命中的項目，照「相關度、再原本順序」排；items 要是畫面上的順序 */

@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { suggestWords } from "@/shared/site/search-synonyms";
 import { rankHits, rankRows, type SearchItem } from "@/features/tool-catalog/lib/tool-search";
 
 export type { SearchItem };
@@ -25,6 +27,10 @@ export default function ToolSearch({ items, total, en = false }: { items: Search
   // 留下的列（子頁命中算主卡那一列）、照相關度的順序；「找到 N 個」數的是看得到的列，不是命中的項目
   const rows = rankRows(hits);
   const hitRows = new Set<string>(rows);
+  // 查無結果的下一步（2026-12-13，S-17）：同義詞建議（點了換成那個字）＋畫面上最前面的 3 個工具（items 是常用排序）；英文頁建議濾掉漢字
+  const empty = searching && hits.length === 0;
+  const suggestions = empty ? suggestWords(query, { latinOnly: en }).slice(0, 4) : [];
+  const popular = empty ? items.filter((i) => !i.row && i.title).slice(0, 3) : [];
 
   let css = "";
   if (searching) {
@@ -100,6 +106,34 @@ export default function ToolSearch({ items, total, en = false }: { items: Search
           </button>
         )}
       </div>
+      {empty && (
+        <div data-testid="tools-search-empty" className="space-y-3 pt-1">
+          {suggestions.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-sm font-light text-(--muted)">
+              {en ? "Try:" : "換個說法試試："}
+              {suggestions.map((w) => (
+                <button key={w} type="button" onClick={() => setQ(w.slice(0, 40))} className="min-h-11 px-3 text-sm text-(--accent) border border-(--accent) rounded-sm hover:bg-(--accent-light) transition-colors">
+                  {w}
+                </button>
+              ))}
+            </p>
+          )}
+          {popular.length > 0 && (
+            <div>
+              <p className="text-[11px] text-(--muted) font-mono tracking-wide">{en ? "Popular tools" : "熱門小工具"}</p>
+              <ul>
+                {popular.map((i) => (
+                  <li key={i.href}>
+                    <Link href={i.link} className="inline-flex items-center min-h-11 text-sm font-light text-(--accent) underline-offset-4 hover:underline">
+                      {i.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
       {css && <style>{css}</style>}
     </div>
   );

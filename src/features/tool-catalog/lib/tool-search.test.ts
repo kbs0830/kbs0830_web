@@ -75,3 +75,22 @@ describe("真實清單：Enter 開的第一列", () => {
     expect(rankRows([])).toEqual([]);
   });
 });
+
+describe("同義詞（S-13）", () => {
+  it("垃圾／ごみ、換匯／匯率、櫻花／賞櫻互相找得到", () => {
+    expect(first(zh, "ごみ")).toBe(first(zh, "垃圾"));
+    expect(rankHits(zh, "賞櫻").length).toBeGreaterThan(0);
+    expect(first(zh, "匯率")).toBeDefined();
+  });
+  it("原字命中的排在同義詞才命中的前面", () => {
+    const mk = (href: string, title: string, keywords: string): SearchItem => ({ href: href as Route, link: href as Route, title, sub: "", keywords, group: "g" });
+    const a = mk("/a", "ごみ分類", "");
+    const b = mk("/b", "我的垃圾", "");
+    expect(rankHits([a, b], "垃圾").map((h) => h.item.href)).toEqual(["/b", "/a"]);
+  });
+  it("日本指南：日本旅行那一組的工具都找得到", () => {
+    const hits = rankHits(zh, "日本指南");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.some((h) => h.item.group === "jp-trip")).toBe(true);
+  });
+});
