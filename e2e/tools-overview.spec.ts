@@ -58,6 +58,28 @@ test("鍵盤：Tab 到搜尋框打字即時篩選、Esc 清掉、Enter 開第一
   await expect(page).toHaveURL(/\/tools\/metar$/, { timeout: 15_000 });
 });
 
+// 2026-12-12：搜「地震」「連假」時「我的日本旅程」（長說明提到）排在真正的工具前面，Enter 開錯。現在命中的列照相關度排：名稱 > 一句話 > 長說明
+for (const [q, href] of [["地震", "/tools/japan-earthquake"], ["連假", "/tools/jp-holidays"]] as const) {
+  test(`搜「${q}」：畫面第一列是 ${href}，Enter 開的就是它`, async ({ page }) => {
+    await page.goto("/tools");
+    const box = page.getByRole("searchbox", { name: /找工具/ });
+    await expect(async () => {
+      await box.fill("");
+      await box.focus();
+      await page.keyboard.type(q);
+      await expect(page.getByRole("status")).toHaveText(new RegExp(`搜尋「${q}」：找到 [2-9]`), { timeout: 1000 });
+    }).toPass();
+    const firstRow = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll<HTMLElement>("[data-tools-list] [data-tool]")].filter((r) => r.checkVisibility());
+      rows.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      return rows[0]?.dataset.tool;
+    });
+    expect(firstRow).toBe(href);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${href}$`), { timeout: 15_000 });
+  });
+}
+
 test("分類跳轉：點了捲到那一組", async ({ page }) => {
   await page.goto("/tools");
   await page.getByRole("navigation", { name: "工具分類" }).getByRole("link", { name: /台灣資料地圖/ }).click();

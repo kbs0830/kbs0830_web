@@ -2,24 +2,15 @@
 
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Route } from "next";
-import { matchItems } from "@/shared/registry/site-map";
+import { rankHits, rankRows, type SearchItem } from "@/features/tool-catalog/lib/tool-search";
+
+export type { SearchItem };
 
 // /tools 總覽的頁內搜尋（2026-12-01 改版：只有這個框是 client，清單本身是 Server Component）。
 // 怎麼篩：不重畫清單，而是產生一段 <style> 把沒中的列（[data-tool]）跟整組沒中的分類（[data-group]）藏起來，
 // 「常用」「我的收藏」「分類跳轉」、各組的總數（[data-tools-extra]）搜尋時也藏起來。display:none 的東西不在無障礙樹、Tab 也跳過。
 // 沒開 JS 就是完整清單。CSP 的 style-src 有 'unsafe-inline'（next.config.ts），行內 <style> 可以用。
-// 比對規則跟 Ctrl+K 同一套（matchItems）：名稱、英文名、原本的長說明、一句話、組名都比。
-// href＝中文網址（列的 key，跟 ToolRow 的 data-tool 一樣）；link＝Enter 要開的網址（英文頁是 /en/…）
-// row：這一項要顯示哪一列（data-tool）。清單合併的子頁沒有自己的列、住在主卡底下，搜到子頁就把主卡那一列留下來；沒填＝自己那一列（2026-12-10）
-export type SearchItem = { href: Route; link: Route; title: string; sub: string; keywords: string; group: string; row?: Route };
-
-// 分開寫不用 ??：兩個 Route 湊成聯集會 TS2590
-function rowOf(h: SearchItem): string {
-  if (h.row) return h.row;
-  return h.href;
-}
-
+// 比對：名稱、英文名、一句話、原本的長說明、組名都比（全部詞 AND、包含）；命中的列照相關度排（lib/tool-search.ts），Enter 開排最前的。
 const sel = (attr: string, values: Iterable<string>) => [...values].map((v) => `[${attr}="${v}"]`).join(",");
 
 export default function ToolSearch({ items, total, en = false }: { items: SearchItem[]; total: number; en?: boolean }) {
@@ -29,19 +20,29 @@ export default function ToolSearch({ items, total, en = false }: { items: Search
   const hint = useId();
   const query = q.trim();
   const searching = query !== "";
-  const hitSet = new Set(searching ? matchItems(items, query).map((i) => i.href) : []);
-  // items 是畫面上的順序（組照常用排、組內也是），Enter 開的就是看到的第一個
-  const hits = items.filter((i) => hitSet.has(i.href));
-  // 留下的列（子頁命中算主卡那一列）；「找到 N 個」數的是看得到的列，不是命中的項目
-  const hitRows = new Set<string>(hits.map(rowOf));
+  // 命中的項目照相關度排（名稱 > 一句話 > 隱藏字），Enter 開的就是排最前、也是畫面最上面那一列
+  const hits = searching ? rankHits(items, query) : ([] as ReturnType<typeof rankHits>);
+  // 留下的列（子頁命中算主卡那一列）、照相關度的順序；「找到 N 個」數的是看得到的列，不是命中的項目
+  const rows = rankRows(hits);
+  const hitRows = new Set<string>(rows);
 
   let css = "";
   if (searching) {
     css = "[data-tools-extra]{display:none!important}";
-    css += hits.length
-      ? `[data-tools-list] [data-tool]:not(${sel("data-tool", hitRows)}){display:none}` +
-        `[data-tools-list] [data-group]:not(${sel("data-group", new Set(hits.map((h) => h.group)))}){display:none}`
-      : "[data-tools-list]{display:none}";
+    if (hits.length) {
+      // 畫面順序：列用 CSS order 重排（grid 子項），組依組內最相關的那一列排（把清單改成 flex column、間距改用 gap）
+      const groupOrder: string[] = [];
+      for (const r of rows) {
+        const g = hits.find((h) => h.row === r)!.item.group;
+        if (!groupOrder.includes(g)) groupOrder.push(g);
+      }
+      css +=
+        `[data-tools-list] [data-tool]:not(${sel("data-tool", hitRows)}){display:none}` +
+        `[data-tools-list] [data-group]:not(${sel("data-group", groupOrder)}){display:none}` +
+        "[data-tools-list]{display:flex;flex-direction:column;gap:2rem}[data-tools-list]>[data-group]{margin:0!important}" +
+        groupOrder.map((g, i) => `[data-tools-list]>[data-group="${g}"]{order:${i}}`).join("") +
+        rows.map((r, i) => `[data-tools-list] [data-tool="${r}"]{order:${i}}`).join("");
+    } else css += "[data-tools-list]{display:none}";
   }
 
   return (
@@ -58,7 +59,7 @@ export default function ToolSearch({ items, total, en = false }: { items: Search
         onChange={(e) => setQ(e.target.value.slice(0, 40))}
         onKeyDown={(e) => {
           // Enter 直接開第一個結果、Esc 清掉搜尋（type=search 的 Esc 瀏覽器本來就會清，這裡讓每個瀏覽器都一樣）
-          if (e.key === "Enter" && hits[0]) router.push(hits[0].link);
+          if (e.key === "Enter" && hits[0]) router.push(hits[0].item.link);
           if (e.key === "Escape") setQ("");
         }}
         aria-describedby={`${hint}-hint`}

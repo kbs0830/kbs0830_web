@@ -75,6 +75,7 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
                 link: r.link,
                 title: r.name,
                 sub: en ? "" : x.en,
+                line: en ? x.lineEn : x.line,
                 keywords: en ? `${x.lineEn} ${TOOL_EN[x.href]?.desc ?? ""} ${g?.en ?? ""}` : `${x.line} ${x.desc} ${g?.zh ?? ""} ${g?.en ?? ""}`,
                 group: t.group,
                 // 小連結沒有自己的列：搜到它就留下主卡那一列（ToolSearch 的 row）
