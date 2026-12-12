@@ -30,3 +30,15 @@ describe("cached 的 maxWaitMs", () => {
     expect(r?.value).toBe("done");
   });
 });
+
+describe("外部請求計數", () => {
+  it("每次 loader 真的跑就記一筆，失敗另外記", async () => {
+    const { usageSnapshot } = await import("@/shared/server/live-cache-usage");
+    const today = () => Object.values(usageSnapshot()).at(-1)!;
+    await cached("t:usage", 10_000, async () => "ok");
+    await cached("t:usage", 10_000, async () => "快取命中不算");
+    await cached("t:usage-bad", 10_000, async () => { throw new Error("429"); });
+    expect(today()["t:usage"]).toEqual({ calls: 1, fails: 0 });
+    expect(today()["t:usage-bad"]).toEqual({ calls: 1, fails: 1 });
+  });
+});

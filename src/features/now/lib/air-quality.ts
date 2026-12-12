@@ -1,5 +1,6 @@
 import "server-only";
-import { cached, fetchJson } from "@/shared/server/live-cache";
+import { fetchJson } from "@/shared/server/live-cache";
+import { cachedWithSnapshot } from "@/shared/server/snapshot-cache";
 import { twDate, twHour } from "@scripts/lib/tw-time.js";
 
 // 空氣品質作品的「線上版」（TODO D5，2026-11-22）：高雄現在的空氣品質，用環境部的公式從六項污染物算出 AQI 跟等級。
@@ -118,8 +119,9 @@ const taipeiHour = (ms: number) => `${twDate(ms)}T${String(twHour(ms)).padStart(
 
 /** 30 分鐘抓一次（模型資料一小時才更新一次） */
 export function getAirQuality() {
-  return cached(
+  return cachedWithSnapshot(
     "air-quality",
+    { env: "AIR_QUALITY_FILE", name: "air-quality.json" },
     30 * 60_000,
     async () => {
       const raw = await fetchJson<{ hourly: Hourly }>(

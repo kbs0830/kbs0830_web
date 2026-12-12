@@ -11,8 +11,8 @@ export function skiResortFaq(r: SkiResort): FaqItem[] {
     {
       q: `${r.zh}現在幾度？是山上還是市區的天氣？`,
       qEn: `What is the temperature in ${r.en} right now, on the mountain or in town?`,
-      a: `這頁顯示的是山上的氣溫，不是市區：用 ${r.point.zh}（座標約北緯 ${r.lat}°、東經 ${r.lon}°）去抓 Open-Meteo 的預報模式，每 30 分鐘更新。雪場高處與低處差可達好幾度，這不是雪場官方的測站。`,
-      aEn: `It is the temperature on the mountain, not in town: ${r.point.en} (about ${r.lat}°N, ${r.lon}°E), taken from the Open-Meteo forecast model and refreshed every 30 minutes. The top and bottom of a resort can differ by several degrees, and this is not an official resort station.`,
+      a: `這頁顯示的是山上的氣溫，不是市區：用 ${r.point.zh}（座標約北緯 ${r.lat}°、東經 ${r.lon}°）去抓 Open-Meteo 的預報模式，約每小時更新。雪場高處與低處差可達好幾度，這不是雪場官方的測站。`,
+      aEn: `It is the temperature on the mountain, not in town: ${r.point.en} (about ${r.lat}°N, ${r.lon}°E), taken from the Open-Meteo forecast model and refreshed about once an hour. The top and bottom of a resort can differ by several degrees, and this is not an official resort station.`,
       source: OPEN_METEO,
     },
     {
@@ -56,8 +56,8 @@ export function skiOverviewFaq(): FaqItem[] {
     {
       q: "日本滑雪場現在的天氣、降雪去哪看？",
       qEn: "Where can I see the current weather and snowfall for Japanese ski resorts?",
-      a: `這頁列出${names}四個雪場現在的山上氣溫，以及今天起 3 天的降雪預報（cm），每個雪場另有自己的一頁，附穿著建議、雪季與從台灣去的交通。資料來自 Open-Meteo，每 30 分鐘更新。`,
-      aEn: `This page lists the current mountain temperature and the next 3 days' snowfall forecast (cm) for ${namesEn}. Each resort has its own page with what to wear, the season and how to get there from Taiwan. Data comes from Open-Meteo and is refreshed every 30 minutes.`,
+      a: `這頁列出${names}四個雪場現在的山上氣溫，以及今天起 3 天的降雪預報（cm），每個雪場另有自己的一頁，附穿著建議、雪季與從台灣去的交通。資料來自 Open-Meteo，約每小時更新。`,
+      aEn: `This page lists the current mountain temperature and the next 3 days' snowfall forecast (cm) for ${namesEn}. Each resort has its own page with what to wear, the season and how to get there from Taiwan. Data comes from Open-Meteo and is refreshed about once an hour.`,
       source: OPEN_METEO,
     },
     {

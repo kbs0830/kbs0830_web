@@ -108,3 +108,20 @@ describe("getAllSki 失敗時的退路", () => {
     expect(JSON.parse(fs.readFileSync(file, "utf8")).at).toBe(old);
   });
 });
+
+describe("OPEN_METEO_OFFLINE=1（測試站）", () => {
+  it("有快照就用（再舊也不算 stale）、永遠不連網路；沒有快照回 null", async () => {
+    vi.stubEnv("OPEN_METEO_OFFLINE", "1");
+    try {
+      const { getAllSki } = await load();
+      expect(await getAllSki()).toBeNull();
+      writeSnap(Date.now() - 9 * 3600_000, -3);
+      const r = await getAllSki();
+      expect(r?.value.niseko.now.temp).toBe(-3);
+      expect(r?.stale).toBe(false);
+      expect(fetchJson).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

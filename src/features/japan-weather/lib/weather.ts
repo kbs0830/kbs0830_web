@@ -1,4 +1,5 @@
-import { cached, fetchJson } from "@/shared/server/live-cache";
+import { fetchJson } from "@/shared/server/live-cache";
+import { cachedWithSnapshot } from "@/shared/server/snapshot-cache";
 import { JP_WEATHER_CITIES, type JpCityId } from "@/shared/registry/weather-cities";
 import { TW_CITIES, type TwCityId } from "@/shared/registry/taiwan-cities";
 
@@ -48,7 +49,7 @@ function parseWeather(raw: OpenMeteoCurrent | OpenMeteoCurrent[]): CityWeather[]
 }
 
 export function getWeather() {
-  return cached("weather", 30 * 60_000, async () => {
+  return cachedWithSnapshot("weather", { env: "WEATHER_NOW_FILE", name: "weather-now.json" }, 30 * 60_000, async () => {
     const lat = WEATHER_CITIES.map((c) => c.lat).join(",");
     const lon = WEATHER_CITIES.map((c) => c.lon).join(",");
     const raw = await fetchJson<OpenMeteoCurrent[]>(
@@ -83,7 +84,7 @@ function parseDaily(raw: OpenMeteoDaily): DayForecast[] {
 
 /** 福岡、大阪、東京今天起 4 天的最高／最低溫：一次請求抓三個城市，3 小時抓一次（一天 8 次，不管有幾頁在用） */
 function getJapanDaily() {
-  return cached("weather:jp-daily", 3 * 3600_000, async () => {
+  return cachedWithSnapshot("weather:jp-daily", { env: "WEATHER_JP_DAILY_FILE", name: "weather-jp-daily.json" }, 3 * 3600_000, async () => {
     const raw = await fetchJson<OpenMeteoDaily[] | OpenMeteoDaily>(
       `https://api.open-meteo.com/v1/forecast?latitude=${JP_WEATHER_CITIES.map((c) => c.lat).join(",")}&longitude=${JP_WEATHER_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTokyo&forecast_days=4`,
     );
@@ -100,7 +101,7 @@ function getJapanDaily() {
 
 /** 台北、台中、高雄今天起 4 天的最高／最低溫：一次請求抓三個城市，3 小時抓一次 */
 function getTaiwanDaily() {
-  return cached("weather:tw-daily", 3 * 3600_000, async () => {
+  return cachedWithSnapshot("weather:tw-daily", { env: "WEATHER_TW_DAILY_FILE", name: "weather-tw-daily.json" }, 3 * 3600_000, async () => {
     const raw = await fetchJson<OpenMeteoDaily[] | OpenMeteoDaily>(
       `https://api.open-meteo.com/v1/forecast?latitude=${TW_CITIES.map((c) => c.lat).join(",")}&longitude=${TW_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTaipei&forecast_days=4`,
     );

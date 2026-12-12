@@ -1,6 +1,6 @@
 import "server-only";
-import { cached, fetchJson } from "@/shared/server/live-cache";
-import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { fetchJson } from "@/shared/server/live-cache";
+import { cachedWithSnapshot } from "@/shared/server/snapshot-cache";
 import { SKI_RESORTS, type SkiResortId } from "@/features/ski-weather/lib/ski-resorts";
 
 // 滑雪場天氣（2026-12-02，流量第二輪④）：Open-Meteo 一次請求抓 4 個雪場，1 小時抓一次、最後一次成功的存 data/ski-weather.json（外部呼叫一天最多 24 次＝96 個地點，部署重啟 1 小時內不重抓；2026-12-13 Open-Meteo 每日額度 429 後改）。
@@ -72,18 +72,8 @@ export const SKI_TTL_MS = 60 * 60_000;
 export const SKI_FAIL_RETRY_MS = 5 * 60_000;
 
 type SkiAll = Record<SkiResortId, SkiWeather>;
-interface Snapshot {
-  at: number;
-  value: SkiAll;
-}
-const snapshotFile = () => dataFile("SKI_WEATHER_FILE", "ski-weather.json");
-
-/** 磁碟上最後一次成功的資料：部署重啟、Open-Meteo 429／逾時時還有東西可以顯示，重啟後 1 小時內也不必重抓 */
-function readSnapshot(): Snapshot | null {
-  const s = readJsonFile<Snapshot>(snapshotFile());
-  if (!s || typeof s.at !== "number" || !s.value) return null;
-  return SKI_RESORTS.every((r) => s.value[r.id]?.days?.length >= 3 && typeof s.value[r.id].now?.temp === "number") ? s : null;
-}
+const SKI_FILE = { env: "SKI_WEATHER_FILE", name: "ski-weather.json" };
+const skiValid = (v: SkiAll) => SKI_RESORTS.every((r) => v[r.id]?.days?.length >= 3 && typeof v[r.id].now?.temp === "number");
 
 async function fetchAllSki(): Promise<SkiAll> {
   const q = (f: (r: (typeof SKI_RESORTS)[number]) => number) => SKI_RESORTS.map(f).join(",");
@@ -99,21 +89,11 @@ async function fetchAllSki(): Promise<SkiAll> {
     if (!w) throw new Error(`Open-Meteo 缺 ${r.id} 的資料`);
     out[r.id] = w;
   });
-  writeJsonFile(snapshotFile(), { at: Date.now(), value: out } satisfies Snapshot, { atomic: true });
   return out;
 }
 
-/**
- * 4 個雪場的天氣＋「這份資料是什麼時候抓的」。順序：磁碟上不到 1 小時的快照 → 重抓（同時只有一個請求）→ 抓失敗給最後一次成功的（記憶體或磁碟，stale: true）。
- * 完全沒有舊資料才回 null。
- */
-export async function getAllSki(): Promise<{ value: SkiAll; at: number; stale: boolean } | null> {
-  const snap = readSnapshot();
-  if (snap && Date.now() - snap.at < SKI_TTL_MS) return { value: snap.value, at: snap.at, stale: false };
-  const live = await cached("weather:ski", SKI_TTL_MS, fetchAllSki, { failRetryMs: SKI_FAIL_RETRY_MS });
-  if (live && (!snap || live.at >= snap.at)) return live;
-  return snap ? { value: snap.value, at: snap.at, stale: true } : null;
-}
+/** 4 個雪場的天氣＋「這份資料是什麼時候抓的」；抓失敗給磁碟上最後一次成功的（stale: true），完全沒有才回 null（快照邏輯在 shared/server/snapshot-cache.ts） */
+export const getAllSki = () => cachedWithSnapshot("weather:ski", SKI_FILE, SKI_TTL_MS, fetchAllSki, { failRetryMs: SKI_FAIL_RETRY_MS, valid: skiValid });
 
 /** 某個雪場現在＋今天起 4 天；抓不到而且沒有舊資料回 null */
 export async function getSkiWeather(id: SkiResortId) {

@@ -1,5 +1,6 @@
 import "server-only"; // 只能在伺服器跑（抓外部 API、記憶體快取）：被 client 元件 import 到時 build 直接報錯
 import { setTimeout as wait } from "node:timers/promises";
+import { recordFetch } from "@/shared/server/live-cache-usage";
 // 外部 API 的伺服器端快取（TODO D 系列，2026-11-22）：天氣、匯率、空氣品質、機場航班共用。
 // 做法照 Cloudflare 流量那套：伺服器去抓、存在記憶體，訪客的瀏覽器不連第三方（不用改 CSP、不把訪客 IP 給別人）。
 //   - 過期才重抓；同一時間只抓一次（很多人同時打開頁面也只有一個請求出去）
@@ -46,10 +47,12 @@ export async function cached<T>(
         entry.value = v;
         entry.at = loadedAt?.() ?? Date.now(); // loadedAt：資料其實是更早抓的（從磁碟讀回來的），資料時間照實
         entry.failedAt = 0;
+        recordFetch(key, true);
         return v;
       })
       .catch((err) => {
         entry.failedAt = Date.now();
+        recordFetch(key, false);
         console.warn(`[live-cache] ${key} 抓不到：${err instanceof Error ? err.message : err}`);
         return null;
       })
