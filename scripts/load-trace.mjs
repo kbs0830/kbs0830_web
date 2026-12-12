@@ -1,6 +1,6 @@
 // 載入時主執行緒在忙什麼（2026-12-04）：開一頁、錄 Chrome trace，列出「導覽開始到 LCP」之間主執行緒各類事件各花多少 ms，
 // 跟 EvaluateScript 最花時間的 script 檔。load-check.mjs 告訴你「多慢」，這支告訴你「慢在哪」。
-// 用法：node scripts/load-trace.mjs [--base https://kbs0830.com] [--path /] [--cpu 4] [--net slow4g|fast4g|none] [--desktop]
+// 用法：node scripts/load-trace.mjs [--base https://kbs0830.com] [--path /] [--cpu 4] [--net slow4g|fast4g|none] [--desktop] [--tasks]
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,6 +18,8 @@ const NET = {
 const desktop = flag("desktop");
 const rewrite = arg("rewrite", ""); // 實驗：改寫文件本體（例：--rewrite 'local("Georgia")=>local("Nope")'，=> 前後是 找／換，可用 ;; 分隔多組）
 const extraCss = arg("css", ""); // 實驗：載入前注入的樣式（例：--css "*{font-family:Arial!important}"）
+// --tasks：另外列出導覽起點到 LCP 後 3 秒內每個 ≥ 50 ms 的主執行緒工作（RunTask），拆成裡面最花時間的事件／script 檔——找「長工作是誰」用（2026-12-12）
+const showTasks = flag("tasks");
 const vp = desktop ? { width: 1366, height: 768 } : { width: 390, height: 844 };
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "kbs-lt-"));
@@ -91,6 +93,23 @@ try {
   for (const meta of mainMeta) {
     const lay = events.filter((e) => e.pid === meta.pid && e.tid === meta.tid && e.ph === "X" && e.name === "Layout" && e.ts >= t0 && e.ts <= tLcp + 1);
     for (const e of lay) console.log(`  Layout @${Math.round((e.ts - t0) / 1000)}ms dur ${Math.round(e.dur / 1000)}ms total=${e.args?.beginData?.totalObjects ?? "?"} dirty=${e.args?.beginData?.dirtyObjects ?? "?"} root=${e.args?.endData?.root?.slice?.(0, 0) ?? ""}`);
+  }
+  if (showTasks) {
+    for (const meta of mainMeta) {
+      const all = events.filter((e) => e.pid === meta.pid && e.tid === meta.tid && e.ph === "X" && e.ts >= t0 && e.ts <= tLcp + 3_000_000);
+      const fcp = events.find((e) => e.name === "firstContentfulPaint" && e.pid === meta.pid);
+      if (fcp) console.log(`  FCP @${Math.round((fcp.ts - t0) / 1000)}ms`);
+      for (const t of all.filter((e) => e.name === "RunTask" && e.dur >= 50_000)) {
+        const kids = all.filter((e) => e !== t && e.ts >= t.ts && e.ts + e.dur <= t.ts + t.dur && interesting.has(e.name) && e.name !== "RunTask");
+        const by = new Map();
+        for (const k of kids) {
+          const u = k.name === "EvaluateScript" || k.name === "FunctionCall" ? `${k.name}:${(k.args?.data?.url ?? k.args?.data?.functionName ?? "").split("/").pop().slice(0, 30) || "(inline)"}` : k.name;
+          by.set(u, (by.get(u) ?? 0) + k.dur / 1000);
+        }
+        const top = [...by].toSorted((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => `${k} ${v.toFixed(0)}`).join("、");
+        console.log(`  長工作 @${Math.round((t.ts - t0) / 1000)}ms ${Math.round(t.dur / 1000)}ms：${top}`);
+      }
+    }
   }
   console.log(`${p} LCP ${Math.round(lcp)}ms（導覽起點到 LCP 之間，主執行緒；巢狀事件會重複計，RunTask 是上限）`);
   for (const [k, v] of [...agg].toSorted((a, b) => b[1].ms - a[1].ms)) console.log(`  ${k.padEnd(34)} ×${String(v.n).padStart(4)}  合計 ${v.ms.toFixed(0).padStart(5)}ms  最長 ${v.max.toFixed(0)}ms`);

@@ -349,6 +349,9 @@ function instrument({ notMe, css, dark }) {
     v.cls += e.value;
     if (e.value >= 0.005) v.shifts.push({ t: Math.round(e.startTime), v: Math.round(e.value * 1000) / 1000, by: (e.sources ?? []).slice(0, 3).map((s) => who(s.node)) });
   });
+  // TBT：FCP 之後每個長工作超過 50 ms 的部分加總（量到快照那一刻；Lighthouse 是量到 TTI，數字只能跟自己比）
+  v.longtasks = [];
+  obs("longtask", (e) => v.longtasks.push([e.startTime, e.duration]));
   // 長動畫影格：拆成「script 跑多久」跟「樣式／版面／繪製多久」，才知道卡在 JS 還是渲染
   obs("long-animation-frame", (e) =>
     v.loaf.push({
@@ -464,6 +467,15 @@ function snapshot() {
     ttfb: nav ? Math.round(nav.responseStart) : null,
     dcl: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
     requests: res.length + 1,
+    tbt: Math.round(
+      (v.longtasks ?? []).filter(([t]) => t >= (performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0)).reduce((a, [, d]) => a + Math.max(0, d - 50), 0),
+    ),
+    longest: Math.round(Math.max(0, ...(v.longtasks ?? []).map(([, d]) => d))),
+    // 分類傳輸量（KB，壓縮後）：HTML＝這一頁的文件（inlineCss 的 CSS 也在裡面）；JS／CSS 只算同源（跨源沒有 Timing-Allow-Origin 會是 0）
+    htmlKB: Math.round(((nav?.transferSize ?? 0) / 1024) * 10) / 10,
+    htmlRawKB: Math.round((nav?.decodedBodySize ?? 0) / 1024),
+    jsKB: Math.round((res.filter((r) => r.initiatorType === "script" || /\.js(\?|$)/.test(r.name)).reduce((a, r) => a + (r.transferSize || 0), 0) / 1024) * 10) / 10,
+    cssKB: Math.round((res.filter((r) => /\.css(\?|$)/.test(r.name)).reduce((a, r) => a + (r.transferSize || 0), 0) / 1024) * 10) / 10,
     transferKB: Math.round(((nav?.transferSize ?? 0) + res.reduce((a, r) => a + (r.transferSize || 0), 0)) / 1024),
     hero: canvas ? { css: `${canvas.clientWidth}×${canvas.clientHeight}`, backing: `${canvas.width}×${canvas.height}`, renderer: window.__heroRenderer ?? canvas.__pcContext ?? "canvas2d" } : null,
   };
