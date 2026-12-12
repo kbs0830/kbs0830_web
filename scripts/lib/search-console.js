@@ -282,16 +282,18 @@ const dayRows = (resp, strip) =>
     position: Number((r.position || 0).toFixed(2)),
   }));
 
-/** 抓一天的資料（6 種維度），整理成要存檔的物件 */
+/** 抓一天的資料（8 種維度組合），整理成要存檔的物件。queryCountry／pageCountry 是 2026-12-12 新增的欄位（舊檔沒有，讀取端要容許 undefined）；keys 順序＝[query|page, country(小寫三碼)] */
 async function fetchDay(q, date) {
   const one = (dimensions, rowLimit) => q({ startDate: date, endDate: date }, { dataState: "final", dimensions, rowLimit });
-  const [total, page, query, pageQuery, country, device] = await Promise.all([
+  const [total, page, query, pageQuery, country, device, queryCountry, pageCountry] = await Promise.all([
     one(["date"]),
     one(["page"], 5000),
     one(["query"], 5000),
     one(["page", "query"], 5000),
     one(["country"], 250),
     one(["device"], 10),
+    one(["query", "country"], 5000),
+    one(["page", "country"], 5000),
   ]);
   const t = (total.rows && total.rows[0]) || {};
   return {
@@ -303,6 +305,8 @@ async function fetchDay(q, date) {
     pageQuery: dayRows(pageQuery, true),
     country: dayRows(country),
     device: dayRows(device),
+    queryCountry: dayRows(queryCountry),
+    pageCountry: dayRows(pageCountry, true),
   };
 }
 

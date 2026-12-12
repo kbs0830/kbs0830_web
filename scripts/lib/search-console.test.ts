@@ -164,12 +164,14 @@ describe("每日存檔", () => {
     expect(fs.readdirSync(dir).some((f) => f.endsWith(".tmp"))).toBe(false);
   });
 
-  it("fetchDay：六種維度、頁面去掉網域、沒資料也回完整結構", async () => {
+  it("fetchDay：八種維度組合、頁面去掉網域、沒資料也回完整結構", async () => {
     const seen: unknown[] = [];
     const q = async (range: unknown, extra: { dimensions: string[]; dataState: string }) => {
       seen.push([range, extra.dimensions, extra.dataState]);
       if (extra.dimensions[0] === "date") return { rows: [{ keys: ["2026-12-01"], clicks: 3, impressions: 40, ctr: 0.075, position: 8.123 }] };
       if (extra.dimensions[0] === "page" && extra.dimensions.length === 1) return { rows: [{ keys: ["https://kbs0830.com/blog"], clicks: 1, impressions: 9, ctr: 0.1111111, position: 5.55555 }] };
+      if (extra.dimensions.join() === "query,country") return { rows: [{ keys: ["train times", "usa"], clicks: 0, impressions: 116, ctr: 0, position: 12.3456 }] };
+      if (extra.dimensions.join() === "page,country") return { rows: [{ keys: ["https://kbs0830.com/tools/intercity-bus", "twn"], clicks: 2, impressions: 10, ctr: 0.2, position: 3 }] };
       return {};
     };
     const d = await fetchDay(q as never, "2026-12-01");
@@ -178,7 +180,9 @@ describe("每日存檔", () => {
     expect(d.page[0]).toEqual({ keys: ["/blog"], clicks: 1, impressions: 9, ctr: 0.1111, position: 5.56 });
     expect(d.query).toEqual([]);
     expect(d.pageQuery).toEqual([]);
-    expect(seen.map((x) => (x as unknown[][])[1])).toEqual([["date"], ["page"], ["query"], ["page", "query"], ["country"], ["device"]]);
+    expect(seen.map((x) => (x as unknown[][])[1])).toEqual([["date"], ["page"], ["query"], ["page", "query"], ["country"], ["device"], ["query", "country"], ["page", "country"]]);
+    expect(d.queryCountry).toEqual([{ keys: ["train times", "usa"], clicks: 0, impressions: 116, ctr: 0, position: 12.35 }]);
+    expect(d.pageCountry[0].keys).toEqual(["/tools/intercity-bus", "twn"]);
     expect((seen[0] as unknown[])[0]).toEqual({ startDate: "2026-12-01", endDate: "2026-12-01" });
     expect((seen[0] as unknown[])[2]).toBe("final");
   });
