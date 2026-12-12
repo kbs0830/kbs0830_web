@@ -136,6 +136,12 @@
 .elx-caveat b { color: var(--text); font-weight: 600; }
 .elx-seg button:disabled { opacity: 0.5; cursor: not-allowed; background: var(--surface); text-decoration: line-through; text-decoration-color: var(--muted); }
 .elx-tblwrap { margin-top: 2.25rem; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; padding: 0.875rem 1rem; }
+/* 關係圖（794 個元素）、明細表（205 個）在第一屏外：資料到的那一刻先跳過它們的排版／繪製，捲到附近才排（2026-12-12，全站載入）。
+   資料到時整頁重排在 CPU×4 下 500～600 ms（地圖首次 render 後那個長工作的大頭），大部分花在這兩塊。
+   contain-intrinsic-size＝「內容」高（不含 padding、border），預設資料集（縣市長 2022）量的：桌機 1366 寬 808／1197、手機 390 寬 838／1461；
+   auto＝畫過一次就記住真實高度。換資料集高度不同也只影響第一屏外的捲軸長度，不會造成畫面內的位移 */
+.elx-rel { content-visibility: auto; contain-intrinsic-size: auto 808px; }
+.elx-tblwrap { content-visibility: auto; contain-intrinsic-size: auto 1197px; }
 .elx-list { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .elx-list caption { text-align: left; font: 600 1.05rem var(--font-serif); padding-bottom: 0.5rem; }
 .elx-list th, .elx-list td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); white-space: nowrap; font-weight: 400; }
@@ -194,6 +200,8 @@
   .elx-rel .elx-row { gap: 0.5rem; }
   .elx-rel .elx-lab { display: block; }
   .elx-tblwrap { margin: 1.25rem -1rem 0; border-radius: 0; border-inline: 0; padding: 0.5rem 0.625rem; }
+  .elx-rel { contain-intrinsic-size: auto 838px; }
+  .elx-tblwrap { contain-intrinsic-size: auto 1461px; }
   .elx-list { font-size: 0.8rem; }
   .elx-list th, .elx-list td { padding: 0.5rem 0.3rem; white-space: normal; }
   .elx-list tbody th button { min-height: 2.75rem; min-width: 2.75rem; }

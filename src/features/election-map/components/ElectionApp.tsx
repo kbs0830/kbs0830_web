@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DS, dsDef, refEvents, type RefEvent } from "@/features/election-map/lib/model";
 import { loadCountyGeo, loadMeta, loadNominal, loadPartyDs, loadPop, loadRef, loadTownGeo } from "@/features/election-map/lib/loader";
 import { buildMap, INITIAL_STATE, isRef, sortedUnits, type Data, type MapView, type State } from "@/features/election-map/lib/view";
@@ -21,7 +21,9 @@ import { flipSentence, headline, type Headline } from "./headline";
 
 type Loaded<T> = { key: string; data: T | null; error: boolean } | null;
 
-/** 載入一個資源：key 變了就重載；舊 key 的結果不算數（回傳 null＝載入中）。load 要是穩定的（模組層級）函式 */
+/** 載入一個資源：key 變了就重載；舊 key 的結果不算數（回傳 null＝載入中）。load 要是穩定的（模組層級）函式。
+ *  資料到了用 startTransition 更新（2026-12-12，全站載入）：縣市界、選舉資料、人口各自到達時的重新 render 在 CPU×4 下各 60～180 ms，
+ *  一般更新是一口氣算完（長工作）；transition 會切成小段、讓出主執行緒，中間有點擊、捲動先處理。畫面跟原本一樣（先畫伺服器那張圖，資料到了換成真的） */
 function useResource<T>(key: string | null, load: (key: string) => Promise<T>): { data: T | null; error: boolean } {
   const [res, setRes] = useState<Loaded<T>>(null);
   useEffect(() => {
@@ -30,9 +32,9 @@ function useResource<T>(key: string | null, load: (key: string) => Promise<T>): 
     void (async () => {
       try {
         const data = await load(key);
-        if (live) setRes({ key, data, error: false });
+        if (live) startTransition(() => setRes({ key, data, error: false }));
       } catch {
-        if (live) setRes({ key, data: null, error: true });
+        if (live) startTransition(() => setRes({ key, data: null, error: true }));
       }
     })();
     return () => {
