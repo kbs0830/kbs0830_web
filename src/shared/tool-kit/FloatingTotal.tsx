@@ -28,12 +28,38 @@ export default function FloatingTotal({
 }) {
   const [below, setBelow] = useState(false);
   useEffect(() => {
-    const el = document.getElementById(detailId);
-    if (!el) return;
-    // 下緣縮 64px：明細頂端爬到合計條上方才算「看得到」，不會被條壓住
-    const io = new IntersectionObserver(([e]) => setBelow(!e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: "0px 0px -64px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
+    // 每次都重新量「結果區現在的位置」，不靠 IntersectionObserver 的一次通知：
+    // 載入時字型／串流外殼／hydration 會讓版面再長，第一次通知可能是版面還沒撐開的舊狀態（正式站 2026-12-13 實測：條停在 hide）。
+    // 這裡改成載入、捲動、縮放、版面尺寸變動、字型載完、回到分頁時都重算一次。
+    // 下緣縮 64px：明細頂端爬到合計條上方才算「看得到」，不會被條壓住；明細在上方（已捲過）也收起。
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      // 串流時可能同時有兩份同 id 的外殼，挑真的有畫出來的那一份
+      const el = Array.from(document.querySelectorAll(`[id="${detailId}"]`)).find((n) => n.getClientRects().length > 0);
+      if (!el) return setBelow(false);
+      const top = el.getBoundingClientRect().top;
+      setBelow(top > window.innerHeight - 64);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    schedule();
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    addEventListener("load", schedule);
+    document.addEventListener("visibilitychange", schedule);
+    const ro = new ResizeObserver(schedule);
+    ro.observe(document.body);
+    void document.fonts?.ready.then(schedule);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      removeEventListener("scroll", schedule);
+      removeEventListener("resize", schedule);
+      removeEventListener("load", schedule);
+      document.removeEventListener("visibilitychange", schedule);
+      ro.disconnect();
+    };
   }, [detailId]);
   const [said, setSaid] = useState(spoken);
   useEffect(() => {
