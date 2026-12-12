@@ -5,7 +5,8 @@ import { connection } from "next/server";
 import PageShell from "@/shared/layout/PageShell";
 import SectionHeading from "@/shared/ui/SectionHeading";
 import Phrase from "@/shared/ui/Phrase";
-import LoadingBlock from "@/shared/ui/LoadingBlock";
+import SkiRetryButton from "@/features/ski-weather/components/SkiRetryButton";
+import { twStamp } from "@/shared/format";
 import SortableList from "@/shared/ui/SortableList";
 import SortableTable from "@/shared/ui/SortableTable";
 import type { SortOption } from "@/shared/ui/SortControl";
@@ -40,6 +41,80 @@ const dayLabel = (date: string, en: boolean) => {
 
 const path = (locale: Locale, p: string): Route => (locale === "en" ? (localeHref(locale, p as Route) as string) : p) as Route;
 const name = (r: SkiResort, en: boolean) => (en ? r.en : r.zh);
+
+/** 「12/13 01:38」（台灣時間） */
+const stamp = (ms: number) => twStamp(ms).slice(5).replace("-", "/");
+
+/** 資料時間；抓不到新資料而在顯示舊資料時換成醒目的說明＋重試 */
+function DataTime({ at, stale, locale }: { at: number; stale: boolean; locale: Locale }) {
+  const en = locale === "en";
+  if (!stale) {
+    return <p className="mb-6 text-xs font-light text-(--muted)">{en ? `Data time ${stamp(at)} (Taiwan time)` : `資料時間 ${stamp(at)}（台灣時間）`}</p>;
+  }
+  return (
+    <div role="status" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 border-(--warn) pl-4">
+      <p className="text-sm font-light text-(--text) leading-relaxed">
+        {en ? `Last successful update ${stamp(at)} (Taiwan time). The latest forecast could not be fetched just now, so this is the previous data.` : `上次成功 ${stamp(at)}（台灣時間）。剛剛抓不到最新預報，先顯示這份舊資料。`}
+      </p>
+      <SkiRetryButton label={en ? "Try again" : "重試"} busyLabel={en ? "Trying…" : "重試中…"} />
+    </div>
+  );
+}
+
+/** 完全沒有資料可以顯示：說明、重試、官方雪場連結（不寫「卡片右上會標資料時間」這類畫面上不存在的東西） */
+function Unavailable({ resorts, locale }: { resorts: SkiResort[]; locale: Locale }) {
+  const en = locale === "en";
+  return (
+    <div role="status" className="mb-10 rounded-sm border border-(--border) px-4 py-4">
+      <p className="text-[15px] font-light text-(--text) leading-relaxed">
+        {en ? "The weather data source is not responding and there is no earlier copy to show yet. It is not a problem with your connection." : "天氣資料來源暫時沒有回應，也還沒有可以顯示的舊資料，不是你的網路問題。"}
+      </p>
+      <p className="mt-1 text-xs font-light text-(--muted) leading-relaxed">{en ? "The server asks again at most every 5 minutes. Check the resort's own site for current conditions in the meantime." : "伺服器最多每 5 分鐘重新問一次；等待時請先看雪場官網的雪況。"}</p>
+      <div className="mt-3">
+        <SkiRetryButton label={en ? "Try again" : "重試"} busyLabel={en ? "Trying…" : "重試中…"} />
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-4">
+        {resorts.map((r) => (
+          <li key={r.id}>
+            <a href={r.official.url} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex min-h-11 items-center text-sm font-light`}>
+              {en ? r.official.label.en : r.official.label.zh}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 載入中的骨架（取代整屏一行字）：形狀接近實際內容，資料進來時不會跳 */
+function Skeleton({ kind, locale }: { kind: "overview" | "resort"; locale: Locale }) {
+  const en = locale === "en";
+  const bar = "rounded-sm bg-(--surface) animate-pulse motion-reduce:animate-none";
+  return (
+    <div aria-busy="true" role="status" aria-label={en ? "Loading the weather…" : "讀取天氣中…"}>
+      {kind === "overview" ? (
+        <div className="space-y-3">
+          {SKI_RESORTS.map((r) => (
+            <div key={r.id} className={`${bar} h-[150px]`} />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="mb-6 grid grid-cols-2 gap-3">
+            <div className={`${bar} h-24`} />
+            <div className={`${bar} h-24`} />
+          </div>
+          <div className={`${bar} mb-10 h-14`} />
+          <div className="space-y-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className={`${bar} h-12`} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** 4 個雪場共用：頁尾的「其他雪場」＋ 回總覽 */
 function OtherResorts({ current, locale }: { current?: SkiResortId; locale: Locale }) {
@@ -128,7 +203,7 @@ function DataNote({ locale, resort }: { locale: Locale; resort?: SkiResort }) {
     <ToolNote locale={locale}>
       {en ? (
         <>
-          <p>Weather data comes from Open-Meteo, a free open-source weather API, refreshed every 30 minutes. It is a forecast model, not an official resort or Japan Meteorological Agency forecast, and it is not the snow depth on the ground: check the resort&rsquo;s own snow report and the latest forecast before you go.</p>
+          <p>Weather data comes from Open-Meteo, a free open-source weather API, refreshed about once an hour. It is a forecast model, not an official resort or Japan Meteorological Agency forecast, and it is not the snow depth on the ground: check the resort&rsquo;s own snow report and the latest forecast before you go.</p>
           <p>
             The temperature is for a point on the mountain: the coordinates and sampling elevation are given on each page{resort ? ` (${resort.point.en}; about ${resort.lat}°N, ${resort.lon}°E)` : ""}. The elevation is a rough mid-mountain setting rather than an official station, and different parts of a resort can differ by several degrees. Monthly averages are not shown because there is no Japan Meteorological Agency station on these slopes, and I would rather leave it out than use town numbers that would mislead.
           </p>
@@ -136,7 +211,7 @@ function DataNote({ locale, resort }: { locale: Locale; resort?: SkiResort }) {
         </>
       ) : (
         <>
-          <p>天氣資料來自 Open-Meteo（免費的開源氣象 API），30 分鐘更新一次。這是預報模式的數字，不是雪場或日本氣象廳的官方預報，降雪量也不是現場的積雪深度；出發前請看雪場官網的雪況公告與最新預報。</p>
+          <p>天氣資料來自 Open-Meteo（免費的開源氣象 API），約每小時更新一次。這是預報模式的數字，不是雪場或日本氣象廳的官方預報，降雪量也不是現場的積雪深度；出發前請看雪場官網的雪況公告與最新預報。</p>
           <p>
             氣溫是山上某一點的數字，座標與取樣海拔寫在每個雪場頁{resort ? `（${resort.point.zh}；座標約北緯 ${resort.lat}°、東經 ${resort.lon}°）` : ""}。取樣海拔是依雪場山腰概略設定的，不是官方測站，雪場高處與低處可能差好幾度。這裡不放每月平均：這些雪場附近沒有氣象廳測站，拿市區的數字會誤導，寧可不放。
           </p>
@@ -192,6 +267,7 @@ async function OverviewContent({ locale }: { locale: Locale }) {
           )}
         </p>
       )}
+      {all && <DataTime at={all.at} stale={all.stale} locale={locale} />}
       {all ? (
         <SortableList
           id="sort"
@@ -231,11 +307,13 @@ async function OverviewContent({ locale }: { locale: Locale }) {
           })}
         />
       ) : (
-        <p className="text-sm text-(--muted) font-light">{en ? "The current weather is temporarily unavailable." : "現在的天氣暫時讀不到。"}</p>
+        <Unavailable resorts={SKI_RESORTS} locale={locale} />
       )}
-      <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
-        {en ? "Mountain temperature at the sampling elevation shown, from a forecast model; snowfall is a model estimate, not the snow depth on the ground." : "氣溫是各雪場取樣海拔（卡片右上角）的山上預報，降雪是模式估算，不是現場積雪深度。"}
-      </p>
+      {all && (
+        <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed">
+          {en ? "Mountain temperature at the sampling elevation shown, from a forecast model; snowfall is a model estimate, not the snow depth on the ground." : "氣溫是各雪場取樣海拔（卡片右上角）的山上預報，降雪是模式估算，不是現場積雪深度。"}
+        </p>
+      )}
       <section className="mt-12">
         <SectionHeading en={en ? undefined : "Season"}>{en ? "Season and official sites" : "雪季與官網"}</SectionHeading>
         <dl className="divide-y divide-(--border) border-y border-(--border) text-sm font-light">
@@ -262,12 +340,11 @@ async function OverviewContent({ locale }: { locale: Locale }) {
 }
 
 export function SkiOverviewPage({ locale = "zh-Hant" }: { locale?: Locale }) {
-  const en = locale === "en";
   return (
     <Suspense
       fallback={
         <Shell locale={locale}>
-          <LoadingBlock label={en ? "Loading the weather…" : "讀取天氣中…"} minHeight={420} />
+          <Skeleton kind="overview" locale={locale} />
         </Shell>
       }
     >
@@ -327,6 +404,7 @@ async function ResortContent({ id, locale }: { id: SkiResortId; locale: Locale }
     <Shell id={id} locale={locale}>
       {w ? (
         <>
+          <DataTime at={w.at} stale={w.stale} locale={locale} />
           <Hero w={w.value} locale={locale} />
           <p className="mb-10 text-[15px] font-light text-(--text) leading-relaxed text-pretty">
             {en ? `Right now it is ${w.value.now.temp}°C on the mountain (${weatherEn(w.value.now.label).toLowerCase()}). ${skiAdvice(w.value.now.temp, "en")}` : `${r.zh}山上現在 ${w.value.now.temp}°C（${w.value.now.label}）。${skiAdvice(w.value.now.temp)}`}
@@ -373,7 +451,7 @@ async function ResortContent({ id, locale }: { id: SkiResortId; locale: Locale }
           </section>
         </>
       ) : (
-        <p className="text-sm text-(--muted) font-light mb-10">{en ? "The current weather is temporarily unavailable." : "現在的天氣暫時讀不到。"}</p>
+        <Unavailable resorts={[r]} locale={locale} />
       )}
 
       <section className="mt-12" aria-labelledby="ski-season">
@@ -408,7 +486,7 @@ export function SkiResortPage({ id, locale = "zh-Hant" }: { id: SkiResortId; loc
           <p className="text-lg font-light text-(--muted) leading-relaxed mb-12">
             {en ? `How cold is it on the mountain at ${r.en} right now, and how much snow is coming in the next 3 days? The latest forecast is loading and usually appears within a second or two.` : `${r.zh}山上現在幾度、未來 3 天會下多少雪，正在讀取最新預報，通常不到一兩秒就好。`}
           </p>
-          <LoadingBlock label={en ? "Loading the weather…" : "讀取天氣中…"} minHeight={520} />
+          <Skeleton kind="resort" locale={locale} />
         </Shell>
       }
     >
