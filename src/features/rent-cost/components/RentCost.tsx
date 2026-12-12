@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { RENT_DEFAULTS, calcRent, type FlagCode, type RentInput, type RentLine } from "@/features/rent-cost/lib/rent-cost";
 import SortableList from "@/shared/ui/SortableList";
 import type { SortOption } from "@/shared/ui/SortControl";
 import CopyText from "@/shared/tool-kit/CopyText";
 import type { Locale } from "@/shared/i18n/config";
+import { scrollBehavior } from "@/shared/client/motion";
 
 // 日本租屋初期費用試算（2026-12-02）。全部在瀏覽器算；網址 ?rent=60000&fee=3000… 可以分享。
 // 只有仲介手数料有法定上限（calcRent 檢查），其他項目是使用者輸入加總，不是標準。
@@ -52,6 +53,8 @@ const TXT: Record<Lang, {
   copyLabel: string;
   head: string;
   limitNote: string;
+  barLabel: string;
+  barGo: string;
 }> = {
   "zh-Hant": {
     fields: { rent: "月租（家賃，日圓）", fee: "管理費・共益費（日圓／月）", deposit: "敷金（個月）", key: "礼金（個月）", agent: "仲介手数料（個月，稅前）", guarantorPct: "保証会社（月租＋管理費的 %）", insurance: "火災保険（日圓，約 2 年）", lock: "鍵交換（日圓）", moveInDays: "當月要付幾天（0＝不收）", daysInMonth: "當月天數" },
@@ -80,6 +83,8 @@ const TXT: Record<Lang, {
     reset: "改回常見的填法",
     copyLabel: "複製明細",
     head: "日本租屋初期費用試算",
+    barLabel: "要先準備（日圓）",
+    barGo: "看明細",
     limitNote: "仲介手数料以「月租」計算（不含管理費）；有承諾時一方可超過 0.55 個月，但雙方合計不得超過 1.1 個月（含稅）。",
   },
   en: {
@@ -109,6 +114,8 @@ const TXT: Record<Lang, {
     reset: "Reset to typical values",
     copyLabel: "Copy breakdown",
     head: "Japan rental move-in cost estimate",
+    barLabel: "Total to prepare (yen)",
+    barGo: "See breakdown",
     limitNote: "The agent fee is based on the monthly rent only (not the management fee). With consent one side may pay more than 0.55 month, but the two sides together cannot exceed 1.1 months including tax.",
   },
   ja: {
@@ -138,11 +145,13 @@ const TXT: Record<Lang, {
     reset: "一般的な入力例に戻す",
     copyLabel: "内訳をコピー",
     head: "賃貸の初期費用シミュレーション",
+    barLabel: "用意する合計（円）",
+    barGo: "内訳を見る",
     limitNote: "仲介手数料は家賃（管理費を除く）をもとに計算します。承諾がある場合、一方が0.55か月分を超えてもよいのは、双方合計が税込1.1か月分以内のときだけです。",
   },
 };
 
-const field = "w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
+const field = "scroll-mb-24 w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
 const num = (s: string, max: number) => {
   const v = parseFloat(s);
   return Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0;
@@ -172,6 +181,24 @@ export default function RentCost({ locale = "zh-Hant" }: { locale?: Locale }) {
     ...r.lines.map((l) => `${t.lines[l.id][0]}: ${yen(l.amount)}`),
     `${t.total}: ${yen(r.total)}`,
   ].join("\n");
+  // 手機（2026-12-12，使用者實測回饋）：輸入欄把首屏填滿、合計在下面一整屏之外，改月租看不到變化。
+  // 明細還在畫面下方（還沒捲到）時，底部浮一條合計；明細進到畫面就收起來，不重複。桌機不浮（欄位三欄、合計近）。
+  const detail = useRef<HTMLElement>(null);
+  const [below, setBelow] = useState(false);
+  useEffect(() => {
+    const el = detail.current;
+    if (!el) return;
+    // 下緣縮 64px：明細頂端爬到合計條上方才算「看得到」，不會被條壓住
+    const io = new IntersectionObserver(([e]) => setBelow(!e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: "0px 0px -64px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  // 給螢幕閱讀器的數字延遲 1 秒再更新，連續打字不會每個字都唸一次
+  const [spoken, setSpoken] = useState(r.total);
+  useEffect(() => {
+    const id = setTimeout(() => setSpoken(r.total), 1000);
+    return () => clearTimeout(id);
+  }, [r.total]);
   const levelCls = { info: "border-(--border) text-(--muted)", warn: "border-(--accent) text-(--text)", no: "border-(--warn) text-(--warn)" } as const;
 
   return (
@@ -200,7 +227,7 @@ export default function RentCost({ locale = "zh-Hant" }: { locale?: Locale }) {
         {t.reset}
       </button>
 
-      <section aria-live="polite" className="space-y-6">
+      <section ref={detail} id="rent-detail" aria-live="polite" className="scroll-mt-20 space-y-6">
         <div>
           <p className="text-[13px] text-(--muted) font-mono tracking-wide">{t.total}</p>
           <p className="mt-1 text-4xl font-light font-mono text-(--accent)">{yen(r.total)}</p>
@@ -240,6 +267,31 @@ export default function RentCost({ locale = "zh-Hant" }: { locale?: Locale }) {
         </ul>
         <p className="text-sm font-light text-(--muted)">{t.limitNote}</p>
       </section>
+
+      <div
+        aria-hidden={!below}
+        inert={!below}
+        data-rent-bar={below ? "show" : "hide"}
+        className={`rent-bar fixed inset-x-0 bottom-0 z-40 border-t border-(--border) bg-(--bg)/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm transition-[translate,opacity] duration-300 ease-(--ease-ma) motion-reduce:transition-none lg:hidden ${
+          below ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
+        }`}
+      >
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-(--muted) font-mono">{t.barLabel}</p>
+            <p aria-hidden="true" data-testid="rent-bar-total" className="truncate text-2xl font-light font-mono text-(--accent)">{yen(r.total)}</p>
+            <span className="sr-only" role="status" aria-live="polite">{`${t.total} ${yen(spoken)}`}</span>
+          </div>
+          <button
+            type="button"
+            aria-controls="rent-detail"
+            onClick={() => detail.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() })}
+            className="min-h-11 shrink-0 rounded-sm border border-(--accent) px-4 text-sm font-light text-(--accent)"
+          >
+            {t.barGo}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

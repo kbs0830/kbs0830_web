@@ -893,6 +893,11 @@ details[open]::details-content {
   100% { transform: translate(4px, -10px); opacity: 0; }
 }
 
+/* 租屋試算的底部合計條出現時，回頂端鈕讓位（手機才有條）。不能用 visibility／opacity：.back-to-top-fade 的捲動動畫會蓋過 */
+@media (width < 1024px) {
+  body:has(.rent-bar[data-rent-bar="show"]) #back-to-top { display: none; }
+}
+
 @media print {
   header, footer, canvas, #back-to-top, .tab-list {
     display: none !important;

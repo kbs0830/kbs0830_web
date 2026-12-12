@@ -65,7 +65,7 @@ test("sitemap 有兩個工具（中英），日文只有租屋（排程 XML 2026
 
 test("租屋：預設值合計 ¥347,000，仲介 2 個月會標出超過上限", async ({ page }) => {
   await page.goto("/tools/rent-cost");
-  await expect(page.getByText("¥347,000", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("¥347,000", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/在一方上限 0.55 個月以內|超過 0.5 個月/)).toBeVisible();
   await page.goto("/tools/rent-cost?agent=2");
   await expect(page.getByText(/已經超過雙方合計的法定上限/)).toBeVisible();
