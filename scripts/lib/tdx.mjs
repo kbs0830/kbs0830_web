@@ -5,6 +5,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import usageLib from "./tdx-usage.js";
+
+// 用量紀錄（2026-12-13）：每次送出請求（含重試、token）記一筆，程序結束寫 logs/tdx-usage.json；來源 script:<腳本檔名>。只記路徑，不記金鑰與查詢字串
+const { createRecorder, defaultLogFile, TOKEN_PATH } = usageLib;
+const usage = createRecorder({ source: `script:${path.basename(process.argv[1] ?? "node").replace(/\.[cm]?[jt]s$/, "")}`, file: defaultLogFile });
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
 const BASE = "https://tdx.transportdata.tw";
@@ -36,8 +41,10 @@ async function getToken() {
     body: new URLSearchParams({ grant_type: "client_credentials", client_id: env.TDX_CLIENT_ID, client_secret: env.TDX_CLIENT_SECRET }),
     signal: AbortSignal.timeout(20_000),
   });
+  const text = await res.text();
+  usage.record({ path: TOKEN_PATH, status: res.status, bytes: Buffer.byteLength(text) });
   if (!res.ok) throw new Error(`TDX token HTTP ${res.status}`);
-  token = (await res.json()).access_token;
+  token = JSON.parse(text).access_token;
   return token;
 }
 
@@ -48,8 +55,20 @@ export async function tdxGet(p, { timeoutMs = 120_000, tries = 6 } = {}) {
     const wait = last + 300 - Date.now();
     if (wait > 0) await sleep(wait);
     last = Date.now();
-    const res = await fetch(url, { headers: { authorization: `Bearer ${await getToken()}` }, signal: AbortSignal.timeout(timeoutMs) });
-    if (res.ok) return res.json();
+    const tk = await getToken();
+    let res;
+    try {
+      res = await fetch(url, { headers: { authorization: `Bearer ${tk}` }, signal: AbortSignal.timeout(timeoutMs) });
+    } catch (e) {
+      usage.record({ path: p, status: 0 });
+      throw e;
+    }
+    if (res.ok) {
+      const buf = Buffer.from(await res.arrayBuffer());
+      usage.record({ path: p, status: res.status, bytes: buf.length });
+      return JSON.parse(buf.toString("utf8"));
+    }
+    usage.record({ path: p, status: res.status, headers: res.headers });
     if (res.status === 401) token = null;
     if (i >= tries || ![401, 429, 500, 502, 503, 504].includes(res.status)) throw new Error(`TDX ${p.split("?")[0]}: HTTP ${res.status}`);
     const ra = Number(res.headers.get("retry-after")) || 0;

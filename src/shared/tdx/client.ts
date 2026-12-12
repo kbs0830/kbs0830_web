@@ -1,6 +1,8 @@
 import "server-only";
 import { setTimeout as sleep } from "node:timers/promises";
+import { logFile } from "@/shared/server/data-file";
 import { cached } from "@/shared/server/live-cache";
+import { createRecorder, FLUSH_MS, TOKEN_PATH } from "@scripts/lib/tdx-usage.js";
 
 // 交通部 TDX（運輸資料流通服務平臺）共用用戶端（2026-12-03；台鐵即時誤點、高鐵座位、之後的 TDX 功能都走這支）。
 // 只在伺服器跑：金鑰在 .env.local 的 TDX_CLIENT_ID／TDX_CLIENT_SECRET，不傳給瀏覽器、不印出來、不寫 log、不進錯誤訊息。
@@ -11,6 +13,8 @@ import { cached } from "@/shared/server/live-cache";
 //       2. 收到 429 記下 blockedUntil，期間的請求直接丟 TdxError(429)、不打網路
 //     兩種都讓 tdxCached 立刻給上一次的資料，不讓訪客乾等。新功能要先算每分鐘會用掉幾次，快取時間照這個訂。
 //   - 請求排隊、彼此至少間隔 MIN_GAP_MS；5xx／網路錯誤退讓重試（預設最多 3 次，每次重試也算額度）
+//   - 用量紀錄（2026-12-13）：每次真的送出的請求（含重試、token 換發）記一筆次數／位元組／狀態碼，每 5 分鐘＋程序結束寫 logs/tdx-usage.json；
+//     只記路徑，不記查詢字串、金鑰、token、Authorization。看用 `node scripts/tdx-usage.js`
 //   - tdxCached：包 live-cache 的 cached()，外部掛掉給上一次成功的資料（完全沒有過回 null，畫面不顯示那塊）
 // 取得方式與授權：政府資料開放授權條款第 1 版，頁面上要標示「資料來源：交通部 TDX」（見 shared/tdx/attribution.ts）。
 
@@ -45,6 +49,9 @@ let lastCall = 0;
 let blockedUntil = 0;
 let queue: Promise<unknown> = Promise.resolve();
 const sent: number[] = []; // 近 1 分鐘送出 API 呼叫的時間
+const usage = createRecorder({ source: "site", file: () => logFile("tdx-usage.json"), flushMs: FLUSH_MS });
+/** 立刻把累積的用量寫檔（測試用；平常 5 分鐘一次＋程序結束） */
+export const _flushTdxUsage = () => usage.flush();
 
 async function fetchToken(): Promise<string> {
   const id = process.env.TDX_CLIENT_ID;
@@ -60,10 +67,16 @@ async function fetchToken(): Promise<string> {
       cache: "no-store",
     });
   } catch {
+    usage.record({ path: TOKEN_PATH, status: 0 });
     throw new TdxError("TDX token 連不上");
   }
-  if (!res.ok) throw new TdxError(`TDX token HTTP ${res.status}`, res.status);
-  const j = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!res.ok) {
+    usage.record({ path: TOKEN_PATH, status: res.status, headers: res.headers });
+    throw new TdxError(`TDX token HTTP ${res.status}`, res.status);
+  }
+  const text = await res.text();
+  usage.record({ path: TOKEN_PATH, status: res.status, bytes: Buffer.byteLength(text) });
+  const j = JSON.parse(text) as { access_token?: string; expires_in?: number };
   if (!j.access_token) throw new TdxError("TDX token 回應沒有 access_token", res.status);
   token = { value: j.access_token, expiresAt: Date.now() + (j.expires_in ?? 3600) * 1000 - TOKEN_MARGIN_MS };
   return token.value;
@@ -129,10 +142,16 @@ export async function tdxGet<T = unknown>(path: string, { timeoutMs = 10_000, tr
       if (!takeSlot()) throw new TdxError("TDX 每分鐘呼叫數已達本站上限", undefined, undefined, "budget");
       const res = await throttled(async () =>
         fetch(url, { headers: { authorization: `Bearer ${tk}` }, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" }).catch(() => {
+          usage.record({ path: name, status: 0 });
           throw new TdxError(`TDX 連不上 ${name}`);
         }),
       );
-      if (res.ok) return (await res.json()) as T;
+      if (res.ok) {
+        const buf = await res.arrayBuffer();
+        usage.record({ path: name, status: res.status, bytes: buf.byteLength });
+        return JSON.parse(new TextDecoder().decode(buf)) as T;
+      }
+      usage.record({ path: name, status: res.status, headers: res.headers });
       if (res.status === 429) {
         const sec = Number(res.headers.get("retry-after")) || 30;
         blockedUntil = Date.now() + Math.min(sec, 120) * 1000;

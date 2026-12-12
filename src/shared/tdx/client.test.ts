@@ -1,9 +1,12 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("node:timers/promises", () => ({ setTimeout: () => Promise.resolve() })); // 重試的退讓等待不要真的等
 
-import { _resetTdxForTest, tdxCallsLastMinute, tdxGet, TdxError } from "@/shared/tdx/client";
+import { _flushTdxUsage, _resetTdxForTest, tdxCallsLastMinute, tdxGet, TdxError } from "@/shared/tdx/client";
 
 // TDX 用戶端：fetch 全部 mock，不連網、不用真的金鑰
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -76,5 +79,48 @@ describe("tdxGet", () => {
     await expect(tdxGet("/x")).rejects.toBeInstanceOf(TdxError);
     await expect(tdxGet("/x")).rejects.toMatchObject({ code: "no-credentials" });
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("用量紀錄", () => {
+  const tmp = path.join(os.tmpdir(), `tdx-usage-test-${process.pid}`);
+  beforeEach(() => {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    vi.stubEnv("LOGS_DIR", tmp);
+    _flushTdxUsage(); // 清掉前面測試累積的
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const read = () => JSON.parse(fs.readFileSync(path.join(tmp, "tdx-usage.json"), "utf8")) as Record<string, Record<string, { calls: number; bytes: number; status: Record<string, number>; path: string; source: string }>>;
+
+  it("每次真的送出（token、重試）都記一筆；只記路徑、不記查詢字串與金鑰", async () => {
+    let n = 0;
+    const f = vi.fn<typeof fetch>().mockImplementation(async (u) => {
+      if (isAuth(u)) return tokenRes();
+      return ++n === 1 ? new Response("x", { status: 503 }) : json({ a: 1 });
+    });
+    vi.stubGlobal("fetch", f);
+    await tdxGet("/v2/Rail/TRA/Station?%24filter=secret-ish");
+    expect(_flushTdxUsage()).toBe(true);
+    const day = Object.values(read())[0];
+    const api = day["site /v2/Rail/TRA/Station"];
+    expect(api.calls).toBe(2);
+    expect(api.status).toEqual({ "503": 1, "200": 1 });
+    expect(api.bytes).toBe(new TextEncoder().encode(JSON.stringify({ a: 1 })).length);
+    expect(day["site /auth/token"].calls).toBe(1);
+    const raw = fs.readFileSync(path.join(tmp, "tdx-usage.json"), "utf8");
+    expect(raw).not.toMatch(/secret|"tok"|Bearer|filter/);
+  });
+
+  it("連線失敗記成 err；沒有東西時 flush 不寫檔；再 flush 會跟檔案累加", async () => {
+    expect(_flushTdxUsage()).toBe(true);
+    expect(fs.existsSync(path.join(tmp, "tdx-usage.json"))).toBe(false);
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async (u) => (isAuth(u) ? tokenRes() : Promise.reject(new Error("down")))));
+    await expect(tdxGet("/b", { tries: 1 })).rejects.toBeInstanceOf(TdxError);
+    _flushTdxUsage();
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async () => json({})));
+    await tdxGet("/b");
+    _flushTdxUsage();
+    expect(Object.values(read())[0]["site /b"]).toMatchObject({ calls: 2, status: { err: 1, "200": 1 } });
   });
 });
