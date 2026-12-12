@@ -116,10 +116,10 @@ export default function IntercityBody() {
         <h2 id="ic-list" className="sr-only">
           城市間交通時間一覽
         </h2>
-        <IntercityList areas={AREAS.map((a) => ({ id: a.id, label: a.label }))} items={items} />
-        <p className="mt-3 text-xs font-light leading-relaxed text-(--muted) text-pretty">
-          時間、班次與票價查證日 {CHECKED}，看的是 12/11（週五）白天出發的班次。票價是大人單程；新幹線、特急是普通車指定席（含特急券）。反方向的時間、票價差不多，以官方查詢為準。
+        <p data-testid="intercity-checked" className="mb-4 text-xs font-light leading-relaxed text-(--muted) text-pretty">
+          <span className="text-(--text)">查證日 {CHECKED}</span>：時間、班次與票價看的是 12/11（週五）白天出發的班次。票價是大人單程；新幹線、特急是普通車指定席（含特急券）。反方向的時間、票價差不多，以官方查詢為準。
         </p>
+        <IntercityList areas={AREAS.map((a) => ({ id: a.id, label: a.label }))} items={items} />
       </section>
 
       <section aria-labelledby="ic-before" className="mt-12">

@@ -13,6 +13,9 @@ test("第一屏有答案，每張卡都有官方出處與查證日", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("日本城市間交通時間");
   await expect(page.getByText(/東京到大阪坐新幹線約 2 小時 30 分/).first()).toBeInViewport();
   await expect(routes(page)).toHaveCount(ROUTE_COUNT);
+  // 查證日在清單上方、第一屏看得到（2026-12-12：不用捲完整頁）
+  await expect(page.getByTestId("intercity-checked")).toContainText(/查證日 \d{4}-\d{2}-\d{2}/);
+  await expect(page.getByTestId("intercity-checked")).toBeInViewport();
   // 每張卡：出處至少一個外部 https 連結、有查證日
   const srcs = page.getByTestId("intercity-src");
   await expect(srcs).toHaveCount(ROUTE_COUNT);
@@ -45,6 +48,7 @@ test("地區切換、依時間排序（網址帶排序）", async ({ page }) => 
 
   await page.getByRole("button", { name: /^全部/ }).click();
   await expect(routes(page)).toHaveCount(ROUTE_COUNT);
+  await expect(page.getByRole("button", { name: /切換排序方向：東京 → 北海道/ })).toBeVisible();
   await page.getByRole("combobox", { name: "排序" }).selectOption("time");
   // 最快的是大阪→神戶（約 21 分），最慢的是札幌→函館
   await expect(routes(page).first()).toContainText("神戶");
