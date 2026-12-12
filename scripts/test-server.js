@@ -397,6 +397,7 @@ async function start(a) {
     LOGS_DIR: logsDir,
     AIRPORT_DELAY_RECORDER: "0",
     JMA_QUAKE_OFFLINE: "1", // /tools/japan-earthquake 只讀暫存 data/jma-quake.json、不連氣象廳（E2E 自己寫快照；使用者：外部 API 不要太頻繁）
+    TYPHOON_OFFLINE: "1", // /tools/typhoon-flights 不連氣象廳、氣象署、機場看板：只讀暫存 data/typhoon-fixture.json（E2E 自己寫）
     OLLAMA_PREWARM: "0",
     SERVER_TTL_MIN: String(a.ttl ?? 120),
     // 工人看板讀的測試排隊：測試站讀自己的暫存隊伍（E2E 放假號碼牌不會卡到真的隊伍）；

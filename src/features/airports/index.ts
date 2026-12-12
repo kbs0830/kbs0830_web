@@ -3,7 +3,7 @@
 // barrel 會把用不到的 client 元件一起拖進別的頁面（docs/architecture.md「邊界規則」）。
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
-export { getBoards, taiwanFuk, type Flight } from "./lib/airport-board"; // ← taiwan-fukuoka
+export { getBoards, taiwanFuk, type Flight } from "./lib/airport-board"; // ← taiwan-fukuoka、typhoon-flights
 export { delaysUpdatedAt, readDelays } from "./lib/airport-delay-recorder"; // ← airport-distance、radar、stats
 export { delayMinutes, summarizeDelaysRange, type DelayStore, type DelaySummary } from "./lib/airport-delays"; // ← airport-distance、khh-punctuality、stats
 export { PLACE_EN } from "./lib/airport-en"; // ← radar

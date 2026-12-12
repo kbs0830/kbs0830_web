@@ -30,6 +30,7 @@ import { JAPAN_WEATHER_FAQ } from "@/features/japan-weather/lib/faq";
 import { JPY_FAQ } from "@/features/jpy/lib/faq";
 import { JP_HOLIDAYS_FAQ } from "@/features/jp-holidays/lib/faq";
 import { LEAVE_PLANNER_FAQ } from "@/features/leave-planner/lib/faq";
+import { TYPHOON_FLIGHTS_FAQ } from "@/features/typhoon-flights/lib/faq";
 import { KANJI_JP_FAQ } from "@/features/kanji-jp/lib/faq";
 import { KAOHSIUNG_ACCIDENTS_FAQ } from "@/features/kaohsiung-accidents/lib/faq";
 import { KHH_TRANSIT_FAQ } from "@/features/kaohsiung-transit-live/lib/khh-faq";
@@ -130,6 +131,13 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
     line: { zh: "日本最新地震：震度、震央、電車會停嗎", en: "Latest Japan earthquakes for travelers" },
     faq: JAPAN_EARTHQUAKE_FAQ,
     sitemap: { changeFrequency: "hourly", priority: 0.7 }, // 即時資料（伺服器最快 3 分鐘更新）
+  },
+  "/tools/typhoon-flights": {
+    added: "2026-12-12",
+    short: { zh: "颱風停飛", en: "Typhoon flights" },
+    line: { zh: "颱風來了，小港取消幾班、福岡航線", en: "Typhoons and cancelled flights at KHH" },
+    faq: TYPHOON_FLIGHTS_FAQ,
+    sitemap: { changeFrequency: "hourly", priority: 0.6 }, // 即時資料（伺服器最快 3 分鐘更新）
   },
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
   "/tools/leave-planner": { added: "2026-12-10", line: { zh: "請幾天假連休幾天，日本人潮一起標", en: "Days off per leave day, with Japan crowds" }, faq: LEAVE_PLANNER_FAQ },

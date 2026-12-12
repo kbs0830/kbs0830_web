@@ -1,0 +1,78 @@
+[
+ {
+  "part": "title",
+  "typhoonNumber": "2418",
+  "name": {
+   "jp": "クラトーン",
+   "en": "KRATHON"
+  },
+  "issue": "2024-10-01T15:45:00+09:00",
+  "category": {
+   "jp": "台風",
+   "en": "Typhoon"
+  }
+ },
+ {
+  "advancedHours": 0,
+  "validtime": {
+   "JST": "2024-10-01T15:00:00+09:00",
+   "UTC": "2024-10-01T06:00:00Z"
+  },
+  "category": {
+   "jp": "台風",
+   "en": "Typhoon"
+  },
+  "scale": "-",
+  "intensity": "非常に強い",
+  "location": "フィリピンの東",
+  "position": {
+   "deg": [
+    21.4,
+    125.0
+   ],
+   "dm": [
+    [
+     21,
+     24
+    ],
+    [
+     125,
+     0
+    ]
+   ]
+  },
+  "course": "西北西",
+  "speed": {
+   "km/h": "15",
+   "kt": "8"
+  },
+  "pressure": "935",
+  "maximumWind": {
+   "sustained": {
+    "m/s": "50",
+    "kt": "100"
+   },
+   "gust": {
+    "m/s": "70",
+    "kt": "135"
+   }
+  }
+ },
+ {
+  "advancedHours": 24,
+  "validtime": {
+   "JST": "2024-10-02T15:00:00+09:00"
+  },
+  "category": {
+   "jp": "台風",
+   "en": "Typhoon"
+  },
+  "position": {
+   "deg": [
+    21.9,
+    122.0
+   ]
+  },
+  "pressure": "935"
+ }
+]
