@@ -11,6 +11,7 @@ import { bestCashSell } from "@/features/jpy/lib/yen-card";
 import { formatIn } from "@/features/timestamp/lib/timestamp";
 import type { Locale } from "@/shared/i18n/config";
 import { ownParams, replaceQuery } from "@/shared/client/tab-params";
+import { getDraft, getServerDraft, subscribeDraft } from "@/features/japan-tax/lib/shared-draft";
 
 // 2026-12-02：改成多筆金額（同一家店同一天，可加減列，每列可選 10%／8%）。網址 ?yen=11000,3000&r=10,8 可分享；舊的單筆網址 ?yen=11000&rate=10 照樣能開。
 // 日本退稅（免稅）試算：2026-11-01 起的「リファンド方式」。全部在瀏覽器算；網址 ?yen=&mode=&rate=&date= 可以分享。
@@ -33,15 +34,21 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
   // 併進日本消費稅那頁的 #refund 分頁：只認 #refund 時的參數（跟消費稅分頁的 yen／mode／rate 同名）
   const p = ownParams(useSearchParams(), "refund", false, ["tax"]);
   const today = useSyncExternalStore(noop, jpToday, () => "");
-  const [rows, setRows] = useState<Row[]>(() => {
+  const [rowsOwn, setRows] = useState<Row[]>(() => {
     const amts = (p.get("yen") ?? "").split(",").map(cleanAmt).slice(0, MAX_ROWS);
     const def: TaxRate = p.get("rate") === "8" ? 8 : 10;
     const rs = (p.get("r") ?? "").split(",");
     const list = amts.length && amts.some(Boolean) ? amts : ["11000"];
     return list.map((amt, i) => ({ id: i, amt, rate: rs[i] === "8" ? 8 : rs[i] === "10" ? 10 : def }));
   });
-  const [nextId, setNextId] = useState(() => rows.length);
-  const [mode, setMode] = useState<TaxMode>(() => (p.get("mode") === "excl" ? "excl" : "incl"));
+  const [nextId, setNextId] = useState(() => rowsOwn.length);
+  const [modeOwn, setMode] = useState<TaxMode>(() => (p.get("mode") === "excl" ? "excl" : "incl"));
+  // 切過來時帶上消費稅分頁剛輸入的金額（2026-12-13）：這裡還沒自己動過（也沒用網址帶參數進來）就用那份；動過之後以這裡的為準
+  const draft = useSyncExternalStore(subscribeDraft, getDraft, getServerDraft);
+  const [edited, setEdited] = useState(() => p.has("yen"));
+  const useDraft = !edited && draft != null;
+  const rows: Row[] = useDraft ? [{ id: 0, amt: draft.price, rate: draft.rate }] : rowsOwn;
+  const mode: TaxMode = useDraft ? draft.mode : modeOwn;
   const [dateIn, setDateIn] = useState<string | null>(() => (/^\d{4}-\d{2}-\d{2}$/.test(p.get("date") ?? "") ? p.get("date") : null));
   const date = dateIn ?? today;
 
@@ -51,6 +58,7 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
   const sync = (rs: Row[], m: TaxMode, d: string | null) =>
     replaceQuery(`?${new URLSearchParams({ yen: rs.map((x) => x.amt).join(","), r: rs.map((x) => x.rate).join(","), mode: m, ...(d ? { date: d } : {}) })}`);
   const update = (rs: Row[]) => {
+    setEdited(true);
     setRows(rs);
     sync(rs, mode, dateIn);
   };
@@ -109,10 +117,10 @@ export default function TaxFreeCalc({ locale = "zh-Hant" }: { locale?: Locale })
           <fieldset className="flex flex-col gap-2">
             <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{t("金額是", "The amounts are", "金額は")}</legend>
             <div className="flex">
-              <button type="button" aria-pressed={mode === "incl"} className={`${seg(mode === "incl")} rounded-l-sm`} onClick={() => { setMode("incl"); sync(rows, "incl", dateIn); }}>
+              <button type="button" aria-pressed={mode === "incl"} className={`${seg(mode === "incl")} rounded-l-sm`} onClick={() => { setEdited(true); setRows(rows); setMode("incl"); sync(rows, "incl", dateIn); }}>
                 {t("含稅（收據總額）", "Tax included (receipt total)", "税込（レシートの合計）")}
               </button>
-              <button type="button" aria-pressed={mode === "excl"} className={`${seg(mode === "excl")} rounded-r-sm -ml-px`} onClick={() => { setMode("excl"); sync(rows, "excl", dateIn); }}>
+              <button type="button" aria-pressed={mode === "excl"} className={`${seg(mode === "excl")} rounded-r-sm -ml-px`} onClick={() => { setEdited(true); setRows(rows); setMode("excl"); sync(rows, "excl", dateIn); }}>
                 {t("未稅（税抜）", "Before tax (zeinuki)", "税抜")}
               </button>
             </div>
