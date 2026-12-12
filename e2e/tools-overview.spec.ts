@@ -38,9 +38,10 @@ test("鍵盤：Tab 到搜尋框打字即時篩選、Esc 清掉、Enter 開第一
   const box = page.getByRole("searchbox", { name: /找工具/ });
   await expect(box).toHaveAccessibleDescription(/Enter/);
   await expect(async () => {
+    await box.fill(""); // toPass 重試時先清空，不然字會一直疊上去（2026-12-12）
     await box.focus();
     await page.keyboard.type("退稅");
-    await expect(page.getByRole("status")).toHaveText("找到 1 個", { timeout: 1000 });
+    await expect(page.getByRole("status")).toHaveText(/找到 1 個，/, { timeout: 1000 });
   }).toPass();
   // 最常用、分類跳轉、其他組都藏起來，只剩退稅那列
   await expect(page.getByRole("region", { name: /最常用/ })).toBeHidden();
@@ -52,7 +53,7 @@ test("鍵盤：Tab 到搜尋框打字即時篩選、Esc 清掉、Enter 開第一
   await expect(page.getByRole("region", { name: /飛機與機場/ })).toBeVisible();
   await page.keyboard.type("metar"); // 2026-12-03 包 B：METAR 直接是一列（以前搜到的是「機場與航班」總覽）
   // 等篩選結果出來再按 Enter（2026-12-02 整套 E2E、CPU 100% 時，字還沒進 state 就按 Enter，停在 /tools）
-  await expect(page.getByRole("status")).toHaveText("找到 1 個");
+  await expect(page.getByRole("status")).toHaveText(/找到 1 個，/);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/tools\/metar$/, { timeout: 15_000 });
 });
@@ -116,7 +117,7 @@ test.describe("英文總覽 /en/tools", () => {
       await box.fill("");
       await box.focus();
       await page.keyboard.type("tatami");
-      await expect(page.getByRole("status")).toHaveText("1 found", { timeout: 1000 });
+      await expect(page.getByRole("status")).toHaveText(/: 1 found,/, { timeout: 1000 });
     }).toPass();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/en\/tools\/area$/, { timeout: 15_000 });
