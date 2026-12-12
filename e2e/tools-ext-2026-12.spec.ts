@@ -25,13 +25,19 @@ test("日文漢字：預設「發」→ 発、點「學」→ 学＋例詞", asy
   await expect(page.getByText("大学", { exact: true })).toBeVisible();
 });
 
-test("日文漢字：輸入日文新字體「発」也查得到；輸入「山」說明寫法一樣", async ({ page }) => {
+test("日文漢字：輸入日文新字體「発」也查得到；輸入「山」標台日同形、「貓」給「猫」、非日文漢字標沒收錄", async ({ page }) => {
   await page.goto("/tools/kanji-jp");
   const input = page.getByLabel("要查的字");
   await input.fill("発");
   await expect(page.getByText("出発", { exact: true })).toBeVisible();
   await input.fill("山");
-  await expect(page.getByText(/寫法跟台灣一樣/)).toBeVisible();
+  await expect(page.getByText(/台日同形/)).toBeVisible();
+  await expect(page.getByText("サン・セン　やま")).toBeVisible();
+  await input.fill("貓");
+  await expect(page.getByText("ビョウ　ねこ")).toBeVisible();
+  await expect(page.locator('[aria-live="polite"] span[lang="ja"]').first()).toHaveText("猫");
+  await input.fill("龙");
+  await expect(page.getByText(/沒收錄/)).toBeVisible();
 });
 
 test("日本連假：2027 台日對照有 9 段台灣連假、重疊清單，沒資料的年份有提示", async ({ page }) => {
