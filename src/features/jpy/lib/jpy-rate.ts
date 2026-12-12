@@ -27,6 +27,8 @@ interface BankRate {
   at: number;
   /** 最近一次重抓失敗，現在給的是上一次成功的（LKG） */
   stale: boolean;
+  /** 這家現在抓不到、也沒有上次成功的資料：只是佔位（牌價全 null，at＝0），讓排名與下拉不要憑空少一家（2026-12-13） */
+  unavailable?: boolean;
 }
 
 export interface JpyRate {
@@ -146,10 +148,16 @@ const BANKS = [
   },
 ];
 
-/** 5 家銀行各自快取 10 分鐘（key 跟 getJpyRate 共用，不會多打一次）。maxWaitMs＝每家各自最多等多久（同時等，總共不超過這個數字） */
-async function loadBanks(maxWaitMs?: number): Promise<BankRate[]> {
-  const rows = await Promise.all(BANKS.map(async (b) => ({ b, c: await cached(`jpy:${b.id}`, 10 * 60_000, b.load, { failRetryMs: 5 * 60_000, maxWaitMs }) })));
-  return rows.flatMap(({ b, c }) => (c ? [{ id: b.id, name: b.name, ...c.value, at: c.at, stale: c.stale }] : []));
+/** 銀行各自快取 10 分鐘（key 跟 getJpyRate 共用，不會多打一次）。withMissing＝抓不到又沒有舊資料的也留一列佔位。maxWaitMs＝每家各自最多等多久（同時等，總共不超過這個數字） */
+export async function loadBanks(maxWaitMs?: number, withMissing = false, loaders: readonly Pick<(typeof BANKS)[number], "id" | "name" | "load">[] = BANKS): Promise<BankRate[]> {
+  const rows = await Promise.all(loaders.map(async (b) => ({ b, c: await cached(`jpy:${b.id}`, 10 * 60_000, b.load, { failRetryMs: 5 * 60_000, maxWaitMs }) })));
+  return rows.flatMap(({ b, c }): BankRate[] =>
+    c
+      ? [{ id: b.id, name: b.name, ...c.value, at: c.at, stale: c.stale }]
+      : withMissing
+        ? [{ id: b.id, name: b.name, cashBuy: null, cashSell: null, spotBuy: null, spotSell: null, at: 0, stale: true, unavailable: true }]
+        : [],
+  );
 }
 
 /**
@@ -162,8 +170,8 @@ export async function getJpyBankRates(maxWaitMs: number): Promise<BankRate[]> {
 
 /** 牌價 10 分鐘抓一次（作品是 5 分鐘），走勢 6 小時一次。每家各自快取：一家壞了另一家照常、壞的那家給上次的 */
 export async function getJpyRate(): Promise<JpyRate | null> {
-  const [list, trend] = await Promise.all([
-    loadBanks(),
+  const [got, trend] = await Promise.all([
+    loadBanks(undefined, true),
     cached(
       "jpy:yahoo",
       6 * 3600_000,
@@ -171,6 +179,8 @@ export async function getJpyRate(): Promise<JpyRate | null> {
       { failRetryMs: 10 * 60_000 },
     ),
   ]);
+  // 全部都抓不到（只剩佔位）又沒有走勢＝這次整體沒資料，照舊回 null；有任何一家有資料才把抓不到的列在最後
+  const list = got.some((b) => !b.unavailable) ? got : [];
   if (!list.length && !trend) return null;
   // Yahoo 的 range=90d 實際回傳約 4 個月（2026-11-22 看到從 7/20 開始），自己切最近 90 天
   const since = twDate(Date.now() - 90 * 86400_000);

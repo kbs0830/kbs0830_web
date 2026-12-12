@@ -23,17 +23,17 @@ const T = {
   "zh-Hant": {
     title: "常用金額對照表", showAll: (n: number) => `顯示全部 ${n} 個金額`, showLess: "只看常用 5 個", jpy2twd: "日幣 → 台幣", twd2jpy: "台幣 → 日幣", bank: "銀行", cash: "現鈔（櫃台）", spot: "即期（帳戶）", copy: "複製", copyAria: (v: string) => `複製 ${v}`,
     note: (bank: string, kind: string, rate: string, at: string) => `用的是「${bank}」的${kind}賣出牌價 ${rate}（你拿台幣向銀行買日幣的價格），台灣時間 ${at} 更新；不含銀行手續費。實際以銀行當下為準。`,
-    kindName: { cash: "現鈔", spot: "即期" }, none: "這種牌價目前沒有銀行有資料。",
+    kindName: { cash: "現鈔", spot: "即期" }, none: "這種牌價目前沒有銀行有資料。", unavailable: "暫時抓不到",
   },
   en: {
     title: "Quick amounts", showAll: (n: number) => `Show all ${n} amounts`, showLess: "Show the 5 common ones", jpy2twd: "Yen → NT$", twd2jpy: "NT$ → Yen", bank: "Bank", cash: "Cash (counter)", spot: "Spot (account)", copy: "Copy", copyAria: (v: string) => `Copy ${v}`,
     note: (bank: string, kind: string, rate: string, at: string) => `Uses ${bank}'s ${kind} selling rate of ${rate} (the price at which you buy yen with NT$), updated ${at} Taipei time; bank fees not included. The bank's actual rate at that moment applies.`,
-    kindName: { cash: "cash", spot: "spot" }, none: "No bank has this rate type right now.",
+    kindName: { cash: "cash", spot: "spot" }, none: "No bank has this rate type right now.", unavailable: "temporarily unavailable",
   },
   ja: {
     title: "よく使う金額の早見表", showAll: (n: number) => `${n}個すべて表示`, showLess: "よく使う5つだけ", jpy2twd: "円 → 台湾ドル", twd2jpy: "台湾ドル → 円", bank: "銀行", cash: "現金（窓口）", spot: "即期（口座）", copy: "コピー", copyAria: (v: string) => `${v} をコピー`,
     note: (bank: string, kind: string, rate: string, at: string) => `${bank}の${kind}売りレート ${rate}（台湾ドルで銀行から円を買うときのレート）を使用、台湾時間 ${at} 更新。銀行の手数料は含みません。実際のレートはその時点の銀行の掲示が優先されます。`,
-    kindName: { cash: "現金", spot: "即期" }, none: "現在、このレートを出している銀行がありません。",
+    kindName: { cash: "現金", spot: "即期" }, none: "現在、このレートを出している銀行がありません。", unavailable: "一時的に取得できません",
   },
 } as const;
 
@@ -49,6 +49,9 @@ export default function JpyQuickTable({ banks, locale = "zh-Hant" }: { banks: Ba
   const [all, setAll] = useState(false);
 
   const usable = banks.filter((b) => sell(b, kind) != null);
+  // 這種牌價抓不到的銀行：下拉仍可選、排最後，選了只說暫時抓不到（不憑空消失）
+  const missing = banks.filter((b) => b.unavailable);
+  const pickedMissing = missing.find((b) => b.id === pickedId);
   // 預設＝這種牌價最便宜的那家；使用者選的那家這種牌價沒資料就退回最便宜
   const cheapest = usable.toSorted((a, b) => sell(a, kind)! - sell(b, kind)!)[0];
   const bank = usable.find((b) => b.id === pickedId) ?? cheapest;
@@ -81,19 +84,28 @@ export default function JpyQuickTable({ banks, locale = "zh-Hant" }: { banks: Ba
         </div>
       </div>
 
-      {bank && rate ? (
+      {(bank && rate) || pickedMissing ? (
         <>
           <label className="mt-4 flex flex-col gap-2 text-xs text-(--muted) font-mono tracking-wide sm:max-w-xs">
             {t.bank}
-            <select value={bank.id} onChange={(e) => setPickedId(e.target.value)} className="min-h-12 w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)">
+            <select value={(pickedMissing ?? bank!).id} onChange={(e) => setPickedId(e.target.value)} className="min-h-12 w-full bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-base text-(--text) font-sans focus:outline-hidden focus:border-(--accent)">
               {usable.map((b) => (
                 <option key={b.id} value={b.id}>
                   {bankName(b, locale)} · {sell(b, kind)!.toFixed(4)}
                 </option>
               ))}
+              {missing.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {bankName(b, locale)} · {t.unavailable}
+                </option>
+              ))}
             </select>
           </label>
 
+          {pickedMissing || !bank || !rate ? (
+            <p className="mt-4 text-sm text-(--muted) font-light">{t.unavailable}</p>
+          ) : (
+          <>
           <ul className="mt-4 divide-y divide-(--border) border-y border-(--border)">
             {QUICK_AMOUNTS.map((n) => {
               const from = dir === "jpy2twd" ? `¥${n.toLocaleString("en-US")}` : `NT$${n.toLocaleString("en-US")}`;
@@ -119,6 +131,8 @@ export default function JpyQuickTable({ banks, locale = "zh-Hant" }: { banks: Ba
             {all ? t.showLess : t.showAll(QUICK_AMOUNTS.length)}
           </button>
           <p className="mt-3 text-xs text-(--muted) font-light leading-relaxed">{t.note(bankName(bank, locale), t.kindName[kind], rate.toFixed(4), twClock(bank.at))}</p>
+          </>
+          )}
         </>
       ) : (
         <p className="mt-4 text-sm text-(--muted) font-light">{t.none}</p>

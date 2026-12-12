@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBotCsv, parseEsun, parseHncb, parseMega, parseSinopacJsonp, parseYahoo, purchaseDecision } from "@/features/jpy/lib/jpy-rate";
+import { loadBanks, parseBotCsv, parseEsun, parseHncb, parseMega, parseSinopacJsonp, parseYahoo, purchaseDecision } from "@/features/jpy/lib/jpy-rate";
 
 // 2026-11-22 從台銀、玉山、Yahoo 實際抓到的格式（截短）
 const BOT = [
@@ -99,5 +99,22 @@ describe("parseHncb", () => {
   it("只有遠期、沒有即期，或沒有現鈔那筆，就丟錯", () => {
     expect(() => parseHncb([HNCB[0], HNCB[2]])).toThrow();
     expect(() => parseHncb([HNCB[0], HNCB[1]])).toThrow();
+  });
+});
+
+describe("loadBanks：抓不到的銀行不從排名消失（2026-12-13）", () => {
+  const ok = { cashBuy: 0.2, cashSell: 0.21, spotBuy: 0.2, spotSell: 0.209 };
+  const loaders = [
+    { id: "bot" as const, name: "台灣銀行", load: async () => ok },
+    { id: "hncb" as const, name: "華南銀行", load: async (): Promise<typeof ok> => { throw new Error("timeout"); } },
+  ];
+  it("withMissing：華南失敗又沒有舊資料時留一列佔位，排在最後、標 unavailable", async () => {
+    const rows = await loadBanks(undefined, true, loaders);
+    expect(rows.map((r) => r.id)).toEqual(["bot", "hncb"]);
+    expect(rows[1]).toMatchObject({ unavailable: true, cashSell: null, spotSell: null, at: 0 });
+    expect(rows[0].unavailable).toBeUndefined();
+  });
+  it("不帶 withMissing（航線頁的日幣卡）維持原樣：抓不到的直接跳過", async () => {
+    expect((await loadBanks(undefined, false, loaders)).map((r) => r.id)).toEqual(["bot"]);
   });
 });

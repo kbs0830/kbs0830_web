@@ -11,7 +11,7 @@ import { useJson } from "@/shared/client/hooks";
 import { LiveError } from "@/shared/ui/WidgetBoundary";
 import { isJpyRate } from "@/features/jpy/lib/jpy-rate-guard";
 import type { JpyRate } from "@/features/jpy/lib/jpy-rate";
-import { twClock as hm } from "@/shared/format";
+import { twDateTime as md } from "@/shared/format";
 import type { Locale } from "@/shared/i18n/config";
 import { bankEn } from "@/shared/registry/tool-en-b";
 import { bankJa } from "@/shared/registry/tool-ja";
@@ -56,7 +56,9 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
   }
 
   const amount = Number(twd);
-  const banks = (data?.banks ?? []).filter((b) => b.cashSell != null || b.spotSell != null);
+  const banks = (data?.banks ?? []).filter((b) => b.cashSell != null || b.spotSell != null || b.unavailable);
+  // 家數從資料衍生：最多＝伺服器列出的家數，有資料＝抓得到牌價的（含上次成功的舊值）。不寫死 5
+  const withData = banks.filter((b) => !b.unavailable).length;
   // 換現鈔拿到最多的排最上面（沒有現鈔牌價的銀行排後面，照即期排）
   const rows = banks
     .map((b) => ({
@@ -66,6 +68,8 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
     }))
     .toSorted((a, b) => (b.cash ?? -1) - (a.cash ?? -1) || (b.spot ?? -1) - (a.spot ?? -1));
   if (asc) rows.reverse();
+  // 抓不到的銀行永遠排最後（不管升冪降冪）
+  rows.sort((a, b) => Number(!!a.unavailable) - Number(!!b.unavailable));
   const bestCash = Math.max(0, ...rows.map((r) => r.cash ?? 0));
   const bestSpot = Math.max(0, ...rows.map((r) => r.spot ?? 0));
 
@@ -132,16 +136,27 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
                       : en
                       ? bankEn(r.name).note && <span className="block sm:inline text-[11px] sm:text-[length:inherit] text-(--muted) sm:text-(--text)"> ({bankEn(r.name).note})</span>
                       : r.name.includes("（") && <span className="block sm:inline text-[11px] sm:text-[length:inherit] text-(--muted) sm:text-(--text)">（{r.name.split("（")[1]}</span>}
-                    {r.stale && <span className="ml-2 text-[11px] text-(--muted) font-mono">{ja ? `（台湾時間 ${hm(r.at)} のデータ）` : en ? `(data from ${hm(r.at)}, Taipei time)` : `（${hm(r.at)} 的資料）`}</span>}
+                    {r.stale && <span className="ml-2 block sm:inline text-[11px] text-(--muted) font-mono">{unavailableText(r.unavailable ? 0 : r.at, locale)}</span>}
                   </td>
-                  <Cell value={r.cash} best={bestCash} rate={r.cashSell} locale={locale} />
-                  <Cell value={r.spot} best={bestSpot} rate={r.spotSell} locale={locale} />
+                  {r.unavailable ? (
+                    <td colSpan={2} className="py-3 pl-4 text-right text-(--muted) font-mono">–</td>
+                  ) : (
+                    <>
+                      <Cell value={r.cash} best={bestCash} rate={r.cashSell} locale={locale} />
+                      <Cell value={r.spot} best={bestSpot} rate={r.spotSell} locale={locale} />
+                    </>
+                  )}
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+      {data && banks.length > 0 && (
+        <p className="mt-3 text-xs text-(--muted) font-light" data-testid="jpy-bank-count">
+          {ja ? `最大${banks.length}行（現在データがあるのは${withData}行）` : en ? `Up to ${banks.length} banks (${withData} with data right now)` : `最多 ${banks.length} 家（目前 ${withData} 家有資料）`}
+        </p>
+      )}
 
       </div>
       <div className="mt-12 min-w-0 lg:mt-0">
@@ -153,6 +168,14 @@ export default function JpyExchange({ locale = "zh-Hant", initial }: { locale?: 
       </div>
     </div>
   );
+}
+
+/** 抓不到的標示：有上次成功的時間就帶 MM/DD hh:mm（台灣時間），沒有就只說暫時抓不到 */
+export function unavailableText(at: number, locale: Locale): string {
+  const t = at > 0 ? md(at) : null;
+  if (locale === "ja") return t ? `（一時的に取得できません・前回成功 ${t} 台湾時間）` : "（一時的に取得できません）";
+  if (locale === "en") return t ? `(temporarily unavailable; last OK ${t}, Taipei time)` : "(temporarily unavailable)";
+  return t ? `（暫時抓不到，上次成功 ${t}）` : "（暫時抓不到）";
 }
 
 function Cell({ value, best, rate, locale }: { value: number | null; best: number; rate: number | null; locale: Locale }) {
