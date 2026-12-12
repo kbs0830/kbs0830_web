@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FlightColHead } from "@/features/airports/components/TimeLegend";
 import PlaceName, { placeKeepClass } from "@/shared/ui/PlaceName";
 
 // 今天全部航班＋搜尋（2026-12-02，流量待辦：小港機場航班動態）。
@@ -27,16 +28,6 @@ const PAGE = 40;
 const norm = (s: string) => s.toLowerCase().replace(/[\s\-_/]/g, "");
 const tone = (k: SearchRow["kind"]) =>
   k === "cancelled" || k === "delayed" ? "text-(--warn)" : k === "active" ? "text-(--accent)" : k === "done" ? "text-(--muted)" : "text-(--text)";
-
-// 欄名：跟 Row 的 grid 同一個欄寬（時間・狀態一欄放在右欄開頭）
-function ColHead({ en }: { en: boolean }) {
-  return (
-    <div aria-hidden className="grid grid-cols-[4.25rem_1fr] gap-x-3 pb-2 text-[11px] text-(--muted) font-mono tracking-wide border-b border-(--border)">
-      <span>{en ? "Time" : "時間"}</span>
-      <span>{en ? "Flight · destination · status" : "班號・航點・狀態"}</span>
-    </div>
-  );
-}
 
 function Row({ r, en }: { r: SearchRow; en: boolean }) {
   return (
@@ -113,7 +104,7 @@ export default function KhhFlightSearch({ rows, en }: { rows: SearchRow[]; en: b
           ? en ? `${list.length} of today's ${label(dir).toLowerCase()} match` : `今天${label(dir)}符合的有 ${list.length} 班（整天，含已飛走的）`
           : en ? `${list.length} ${label(dir).toLowerCase()} still to come, by time` : `還沒${dir === "dep" ? "起飛" : "抵達"}的 ${list.length} 班，依時間排序`}
       </p>
-      {list.length > 0 && <ColHead en={en} />}
+      {list.length > 0 && <FlightColHead en={en} />}
       {list.length === 0 ? (
         <p className="text-sm text-(--muted) font-light py-3">
           {needle ? (en ? "No matching flight today. Try a flight number or a city name." : "今天沒有符合的航班，換個航班號或城市名試試。") : en ? "Nothing left today." : "今天沒有剩下的班機了。"}

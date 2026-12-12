@@ -28,6 +28,7 @@ export default function SortableList<K extends string>({
   limit,
   moreLabel,
   lessLabel,
+  colHead,
 }: {
   id?: string;
   options: readonly SortOption<K>[];
@@ -45,6 +46,8 @@ export default function SortableList<K extends string>({
   /** 展開鈕文字，{n} 會換成被收起來的筆數（要給 Server Component 傳，所以不能是函式） */
   moreLabel?: string;
   lessLabel?: string;
+  /** 欄名列：放在排序鈕跟清單之間 */
+  colHead?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [sort, setSort] = useSortState(id, options.map((o) => o.key), defaultSort);
@@ -56,6 +59,7 @@ export default function SortableList<K extends string>({
   return (
     <>
       <SortControl options={options} value={sort} onChange={setSort} locale={locale} className={controlClassName} />
+      {colHead}
       <List className={className}>{head.map((i) => <li key={i.id} className={itemClassName}>{i.node}</li>)}</List>
       {rest.length > 0 && (
         <>

@@ -22,3 +22,13 @@ export default function TimeLegend({ locale, className = "mb-5" }: { locale: Loc
     </p>
   );
 }
+
+/** 兩欄航班列（4.25rem 的時間欄＋其餘）的欄名；跟 KhhFlightSearch、SoonTable 的 grid 同一個欄寬 */
+export function FlightColHead({ en }: { en: boolean }) {
+  return (
+    <div aria-hidden className="grid grid-cols-[4.25rem_1fr] gap-x-3 pb-2 text-[11px] text-(--muted) font-mono tracking-wide border-b border-(--border)">
+      <span>{en ? "Time" : "時間"}</span>
+      <span>{en ? "Flight · destination · status" : "班號・航點・狀態"}</span>
+    </div>
+  );
+}

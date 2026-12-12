@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import TimeLegend from "@/features/airports/components/TimeLegend";
 import DotList from "@/shared/ui/DotList";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -94,6 +95,9 @@ function Direct({ title, from, flights, en }: { title: string; from: string; fli
         <p className="text-sm text-(--muted) font-light">{en ? "No direct flights today" : "今天沒有直飛班機"}</p>
       ) : (
         <ul className="space-y-2">
+          <li aria-hidden className="text-[11px] text-(--muted) font-mono tracking-wide pb-1.5 border-b border-(--border)">
+            {en ? "Time · flight · status" : "時間・班號・狀態"}
+          </li>
           {flights.map((f) => (
             <li key={f.code + f.sched} className="flex items-baseline gap-3 text-sm font-light flex-wrap">
               <Time f={f} />
@@ -121,6 +125,7 @@ async function LiveBoards({ locale }: { locale: Locale }) {
 
   return (
     <>
+      <TimeLegend locale={locale} className="mb-6 max-w-2xl" />
       <section className="mb-14">
         <SectionHeading en={en ? undefined : "KHH ⇄ FUK"}>{en ? "Kaohsiung ⇄ Fukuoka" : "高雄 ⇄ 福岡"}</SectionHeading>
         {khh || fuk ? (
@@ -256,7 +261,7 @@ export default function AirportsView({ locale = "zh-Hant" }: { locale?: Locale }
         <ul className="text-xs text-(--muted) font-light leading-relaxed space-y-1.5">
           <li>{en ? "Kaohsiung: open government data from Kaohsiung International Airport (live international and domestic flights)" : "小港：高雄國際航空站的政府開放資料（國際線、國內線即時航班）"}</li>
           <li>{en ? "Fukuoka: data from the flight pages of the Fukuoka Airport website; destinations are shown by IATA code or city name, and delay reasons given by the airports in Chinese or Japanese are not shown" : "福岡：福岡空港官網航班頁的資料；國內線城市名照官網的日文漢字"}</li>
-          <li>{en ? "Each tab shows at most 30 flights; a struck-through time is the schedule, and the one beside it is the estimated or actual time" : "每個分頁最多 30 班；表定時間被劃掉、旁邊的是預計／實際時間"}</li>
+          <li>{en ? "Each tab shows at most 30 flights" : "每個分頁最多 30 班"}</li>
         </ul>
         <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
           <Link href={localeHref(locale, "/airports/khh")} className="inline-block py-3 -my-3 text-xs text-(--accent) font-mono tracking-wide underline underline-offset-4">

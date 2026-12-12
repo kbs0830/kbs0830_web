@@ -6,7 +6,7 @@ import Link from "next/link";
 import PageShell from "@/shared/layout/PageShell";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import { TodaySummary, WeatherFallback, WeatherNow } from "@/features/airports/components/KhhToday";
-import TimeLegend from "@/features/airports/components/TimeLegend";
+import TimeLegend, { FlightColHead } from "@/features/airports/components/TimeLegend";
 import KhhFlightSearch, { type SearchRow } from "@/features/airports/components/KhhFlightSearch";
 import SortableList from "@/shared/ui/SortableList";
 import type { SortOption } from "@/shared/ui/SortControl";
@@ -108,8 +108,9 @@ function SoonTable({ dir, soon, en }: { dir: Flight["dir"]; soon: Soon; en: bool
           id={`sort-${dir}`}
           locale={en ? "en" : "zh-Hant"}
           options={SOON_SORT(en)}
+          colHead={<FlightColHead en={en} />}
           defaultSort={{ key: "time", dir: "asc" }}
-          className="divide-y divide-(--border) border-y border-(--border)"
+          className="divide-y divide-(--border) border-b border-(--border)"
           itemClassName="grid grid-cols-[4.25rem_1fr] gap-x-3 py-3 min-h-14"
           items={soon.flights.map((f) => ({
             id: `${f.code}-${f.sched}`,
