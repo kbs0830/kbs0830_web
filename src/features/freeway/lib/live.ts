@@ -33,8 +33,9 @@ export interface FreewayData {
 
 /** 完全沒有資料（金鑰沒設、TDX 一直掛）回 null，頁面顯示「暫時拿不到」 */
 export async function getFreeway(): Promise<FreewayData | null> {
-  const hit = await tdxCached("freeway-live", FREEWAY_TTL_MS, "/v2/Road/Traffic/Live/Freeway", (raw: unknown) => {
+  const hit = await tdxCached("freeway-live", FREEWAY_TTL_MS, "/v2/Road/Traffic/Live/Freeway", (raw: unknown, { fromDisk }) => {
     const snap = parseLive(raw);
+    if (fromDisk) return snap; // 從磁碟讀回來的舊資料：不記 log、不寫歷史（時間是舊的）
     // 每次真的打到 TDX 就記一行（量用量用：一小時應該只有 12 行）
     console.info(`[freeway] TDX 國道即時路況抓取成功：${snap.sections.length} 段`);
     // 歷史存檔（history.ts）：只存這次抓到的那份，排到回應之後寫，不多打 TDX

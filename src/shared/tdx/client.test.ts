@@ -133,6 +133,12 @@ describe("用量紀錄", () => {
 });
 
 describe("tdxCached：非真人不打 TDX", () => {
+  const dataTmp = path.join(os.tmpdir(), `tdx-data-test-${process.pid}`);
+  beforeEach(() => {
+    vi.stubEnv("DATA_DIR", dataTmp);
+    vi.stubEnv("LOGS_DIR", path.join(dataTmp, "logs"));
+  });
+  afterEach(() => fs.rmSync(dataTmp, { recursive: true, force: true }));
   const okFetch = () => vi.fn<typeof fetch>().mockImplementation(async (u) => (isAuth(u) ? tokenRes() : json({ v: 1 })));
   afterEach(() => {
     ua.value = "Mozilla/5.0 (Windows NT 10.0) Chrome/131";
@@ -163,5 +169,71 @@ describe("tdxCached：非真人不打 TDX", () => {
     vi.stubGlobal("fetch", okFetch());
     ua.outside = true;
     expect((await tdxCached("bot-c", 1000, "/z"))?.value).toEqual({ v: 1 });
+  });
+});
+
+describe("省點數模式：7 天 TTL、磁碟快取、當月上限", () => {
+  const dataTmp = path.join(os.tmpdir(), `tdx-saving-test-${process.pid}`);
+  const memory = () => (globalThis as { __kbsLiveCache?: Map<string, unknown> }).__kbsLiveCache!;
+  beforeEach(() => {
+    vi.stubEnv("DATA_DIR", dataTmp);
+    vi.stubEnv("LOGS_DIR", path.join(dataTmp, "logs"));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T04:00:00Z"));
+    memory().clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    fs.rmSync(dataTmp, { recursive: true, force: true });
+  });
+  const okFetch = () => vi.fn<typeof fetch>().mockImplementation(async (u) => (isAuth(u) ? tokenRes() : json({ v: 1 })));
+  const apiCalls = (f: ReturnType<typeof okFetch>) => f.mock.calls.filter((c) => !isAuth(c[0])).length;
+
+  it("省點數期間 ttl 被拉成 7 天；重啟（清記憶體）後讀磁碟、不打網路，資料時間是原本抓的時間", async () => {
+    const f = okFetch();
+    vi.stubGlobal("fetch", f);
+    const a = await tdxCached<{ v: number }>("s1", 1000, "/s1");
+    expect(apiCalls(f)).toBe(1);
+    vi.setSystemTime(new Date("2026-12-22T04:00:00Z")); // 2 天後
+    await tdxCached("s1", 1000, "/s1");
+    memory().clear(); // 模擬重啟
+    const b = await tdxCached<{ v: number }>("s1", 1000, "/s1");
+    expect(apiCalls(f)).toBe(1);
+    expect(b?.value).toEqual({ v: 1 });
+    expect(b?.at).toBe(a?.at);
+    vi.setSystemTime(new Date("2026-12-28T04:00:01Z")); // 8 天後：過期，重抓
+    await tdxCached("s1", 1000, "/s1");
+    expect(apiCalls(f)).toBe(2);
+  });
+
+  it("到期日後（2027-01-01）恢復呼叫端的 TTL", async () => {
+    const f = okFetch();
+    vi.stubGlobal("fetch", f);
+    vi.setSystemTime(new Date("2026-12-31T16:00:00Z")); // 台灣 1/1
+    await tdxCached("s2", 1000, "/s2");
+    vi.setSystemTime(new Date("2026-12-31T16:00:00.500Z"));
+    await tdxCached("s2", 1000, "/s2");
+    expect(apiCalls(f)).toBe(1);
+    vi.setSystemTime(new Date("2026-12-31T16:05:00Z"));
+    await tdxCached("s2", 1000, "/s2");
+    expect(apiCalls(f)).toBe(2);
+  });
+
+  it("當月上限：達到就不連網，給磁碟上最後一次的資料", async () => {
+    const f = okFetch();
+    vi.stubGlobal("fetch", f);
+    await tdxCached("s3", 1000, "/s3"); // 磁碟有一份
+    // 12 月上限 40 次：直接把本月紀錄灌到 40
+    const file = path.join(dataTmp, "logs", "tdx-usage.json");
+    _flushTdxUsage();
+    const j = JSON.parse(fs.readFileSync(file, "utf8"));
+    j["2026-12-19"] = { "site /x": { source: "site", path: "/x", calls: 40, bytes: 0, status: { "200": 40 } } };
+    fs.writeFileSync(file, JSON.stringify(j));
+    const before = f.mock.calls.length;
+    vi.setSystemTime(new Date("2026-12-30T04:00:00Z")); // 過期了
+    memory().clear();
+    const r = await tdxCached<{ v: number }>("s3", 1000, "/s3");
+    expect(f.mock.calls.length).toBe(before);
+    expect(r?.value).toEqual({ v: 1 });
   });
 });

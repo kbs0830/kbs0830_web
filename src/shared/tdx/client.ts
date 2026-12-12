@@ -1,10 +1,10 @@
 import "server-only";
 import { setTimeout as sleep } from "node:timers/promises";
-import { logFile } from "@/shared/server/data-file";
+import { dataFile, logFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
 import { headers } from "next/headers";
 import { cached, peekCached } from "@/shared/server/live-cache";
 import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
-import { createRecorder, FLUSH_MS, TOKEN_PATH } from "@scripts/lib/tdx-usage.js";
+import { createRecorder, FLUSH_MS, SAVING_TTL_MS, savingActive, TOKEN_PATH } from "@scripts/lib/tdx-usage.js";
 
 // 交通部 TDX（運輸資料流通服務平臺）共用用戶端（2026-12-03；台鐵即時誤點、高鐵座位、之後的 TDX 功能都走這支）。
 // 只在伺服器跑：金鑰在 .env.local 的 TDX_CLIENT_ID／TDX_CLIENT_SECRET，不傳給瀏覽器、不印出來、不寫 log、不進錯誤訊息。
@@ -17,6 +17,11 @@ import { createRecorder, FLUSH_MS, TOKEN_PATH } from "@scripts/lib/tdx-usage.js"
 //   - 請求排隊、彼此至少間隔 MIN_GAP_MS；5xx／網路錯誤退讓重試（預設最多 3 次，每次重試也算額度）
 //   - 用量紀錄（2026-12-13）：每次真的送出的請求（含重試、token 換發）記一筆次數／位元組／狀態碼，每 5 分鐘＋程序結束寫 logs/tdx-usage.json；
 //     只記路徑，不記查詢字串、金鑰、token、Authorization。看用 `node scripts/tdx-usage.js`
+//   - 省點數模式（2026-12-13，原因／數字／使用者原話在 scripts/lib/tdx-usage.js 開頭那一區）：到 12/31 為止 tdxCached 的 TTL 至少 7 天，
+//     結果存 data/tdx-cache/<key>.json（重啟後讀回來、資料時間照實）；本月（網站＋腳本合計）達 MONTH_CAPS 上限就不再打網路。
+//     各功能自己的 TTL 常數（tra 3 分、freeway 5 分、khh 3～10 分、thsr 3 分）沒動，1/1 自動恢復。
+//     用量估算：6 個即時 key ＋ thsr 座位（每個起站一個 key，實際只有被查過的）每 7 天各 1 次 ≈ 7～10 次／週，約 30～45 次／月（含 token 換發）；
+//     頁面沒人看就一次都不打。實際用量看 `node scripts/tdx-usage.js`。
 //   - tdxCached：包 live-cache 的 cached()，外部掛掉給上一次成功的資料（完全沒有過回 null，畫面不顯示那塊）
 // 取得方式與授權：政府資料開放授權條款第 1 版，頁面上要標示「資料來源：交通部 TDX」（見 shared/tdx/attribution.ts）。
 
@@ -54,6 +59,8 @@ const sent: number[] = []; // 近 1 分鐘送出 API 呼叫的時間
 const usage = createRecorder({ source: "site", file: () => logFile("tdx-usage.json"), flushMs: FLUSH_MS });
 /** 立刻把累積的用量寫檔（測試用；平常 5 分鐘一次＋程序結束） */
 export const _flushTdxUsage = () => usage.flush();
+/** 本月用量（網站＋腳本合計；後台、測試用） */
+export const tdxMonthUsed = () => usage.monthUsed();
 
 async function fetchToken(): Promise<string> {
   const id = process.env.TDX_CLIENT_ID;
@@ -140,6 +147,8 @@ export async function tdxGet<T = unknown>(path: string, { timeoutMs = 10_000, tr
     try {
       const left = blockedUntil - Date.now();
       if (left > 0) throw new TdxError("TDX 每分鐘額度用完，稍後再試", 429, Math.ceil(left / 1000));
+      // 當月硬上限（網站＋腳本合計，數字在 scripts/lib/tdx-usage.js 的 MONTH_CAPS）：達到就不打網路，tdxCached 給上一次的資料
+      if (usage.capReached()) throw new TdxError("TDX 本月用量已達本站上限（省點數）", undefined, undefined, "budget");
       const tk = await getToken();
       if (!takeSlot()) throw new TdxError("TDX 每分鐘呼叫數已達本站上限", undefined, undefined, "budget");
       const res = await throttled(async () =>
@@ -184,18 +193,61 @@ async function isBotRequest(): Promise<boolean> {
   }
 }
 
-/** tdxGet＋記憶體快取（過期才重抓、同時只抓一次、失敗給上一次的資料）；完全沒有資料回 null。parse 在成功抓到時跑一次 */
-export async function tdxCached<T, R = T>(key: string, ttlMs: number, path: string, parse?: (raw: T) => R, opts?: TdxGetOptions) {
+/** 現在是省點數模式嗎（頁面標示用；到期日在 scripts/lib/tdx-usage.js 的 SAVING_UNTIL） */
+export const tdxSaving = () => savingActive();
+
+// 磁碟快取（省點數模式的前提：部署／重啟會清空記憶體，3 天以上的 TTL 才有意義）：每個 key 存最後一次成功的「原始回應」
+// data/tdx-cache/<key>.json = { at, raw }；存原始回應而不是解析結果，因為解析結果有 Map（JSON 存不了），讀回來再 parse 一次。
+interface DiskEntry<T> {
+  at: number;
+  raw: T;
+}
+const diskFile = (key: string) => dataFile(null, `tdx-cache/${key.replace(/[^\w.-]/g, "_")}.json`);
+const readDisk = <T>(key: string) => {
+  const d = readJsonFile<DiskEntry<T>>(diskFile(key));
+  return d && typeof d.at === "number" && d.raw != null ? d : null;
+};
+/** 磁碟快取最近一次網路失敗的時間：失敗後 30 秒內不再試，直接用磁碟的舊資料 */
+const diskFailedAt = new Map<string, number>();
+
+/** parse 的第二個參數 fromDisk：true＝這份是從磁碟讀回來的舊資料（不是剛抓的），有副作用的 parse（例：寫歷史）要略過 */
+export type TdxParse<T, R> = (raw: T, ctx: { fromDisk: boolean }) => R;
+
+/**
+ * tdxGet＋記憶體快取＋磁碟快取（過期才重抓、同時只抓一次、失敗給上一次的資料）；完全沒有資料回 null。parse 在成功抓到時跑一次。
+ * 省點數模式（2026-12-13，見 scripts/lib/tdx-usage.js）：有效 TTL＝max(呼叫端給的, 7 天)；到期日後自動恢復呼叫端的 TTL。
+ * 非真人請求（爬蟲、自家腳本）只讀現有記憶體快取，不打 TDX、不讀寫磁碟。
+ */
+export async function tdxCached<T, R = T>(key: string, ttlMs: number, path: string, parse?: TdxParse<T, R>, opts?: TdxGetOptions) {
   // 非真人只給現有快取（含過期的）；完全沒有就 null（頁面照原本的降級顯示）
   if (await isBotRequest()) return peekCached<R>(`tdx:${key}`);
+  const ttl = savingActive() ? Math.max(ttlMs, SAVING_TTL_MS) : ttlMs;
+  let diskAt: number | undefined;
   return cached<R>(
     `tdx:${key}`,
-    ttlMs,
+    ttl,
     async () => {
-      const raw = await tdxGet<T>(path, opts);
-      return parse ? parse(raw) : (raw as unknown as R);
+      diskAt = undefined;
+      const make = (raw: T, fromDisk: boolean) => (parse ? parse(raw, { fromDisk }) : (raw as unknown as R));
+      const disk = readDisk<T>(key);
+      const useDisk = () => {
+        diskAt = disk!.at;
+        return make(disk!.raw, true);
+      };
+      if (disk && Date.now() - disk.at < ttl) return useDisk(); // 重啟後記憶體空了，但磁碟還新鮮：不打網路
+      if (disk && Date.now() - (diskFailedAt.get(key) ?? 0) < 30_000) return useDisk();
+      try {
+        const raw = await tdxGet<T>(path, opts);
+        const out = make(raw, false); // parse 丟例外（資料壞掉）就不存
+        writeJsonFile(diskFile(key), { at: Date.now(), raw } satisfies DiskEntry<T>, { atomic: true });
+        return out;
+      } catch (e) {
+        if (!disk) throw e;
+        diskFailedAt.set(key, Date.now()); // 失敗（含本月上限）：給磁碟上最後一次的資料，資料時間照實
+        return useDisk();
+      }
     },
-    { failRetryMs: 30_000 },
+    { failRetryMs: 30_000, loadedAt: () => diskAt },
   );
 }
 
@@ -207,4 +259,6 @@ export function _resetTdxForTest() {
   blockedUntil = 0;
   queue = Promise.resolve();
   sent.length = 0;
+  usage.discard();
+  diskFailedAt.clear();
 }

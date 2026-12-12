@@ -30,7 +30,7 @@ export async function cached<T>(
   key: string,
   ttlMs: number,
   loader: () => Promise<T>,
-  { failRetryMs = 60_000, now = Date.now(), maxWaitMs }: { failRetryMs?: number; now?: number; maxWaitMs?: number } = {},
+  { failRetryMs = 60_000, now = Date.now(), maxWaitMs, loadedAt }: { failRetryMs?: number; now?: number; maxWaitMs?: number; loadedAt?: () => number | undefined } = {},
 ): Promise<Cached<T> | null> {
   let e = entries.get(key) as Entry<T> | undefined;
   if (!e) {
@@ -44,7 +44,7 @@ export async function cached<T>(
     entry.pending ??= loader()
       .then((v) => {
         entry.value = v;
-        entry.at = Date.now();
+        entry.at = loadedAt?.() ?? Date.now(); // loadedAt：資料其實是更早抓的（從磁碟讀回來的），資料時間照實
         entry.failedAt = 0;
         return v;
       })

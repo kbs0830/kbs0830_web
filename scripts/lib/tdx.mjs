@@ -8,7 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import usageLib from "./tdx-usage.js";
 
 // 用量紀錄（2026-12-13）：每次送出請求（含重試、token）記一筆，程序結束寫 logs/tdx-usage.json；來源 script:<腳本檔名>。只記路徑，不記金鑰與查詢字串
-const { createRecorder, defaultLogFile, TOKEN_PATH } = usageLib;
+const { createRecorder, defaultLogFile, savingActive, SAVING_UNTIL, TOKEN_PATH } = usageLib;
 const usage = createRecorder({ source: `script:${path.basename(process.argv[1] ?? "node").replace(/\.[cm]?[jt]s$/, "")}`, file: defaultLogFile });
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
@@ -50,6 +50,12 @@ async function getToken() {
 
 /** GET https://tdx.transportdata.tw/api/basic{p}（p 例：/v2/Rail/THSR/GeneralTimetable），回傳解析後的 JSON */
 export async function tdxGet(p, { timeoutMs = 120_000, tries = 6 } = {}) {
+  // 省點數（2026-12-13，數字與原因在 scripts/lib/tdx-usage.js）：到期日前，或本月用量已達上限，直接結束、沿用現有資料檔（exit 0＝「沒有變動」）。
+  // 手動要打就 TDX_FORCE=1。1/1 之後自動恢復（本月上限仍然有效）
+  if (!process.env.TDX_FORCE && (savingActive() || usage.capReached())) {
+    console.log(`[tdx] 省點數模式（到 ${SAVING_UNTIL}，或本月用量已達上限）：跳過 ${p.split("?")[0]} 的 TDX 呼叫，沿用現有資料檔。要強制請設 TDX_FORCE=1`);
+    process.exit(0);
+  }
   const url = `${BASE}/api/basic${p}${p.includes("?") ? "&" : "?"}%24format=JSON`;
   for (let i = 1; ; i++) {
     const wait = last + 300 - Date.now();
