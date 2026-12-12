@@ -54,10 +54,42 @@ test("10 年折線：三個情境都畫、切到 2 倍總額變、網址 sc=doub
   await expect(page.getByRole("button", { name: "2 倍" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("hc-ten-total")).toContainText("¥4,009,860");
   await expect(page).toHaveURL(/sc=double/);
-  await page.getByRole("slider").fill("3");
+  await page.getByLabel(/看第幾年/).fill("3");
   await expect(page.getByText(/累計 ¥\d/)).toContainText("¥");
   await open(page, "/tools/japan-home-cost?sc=flat");
   await expect(page.getByTestId("hc-ten-total")).toContainText("¥3,306,360");
+});
+
+test("換算每晚成本：預設 30 晚比飯店貴、改晚數或飯店價結論與圖都變、網址帶參數（中文 390）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/tools/japan-home-cost");
+  const verdict = page.getByTestId("hc-night-verdict");
+  await expect(page.getByTestId("hc-night-per")).toContainText("¥11,021");
+  await expect(verdict).toHaveText("一年住 30 晚，每晚等效 ¥11,021，比飯店（¥10,000）貴 ¥1,021；住超過 33 晚才比飯店划算。");
+  await expect(page.getByTestId("nightly-break")).toContainText("住超過 33 晚");
+  await expect(page.getByText("假設值，請改成你的")).toBeVisible();
+  // 改晚數（輸入）→ 結論變省
+  await page.getByLabel("一年住幾晚", { exact: true }).fill("60");
+  await expect(verdict).toHaveText("一年住 60 晚，每晚等效 ¥5,511，比飯店（¥10,000）省 ¥4,489；住超過 33 晚就比飯店划算。");
+  await expect(page).toHaveURL(/nt=60/);
+  // 滑桿也會動
+  await page.getByTestId("hc-nights-slider").fill("100");
+  await expect(verdict).toContainText("一年住 100 晚");
+  // 改飯店價 → 交叉點移動
+  await page.getByLabel("飯店一晚價格（日圓）").fill("5000");
+  await expect(page.getByTestId("nightly-break")).toContainText("住超過 66 晚");
+  await expect(page).toHaveURL(/hp=5000/);
+  // 飯店價清空、0 晚：不出 NaN／Infinity
+  await page.getByLabel("飯店一晚價格（日圓）").fill("");
+  await expect(verdict).toHaveText("填入飯店一晚價格，就能比較哪個划算。");
+  await page.getByLabel("飯店一晚價格（日圓）").fill("10000");
+  await page.getByLabel("一年住幾晚", { exact: true }).fill("0");
+  await expect(page.getByTestId("hc-night-per")).toHaveText("—");
+  await expect(verdict).toContainText("一晚都不住");
+  await expect(page.locator("main")).not.toContainText(/NaN|Infinity/);
+  await page.getByLabel("一年住幾晚", { exact: true }).fill("45");
+  await page.getByTestId("nightly-chart").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/nightly-390.png" });
 });
 
 test("出處與查證日、即將到期的特例、免責聲明、FAQPage、canonical", async ({ page }) => {

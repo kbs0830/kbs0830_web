@@ -12,20 +12,22 @@ import { DEFAULT_INPUT, EST, SCENARIOS, SCENARIO_FROM_YEAR, YEARS, calcHome, nee
 import { REPAIR_GUIDE, SURVEY, type RepairBucket } from "@/features/japan-home-cost/lib/rates";
 import StackBar, { type StackItem } from "./StackBar";
 import TenYearChart from "./TenYearChart";
+import NightlyChart from "./NightlyChart";
+import { DEFAULT_HOTEL, DEFAULT_NIGHTS, NIGHTS_MAX, nightlyVerdict } from "@/features/japan-home-cost/lib/nightly";
 
 // 日本買房・持有成本試算（2026-12-10）。全部在瀏覽器算，有改過的欄位寫進網址（可分享）；不存、不送出使用者輸入。
 // 換台幣只打站上既有的 /api/jpy-rate（伺服器端 10 分鐘快取），只抓一次、不輪詢。
 type Lang = "zh-Hant" | "en";
 
-type NumKey = "price" | "area" | "builtYear" | "landValue" | "bldgValue" | "landArea" | "cityPlanRate" | "mgmt" | "repair" | "scrivener" | "otherOnce" | "otherYear" | "twFee" | "midFee";
+type NumKey = "price" | "area" | "builtYear" | "landValue" | "bldgValue" | "landArea" | "cityPlanRate" | "mgmt" | "repair" | "scrivener" | "otherOnce" | "otherYear" | "twFee" | "midFee" | "nights" | "hotel";
 type BoolKey = "isNew" | "selfUse" | "agent" | "fireproof";
 /** 網址參數名（短）；可以空白的欄位（評價額、管理費…）空白＝用估算 */
 const Q: Record<NumKey | BoolKey | "repairBucket" | "scenario" | "remit", string> = {
-  price: "p", area: "a", builtYear: "y", landValue: "lv", bldgValue: "bv", landArea: "la", cityPlanRate: "cp", mgmt: "m", repair: "r", scrivener: "s1", otherOnce: "o1", otherYear: "oy", twFee: "tf", midFee: "mf",
+  price: "p", area: "a", builtYear: "y", landValue: "lv", bldgValue: "bv", landArea: "la", cityPlanRate: "cp", mgmt: "m", repair: "r", scrivener: "s1", otherOnce: "o1", otherYear: "oy", twFee: "tf", midFee: "mf", nights: "nt", hotel: "hp",
   isNew: "new", selfUse: "self", agent: "ag", fireproof: "fp", repairBucket: "rb", scenario: "sc", remit: "rm",
 };
 const OPTIONAL: NumKey[] = ["landValue", "bldgValue", "landArea", "mgmt", "repair"];
-const MAX: Record<NumKey, number> = { price: 9_999_999_999, area: 999, builtYear: 2035, landValue: 9_999_999_999, bldgValue: 9_999_999_999, landArea: 9_999, cityPlanRate: 0.3, mgmt: 999_999, repair: 999_999, scrivener: 99_999_999, otherOnce: 999_999_999, otherYear: 99_999_999, twFee: 9_999_999, midFee: 9_999_999 };
+const MAX: Record<NumKey, number> = { price: 9_999_999_999, area: 999, builtYear: 2035, landValue: 9_999_999_999, bldgValue: 9_999_999_999, landArea: 9_999, cityPlanRate: 0.3, mgmt: 999_999, repair: 999_999, scrivener: 99_999_999, otherOnce: 999_999_999, otherYear: 99_999_999, twFee: 9_999_999, midFee: 9_999_999, nights: NIGHTS_MAX, hotel: 99_999_999 };
 
 /** 表單狀態：數字欄位存字串（讓使用者打到一半不被改掉）；cityPlanRate 存「%」 */
 type Form = Record<NumKey, string> & Record<BoolKey, boolean> & { repairBucket: RepairBucket; scenario: Scenario; remit: Remit };
@@ -34,14 +36,14 @@ function defaults(): Form {
   const d = DEFAULT_INPUT;
   return {
     price: String(d.price), area: String(d.area), builtYear: String(d.builtYear), landValue: "", bldgValue: "", landArea: "", cityPlanRate: String(d.cityPlanRate * 100), mgmt: "", repair: "",
-    scrivener: String(d.scrivener), otherOnce: String(d.otherOnce), otherYear: String(d.otherYear), twFee: String(d.twFee), midFee: String(d.midFee),
+    scrivener: String(d.scrivener), otherOnce: String(d.otherOnce), otherYear: String(d.otherYear), twFee: String(d.twFee), midFee: String(d.midFee), nights: String(DEFAULT_NIGHTS), hotel: String(DEFAULT_HOTEL),
     isNew: d.isNew, selfUse: d.selfUse, agent: d.agent, fireproof: d.fireproof, repairBucket: d.repairBucket, scenario: d.scenario, remit: d.remit,
   };
 }
 
 const clean = (s: string) => s.replace(/[^\d.]/g, "").slice(0, 13);
 /** 金額欄位（整數日圓／新台幣）：顯示加千分位，存的還是純數字字串 */
-const MONEY: NumKey[] = ["price", "landValue", "bldgValue", "mgmt", "repair", "scrivener", "otherOnce", "otherYear", "twFee", "midFee"];
+const MONEY: NumKey[] = ["price", "landValue", "bldgValue", "mgmt", "repair", "scrivener", "otherOnce", "otherYear", "twFee", "midFee", "hotel"];
 const group = (s: string) => {
   const [int = "", ...dec] = s.split(".");
   return (int === "" ? "" : nf.format(Number(int))) + (dec.length ? `.${dec.join("")}` : "");
@@ -145,6 +147,19 @@ const TXT = {
     reset: "改回預設值", empty: "填成交價與面積就會開始算",
     barLabel: "交屋前要準備（日圓）", barYear: (v: string) => `每年 ${v}`, barGo: "看明細", sr: (once: string, year: string) => `交屋前約 ${once}，每年約 ${year}`,
     axis: (v: number) => `${Math.round(v / 10_000).toLocaleString("en-US")}萬`,
+    nightHead: "換算每晚成本", nightIntro: "房子一年只住幾晚的話，每晚等於花多少？跟住飯店比比看。只算每年持有成本（稅金、管理費、修繕積立金），不含房貸利息、水電、折舊。",
+    nights: "一年住幾晚", hotel: "飯店一晚價格（日圓）", hotelHint: "假設值，請改成你的（範例：福岡商務飯店約 1 萬日圓）", nightsSlider: "一年住幾晚（滑桿）",
+    nightPer: "每晚等效成本", nightUnit: (n: number) => `${n.toLocaleString("en-US")} 晚`,
+    verdict: {
+      noHotel: () => "填入飯店一晚價格，就能比較哪個划算。",
+      noNights: (y: string) => `一晚都不住，年持有成本 ${y} 照繳；每晚成本要住 1 晚以上才算得出來。`,
+      never: (n: number, y: string, h: string) => `飯店一晚 ${h} 的話，一年住滿 ${n} 晚也不會比飯店划算（年持有成本 ${y}）。`,
+      pricier: (n: number, per: string, h: string, diff: string, be: number) => `一年住 ${n} 晚，每晚等效 ${per}，比飯店（${h}）貴 ${diff}；住超過 ${be} 晚才比飯店划算。`,
+      cheaper: (n: number, per: string, h: string, diff: string, be: number) => `一年住 ${n} 晚，每晚等效 ${per}，比飯店（${h}）省 ${diff}；住超過 ${be} 晚就比飯店划算。`,
+    },
+    chartTitle: (y: string) => `每晚等效成本曲線：年持有成本 ${y} 除以住的晚數，跟飯店一晚價格比較`, hotelLine: (h: string) => `飯店 ${h}`, youDot: (n: number) => `你：${n} 晚`,
+    breakAt: (n: number) => `住超過 ${n} 晚`, axisNights: (n: number) => `${n} 晚`, axisYen: (v: number) => (v >= 10_000 ? `${+(v / 10_000).toFixed(2)}萬` : String(Math.round(v))),
+    nightNote: "假設試算：年持有成本用上面算出來的第 1 年；實際每晚成本還會受房貸、空屋期間、匯率影響。",
   },
   en: {
     price: "Price (yen)", area: "Floor area of the unit (m²)", builtYear: "Year built",
@@ -194,6 +209,19 @@ const TXT = {
     reset: "Reset to defaults", empty: "Enter a price and floor area to start",
     barLabel: "Needed at closing (yen)", barYear: (v: string) => `${v} / yr`, barGo: "See details", sr: (once: string, year: string) => `About ${once} at closing, about ${year} a year`,
     axis: (v: number) => `¥${(v / 1_000_000).toFixed(1)}M`,
+    nightHead: "Cost per night", nightIntro: "If you only stay a few nights a year, what does each night cost? Compare it with a hotel. Only yearly holding costs (taxes, management fee, repair reserve); no mortgage interest, utilities or depreciation.",
+    nights: "Nights stayed per year", hotel: "Hotel price per night (yen)", hotelHint: "An assumption, change it to yours (example: about 10,000 yen for a business hotel in Fukuoka)", nightsSlider: "Nights stayed per year (slider)",
+    nightPer: "Equivalent cost per night", nightUnit: (n: number) => `${n.toLocaleString("en-US")} nights`,
+    verdict: {
+      noHotel: () => "Enter a hotel price per night to compare.",
+      noNights: (y: string) => `With no nights stayed you still pay ${y} a year; a per-night cost needs at least 1 night.`,
+      never: (n: number, y: string, h: string) => `At ${h} a night, even ${n} nights a year would not beat the hotel (yearly holding cost ${y}).`,
+      pricier: (n: number, per: string, h: string, diff: string, be: number) => `Staying ${n} nights a year costs ${per} a night, ${diff} more than the hotel (${h}); you beat the hotel after more than ${be} nights.`,
+      cheaper: (n: number, per: string, h: string, diff: string, be: number) => `Staying ${n} nights a year costs ${per} a night, ${diff} less than the hotel (${h}); you beat the hotel after more than ${be} nights.`,
+    },
+    chartTitle: (y: string) => `Cost per night: yearly holding cost ${y} divided by nights stayed, against the hotel price`, hotelLine: (h: string) => `Hotel ${h}`, youDot: (n: number) => `You: ${n}`,
+    breakAt: (n: number) => `Over ${n} nights`, axisNights: (n: number) => `${n}`, axisYen: (v: number) => (v >= 1_000 ? `¥${+(v / 1_000).toFixed(2)}k` : `¥${Math.round(v)}`),
+    nightNote: "An assumption-based estimate: yearly holding cost is year 1 from above; real cost per night also depends on the mortgage, vacancy and exchange rates.",
   },
 };
 
@@ -289,6 +317,20 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
   const onceItems: StackItem[] = r.once.filter((l) => l.amount > 0).map((l) => ({ id: l.id, label: t.onceItems[l.id][0], amount: l.amount }));
   const yearItems: StackItem[] = r.year.filter((l) => l.amount > 0).map((l) => ({ id: l.id, label: t.yearItems[l.id][0], amount: l.amount }));
   const row = r.rows[year - 1];
+  const nightsN = Math.floor(toNum(f.nights, NIGHTS_MAX));
+  const hotelN = toNum(f.hotel, MAX.hotel);
+  const verdict = nightlyVerdict(r.yearTotal, nightsN, hotelN);
+  const nightText = (() => {
+    const v = t.verdict;
+    switch (verdict.kind) {
+      case "noHotel": return v.noHotel();
+      case "noNights": return v.noNights(yen(r.yearTotal));
+      case "never": return v.never(NIGHTS_MAX, yen(r.yearTotal), yen(hotelN));
+      case "pricier": return v.pricier(nightsN, yen(verdict.per), yen(hotelN), yen(verdict.diff), verdict.breakEven);
+      case "cheaper": return v.cheaper(nightsN, yen(verdict.per), yen(hotelN), yen(verdict.diff), verdict.breakEven);
+    }
+  })();
+  const perVal = "per" in verdict ? verdict.per : nightsN > 0 ? r.yearTotal / nightsN : null;
   const halfYears = r.notes.newHalfYears;
   const repairHintV = REPAIR_GUIDE.find((b) => b.id === f.repairBucket)?.avg ?? 0;
 
@@ -451,6 +493,42 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
               ))}
             </ul>
             {halfYears.length > 0 && <p className="text-xs font-light text-(--muted)">{t.newHalf(halfYears.join(en ? ", " : "、"))}</p>}
+          </section>
+
+          {/* 換算每晚成本（假設試算）：輸入、結論、圖緊貼在一起，改晚數或飯店價時結論就在眼前 */}
+          <section aria-labelledby="hc-night" className="space-y-4">
+            <h2 id="hc-night" className="text-xs font-mono tracking-[0.2em] uppercase text-(--muted)">
+              {t.nightHead}
+            </h2>
+            <p className="text-sm font-light text-(--muted)">{t.nightIntro}</p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+              {numField("nights")}
+              {numField("hotel", t.hotelHint)}
+            </div>
+            <input type="range" aria-label={t.nightsSlider} min={0} max={NIGHTS_MAX} step={1} value={nightsN} onChange={(e) => update({ ...f, nights: e.target.value })} className="w-full min-h-11 accent-(--accent)" data-testid="hc-nights-slider" />
+            <p className="font-mono text-2xl text-(--text)" data-testid="hc-night-per">
+              {perVal === null ? "—" : yen(perVal)}
+              <span className="ml-2 text-sm text-(--muted)">
+                {perVal === null ? "" : `／${en ? "night" : "晚"}`}
+                {perVal === null ? "" : twdLine(perVal)}
+              </span>
+            </p>
+            <p data-testid="hc-night-verdict" aria-live="polite" className="font-serif text-lg leading-relaxed text-(--text)">
+              {nightText}
+            </p>
+            <NightlyChart
+              yearCost={r.yearTotal}
+              nights={nightsN}
+              hotel={hotelN}
+              breakEven={"breakEven" in verdict ? verdict.breakEven : null}
+              title={t.chartTitle(yen(r.yearTotal))}
+              hotelLabel={t.hotelLine(yen(hotelN))}
+              youLabel={t.youDot(nightsN)}
+              breakLabel={t.breakAt}
+              axisY={t.axisYen}
+              axisX={t.axisNights}
+            />
+            <p className="text-xs font-light text-(--muted)">{t.nightNote}</p>
           </section>
 
           {/* 10 年 */}
