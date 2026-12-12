@@ -32,11 +32,11 @@ export const SRC = {
 export type MethodId = "epacket" | "air" | "sea" | "ems";
 
 /** 國際航空包裹（日本）：起重 0.5 公斤 425 元，每續重 0.5 公斤 55 元；限重 30 公斤。 */
-export const AIR = { baseYen: 425, stepYen: 55, stepKg: 0.5, maxKg: 30 } as const;
+export const AIR = { baseTwd: 425, stepTwd: 55, stepKg: 0.5, maxKg: 30 } as const;
 /** 國際水陸包裹（日本）：起重 1 公斤 400 元，每續重 1 公斤 70 元（整公斤計）；限重 30 公斤。 */
-export const SEA = { baseYen: 400, stepYen: 70, stepKg: 1, maxKg: 30 } as const;
+export const SEA = { baseTwd: 400, stepTwd: 70, stepKg: 1, maxKg: 30 } as const;
 /** 國際 e 小包（亞洲區）：起重 100 公克 100 元，每續重 100 公克 20 元；限重 2 公斤。尺寸：最長邊 60 公分、長寬高合計 90 公分、最小 14×9 公分。 */
-export const EPACKET = { baseYen: 100, stepYen: 20, stepG: 100, maxKg: 2, maxSideCm: 60, maxSumCm: 90 } as const;
+export const EPACKET = { baseTwd: 100, stepTwd: 20, stepG: 100, maxKg: 2, maxSideCm: 60, maxSumCm: 90 } as const;
 
 export const MAX_KG = 30;
 export const STEP_KG = 0.5;
@@ -47,13 +47,13 @@ export const STEP_KG = 0.5;
  * 官網對照點：0.5=450、1=530、2=690、2.5=770、5=1,130、10=1,830、15=2,430、20=3,030、25=3,530、30=4,030（單元測試逐一核對）。
  * 文件（0.25 公斤 240、0.5 公斤 340、1 公斤 450…）另有較低價，這個工具只算「寄東西」，用商品價。
  */
-export const EMS_STEPS: readonly { upToKg: number; stepYen: number }[] = [
-  { upToKg: 3, stepYen: 80 },
-  { upToKg: 10, stepYen: 70 },
-  { upToKg: 20, stepYen: 60 },
-  { upToKg: 30, stepYen: 50 },
+export const EMS_STEPS: readonly { upToKg: number; stepTwd: number }[] = [
+  { upToKg: 3, stepTwd: 80 },
+  { upToKg: 10, stepTwd: 70 },
+  { upToKg: 20, stepTwd: 60 },
+  { upToKg: 30, stepTwd: 50 },
 ];
-export const EMS_BASE_YEN = 450; // 0.5 公斤
+export const EMS_BASE_TWD = 450; // 0.5 公斤
 export const EMS_MAX_KG = 30;
 
 /** 材積重量＝長×寬×高（公分）÷ 6,000，與實際重量取較重者（國際包裹與快捷，102 年 3 月 1 日起）。 */

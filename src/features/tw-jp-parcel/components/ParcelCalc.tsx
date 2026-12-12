@@ -28,8 +28,8 @@ const num = (v: string) => (v === "" ? 0 : Math.max(0, Math.round(Number(v) * 10
 
 function Bar({ q, max, cheapest, fastest, dim, open, onToggle }: { q: Quote; max: number; cheapest: boolean; fastest: boolean; dim: boolean; open: boolean; onToggle: () => void }) {
   const m = METHODS[q.id];
-  const blocked = q.yen == null;
-  const pct = !blocked && max > 0 ? Math.max(3, (q.yen! / max) * 100) : 0;
+  const blocked = q.twd == null;
+  const pct = !blocked && max > 0 ? Math.max(3, (q.twd! / max) * 100) : 0;
   return (
     <li data-testid={`tp-bar-${q.id}`} data-best={cheapest || undefined} data-fast={fastest || undefined} data-blocked={blocked || undefined} className={dim && !blocked ? "opacity-55" : undefined}>
       {/* 按鈕文字在內層 span：oxlint 看不到巢狀文字；加 aria-label 會讓 axe 的 label-content-name-mismatch 失敗 */}
@@ -41,7 +41,7 @@ function Bar({ q, max, cheapest, fastest, dim, open, onToggle }: { q: Quote; max
             {cheapest && <span className="ml-2 whitespace-nowrap rounded-sm bg-(--accent) px-1.5 py-0.5 text-[11px] text-(--bg)">最便宜</span>}
             {fastest && <span className="ml-2 whitespace-nowrap rounded-sm border border-(--accent) px-1.5 py-0.5 text-[11px] text-(--accent)">最快</span>}
           </span>
-          <span className={`shrink-0 font-mono text-base tabular-nums ${blocked ? "text-(--muted)" : "text-(--text)"}`}>{blocked ? "不能寄" : nt(q.yen!)}</span>
+          <span className={`shrink-0 font-mono text-base tabular-nums ${blocked ? "text-(--muted)" : "text-(--text)"}`}>{blocked ? "不能寄" : nt(q.twd!)}</span>
         </span>
         {!blocked && (
           <span aria-hidden className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-(--bg)">
@@ -90,9 +90,9 @@ export default function ParcelCalc() {
   const opts = { budget: budget || null, maxDays };
   const okIds = new Set(within(c, opts).map((q) => q.id));
   const constrained = !!(budget || maxDays);
-  const key = sort.key === "cost" ? (q: Quote) => q.yen : (q: Quote) => q.daysMin * 100 + q.daysMax;
-  const shown = [...c.quotes.filter((q) => q.yen != null)].sort(compareBy(key, sort.dir)).concat(c.quotes.filter((q) => q.yen == null));
-  const max = Math.max(...c.usable.map((q) => q.yen!), 1);
+  const key = sort.key === "cost" ? (q: Quote) => q.twd : (q: Quote) => q.daysMin * 100 + q.daysMax;
+  const shown = [...c.quotes.filter((q) => q.twd != null)].sort(compareBy(key, sort.dir)).concat(c.quotes.filter((q) => q.twd == null));
+  const max = Math.max(...c.usable.map((q) => q.twd!), 1);
   const setDim = (k: keyof Dims, v: string) => setDims((d) => ({ ...d, [k]: num(v) }));
 
   return (

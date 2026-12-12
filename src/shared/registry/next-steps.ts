@@ -20,7 +20,7 @@ export const NEXT_STEPS: Record<string, Step[]> = {
   "/tools/jr-pass": [s("/tools/japan-intercity", "算完划不划算，再看每一段要坐多久、多少錢", "Pass or no pass — now check travel time and fare for each leg", "区間ごとの所要時間と運賃を確認"), s("/tools/my-trip", "把日期跟城市排成一頁行程", "Put your dates and cities on one trip page", "日程と都市を一枚の旅程に")],
   "/tools/fukuoka-transit-pass": [s("/tools/airport-to-city", "剛落地：從福岡機場到市區要多久、多少錢", "Just landed? See how long it takes from the airport into the city"), s("/tools/japan-intercity", "要離開福岡去別的城市，看坐車多久、多少錢", "Leaving Fukuoka? Check travel time and fare between cities")],
   "/tools/tw-jp-parcel": [s("/tools/japan-tax", "收件人在日本買東西，算含稅價跟能退多少稅", "Shopping in Japan? Work out tax-inclusive prices and refunds"), s("/tools/taiwan-customs", "反過來從日本帶回台灣，看免稅額", "Going the other way? Check Taiwan's duty-free limits")],
-  "/tools/fukuoka-garbage": [s("/tools/fukuoka-transit-pass", "在福岡市內移動：交通票券划不划算", "Getting around Fukuoka? Compare transit passes"), s("/tools/fukuoka-weather", "福岡現在幾度、今天穿什麼", "Fukuoka weather right now and what to wear")],
+  "/tools/fukuoka-garbage": [s("/tools/fukuoka-transit-pass", "在福岡市內移動：交通票券划不划算", "Getting around Fukuoka? Compare transit passes"), s("/tools/japan-living-cost", "住在日本一個月要花多少：房租、保險、年金", "Living in Japan? Estimate your monthly costs")],
   "/tools/my-trip": [s("/tools/jr-pass", "城市之間移動多，算 JR Pass 划不划算", "Moving between cities a lot? See if a JR Pass pays off", "都市間の移動が多いならJRパスが得か計算"), s("/tools/jpy", "出發前看哪裡換日幣最便宜", "Before you go: where to get yen for less", "出発前に円の両替が安いところ")],
   "/tools/japan-tax": [
     s("/tools/jpy", "退稅的錢要換日幣，先比哪家銀行比較划算", "Need yen for it? Compare which bank gives the best rate", "円が必要なら、どの銀行がお得か比較"),

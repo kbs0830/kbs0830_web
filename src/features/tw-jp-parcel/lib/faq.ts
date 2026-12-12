@@ -1,17 +1,17 @@
 import type { FaqItem } from "@/shared/registry/faq-sources";
 import { AIR, CHECKED, EPACKET, SEA, SRC } from "@/features/tw-jp-parcel/data/rates";
-import { airYen, emsYen, epacketYen, nt, seaYen } from "@/features/tw-jp-parcel/lib/compare";
+import { airTwd, emsTwd, epacketTwd, nt, seaTwd } from "@/features/tw-jp-parcel/lib/compare";
 
 // 台灣寄日本包裹運費（2026-12-12）：數字都從 data/rates.ts 與 compare.ts 來（中華郵政官網原文，查證日 CHECKED），只有中文版。
 export const TW_JP_PARCEL_FAQ: FaqItem[] = [
   {
     q: "台灣寄日本包裹哪個方式最便宜、最快？",
-    a: `${CHECKED} 查中華郵政官網：2 公斤以內的小東西，國際 e 小包最便宜（1 公斤 ${nt(epacketYen(1))}）；超過 2 公斤改看水陸（海運）包裹（5 公斤 ${nt(seaYen(5))}，但官網寫 15 至 25 天）與航空包裹（5 公斤 ${nt(airYen(5))}，7 至 10 天）；最快的是 EMS 國際快捷（5 公斤 ${nt(emsYen(5))}，2 至 3 天）。實際金額輸入重量就會算。`,
+    a: `${CHECKED} 查中華郵政官網：2 公斤以內的小東西，國際 e 小包最便宜（1 公斤 ${nt(epacketTwd(1))}）；超過 2 公斤改看水陸（海運）包裹（5 公斤 ${nt(seaTwd(5))}，但官網寫 15 至 25 天）與航空包裹（5 公斤 ${nt(airTwd(5))}，7 至 10 天）；最快的是 EMS 國際快捷（5 公斤 ${nt(emsTwd(5))}，2 至 3 天）。實際金額輸入重量就會算。`,
     source: SRC.airParcel,
   },
   {
     q: "寄到日本有重量限制嗎？",
-    a: `國際 e 小包每件限 ${EPACKET.maxKg} 公斤；航空包裹、水陸包裹與 EMS 寄日本每件都限 ${AIR.maxKg} 公斤。費用用實際重量與材積重量（長×寬×高公分÷6,000）取較重者，所以大而輕的箱子要先量尺寸。水陸包裹以 1 公斤為單位（起重 ${nt(SEA.baseYen)}、每續重 1 公斤加 ${nt(SEA.stepYen)}）。`,
+    a: `國際 e 小包每件限 ${EPACKET.maxKg} 公斤；航空包裹、水陸包裹與 EMS 寄日本每件都限 ${AIR.maxKg} 公斤。費用用實際重量與材積重量（長×寬×高公分÷6,000）取較重者，所以大而輕的箱子要先量尺寸。水陸包裹以 1 公斤為單位（起重 ${nt(SEA.baseTwd)}、每續重 1 公斤加 ${nt(SEA.stepTwd)}）。`,
     source: SRC.parcelDays,
   },
   {

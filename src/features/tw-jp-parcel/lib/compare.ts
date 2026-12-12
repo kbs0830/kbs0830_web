@@ -1,4 +1,4 @@
-import { AIR, EMS_BASE_YEN, EMS_MAX_KG, EMS_STEPS, EPACKET, MAX_KG, METHOD_ORDER, METHODS, SEA, STEP_KG, VOLUME_DIVISOR, type MethodId } from "@/features/tw-jp-parcel/data/rates";
+import { AIR, EMS_BASE_TWD, EMS_MAX_KG, EMS_STEPS, EPACKET, MAX_KG, METHOD_ORDER, METHODS, SEA, STEP_KG, VOLUME_DIVISOR, type MethodId } from "@/features/tw-jp-parcel/data/rates";
 
 // 台灣寄日本包裹運費比較（純函式、有單元測試）。價格全在 data/rates.ts（官網原文＋出處＋查證日）。
 
@@ -21,7 +21,7 @@ export interface Quote {
   id: MethodId;
   name: string;
   /** 運費（新臺幣）；超過限重或尺寸時是 null */
-  yen: number | null;
+  twd: number | null;
   /** 計費重量（公斤） */
   billedKg: number;
   daysMin: number;
@@ -46,22 +46,22 @@ export const volumeKg = (d: Dims | null | undefined): number => {
 export const billedKgOf = (p: Parcel): number => ceilTo(Math.max(p.kg, volumeKg(p.dims)), STEP_KG);
 
 /** 國際航空包裹：起重 0.5 公斤 425，每續重 0.5 公斤 55 */
-export const airYen = (billedKg: number): number => AIR.baseYen + (Math.max(1, Math.round(billedKg / AIR.stepKg)) - 1) * AIR.stepYen;
+export const airTwd = (billedKg: number): number => AIR.baseTwd + (Math.max(1, Math.round(billedKg / AIR.stepKg)) - 1) * AIR.stepTwd;
 /** 國際水陸包裹：起重 1 公斤 400，每續重 1 公斤 70，不足 1 公斤以 1 公斤計 */
-export const seaYen = (billedKg: number): number => SEA.baseYen + (Math.max(1, Math.ceil(billedKg - 1e-9)) - 1) * SEA.stepYen;
+export const seaTwd = (billedKg: number): number => SEA.baseTwd + (Math.max(1, Math.ceil(billedKg - 1e-9)) - 1) * SEA.stepTwd;
 /** EMS（亞洲其他、商品價）：0.5 公斤 450，之後每 0.5 公斤依區間加 80／70／60／50 */
-export const emsYen = (billedKg: number): number => {
+export const emsTwd = (billedKg: number): number => {
   const steps = Math.max(1, Math.round(billedKg / 0.5));
-  let yen = EMS_BASE_YEN;
+  let twd = EMS_BASE_TWD;
   for (let i = 2; i <= steps; i++) {
     const kg = i * 0.5;
     const band = EMS_STEPS.find((b) => kg <= b.upToKg) ?? EMS_STEPS[EMS_STEPS.length - 1];
-    yen += band.stepYen;
+    twd += band.stepTwd;
   }
-  return yen;
+  return twd;
 };
 /** 國際 e 小包（亞洲區）：起重 100 公克 100，每續重 100 公克 20；以實際重量計（官網未提材積） */
-export const epacketYen = (kg: number): number => EPACKET.baseYen + (Math.max(1, Math.ceil((kg * 1000) / EPACKET.stepG - 1e-9)) - 1) * EPACKET.stepYen;
+export const epacketTwd = (kg: number): number => EPACKET.baseTwd + (Math.max(1, Math.ceil((kg * 1000) / EPACKET.stepG - 1e-9)) - 1) * EPACKET.stepTwd;
 
 const fits = (d: Dims | null | undefined, maxSide: number, maxSum: number) => {
   if (!d) return true;
@@ -86,15 +86,15 @@ export function quotes(p: Parcel): Quote[] {
     const m = METHODS[id];
     const base = { id, name: m.name, daysMin: m.daysMin, daysMax: m.daysMax };
     if (id === "epacket") {
-      if (kg > EPACKET.maxKg) return { ...base, yen: null, billedKg: kg, blocked: `e 小包每件限 ${EPACKET.maxKg} 公斤` };
-      if (!fits(p.dims, EPACKET.maxSideCm, EPACKET.maxSumCm)) return { ...base, yen: null, billedKg: kg, blocked: "尺寸超過：最長邊 60 公分、長寬高合計 90 公分" };
-      return { ...base, yen: epacketYen(kg), billedKg: kg, blocked: null };
+      if (kg > EPACKET.maxKg) return { ...base, twd: null, billedKg: kg, blocked: `e 小包每件限 ${EPACKET.maxKg} 公斤` };
+      if (!fits(p.dims, EPACKET.maxSideCm, EPACKET.maxSumCm)) return { ...base, twd: null, billedKg: kg, blocked: "尺寸超過：最長邊 60 公分、長寬高合計 90 公分" };
+      return { ...base, twd: epacketTwd(kg), billedKg: kg, blocked: null };
     }
     const maxKg = id === "ems" ? EMS_MAX_KG : m.maxKg;
-    if (billed > maxKg) return { ...base, yen: null, billedKg: billed, blocked: `計費重量 ${billed} 公斤，超過每件 ${maxKg} 公斤` };
-    if (!fitsParcelSize(p.dims)) return { ...base, yen: null, billedKg: billed, blocked: "尺寸超過：任一邊 150 公分、長度加周圍 300 公分" };
-    const yen = id === "air" ? airYen(billed) : id === "sea" ? seaYen(billed) : emsYen(billed);
-    return { ...base, yen, billedKg: billed, blocked: null };
+    if (billed > maxKg) return { ...base, twd: null, billedKg: billed, blocked: `計費重量 ${billed} 公斤，超過每件 ${maxKg} 公斤` };
+    if (!fitsParcelSize(p.dims)) return { ...base, twd: null, billedKg: billed, blocked: "尺寸超過：任一邊 150 公分、長度加周圍 300 公分" };
+    const twd = id === "air" ? airTwd(billed) : id === "sea" ? seaTwd(billed) : emsTwd(billed);
+    return { ...base, twd, billedKg: billed, blocked: null };
   });
 }
 
@@ -109,9 +109,9 @@ export interface Comparison {
 
 export function compare(p: Parcel): Comparison {
   const all = quotes(p);
-  const usable = all.filter((q) => q.yen != null);
-  const cheapest = [...usable].sort((a, b) => a.yen! - b.yen! || a.daysMax - b.daysMax)[0] ?? null;
-  const fastest = [...usable].sort((a, b) => a.daysMin - b.daysMin || a.daysMax - b.daysMax || a.yen! - b.yen!)[0] ?? null;
+  const usable = all.filter((q) => q.twd != null);
+  const cheapest = [...usable].sort((a, b) => a.twd! - b.twd! || a.daysMax - b.daysMax)[0] ?? null;
+  const fastest = [...usable].sort((a, b) => a.daysMin - b.daysMin || a.daysMax - b.daysMax || a.twd! - b.twd!)[0] ?? null;
   return { quotes: all, usable, cheapest, fastest, same: !!cheapest && cheapest.id === fastest?.id };
 }
 
@@ -121,7 +121,7 @@ export const kgText = (kg: number) => `${round2(kg)} 公斤`;
 
 /** 預算與時限：回傳符合條件的方式（沒設就全部） */
 export function within(c: Comparison, opts: { budget?: number | null; maxDays?: number | null }): Quote[] {
-  return c.usable.filter((q) => (opts.budget ? q.yen! <= opts.budget : true) && (opts.maxDays ? q.daysMax <= opts.maxDays : true));
+  return c.usable.filter((q) => (opts.budget ? q.twd! <= opts.budget : true) && (opts.maxDays ? q.daysMax <= opts.maxDays : true));
 }
 
 /** 一句白話結論 */
@@ -132,10 +132,10 @@ export function verdict(c: Comparison, p: Parcel, opts: { budget?: number | null
   const constrained = !!(opts.budget || opts.maxDays);
   if (constrained) {
     if (ok.length === 0) return "你設的預算與時限沒有任何方式同時符合，放寬其中一項看看。";
-    const best = [...ok].sort((a, b) => a.yen! - b.yen!)[0];
-    return `符合你條件裡最便宜的是「${best.name}」：${nt(best.yen!)}，約 ${daysText(best)}。`;
+    const best = [...ok].sort((a, b) => a.twd! - b.twd!)[0];
+    return `符合你條件裡最便宜的是「${best.name}」：${nt(best.twd!)}，約 ${daysText(best)}。`;
   }
-  if (c.same) return `${kgText(kg)}寄日本，「${c.cheapest.name}」又快又便宜：${nt(c.cheapest.yen!)}，約 ${daysText(c.cheapest)}。`;
-  const extra = c.fastest.yen! - c.cheapest.yen!;
-  return `${kgText(kg)}寄日本，最便宜是「${c.cheapest.name}」${nt(c.cheapest.yen!)}（約 ${daysText(c.cheapest)}）；最快是「${c.fastest.name}」${nt(c.fastest.yen!)}（約 ${daysText(c.fastest)}），快的要多付 ${nt(extra)}。`;
+  if (c.same) return `${kgText(kg)}寄日本，「${c.cheapest.name}」又快又便宜：${nt(c.cheapest.twd!)}，約 ${daysText(c.cheapest)}。`;
+  const extra = c.fastest.twd! - c.cheapest.twd!;
+  return `${kgText(kg)}寄日本，最便宜是「${c.cheapest.name}」${nt(c.cheapest.twd!)}（約 ${daysText(c.cheapest)}）；最快是「${c.fastest.name}」${nt(c.fastest.twd!)}（約 ${daysText(c.fastest)}），快的要多付 ${nt(extra)}。`;
 }

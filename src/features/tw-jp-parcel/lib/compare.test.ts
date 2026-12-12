@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airYen, billedKgOf, clampKg, compare, emsYen, epacketYen, quotes, seaYen, verdict, volumeKg, within } from "@/features/tw-jp-parcel/lib/compare";
+import { airTwd, billedKgOf, clampKg, compare, emsTwd, epacketTwd, quotes, seaTwd, verdict, volumeKg, within } from "@/features/tw-jp-parcel/lib/compare";
 import { TW_JP_PARCEL_FAQ } from "@/features/tw-jp-parcel/lib/faq";
 
 // 對照點全是 2026-12-12 在中華郵政官網讀到的原文數字（見 data/rates.ts）
@@ -7,21 +7,21 @@ describe("EMS（亞洲其他、商品價）逐點對照官網", () => {
   it.each([
     [0.5, 450], [1, 530], [1.5, 610], [2, 690], [2.5, 770], [3, 850], [3.5, 920], [5, 1130], [10, 1830],
     [10.5, 1890], [15, 2430], [20, 3030], [20.5, 3080], [25, 3530], [30, 4030],
-  ])("%s 公斤 = %s", (kg, yen) => expect(emsYen(kg)).toBe(yen));
+  ])("%s 公斤 = %s", (kg, twd) => expect(emsTwd(kg)).toBe(twd));
 });
 
 describe("航空包裹：起重 0.5 公斤 425、每續重 0.5 公斤 55", () => {
-  it.each([[0.5, 425], [1, 480], [2, 590], [5, 920], [30, 3670]])("%s 公斤 = %s", (kg, yen) => expect(airYen(kg)).toBe(yen));
+  it.each([[0.5, 425], [1, 480], [2, 590], [5, 920], [30, 3670]])("%s 公斤 = %s", (kg, twd) => expect(airTwd(kg)).toBe(twd));
 });
 
 describe("水陸包裹：官網 1～20 公斤逐點、整公斤計", () => {
-  it.each([[1, 400], [2, 470], [5, 680], [10, 1030], [15, 1380], [20, 1730], [30, 2430]])("%s 公斤 = %s", (kg, yen) => expect(seaYen(kg)).toBe(yen));
-  it("1.5 公斤以 2 公斤計", () => expect(seaYen(1.5)).toBe(470));
+  it.each([[1, 400], [2, 470], [5, 680], [10, 1030], [15, 1380], [20, 1730], [30, 2430]])("%s 公斤 = %s", (kg, twd) => expect(seaTwd(kg)).toBe(twd));
+  it("1.5 公斤以 2 公斤計", () => expect(seaTwd(1.5)).toBe(470));
 });
 
 describe("國際 e 小包：100 公克 100、每續重 100 公克 20（官網 200g=120、500g=180、1000g=280、2000g=480）", () => {
-  it.each([[0.1, 100], [0.2, 120], [0.5, 180], [1, 280], [1.5, 380], [2, 480]])("%s 公斤 = %s", (kg, yen) => expect(epacketYen(kg)).toBe(yen));
-  it("不足 100 公克以 100 公克計", () => expect(epacketYen(0.15)).toBe(120));
+  it.each([[0.1, 100], [0.2, 120], [0.5, 180], [1, 280], [1.5, 380], [2, 480]])("%s 公斤 = %s", (kg, twd) => expect(epacketTwd(kg)).toBe(twd));
+  it("不足 100 公克以 100 公克計", () => expect(epacketTwd(0.15)).toBe(120));
 });
 
 describe("重量與材積", () => {
@@ -44,7 +44,7 @@ describe("compare", () => {
   it("1 公斤：e 小包最便宜、EMS 最快", () => {
     const c = compare({ kg: 1 });
     expect(c.cheapest?.id).toBe("epacket");
-    expect(c.cheapest?.yen).toBe(280);
+    expect(c.cheapest?.twd).toBe(280);
     expect(c.fastest?.id).toBe("ems");
     expect(c.same).toBe(false);
   });
@@ -52,8 +52,8 @@ describe("compare", () => {
     const c = compare({ kg: 5 });
     expect(quotes({ kg: 5 }).find((q) => q.id === "epacket")?.blocked).toContain("2 公斤");
     expect(c.cheapest?.id).toBe("sea");
-    expect(c.cheapest?.yen).toBe(680);
-    expect(c.fastest?.yen).toBe(1130);
+    expect(c.cheapest?.twd).toBe(680);
+    expect(c.fastest?.twd).toBe(1130);
   });
   it("材積把大箱子推到更高級距，也可能讓 e 小包失效", () => {
     const big = { kg: 1, dims: { lengthCm: 50, widthCm: 40, heightCm: 40 } };
