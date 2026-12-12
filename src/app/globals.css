@@ -841,6 +841,15 @@ details[open]::details-content {
   dialog.modal[open]::backdrop {
     opacity: 1;
   }
+  /* 搜尋鈕按下的當下就給回饋（2026-12-13，手機 INP）：paintFirst 讓對話框晚一格才開，這一格先把按鈕變成 accent-light 底＋accent 色。
+     :active 在 pointerdown 就生效，data-pressed 從 click 撐到對話框打開（QuickJumpButton 負責清掉）。只改自己的底色，不碰別的元素；進場不走 transition，才會當下就看得到 */
+  button[data-quick-jump]:active,
+  button[data-quick-jump][data-pressed] {
+    color: var(--accent);
+    background-color: var(--accent-light);
+    border-radius: 0.375rem;
+    transition-duration: 0s;
+  }
   /* <Modal paintFirst> 關閉中（2026-12-12，手機 INP）：退場動畫這一格就開始，畫完下一個 task 才真的 close()（整頁解除 inert 的重算不擋住點擊） */
   dialog.modal[open][data-closing] {
     opacity: 0;

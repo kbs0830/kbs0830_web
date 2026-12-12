@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
 import { SearchIcon } from "@/shared/ui/icons";
 import { OPEN_QUICK_JUMP, QUICK_JUMP_ID } from "@/shared/registry/site-map";
 import { useLocale } from "@/shared/client/use-locale";
@@ -24,13 +24,23 @@ const declarative = () => "command" in HTMLButtonElement.prototype;
 export default function QuickJumpButton({ icon = false, className = "" }: { icon?: boolean; className?: string }) {
   const apple = useIsApple();
   const t = ui(useLocale());
-  const open = () => {
+  const open = (e: MouseEvent<HTMLButtonElement>) => {
+    // 按下的回饋撐到對話框打開（paintFirst 晚一格才 showModal）；保險：最久 600ms 自己清掉
+    const button = e.currentTarget;
+    const dialog = document.getElementById(QUICK_JUMP_ID);
+    button.dataset.pressed = "";
+    const clear = () => {
+      delete button.dataset.pressed;
+      dialog?.removeEventListener("toggle", clear);
+    };
+    dialog?.addEventListener("toggle", clear, { once: true });
+    setTimeout(clear, 600);
     if (!declarative()) window.dispatchEvent(new Event(OPEN_QUICK_JUMP));
   };
 
   if (icon) {
     return (
-      <button type="button" command="show-modal" commandfor={QUICK_JUMP_ID} onClick={open} className={className} aria-label={t.searchLabel} title={apple ? "⌘K" : "Ctrl K"}>
+      <button type="button" command="show-modal" commandfor={QUICK_JUMP_ID} data-quick-jump="" onClick={open} className={className} aria-label={t.searchLabel} title={apple ? "⌘K" : "Ctrl K"}>
         <SearchIcon />
       </button>
     );
@@ -40,6 +50,7 @@ export default function QuickJumpButton({ icon = false, className = "" }: { icon
       type="button"
       command="show-modal"
       commandfor={QUICK_JUMP_ID}
+      data-quick-jump=""
       onClick={open}
       title={t.searchTitle}
       className={`inline-flex items-center gap-2 text-xs tracking-[0.2em] text-(--muted) hover:text-(--accent) transition-colors font-mono ${className}`}
