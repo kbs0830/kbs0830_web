@@ -7,5 +7,7 @@ export { AIR_SCHEDULE_UPDATED } from "./lib/air-schedule"; // ← direct-flights
 export { AIRPORT_DISTANCE_FAQ } from "./lib/faq"; // ← tool-catalog
 export { airlineOf } from "./lib/route-flights"; // ← khh-punctuality
 export { greatCircleKm, hm } from "./lib/flight-calc"; // ← flight-poster、japan-weather
+export { flightHours, kmToMiles } from "./lib/flight-calc"; // ← developers（MCP）
+export { airportByCode } from "./lib/airport-table"; // ← developers（MCP）
 export { allRouteSlugs, DESTINATIONS, destinationsOf, ORIGINS, routeInfo, routeSlug, type RouteAirport, type RouteInfo } from "./lib/popular-routes"; // ← direct-flights-japan、japan-month、japan-weather、ski-weather、taiwan-weather、tool-catalog
 export { AIRPORT_JA, routeJa } from "./lib/popular-routes-ja"; // ← japan-weather、taiwan-weather

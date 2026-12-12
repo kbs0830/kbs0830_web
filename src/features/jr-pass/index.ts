@@ -4,3 +4,6 @@
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
 export { JR_PASS_FAQ } from "./lib/faq"; // ← tool-catalog
+export { compare, MAX_DAYS, PRESETS, verdict, type Picks } from "./lib/calc"; // ← developers（MCP）
+export { PASS_CHECKED, PASS_SRC } from "./lib/passes"; // ← developers（MCP）
+export { AREA_LABEL, FARE_CHECKED, SEGMENTS } from "./lib/segments"; // ← developers（MCP）

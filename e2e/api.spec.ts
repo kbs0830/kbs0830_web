@@ -49,3 +49,35 @@ test("MCP：initialize → tools/list → tools/call", async ({ request }) => {
   expect(hit.result.structuredContent.posts.length + hit.result.structuredContent.projects.length).toBeGreaterThan(0);
   expect((await request.get("/mcp")).status()).toBe(405);
 });
+
+// 網站實用工具（2026-12-13）：真的打一輪。測試站不連 Open-Meteo（OPEN_METEO_OFFLINE），天氣快取可能是空的：
+// 要回「暫時沒有資料」（available:false＋工具頁網址），不能是錯誤；有快照時要帶資料時間
+test("MCP：實用工具（天氣在快取空時回暫時沒有資料、其他計算工具有答案）", async ({ request }) => {
+  const rpc = (id: number, name: string, args: object = {}) =>
+    request.post("/mcp", { data: { jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, headers: { Accept: "application/json, text/event-stream" } }).then((r) => r.json());
+  const list = await request.post("/mcp", { data: { jsonrpc: "2.0", id: 1, method: "tools/list" } }).then((r) => r.json());
+  const names = list.result.tools.map((t: { name: string }) => t.name);
+  for (const n of ["get_japan_weather", "airport_distance", "jr_pass_compare", "get_jpy_rate", "check_power_bank", "get_holidays"]) expect(names).toContain(n);
+
+  const weather = await rpc(2, "get_japan_weather", { city: "福岡" });
+  expect(weather.error).toBeUndefined();
+  expect(weather.result.isError).toBeUndefined();
+  const w = weather.result.structuredContent;
+  expect(w.url).toMatch(/\/tools\/fukuoka-weather$/);
+  if (w.available) expect(typeof (w.nowDataTime ?? w.forecastDataTime)).toBe("string");
+  else expect(w.message).toContain("暫時沒有資料");
+
+  const jpy = (await rpc(3, "get_jpy_rate")).result;
+  expect(jpy.isError).toBeUndefined();
+  expect(jpy.structuredContent.url).toMatch(/\/tools\/jpy$/);
+
+  const pb = (await rpc(4, "check_power_bank", { mah: 20000 })).result.structuredContent;
+  expect(pb).toMatchObject({ wh: 74, class: "ok" });
+  const dist = (await rpc(5, "airport_distance", { from: "TPE", to: "FUK" })).result.structuredContent;
+  expect(dist.distanceKm).toBeGreaterThan(1000);
+  const jr = (await rpc(6, "jr_pass_compare", { preset: "west" })).result.structuredContent;
+  expect(jr.verdict.length).toBeGreaterThan(5);
+  const hol = (await rpc(7, "get_holidays", { year: 2027 })).result.structuredContent;
+  expect(hol.japanLongWeekends.length).toBeGreaterThan(0);
+  expect((await rpc(8, "get_japan_weather", { city: "巴黎" })).result.isError).toBe(true);
+});

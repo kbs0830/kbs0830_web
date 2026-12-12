@@ -7,7 +7,7 @@ import { OWNER_NAME } from "@/shared/site/site";
 // hreflang（⇄ /developers）由 withShare 依 canonical 自動產生。
 export const metadata: Metadata = withShare({
   title: `Developers · API & MCP — ${OWNER_NAME}`,
-  description: "This site's public read-only JSON API (OpenAPI 3.1) and MCP server: projects, posts, current status, flight log and receiver statistics, ready for AI assistants to query.",
+  description: "This site's public read-only JSON API (OpenAPI 3.1) and MCP server: projects, posts, current status, flight log and receiver statistics, plus travel tools such as Japan weather, JR Pass, yen rates and power bank rules, ready for AI assistants to query.",
   alternates: { canonical: "/en/developers", types: { "text/markdown": "/en/developers.md" } },
 }, { ownImage: true });
 

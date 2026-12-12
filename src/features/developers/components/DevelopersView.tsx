@@ -74,8 +74,8 @@ export default function DevelopersView({ locale = "zh-Hant" }: { locale?: Locale
         {en ? <SectionHeading>MCP server for AI assistants</SectionHeading> : <SectionHeading en="MCP server">給 AI 助理：MCP 伺服器</SectionHeading>}
         <p className="text-sm font-light text-(--text) leading-relaxed mb-4">
           {en
-            ? "MCP (Model Context Protocol) lets AI assistants such as Claude or ChatGPT call tools to look things up directly. Add this URL and you can simply ask “Which Python projects has PINGWEI LI built?” or “What is the latest post about?”."
-            : "MCP（Model Context Protocol）讓 Claude、ChatGPT 這類 AI 助理可以直接呼叫工具查資料。把這個網址加進去，就可以直接問它「PINGWEI LI 做過哪些 Python 的作品？」「最新一篇文章在講什麼？」。"}
+            ? "MCP (Model Context Protocol) lets AI assistants such as Claude or ChatGPT call tools to look things up directly. Add this URL and you can simply ask “Which Python projects has PINGWEI LI built?” or “What is the latest post about?”. The travel tools work too: ask “What is the weather in Fukuoka today?” or “Is a JR Pass worth it for Tokyo to Kyoto?”."
+            : "MCP（Model Context Protocol）讓 Claude、ChatGPT 這類 AI 助理可以直接呼叫工具查資料。把這個網址加進去，就可以直接問它「PINGWEI LI 做過哪些 Python 的作品？」「最新一篇文章在講什麼？」。網站的日本旅行小工具也接上了，可以問「福岡今天天氣」「JR Pass 划不划算」「行動電源能帶上飛機嗎」。"}
         </p>
         <code tabIndex={0} className={code}>{`${SITE_URL}/mcp`}</code>
         <p className="text-xs text-(--muted) font-light mt-3 mb-4">{en ? "Streamable HTTP. No login, no key." : "Streamable HTTP，不用登入、不用金鑰。"}</p>

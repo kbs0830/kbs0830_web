@@ -1,5 +1,5 @@
 import { fetchJson } from "@/shared/server/live-cache";
-import { cachedWithSnapshot } from "@/shared/server/snapshot-cache";
+import { cachedWithSnapshot, peekSnapshot } from "@/shared/server/snapshot-cache";
 import { JP_WEATHER_CITIES, type JpCityId } from "@/shared/registry/weather-cities";
 import { TW_CITIES, type TwCityId } from "@/shared/registry/taiwan-cities";
 
@@ -54,8 +54,20 @@ function parseWeather(raw: OpenMeteoCurrent | OpenMeteoCurrent[]): CityWeather[]
   });
 }
 
+const WEATHER_NOW_FILE = { env: "WEATHER_NOW_FILE", name: "weather-now.json" };
+const WEATHER_JP_DAILY_FILE = { env: "WEATHER_JP_DAILY_FILE", name: "weather-jp-daily.json" };
+
+/** 現況：只讀快取／磁碟快照，不連 Open-Meteo（MCP 用；沒資料回 null） */
+export const peekWeather = () => peekSnapshot<CityWeather[]>("weather", WEATHER_NOW_FILE);
+
+/** 日本城市今天起 4 天預報：只讀快取／磁碟快照，不連 Open-Meteo（MCP 用；沒資料回 null） */
+export function peekJapanForecast(id: JpCityId) {
+  const all = peekSnapshot<Record<JpCityId, DayForecast[]>>("weather:jp-daily", WEATHER_JP_DAILY_FILE);
+  return all ? { ...all, value: all.value[id] ?? [] } : null;
+}
+
 export function getWeather() {
-  return cachedWithSnapshot("weather", { env: "WEATHER_NOW_FILE", name: "weather-now.json" }, 30 * 60_000, async () => {
+  return cachedWithSnapshot("weather", WEATHER_NOW_FILE, 30 * 60_000, async () => {
     const lat = WEATHER_CITIES.map((c) => c.lat).join(",");
     const lon = WEATHER_CITIES.map((c) => c.lon).join(",");
     const raw = await fetchJson<OpenMeteoCurrent[]>(
@@ -92,7 +104,7 @@ export function parseDaily(raw: OpenMeteoDaily): DayForecast[] {
 
 /** 福岡、大阪、東京今天起 4 天的最高／最低溫：一次請求抓三個城市，3 小時抓一次（一天 8 次，不管有幾頁在用） */
 function getJapanDaily() {
-  return cachedWithSnapshot("weather:jp-daily", { env: "WEATHER_JP_DAILY_FILE", name: "weather-jp-daily.json" }, 3 * 3600_000, async () => {
+  return cachedWithSnapshot("weather:jp-daily", WEATHER_JP_DAILY_FILE, 3 * 3600_000, async () => {
     const raw = await fetchJson<OpenMeteoDaily[] | OpenMeteoDaily>(
       `https://api.open-meteo.com/v1/forecast?latitude=${JP_WEATHER_CITIES.map((c) => c.lat).join(",")}&longitude=${JP_WEATHER_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=4`,
     );

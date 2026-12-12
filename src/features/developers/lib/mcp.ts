@@ -4,20 +4,12 @@
 import { apiFlights, apiNow, apiPost, apiPosts, apiProfile, apiProject, apiProjects, searchSite } from "@/features/developers/lib/public-api";
 import { apiRadar } from "@/features/radar/lib/radar-api";
 import { semanticSearch } from "@/features/ai/lib/retrieve";
+import { asString, ToolError, UTILITY_TOOLS, type Json, type Tool } from "@/features/developers/lib/mcp-tools";
 import { SITE_URL, OWNER_NAME } from "@/shared/site/site";
 
 export const SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const SERVER_INFO = { name: "kbs0830", title: `${OWNER_NAME} · ${new URL(SITE_URL).host}`, version: "1.0.0" };
 
-type Json = Record<string, unknown>;
-interface Tool {
-  name: string;
-  title: string;
-  description: string;
-  inputSchema: Json;
-  /** 可以回傳 Promise（語意搜尋要呼叫本機 Ollama） */
-  run: (args: Json) => unknown;
-}
 
 const slugArg = (what: string) => ({
   type: "object",
@@ -25,9 +17,6 @@ const slugArg = (what: string) => ({
   required: ["slug"],
 });
 const noArgs = { type: "object", properties: {} };
-const asString = (v: unknown) => (typeof v === "string" ? v : undefined);
-
-class ToolError extends Error {}
 
 export const TOOLS: Tool[] = [
   {
@@ -126,6 +115,8 @@ export const TOOLS: Tool[] = [
     inputSchema: noArgs,
     run: () => apiRadar(),
   },
+  // 網站實用工具（天氣、機場距離、JR Pass、日幣、行動電源、連假）：只讀快取，見 mcp-tools.ts
+  ...UTILITY_TOOLS,
 ];
 
 interface RpcRequest {
@@ -153,7 +144,7 @@ export function handleRpc(msg: RpcRequest): object | null | Promise<object | nul
         protocolVersion: asked && SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER_INFO,
-        instructions: `${OWNER_NAME}（台灣高雄的學生開發者）的個人網站 ${SITE_URL}。可以查作品、技術文章、現況、飛行紀錄統計。全部唯讀、都是網站上公開的內容。`,
+        instructions: `${OWNER_NAME}（台灣高雄的學生開發者）的個人網站 ${SITE_URL}。可以查作品、技術文章、現況、飛行紀錄統計，也能問網站上的日本旅行小工具：日本城市天氣、機場距離、JR Pass 划不划算、日幣匯率、行動電源能不能帶上飛機、日本與台灣連假。全部唯讀；即時資料只讀網站快取，沒有就回「暫時沒有資料」。`,
       });
     }
     case "ping":

@@ -111,7 +111,7 @@ ${toolFaqText()}
 ## API 與 MCP
 
 - 公開 JSON API：${SITE_URL}/api/v1（OpenAPI：${SITE_URL}/api/v1/openapi.json；含自家 ADS-B 雷達統計 ${SITE_URL}/api/v1/radar，只有數字、沒有位置）
-- MCP 伺服器：${SITE_URL}/mcp（Streamable HTTP，唯讀，工具：作品、文章、搜尋、現況、雷達統計）
+- MCP 伺服器：${SITE_URL}/mcp（Streamable HTTP，唯讀，工具：作品、文章、搜尋、現況、雷達統計，以及日本城市天氣、機場距離、JR Pass 划算試算、日幣匯率、行動電源帶上飛機、日本與台灣連假；即時資料只讀網站快取）
 - 說明：${SITE_URL}/developers
 
 ## Markdown 版

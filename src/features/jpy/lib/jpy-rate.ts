@@ -1,5 +1,5 @@
 import "server-only";
-import { cached, fetchJson, fetchText } from "@/shared/server/live-cache";
+import { cached, fetchJson, fetchText, peekCached } from "@/shared/server/live-cache";
 import { twDate } from "@scripts/lib/tw-time.js";
 
 // 日圓匯率作品的「線上版」（TODO D2，2026-11-22）。照作品本身（school repo 的「大數據倉儲」期末專題）的做法：
@@ -185,4 +185,15 @@ export async function getJpyRate(): Promise<JpyRate | null> {
   // Yahoo 的 range=90d 實際回傳約 4 個月（2026-11-22 看到從 7/20 開始），自己切最近 90 天
   const since = twDate(Date.now() - 90 * 86400_000);
   return { banks: list, trend: (trend?.value ?? []).filter((p) => p.date >= since) };
+}
+
+/** 只讀記憶體快取、不連任何銀行或 Yahoo（MCP 用）：每家有就給、沒有就跳過；重啟後沒人開過匯率頁就是空的。at＝最新那家的抓取時間 */
+export function peekJpyRates(): { banks: BankRate[]; latestMid: { date: string; rate: number } | null; at: number } | null {
+  const banks = BANKS.flatMap((b) => {
+    const c = peekCached<Quote>(`jpy:${b.id}`);
+    return c ? [{ id: b.id, name: b.name, ...c.value, at: c.at, stale: c.stale }] : [];
+  });
+  const trend = peekCached<{ date: string; rate: number }[]>("jpy:yahoo");
+  if (!banks.length) return null;
+  return { banks, latestMid: trend?.value.at(-1) ?? null, at: Math.max(...banks.map((b) => b.at)) };
 }

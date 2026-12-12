@@ -1,5 +1,5 @@
 import "server-only";
-import { cached } from "@/shared/server/live-cache";
+import { cached, peekCached } from "@/shared/server/live-cache";
 import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
 
 // 有磁碟快照的外部 API 快取（2026-12-13，Open-Meteo 每日額度 429 後）。比 live-cache 的 cached() 多三件事：
@@ -41,4 +41,16 @@ export async function cachedWithSnapshot<T>(
   );
   if (live && (!snap || live.at >= snap.at)) return live;
   return snap && { ...snap, stale: true };
+}
+
+/**
+ * 只讀不抓（2026-12-13，MCP 工具用）：記憶體快取跟磁碟快照取比較新的那份，**絕不連外部 API、不觸發重抓**，也不管過期。
+ * 完全沒有資料回 null。跟 cachedWithSnapshot 用同一個 key 與檔名，兩邊看到的是同一份資料。
+ */
+export function peekSnapshot<T>(key: string, file: { env: string; name: string }): Snap<T> | null {
+  const mem = peekCached<T>(key);
+  const raw = readJsonFile<{ at?: number; value?: T }>(dataFile(file.env, file.name));
+  const disk = raw && typeof raw.at === "number" && raw.value != null ? { at: raw.at, value: raw.value, stale: false } : null;
+  if (mem && (!disk || mem.at >= disk.at)) return mem;
+  return disk;
 }
