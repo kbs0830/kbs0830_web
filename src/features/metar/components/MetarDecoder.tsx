@@ -63,6 +63,23 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
       <div aria-live="polite">
         {r.empty ? (
           <p className="text-sm font-light text-(--text)">{en ? "Paste a METAR to see it decoded." : "貼上一份 METAR 看看。"}</p>
+        ) : !r.valid ? (
+          // 沒過有效性門檻（要有 ICAO 站碼＋ddhhmmZ 日時）：只顯示錯誤與範例，不輸出任何天氣結論
+          <div role="alert" data-testid="metar-invalid">
+            <p className="text-xl font-light leading-relaxed text-(--warn) sm:text-2xl">{en ? "This is not a valid METAR." : "這不是有效的 METAR。"}</p>
+            <p className="mt-3 text-sm font-light text-(--text) leading-relaxed">
+              {en
+                ? "A METAR needs at least a 4-letter airport code (ICAO, such as RCKH) and an observation time like 281800Z (day, hour, minute in UTC). Nothing was decoded."
+                : "METAR 至少要有 4 個英文字母的機場代碼（ICAO，例如 RCKH）和像 281800Z 的觀測時間（日、時、分，UTC）。所以沒有解讀任何內容。"}
+            </p>
+            {r.unknown.length > 0 && (
+              <p className="mt-3 text-xs text-(--muted)">
+                {en ? `Fragments that could not be recognized: ${r.unknown.join(", ")}` : `無法辨識的片段：${r.unknown.join("、")}`}
+              </p>
+            )}
+            <p className="mt-4 text-[11px] text-(--muted) font-mono tracking-wide">{en ? "Example format" : "範例格式"}</p>
+            <code className="mt-1 block break-words text-sm font-mono text-(--text)">{METAR_EXAMPLE}</code>
+          </div>
         ) : (
           <>
             {headline && (

@@ -33,6 +33,13 @@ interface MetarResult {
   categoryReason: string | null;
   /** 看不懂的欄位 */
   unknown: string[];
+  /**
+   * 是不是一份「像 METAR」的電報（有效性門檻，2026-12-13 麻糬 UX 審查 A-04）。
+   * 規則：同時要有 ICAO 站碼（4 個英文字母）與日時分 Z（ddhhmmZ）。理由：這兩組是 METAR／SPECI 最基本、
+   * 缺一個就沒辦法說「哪裡、什麼時候」的欄位；風、能見度、雲都是選填，不能當門檻。
+   * 沒過門檻時畫面只顯示錯誤與範例，不輸出飛行規則、天氣現象，避免把「hello」翻成「沒有顯著天氣」的假安心。
+   */
+  valid: boolean;
 }
 
 const STATIONS: Record<string, string> = {
@@ -236,7 +243,7 @@ const CATEGORY_EN: Record<FlightCategory, string> = { VFR: "VFR (visual flight, 
 export function decodeMetar(input: string, locale: Locale = "zh-Hant"): MetarResult {
   const en = locale === "en";
   const raw = input.replace(/=+\s*$/g, "").replace(/\s+/g, " ").trim();
-  const empty: MetarResult = { empty: true, raw, station: null, stationName: null, time: null, tokens: [], summary: [], category: null, categoryReason: null, unknown: [] };
+  const empty: MetarResult = { empty: true, raw, station: null, stationName: null, time: null, tokens: [], summary: [], category: null, categoryReason: null, unknown: [], valid: false };
   if (!raw) return empty;
   const STN = en ? STATIONS_EN : STATIONS;
 
@@ -430,6 +437,7 @@ export function decodeMetar(input: string, locale: Locale = "zh-Hant"): MetarRes
     category: cat?.cat ?? null,
     categoryReason: cat?.reason ?? null,
     unknown,
+    valid: station != null && time != null,
   };
 }
 

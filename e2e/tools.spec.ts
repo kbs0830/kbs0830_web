@@ -92,3 +92,26 @@ test("METAR 翻譯機：預設範例翻成白話、貼別的電報會重新解�
   await expect(page.getByText("垂直能見度 200 呎").first()).toBeVisible();
   await expect(page.getByText("LIFR", { exact: true }).first()).toBeVisible();
 });
+
+test("METAR 翻譯機：貼亂字串只顯示「不是有效的 METAR」＋範例，不輸出天氣結論（中英頁）", async ({ page }) => {
+  for (const [path, junk, msg, example] of [
+    ["/tools/metar", "hello 今天天氣好嗎", "這不是有效的 METAR", "範例格式"],
+    ["/en/tools/metar", "hello world", "This is not a valid METAR", "Example format"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText("RCKH", { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("textbox").first()).toHaveValue(/RCKH/); // 等 hydration 完成再貼，不然 fill 會被重設
+    await page.getByRole("textbox").first().fill(junk);
+    const box = page.getByTestId("metar-invalid");
+    await expect(box).toContainText(msg);
+    await expect(box).toContainText(example);
+    // 說明文章裡本來就會提到 LIFR 等字，所以只看解碼區：沒有摘要標題、沒有飛行規則徽章、沒有天氣結論
+    await expect(page.getByRole("heading", { name: /白話摘要|Plain-language summary/ })).toHaveCount(0);
+    const text = (await box.innerText()).replace(/\s+/g, " ");
+    for (const bad of ["沒有顯著天氣", "No significant weather", "機場不明", "Unknown airport", "LIFR", "VFR"]) expect(text).not.toContain(bad);
+    // 貼回正確電報要恢復結論
+    await page.getByRole("textbox").first().fill("RJFF 131700Z 32025G40KT 0800 +TSRA BR BKN005 OVC010 12/12 Q1002");
+    await expect(box).toHaveCount(0);
+    await expect(page.getByText("LIFR", { exact: true }).first()).toBeVisible();
+  }
+});

@@ -81,3 +81,25 @@ describe("decodeMetar：其他寫法", () => {
     expect(r.unknown).toEqual(["ABCDEF"]);
   });
 });
+
+describe("decodeMetar：有效性門檻（要有 ICAO 站碼＋ddhhmmZ）", () => {
+  it("亂字串、只有空白、只有站碼或只有時間都無效", () => {
+    expect(decodeMetar("hello 今天天氣好嗎").valid).toBe(false);
+    expect(decodeMetar("   ").valid).toBe(false);
+    expect(decodeMetar("TEST 1234").valid).toBe(false);
+    expect(decodeMetar("RCKH 20004KT 9999").valid).toBe(false);
+    expect(decodeMetar("281800Z 20004KT 9999").valid).toBe(false);
+    expect(decodeMetar("hello 今天天氣好嗎").unknown).toEqual(["hello", "今天天氣好嗎"]);
+  });
+  it("正確電報有效，LIFR 判斷不變（沒有 METAR 前綴也行）", () => {
+    const r = decodeMetar("RJFF 131700Z 32025G40KT 0800 +TSRA BR BKN005 OVC010 12/12 Q1002");
+    expect(r.valid).toBe(true);
+    expect(r.category).toBe("LIFR");
+  });
+  it("METAR／SPECI 前綴、AUTO、COR 仍有效", () => {
+    for (const s of ["METAR RCKH 281800Z 20004KT 9999 FEW020 23/15 Q1021", "SPECI RCKH 281800Z 20004KT 9999 23/15 Q1021", "METAR COR RCKH 281800Z 20004KT 9999 23/15 Q1021", "METAR RCKH 281800Z AUTO 20004KT 9999 23/15 Q1021"]) {
+      expect(decodeMetar(s).valid).toBe(true);
+    }
+    expect(decodeMetar(METAR_EXAMPLE).valid).toBe(true);
+  });
+});
