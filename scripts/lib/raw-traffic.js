@@ -15,10 +15,10 @@
 // 靜態資源（/_next/、圖片、字型）跟 /api/ 也不算：那是同一次瀏覽附帶的請求，不是另一次瀏覽。
 
 const fs = require("node:fs");
-const path = require("node:path");
 
 const { classify } = require("./bot-patterns");
 const { twDate } = require("./tw-time");
+const { readJsonForUpdate, writeJsonAtomic } = require("./safe-json");
 
 const ASSET_PATTERN = /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp4|webm)$/i;
 
@@ -67,17 +67,15 @@ function addDaily(stats, kind, name, now) {
 function recordRawHit(file, req) {
   if (!shouldCount(req)) return false;
   const { kind, name } = classify(String(req.headers["user-agent"] || ""));
-  const stats = readRawTraffic(file) || emptyStats();
+  // 壞檔（不是不存在）不能當成空的再整檔覆寫：readJsonForUpdate 已把壞檔改名保留並記 log，這一次不寫
+  const cur = readJsonForUpdate(file);
+  if (cur.state === "corrupt") return true;
+  const stats = cur.state === "ok" ? { ...emptyStats(), ...cur.value } : emptyStats();
   stats.total += 1;
   stats[kind] += 1;
   if (name) stats.names[name] = (stats.names[name] || 0) + 1;
   addDaily(stats, kind, name, new Date());
-  try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(stats));
-  } catch {
-    // 寫檔失敗不影響回應，下次還有機會
-  }
+  writeJsonAtomic(file, stats); // 寫檔失敗不影響回應，下次還有機會
   return true;
 }
 

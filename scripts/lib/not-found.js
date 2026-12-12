@@ -6,9 +6,8 @@
 // 掃描器（找 .php、.env、wp-admin 這類漏洞的機器人）每天幾百次，跟這個網站無關：只記總數，不記路徑。
 // 不算：沒經過 Cloudflare（本機、健檢）、自己的工具（WindowsPowerShell／kbs0830-）、非 GET／HEAD。
 
-const fs = require("node:fs");
-const path = require("node:path");
 const { twDate } = require("./tw-time");
+const { readJsonForUpdate, writeJsonAtomic } = require("./safe-json");
 
 const KEEP_DAYS = 35;
 const MAX_PATHS_PER_DAY = 100;
@@ -70,16 +69,11 @@ function addNotFound(stats, url, now) {
 /** @param {string | undefined} file @param {Parameters<typeof shouldRecord>[0]} req @param {number} status @param {Date} [now] */
 function recordNotFound(file, req, status, now = new Date()) {
   if (!file || !shouldRecord(req, status)) return false;
-  /** @type {NotFoundStats | null} */
-  let stats = null;
-  try {
-    stats = JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {}
-  const next = addNotFound(stats, req.url, now);
-  try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(next));
-  } catch {}
+  // 壞檔（不是不存在）不能當成沒有再覆寫：已改名保留並記 log，這一次不寫
+  const cur = readJsonForUpdate(file);
+  if (cur.state === "corrupt") return true;
+  const next = addNotFound(cur.state === "ok" ? cur.value : null, req.url, now);
+  writeJsonAtomic(file, next);
   return true;
 }
 

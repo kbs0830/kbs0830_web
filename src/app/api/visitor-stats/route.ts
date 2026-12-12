@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, after, connection } from "next/server";
-import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { dataFile, readJsonFile, readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
 import { readCloudflareSummary, refreshCloudflareIfStale } from "@/features/stats/lib/cloudflare-analytics";
 import { readFeatureRelease, readRawTraffic } from "@/features/stats/lib/site-stats";
@@ -71,7 +71,10 @@ export async function POST(req: NextRequest) {
   const country = req.headers.get("cf-ipcountry")!.toUpperCase();
   // 國碼只收兩個英文字母（Cloudflare 一定是這個格式；格式不對＝偽造的請求，直接不記）
   if (!/^[A-Z]{2}$/.test(country)) return NextResponse.json(summarize(readStats()));
-  const stats = readStats();
+  // 壞檔（不是不存在）不能當成空的再覆寫：readJsonForRewrite 已改名保留並記 log，這一次不寫、只回彙總
+  const cur = readJsonForRewrite<Record<string, number>>(statsFile());
+  if (cur.skip) return NextResponse.json(summarize({}));
+  const stats = cur.value ?? {};
   stats[country] = (stats[country] || 0) + 1;
 
   writeJsonFile(statsFile(), stats); // 寫檔失敗不影響回應，下次還有機會

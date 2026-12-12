@@ -8,7 +8,7 @@ import "server-only";
 //   - 裝置／瀏覽器／作業系統：從 UA 粗分成幾類，UA 本身不存
 //   - 新訪客／新工作階段：瀏覽器端用 localStorage／sessionStorage 記「來過沒」，伺服器只收到 true/false
 // 檔案：data/visits-detail.json（VISITS_DETAIL_FILE，scripts/server.js 設）。寫入跟 visitor-stats 一樣同步 read-modify-write。
-import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { dataFile, readJsonFile, readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { twDate, twHour } from "@scripts/lib/tw-time.js";
 
 export type VisitInput = { path?: unknown; ref?: unknown; newSession?: unknown; newVisitor?: unknown };
@@ -164,7 +164,9 @@ export function addVisit(detail: VisitDetail, input: VisitInput, ua: string, now
 
 /** 寫檔（同步：理由見 /api/visitor-stats 的 POST 註解） */
 export function recordVisit(input: VisitInput, ua: string, now = new Date(), country?: string): void {
-  const next = addVisit(readDetail() ?? emptyDetail(now), input, ua, now, country);
+  const cur = readJsonForRewrite<VisitDetail>(detailFile()); // 壞檔不能當成沒有再覆寫（已改名保留並記 log，這次不寫）
+  if (cur.skip) return;
+  const next = addVisit(cur.value ?? emptyDetail(now), input, ua, now, country);
   writeJsonFile(detailFile(), next); // 寫不進去不影響回應
 }
 

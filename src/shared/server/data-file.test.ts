@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { dataFile, readJsonFile, writeJsonFile } from "./data-file";
+import { dataFile, readJsonFile, readJsonForRewrite, writeJsonFile } from "./data-file";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kbs-data-"));
 afterEach(() => {
@@ -29,5 +29,21 @@ describe("data-file", () => {
     expect(fs.existsSync(`${f}.tmp`)).toBe(false);
     fs.writeFileSync(f, "{壞掉");
     expect(readJsonFile(f)).toBeNull();
+  });
+});
+
+describe("readJsonForRewrite（累計統計檔：壞檔不當成沒有）", () => {
+  it("不存在→從零（null）；正常→照舊；壞檔→skip、改名保留、不覆寫", () => {
+    process.env.LOGS_DIR = path.join(dir, "logs");
+    const f = path.join(dir, "acc.json");
+    expect(readJsonForRewrite(f)).toEqual({ skip: false, value: null });
+    writeJsonFile(f, { TW: 3 });
+    expect(readJsonForRewrite(f)).toEqual({ skip: false, value: { TW: 3 } });
+    fs.writeFileSync(f, '{"TW":');
+    expect(readJsonForRewrite(f)).toEqual({ skip: true });
+    expect(fs.existsSync(f)).toBe(false);
+    expect(fs.readdirSync(dir).filter((n) => n.startsWith("acc.json.corrupt-"))).toHaveLength(1);
+    expect(fs.readFileSync(path.join(dir, "logs", "errors.log"), "utf8")).toContain("data-corrupt");
+    delete process.env.LOGS_DIR;
   });
 });

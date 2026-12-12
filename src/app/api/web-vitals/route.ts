@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { writeJsonFile } from "@/shared/server/data-file";
+import { readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { readLimitedJson } from "@/shared/server/request-guard";
-import { KEEP_TARGETS, NAV_METRICS, isAttributed, p75, readTargets, readVitals, targetsFile, vitalsFile, vitalsKey } from "@/features/stats/lib/web-vitals";
+import { KEEP_TARGETS, NAV_METRICS, isAttributed, p75, readVitals, targetsFile, vitalsFile, vitalsKey, type Vitals, type VitalsTargets } from "@/features/stats/lib/web-vitals";
 import { isVitalsNav } from "@/features/stats/lib/vitals-nav";
 import { isValidTarget } from "@/features/stats/lib/vitals-target";
 import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
@@ -65,7 +65,9 @@ export async function POST(req: NextRequest) {
   const key = vitalsKey(page, device === "mobile", nav);
 
   // await 都在上面；從這裡開始到寫檔是同步的，不會跟其他 request 交錯（見 visitor-stats）
-  const vitals = readVitals();
+  const cur = readJsonForRewrite<Vitals>(vitalsFile()); // 壞檔不能當成空的再覆寫（已改名保留並記 log）
+  if (cur.skip) return new NextResponse(null, { status: 204 });
+  const vitals = cur.value ?? {};
   if (!(key in vitals) && Object.keys(vitals).length >= MAX_KEYS) return new NextResponse(null, { status: 204 });
   const values = ((vitals[key] ??= {})[name] ??= []);
   const rounded = name === "CLS" ? Math.round(value * 1000) / 1000 : Math.round(value);
@@ -76,7 +78,9 @@ export async function POST(req: NextRequest) {
 
   // 是哪個元素造成的：只記第一次載入的（站內換頁、bfcache 前端不送 target）
   if (nav === undefined && isAttributed(name) && isValidTarget(target)) {
-    const targets = readTargets();
+    const t = readJsonForRewrite<VitalsTargets>(targetsFile());
+    if (t.skip) return new NextResponse(null, { status: 204 });
+    const targets = t.value ?? {};
     const list = (targets[name] ??= []);
     list.push([page, rounded, target, device === "mobile" ? 1 : 0]);
     if (list.length > KEEP_TARGETS) list.splice(0, list.length - KEEP_TARGETS);
