@@ -34,6 +34,45 @@ async function pool(items, n, fn) {
   return out;
 }
 
+/**
+ * React 串流會把 Suspense 裡的內容先留 `<template id="P:x">` 空位，真正內容隨後塞在 `<div hidden id="S:x">…</div><script>$RS("S:x","P:x")</script>`，
+ * 瀏覽器執行 $RS 才搬進去。所以「FAQPage JSON-LD 往後到第一個 </section>」在原始 HTML 裡會被空位截斷，數到的 <details> 時多時少
+ * （2026-12-13，天氣頁 JSON-LD 3／畫面 1～2，訪客實際看到 3）。這裡照 $RS 的做法把空位換成內容，再數題目。
+ */
+export function resolveStreaming(html) {
+  const parts = new Map();
+  for (const m of html.matchAll(/<div hidden id="S:([0-9a-z]+)">/g)) {
+    // 第一個 $RS 的 <script> 前面還帶著函式定義（`$RS=function…;$RS("S:1","P:1")`），所以從呼叫處往回找 </div><script>
+    const call = html.indexOf(`$RS("S:${m[1]}","P:${m[1]}")`, m.index);
+    const end = call < 0 ? -1 : html.lastIndexOf("</div><script>", call);
+    if (end > m.index) parts.set(m[1], html.slice(m.index + m[0].length, end));
+  }
+  let out = html;
+  // 內容裡還可能有下一層空位；每圈至少換掉一個，換不動就停
+  for (let n = 0; n < 20; n++) {
+    let hit = false;
+    out = out.replace(/<template id="P:([0-9a-z]+)"><\/template>/g, (all, id) => {
+      const body = parts.get(id);
+      if (body === undefined) return all;
+      hit = true;
+      return body;
+    });
+    if (!hit) break;
+  }
+  return out;
+}
+
+/** 畫面上的 FAQ 題數：裝著 FAQPage JSON-LD 的那個 <section>（共用 ToolFaq 與專題頁自畫的都算）裡的題目 <details>，先還原串流位置 */
+export function visibleFaqCount(rawHtml) {
+  const html = resolveStreaming(rawHtml);
+  const at = html.search(/"@type":\s*"FAQPage"/);
+  const start = at < 0 ? -1 : html.lastIndexOf("<section", at);
+  const end = start < 0 ? -1 : html.indexOf("</section>", at);
+  const sec = start >= 0 && end > start ? html.slice(start, end) : "";
+  // 2026-12-07 頁尾整併：整區外面多包一層可收合的 <details class="group/faq">，那層不是題目，不算
+  return (sec.match(/<details\b(?![^>]*group\/faq)/g) ?? []).length;
+}
+
 export async function audit(base, { concurrency = 6, log = () => {} } = {}) {
   const entries = await readSitemap(base);
   const paths = new Set(entries.map((e) => e.path));
@@ -87,13 +126,7 @@ export async function audit(base, { concurrency = 6, log = () => {} } = {}) {
     if (faq.length > 1) add("faq-duplicate", e.path, `${faq.length}`);
     if (faq[0]) {
       const q = faq[0].mainEntity?.length ?? 0;
-      // 畫面上的題目：裝著 FAQPage JSON-LD 的那個 <section>（共用的 ToolFaq 是 tool-faq-title；專題頁自己畫的也算，2026-12-07 元旦連假頁）
-      const at = html.search(/"@type":\s*"FAQPage"/);
-      const start = at < 0 ? -1 : html.lastIndexOf("<section", at);
-      const end = start < 0 ? -1 : html.indexOf("</section>", at);
-      const sec = start >= 0 && end > start ? html.slice(start, end) : "";
-      // 2026-12-07 頁尾整併：整區外面多包一層可收合的 <details class="group/faq">，那層不是題目，不算
-      const visible = (sec.match(/<details\b(?![^>]*group\/faq)/g) ?? []).length;
+      const visible = visibleFaqCount(html);
       if (visible !== q) add("faq-count", e.path, `JSON-LD ${q}／畫面 ${visible}`);
     }
     if (!nodes.some((n) => n["@type"] === "BreadcrumbList") && e.path.replace(/^\/(en|ja)(?=\/)/, "").split("/").length > 2) add("no-breadcrumb", e.path);
