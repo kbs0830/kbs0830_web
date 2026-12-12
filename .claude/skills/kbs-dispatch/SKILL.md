@@ -185,6 +185,11 @@ git -C .claude/worktrees/dispatch-merge push origin HEAD:main
 - E2E、build 的長輸出在背景跑，只 `tail` 結果和失敗項。
 - 工人偏便宜的模型：照清單改用 Haiku 或 Copilot，一般實作用 Sonnet，只有設計判斷多的才用 Opus。
 - 三家 AI 討論只在大改版時開；收斂時只讀各家的結論段。
+- **brief 最後一行一律寫「回報不超過 15 行：commit、改前→改後、測試結果、要使用者決定的事；細節寫進檔案」**（2026-12-12 使用者問怎麼省 token：當天 13 個工人合計約 200 萬 token，回報常 50 行以上）
+- 「每個檔案改哪幾行列得出來」的修正（改字、改測試斷言、照清單改名）先交 `kbs-copilot-edit`（不吃 Claude 額度），不開 Claude 工人
+- E2E／build 在桌機跑不花 token，花的是讀輸出：只 grep `passed|failed|flaky|skipped` 和失敗標題
+- 截圖只抽看 1 張最關鍵的（每張約 1～2 千 token）
+- 對話變長後每個通知回合都貴：**每批上線就換新總機**（使用者 12/12 再確認「上線後換新總機」）
 
 ## 換總機（2026-12-11）
 
