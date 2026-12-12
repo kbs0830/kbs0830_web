@@ -344,7 +344,7 @@ function FootprintPanel({ en }: { en: boolean }) {
           <li key={c.country}>
             <span aria-hidden className="mr-1.5">{c.flag}</span>
             <span className="text-(--text)">{en ? c.countryEn : c.country}</span>
-            {c.cities.length > 0 && <span className="text-(--muted) break-keep">{en ? " — " : "　"}{(en ? c.citiesEn : c.cities).join(" · ")}</span>}
+            {c.cities.length > 0 && <span className="text-(--muted) break-keep">{en ? ": " : "　"}{(en ? c.citiesEn : c.cities).join(" · ")}</span>}
           </li>
         ))}
         <li className="pt-2.5 border-t border-(--border) text-(--muted)">
