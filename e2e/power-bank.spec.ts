@@ -119,3 +119,30 @@ test("深色模式：axe 沒有違規（刻度條底色跟字色對比）", asyn
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`), path).toEqual([]);
   }
 });
+
+test("預設結果標明是範例（20,000 mAh × 3.7 V），改輸入後消失；網址帶輸入時不顯示", async ({ page }) => {
+  await page.goto("/tools/power-bank");
+  await expect(page.getByTestId("pb-example")).toContainText("預設範例：20,000 mAh × 3.7 V");
+  await fillUntil(page, /容量/, "10000", /37\s*Wh/);
+  await expect(page.getByTestId("pb-example")).toHaveCount(0);
+  await page.goto("/tools/power-bank?mah=20000");
+  await expect(page.getByTestId("pb-example")).toHaveCount(0);
+  await page.goto("/ja/tools/power-bank");
+  await expect(page.getByTestId("pb-example")).toContainText("初期値の例");
+});
+
+test("100 Wh 邊界：說明寫清楚正好 100 算可以帶，手機 390 刻度條文字互不重疊", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const wh of ["100", "99.9", "101", "160"]) {
+    await page.goto(`/tools/power-bank?wh=${wh}`);
+    await expect(page.getByTestId("wh-scale-note")).toContainText("剛好 100 Wh 算「可以帶」");
+    const boxes = await page.getByTestId("wh-scale").locator("text").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom })));
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        const hit = a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+        expect(hit, `wh=${wh} 文字 ${i} 與 ${j} 重疊`).toBe(false);
+      }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});

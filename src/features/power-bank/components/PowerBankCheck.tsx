@@ -41,8 +41,11 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
   const [volt, setVolt] = useState(() => num(p.get("v"), 100) || LIMITS.defaultV);
   const [whIn, setWhIn] = useState(() => num(p.get("wh"), 100_000));
   const [qty, setQty] = useState(() => Math.min(10, Math.max(1, Math.round(num(p.get("n"), 10)) || 1)));
+  // 網址沒帶任何輸入、使用者也還沒動過＝畫面上的 74 Wh 是預設範例（20,000 mAh × 3.7 V），不是通用答案
+  const [touched, setTouched] = useState(() => p.has("mah") || p.has("wh") || p.has("v") || p.has("n"));
 
   const sync = (next: { mode?: "mah" | "wh"; mah?: number; volt?: number; whIn?: number; qty?: number }) => {
+    setTouched(true);
     const m = next.mode ?? mode;
     const q = new URLSearchParams();
     if (m === "wh") {
@@ -81,6 +84,14 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
         {findings.length > 0 && (
           <p className="font-mono text-3xl font-light tabular-nums text-(--text)" data-testid="pb-wh">
             {fmtWh(wh)} <span className="text-base text-(--muted)">Wh</span>
+          </p>
+        )}
+        {findings.length > 0 && !touched && (
+          <p className="-mt-2 text-xs font-light text-(--muted) leading-relaxed text-pretty" data-testid="pb-example">
+            {t(
+              `這是預設範例：${mah.toLocaleString("en-US")} mAh × ${usedVolt} V ÷ 1000 ＝ ${fmtWh(wh)} Wh。在下面改成你的行動電源，結果會跟著變。`,
+              `これは初期値の例です：${mah.toLocaleString("en-US")}mAh × ${usedVolt}V ÷ 1000 ＝ ${fmtWh(wh)}Wh。下で手持ちのモバイルバッテリーの数値に変えると、結果も変わります。`,
+            )}
           </p>
         )}
         <p className={`text-lg font-light text-pretty ${findings.length ? MARK[overall].cls : "text-(--muted)"}`}>

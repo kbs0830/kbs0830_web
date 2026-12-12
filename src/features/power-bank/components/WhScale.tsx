@@ -25,13 +25,14 @@ export default function WhScale({ wh, locale = "zh-Hant" }: { wh: number; locale
   const mid = (a: number, b: number) => (x(a) + x(b)) / 2;
   const txt = BAR_Y + BAR_H / 2 + 4;
   return (
+    <div className="space-y-1.5">
     <svg viewBox={`0 0 ${W} 92`} role="img" aria-label={desc} className="block w-full max-w-md h-auto" data-testid="wh-scale">
       <rect x={x(0)} y={BAR_Y} width={x(LIMITS.freeWh) - x(0)} height={BAR_H} fill="var(--accent-lt)" />
       <rect x={x(LIMITS.freeWh)} y={BAR_Y} width={x(LIMITS.maxWh) - x(LIMITS.freeWh)} height={BAR_H} fill="var(--surface)" />
       <rect x={x(LIMITS.maxWh)} y={BAR_Y} width={x(MAX) - x(LIMITS.maxWh)} height={BAR_H} fill="var(--warn-lt)" />
       <rect x={X0} y={BAR_Y} width={X1 - X0} height={BAR_H} fill="none" stroke="var(--border)" />
       <text x={mid(0, LIMITS.freeWh)} y={txt} textAnchor="middle" fontSize="12" fill="var(--accent)">
-        {ja ? "持込可" : "可以帶"}
+        {ja ? "持込可（100含む）" : "可以帶（含 100）"}
       </text>
       <text x={mid(LIMITS.freeWh, LIMITS.maxWh)} y={txt} textAnchor="middle" fontSize="12" fill="var(--text)">
         {ja ? "要確認" : "先問航空公司"}
@@ -55,12 +56,16 @@ export default function WhScale({ wh, locale = "zh-Hant" }: { wh: number; locale
       </text>
       {has && (
         <g>
-          <path d={`M${mx - 6} 22 L${mx + 6} 22 L${mx} ${BAR_Y - 2} Z`} fill="var(--text)" />
+          <path d={`M${mx - 6} 22 L${mx + 6} 22 L${mx} ${BAR_Y - 2} Z`} fill="var(--text)" stroke="var(--surface)" strokeWidth="1.5" paintOrder="stroke" />
           <text x={lx} y="14" textAnchor={anchor} fontSize="13" fontWeight="500" fill="var(--text)" fontFamily="var(--font-mono)">
             {label}
           </text>
         </g>
       )}
     </svg>
+    <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty" data-testid="wh-scale-note">
+      {ja ? "境界：ちょうど100Whは「持込可」側（100Wh以下）。100Whを超え160Wh以下は航空会社に確認、160Wh超は不可。" : "邊界：剛好 100 Wh 算「可以帶」這邊（100 Wh 以下含 100）；超過 100 到 160 Wh 先問航空公司；超過 160 Wh 不能帶。"}
+    </p>
+    </div>
   );
 }
