@@ -14,6 +14,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const net = require("node:net");
 const path = require("node:path");
 
 const STOPPING = "stopping.json";
@@ -104,6 +105,46 @@ function beingStopped(base, { isAlive = pidAlive, now = Date.now(), maxAgeMs = S
 }
 
 /**
+ * 佔住 port 的空 listener（start 在 build 的一兩分鐘內佔著，build 完才放掉開 server）。
+ * 2026-12-12：外面有人連上這個 port（例如別的程式掃 port、list 的探測、瀏覽器分頁）時——
+ *   · 連線一直不斷 → close() 的 callback 永遠不來，start 卡在「放掉 listener」那一步、build 完不開 server；
+ *   · 連線被對方 reset → socket 沒有 error handler，Unhandled 'error' 讓 start 整個行程崩掉，也不開 server。
+ * 所以每條連進來的 socket 都吃掉錯誤、馬上關掉，放掉時也把還沒關的全部 destroy。
+ * @param {number} port
+ * @param {string} [host]
+ * @returns {Promise<net.Server | null>} 佔不到（已有人用）回 null
+ */
+function reservePort(port, host = "::") {
+  return new Promise((resolve) => {
+    const s = net.createServer((sock) => {
+      sock.on("error", () => {});
+      sock.destroy();
+    });
+    s.on("error", () => {}); // listening 之後的錯誤（例如 EMFILE）不要讓行程崩掉
+    s.once("error", () => resolve(null)); // 佔不到
+    s.once("listening", () => resolve(s));
+    s.listen(port, host); // 預設 "::"：dual-stack，IPv4、IPv6 有人佔都算佔用
+  });
+}
+
+/**
+ * 放掉 reservePort 佔的 listener。close() 一呼叫就不再接新連線、port 立刻空出來；
+ * callback 要等所有連線結束才來，所以最多等 timeoutMs 就往下走，不讓 start 卡在這裡。
+ * @param {net.Server} server
+ * @param {number} [timeoutMs]
+ */
+function releasePort(server, timeoutMs = 3000) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs);
+    timer.unref();
+    server.close(() => {
+      clearTimeout(timer);
+      resolve(undefined);
+    });
+  });
+}
+
+/**
  * 從 PORT_MIN 往上挑第一個能用的 port：有人正在停的跳過，其餘用 reserve 實際佔看看（佔得到就是空的）
  * @template T
  * @param {{ min: number, max: number, registry: string, reserve: (port: number) => Promise<T | null>, isStopping?: (base: string) => boolean }} o
@@ -174,4 +215,4 @@ function findOrphans(listeners, registered) {
     .toSorted((a, b) => a.port - b.port);
 }
 
-module.exports = { STOPPING, RESERVE, ownerPid, markReserved, readReservations, markStopping, clearStopping, beingStopped, firstFreePort, removeIfOwned, parseListeners, findOrphans, pidAlive };
+module.exports = { reservePort, releasePort, STOPPING, RESERVE, ownerPid, markReserved, readReservations, markStopping, clearStopping, beingStopped, firstFreePort, removeIfOwned, parseListeners, findOrphans, pidAlive };

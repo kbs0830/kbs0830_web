@@ -53,7 +53,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
-const { markStopping, beingStopped, firstFreePort, removeIfOwned, markReserved, RESERVE, readReservations, parseListeners, findOrphans } = require("./lib/test-registry.js");
+const { reservePort, releasePort, markStopping, beingStopped, firstFreePort, removeIfOwned, markReserved, RESERVE, readReservations, parseListeners, findOrphans } = require("./lib/test-registry.js");
 const { createProgressTracker } = require("./lib/e2e-progress.js");
 const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, freeCommitGb } = require("./lib/cpu-load.js");
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
@@ -256,12 +256,7 @@ function portFree(port) {
  *  中間別的 session 也挑到同一個 port 先開了，這邊的 server 起不來（EADDRINUSE），檢查卻打到對方的 server 回 200，以為成功。
  *  現在挑到就先用一個空的 listener 佔著，build 完、開 server 前一刻才放掉 */
 function reserve(port) {
-  return new Promise((resolve) => {
-    const s = net.createServer();
-    s.once("error", () => resolve(null));
-    s.once("listening", () => resolve(s));
-    s.listen(port, "::"); // dual-stack：IPv4、IPv6 有人佔都算佔用
-  });
+  return reservePort(port); // dual-stack；連進來的 socket 馬上關掉（scripts/lib/test-registry.js 說明 2026-12-12 的兩種卡法）
 }
 
 async function pickPort(wanted) {
@@ -419,7 +414,7 @@ async function start(a) {
       await sleep(fake * 1000);
       console.log(`[假 build] 完成 :${port}`);
     }, { recordHistory: !!process.env.TEST_QUEUE_DIR });
-    await new Promise((r) => holder.close(r));
+    await releasePort(holder);
     fs.rmSync(base, { recursive: true, force: true });
     return;
   }
@@ -470,7 +465,7 @@ async function start(a) {
   }
 
   // build 完才放掉佔位的 listener，馬上開 server（中間只差幾毫秒，別的 session 搶不到）
-  await new Promise((r) => holder.close(r));
+  await releasePort(holder);
   const outFile = path.join(base, "server.out");
   const out = fs.openSync(outFile, "w");
   const child = spawn(process.execPath, [path.join(repo, "scripts", "server.js")], {

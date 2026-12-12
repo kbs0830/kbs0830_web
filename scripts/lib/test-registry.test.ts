@@ -2,7 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { beingStopped, findOrphans, firstFreePort, markReserved, markStopping, ownerPid, parseListeners, readReservations, removeIfOwned } from "./test-registry.js";
+import net from "node:net";
+import { beingStopped, findOrphans, firstFreePort, markReserved, markStopping, ownerPid, parseListeners, readReservations, releasePort, removeIfOwned, reservePort } from "./test-registry.js";
 
 // 2026-12-07：A 在 stop 3200、B 同時 start 挑到 3200，A 收尾時把 B 的資料夾刪了（B 的 tsc.log ENOENT）
 let reg: string;
@@ -145,5 +146,55 @@ describe("孤兒：在聽 3200～3299 但沒有登記", () => {
       { port: 3203, pid: 49988, registeredPid: null },
       { port: 3205, pid: 400, registeredPid: 401 },
     ]);
+  });
+});
+
+// 2026-12-12：build 完卡在 holder.close（有人連著佔位 listener 不放）、或崩在 ECONNRESET（連線被 reset），start 都不開 server
+describe("reservePort／releasePort：外面有人連到佔位的 port", () => {
+  const free = () =>
+    new Promise<number>((resolve) => {
+      const s = net.createServer().listen(0, () => {
+        const p = (s.address() as net.AddressInfo).port;
+        s.close(() => resolve(p));
+      });
+    });
+
+  it("連著不放的連線也不會讓 releasePort 卡住，放掉後 port 馬上能再佔", async () => {
+    const port = await free();
+    const holder = await reservePort(port);
+    expect(holder).not.toBeNull();
+    const client = net.connect({ host: "127.0.0.1", port });
+    client.on("error", () => {});
+    await new Promise((r) => client.once("connect", r));
+    const t = Date.now();
+    await releasePort(holder!);
+    expect(Date.now() - t).toBeLessThan(2000);
+    client.destroy();
+    const again = await reservePort(port);
+    expect(again).not.toBeNull();
+    await releasePort(again!);
+  });
+
+  it("對方 reset 連線不會丟出沒人接的 error 事件", async () => {
+    const port = await free();
+    const holder = await reservePort(port);
+    const errors: unknown[] = [];
+    const onUncaught = (e: unknown) => errors.push(e);
+    process.on("uncaughtException", onUncaught);
+    const client = net.connect({ host: "127.0.0.1", port });
+    client.on("error", () => {});
+    await new Promise((r) => client.once("connect", r));
+    client.resetAndDestroy();
+    await new Promise((r) => setTimeout(r, 200));
+    process.off("uncaughtException", onUncaught);
+    expect(errors).toEqual([]);
+    await releasePort(holder!);
+  });
+
+  it("port 已經有人用就回 null", async () => {
+    const port = await free();
+    const first = await reservePort(port);
+    expect(await reservePort(port)).toBeNull();
+    await releasePort(first!);
   });
 });
