@@ -241,7 +241,8 @@ test("日本語の家電チェック：初期値は日本の家電（100V）を�
   await page.goto("/ja/tools/plug-check");
   await expect(page.getByLabel("行き先（コンセントのある場所）")).toHaveValue("tw");
   await expect(page.getByLabel(/機器に表示された電圧/)).toHaveValue("100");
-  const result = page.locator("[aria-live='polite']").first();
+  // 家電チェック（PlugAppliances、role=status）が上に増えたので、電圧判定（PlugCheck）の aria-live だけを取る
+  const result = page.locator("[aria-live='polite']:not([role='status'])").first();
   await expect(result).toContainText("使えますが、注意が必要な点があります");
   await expect(result).toContainText("約 121%");
   await page.getByLabel("行き先（コンセントのある場所）").selectOption("eu");

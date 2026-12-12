@@ -270,8 +270,20 @@ const nextConfig: NextConfig = {
       // /tools/flight-time 要改參數名，另外寫在 app/tools/flight-time/route.ts
       // 猜錯的網址（2026-12-12 使用者實玩打到 404；站內沒有連過去，推測是瀏覽器補完或瀏覽工具猜的）
       { source: "/tools/baggage-rules", destination: "/tools/luggage-rules", permanent: true },
-      { source: "/tools/airport-to-city/:city", destination: "/tools/airport-to-city", permanent: true },
-      { source: "/en/tools/airport-to-city/:city", destination: "/en/tools/airport-to-city", permanent: true },
+      // 機場頁的網址是機場代碼（/fuk），打城市名（/fukuoka）的轉到對應機場；東京有成田、羽田兩個，轉回總覽
+      ...(
+        [
+          ["fukuoka", "fuk"],
+          ["osaka", "kix"],
+          ["nagoya", "ngo"],
+          ["sapporo", "cts"],
+          ["okinawa", "oka"],
+          ["naha", "oka"],
+          ["tokyo", ""],
+        ] as const
+      ).flatMap(([city, code]) =>
+        ["", "/en"].map((p) => ({ source: `${p}/tools/airport-to-city/${city}`, destination: `${p}/tools/airport-to-city${code ? `/${code}` : ""}`, permanent: true })),
+      ),
       { source: "/tools/user-agent", destination: "/tools/ai-crawlers#ua", permanent: true },
       { source: "/tools/kanji-n5", destination: "/tools/kanji-jp#n5", permanent: true },
       { source: "/tools/tailwind-v4-vars", destination: "/tools/csp#tailwind-v4-vars", permanent: true },
