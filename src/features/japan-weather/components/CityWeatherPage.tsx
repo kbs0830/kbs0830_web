@@ -21,6 +21,7 @@ import AnswerLayout from "@/features/japan-weather/components/route-weather/Answ
 import CityFlightCard from "@/features/japan-weather/components/route-weather/CityFlightCard";
 import { AsideLinks, AsideSummary } from "@/features/japan-weather/components/route-weather/cards";
 import SunStrip from "@/features/japan-weather/components/SunStrip";
+import JaOutfitGuide from "@/features/japan-weather/components/JaOutfitGuide";
 import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
 import { localeHref, type Locale } from "@/shared/i18n/config";
 
@@ -276,6 +277,9 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
         <SunStrip sun={today.sun} locale={locale} />
         <p className="mt-2 text-xs font-light text-(--muted)">{en ? "Japan Standard Time (1 hour ahead of Taiwan)." : ja ? "日本標準時（台湾より1時間早い）です。" : "日本時間（比台灣快 1 小時）。"}</p>
       </section>
+
+      {/* 日本語版だけ（2026-12-12）：気温別の服装と衣替え。今日の最高気温の区間を強調 */}
+      {ja && <JaOutfitGuide id={id} temp={todayF?.max} tempLabel="今日の最高" month={today.month} />}
 
       <ToolFaq href={`/tools/${jpCity(id).slug}`} locale={locale} />
       <ToolNote locale={locale}>

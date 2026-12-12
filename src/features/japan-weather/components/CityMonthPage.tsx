@@ -15,6 +15,7 @@ import { toolPath } from "@/shared/registry/tool-en";
 import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/shared/registry/weather-cities";
 import { CITY_JA, cityMonthInfoJa } from "@/features/japan-weather/lib/climate-ja";
 import { localeHref, type Locale } from "@/shared/i18n/config";
+import JaOutfitGuide from "@/features/japan-weather/components/JaOutfitGuide";
 import { dayOfYear, fmtMD, SAKURA_NORMALS } from "@/features/sakura/lib/sakura";
 import AnswerLayout from "@/features/japan-weather/components/route-weather/AnswerLayout";
 import CityFlightCard from "@/features/japan-weather/components/route-weather/CityFlightCard";
@@ -425,6 +426,11 @@ function CityMonthPageJa({ id, month }: { id: JpCityId; month: number }) {
         </ul>
         {i.rainNote && <p className="mt-4 text-sm font-light text-(--muted) leading-relaxed">{i.rainNote}</p>}
       </section>
+
+      {/* 気温別の服装・衣替え（2026-12-12、日本語クエリ「N度 服装」「衣替え」）：この月の平均最高気温の区間を強調 */}
+      <div className="mb-10 -mt-4">
+        <JaOutfitGuide id={id} temp={c.high} tempLabel="平均最高" month={month} />
+      </div>
 
       <MonthSun id={id} month={month} locale="ja" />
 
