@@ -1,3 +1,4 @@
+import WardPicker from "@/features/fukuoka-garbage/components/WardPicker";
 import CollapsePanel from "@/shared/ui/CollapsePanel";
 import { BULKY_STEPS, CATEGORIES, CHECKED, NEW_RULES_FROM, RULES_EFFECTIVE_UNTIL, SRC, SUNSET_TO_MIDNIGHT, WARD_DAYS, type Category } from "@/features/fukuoka-garbage/data/rules";
 
@@ -52,19 +53,7 @@ export default function GarbageGuide() {
             收集日當天，日落後到 24 時前拿出去，用福岡市指定袋。可燃每週 2 次，不可燃、空瓶與寶特瓶各每月 1 次；大型垃圾要先預約。
           </p>
         </div>
-        <div data-testid="fg-wards">
-          <h3 className="text-sm font-normal text-(--text)">我這區星期幾收？</h3>
-          <p className="mt-1 text-xs font-light leading-relaxed text-(--muted) text-pretty">收集日依區、町名而定，這頁不編；點你住的區，在官方表格找你的町名那一行。</p>
-          <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {WARD_DAYS.map((w) => (
-              <li key={w.ja}>
-                <a href={w.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-sm border border-(--border) bg-(--surface) px-2 text-sm text-(--text) hover:border-(--accent) hover:text-(--accent)">
-                  {w.zh}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <WardPicker wards={WARD_DAYS} />
         <div data-testid="fg-notice">
           <p className="text-xs font-light leading-relaxed text-(--muted) text-pretty">
             這頁寫的是到 {RULES_EFFECTIVE_UNTIL.replaceAll("-", "/")} 為止的規則；{NEW_RULES_FROM.replaceAll("-", "/")} 起新增「プラスチック」分別。

@@ -34,6 +34,24 @@ test("第一屏：今晚怎麼丟＋七個區的官方收集日連結", async ({
   for (const a of await links.all()) await expect(a).toHaveAttribute("href", /^https:\/\/www\.city\.fukuoka\.lg\.jp\/kankyo\/kateigomi\/life\//);
 });
 
+test("選區後重新整理：首屏仍顯示你的區與官方連結，可清除", async ({ page }) => {
+  await page.goto("/tools/fukuoka-garbage");
+  await expect(page.getByTestId("fg-my-ward")).toHaveCount(0);
+  const hakata = page.getByTestId("fg-wards").getByRole("link", { name: "博多區" });
+  await hakata.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault()));
+  await hakata.click();
+  await page.reload();
+  const mine = page.getByTestId("fg-my-ward");
+  await expect(mine).toContainText("博多區");
+  await expect(mine.getByRole("link")).toHaveAttribute("href", /007hakata\.html$/);
+  await expect(mine).toContainText("以官方查詢為準");
+  expect((await mine.boundingBox())!.y).toBeLessThan(844);
+  await mine.getByRole("button", { name: /清除/ }).click();
+  await expect(page.getByTestId("fg-my-ward")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("fg-my-ward")).toHaveCount(0);
+});
+
 test("2027 年 2 月預告、查品項導向官方（不做品項查詢）", async ({ page }) => {
   await page.goto("/tools/fukuoka-garbage");
   await expect(page.getByTestId("fg-notice")).toContainText("2027/01/31");
