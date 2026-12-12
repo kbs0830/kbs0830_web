@@ -35,6 +35,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $main = if ($repo -match '[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$') { (Resolve-Path (Join-Path $repo "..\..\..")).Path } else { $repo }
 . (Join-Path $PSScriptRoot "lib\logger.ps1")
 . (Join-Path $PSScriptRoot "lib\notify.ps1")
+. (Join-Path $PSScriptRoot "lib\deploy-lock.ps1")  # 正在部署＝鎖在、30 分鐘內、deploy.ps1 還活著（孤兒鎖不算，2026-12-13）
 
 $logDir = if ($env:LOGS_DIR) { $env:LOGS_DIR } else { Join-Path $main "logs" }
 $dataDir = Join-Path $main "data"
@@ -55,7 +56,7 @@ if ($IfDue) {
             $stamp = Get-Content $stampFile -Raw -Encoding utf8 | ConvertFrom-Json
             if ($stamp.date -eq $today) { exit 0 }
         }
-        if (Test-Path $deployLock) { exit 0 }
+        if (Test-Deploying -LockPath $deployLock) { exit 0 }
         # 正式站沒回應就不跑（那是 watchdog 要處理的事，不是頁面問題）
         try { $null = Invoke-WebRequest -Uri "$BaseUrl/" -UseBasicParsing -TimeoutSec 10 } catch { exit 0 }
         New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
@@ -103,7 +104,7 @@ try {
     $stopReason = $null
     $watchDeploy = $BaseUrl -match '^https?://(localhost|127\.0\.0\.1):3000/?$'
     while (-not $p.WaitForExit(5000)) {
-        if ($watchDeploy -and (Test-Path $deployLock)) { $stopReason = "DEPLOY" }
+        if ($watchDeploy -and (Test-Deploying -LockPath $deployLock)) { $stopReason = "DEPLOY" }
         elseif ((Get-Date) -gt $started.AddMinutes($TimeoutMinutes)) { $stopReason = "TIMEOUT" }
         if ($stopReason) {
             # 只砍自己開的這一棵（Playwright 的 node 跟它的 Chromium），不碰正式站的 node

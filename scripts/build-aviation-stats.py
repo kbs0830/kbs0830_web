@@ -32,7 +32,9 @@ import defusedxml.ElementTree as ET  # 下載來的檔案不信任：用會擋 X
 import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "src" / "lib" / "travel" / "aviation-stats.json"
+# 2026-12-09 重構後搬到 features/（舊路徑 src/lib/travel/ 讓 12/10～12/12 的排程每天 FileNotFoundError）。
+# 檔案不存在就直接停：民航局只給最新月份、要併進既有 JSON，從空的開始等於丟掉累積的月資料（不能用 mkdir 修）
+OUT = ROOT / "src" / "features" / "air-travel-stats" / "data" / "aviation-stats.json"
 UA = {"User-Agent": "Mozilla/5.0 (kbs0830-aviation-stats build script)"}
 
 CAA_DATASET = "https://data.gov.tw/dataset/33238"
@@ -223,6 +225,8 @@ def main() -> None:
     ap.add_argument("--caa-ods")
     ap.add_argument("--force", action="store_true", help="資料沒變也照樣寫檔（排程的端到端測試用）")
     args = ap.parse_args()
+    if not OUT.exists():  # 先檢查再下載：路徑錯了就不用白跑一趟
+        sys.exit(f"找不到既有資料檔 {OUT}（搬過家？）——不從空的開始，免得蓋掉累積的月資料")
 
     tmp = Path(tempfile.mkdtemp(prefix="aviation-stats-"))
     if args.caa_ods:
@@ -245,7 +249,7 @@ def main() -> None:
     caa = parse_caa(ods)
     jnto = parse_jnto(xlsx)
 
-    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    old = json.loads(OUT.read_text(encoding="utf-8"))
     monthly = {**old.get("taiwanMonthly", {}), **caa["monthly"]}  # 新資料蓋掉舊的（民航局事後會修正）
     airports = {**old.get("airports", {}), caa["period"]: caa["airports"]}
     # 年資料只收「整年」：今年的那列是 1 月到最新月的累計，不是全年，放進來會讓年對年的比較看起來像大崩跌

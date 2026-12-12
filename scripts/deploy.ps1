@@ -217,6 +217,11 @@ Log "===== Deploy started ====="
 # 部署鎖（2026-11-29）：scripts/test-server.js 看到這個檔就先等部署做完再 build，不要跟部署搶 CPU
 # （18:15 那次就是測試 build、E2E 跟部署擠在一起，部署的 build 逾時、把快取弄壞）。finally 一定會刪
 $deployLock = Join-Path $repo "data\deploying.lock"
+# 寫鎖前先看有沒有別人的鎖（2026-12-13）：孤兒鎖（上次部署被砍）記一行就蓋掉；還活著的部署只記警告，不擋（CI 的 concurrency 已經排隊，撞上多半是手動跑）
+. (Join-Path $PSScriptRoot "lib\deploy-lock.ps1")
+$prevLock = Get-DeployLockState -LockPath $deployLock
+if ($prevLock.Deploying -and $prevLock.LockPid -ne $PID) { Log "[WARN] 已經有另一個部署在跑：$($prevLock.Reason)。兩個部署可能 build 進同一個槽" }
+elseif ($prevLock.Orphan) { Log "上次部署留下孤兒鎖：$($prevLock.Reason)，蓋掉" }
 try { Set-Content -Path $deployLock -Value "$PID $(Get-Date -Format o)" -Encoding ascii } catch { }
 
 try {

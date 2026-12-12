@@ -3,6 +3,9 @@
 #      D: 是另一顆實體硬碟（C: 是 NVMe、D: 是 HDD），C: 壞掉時還在
 #   2. GitHub 私有 repo kbs0830/kbs0830_backup：整包 tar.gz 用 AES-256 加密後 commit，
 #      git 歷史就是版本紀錄。整台桌機壞掉／失竊時靠這份——解密金鑰要另外存在密碼管理器
+#   3. 本機 D:\04_專案與工作\02_kbs0830\mirror\（2026-12-13）：大、又只會一直長的東西（草稿的截圖、國道路況歷史）只留一份「只加不刪」的鏡像，
+#      不進每天那份、也不進 GitHub 加密包（30 份 × 數百 MB 太浪費；加密包是單一檔案，GitHub 單檔上限 100 MB）。
+#      robocopy 只複製新的／改過的檔，來源刪掉的檔鏡像照樣留著（誤刪救得回來）；restore-drill.ps1 只比對每天那份跟 GitHub，不看鏡像
 #
 # 由 watchdog.ps1 每 5 分鐘帶 -IfOlderThanHours 24 呼叫（不另開排程工作：建排程要管理員權限），
 # 超過 24 小時沒成功備份才真的跑。手動跑：powershell -File scripts\backup.ps1
@@ -42,7 +45,19 @@ function Log($msg) { Write-TimestampedLog -LogFile $logFile -Message $msg }
 function Copy-IfExists($from, $to) {
     if (-not (Test-Path $from)) { Log "  （略過，不存在）$from"; return }
     New-Item -ItemType Directory -Path (Split-Path -Parent $to) -Force | Out-Null
-    Copy-Item -Path $from -Destination $to -Recurse -Force
+    # -ErrorAction Stop（2026-12-13）：以前複製失敗只印紅字、照樣寫「備份成功」
+    Copy-Item -Path $from -Destination $to -Recurse -Force -ErrorAction Stop
+}
+
+# robocopy：只複製新的／改過的檔（/S 含子資料夾、不建空資料夾），不加 /PURGE＝目的地多的檔不刪。exit code 8 以上才是失敗
+function Invoke-Robocopy($from, $to, [string[]]$opts) {
+    if (-not (Test-Path $from)) { Log "  （略過，不存在）$from"; return }
+    $out = & robocopy $from $to @opts /S /R:2 /W:2 /NP /NFL /NDL /NJH /NJS 2>&1
+    if ($LASTEXITCODE -ge 8) { throw "robocopy 失敗（exit $LASTEXITCODE）：$from → $to`n$(($out | Select-Object -Last 10) -join "`n")" }
+}
+function Get-FolderMB($dir) {
+    if (-not (Test-Path $dir)) { return 0 }
+    return [math]::Round(((Get-ChildItem $dir -Recurse -File -Force | Measure-Object Length -Sum).Sum) / 1MB, 1)
 }
 
 try {
@@ -62,6 +77,21 @@ try {
     Copy-IfExists (Join-Path $repo "data\visits-detail.json") (Join-Path $dest "data\visits-detail.json")  # 訪客分析（2026-11-12）
     Copy-IfExists (Join-Path $repo "data\radar.json") (Join-Path $dest "data\radar.json")  # 自家雷達每天的彙總（2026-11-21）
     Copy-IfExists (Join-Path $repo "data\uptime.log") (Join-Path $dest "data\uptime.log")  # 可用率紀錄（2026-11-21，/status）
+    # 2026-12-13 健康檢查補的：不在 git、重新抓也抓不回來的累計資料（每天這份＋GitHub 加密包，合計約 5 MB）
+    #   search-console-daily：超過 Google 的保留期（16 個月）就再也抓不到；airport-delays：每天累積的機場延誤；radar-csv：自家雷達原始紀錄
+    #   其餘是各種累計統計（壞掉＝歸零，2026-12 健康檢查 §10-2）
+    foreach ($name in "search-console-daily", "airport-delays.json", "radar-csv", "usage-events", "not-found.json", "response-times.json",
+        "feedback.json", "site-searches.json", "hero-stats.json", "radar-callsigns.json", "web-vitals-targets.json") {
+        Copy-IfExists (Join-Path $repo "data\$name") (Join-Path $dest "data\$name")
+    }
+    # 草稿與研究稿（content\drafts，不在 git）：文字檔（md／mdx／json…約 2 MB）進每天這份；截圖（約 320 MB）只進下面的 mirror
+    Invoke-Robocopy (Join-Path $repo "content\drafts") (Join-Path $dest "drafts") @("/XF", "*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.avif", "*.mp4", "*.webm")
+    # 只在桌機、不進 git 的 Claude 設定：hookify 防呆規則、權限設定、這個專案的記憶資料夾（重灌就要重寫）
+    Get-ChildItem (Join-Path $repo ".claude") -Filter "hookify.*.local.md" -File -ErrorAction SilentlyContinue |
+        ForEach-Object { Copy-IfExists $_.FullName (Join-Path $dest "claude\$($_.Name)") }
+    Copy-IfExists (Join-Path $repo ".claude\settings.local.json") (Join-Path $dest "claude\settings.local.json")
+    $memoryDir = Join-Path $userHome ".claude\projects\$($repo -replace '[^A-Za-z0-9]', '-')\memory"   # C:\Users\x\Desktop\kbs0830_web-master → C--Users-x-Desktop-kbs0830-web-master
+    Copy-IfExists $memoryDir (Join-Path $dest "claude\memory")
     # 站長後台資料庫：待辦、完成紀錄、決策、操作紀錄（2026-11-26 起待辦的正本在這裡）。
     # 2026-11-27 改 WAL 模式後不能直接複製 .db（資料可能還在 -wal）：用 VACUUM INTO 產生一致的單檔，並自己跑 integrity_check（TODO S1）
     if (Test-Path (Join-Path $repo "data\admin.db")) {
@@ -77,6 +107,13 @@ try {
     foreach ($name in "deploy.log", "watchdog.log", "backup.log") {
         Copy-IfExists (Join-Path $repo "logs\$name") (Join-Path $dest "logs\$name")
     }
+
+    # --- 只加不刪的鏡像（大檔，只在本機 D:，見檔案開頭第 3 點）---
+    $mirrorRoot = Join-Path $backupRoot "mirror"
+    Invoke-Robocopy (Join-Path $repo "content\drafts") (Join-Path $mirrorRoot "drafts-images") @("*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.avif", "*.mp4", "*.webm")
+    # 國道即時路況歷史（2026-12-07 起每 5 分鐘一筆，一年約 230 MB，保留 400 天）：TDX 只給現在的路況，漏掉就補不回來
+    Invoke-Robocopy (Join-Path $repo "data\freeway-history") (Join-Path $mirrorRoot "freeway-history") @()
+    Log "  mirror：草稿截圖 $(Get-FolderMB (Join-Path $mirrorRoot 'drafts-images')) MB、國道歷史 $(Get-FolderMB (Join-Path $mirrorRoot 'freeway-history')) MB（D: 剩 $([math]::Round((Get-PSDrive D -ErrorAction SilentlyContinue).Free / 1GB)) GB）"
 
     # --- 系統設定（不在任何檔案裡，只活在 Task Scheduler / 服務設定）---
     $tasksDir = Join-Path $dest "tasks"

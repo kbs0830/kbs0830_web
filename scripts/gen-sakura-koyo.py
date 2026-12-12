@@ -28,7 +28,7 @@ PAGES = {
     "kaedeRed": ("phn_014.html", "かえでの紅葉日"),
     "kaedeFall": ("phn_015.html", "かえでの落葉日"),
 }
-OUT = Path(__file__).resolve().parent.parent / "src" / "lib" / "koyo" / "data.json"
+OUT = Path(__file__).resolve().parent.parent / "src" / "features" / "koyo" / "data" / "data.json"  # 2026-12-09 重構後的位置
 
 
 def fetch(name: str) -> str:

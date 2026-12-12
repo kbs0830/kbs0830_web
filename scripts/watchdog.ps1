@@ -25,6 +25,7 @@ $runnerProcessName = "Runner.Listener"
 . (Join-Path $PSScriptRoot "lib\logger.ps1")
 . (Join-Path $PSScriptRoot "lib\health-check.ps1")
 . (Join-Path $PSScriptRoot "lib\notify.ps1")
+. (Join-Path $PSScriptRoot "lib\deploy-lock.ps1")
 
 function Log($msg) { Write-TimestampedLog -LogFile $logFile -Message $msg }
 # 通知結果也記進 log；沒寄（Clear-Alert 回 $null）就不寫
@@ -41,14 +42,27 @@ if ($inMaintenance -and (Get-Item $maintenanceFlag).LastWriteTime -lt (Get-Date)
 }
 if (-not $inMaintenance) { Notify (Clear-Alert -Key "maintenance-long" -Subject "✅ 維修模式已關閉") }
 
+# --- 部署鎖（2026-12-13，scripts\lib\deploy-lock.ps1）---
+# 正在部署＝鎖存在、30 分鐘內、寫鎖的 deploy.ps1 還活著。孤兒鎖（部署被砍、PID 已死）不算，下面的檢查照常跑。
+$deployLockFile = Join-Path $repo "data\deploying.lock"
+$deployState = Get-DeployLockState -LockPath $deployLockFile
+$deploying = $deployState.Deploying
+
 # --- 網站健康檢查 ---
+# 部署中照樣檢查（uptime.log 記真實狀態），但失敗不重啟、不寄信、也不寄「恢復」：
+# 2026-12-12 14:26:00 部署停站裝套件，14:26:12 watchdog 健檢失敗就把站重啟，跟部署互撞。
+# deploy.ps1 自己會啟動／切槽／退回，失敗也會自己寄信；部署被砍掉的話鎖會變孤兒，下一輪就照常處理。
+$deployDeferred = $false
 if ($inMaintenance) {
     $result = @{ Success = $true; Reason = "維修模式，跳過" }
 } else {
     $result = Test-SiteHealth -Url "http://localhost:3000/" -MaxWaitSeconds 10
 }
 
-if (-not $result.Success) {
+if (-not $result.Success -and $deploying) {
+    $deployDeferred = $true
+    Log "[INFO] 網站健康檢查失敗，但$($deployState.Reason)：不重啟，交給 deploy.ps1（$($result.Reason)）"
+} elseif (-not $result.Success) {
     # 正常時不寫 log，避免每 5 分鐘一筆灌爆 watchdog.log；只在異常/處理過程才記錄。
     Log "[WARN] 網站健康檢查失敗：$($result.Reason)"
     Log "嘗試重啟 Task Scheduler 工作 '$siteTaskName'"
@@ -78,7 +92,7 @@ if (-not $result.Success) {
         $exitCode = 1
     }
 }
-if ($exitCode -eq 0) { Notify (Clear-Alert -Key "site" -Subject "✅ 網站已恢復正常") }
+if ($exitCode -eq 0 -and -not $deployDeferred) { Notify (Clear-Alert -Key "site" -Subject "✅ 網站已恢復正常") }
 
 # --- 從外網經 Cloudflare Tunnel 打一次 ---
 # 2026-10-29 那次是 origin 健康、Tunnel 斷了 4 天，上面的 localhost 檢查完全看不出來。
@@ -88,7 +102,7 @@ if ($exitCode -eq 0) { Notify (Clear-Alert -Key "site" -Subject "✅ 網站已�
 # 連續兩輪（間隔 5 分鐘）都失敗才寄信：2026-11-13 01:46 Tunnel 慢了一分鐘，一輪失敗就寄了「掛了」＋「恢復」兩封。
 # 真的斷線最晚 10 分鐘內還是會知道。第一輪失敗記在 data\alerts\tunnel.pending。
 $tunnelPending = Join-Path $repo "data\alerts\tunnel.pending"
-if ($exitCode -eq 0 -and -not $inMaintenance) {
+if ($exitCode -eq 0 -and -not $inMaintenance -and -not $deployDeferred) {
     $public = Test-SiteHealth -Url "https://kbs0830.com/" -MaxWaitSeconds 30
     # 首頁跟 JS chunk 都是 Cloudflare 快取回的，Tunnel 斷了也照樣 200：2026-11-29 22:11 重開機後 Cloudflared（延遲啟動）晚了幾分鐘才起來，
     # 那段時間所有即時頁、API 都是 530，這裡卻記 p=1。再打一次 Cloudflare 一定不快取的 /api/（快取規則排除 /api/），回得來才算外網通
@@ -253,11 +267,11 @@ if (Test-Path $hostFile) {
 # 部署只換 Next 槽，前門（scripts\server.js＋它 require 的 scripts\lib）是長駐行程，改了要重啟才載入。deploy.ps1 會偵測並重啟，
 # 這裡是保險：前門開機時記下的程式（data\frontdoor-code.json）跟上線那一槽 build 的 commit（槽資料夾的 kbs-commit.txt）比，前門的檔案有不一樣就是落後
 # （12-01 安全修正 6cc1e59 推上去 33 分鐘沒生效就是這樣）。比的是上線的 commit、不是磁碟：build 失敗時磁碟比線上新，前門跟著舊版是對的。
-# 部署中（data\deploying.lock）不看：前門在部署最後才重啟。連續兩輪（5 分鐘）都落後才寄信，6 小時一封；恢復寄一封。
+# 部署中（$deploying，孤兒鎖不算）不看：前門在部署最後才重啟。連續兩輪（5 分鐘）都落後才寄信，6 小時一封；恢復寄一封。
 # 不知道的情況（加這功能以前開的前門沒有紀錄、槽是以前 build 的沒有 commit、git 讀不到）不判斷
 $fdPending = Join-Path $repo "data\alerts\frontdoor-stale.pending"
 $fdLib = Join-Path $PSScriptRoot "lib\frontdoor-code.ps1"
-if ((Test-Path $fdLib) -and -not (Test-Path (Join-Path $repo "data\deploying.lock"))) {
+if ((Test-Path $fdLib) -and -not $deploying) {
     . $fdLib
     $fd = Get-FrontDoorCode -CtlPath (Join-Path $PSScriptRoot "frontdoor-ctl.js")
     if ($fd.Info -and $fd.Info.behindDeployed -eq $true) {
@@ -285,10 +299,10 @@ if ((Test-Path $fdLib) -and -not (Test-Path (Join-Path $repo "data\deploying.loc
 # --- origin/main 有會部署的 commit 卻一直沒上線（2026-12-02，scripts\lib\undeployed.js）---
 # 12-02 00:34 的 a07ebc2：runner 的 Worker 在 CPU 滿載時沒接到工作被 Listener 砍掉，deploy.ps1 根本沒跑，
 # 所以 deploy.log 沒紀錄、deploy.ps1 的失敗信也不會寄。只能從結果看：上線那一槽的 commit 落後 origin/main，落後的內容又是會觸發部署的。
-# 同一個 origin/main 頭連續 20 分鐘都這樣才寄（正常部署 1～3 分鐘，排隊／build 佇列最多再等一陣）；部署中（data\deploying.lock）不算。
+# 同一個 origin/main 頭連續 20 分鐘都這樣才寄（正常部署 1～3 分鐘，排隊／build 佇列最多再等一陣）；部署中（$deploying，孤兒鎖不算）不算。
 # 6 小時一封；上線追上了寄一封恢復。查不到（沒有槽紀錄、git／網路失敗）就不判斷，不寄。
 $undeployedFile = Join-Path $repo "data\alerts\undeployed.pending"   # 內容：<origin/main 頭> <第一次看到的時間 ISO>
-if ((Get-Process -Name $runnerProcessName -ErrorAction SilentlyContinue) -and -not (Test-Path (Join-Path $repo "data\deploying.lock"))) {
+if ((Get-Process -Name $runnerProcessName -ErrorAction SilentlyContinue) -and -not $deploying) {
     try {
         $liveCommit = if ($fd -and $fd.Info -and $fd.Info.slot) { "$($fd.Info.slot.commit)" } else { "" }
         if ($liveCommit) {

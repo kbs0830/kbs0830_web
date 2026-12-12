@@ -32,6 +32,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $main = if ($repo -match '[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$') { (Resolve-Path (Join-Path $repo "..\..\..")).Path } else { $repo }
 . (Join-Path $PSScriptRoot "lib\logger.ps1")
 . (Join-Path $PSScriptRoot "lib\notify.ps1")
+. (Join-Path $PSScriptRoot "lib\deploy-lock.ps1")  # 正在部署＝鎖在、30 分鐘內、deploy.ps1 還活著（孤兒鎖不算，2026-12-13）
 
 $logDir = if ($env:LOGS_DIR) { $env:LOGS_DIR } else { Join-Path $main "logs" }
 $logFile = Join-Path $logDir "overflow-check.log"
@@ -56,7 +57,7 @@ if (-not $NoWait) { Start-Sleep -Seconds 90 }
 # 手動對測試站（-BaseUrl http://localhost:32xx）跑不用等部署，低優先順序就不會搶到部署的 CPU
 # （2026-11-30 驗證這支時正式站 1～2 分鐘部署一次，對測試站跑連續被中止 6 次）
 $watchDeploy = $BaseUrl -match '^https?://(localhost|127\.0\.0\.1):3000/?$'
-if ($watchDeploy -and (Test-Path $deployLock)) { Log "略過：又有新的部署在跑，部署完會再檢查一次"; exit 0 }
+if ($watchDeploy -and (Test-Deploying -LockPath $deployLock)) { Log "略過：又有新的部署在跑，部署完會再檢查一次"; exit 0 }
 if (Test-Superseded) { Log "略過：已經有更新的一輪檢查"; exit 0 }
 
 $cli = Join-Path $main "node_modules\@playwright\test\cli.js"
@@ -79,7 +80,7 @@ try {
 
     $stopReason = $null
     while (-not $p.WaitForExit(5000)) {
-        if ($watchDeploy -and (Test-Path $deployLock)) { $stopReason = "新的部署開始了，部署完會再檢查一次" }
+        if ($watchDeploy -and (Test-Deploying -LockPath $deployLock)) { $stopReason = "新的部署開始了，部署完會再檢查一次" }
         elseif (Test-Superseded) { $stopReason = "有更新的一輪檢查開始了" }
         elseif ((Get-Date) -gt $started.AddMinutes($TimeoutMinutes)) { $stopReason = "TIMEOUT" }
         if ($stopReason) {
