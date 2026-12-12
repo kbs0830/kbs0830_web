@@ -50,6 +50,20 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
 8. **回查部署**（背景）：等 `logs/deploy.log` 出現 `Deploy succeeded|Deploy FAILED`，再 `curl` 正式站確認這批的改動看得到。FAILED：先看原因（記憶體？tsc？），線上會留在舊槽、不會壞
 9. **收尾**：`admin-db.js todo done`、`dispatch-status.js set <名> --state merged --note "MM/DD HH:mm 上線（<hash>）"`、封存工人 session、收 worktree（**shell 的 cwd 不能在要刪的 worktree 裡**，不然刪資料夾會被拒）
 
+## 2026-12-12 實測（一天推 4 批）
+| 批 | 內容 | E2E | 結果 |
+|---|---|---|---|
+| 7 | 7 顆（新頁 3 個） | 475 項 | 1 項 quick-jump 不穩，正式站驗 3 次 OK 後推 |
+| 8 | 3 個工具頁＋測試 | 465 項 14.3 分（全站掃描，元件影響 968 頁） | 3 失敗：2 個斷言跟不上新文字、1 個 `Target crashed`；修完只重跑那 3 支 20 項 7.6 分 |
+| 9 | 4 顆 | 604 項 18.2 分 | 全過 |
+
+- `src/features/**` 的元件改動幾乎都超過 150 頁 → 每批都是全站掃描，預估 15～20 分鐘
+- 一行起站（背景 `start` 偶爾 build 完不開 server 的補救，見 kbs-test-3200）：
+  `node scripts/test-server.js start > $L 2>&1; grep -q "✓ http" $L || node scripts/test-server.js start --no-build >> $L 2>&1`
+- E2E 結果 log 只看 `grep -E "passed|failed|flaky|skipped"` 跟 `^  [0-9]+\) \[` 那幾行（省 token）
+- 等 E2E 時 Stop hook 會問「為什麼沒推」：回一句「全站 E2E 還在跑，過了才推」即可
+- 工人回報後還有背景工作（自己的 E2E）時，通知會說「最後的話沒送到」：用 SendMessage 請它「跑完用 SendMessage 回報」
+
 ## 數字怎麼調
 - 合併 worker：`scripts/test-server.js` 的 `isMerge(a) ? 8 : 5`；單次強制 `TEST_E2E_WORKERS=10`。
   CPU 忙（>70%）會自動降，但**開跑瞬間的尖峰不算**（12/08 修）：旁邊剛好有 build 時 CPU 73% 曾害整輪 8→2、708 項跑 40 分鐘以上；
