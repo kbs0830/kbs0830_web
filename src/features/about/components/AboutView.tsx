@@ -1,6 +1,8 @@
 import Link from "next/link";
 import PageShell from "@/shared/layout/PageShell";
 import AboutSection from "@/features/home/components/AboutSection";
+import FeaturedWorks from "@/features/about/components/FeaturedWorks";
+import ContactBlock from "@/features/about/components/ContactBlock";
 import type { Locale } from "@/shared/i18n/config";
 
 // /about、/en/about（2026-12-07 首頁改版第二批 #4）：完整自介——照片、三句話、狀態卡、Spotify、雷達，加歷程／技能／開発活動／足跡四個分頁。
@@ -16,6 +18,9 @@ export default function AboutView({ locale = "zh-Hant" }: { locale?: Locale }) {
       intro={en ? "Who I am, what I'm learning, where I've been." : "我是誰、在學什麼、去過哪裡。"}
     >
       <AboutSection locale={locale} variant="full" />
+      {/* 2026-12-13（麻糬 A1／A2）：分頁下面加精選作品、找我；證照連結仍在最下面 */}
+      <FeaturedWorks locale={locale} />
+      <ContactBlock locale={locale} />
       {/* 證照與獲獎（2026-12-11）：/credentials 只有中文版，這裡是它的站內入口（seo-audit 抓孤兒頁） */}
       {!en && (
         <p className="mt-12 text-sm font-light text-(--muted)">

@@ -22,7 +22,7 @@ import { flightStats } from "@/features/travel/lib/flights";
 import { hotelStats } from "@/features/travel/lib/hotels";
 import { coreSkillNames, planningCountries, skillTierOf, skills, statusHiddenOnMobile, statusLines, statusLinesEn, timeline, visitedCountries } from "@/features/about/lib/about";
 import { projectCountForTag, tagForSkill } from "@/features/projects/lib/projects";
-import { RADAR_LIVE_URL } from "@/shared/site/site";
+import { GITHUB_URL, RADAR_LIVE_URL } from "@/shared/site/site";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import { localeHref, type Locale } from "@/shared/i18n/config";
 
@@ -32,6 +32,9 @@ import { localeHref, type Locale } from "@/shared/i18n/config";
 // 技能 chip、到訪城市共用的小膠囊樣式
 const pill = "px-3 py-1 text-xs font-light text-(--muted) border border-(--border) rounded-sm bg-(--surface) tracking-wide";
 const pillHover = "hover:border-(--accent) hover:text-(--accent) transition-colors cursor-default";
+// 技能 chip（2026-12-13 A6）：可點的（有作品用到）是靛藍字＋靛藍細框＋底線，hover 反白；不可點的只是淡色字、沒有框也沒有底線，一眼分得出來（原本只差虛線底線）
+const chipLink = "px-3 py-1 text-xs font-normal text-(--accent) border border-(--accent) rounded-sm bg-(--accent-light) tracking-wide underline decoration-(--accent) underline-offset-4 hover:bg-(--accent) hover:text-(--bg) hover:decoration-transparent transition-colors";
+const chipPlain = "px-1 py-1 text-xs font-light text-(--muted) tracking-wide cursor-default";
 const label = "text-xs tracking-[0.2em] uppercase font-mono";
 
 function ProficiencyDots({ level }: { level: number }) {
@@ -43,8 +46,6 @@ function ProficiencyDots({ level }: { level: number }) {
     </span>
   );
 }
-
-const MOBILE_SKILLS = 5;
 
 type SkillItem = (typeof skills)[0]["items"][0] & { nameEn?: string };
 
@@ -58,13 +59,13 @@ function SkillChip({ item, className = "inline-flex", en, dots = true }: { item:
       href={`${en ? "/en" : ""}/projects?tag=${encodeURIComponent(tag)}`}
       data-filter-tag={tag}
       title={en ? `Projects using ${tag} (${projectCountForTag(tag)})` : `看用到 ${tag} 的作品（${projectCountForTag(tag)} 個）`}
-      className={`${className} items-center ${pill} hover:border-(--accent) hover:text-(--accent) transition-colors underline decoration-dotted decoration-(--border) underline-offset-4`}
+      className={`${className} items-center ${chipLink}`}
     >
       {name}
       {level}
     </a>
   ) : (
-    <span className={`${className} items-center ${pill} ${pillHover}`}>
+    <span className={`${className} items-center ${chipPlain}`}>
       {name}
       {level}
     </span>
@@ -92,22 +93,8 @@ function TierRows({ items, en }: { items: SkillItem[]; en: boolean }) {
   );
 }
 
-// 手機先露出前面整層（加起來不超過 5 個，通常就是「熟練」那層），其他收進「還有 N 個」；
-// 照層切才不會同一層被切成兩半、展開後又出現一次「會用」。總數 6 個以下（学習中那類）全部直接顯示
-function splitForMobile(sorted: SkillItem[]): [SkillItem[], SkillItem[]] {
-  if (sorted.length <= MOBILE_SKILLS + 1) return [sorted, []];
-  let n = 0;
-  for (const [, list] of Map.groupBy(sorted, (i) => skillTierOf(i.level))) {
-    if (n + list.length > MOBILE_SKILLS) break;
-    n += list.length;
-  }
-  const cut = n || MOBILE_SKILLS;
-  return [sorted.slice(0, cut), sorted.slice(cut)];
-}
-
 function SkillGroup({ group, defaultOpen, en }: { group: (typeof skills)[0]; defaultOpen: boolean; en: boolean }) {
   const sorted = group.items.toSorted((a, b) => b.level - a.level);
-  const [top, rest] = splitForMobile(sorted);
   return (
     <details open={defaultOpen} className="disclosure group pt-3 first:pt-0">
       <summary className="w-full grid sm:grid-cols-[180px_1fr] gap-3 sm:gap-6 items-center cursor-pointer list-none [&::-webkit-details-marker]:hidden">
@@ -128,22 +115,9 @@ function SkillGroup({ group, defaultOpen, en }: { group: (typeof skills)[0]; def
           <SkillChip key={item.name} item={item} en={en} />
         ))}
       </div>
-      {/* 手機（TODO P7，2026-11-28 先做「前 5 個」，2026-12-02 改版加上文字分組）：
-          熟練度分層寫字，前面整層先露出來，其他收在「還有 N 個」裡（巢狀 <details>，零 JS） */}
+      {/* 手機：熟練度用文字分組、一層一列（2026-12-02）。2026-12-13 A6：拿掉第二層「還有 N 個」，分類展開就是全部（核心技能已經不在這裡，每類最多 8 項） */}
       <div className="sm:hidden pt-4">
-        <TierRows items={top} en={en} />
-        {rest.length > 0 && (
-          <details className="group/more">
-            <summary className="inline-flex min-h-11 items-center gap-1.5 text-xs font-light text-(--muted) cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <span className="group-open/more:hidden">{en ? `${rest.length} more` : `還有 ${rest.length} 個`}</span>
-              <span className="hidden group-open/more:inline">{en ? "Show less" : "收起"}</span>
-              <span aria-hidden className="text-(--accent) text-[10px] transition-[rotate] duration-200 group-open/more:rotate-180">▾</span>
-            </summary>
-            <div className="pt-2">
-              <TierRows items={rest} en={en} />
-            </div>
-          </details>
-        )}
+        <TierRows items={sorted} en={en} />
       </div>
     </details>
   );
@@ -164,12 +138,12 @@ function TimelineTitle({ text, zh }: { text: string; zh: boolean }) {
   );
 }
 
-// 滑鼠移上去、或鍵盤/觸控 focus 時展開補充說明——純 CSS（group-hover / group-focus），不需要 state
-function TimelineItem({ item, index, en }: { item: (typeof timeline)[0]; index: number; en: boolean }) {
+// 最新一項（最後一個）手機上預設展開（2026-12-13 A3）；其餘滑鼠移上去、或鍵盤/觸控 focus 時展開補充說明——純 CSS（group-hover / group-focus），不需要 state
+function TimelineItem({ item, index, en, defaultOpen = false }: { item: (typeof timeline)[0]; index: number; en: boolean; defaultOpen?: boolean }) {
   return (
     <Reveal from="left" duration={0.5} delay={index * 0.08} margin={60} className="group/tl flex items-start gap-6">
       <p className="text-xs text-(--accent) tracking-[0.15em] w-[60px] shrink-0 pt-0.5 text-right font-mono">{item.year}</p>
-      <TimelineCard className="relative flex-1 pl-8 pr-8 sm:pr-0 py-3.5 -my-3.5 cursor-pointer group/item text-left">
+      <TimelineCard defaultOpen={defaultOpen} className="relative flex-1 pl-8 pr-8 sm:pr-0 py-3.5 -my-3.5 cursor-pointer group/item text-left">
         {/* 手機看不出可以點開（TODO P8，2026-11-28）：右邊一個淡淡的「＋」，點開（focus）時轉 45° 變成「×」，跟技能分類 ▸ 轉向同一套語言。
             桌機是滑鼠移上去就展開，不需要提示 */}
         <span
@@ -210,7 +184,7 @@ function TimelinePanel({ en }: { en: boolean }) {
         <div className="space-y-6">
           {timeline.map((item, i) => (
             // 同一年可以有兩件事（2024：全國佳作、高工畢業），key 不能只用年份
-            <TimelineItem key={`${item.year}-${item.zh}`} item={item} index={i} en={en} />
+            <TimelineItem key={`${item.year}-${item.zh}`} item={item} index={i} en={en} defaultOpen={i === timeline.length - 1} />
           ))}
         </div>
       </div>
@@ -259,6 +233,11 @@ function TimelineRow({ en }: { en: boolean }) {
 function SkillsPanel({ en }: { en: boolean }) {
   const all = skills.flatMap((g) => g.items) as SkillItem[];
   const core = coreSkillNames.flatMap((n) => all.filter((i) => i.name === n));
+  // 「其餘技能」不再重複列核心那 10 項（2026-12-13 A6）；整類都是核心的就不出現
+  const rest = skills
+    .map((g) => ({ ...g, items: g.items.filter((i) => !(coreSkillNames as readonly string[]).includes(i.name)) }))
+    .filter((g) => g.items.length > 0);
+  const restCount = rest.reduce((n, g) => n + g.items.length, 0);
   return (
     <>
       <div className="grid sm:grid-cols-[180px_1fr] gap-3 sm:gap-6 items-baseline">
@@ -273,7 +252,7 @@ function SkillsPanel({ en }: { en: boolean }) {
       <details className="disclosure group/all mt-6 pt-2 border-t border-(--border)">
         <summary className="flex items-center gap-2 min-h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-light text-(--muted) hover:text-(--accent) transition-colors">
           <span aria-hidden className="text-(--accent) text-xs transition-[rotate] duration-200 group-open/all:rotate-90">▸</span>
-          <span className="group-open/all:hidden">{en ? `All skills (${skillCount})` : `全部技能（${skillCount} 項）`}</span>
+          <span className="group-open/all:hidden">{en ? `More skills (${restCount})` : `其餘技能（${restCount} 項）`}</span>
           <span className="hidden group-open/all:inline">{en ? "Show core skills only" : "只看核心技能"}</span>
         </summary>
         <div className="pt-4">
@@ -289,8 +268,8 @@ function SkillsPanel({ en }: { en: boolean }) {
             </span>
           </p>
           <div className="space-y-3 divide-y divide-(--border)">
-            {skills.map((group, i) => (
-              <SkillGroup key={group.category} group={group} defaultOpen={i === 0} en={en} />
+            {rest.map((group, i) => (
+              <SkillGroup key={group.category} group={group as (typeof skills)[0]} defaultOpen={i === 0} en={en} />
             ))}
           </div>
         </div>
@@ -325,6 +304,31 @@ async function ActivityPanel({ en }: { en: boolean }) {
         </>
       )}
       <p className="text-xs text-(--muted) font-light mt-2 font-mono">github.com/kbs0830 · {en ? "public contributions" : "公開貢獻紀錄"}</p>
+      {/* 2026-12-13 A5（麻糬：單日 200 次沒說明、易被懷疑灌水）：照 GitHub 公開貢獻頁原樣顯示；組成用 GitHub API 對過（過去一年的提交約八成在本站 repo），自動提交有哪些見 repo 的 commit 紀錄 */}
+      <p className="mt-4 max-w-prose text-sm font-light leading-relaxed text-(--muted)">
+        {en
+          ? "Numbers are shown as GitHub's public contribution page counts them (commits, pull requests, issues). Most are commits to this site's repo; automated commits (deploy-generated files, the daily-updated profile README) are counted too, so a busy day doesn't mean that much was typed by hand."
+          : "數字照 GitHub 公開貢獻頁原樣顯示（提交、PR、issue 都算）。大多是本站 repo 的提交，部署產生的檔案、個人首頁 README 每天自動更新的提交也算在裡面，所以單日次數高不代表那天手寫了那麼多。"}
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm font-light">
+        {[
+          { repo: "kbs0830_web", note: en ? "this site" : "本站" },
+          { repo: "election-analysis", note: en ? "election data analysis" : "選舉數據分析" },
+          { repo: "kbs0830", note: en ? "profile README" : "個人首頁 README" },
+        ].map((r) => (
+          <li key={r.repo}>
+            <a
+              href={`${GITHUB_URL}/${r.repo}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)"
+            >
+              <span className="font-mono text-xs">{r.repo}</span>
+              <span className="text-xs text-(--muted) no-underline">{r.note} ↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
@@ -582,9 +586,10 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
             // 2026-12-07 C3：預設分頁改成開発活動（熱力圖約 230px）、技能預設收合成核心 10 項後，24.5／29rem 在預設畫面下面空出約 160～230px 的白，
             // 整頁白白多一截 → 降到 15rem（只防「分頁面板縮到 0」的跳動）。代價：點到歷程／足跡時，下面的區塊會往下移一次（使用者自己點的，不算 CLS）
             // 只加在顯示中的那頁：hidden="until-found" 的面板還佔版面（content-visibility），加了會多出好幾頁空白
-            panelClassName="[&:not([hidden])]:min-h-[15rem]"
-            // 2026-12-07 C3：預設顯示「開発活動」（程式是這個網站的主角；原本預設歷程）。順序不變
-            defaultKey="activity"
+            // 2026-12-13 A3／A7：預設分頁改回歷程（最高的一頁），不再需要最小高度——技能收合時只有核心 10 項，原本的 15rem 在下面留一大片空白
+            sticky
+            // 2026-12-07 C3 改成開発活動；2026-12-13 A3（麻糬實測：只捲不點的人只看到一張圖）改回「歷程」，第一眼是故事線。順序不變
+            defaultKey="timeline"
             items={[
               // 英文版 label＝labelEn：Tabs 看到兩個一樣就只顯示一行
               { key: "timeline", label: en ? "Timeline" : "歷程", labelEn: "Timeline", count: timeline.length, panel: <TimelinePanel en={en} /> },

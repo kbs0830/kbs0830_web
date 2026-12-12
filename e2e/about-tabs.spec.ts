@@ -28,13 +28,13 @@ test("/about、/projects（含英文版）不再轉址回首頁；舊的 /#about
 });
 
 // About 的分頁（2026-11-05：歷程／技能／活動／足跡原本一路往下排，改成分頁讓首頁短一點）
-// 2026-12-07 C3：預設分頁改成「開発活動」（順序不變：歷程／技能／開発活動／足跡）
-test("About 分頁：預設顯示開発活動，點擊／方向鍵可以切換，收起來的內容仍在 HTML 裡", async ({ page }) => {
+// 2026-12-13 A3：預設分頁改回「歷程」（麻糬：預設開発活動只有一張圖，只捲不點的人錯過其餘三區）；順序不變：歷程／技能／開発活動／足跡
+test("About 分頁：預設顯示歷程，點擊／方向鍵可以切換，收起來的內容仍在 HTML 裡", async ({ page }) => {
   await gotoAbout(page);
   const tabs = page.locator("#about [role=tab]");
   await expect(tabs).toHaveCount(4);
-  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
-  await expect(tabs.nth(2)).toContainText("開発活動");
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.nth(0)).toContainText("歷程");
 
   // 沒選中的面板內容還是在 HTML 裡（搜尋引擎讀得到、Ctrl+F 找得到），只是先藏起來
   const skillsPanel = page.locator("#about [role=tabpanel]").nth(1);
@@ -53,8 +53,37 @@ test("About 分頁：預設顯示開発活動，點擊／方向鍵可以切換�
   await expect(skillsPanel).toBeHidden();
 });
 
-// C3：技能分頁先露出約 10 項核心（熟練），其他收在「全部技能」；C4：生活連結（飛行、住宿、雷達、直播）只在「足跡」分頁，不在首頁常駐
-test("About 技能：先看 10 項核心，「全部技能」展開才有全部分類；技能 chip 連到 /projects?tag=", async ({ page }) => {
+// A3：歷程最新一項（2026）手機上預設展開；A7：分頁列捲動後黏在頁首下面
+test("About 歷程：最新一項預設展開；分頁列 sticky，捲到下面還在畫面上", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await gotoAbout(page);
+  const cards = page.locator("#about [role=button][aria-expanded]");
+  await expect(cards.last()).toHaveAttribute("aria-expanded", "true");
+  await expect(cards.first()).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("tab", { name: /Footprint/ }).click();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const box = await page.locator("#about [role=tablist]").boundingBox();
+  // 手機分頁列被頁首（56px）擋住不會有 y < 56；沒黏的話捲到底會在畫面外
+  expect(box && box.y >= 50 && box.y < 120).toBe(true);
+  await context.close();
+});
+
+// A1／A2：關於頁本體有精選作品與「找我」，不用開選單
+test("About：精選作品 3 張（連到作品頁、雷達不露位置）、找我區塊有 Email 與社群", async ({ page }) => {
+  await gotoAbout(page);
+  const featured = page.locator("section[aria-labelledby=about-featured]");
+  await expect(featured.locator("a")).toHaveCount(3);
+  for (const slug of ["fr24-receiver", "election-map", "kbs0830-web"]) await expect(featured.locator(`a[href="/projects/${slug}"]`)).toHaveCount(1);
+  await expect(featured).not.toContainText(/高雄|座標|經緯度/);
+  const contact = page.locator("section[aria-labelledby=about-contact]");
+  await expect(contact.locator('a[href^="mailto:"]')).toHaveCount(1);
+  for (const host of ["github.com", "linkedin.com", "instagram.com"]) await expect(contact.locator(`a[href*="${host}"]`)).toHaveCount(1);
+  await expect(contact.locator('a[href*="facebook.com"]')).toHaveCount(0);
+});
+
+// C3：技能分頁先露出約 10 項核心（熟練），其他收在「其餘技能」；C4：生活連結（飛行、住宿、雷達、直播）只在「足跡」分頁，不在首頁常駐
+test("About 技能：先看 10 項核心，「其餘技能」展開才有其餘分類（不重複核心）；技能 chip 連到 /projects?tag=", async ({ page }) => {
   await gotoAbout(page);
   await page.getByRole("tab", { name: /Skills/ }).click();
   const panel = page.locator("#about [role=tabpanel]").nth(1);

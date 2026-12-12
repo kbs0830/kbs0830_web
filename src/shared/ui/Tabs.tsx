@@ -27,8 +27,9 @@ type TabItem = {
 //   - 底下那條指示線滑到選中的分頁（直接改 style，不 re-render）；列印時全部面板都印出來（globals.css）
 /** panelClassName：每個面板都加上的 class，例如最小高度——各頁高度差很多時，切換分頁下面的內容才不會整塊上下跳（About，TODO P5） */
 /** syncHash：點分頁時把 #<key> 寫進網址（查詢參數丟掉）（小工具合併頁用：分享出去的網址、重新整理都停在同一個分頁，計算機也靠 hash 認自己的網址參數） */
+/** sticky：分頁列捲動時黏在頁首（PageTopBar，h-14）下面，長分頁不用捲回去才能切（About，2026-12-13 A7）。底色用 --bg 蓋住下面的內容 */
 /** defaultKey：沒有 #hash、也還沒點過時顯示哪一頁（預設第一個；About 預設「開発活動」，2026-12-07 C3）。伺服器端也照它畫，不會閃 */
-export default function Tabs({ items, label, panelClassName = "", syncHash = false, defaultKey }: { items: TabItem[]; label: string; panelClassName?: string; syncHash?: boolean; defaultKey?: string }) {
+export default function Tabs({ items, label, panelClassName = "", syncHash = false, defaultKey, sticky = false }: { items: TabItem[]; label: string; panelClassName?: string; syncHash?: boolean; defaultKey?: string; sticky?: boolean }) {
   // 網址 #<分頁 key> 直接打開那一頁（2026-11-30）：小工具合併後，舊網址轉址到新頁的指定分頁（/tools/user-agent → /tools/ai-crawlers#ua）。
   // hash 決定「預設」是哪一頁，使用者點過之後以點的為準；只認得 items 裡有的 key，其他 hash（#about 這種錨點）不受影響。
   // 伺服器端沒有 hash，照樣先畫第一頁（useSyncExternalStore 的 server snapshot），水合後才換
@@ -148,7 +149,7 @@ export default function Tabs({ items, label, panelClassName = "", syncHash = fal
   return (
     <div>
       {/* 外層 relative 放兩側的「還有」提示：提示不能放在捲動容器裡面（會跟著內容捲走） */}
-      <div className="tab-list relative -mx-6 sm:mx-0 mb-10 md:mb-12">
+      <div className={`tab-list relative -mx-6 sm:mx-0 mb-10 md:mb-12 ${sticky ? "sticky top-14 z-30 bg-(--bg)" : ""}`}>
       <div
         ref={list}
         role="tablist"
