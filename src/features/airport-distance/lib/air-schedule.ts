@@ -65,3 +65,27 @@ export function daysLabel(days: boolean[], lang: "zh" | "en" | "ja" = "zh"): str
   if (lang === "en") return idx.map((i) => DAYS_EN[i]).join(" ");
   return `${lang === "ja" ? "" : "週"}${idx.map((i) => DAYS_ZH[i]).join("")}`;
 }
+
+const toMin = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+
+/**
+ * 表定的實際飛行時間（分鐘），2026-12-12 路線頁「班表去程／回程」用（GSC：回程比去程多約 50 分鐘，「日本→台灣」字群 71 字）。
+ * 每個班號最常見的起降時間（當地時間）換成同一時區再相減，取中位數（跟 japan-weather 的 scheduledMinutes 同一個算法，兩邊數字一致）。
+ * 台灣→日本：日本快 1 小時，所以減 60；日本→台灣（toTaiwan＝true）加 60。跨午夜加一天。沒有直飛班次回 null。
+ */
+export function scheduledBlockMinutes(key: string, toTaiwan: boolean): number | null {
+  const list = scheduledFlights(key)
+    .map((f) => {
+      let d = toMin(f.times[0].arr) - toMin(f.times[0].dep) + (toTaiwan ? 60 : -60);
+      if (d <= 0) d += 1440;
+      return d;
+    })
+    .filter((d) => d > 30 && d < 600)
+    .toSorted((a, b) => a - b);
+  if (list.length === 0) return null;
+  const mid = Math.floor(list.length / 2);
+  return list.length % 2 ? list[mid] : Math.round((list[mid - 1] + list[mid]) / 2);
+}

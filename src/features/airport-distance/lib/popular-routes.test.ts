@@ -119,6 +119,21 @@ describe("熱門航線（V3）", () => {
     for (const f of routeInfo("tpe-fuk")!.faq.slice(0, 1)) expect(f.a).toContain(routeInfo("tpe-fuk")!.time);
   });
 
+  it("班表去程／回程飛行時間（2026-12-12）：兩個方向的頁拿到同一組數字，回程比去程久；沒直飛的是 null；問答帶出數字", () => {
+    const go = routeInfo("tpe-nrt")!;
+    const back = routeInfo("nrt-tpe")!;
+    expect(back.block).toEqual(go.block);
+    expect(go.block.out).not.toBeNull();
+    expect(go.block.back!).toBeGreaterThan(go.block.out!);
+    // 日本→台灣比台灣→日本多 20～100 分鐘（TDX 表定中位數，2026-12 實測桃園成田 185／250）
+    expect(go.block.back! - go.block.out!).toBeGreaterThanOrEqual(20);
+    expect(go.block.back! - go.block.out!).toBeLessThanOrEqual(100);
+    expect(routeInfo("tnn-nrt")!.block).toEqual({ out: null, back: null });
+    expect(back.faq.some((f) => f.q.includes("班表上的飛行時間一樣嗎") && f.a.includes(`${go.block.back! - go.block.out!} 分鐘`))).toBe(true);
+    expect(back.en.faq.some((f) => f.q.includes("same each way") && f.a.includes(`${go.block.back! - go.block.out!} minutes`))).toBe(true);
+    expect(routeInfo("tnn-nrt")!.faq.some((f) => f.q.includes("班表上的飛行時間"))).toBe(false);
+  });
+
   it("title／description 答案先行（2026-12-05）：時間、距離從計算結果帶入，長度在上限內；沒直飛資料的不編航空公司", () => {
     const nf = new Intl.NumberFormat("en-US");
     // 全形字算 1、半形（數字、空白、km）算 0.5：Google 標題是看像素寬度，約 32 個全形字

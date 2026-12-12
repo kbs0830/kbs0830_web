@@ -5,6 +5,7 @@ import JsonLd from "@/shared/ui/JsonLd";
 import PageShell from "@/shared/layout/PageShell";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import RouteTimetable from "@/features/airport-distance/components/RouteTimetable";
+import RouteBothWays from "@/features/airport-distance/components/RouteBothWays";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import { breadcrumbLd } from "@/shared/site/json-ld";
 import { destinationsOf, originsOf, routeInfo, routeSlug, withCode, withCodeEn, type RouteInfo } from "@/features/airport-distance/lib/popular-routes";
@@ -121,6 +122,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
             ? "This site has no direct-flight data for this route (see below)."
             : "本站沒有這條航線的直飛班次資料（見下方說明）。"}
       </p>
+      <RouteBothWays r={r} locale={locale} />
           </>
         }
         aside={

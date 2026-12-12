@@ -78,3 +78,15 @@ test("高雄飛福岡：標題是時刻表搜尋字、時刻表有班號與出�
   await page.goto("/tools/airport-distance/tpe-fuk");
   await expect(page.getByRole("heading", { name: /時刻表 · Timetable/ })).toHaveCount(0);
 });
+
+// 2026-12-12 GSC：航線頁加班表去程／回程（回程比去程久）
+test("航線頁：班表去程／回程並排、日本→台灣頁也有", async ({ page }) => {
+  await page.goto("/tools/airport-distance/nrt-tpe");
+  await expect(page.getByRole("heading", { name: /班表飛行時間 · 去程與回程/ })).toBeVisible();
+  await expect(page.getByText(/從日本飛回台灣比從台灣出發多約 \d+ 分鐘/)).toBeVisible();
+  await page.goto("/en/tools/airport-distance/tpe-nrt");
+  await expect(page.getByRole("heading", { name: "Scheduled flight time, both ways" })).toBeVisible();
+  await expect(page.getByText(/the return from Japan takes about \d+ minutes longer/)).toBeVisible();
+  await page.goto("/ja/tools/airport-distance/nrt-tpe");
+  await expect(page.getByRole("heading", { name: /時刻表の所要時間（往路・復路）/ })).toBeVisible();
+});

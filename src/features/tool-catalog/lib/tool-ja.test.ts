@@ -32,10 +32,10 @@ describe("日文工具清單", () => {
     }
   });
 
-  it("日本發航線的日文問答：4 題、數字跟距離一致、沒有繁中字", () => {
+  it("日本發航線的日文問答：5 題（2026-12-12 加「往復の所要時間」）、數字跟距離一致、沒有繁中字", () => {
     const r = routeInfo("fuk-tpe")!;
     const ja = routeJa(r);
-    expect(ja.faq).toHaveLength(4);
+    expect(ja.faq).toHaveLength(5);
     for (const it of ja.faq) {
       expectJa(it.q, "fuk-tpe");
       expectJa(it.a, "fuk-tpe");

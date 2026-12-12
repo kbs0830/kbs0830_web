@@ -1,6 +1,6 @@
 import type { FaqEntry } from "@/shared/registry/faq-sources";
 import { airlineOf } from "@/features/airport-distance/lib/route-flights";
-import { daysLabel, scheduledFlights } from "@/features/airport-distance/lib/air-schedule";
+import { daysLabel, scheduledBlockMinutes, scheduledFlights } from "@/features/airport-distance/lib/air-schedule";
 import { BOARD_PLACES } from "@/features/airport-distance/lib/route-timetable";
 import { flightHours, greatCircleKm, hm, kmToMiles } from "@/features/airport-distance/lib/flight-calc";
 
@@ -79,6 +79,8 @@ export type RouteInfo = {
   /** 時差說明：日本比台灣快 1 小時（兩邊都沒有夏令時間） */
   zone: string;
   flights: RouteFlightInfo[];
+  /** 班表（TDX）的實際飛行時間，分鐘（兩個方向都算，不管這頁是去程還是回程）：out＝台灣→日本、back＝日本→台灣；沒有直飛班次＝null（2026-12-12） */
+  block: { out: number | null; back: number | null };
   /** 小港看板有這條航線的班次（頁面有時刻表） */
   board: boolean;
   /** 常見問答（頁面底部＋FAQPage JSON-LD）：數字都是算出來的，沒有資料的照實說 */
@@ -149,6 +151,10 @@ export function routeInfo(slug: string): RouteInfo | null {
   const mk = (lang: "zh" | "en"): RouteFlightInfo[] =>
     sched.map((x) => ({ code: x.code, airline: airlineOf(x.code, lang), src: "tdx", weekly: x.perWeek, dep: x.times[0].dep, arr: x.times[0].arr, days: daysLabel(x.days, lang), codeshare: x.codeshare }));
   const flights = mk("zh");
+  // 去程（台灣→日本）、回程（日本→台灣）各自用班表算：回程比去程多約 50 分鐘（GSC：「日本→台灣」字群 71 字，粗估對這個方向是錯的）
+  const tw0 = inbound ? to : from;
+  const jp0 = inbound ? from : to;
+  const block = { out: scheduledBlockMinutes(`${tw0.code}-${jp0.code}`, false), back: scheduledBlockMinutes(`${jp0.code}-${tw0.code}`, true) };
   const byWeekly = (l: RouteFlightInfo[]) => l.toSorted((a, b) => b.weekly - a.weekly); // 班次多的航空公司排前面
   const airlineNames = [...new Set(byWeekly(flights).map((x) => x.airline).filter(Boolean))] as string[];
   // 小港看板有資料的航線（高雄出發／抵達）頁面上有時刻表，標題照「X飛Y時刻表」的搜尋寫法
@@ -197,6 +203,9 @@ export function routeInfo(slug: string): RouteInfo | null {
         ? `交通部 TDX 航空表定有直飛：${airlineNames.join("、")}（${flights.map((x) => x.code).join("、")}），合計每週約 ${flights.reduce((n, x) => n + x.weekly, 0)} 班。班表依季節調整，訂票前請以航空公司或機場官網為準。`
         : `本站沒有${from.code}到${to.code}的直飛班次資料，所以不列航空公司（不確定的不寫）。有沒有直飛、哪幾家，請查航空公司或機場官網。`,
     },
+    ...(block.out !== null && block.back !== null
+      ? [{ q: `${tw.sn}飛${jp.sn}和${jp.sn}飛${tw.sn}，班表上的飛行時間一樣嗎？`, a: `看班表：${tw.sn}飛${jp.sn}約 ${hm(block.out / 60)}、${jp.sn}飛${tw.sn}約 ${hm(block.back / 60)}（交通部 TDX 表定，每個班號取最常見的起降時間，已扣掉 1 小時時差，多個班號取中位數）。${block.back > block.out ? `回程多約 ${block.back - block.out} 分鐘（往西飛通常逆風），` : ""}所以直線距離一樣，班表上的時間不一樣。` }]
+      : []),
     { q: `${tw.sn}飛${jp.sn}要調時差嗎？`, a: `日本比台灣快 1 小時，兩地都沒有夏令時間：台灣中午 12:00，日本是下午 1:00。` },
   ];
   // 台南、台中出發：搜「台南 成田」「台中飛福岡多久」的人真正想知道的是有沒有直飛（本站這兩個機場沒有班次資料，照實說）
@@ -219,6 +228,9 @@ export function routeInfo(slug: string): RouteInfo | null {
         ? `Direct flights in the MOTC TDX air timetable: ${airlineNamesEn.join(", ")} (${flightsEn.map((x) => x.code).join(", ")}), about ${flightsEn.reduce((n, x) => n + x.weekly, 0)} flights a week in total. Schedules change by season, so check the airline or airport website before booking.`
         : `This site has no direct-flight data for ${from.code} to ${to.code}, so no airlines are listed (nothing uncertain is written down). Check the airline or airport website for whether a direct flight exists.`,
     },
+    ...(block.out !== null && block.back !== null
+      ? [{ q: `Is the scheduled flight time the same each way between ${tw.snEn} and ${jp.snEn}?`, a: `On the timetable, ${tw.snEn} to ${jp.snEn} takes about ${hm(block.out / 60, "en")} and ${jp.snEn} to ${tw.snEn} about ${hm(block.back / 60, "en")} (MOTC TDX schedule: each flight number's most common departure and arrival times, with the 1-hour time difference removed, then the median across flight numbers). ${block.back > block.out ? `The return is about ${block.back - block.out} minutes longer (flying west is usually into the wind), ` : ""}so the distance is the same but the scheduled time is not.` }]
+      : []),
     { q: `Is there a time difference between Taiwan and Japan?`, a: `Yes: Japan is 1 hour ahead of Taiwan, and neither has daylight saving time, so 12:00 noon in Taiwan is 1:00 pm in Japan.` },
   ];
   if (tw.code === "TNN" || tw.code === "RMQ") {
@@ -245,6 +257,7 @@ export function routeInfo(slug: string): RouteInfo | null {
     answer,
     zone,
     flights,
+    block,
     board,
     ja: { time: `約${hm(hours, "ja")}` },
     faq,

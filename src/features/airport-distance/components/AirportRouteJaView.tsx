@@ -5,6 +5,7 @@ import PageShell from "@/shared/layout/PageShell";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import RouteTimetable from "@/features/airport-distance/components/RouteTimetable";
+import RouteBothWays from "@/features/airport-distance/components/RouteBothWays";
 import { breadcrumbLd } from "@/shared/site/json-ld";
 import { DESTINATIONS, ORIGINS, routeInfo, routeSlug, type RouteInfo } from "@/features/airport-distance/lib/popular-routes";
 import { AIRPORT_JA, routeJa, withCodeJa } from "@/features/airport-distance/lib/popular-routes-ja";
@@ -61,11 +62,14 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
       <AnswerLayout
         asideLabel="要点と関連ページ"
         top={
+          <>
       <p className="text-lg font-light text-(--text) leading-relaxed mb-10">
         {ja.answer}
         {ja.zone}。
         {flights.length > 0 ? `直行便：${airlines}（便名は下にあります）。` : "このサイトにはこの路線の直行便のデータがありません（下の説明をご覧ください）。"}
       </p>
+      <RouteBothWays r={r} locale="ja" />
+          </>
         }
         aside={
           <>
