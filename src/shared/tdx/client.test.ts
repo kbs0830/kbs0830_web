@@ -4,9 +4,16 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+const ua = vi.hoisted(() => ({ value: "Mozilla/5.0 (Windows NT 10.0) Chrome/131" as string | null, outside: false }));
+vi.mock("next/headers", () => ({
+  headers: async () => {
+    if (ua.outside) throw new Error("`headers` was called outside a request scope.");
+    return new Headers(ua.value ? { "user-agent": ua.value } : {});
+  },
+}));
 vi.mock("node:timers/promises", () => ({ setTimeout: () => Promise.resolve() })); // 重試的退讓等待不要真的等
 
-import { _flushTdxUsage, _resetTdxForTest, tdxCallsLastMinute, tdxGet, TdxError } from "@/shared/tdx/client";
+import { _flushTdxUsage, _resetTdxForTest, tdxCached, tdxCallsLastMinute, tdxGet, TdxError } from "@/shared/tdx/client";
 
 // TDX 用戶端：fetch 全部 mock，不連網、不用真的金鑰
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -122,5 +129,39 @@ describe("用量紀錄", () => {
     await tdxGet("/b");
     _flushTdxUsage();
     expect(Object.values(read())[0]["site /b"]).toMatchObject({ calls: 2, status: { err: 1, "200": 1 } });
+  });
+});
+
+describe("tdxCached：非真人不打 TDX", () => {
+  const okFetch = () => vi.fn<typeof fetch>().mockImplementation(async (u) => (isAuth(u) ? tokenRes() : json({ v: 1 })));
+  afterEach(() => {
+    ua.value = "Mozilla/5.0 (Windows NT 10.0) Chrome/131";
+    ua.outside = false;
+  });
+
+  it("爬蟲、curl、kbs0830- 腳本、沒 UA：快取沒有就 null、完全不連網", async () => {
+    const f = okFetch();
+    vi.stubGlobal("fetch", f);
+    for (const u of ["Googlebot/2.1", "curl/8.0", "kbs0830-edge-warm (x)", null]) {
+      ua.value = u;
+      expect(await tdxCached("bot-a", 1000, "/x")).toBeNull();
+    }
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("真人照常抓；之後爬蟲拿到現有快取（就算已過期）", async () => {
+    const f = okFetch();
+    vi.stubGlobal("fetch", f);
+    expect((await tdxCached<{ v: number }>("bot-b", 0, "/y"))?.value).toEqual({ v: 1 }); // ttl 0＝立刻過期
+    const n = f.mock.calls.length;
+    ua.value = "Bingbot/2.0";
+    expect((await tdxCached<{ v: number }>("bot-b", 0, "/y"))?.value).toEqual({ v: 1 });
+    expect(f.mock.calls.length).toBe(n);
+  });
+
+  it("不在請求範圍（背景記錄器）當真人", async () => {
+    vi.stubGlobal("fetch", okFetch());
+    ua.outside = true;
+    expect((await tdxCached("bot-c", 1000, "/z"))?.value).toEqual({ v: 1 });
   });
 });

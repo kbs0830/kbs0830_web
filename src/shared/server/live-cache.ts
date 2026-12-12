@@ -64,6 +64,13 @@ export async function cached<T>(
   return { value: e.value, at: e.at, stale: e.failedAt > e.at };
 }
 
+/** 只看現有快取（含過期的），不打網路、不觸發重抓；完全沒有過回 null（給不該消耗外部額度的請求用，例：爬蟲） */
+export function peekCached<T>(key: string): Cached<T> | null {
+  const e = entries.get(key) as Entry<T> | undefined;
+  if (!e || e.value === null) return null;
+  return { value: e.value, at: e.at, stale: e.failedAt > e.at };
+}
+
 /** 抓 JSON／文字的共用設定：逾時 10 秒、帶一般瀏覽器 UA（台銀的 CSV 沒帶 UA 會被擋成驗證頁） */
 const FETCH_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 

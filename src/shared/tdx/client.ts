@@ -1,7 +1,9 @@
 import "server-only";
 import { setTimeout as sleep } from "node:timers/promises";
 import { logFile } from "@/shared/server/data-file";
-import { cached } from "@/shared/server/live-cache";
+import { headers } from "next/headers";
+import { cached, peekCached } from "@/shared/server/live-cache";
+import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
 import { createRecorder, FLUSH_MS, TOKEN_PATH } from "@scripts/lib/tdx-usage.js";
 
 // 交通部 TDX（運輸資料流通服務平臺）共用用戶端（2026-12-03；台鐵即時誤點、高鐵座位、之後的 TDX 功能都走這支）。
@@ -168,8 +170,24 @@ export async function tdxGet<T = unknown>(path: string, { timeoutMs = 10_000, tr
   throw lastErr instanceof Error ? lastErr : new TdxError("TDX 請求失敗");
 }
 
+/**
+ * 這個請求是不是「不是真人瀏覽器」（爬蟲、curl、edge-warm／load-check 等 kbs0830- 自家腳本；UA 判斷同 isBrowserUA）。
+ * 2026-12-13：TDX 基礎方案點數快用完，非真人只讀現有快取、不打 TDX。不在請求範圍（背景記錄器、測試）→ 當真人（照常抓）。
+ * 呼叫端要先 await connection()（本來就有），這裡才讀得到標頭。
+ */
+async function isBotRequest(): Promise<boolean> {
+  try {
+    return !isBrowserUA((await headers()).get("user-agent"));
+  } catch (e) {
+    if (e instanceof Error && /outside a request scope/i.test(e.message)) return false;
+    throw e;
+  }
+}
+
 /** tdxGet＋記憶體快取（過期才重抓、同時只抓一次、失敗給上一次的資料）；完全沒有資料回 null。parse 在成功抓到時跑一次 */
 export async function tdxCached<T, R = T>(key: string, ttlMs: number, path: string, parse?: (raw: T) => R, opts?: TdxGetOptions) {
+  // 非真人只給現有快取（含過期的）；完全沒有就 null（頁面照原本的降級顯示）
+  if (await isBotRequest()) return peekCached<R>(`tdx:${key}`);
   return cached<R>(
     `tdx:${key}`,
     ttlMs,
