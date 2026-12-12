@@ -61,6 +61,14 @@ const COLOR = { ichou: "黃葉日", kaede: "紅葉日" } as const;
 /** 粗估幾分開：把開花日當 1 分、滿開日當 8 分，中間直線推算（真實的開花不是直線，只是讓人有個概念） */
 const tenthsAt = (day: number, b: number, f: number) => Math.min(8, Math.max(1, Math.round(1 + (7 * (day - b)) / Math.max(1, f - b))));
 
+/** 「約幾分開」那一小句（2026-12-12，訪客實測：問大約幾分開，卻只回「滿開後 1 天」）。day 是 dayOfYear，b／f 是開花日、滿開日。
+ *  開花前、滿開後 4 天之後（開始落花）回 null；滿開當天到滿開後 4 天寫「約 8 分～滿開」。一律標「估計」：直線推算，不是官方說法。 */
+export function bloomEstimate(day: number, b: number, f: number): string | null {
+  if (day < b || day > f + 4) return null;
+  if (day >= f) return "約 8 分～滿開（估計）";
+  return `約 ${tenthsAt(day, b, f)} 分開（估計）`;
+}
+
 /** 櫻花狀態。day 是 dayOfYear（用 dayOf 轉） */
 function sakuraStatus(sp: Span, day: number): Status {
   const b = sp.start;
@@ -73,11 +81,12 @@ function sakuraStatus(sp: Span, day: number): Status {
   }
   if (day < f - 3) {
     const tenths = tenthsAt(day, b, f);
-    return { kind: "sakura", phase: "budding", diff, gap, tenths, text: `開花後 ${day - b} 天，約 ${tenths} 分開，還沒到滿開（${f - day} 天後滿開）` };
+    return { kind: "sakura", phase: "budding", diff, gap, tenths, text: `開花後 ${day - b} 天，${bloomEstimate(day, b, f)}，還沒到滿開（${f - day} 天後滿開）` };
   }
   if (day <= f + 4) {
     const tenths = day < f ? tenthsAt(day, b, f) : undefined;
-    const t = day === f ? "剛好是平年的滿開日" : day < f ? `滿開前 ${f - day} 天，約 ${tenths} 分開，已經很漂亮` : `滿開後 ${day - f} 天，還在最好看的時候`;
+    const est = bloomEstimate(day, b, f)!;
+    const t = day === f ? `剛好是平年的滿開日，${est}` : day < f ? `滿開前 ${f - day} 天，${est}，已經很漂亮` : `滿開後 ${day - f} 天，${est}，還在最好看的時候，約 ${f + 5 - day} 天後開始落花`;
     return { kind: "sakura", phase: "best", diff, gap, tenths, text: t };
   }
   if (day <= f + 10) return { kind: "sakura", phase: "falling", diff, gap, text: `滿開後 ${day - f} 天，開始落花（花吹雪），樹上還有花` };
@@ -154,7 +163,7 @@ export function headline(s: Station, v: Verdict): string {
   const first = v.items[0];
   if (!first) {
     if (!v.next) return `${s.zh}沒有這個日期附近的櫻花或紅葉資料`;
-    return `這個日期不在${s.zh}的${v.next.kind === "sakura" ? "櫻花" : "紅葉"}季：最近的是${KIND_LABEL[v.next.kind]}，約 ${v.next.inDays} 天後`;
+    return `這個日期不在${s.zh}的${v.next.kind === "sakura" ? "櫻花" : "紅葉"}季：最近的是${KIND_LABEL[v.next.kind]}，從你選的日期算起約 ${v.next.inDays} 天後（${v.next.at[0]}/${v.next.at[1]}）`;
   }
   return `你去的時候：${s.zh}的${KIND_LABEL[first.kind]}，${first.text}`;
 }

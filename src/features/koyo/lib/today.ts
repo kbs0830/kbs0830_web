@@ -6,20 +6,28 @@ import type { MD, Station } from "@/features/koyo/lib/data";
 // 純函式（不讀時間）：今天的日期由呼叫端（useTodayMd）傳進來，單元測試可以指定任何一天。
 
 const md = ([m, d]: MD) => `${m}/${d}`;
-const YEAR = 365;
+
+/** 從 year 年的 today 到下一個 target（月, 日）還有幾天：當天是 0，已過就算明年（用真實年份的 UTC 日期相減，閏年、跨年都對；不用 365 取餘數） */
+export function daysUntilMd(today: MD, year: number, target: MD): number {
+  const t0 = Date.UTC(year, today[0] - 1, today[1]);
+  let t1 = Date.UTC(year, target[0] - 1, target[1]);
+  if (t1 < t0) t1 = Date.UTC(year + 1, target[0] - 1, target[1]);
+  return Math.round((t1 - t0) / 86_400_000);
+}
 
 /** 櫻花：「今天（12/10）福岡的櫻花：還沒開花，離平年開花日還有 102 天」；離花季太遠就改寫成「還不是賞櫻季」 */
-export function sakuraToday(s: Station, today: MD): string {
+export function sakuraToday(s: Station, today: MD, year: number): string {
   const day = dayOf(today);
   const st = statusOf(s, "sakura", day);
   const sp = spanOf(s, "sakura");
   if (!st || !sp) return `今天（${md(today)}）${s.zh}沒有櫻花平年日資料`;
   if (st.gap <= RELEVANT_DAYS) return `今天（${md(today)}）${s.zh}的櫻花：${st.text}`;
-  // 下一次「建議的賞花日」（滿開前 3 天）還有幾天；跨年用 365 取餘數
-  const n = (sp.best[0] - day + YEAR) % YEAR;
+  // 下一次「建議的賞花日」（滿開前 3 天）還有幾天（2026-12-12：改用真實日期相減，並把那天的日期寫出來，讓人能自己核對）
+  const start = fromDay(sp.best[0]);
+  const n = daysUntilMd(today, year, start);
   const b = s.sakura!.bloom;
   const f = s.sakura!.full;
-  return `今天（${md(today)}）還不是賞櫻季：${s.zh}平年 ${md(b)} 開花、${md(f)} 滿開，約 ${n} 天後進入建議的賞花日。`;
+  return `今天（${md(today)}）還不是賞櫻季：${s.zh}平年 ${md(b)} 開花、${md(f)} 滿開，約 ${n} 天後（${md(start)}）進入建議的賞花日。`;
 }
 
 /** 紅葉：先講離今天最近的現象（銀杏或楓葉），第二個現象放 rest；都太遠就講下一個什麼時候開始 */

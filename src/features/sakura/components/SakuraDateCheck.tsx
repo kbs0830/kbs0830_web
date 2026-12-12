@@ -4,6 +4,7 @@ import { useState } from "react";
 import { dayOf, headline, verdictOf } from "@/features/koyo/lib/status";
 import { sakuraNormal } from "@/features/koyo/lib/today";
 import type { MD, Station } from "@/features/koyo/lib/data";
+import { REGION_ORDER } from "@/features/sakura/lib/sakura";
 
 // /tools/sakura 補強（2026-12-09，總機：櫻花部分不另做重複的工具，只補缺的）：選城市＋你預計去的日期 → 「滿開後幾天、約幾分開」。
 // 平年日同一份氣象廳資料（features/koyo/data/data.json，跟列表的 features/sakura/lib/sakura.ts 由 data.test.ts 對照），判斷在 features/koyo/lib/status.ts。
@@ -30,6 +31,14 @@ function parseMD(v: string): MD | null {
   return t.getUTCMonth() === mo - 1 && t.getUTCDate() === d ? [mo, d] : null;
 }
 
+/** 下拉分組（2026-12-12，訪客實測：順序既不是地理也不是開花先後）：依氣象廳地區（南 → 北，同 REGIONS），同地區內照開花先後；那霸標品種，跟下面列表同名 */
+function groupByRegion(stations: Station[]) {
+  const groups = new Map<string, Station[]>();
+  for (const s of stations) groups.set(s.regionZh, [...(groups.get(s.regionZh) ?? []), s]);
+  return [...groups].toSorted((a, b) => REGION_ORDER.indexOf(a[0]) - REGION_ORDER.indexOf(b[0]));
+}
+const optionName = (s: Station) => (s.sakura?.species.includes("ひかん") ? `${s.zh}（寒緋櫻）` : s.zh);
+
 export default function SakuraDateCheck({ stations }: { stations: Station[] }) {
   const [id, setId] = useState(stations.find((s) => s.id === "tokyo")?.id ?? stations[0]!.id);
   const [date, setDate] = useState<MD | null>(null);
@@ -46,15 +55,19 @@ export default function SakuraDateCheck({ stations }: { stations: Station[] }) {
         <label className={lbl}>
           城市
           <select value={id} onChange={(e) => setId(e.target.value)} className={field} data-testid="sd-city">
-            {stations.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.zh}
-              </option>
+            {groupByRegion(stations).map(([region, list]) => (
+              <optgroup key={region} label={region}>
+                {list.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {optionName(s)}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
         <label className={lbl}>
-          預計出發日（只看月和日）
+          預計出發日（年份不影響，平年值只看月／日）
           <input
             type="date"
             min={`${YEAR}-01-01`}
@@ -70,6 +83,7 @@ export default function SakuraDateCheck({ stations }: { stations: Station[] }) {
         {PRESETS.map((x) => (
           <button key={x.label} type="button" aria-pressed={same(x.md)} onClick={() => setDate(x.md)} className={`${chipBase} ${same(x.md) ? "border-(--accent) bg-(--accent-light) text-(--text)" : "border-(--border) text-(--muted) hover:border-(--accent)"}`}>
             {x.label}
+            <span className="font-mono text-xs tabular-nums">（{x.md[0]}/{x.md[1]}）</span>
           </button>
         ))}
       </div>
@@ -77,7 +91,7 @@ export default function SakuraDateCheck({ stations }: { stations: Station[] }) {
         {verdict ? headline(station, verdict) : sakuraNormal(station)}
       </p>
       <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">
-        用的是下面表格的平年日，不是今年的預測。「約幾分開」是把開花日當 1 分、滿開日當 8 分直線粗估，不是官方說法。秋天的楓葉、銀杏同樣可以選日期看，見<a href="/tools/koyo" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本紅葉・楓葉時間表</a>。
+        用的是下面表格的平年日，不是今年的預測。「約幾分開」是把開花日當 1 分、滿開日當 8 分直線粗估，標「估計」的都不是官方說法；滿開後約一週開始落花。快速日期按鈕括號裡是實際代入的月／日。秋天的楓葉、銀杏同樣可以選日期看，見<a href="/tools/koyo" className="text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)">日本紅葉・楓葉時間表</a>。
       </p>
     </section>
   );

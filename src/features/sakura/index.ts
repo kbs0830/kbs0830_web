@@ -3,5 +3,5 @@
 // barrel 會把用不到的 client 元件一起拖進別的頁面（docs/architecture.md「邊界規則」）。
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
-export { dayOfYear, fmtMD, JMA_SAKURA_MANKAI, SAKURA_NORMALS, viewingWindow } from "./lib/sakura"; // ← japan-month、japan-weather、koyo、my-trip
+export { dayOfYear, fmtMD, JMA_SAKURA_MANKAI, REGION_ORDER, SAKURA_NORMALS, viewingWindow } from "./lib/sakura"; // ← japan-month、japan-weather、koyo、my-trip
 export { sakuraFaq } from "./lib/sakura-faq"; // ← tool-catalog

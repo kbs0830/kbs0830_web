@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import raw from "@/features/koyo/data/data.json";
 import { AUTUMN_STATIONS, FETCHED, FORECAST_LINKS, POPULAR, REGIONS, SOURCES, STATIONS, sakuraStations, stationById, weatherHref, type MD } from "@/features/koyo/lib/data";
 import { citiesAtBest } from "@/features/koyo/lib/best";
-import { AUTUMN, dayOf, fromDay, headline, spanOf, statusOf, verdictOf } from "@/features/koyo/lib/status";
-import { SAKURA_NORMALS } from "@/features/sakura/lib/sakura";
+import { AUTUMN, bloomEstimate, dayOf, fromDay, headline, spanOf, statusOf, verdictOf } from "@/features/koyo/lib/status";
+import { REGION_ORDER, SAKURA_NORMALS } from "@/features/sakura/lib/sakura";
 
 const validMD = ([m, d]: MD) => {
   const t = new Date(Date.UTC(2027, m - 1, d));
@@ -126,8 +126,8 @@ describe("你去的那天：狀態判斷", () => {
     expect(budding.phase).toBe("budding");
     expect(budding.tenths).toBeGreaterThanOrEqual(1);
     expect(budding.tenths).toBeLessThanOrEqual(8);
-    expect(statusOf(tokyo, "sakura", day(3, 31))).toMatchObject({ phase: "best", diff: 0, text: "剛好是平年的滿開日" });
-    expect(statusOf(tokyo, "sakura", day(4, 2))).toMatchObject({ phase: "best", diff: 2, text: "滿開後 2 天，還在最好看的時候" });
+    expect(statusOf(tokyo, "sakura", day(3, 31))).toMatchObject({ phase: "best", diff: 0, text: "剛好是平年的滿開日，約 8 分～滿開（估計）" });
+    expect(statusOf(tokyo, "sakura", day(4, 2))).toMatchObject({ phase: "best", diff: 2, text: "滿開後 2 天，約 8 分～滿開（估計），還在最好看的時候，約 3 天後開始落花" });
     expect(statusOf(tokyo, "sakura", day(4, 8))?.phase).toBe("falling");
     expect(statusOf(tokyo, "sakura", day(4, 20))?.phase).toBe("past");
   });
@@ -138,6 +138,24 @@ describe("你去的那天：狀態判斷", () => {
     expect(seq[0]).toBe(1);
     expect(seq.toSorted((a, b) => a - b)).toEqual(seq);
     expect(Math.max(...seq)).toBeLessThanOrEqual(8);
+  });
+
+  it("「約幾分開」：開花當天 1 分、滿開前遞增、滿開到後 4 天寫約 8 分～滿開、落花期與開花前不寫（都標估計）", () => {
+    const [b, f] = [day(3, 24), day(3, 31)];
+    expect(bloomEstimate(day(3, 23), b, f)).toBeNull();
+    expect(bloomEstimate(b, b, f)).toBe("約 1 分開（估計）");
+    expect(bloomEstimate(day(3, 28), b, f)).toBe("約 5 分開（估計）");
+    expect(bloomEstimate(f, b, f)).toBe("約 8 分～滿開（估計）");
+    expect(bloomEstimate(day(4, 4), b, f)).toBe("約 8 分～滿開（估計）");
+    expect(bloomEstimate(day(4, 5), b, f)).toBeNull();
+    // 訪客實測：滿開後 1 天要直接給幾分開，不能只寫「滿開後 1 天」
+    expect(statusOf(S("tokyo"), "sakura", day(4, 1))!.text).toContain("約 8 分～滿開（估計）");
+    expect(statusOf(S("tokyo"), "sakura", day(4, 1))!.text).toContain("約 4 天後開始落花");
+  });
+
+  it("日期檢查下拉的地區順序跟 REGIONS 一致，13 城每一站的地區都在裡面", () => {
+    expect(REGION_ORDER).toEqual(REGIONS.map((r) => r.zh));
+    for (const s of sakuraStations()) expect(REGION_ORDER, s.name).toContain(s.regionZh);
   });
 
   it("東京楓葉：平年 11/28 紅葉、12/13 落葉", () => {
@@ -173,7 +191,7 @@ describe("你去的那天：狀態判斷", () => {
 
   it("結論句：城市＋現象＋狀態", () => {
     const v = verdictOf(S("tokyo"), day(4, 2));
-    expect(headline(S("tokyo"), v)).toBe("你去的時候：東京的櫻花，滿開後 2 天，還在最好看的時候");
+    expect(headline(S("tokyo"), v)).toBe("你去的時候：東京的櫻花，滿開後 2 天，約 8 分～滿開（估計），還在最好看的時候，約 3 天後開始落花");
   });
 
   it("同一天哪些城市剛好：4/5 有京都、大阪，沒有札幌；日期要在區間內才算", () => {

@@ -37,6 +37,9 @@ export const SAKURA_NORMALS: SakuraNormal[] = [
   { id: "sapporo", station: "札幌", species: "someiyoshino", bloom: [5, 1], full: [5, 6] },
 ];
 
+/** 日期檢查下拉的地區順序（南 → 北）。client 元件不能 import koyo/data.ts（整份 58 站會跟進 bundle），所以抄一份字串；koyo/lib/data.test.ts 對照 REGIONS，改了會被擋 */
+export const REGION_ORDER = ["沖繩", "九州・山口", "四國", "中國地方", "近畿", "東海", "關東・甲信", "北陸", "東北", "北海道"];
+
 export const JMA_SAKURA_KAIKA: FaqSource = { label: "気象庁：さくらの開花（平年日）", labelEn: "JMA: cherry blossom first bloom (normal dates)", url: "https://www.data.jma.go.jp/sakura/data/sakura_kaika.html" };
 export const JMA_SAKURA_MANKAI: FaqSource = { label: "気象庁：さくらの満開（平年日）", labelEn: "JMA: cherry blossom full bloom (normal dates)", url: "https://www.data.jma.go.jp/sakura/data/sakura_mankai.html" };
 

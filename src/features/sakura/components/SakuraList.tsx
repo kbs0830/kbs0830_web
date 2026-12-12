@@ -60,8 +60,11 @@ const T = {
 
 function cityName(n: SakuraNormal, locale: Locale) {
   const c = jpCity(n.id);
-  return locale === "en" ? c.en : locale === "ja" ? c.ja : c.zh;
+  // 2026-12-12：中文頁的觀測地點叫「那霸」（日期檢查下拉、氣象廳測站同名），不再一處「沖繩」一處「那霸」；品種寫在標題（見 headingName）
+  return locale === "en" ? c.en : locale === "ja" ? c.ja : n.id === "naha" ? "那霸" : c.zh;
 }
+/** 一城一列的標題：中文頁那霸寫成「那霸（寒緋櫻）」，跟日期檢查下拉同名 */
+const headingName = (n: SakuraNormal, locale: Locale) => (locale === "zh-Hant" && n.species === "hikan" ? `${cityName(n, locale)}（寒緋櫻）` : cityName(n, locale));
 
 function Row({ n, locale }: { n: SakuraNormal; locale: Locale }) {
   const t = T[locale];
@@ -76,7 +79,7 @@ function Row({ n, locale }: { n: SakuraNormal; locale: Locale }) {
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 id={`sakura-${n.id}`} lang={lang} className="scroll-mt-24 font-serif text-2xl font-light text-(--text)">
-          {cityName(n, locale)}
+          {headingName(n, locale)}
         </h3>
         <p className="text-xs font-light text-(--muted)">
           {t.species[n.species]}

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 // 數字來自氣象廳平年值（features/sakura/lib/sakura.ts，有單元測試）；這裡看畫面：13 城一列、由早到晚、手機不溢出、英文頁沒漢字、天氣頁有連結、axe。
 
 const PAGES = [
-  { path: "/tools/sakura", lang: "zh-Hant", first: "沖繩", tokyo: "東京", h1: /日本櫻花開花時間/ },
+  { path: "/tools/sakura", lang: "zh-Hant", first: "那霸（寒緋櫻）", tokyo: "東京", h1: /日本櫻花開花時間/ },
   { path: "/en/tools/sakura", lang: "en", first: "Okinawa", tokyo: "Tokyo", h1: /Japan Cherry Blossom Dates/ },
   { path: "/ja/tools/sakura", lang: "ja", first: "沖縄", tokyo: "東京", h1: /桜の開花・満開/ },
 ];
@@ -89,12 +89,12 @@ test("中文頁日期檢查：東京 4/2 ＝ 滿開後 2 天；換城市、換�
   await expect(box).toBeVisible();
   await expect(box.getByTestId("sd-result")).toContainText("選一個日期");
   await expect(async () => {
-    await box.getByRole("button", { name: "3 月下旬", exact: true }).click();
+    await box.getByRole("button", { name: "3 月下旬（3/25）", exact: true }).click();
     await expect(box.getByTestId("sd-result")).toContainText("你去的時候：東京的櫻花", { timeout: 1000 });
   }).toPass({ timeout: 15_000 });
-  await expect(box.getByTestId("sd-result")).toContainText("開花後 1 天，約 2 分開");
+  await expect(box.getByTestId("sd-result")).toContainText("開花後 1 天，約 2 分開（估計）");
   await box.getByTestId("sd-date").fill("2027-04-02");
-  await expect(box.getByTestId("sd-result")).toHaveText("你去的時候：東京的櫻花，滿開後 2 天，還在最好看的時候");
+  await expect(box.getByTestId("sd-result")).toHaveText("你去的時候：東京的櫻花，滿開後 2 天，約 8 分～滿開（估計），還在最好看的時候，約 3 天後開始落花");
   await box.getByTestId("sd-city").selectOption("sapporo");
   await expect(box.getByTestId("sd-result")).toContainText("札幌的櫻花，還沒開花，離平年開花日還有 29 天");
   await box.getByTestId("sd-date").fill("2027-07-20");
@@ -132,7 +132,7 @@ test("中文頁第一屏：今天（花季外／花季中）福岡的櫻花一�
 
   await page.clock.setFixedTime(new Date("2027-04-02T12:00:00+08:00"));
   await page.reload();
-  await expect(page.getByTestId("sakura-today")).toHaveText("今天（4/2）福岡的櫻花：滿開後 2 天，還在最好看的時候");
+  await expect(page.getByTestId("sakura-today")).toHaveText("今天（4/2）福岡的櫻花：滿開後 2 天，約 8 分～滿開（估計），還在最好看的時候，約 3 天後開始落花");
 });
 
 test("英文、日文頁：平年一句話搬到最上面（沒有「今天」那句，不會冒出中文）", async ({ page }) => {

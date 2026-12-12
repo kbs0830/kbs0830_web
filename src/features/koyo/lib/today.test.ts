@@ -1,30 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { stationById } from "@/features/koyo/lib/data";
-import { autumnNormal, koyoToday, sakuraNormal, sakuraToday } from "@/features/koyo/lib/today";
+import { autumnNormal, daysUntilMd, koyoToday, sakuraNormal, sakuraToday } from "@/features/koyo/lib/today";
 
 // 「今天」一句話結論（2026-12-10）：今天的日期由呼叫端傳進來，這裡指定幾個代表日期驗句子。
 const S = (id: string) => stationById(id)!;
 
 describe("sakuraToday（福岡：平年 3/22 開花、3/31 滿開）", () => {
   it("12/10：離花季太遠，講平年日與還有幾天，不是「還沒開花」的細節", () => {
-    const t = sakuraToday(S("fukuoka"), [12, 10]);
+    const t = sakuraToday(S("fukuoka"), [12, 10], 2026);
     expect(t).toContain("今天（12/10）還不是賞櫻季");
     expect(t).toContain("3/22 開花");
     expect(t).toContain("3/31 滿開");
     expect(t).toMatch(/約 \d+ 天後/);
   });
+  it("12/12 倒數（2026-12-12 訪客實測差一天）：福岡建議賞花日 3/28 ＝ 106 天、4/1 ＝ 110 天，文字附上那天的日期", () => {
+    expect(sakuraToday(S("fukuoka"), [12, 12], 2026)).toContain("約 106 天後（3/28）進入建議的賞花日");
+    expect(daysUntilMd([12, 12], 2026, [3, 28])).toBe(106);
+    expect(daysUntilMd([12, 12], 2026, [4, 1])).toBe(110);
+    expect(daysUntilMd([12, 12], 2026, [4, 1]) - daysUntilMd([12, 12], 2026, [3, 28])).toBe(4);
+  });
+  it("daysUntilMd：當天 0、已過算明年、閏年用真實日期", () => {
+    expect(daysUntilMd([4, 1], 2027, [4, 1])).toBe(0);
+    expect(daysUntilMd([4, 2], 2027, [4, 1])).toBe(365);
+    expect(daysUntilMd([12, 12], 2027, [3, 28])).toBe(107); // 2028 是閏年，多一天
+  });
   it("3/15：快開花，用「今天（日期）福岡的櫻花：…」", () => {
-    expect(sakuraToday(S("fukuoka"), [3, 15])).toMatch(/^今天（3\/15）福岡的櫻花：還沒開花，平年再 7 天才開/);
+    expect(sakuraToday(S("fukuoka"), [3, 15], 2027)).toMatch(/^今天（3\/15）福岡的櫻花：還沒開花，平年再 7 天才開/);
   });
   it("4/2：滿開後 2 天，還在最好看的時候", () => {
-    expect(sakuraToday(S("fukuoka"), [4, 2])).toBe("今天（4/2）福岡的櫻花：滿開後 2 天，還在最好看的時候");
+    expect(sakuraToday(S("fukuoka"), [4, 2], 2027)).toBe("今天（4/2）福岡的櫻花：滿開後 2 天，約 8 分～滿開（估計），還在最好看的時候，約 3 天後開始落花");
   });
   it("4/20：花期剛過，直接講已經落花", () => {
-    expect(sakuraToday(S("fukuoka"), [4, 20])).toContain("花期已過");
+    expect(sakuraToday(S("fukuoka"), [4, 20], 2027)).toContain("花期已過");
   });
   it("沒有櫻花資料的站不丟例外", () => {
     const noSakura = { ...S("fukuoka"), sakura: undefined };
-    expect(sakuraToday(noSakura, [12, 10])).toContain("沒有櫻花平年日資料");
+    expect(sakuraToday(noSakura, [12, 10], 2026)).toContain("沒有櫻花平年日資料");
   });
 });
 
