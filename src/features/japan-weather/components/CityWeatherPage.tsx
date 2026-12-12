@@ -15,6 +15,7 @@ import { CITY_JA, clothingAdviceJa, OUTFIT_JA, weatherJa } from "@/features/japa
 import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, stationEn, visitGuide, visitGuideEn, visitGuideJa, visitGuideZh } from "@/features/japan-weather/lib/city-guide";
 import { MONTH_SHORT_EN, OUTFIT_EN } from "@/features/japan-weather/lib/city-guide-en";
 import { clothingAdviceEn, weatherEn } from "@/features/japan-month/lib/climate-en";
+import { umbrellaText } from "@/features/japan-weather/lib/rain-advice";
 import { sunDay, sunMethodText, type SunDay } from "@/features/japan-weather/lib/sun-text";
 import { MonthButtons, monthHref, TripPrepLinks } from "@/features/japan-weather/components/CityMonthPage";
 import AnswerLayout from "@/features/japan-weather/components/route-weather/AnswerLayout";
@@ -86,6 +87,17 @@ export function cityPageTextEn(id: JpCityId): CityPageText {
   };
 }
 
+/**
+ * 「現在」是觀測值、預報表是全天：現在那句括號裡補觀測時間（城市當地時間），讓人知道這是幾點的數字，不會跟預報的「最高／最低」當成同一個東西。
+ * 舊快取沒有 time 就不寫。給日本、台灣的城市頁共用。
+ */
+export function obsNote(here: { time?: string }, locale: Locale, zone: "jp" | "tw" = "jp"): string {
+  if (!here.time) return "";
+  if (locale === "en") return `, observed ${here.time} ${zone === "jp" ? "Japan" : "Taiwan"} time`;
+  if (locale === "ja") return `・${zone === "jp" ? "日本" : "台湾"}時間 ${here.time} 観測`;
+  return `，${zone === "jp" ? "日本" : "台灣"}時間 ${here.time} 觀測`;
+}
+
 /** 「現在幾度、體感、跟高雄差幾度、現在出門穿什麼」那一句（三語）。城市頁跟日本天氣總覽（JapanWeatherPage）共用，不要各寫一份 */
 export function NowSentence({ id, here, kh, locale, className = "mb-12" }: { id: JpCityId; here: CityWeather | undefined; kh: CityWeather | undefined; locale: Locale; className?: string }) {
   const city = jpCity(id);
@@ -100,7 +112,7 @@ export function NowSentence({ id, here, kh, locale, className = "mb-12" }: { id:
       {en ? (
         here ? (
           <p className={`text-lg font-light text-(--text) leading-relaxed ${className}`}>
-            It is <span className="font-mono text-(--accent)">{here.temp}°C</span> in {city.en} right now ({weatherEn(here.label).toLowerCase()})
+            It is <span className="font-mono text-(--accent)">{here.temp}°C</span> in {city.en} right now ({weatherEn(here.label).toLowerCase()}{obsNote(here, "en")})
             {showFeels && (
               <>
                 , and it feels like <span className="font-mono">{here.feels}°C</span>
@@ -120,7 +132,7 @@ export function NowSentence({ id, here, kh, locale, className = "mb-12" }: { id:
       ) : ja ? (
         here ? (
           <p className={`text-lg font-light text-(--text) leading-relaxed ${className}`}>
-            {nameJa}はいま <span className="font-mono text-(--accent)">{here.temp}°C</span>（{weatherJa(here.label)}）
+            {nameJa}はいま <span className="font-mono text-(--accent)">{here.temp}°C</span>（{weatherJa(here.label)}{obsNote(here, "ja")}）
             {showFeels && (
               <>
                 、体感は <span className="font-mono">{here.feels}°C</span>
@@ -139,7 +151,7 @@ export function NowSentence({ id, here, kh, locale, className = "mb-12" }: { id:
         )
       ) : here ? (
         <p className={`text-lg font-light text-(--text) leading-relaxed ${className}`}>
-          {city.zh}現在 <span className="font-mono text-(--accent)">{here.temp}°C</span>（{here.label}）
+          {city.zh}現在 <span className="font-mono text-(--accent)">{here.temp}°C</span>（{here.label}{obsNote(here, "zh-Hant")}）
           {showFeels && (
             <>
               ，體感 <span className="font-mono">{here.feels}°C</span>
@@ -171,7 +183,7 @@ export function ForecastTable({ days, locale }: { days: DayForecast[]; locale: L
                 <tr className="text-[11px] text-(--muted) font-mono tracking-wide text-left border-b border-(--border)">
                   <th className="py-2 pr-3 font-normal">{en ? "Date" : ja ? "日付" : "日期"}</th>
                   <th className="py-2 pr-3 font-normal whitespace-nowrap">{en ? "Weather" : ja ? "天気" : "天氣"}</th>
-                  <th className="py-2 pr-3 font-normal">{en ? "High / low" : "最高／最低"}</th>
+                  <th className="py-2 pr-3 font-normal">{en ? "High / low (full day)" : ja ? "最高／最低（1日）" : "最高／最低（全天）"}</th>
                   <th className="py-2 font-normal">{en ? "What to wear" : ja ? "服装" : "怎麼穿"}</th>
                 </tr>
               </thead>
@@ -187,6 +199,10 @@ export function ForecastTable({ days, locale }: { days: DayForecast[]; locale: L
                     <td className="py-3 text-(--text)">
                       {en ? `Day: ${clothingAdviceEn(d.max)}` : ja ? `日中：${clothingAdviceJa(d.max)}` : <>白天{clothingAdvice(d.max)}</>}
                       {clothingAdvice(d.min) !== clothingAdvice(d.max) && <span className="block text-xs text-(--muted)">{en ? `Morning and evening: ${clothingAdviceEn(d.min)}` : ja ? `朝晩：${clothingAdviceJa(d.min)}` : `早晚：${clothingAdvice(d.min)}`}</span>}
+                      {(() => {
+                        const u = umbrellaText(d, locale);
+                        return u && <span className="block text-xs font-normal text-(--accent)">{u}</span>;
+                      })()}
                     </td>
                   </tr>
                 ))}
@@ -246,7 +262,8 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
                 lines={[
                   // 福岡頁照舊不寫體感（跟 NowSentence 同一個規則，e2e weather-cities 會擋）
                   id === "fk" ? wx(here.label) : en ? `${wx(here.label)}, feels like ${here.feels}°C` : ja ? `${wx(here.label)}・体感 ${here.feels}°C` : `${wx(here.label)}，體感 ${here.feels}°C`,
-                  ...(todayF ? [en ? `Today: high ${todayF.max}°, low ${todayF.min}°` : ja ? `今日：最高 ${todayF.max}°・最低 ${todayF.min}°` : `今天：最高 ${todayF.max}°、最低 ${todayF.min}°`] : []),
+                  ...(todayF ? [en ? `Full day today: high ${todayF.max}°, low ${todayF.min}°` : ja ? `今日1日：最高 ${todayF.max}°・最低 ${todayF.min}°` : `今天全天：最高 ${todayF.max}°、最低 ${todayF.min}°`] : []),
+                  ...(todayF && umbrellaText(todayF, locale) ? [umbrellaText(todayF, locale)!] : []),
                   en ? `Wear: ${advice(here.temp)}` : ja ? `服装：${advice(here.temp)}` : `出門穿：${advice(here.temp)}`,
                 ]}
               />

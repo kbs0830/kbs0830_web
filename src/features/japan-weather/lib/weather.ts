@@ -22,6 +22,7 @@ export interface CityWeather {
   feels: number; // 體感溫度 °C（Open-Meteo apparent_temperature），四捨五入
   label: string; // 晴、多雲、陰、霧、雨、雪、雷雨
   code: number; // WMO weather code
+  time?: string; // 觀測時間（城市當地時間 HH:MM，Open-Meteo current.time，15 分鐘一格）；舊快取沒有這欄
 }
 
 /** WMO 天氣代碼 → 漢字（https://open-meteo.com/en/docs 的 Weather variable documentation） */
@@ -36,7 +37,12 @@ function weatherLabel(code: number): string {
   return "–";
 }
 
-type OpenMeteoCurrent = { current?: { temperature_2m?: number; apparent_temperature?: number; weather_code?: number } };
+type OpenMeteoCurrent = { current?: { time?: string; temperature_2m?: number; apparent_temperature?: number; weather_code?: number } };
+
+/** "2026-12-13T14:00" → "14:00"；格式不對就不顯示 */
+function obsTime(t: string | undefined): string | undefined {
+  return typeof t === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(t) ? t.slice(11, 16) : undefined;
+}
 
 function parseWeather(raw: OpenMeteoCurrent | OpenMeteoCurrent[]): CityWeather[] {
   const list = Array.isArray(raw) ? raw : [raw];
@@ -44,7 +50,7 @@ function parseWeather(raw: OpenMeteoCurrent | OpenMeteoCurrent[]): CityWeather[]
     const cur = list[i]?.current;
     if (typeof cur?.temperature_2m !== "number" || typeof cur.weather_code !== "number") return [];
     const feels = typeof cur.apparent_temperature === "number" ? cur.apparent_temperature : cur.temperature_2m;
-    return [{ id: c.id, name: c.name, temp: Math.round(cur.temperature_2m), feels: Math.round(feels), label: weatherLabel(cur.weather_code), code: cur.weather_code }];
+    return [{ id: c.id, name: c.name, temp: Math.round(cur.temperature_2m), feels: Math.round(feels), label: weatherLabel(cur.weather_code), code: cur.weather_code, time: obsTime(cur.time) }];
   });
 }
 
@@ -67,18 +73,20 @@ export interface DayForecast {
   max: number;
   min: number;
   label: string;
+  rain: number | null; // 全天最高降雨機率 %（precipitation_probability_max）；沒有就 null
 }
 
-type OpenMeteoDaily = { daily?: { time?: string[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; weather_code?: number[] } };
+type OpenMeteoDaily = { daily?: { time?: string[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; weather_code?: number[]; precipitation_probability_max?: (number | null)[] } };
 
-function parseDaily(raw: OpenMeteoDaily): DayForecast[] {
+export function parseDaily(raw: OpenMeteoDaily): DayForecast[] {
   const d = raw.daily;
   return (d?.time ?? []).flatMap((date, i) => {
     const max = d?.temperature_2m_max?.[i];
     const min = d?.temperature_2m_min?.[i];
     const code = d?.weather_code?.[i];
     if (typeof max !== "number" || typeof min !== "number" || typeof code !== "number") return [];
-    return [{ date, max: Math.round(max), min: Math.round(min), label: weatherLabel(code) }];
+    const rain = d?.precipitation_probability_max?.[i];
+    return [{ date, max: Math.round(max), min: Math.round(min), label: weatherLabel(code), rain: typeof rain === "number" ? Math.round(rain) : null }];
   });
 }
 
@@ -86,7 +94,7 @@ function parseDaily(raw: OpenMeteoDaily): DayForecast[] {
 function getJapanDaily() {
   return cachedWithSnapshot("weather:jp-daily", { env: "WEATHER_JP_DAILY_FILE", name: "weather-jp-daily.json" }, 3 * 3600_000, async () => {
     const raw = await fetchJson<OpenMeteoDaily[] | OpenMeteoDaily>(
-      `https://api.open-meteo.com/v1/forecast?latitude=${JP_WEATHER_CITIES.map((c) => c.lat).join(",")}&longitude=${JP_WEATHER_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTokyo&forecast_days=4`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${JP_WEATHER_CITIES.map((c) => c.lat).join(",")}&longitude=${JP_WEATHER_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=4`,
     );
     const list = Array.isArray(raw) ? raw : [raw];
     const out = {} as Record<JpCityId, DayForecast[]>;
@@ -103,7 +111,7 @@ function getJapanDaily() {
 function getTaiwanDaily() {
   return cachedWithSnapshot("weather:tw-daily", { env: "WEATHER_TW_DAILY_FILE", name: "weather-tw-daily.json" }, 3 * 3600_000, async () => {
     const raw = await fetchJson<OpenMeteoDaily[] | OpenMeteoDaily>(
-      `https://api.open-meteo.com/v1/forecast?latitude=${TW_CITIES.map((c) => c.lat).join(",")}&longitude=${TW_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTaipei&forecast_days=4`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${TW_CITIES.map((c) => c.lat).join(",")}&longitude=${TW_CITIES.map((c) => c.lon).join(",")}&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=4`,
     );
     const list = Array.isArray(raw) ? raw : [raw];
     const out = {} as Record<TwCityId, DayForecast[]>;

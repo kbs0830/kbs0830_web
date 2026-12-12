@@ -8,7 +8,7 @@ import LoadingBlock from "@/shared/ui/LoadingBlock";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
-import { ForecastTable } from "@/features/japan-weather/components/CityWeatherPage";
+import { ForecastTable, obsNote } from "@/features/japan-weather/components/CityWeatherPage";
 import { clothingAdvice, getTaiwanForecast, getWeather } from "@/features/japan-weather/lib/weather";
 import { clothingAdviceJa, weatherJa } from "@/features/japan-weather/lib/climate-ja";
 import { cityMonthData, MONTHS } from "@/features/japan-weather/lib/fukuoka-climate";
@@ -178,7 +178,7 @@ async function TaiwanCityContent({ id, locale }: { id: TwCityId; locale: Locale 
         <p className="mb-12 text-lg font-light text-(--text) leading-relaxed">
           {ja ? (
             <>
-              {name}はいま <span className="font-mono text-(--accent)">{here.temp}°C</span>（{wx(here.label)}）、体感は <span className="font-mono">{here.feels}°C</span>
+              {name}はいま <span className="font-mono text-(--accent)">{here.temp}°C</span>（{wx(here.label)}{obsNote(here, "ja", "tw")}）、体感は <span className="font-mono">{here.feels}°C</span>
               {diff != null && tokyo && (
                 <>
                   。東京は <span className="font-mono">{tokyo.temp}°C</span>
@@ -189,7 +189,7 @@ async function TaiwanCityContent({ id, locale }: { id: TwCityId; locale: Locale 
             </>
           ) : (
             <>
-              {name}現在 <span className="font-mono text-(--accent)">{here.temp}°C</span>（{wx(here.label)}），體感 <span className="font-mono">{here.feels}°C</span>
+              {name}現在 <span className="font-mono text-(--accent)">{here.temp}°C</span>（{wx(here.label)}{obsNote(here, "zh-Hant", "tw")}），體感 <span className="font-mono">{here.feels}°C</span>
               {diff != null && tokyo && (
                 <>
                   ，東京 <span className="font-mono">{tokyo.temp}°C</span>
