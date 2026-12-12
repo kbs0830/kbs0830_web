@@ -4,8 +4,9 @@ import { useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CONTACT_LINKS, SITE_GROUPS } from "@/shared/registry/site-map";
-import { TOOL_GROUPS, TOOL_PAGES, isTopLevelTool } from "@/shared/registry/tool-registry";
-import { hasEnglish, localeHref, type Locale } from "@/shared/i18n/config";
+import { TOOL_GROUPS } from "@/shared/registry/tool-registry";
+import { listedTools } from "@/shared/registry/tool-list";
+import { localeHref, type Locale } from "@/shared/i18n/config";
 import { jaToolPath, TOOL_JA, TOOL_JA_GROUPS } from "@/shared/registry/tool-ja";
 import { ui } from "@/shared/i18n/ui";
 import { useMediaQuery } from "@/shared/client/hooks";
@@ -41,7 +42,9 @@ function LoginRow({ onNavigate, locale }: { onNavigate?: () => void; locale: Loc
 // 英文頁：有英文版的工具連英文版（localeHref），沒有的照舊連中文頁
 // 清單合併（2026-12-10）：選單跟 /tools 一樣只列主卡（TOOL_CHILD_PAGES 的子頁收在主卡底下）；英文版主卡沒有英文頁的子頁各自列（isTopLevelTool）。
 // 季節工具（tool-details.ts 的 season）選單不收：選單是靜態的，不知道今天幾月
-const topTools = (en: boolean) => TOOL_PAGES.filter((t) => isTopLevelTool(t.href, (p) => !(en && hasEnglish(t.href) && !hasEnglish(p))));
+// 2026-12-13：清單與「（N）」改讀 shared/registry/tool-list.ts（/tools 同一個出處）。英文選單跟 /en/tools 一樣只列有英文頁的工具
+// （以前連只有中文頁的也列，標題寫 48、/en/tools 寫 35）；中文工具從英文 /en/tools 最下面的「Chinese tool list」過去
+const topTools = (en: boolean) => listedTools(en ? "en" : "zh-Hant");
 
 function ToolGroups({ onNavigate, en }: { onNavigate?: () => void; en: boolean }) {
   return (

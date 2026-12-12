@@ -98,21 +98,6 @@ export function parentOf(href: string, today: string): Route | undefined {
   return parent as Route;
 }
 
-/**
- * /tools 另分一組「季節與活動」的頁（2026-12-08 UI/UX 審查 U11：櫻花、滑雪、雪祭、年末年始只在特定季節有用，
- * 混在「天氣與行程」裡會把一年到頭都能用的入境、插頭、祝日擠到下面）。只影響 /tools 的分組畫面：
- * 選單、工具頁尾「同組小工具」、sitemap 用的 TOOL_GROUPS 不動，所以這是 /tools 這頁自己的分法。
- */
-export const SEASONAL_TOOLS: Route[] = ["/tools/sakura", "/tools/ski-weather", "/tools/sapporo-snow-festival", "/tools/japan-new-year"] as Route[];
-export const SEASON_GROUP = {
-  id: "jp-season",
-  zh: "去日本・季節與活動",
-  en: "Japan: seasonal",
-  ja: "季節・イベント",
-  note: "櫻花、滑雪、雪祭、年末年始：只在那個季節有用，其他月份先看看就好",
-  noteEn: "Cherry blossoms, skiing, the Snow Festival and New Year: useful in their season only",
-} as const;
-
 export type OverviewGroup = Omit<ToolGroup, "id"> & { id: string; tools: OverviewTool[] };
 
 export type OverviewCard = OverviewTool & { kids: OverviewTool[] };
@@ -145,15 +130,13 @@ export function foldCards(groups: OverviewGroup[], has: (t: OverviewTool) => boo
     .filter((g) => g.tools.length > 0);
 }
 
-/** 把 jp-trip 組裡的季節頁拆出來，另成一組放在它後面（沒有季節頁、或 jp-trip 整組不在就原樣回傳） */
-export function splitSeasonal<T extends OverviewTool>(groups: (Omit<OverviewGroup, "tools"> & { tools: T[] })[]): (Omit<OverviewGroup, "tools"> & { tools: T[] })[] {
-  const trip = groups.find((g) => g.id === "jp-trip");
-  if (!trip) return groups;
-  const season = trip.tools.filter((t) => SEASONAL_TOOLS.includes(t.href));
-  if (season.length === 0) return groups;
-  // 副標跟著改：原本寫「…連假與店休、季節活動、插頭、日文」，季節活動拆走後不能再寫（Gemini 對照改前改後指出）
-  const rest = { ...trip, note: "天氣穿搭、入境、連假與店休、插頭、日文", noteEn: "Weather and what to wear, entry rules, holidays, plugs", tools: trip.tools.filter((t) => !SEASONAL_TOOLS.includes(t.href)) };
-  return groups.flatMap((g) => (g.id === "jp-trip" ? [rest, { ...SEASON_GROUP, tools: season }] : [g]));
+/**
+ * 2026-12-08（U11）～12-12：/tools 把櫻花、滑雪、雪祭、年末年始從「天氣與行程」拆出另成「季節與活動」一組。
+ * 2026-12-13 改成依旅程階段分組後，季節工具本來就在「出發前・挑日子」（挑日子＝看花季雪季、連假），不再另拆：這支現在原樣回傳。
+ * 留著是因為 tool-search.test.ts 還在呼叫（另一個工人同時在改 tool-search，12/13 不動那邊）；那邊拿掉呼叫後就刪掉這支。
+ */
+export function splitSeasonal<T>(groups: T[]): T[] {
+  return groups;
 }
 
 export type RankedOverview = {
@@ -162,7 +145,7 @@ export type RankedOverview = {
   popular: OverviewTool[];
   /** 全部「主卡」照同一個排序（首頁「旅行工具」依語言挑有頁面的前幾個，2026-12-02；清單合併的子頁不在裡面，2026-12-10） */
   ranked: OverviewTool[];
-  /** 組的順序固定照 TOOL_GROUPS（選單跟 /tools 一樣，不隨瀏覽數跳動）；組內照瀏覽數。含子頁（有 parent 的）：畫面用 foldCards 折成主卡 */
+  /** 組的順序固定照 TOOL_GROUPS（旅程階段，選單跟 /tools 一樣，不隨瀏覽數跳動）；組內照瀏覽數。含子頁（有 parent 的）：畫面用 foldCards 折成主卡 */
   groups: (ToolGroup & { tools: OverviewTool[] })[];
 };
 

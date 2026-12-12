@@ -5,13 +5,16 @@ import { test, expect } from "@playwright/test";
 // 最常用 3 個、新增英文總覽 /en/tools（之前 307 到 /en#home-tools）。
 // 子頁面沒有 data-hydrated（只有首頁有），互動前用 toPass 等 hydration。
 
-// 2026-12-08（U11）：季節頁（櫻花、滑雪、雪祭、年末年始）在 /tools 另成「季節與活動」一組，共 7 組
-const GROUPS = ["去日本・錢與購物", "去日本・天氣與行程", "去日本・季節與活動", "飛機與機場", "台灣交通", "台灣資料地圖", "架站・寫程式"];
+// 2026-12-08（U11）：季節頁另成「季節與活動」一組；2026-12-13 改依旅程階段分組（季節頁回到「出發前・挑日子」），共 7 組、順序＝旅程順序
+const GROUPS = ["出發前・挑日子", "出發前・錢與行李", "飛機與機場", "在日本・福岡生活", "台灣・交通", "台灣・資料地圖", "架站・寫程式"];
 
-test("7 組有標題、每組 ≥ 4 個工具；最常用 3 個；入口頁不再當一個工具列", async ({ page }) => {
+test("7 組照旅程順序、有標題、每組 ≥ 4 個工具；最常用 3 個；入口頁不再當一個工具列", async ({ page }) => {
   await page.goto("/tools");
   const list = page.locator("[data-tools-list]");
   await expect(list.locator("section[data-group]")).toHaveCount(GROUPS.length);
+  // textContent 不用 innerText：第一屏外的組有 content-visibility:auto（.cv-group），沒畫出來時 innerText 是空的
+  const headings = await list.locator("section[data-group] h2").allTextContents();
+  expect(headings.map((h) => GROUPS.findIndex((g) => h.includes(g)))).toEqual(GROUPS.map((_, i) => i));
   for (const name of GROUPS) {
     const section = list.getByRole("region", { name: new RegExp(name) });
     await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
@@ -82,9 +85,9 @@ for (const [q, href] of [["地震", "/tools/japan-earthquake"], ["連假", "/too
 
 test("分類跳轉：點了捲到那一組", async ({ page }) => {
   await page.goto("/tools");
-  await page.getByRole("navigation", { name: "工具分類" }).getByRole("link", { name: /台灣資料地圖/ }).click();
+  await page.getByRole("navigation", { name: "工具分類" }).getByRole("link", { name: /台灣・資料地圖/ }).click();
   await expect(page).toHaveURL(/#g-data$/);
-  await expect(page.getByRole("heading", { name: /台灣資料地圖/ })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: /台灣・資料地圖/ })).toBeInViewport();
 });
 
 test("手機 390px：第一個畫面就看得到工具（≥ 3 個），可點的地方都 ≥ 44px、分類列有淡出提示、沒有橫向捲動", async ({ page }) => {
@@ -123,7 +126,7 @@ test.describe("英文總覽 /en/tools", () => {
     await page.goto("/en/tools");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tools");
     const list = page.locator("[data-tools-list]");
-    for (const name of ["Japan: money & shopping", "Flights & airports", "Taiwan transport", "Web & dev"]) await expect(list.getByRole("heading", { name }), name).toBeVisible();
+    for (const name of ["Before you go: when", "Before you go: money & packing", "Flights & airports", "Taiwan: getting around", "Web & dev"]) await expect(list.getByRole("heading", { name }), name).toBeVisible();
     expect(await page.getByRole("main").innerText()).not.toMatch(/[぀-ヿ㐀-鿿]/);
     await expect(list.locator('a[href="/en/tools/jpy"]')).toBeVisible();
     // 英文總覽只列有英文頁的工具：選舉地圖還沒翻，不能出現在清單裡

@@ -19,10 +19,13 @@ export interface SitePage {
 // 分類只有這一套（2026-12-03 全站 UI/UX 健檢包 B，使用者選報告建議的 6 組）：右上角選單、/tools（含 /en/tools）、
 // 工具頁尾的「同組小工具」、首頁「旅行工具」、日文版一覽全部吃 TOOL_GROUPS。以前選單用 TOOL_KINDS 4 類、/tools 用 OVERVIEW_GROUPS 7 組，
 // 同一個台鐵工具一邊叫「旅行」一邊叫「台灣交通」，健檢報告第 1 點「工具找不到」的主因。
-// 組照「訪客要做什麼」分，順序固定（搜尋流量最大的去日本兩組在前、小眾的架站在最後），選單跟 /tools 一樣；組內照瀏覽數排（features/tool-catalog/lib/tools-overview.ts）。
+// 組照「旅程階段」分（2026-12-13，使用者選「依旅程階段分組」；麻糬的分類建議 content/drafts/_research/mochi-tools-taxonomy-2026-12-13.md）：
+// 出發前（挑日子 → 錢與行李）→ 飛機與機場 → 在日本 → 台灣 → 架站，順序固定、選單跟 /tools 一樣；組內照瀏覽數排（features/tool-catalog/lib/tools-overview.ts）。
+// 以前（12/03～12/12）是「錢與購物／天氣與行程／季節與活動（只在 /tools 另拆）」，同一趟行前準備散在三組、在日本生活的工具混在行前那兩組裡。
 // note：/tools 組名下面一行「這組給誰、什麼時候用」
-// （2026-12-10 小工具整理：三個主題頁 air-tools／japan-guide／open-data 拆掉，舊網址 308 到 /tools 的 #g-air／#g-jp-trip／#g-data，所以組的 id 就是對外的錨點，不要隨便改）
-export type ToolGroupId = "jp-money" | "jp-trip" | "air" | "transport" | "data" | "dev";
+// （2026-12-10 小工具整理：三個主題頁 air-tools／japan-guide／open-data 拆掉，舊網址 308 到 /tools 的 #g-air／#g-jp-trip／#g-data，所以組的 id 就是對外的錨點，不要隨便改。
+//  12/13 改分組時 id 照舊沿用：jp-trip＝出發前・挑日子（舊「日本旅行指南」轉過來仍是行前那組）、jp-money＝出發前・錢與行李；只有「在日本」是新的 jp-life）
+export type ToolGroupId = "jp-trip" | "jp-money" | "air" | "jp-life" | "transport" | "data" | "dev";
 export interface ToolGroup {
   id: ToolGroupId;
   zh: string;
@@ -32,11 +35,12 @@ export interface ToolGroup {
   noteEn: string;
 }
 export const TOOL_GROUPS: ToolGroup[] = [
-  { id: "jp-money", zh: "去日本・錢與購物", en: "Japan: money & shopping", ja: "お金・買い物", note: "換日幣、結帳算稅、出境退稅、日本租屋算錢", noteEn: "Exchange yen, work out tax and refunds, budget a rental in Japan" },
-  { id: "jp-trip", zh: "去日本・天氣與行程", en: "Japan: weather & trips", ja: "天気・旅の準備", note: "天氣穿搭、入境、連假與店休、季節活動、插頭、日文", noteEn: "Weather and what to wear, entry rules, holidays, seasonal events, plugs" },
-  { id: "air", zh: "飛機與機場", en: "Flights & airports", ja: "飛行機・空港", note: "今天的班機、機場距離、到市區、機場天氣與雷達代碼", noteEn: "Today's flights, airport distances, airport to city, airport weather codes" },
-  { id: "transport", zh: "台灣交通", en: "Taiwan transport", ja: "台湾の交通", note: "高鐵、台鐵、捷運、國道客運：班次、交會、站號、票價", noteEn: "High-speed rail, railway, metro and highway buses" },
-  { id: "data", zh: "台灣資料地圖", en: "Taiwan data maps", ja: "台湾のデータ地図", note: "政府開放資料做成的地圖與統計", noteEn: "Maps and charts built from government open data" },
+  { id: "jp-trip", zh: "出發前・挑日子", en: "Before you go: when", ja: "旅の時期・天気", note: "排行程、請假、日本連假人潮、天氣穿搭、花季雪季與年末年始店休", noteEn: "Plan the dates: holidays, weather and what to wear, blossom and snow seasons" },
+  { id: "jp-money", zh: "出發前・錢與行李", en: "Before you go: money & packing", ja: "お金・持ち物", note: "換日幣、退稅、入境、行李與行動電源、電器插頭、回台免稅、寄包裹", noteEn: "Yen, tax refunds, entry rules, luggage, plugs and what you can bring home" },
+  { id: "air", zh: "飛機與機場", en: "Flights & airports", ja: "飛行機・空港", note: "今天的班機、班號、颱風停飛、機場距離、到市區、機場天氣代碼", noteEn: "Today's flights, flight numbers, airport distances, airport to city, airport weather codes" },
+  { id: "jp-life", zh: "在日本・福岡生活", en: "In Japan & Fukuoka", ja: "日本での移動・暮らし", note: "城市間交通與 JR Pass、福岡票券與垃圾、地震、日文、租屋買房與留學預算", noteEn: "Getting between cities, the JR Pass, earthquakes, Japanese, and the cost of living there" },
+  { id: "transport", zh: "台灣・交通", en: "Taiwan: getting around", ja: "台湾の交通", note: "高鐵、台鐵、捷運、國道客運：班次、交會、站號、票價", noteEn: "High-speed rail, railway, metro and highway buses" },
+  { id: "data", zh: "台灣・資料地圖", en: "Taiwan: data maps", ja: "台湾のデータ地図", note: "政府開放資料做成的地圖與統計", noteEn: "Maps and charts built from government open data" },
   { id: "dev", zh: "架站・寫程式", en: "Web & dev", ja: "サイト運営・開発", note: "自己架站、寫程式時順手的檢查、換算、估算", noteEn: "Checks, converters and estimates for running a site and writing code" },
 ];
 export const toolGroup = (id: ToolGroupId): ToolGroup => TOOL_GROUPS.find((g) => g.id === id)!;
@@ -51,35 +55,25 @@ export type ToolPage = SitePage & { group: ToolGroupId };
 // as const 只為了拿到每個 href 的字面型別（ToolHref）：tool-details.ts 的 TOOL_DETAILS 是 Record<ToolHref, …>，少一筆 tsc 就會紅（不必等單元測試）。
 // 對外的 TOOL_PAGES 其他欄位放寬成 string（36 個字面字串的聯集會讓呼叫端 TS2590）
 const TOOL_LIST = [
-  { group: "jp-money", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴；也能把今天的匯率做成日圓換台幣速算卡，存成手機桌布" },
-  { group: "jp-money", href: "/tools/japan-tax", zh: "日本消費稅・退稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣；2026 年 11 月新制退稅試算：稅抜 5,000 日圓門檻、預計退多少、出境海關確認的 90 天期限（先付含稅、出境再退）" },
-  { group: "jp-money", href: "/tools/tw-jp-parcel", zh: "台灣寄日本包裹運費", en: "TW-JP Parcel", desc: "台灣寄日本包裹運費比較：輸入重量，看 EMS 國際快捷、國際航空包裹、水陸海運包裹、國際 e 小包各要多少錢、幾天到、限重多少，標出最便宜與最快；日本 1 萬日圓免稅、鋰電池禁寄提醒（中華郵政 寄東西去日本 郵局 運費 代寄 伴手禮）" },
-  { group: "jp-money", href: "/tools/taiwan-customs", zh: "回台灣入境免稅額檢查", en: "Taiwan Customs", desc: "從日本帶回台灣：酒 1.5 公升、香菸 1 條（200 支）、其他東西 3 萬 5 千元免稅；感冒藥、保健食品每種 12 盒、隱形眼鏡、茶葉、現金限量；肉乾、水果、電子煙不能帶。走綠線還是紅線、超過多少（海關 入境 菸酒 伴手禮）" },
-  { group: "jp-money", href: "/tools/rent-cost", zh: "日本租屋初期費用", en: "Rent Cost", desc: "日本租屋初期費用試算：敷金、礼金、仲介手数料（含稅，照法定上限檢查）、保証会社、火災保険、鍵交換、前家賃加總，算出要先準備多少日圓（賃貸 初期費用）" },
-  { group: "jp-money", href: "/tools/japan-home-cost", zh: "日本買房・持有成本", en: "Home Cost", desc: "日本買房持有成本試算：仲介費上限、不動產取得稅、登錄免許稅、印紙稅，每年固定資產稅、都市計畫稅、管理費、修繕積立金，10 年合計換新台幣（不動産取得税 固定資産税 修繕積立金 マンション）" },
-  { group: "jp-money", href: "/tools/japan-living-cost", zh: "日本留學・打工度假每月預算", en: "Living Cost", desc: "在日本留學或打工度假每個月要準備多少：房租、伙食、交通加國民健康保險、國民年金（學生納付特例）、住民稅，福岡市與東京 23 區，剛到第 1 年與第 2 年起的差別，留學生每週 28 小時資格外活動（生活費 預算 留学 ワーホリ 国保）" },
-  { group: "jp-money", href: "/tools/area", zh: "日本換算：坪畳・元號", en: "Area", desc: "日本租屋 6畳是幾坪？坪、畳、平方公尺、平方呎互相換算，畳可選京間、江戸間，還能算每坪租金；另有令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },
-
   { group: "jp-trip", href: "/tools/my-trip", zh: "我的日本旅程", en: "My Trip", desc: "填出發日、回程日和城市，一頁看那幾天的天氣穿著、日本與台灣連假人潮、櫻花紅葉、日幣匯率、最近地震、入境與行動電源提醒（行程規劃 旅行 清單 自由行）" },
   { group: "jp-trip", href: "/tools/japan-weather", zh: "日本天氣與穿搭", en: "Japan Weather", desc: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤 13 個城市現在幾度、體感幾度、跟高雄差多少，這幾天最高最低溫與穿搭，每月穿什麼、幾月去最好（切換城市、13 城今天溫度一覽）" },
-  { group: "jp-trip", href: "/tools/japan-entry", zh: "日本入境懶人包", en: "Japan Entry", desc: "Visit Japan Web 出發前清單（可勾選）、海關申報、酒菸香水與現金的免稅額度、不能帶的東西，每項附日本官方來源與更新日" },
   { group: "jp-trip", href: "/tools/jp-holidays", zh: "日本祝日・連假", en: "JP Holidays", desc: "日本國定假日、振替休日、黃金週、銀色週、年末年始連假幾天（2022–2099 年，依祝日法算），規劃旅行避開人潮與店休" },
   { group: "jp-trip", href: "/tools/leave-planner", zh: "請假攻略 × 日本連假人潮", en: "Leave Planner", desc: "請幾天假可以連休幾天：2027 台灣連假（春節、228、清明、端午、中秋、國慶、元旦）加請假的最佳組合，標出日本黃金週、お盆、年末年始等連假人潮期，給推薦、普通、避開；2027 請假攻略、補班、連假怎麼請" },
-  { group: "jp-trip", href: "/tools/japan-earthquake", zh: "日本地震即時・旅客版", en: "Japan Earthquake", desc: "日本剛剛地震了嗎？氣象廳最新有感地震的時間、震央、規模、最大震度與地圖；震度 4、5 弱在室內是什麼感覺、新幹線電車會不會停、緊急地震速報與海嘯警報怎麼做（日本地震 震度 速報 旅遊 安全）" },
-  { group: "jp-trip", href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },
   { group: "jp-trip", href: "/tools/japan-new-year", zh: "日本年末年始", en: "New Year", desc: "12/29–1/3 日本跨年店家有開嗎：官廳、銀行、郵局、電車、百貨超商、神社初詣，逐日卡片，法令與官方公告標出處、標資料查證日" },
   { group: "jp-trip", href: "/tools/sakura", zh: "日本櫻花開花時間", en: "Sakura", desc: "2027 日本櫻花什麼時候開？福岡、大阪、東京、京都、札幌、沖繩、熊本、鹿兒島、函館、金澤 13 個城市的開花日與滿開日（氣象廳平年值），建議賞櫻日期、官方預測連結" },
   { group: "jp-trip", href: "/tools/koyo", zh: "日本紅葉・楓葉時間表", en: "Koyo", desc: "日本紅葉什麼時候？選城市（東京、京都、大阪、福岡、札幌等氣象廳觀測站）和你預計去的日期，算出那天楓葉、銀杏是快紅了、剛好、還是快掉光；紅葉日、黃葉日、落葉日平年日（氣象廳 1991～2020），賞楓、楓葉時期、銀杏、見頃、紅葉前線" },
   { group: "jp-trip", href: "/tools/ski-weather", zh: "滑雪場天氣", en: "Ski Weather", desc: "二世谷、白馬、藏王、輕井澤山上現在幾度、未來 3 天降雪幾公分，滑雪怎麼穿、雪季幾月、藏王樹冰、從台灣怎麼去" },
   { group: "jp-trip", href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
-  { group: "jp-trip", href: "/tools/japan-intercity", zh: "日本城市間交通時間", en: "Japan Intercity", desc: "東京到大阪、東京到京都新幹線要多久、多少錢；大阪到京都、神戶、奈良，博多到熊本、長崎、由布院，札幌到小樽、函館：坐什麼車、大約幾分鐘、班次多不多、官方票價；福岡一日遊：博多、天神到太宰府、柳川、門司港、糸島怎麼去（日本 新幹線 JR 特急 移動時間 時刻表）" },
-  { group: "jp-trip", href: "/tools/fukuoka-transit-pass", zh: "福岡交通票券划算嗎", en: "Fukuoka Transit Pass", desc: "福岡市內地下鐵一日券、觸碰支付每日 640 日圓封頂、西鐵巴士 1 日券、FUKUOKA TOURIST CITY PASS 哪個划算？輸入搭幾趟、要不要去太宰府直接比較（福岡 交通 周遊券 一日券 地鐵 公車 太宰府）" },
-  { group: "jp-trip", href: "/tools/fukuoka-garbage", zh: "福岡垃圾怎麼丟", en: "Fukuoka Garbage Rules", desc: "福岡市家庭垃圾分類：可燃、不可燃、空瓶寶特瓶、大型垃圾（粗大ごみ）幾點丟、多久收一次、用哪種指定袋、怎麼預約（福岡 垃圾 分類 倒垃圾 粗大ごみ 燃えるごみ 租屋 長住）" },
-  { group: "jp-trip", href: "/tools/jr-pass", zh: "JR Pass 划算計算機", en: "JR Pass", desc: "選要搭的新幹線、特急區段，算每段單買、全國 JR Pass（7 日 5 萬日圓）、JR 九州／西日本／北海道地區周遊券哪個便宜、差多少；のぞみ・みずほ利用券、2023 漲價（日本 鐵路周遊券 划算嗎 回本）" },
-  { group: "jp-trip", href: "/tools/kanji-jp", zh: "日文漢字・羅馬字", en: "Kanji", desc: "繁體轉日文寫法（學→学、發→発）；N5 漢字每日卡片＋10 題小測驗（進度只存在瀏覽器）；日文姓名假名轉羅馬字：護照式、標準ヘボン式、訓令式（辦護照、訂機票填英文名）" },
 
-  { group: "air", href: "/tools/power-bank", zh: "行動電源帶上飛機檢查", en: "Power Bank", desc: "行動電源帶上飛機：輸入 mAh 和電壓算出幾 Wh（20000mAh＝74Wh）；100 Wh 以下可以帶、100～160 Wh 先問航空公司、超過 160 Wh 不能帶；只能手提不能託運，每人限 2 顆，機上禁止使用與充電；華航、長榮、星宇、台灣虎航、樂桃、JAL、ANA 的官網規定（充電寶 機上 安檢 鋰電池）" },
-  { group: "air", href: "/tools/luggage-rules", zh: "台日行李規定速查", en: "Luggage Rules", desc: "去日本、回台灣這東西能不能帶：液體 100ml 與 1 公升夾鏈袋、剪刀刀具要託運、打火機只能隨身 1 個、電子菸、噴霧、藥品；肉乾香腸、芒果荔枝不能帶進日本，鳳梨要檢疫證明，回台灣水果肉品也不行。手提還是託運、入境會不會被沒收，附民航局、國交省、動植物檢疫出處（行李 安檢 託運 沒收 伴手禮）" },
+  { group: "jp-money", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴；也能把今天的匯率做成日圓換台幣速算卡，存成手機桌布" },
+  { group: "jp-money", href: "/tools/japan-tax", zh: "日本消費稅・退稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣；2026 年 11 月新制退稅試算：稅抜 5,000 日圓門檻、預計退多少、出境海關確認的 90 天期限（先付含稅、出境再退）" },
+  { group: "jp-money", href: "/tools/japan-entry", zh: "日本入境懶人包", en: "Japan Entry", desc: "Visit Japan Web 出發前清單（可勾選）、海關申報、酒菸香水與現金的免稅額度、不能帶的東西，每項附日本官方來源與更新日" },
+  { group: "jp-money", href: "/tools/luggage-rules", zh: "台日行李規定速查", en: "Luggage Rules", desc: "去日本、回台灣這東西能不能帶：液體 100ml 與 1 公升夾鏈袋、剪刀刀具要託運、打火機只能隨身 1 個、電子菸、噴霧、藥品；肉乾香腸、芒果荔枝不能帶進日本，鳳梨要檢疫證明，回台灣水果肉品也不行。手提還是託運、入境會不會被沒收，附民航局、國交省、動植物檢疫出處（行李 安檢 託運 沒收 伴手禮）" },
+  { group: "jp-money", href: "/tools/power-bank", zh: "行動電源帶上飛機檢查", en: "Power Bank", desc: "行動電源帶上飛機：輸入 mAh 和電壓算出幾 Wh（20000mAh＝74Wh）；100 Wh 以下可以帶、100～160 Wh 先問航空公司、超過 160 Wh 不能帶；只能手提不能託運，每人限 2 顆，機上禁止使用與充電；華航、長榮、星宇、台灣虎航、樂桃、JAL、ANA 的官網規定（充電寶 機上 安檢 鋰電池）" },
+  { group: "jp-money", href: "/tools/plug-check", zh: "出國電器相容檢查", en: "Plug Check", desc: "吹風機、筆電、電鍋能帶去日本用嗎？電壓、頻率（東西日本不同）、插頭型號，要不要變壓器或轉接頭" },
+  { group: "jp-money", href: "/tools/taiwan-customs", zh: "回台灣入境免稅額檢查", en: "Taiwan Customs", desc: "從日本帶回台灣：酒 1.5 公升、香菸 1 條（200 支）、其他東西 3 萬 5 千元免稅；感冒藥、保健食品每種 12 盒、隱形眼鏡、茶葉、現金限量；肉乾、水果、電子煙不能帶。走綠線還是紅線、超過多少（海關 入境 菸酒 伴手禮）" },
+  { group: "jp-money", href: "/tools/tw-jp-parcel", zh: "台灣寄日本包裹運費", en: "TW-JP Parcel", desc: "台灣寄日本包裹運費比較：輸入重量，看 EMS 國際快捷、國際航空包裹、水陸海運包裹、國際 e 小包各要多少錢、幾天到、限重多少，標出最便宜與最快；日本 1 萬日圓免稅、鋰電池禁寄提醒（中華郵政 寄東西去日本 郵局 運費 代寄 伴手禮）" },
+
   { group: "air", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
   { group: "air", href: "/tools/flight-number", zh: "班號查詢", en: "Flight No.", desc: "輸入班號（CI110、IT241、BR101、B7 8689）查這班是哪家航空公司、飛哪兩個機場、表定幾點起降（台灣時間與當地時間）、週幾飛、飛多久，以及小港、福岡機場今天的即時狀態與近 28 天準點紀錄；共掛班號也查得到" },
   { group: "air", href: "/tools/typhoon-flights", zh: "颱風來了，小港會不會停飛", en: "Typhoon × KHH Flights", desc: "颱風來了小港機場會停飛嗎：現在有沒有颱風（日本氣象廳、台灣氣象署）、氣象署有沒有對高雄發警報、小港看板已取消與延誤幾班、福岡與日本航線狀態，只講現況不預測（颱風 停飛 取消 延誤 高雄機場 福岡）" },
@@ -89,6 +83,17 @@ const TOOL_LIST = [
   { group: "air", href: "/tools/airport-to-city", zh: "日本機場到市區", en: "Airport to City", desc: "福岡機場到博多幾分鐘？成田、羽田、關西、中部、新千歲、那霸到市區的地鐵、電車、單軌、巴士大概時間與票價（附官方來源、更新日）" },
   { group: "air", href: "/tools/metar", zh: "METAR・Squawk 解讀", en: "METAR", desc: "貼上機場天氣電報，逐欄翻成白話：風、能見度、雲底、氣溫、氣壓，還有 VFR／IFR 分類（本地解碼）；另有雷達上 4 位數轉頻碼：7500 劫機、7600 通訊失效、7700 緊急、1200 VFR 各代表什麼" },
   { group: "air", href: "/tools/flight-poster", zh: "飛行紀錄海報", en: "Poster", desc: "貼上搭過的航線，畫成一張航線地圖海報，下載 PNG／SVG（資料不上傳）" },
+
+  { group: "jp-life", href: "/tools/japan-intercity", zh: "日本城市間交通時間", en: "Japan Intercity", desc: "東京到大阪、東京到京都新幹線要多久、多少錢；大阪到京都、神戶、奈良，博多到熊本、長崎、由布院，札幌到小樽、函館：坐什麼車、大約幾分鐘、班次多不多、官方票價；福岡一日遊：博多、天神到太宰府、柳川、門司港、糸島怎麼去（日本 新幹線 JR 特急 移動時間 時刻表）" },
+  { group: "jp-life", href: "/tools/jr-pass", zh: "JR Pass 划算計算機", en: "JR Pass", desc: "選要搭的新幹線、特急區段，算每段單買、全國 JR Pass（7 日 5 萬日圓）、JR 九州／西日本／北海道地區周遊券哪個便宜、差多少；のぞみ・みずほ利用券、2023 漲價（日本 鐵路周遊券 划算嗎 回本）" },
+  { group: "jp-life", href: "/tools/fukuoka-transit-pass", zh: "福岡交通票券划算嗎", en: "Fukuoka Transit Pass", desc: "福岡市內地下鐵一日券、觸碰支付每日 640 日圓封頂、西鐵巴士 1 日券、FUKUOKA TOURIST CITY PASS 哪個划算？輸入搭幾趟、要不要去太宰府直接比較（福岡 交通 周遊券 一日券 地鐵 公車 太宰府）" },
+  { group: "jp-life", href: "/tools/fukuoka-garbage", zh: "福岡垃圾怎麼丟", en: "Fukuoka Garbage Rules", desc: "福岡市家庭垃圾分類：可燃、不可燃、空瓶寶特瓶、大型垃圾（粗大ごみ）幾點丟、多久收一次、用哪種指定袋、怎麼預約（福岡 垃圾 分類 倒垃圾 粗大ごみ 燃えるごみ 租屋 長住）" },
+  { group: "jp-life", href: "/tools/japan-earthquake", zh: "日本地震即時・旅客版", en: "Japan Earthquake", desc: "日本剛剛地震了嗎？氣象廳最新有感地震的時間、震央、規模、最大震度與地圖；震度 4、5 弱在室內是什麼感覺、新幹線電車會不會停、緊急地震速報與海嘯警報怎麼做（日本地震 震度 速報 旅遊 安全）" },
+  { group: "jp-life", href: "/tools/kanji-jp", zh: "日文漢字・羅馬字", en: "Kanji", desc: "繁體轉日文寫法（學→学、發→発）；N5 漢字每日卡片＋10 題小測驗（進度只存在瀏覽器）；日文姓名假名轉羅馬字：護照式、標準ヘボン式、訓令式（辦護照、訂機票填英文名）" },
+  { group: "jp-life", href: "/tools/area", zh: "日本換算：坪畳・元號", en: "Area", desc: "日本租屋 6畳是幾坪？坪、畳、平方公尺、平方呎互相換算，畳可選京間、江戸間，還能算每坪租金；另有令和、平成、昭和、大正、明治跟西元、民國互相換算，順便看干支生肖（R8、H31 一次看懂）" },
+  { group: "jp-life", href: "/tools/rent-cost", zh: "日本租屋初期費用", en: "Rent Cost", desc: "日本租屋初期費用試算：敷金、礼金、仲介手数料（含稅，照法定上限檢查）、保証会社、火災保険、鍵交換、前家賃加總，算出要先準備多少日圓（賃貸 初期費用）" },
+  { group: "jp-life", href: "/tools/japan-home-cost", zh: "日本買房・持有成本", en: "Home Cost", desc: "日本買房持有成本試算：仲介費上限、不動產取得稅、登錄免許稅、印紙稅，每年固定資產稅、都市計畫稅、管理費、修繕積立金，10 年合計換新台幣（不動産取得税 固定資産税 修繕積立金 マンション）" },
+  { group: "jp-life", href: "/tools/japan-living-cost", zh: "日本留學・打工度假每月預算", en: "Living Cost", desc: "在日本留學或打工度假每個月要準備多少：房租、伙食、交通加國民健康保險、國民年金（學生納付特例）、住民稅，福岡市與東京 23 區，剛到第 1 年與第 2 年起的差別，留學生每週 28 小時資格外活動（生活費 預算 留学 ワーホリ 国保）" },
 
   { group: "transport", href: "/tools/thsr", zh: "高鐵待避・交會・車次", en: "THSR", desc: "高鐵慢車在哪一站停等快車、被幾班超過？輸入車次看待避站、沿途幾點幾分會跟哪些車交會（現在模式：接下來 10 分鐘），車次編號單數南下、四位數是什麼班次（依高鐵表定時刻推算，標時刻表日期）" },
   { group: "transport", href: "/tools/tra", zh: "台鐵小工具", en: "Taiwan Railway", desc: "輸入車次看這班車沿途幾點幾分在哪裡跟哪些列車交會、被誰超車（每日時刻表＋官方里程推算）；輸入車次看是自強號、莒光號還是區間車與順逆行；車站注音電報略號（臺北ㄊㄞ、臺中ㄊㄓ）；辨識普悠瑪、太魯閣、EMU3000、推拉式自強號、區間快車" },
@@ -116,25 +121,19 @@ export const TOOL_PAGES: readonly (ToolPage & { href: ToolHref })[] = TOOL_LIST;
 // 跟 2026-12-02 日本天氣 13 城只留一項、城市頁網址照舊是同一個做法。成員在畫面上要直接看得到（主卡下面一行），不能藏在第二頁（12/03 拆主題頁的理由）。
 // key＝子頁、value＝主卡。主卡本身不能再是別人的子頁（tool-registry.test 會擋）。
 // 另有「淡季才收成子連結」的季節工具（tool-details.ts 的 season），那份只管 /tools 總覽，選單不動（選單是靜態的，不知道今天幾月）。
-export const TOOL_CHILD_PAGES = {
-  // 出入境帶東西：出發前打包、回台前整理行李，luggage-rules 本來就從 power-bank 匯入規則、每項「看更多」連到另外三頁
-  "/tools/power-bank": "/tools/luggage-rules",
-  "/tools/taiwan-customs": "/tools/luggage-rules",
-  "/tools/japan-entry": "/tools/luggage-rules",
-  // 櫻花・紅葉：同一套氣象廳平年日、程式互相依賴，情境都是「我那天去花開了沒」
-  "/tools/koyo": "/tools/sakura",
-  // 日本移動：japan-intercity 直接 import jr-pass 的票價與區段，先看多久多少錢、再算買 Pass 划不划算
-  "/tools/jr-pass": "/tools/japan-intercity",
-} as const satisfies Partial<Record<ToolHref, ToolHref>>;
+// 2026-12-13 全部升格（使用者：「全部都升格，但是 tools 的排列方法稍微改變一下」，同時改成依旅程階段分組）：
+// power-bank／taiwan-customs／japan-entry（原掛 luggage-rules）、koyo（原掛 sakura）、jr-pass（原掛 japan-intercity）各自一張卡，
+// 跟原本的主卡放在同一組裡相鄰（TOOL_LIST 的順序）。機制留著，之後真的要再收成小連結時在這裡加一行就好。
+export const TOOL_CHILD_PAGES: Partial<Record<ToolHref, ToolHref>> = {};
 
 /** 這個網址（中文路徑）的主卡；它自己就是主卡（或不是工具）回 undefined */
 export function toolParent(href: string): ToolHref | undefined {
-  return Object.hasOwn(TOOL_CHILD_PAGES, href) ? TOOL_CHILD_PAGES[href as keyof typeof TOOL_CHILD_PAGES] : undefined;
+  return Object.hasOwn(TOOL_CHILD_PAGES, href) ? TOOL_CHILD_PAGES[href as ToolHref] : undefined;
 }
 
 /**
  * 這個工具在清單（/tools、右上角選單）裡是不是一張主卡。子頁只有在「主卡在這個畫面不顯示」時才升成主卡：
- * 例如英文版 luggage-rules 沒有英文頁，它的子頁 taiwan-customs、japan-entry 有英文頁，英文清單就要把它們各自列出來。
+ * 例如（12/10～12/12）英文版 luggage-rules 沒有英文頁，它的子頁 taiwan-customs、japan-entry 有英文頁，英文清單就要把它們各自列出來。
  * parentShown 預設永遠 true（中文版：全部頁面都在）。
  */
 export function isTopLevelTool(href: string, parentShown: (parent: ToolHref) => boolean = () => true): boolean {
@@ -148,7 +147,7 @@ export function isTopLevelTool(href: string, parentShown: (parent: ToolHref) => 
 // 英文名稱與說明在 tool-en.ts，問答在 tool-faq.ts 的 PAGE_FAQ。
 export const EN_ONLY_TOOL_PAGES: (SitePage & { group: ToolGroupId; lineEn: string })[] = [
   {
-    group: "jp-trip",
+    group: "jp-life",
     href: "/tools/fukuoka-day-trips" as Route,
     zh: "福岡一日遊交通",
     en: "Day Trips",

@@ -74,11 +74,12 @@ test("合併頁的分頁切換：點一下網址 hash 跟著變、手機上分�
 // 2026-12-10 小工具整理：主題頁拆掉，308 到 /tools 的組錨點；錨點要真的存在、捲過去標題不被固定導覽列蓋住
 const HUBS = [
   { from: "/tools/air-tools", to: "/tools#g-air", id: "g-air", heading: /飛機與機場/ },
-  { from: "/tools/japan-guide", to: "/tools#g-jp-trip", id: "g-jp-trip", heading: /去日本・天氣與行程/ },
-  { from: "/tools/open-data", to: "/tools#g-data", id: "g-data", heading: /台灣資料地圖/ },
+  // 2026-12-13 依旅程階段分組：#g-jp-trip 沿用給「出發前・挑日子」（日本旅行指南轉過來仍是行前那組）
+  { from: "/tools/japan-guide", to: "/tools#g-jp-trip", id: "g-jp-trip", heading: /出發前・挑日子/ },
+  { from: "/tools/open-data", to: "/tools#g-data", id: "g-data", heading: /台灣・資料地圖/ },
   { from: "/en/tools/air-tools", to: "/en/tools#g-air", id: "g-air", heading: /Flights & airports/ },
-  { from: "/en/tools/japan-guide", to: "/en/tools#g-jp-trip", id: "g-jp-trip", heading: /Japan: weather & trips/ },
-  { from: "/en/tools/open-data", to: "/en/tools#g-data", id: "g-data", heading: /Taiwan data maps/ },
+  { from: "/en/tools/japan-guide", to: "/en/tools#g-jp-trip", id: "g-jp-trip", heading: /Before you go: when/ },
+  { from: "/en/tools/open-data", to: "/en/tools#g-data", id: "g-data", heading: /Taiwan: data maps/ },
 ];
 
 for (const h of HUBS) {

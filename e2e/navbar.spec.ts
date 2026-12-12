@@ -139,6 +139,9 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     // 展開動畫（Collapse）還沒播完時連結被裁在框裡，Playwright 會先捲頁面去找它 → 捲超過 40px 選單就收起（menu-dismiss 的規則）。
     // 機器忙時動畫掉幀、拖得更久，所以只有整套一起跑才會撞到：等連結整個進到畫面再點
+    // 2026-12-13 工具升格到 51 個、依旅程階段分 7 組後，720px 高的視窗裡選舉地圖在選單面板（max-h＋overflow-y-auto）的可捲範圍下面：
+    // 先在面板裡捲到它（捲到面板中間：貼底的話面板下緣離視窗底只差幾 px，會被裁掉一點；頁面本身不用捲，選單不會因為捲動收起）
+    await link.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect(link).toBeInViewport({ ratio: 1 });
     await link.click();
     await expect(page).toHaveURL(/\/tools\/election-map$/);

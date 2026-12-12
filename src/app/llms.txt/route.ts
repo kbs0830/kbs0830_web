@@ -5,7 +5,8 @@ import { statusLines } from "@/features/about/lib/about";
 import { GITHUB_URL, LINKEDIN_URL, HIRE_ENABLED, EMAIL, SITE_URL } from "@/shared/site/site";
 import { englishPath } from "@/shared/i18n/config";
 import { faqFor } from "@/features/tool-catalog/lib/tool-faq";
-import { TOOL_GROUPS, TOOL_PAGES, isTopLevelTool } from "@/shared/registry/tool-registry";
+import { TOOL_GROUPS, TOOL_PAGES } from "@/shared/registry/tool-registry";
+import { toolCount } from "@/shared/registry/tool-list";
 import { toolDetail } from "@/features/tool-catalog/lib/tool-details";
 import { TOOL_JA, TOOL_JA_CITIES } from "@/shared/registry/tool-ja";
 
@@ -93,7 +94,7 @@ ${posts.map((post) => `- [${post.title}](${SITE_URL}/blog/${post.slug})：${post
 - [維運狀態](${SITE_URL}/status)：可用率、部署紀錄、事故報告
 - [本站構造](${SITE_URL}/colophon)：這個自架網站的架構
 - [更新紀錄](${SITE_URL}/changelog)
-- [小工具](${SITE_URL}/tools)：${TOOL_PAGES.length} 個頁面（/tools 清單上是 ${TOOL_PAGES.filter((t) => isTopLevelTool(t.href)).length} 張卡，行李規定、櫻花、城市間交通三張卡底下各掛幾個相關工具），分成下面「小工具」那段的 ${TOOL_GROUPS.length} 組
+- [小工具](${SITE_URL}/tools)：${toolCount()} 個工具，照旅程階段（出發前、飛機、在日本、台灣、架站）分成下面「小工具」那段的 ${TOOL_GROUPS.length} 組
 
 ## 小工具
 

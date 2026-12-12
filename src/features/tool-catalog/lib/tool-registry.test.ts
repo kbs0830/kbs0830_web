@@ -71,10 +71,8 @@ describe("工具名單完整性", () => {
     }
   });
 
-  it("isTopLevelTool：中文版子頁收進主卡；主卡在該語言沒頁面時子頁升成主卡", () => {
-    expect(isTopLevelTool("/tools/power-bank")).toBe(false);
-    expect(isTopLevelTool("/tools/luggage-rules")).toBe(true);
-    expect(isTopLevelTool("/tools/power-bank", () => false)).toBe(true);
+  it("isTopLevelTool：2026-12-13 起沒有永久子頁（5 個小連結全部升格），每個工具都是主卡", () => {
+    for (const h of ["/tools/power-bank", "/tools/taiwan-customs", "/tools/japan-entry", "/tools/koyo", "/tools/jr-pass", "/tools/luggage-rules"]) expect(isTopLevelTool(h), h).toBe(true);
     expect(TOOL_PAGES.filter((t) => isTopLevelTool(t.href))).toHaveLength(TOOL_PAGES.length - Object.keys(TOOL_CHILD_PAGES).length);
   });
 

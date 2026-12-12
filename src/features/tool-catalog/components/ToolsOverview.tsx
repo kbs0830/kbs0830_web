@@ -6,10 +6,13 @@ import PageShell from "@/shared/layout/PageShell";
 import ToolRow, { type RowTool } from "@/features/tool-catalog/components/ToolRow";
 import ToolSearch from "@/features/tool-catalog/components/ToolSearch";
 import FavTools from "@/features/tool-catalog/components/FavTools";
-import { foldCards, rankOverview, splitSeasonal, type OverviewCard, type OverviewTool } from "@/features/tool-catalog/lib/tools-overview";
+import ToolSort, { type SortMode } from "@/features/tool-catalog/components/ToolSort";
+import type { OverviewCard, OverviewTool } from "@/features/tool-catalog/lib/tools-overview";
+import { buildOverview } from "@/features/tool-catalog/lib/tool-cards";
 import { readToolViews, toolsToday } from "@/features/tool-catalog/lib/tool-views";
+import { TOOL_DETAILS } from "@/features/tool-catalog/lib/tool-details";
 import { EN_ONLY_TOOL_PAGES, TOOL_PAGES } from "@/shared/registry/tool-registry";
-import { hasEnglish } from "@/shared/i18n/config";
+import { toolCount } from "@/shared/registry/tool-list";
 import { TOOL_EN } from "@/shared/registry/tool-en";
 
 // 小工具總覽本體：中文 /tools、英文 /en/tools 共用（2026-12-01 改版；2026-12-03 全站 UI/UX 健檢包 B）。
@@ -19,7 +22,10 @@ import { TOOL_EN } from "@/shared/registry/tool-en";
 // - 2026-12-10 清單合併：同一個情境的工具只留一張主卡，其他變成卡片底下一行小連結（foldCards；TOOL_CHILD_PAGES、tool-details.ts 的 season）。
 //   小連結照樣是各自的頁、各自的網址；搜尋、收藏、Ctrl+K 都找得到它們
 // - 最上面「最常用」3 個（原本 6 格、跟下面清單重複太多）；「新」只給 NEW_DAYS 天內上線的（features/tool-catalog/lib/tools-overview.ts）
-// - 2026-12-08（U11）：季節頁（櫻花、滑雪、雪祭、年末年始）從「天氣與行程」拆出另成一組（只在這頁；選單的分組不變，splitSeasonal）；☆ 在「最常用」下面加一行說明
+// - 2026-12-08（U11）：☆ 在「最常用」下面加一行說明（同一批把季節頁另拆一組，12/13 改依旅程階段分組後不再拆）
+// - 2026-12-13：依旅程階段分組（出發前・挑日子 → 出發前・錢與行李 → 飛機與機場 → 在日本・福岡生活 → 台灣 → 架站，TOOL_GROUPS），
+//   12/10 收成小連結的 5 個工具（JR Pass、日本入境、行動電源、紅葉、回台免稅額）全部升格成卡；組內排序可切換（ToolSort：常用多→少／少→多／新上線）；
+//   「N 個工具」跟右上角選單同一個出處（shared/registry/tool-list.ts 的 toolCount）
 // - 分類膠囊列手機橫捲，用包 A 的共用 class filter-scroll（右側淡出＝還有更多）
 // - Server Component：清單在 HTML 裡、不送整份清單的 React 元件到瀏覽器。client 的只有搜尋框（用 <style> 藏沒中的列）、星號、「我的收藏」
 // - 英文版只列有英文頁的工具（hasEnglish＋TOOL_EN），最下面一行說還有幾個只有中文、連到中文總覽；看得到的地方不能有漢字（e2e/i18n.spec.ts）
@@ -30,17 +36,8 @@ const heading = "text-xs tracking-[0.2em] text-(--accent) font-mono";
 
 export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Hant" | "en" }) {
   const en = locale === "en";
-  const { source, ranked, groups: allGroups } = rankOverview(readToolViews(), toolsToday());
-  const has = (t: OverviewTool) => !en || (hasEnglish(t.href) && !!TOOL_EN[t.href]);
-  // 英文版另外加「只有英文頁」的工具（中文版已併進別頁並轉址）；排在它那組的最後
-  const enOnly: OverviewCard[] = en
-    ? EN_ONLY_TOOL_PAGES.map((p) => ({ href: p.href, zh: p.zh, en: p.en, desc: p.desc, line: "", lineEn: p.lineEn, isNew: false, group: p.group, shortZh: p.zh, shortEn: p.en, kids: [] }))
-    : [];
-  const folded = foldCards(allGroups, has).map((g) => ({ ...g, tools: [...g.tools, ...enOnly.filter((t) => t.group === g.id)] }));
-  const groups = splitSeasonal(folded);
-  const ordered = groups.flatMap((g) => g.tools);
-  const kids = ordered.flatMap((t) => t.kids);
-  const popular = ranked.filter(has).slice(0, 3);
+  const { source, popular, groups, ordered, kids } = buildOverview(locale, readToolViews(), toolsToday());
+  const total = toolCount(locale);
   const shortName = (t: OverviewTool) => (en ? t.shortEn : t.shortZh);
   const row = (t: OverviewTool): RowTool =>
     en
@@ -48,8 +45,17 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
       : { href: t.href, link: t.href, name: t.zh, sub: t.en, line: t.line, isNew: t.isNew };
   const card = (t: OverviewCard): RowTool => ({ ...row(t), kids: t.kids.map((k) => ({ href: k.href, link: row(k).link, name: shortName(k) })) });
   const groupName = (g: (typeof groups)[number]) => (en ? g.en : g.zh);
-  // 英文版沒有英文頁的工具數：全部頁面（含只有英文頁的）扣掉畫面上列得到的（主卡＋小連結）
-  const chineseOnly = en ? TOOL_PAGES.length + enOnly.length - ordered.length - kids.length : 0;
+  // 組內排序切換（預設＝伺服器排好的「常用 多→少」，不用另外產生 CSS）：少→多＝每組倒過來；新上線＝每組照上線日新→舊（只有英文頁的那幾頁沒有上線日，排最後）
+  const added = (href: string) => TOOL_DETAILS[href as keyof typeof TOOL_DETAILS]?.added ?? "";
+  // 瀏覽資料不夠（source＝manual，測試站或剛開始記）時沒有「常用」可言：只給「站長推薦」與「新上線」
+  const stats = source === "stats";
+  const sortModes: SortMode[] = [
+    { id: "views-desc", zh: stats ? "常用 多→少" : "站長推薦", en: stats ? "Most used" : "Suggested", order: [] },
+    ...(stats ? [{ id: "views-asc", zh: "常用 少→多", en: "Least used", order: groups.flatMap((g) => g.tools.toReversed().map((t) => t.href as string)) }] : []),
+    { id: "added", zh: "新上線", en: "Newest", order: groups.flatMap((g) => g.tools.toSorted((a, b) => added(b.href).localeCompare(added(a.href))).map((t) => t.href as string)) },
+  ];
+  // 英文版沒有英文頁的工具數：全部頁面（含只有英文頁的）扣掉英文清單上的工具數
+  const chineseOnly = en ? TOOL_PAGES.length + EN_ONLY_TOOL_PAGES.length - total : 0;
 
   return (
     <PageShell
@@ -58,14 +64,14 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
       title={en ? "Tools" : <DotList items={["道具", "小工具"]} />}
       intro={
         en
-          ? `${ordered.length} free tools I use myself for trips to Japan, getting around Taiwan and running this site, in ${groups.length} groups. No sign-up, and nothing you type is stored.`
-          : `${ordered.length} 個旅行跟寫程式時自己會用的小工具，分 ${groups.length} 組，免費、不用登入，輸入的東西不存。最常用的排在前面。`
+          ? `${total} free tools I use myself for trips to Japan, getting around Taiwan and running this site, grouped by trip stage. No sign-up, and nothing you type is stored.`
+          : `${total} 個旅行跟寫程式時自己會用的小工具，照旅程分 ${groups.length} 組（出發前 → 飛機 → 在日本 → 台灣 → 架站），免費、不用登入，輸入的東西不存。`
       }
     >
       <div className="space-y-7 sm:space-y-10">
         <ToolSearch
           en={en}
-          total={ordered.length}
+          total={total}
           items={ordered.flatMap((t) => {
             const g = groups.find((x) => x.id === t.group);
             const item = (x: OverviewTool, parent?: OverviewCard) => {
@@ -125,6 +131,8 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
         </section>
 
         <FavTools tools={[...ordered, ...kids].map(row)} en={en} />
+
+        <ToolSort modes={sortModes} en={en} />
 
         <div data-tools-list className="space-y-8 sm:space-y-12">
           {groups.map((g) => (
