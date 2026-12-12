@@ -44,6 +44,9 @@ test("「N 個工具」說的數字＝清單上的主卡數；分類膠囊的數
   const cards = await page.locator("[data-tools-list] [data-tool]").count();
   const intro = await page.getByRole("main").getByText(/個旅行跟寫程式時自己會用的小工具/).first().innerText();
   expect(Number(intro.match(/(\d+) 個旅行/)?.[1])).toBe(cards);
+  // 搜尋框的提示與搜尋結果的「共 N 個」也是同一個數字（2026-12-12：標題 41、搜尋 46 的不一致）
+  const hint = await page.getByText(/個工具裡即時篩選/).first().innerText();
+  expect(Number(hint.match(/(\d+) 個工具裡/)?.[1])).toBe(cards);
   const chips = await page.getByRole("navigation", { name: "工具分類" }).locator("a span").allInnerTexts();
   expect(chips.map(Number).reduce((a, b) => a + b, 0)).toBe(cards);
   // 子頁有 7 組（含季節）：每組 ≥ 4 張卡，不會因為收走子頁變空蕩
@@ -58,9 +61,9 @@ test("搜尋子頁的字：留下主卡那一列（同一張主卡只算 1 個�
     await box.focus();
     await page.keyboard.type("行動電源");
     // my-trip 的說明本來就提到行動電源，所以不寫死 1：重點是 power-bank＋luggage-rules 只算一列
-    await expect(page.getByRole("status")).toHaveText(/^找到 [12] 個$/, { timeout: 1000 });
+    await expect(page.getByRole("status")).toHaveText(/^搜尋「行動電源」：找到 [12] 個，共 \d+ 個$/, { timeout: 1000 });
   }).toPass();
-  await expect(page.locator("[data-tools-list] [data-tool]:visible")).toHaveCount(await page.getByRole("status").innerText().then((t) => Number(/\d+/.exec(t)![0])));
+  await expect(page.locator("[data-tools-list] [data-tool]:visible")).toHaveCount(await page.getByRole("status").innerText().then((t) => Number(/找到 (\d+) 個/.exec(t)![1])));
   await expect(page.locator('[data-tools-list] [data-tool="/tools/luggage-rules"]')).toBeVisible();
   await expect(page.locator('[data-tools-list] [data-tool="/tools/jpy"]')).toBeHidden();
   // Enter 開的是命中的那一頁（power-bank 或說明也提到的 my-trip），不會多繞一層
@@ -121,4 +124,21 @@ test.describe("英文 /en/tools", () => {
     await expect(list.locator('[data-tool="/tools/fukuoka-day-trips"] a[href="/en/tools/fukuoka-day-trips"]')).toHaveCount(1);
     expect(await page.getByRole("main").innerText()).not.toMatch(/[぀-ヿ㐀-鿿]/);
   });
+});
+
+test("搜尋後進工具頁再返回：列表上方寫明搜尋條件，「清除搜尋」一鍵還原完整清單", async ({ page }) => {
+  await page.goto("/tools");
+  const box = page.getByRole("searchbox", { name: /找工具/ });
+  await expect(async () => {
+    await box.fill("");
+    await box.focus();
+    await page.keyboard.type("行動電源");
+    await expect(page.getByRole("status")).toHaveText(/^搜尋「行動電源」：找到 \d+ 個，共 \d+ 個$/, { timeout: 1000 });
+  }).toPass();
+  const clear = page.getByRole("button", { name: "清除搜尋" });
+  expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await clear.click();
+  await expect(box).toHaveValue("");
+  await expect(page.getByRole("status")).toHaveText("");
+  expect(await page.locator("[data-tools-list] [data-tool]:visible").count()).toBeGreaterThan(30);
 });

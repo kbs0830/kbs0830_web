@@ -65,6 +65,7 @@ export default function ToolsOverview({ locale = "zh-Hant" }: { locale?: "zh-Han
       <div className="space-y-7 sm:space-y-10">
         <ToolSearch
           en={en}
+          total={ordered.length}
           items={ordered.flatMap((t) => {
             const g = groups.find((x) => x.id === t.group);
             const item = (x: OverviewTool, parent?: OverviewCard) => {

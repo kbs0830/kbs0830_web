@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { matchItems } from "@/shared/registry/site-map";
@@ -22,9 +22,10 @@ function rowOf(h: SearchItem): string {
 
 const sel = (attr: string, values: Iterable<string>) => [...values].map((v) => `[${attr}="${v}"]`).join(",");
 
-export default function ToolSearch({ items, en = false }: { items: SearchItem[]; en?: boolean }) {
+export default function ToolSearch({ items, total, en = false }: { items: SearchItem[]; total: number; en?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState("");
+  const input = useRef<HTMLInputElement>(null);
   const hint = useId();
   const query = q.trim();
   const searching = query !== "";
@@ -49,6 +50,7 @@ export default function ToolSearch({ items, en = false }: { items: SearchItem[];
         {en ? "Find a tool" : "找工具 · Search"}
       </label>
       <input
+        ref={input}
         id={`${hint}-q`}
         type="search"
         data-track="tools-search"
@@ -67,19 +69,36 @@ export default function ToolSearch({ items, en = false }: { items: SearchItem[];
       />
       {/* 手機省一行：提示只給螢幕閱讀器（aria-describedby 照樣念），桌機才顯示 */}
       <p id={`${hint}-hint`} className="sr-only sm:not-sr-only text-[11px] text-(--muted) font-mono">
-        {en ? `Filters ${items.length} tools as you type; Enter opens the first, Esc clears` : `${items.length} 個工具裡即時篩選；Enter 開第一個、Esc 清除`}
+        {en ? `Filters ${total} tools as you type; Enter opens the first, Esc clears` : `${total} 個工具裡即時篩選；Enter 開第一個、Esc 清除`}
       </p>
-      {/* 整頁唯一的 role=status：一直在（空的），內容變了螢幕閱讀器才會念 */}
-      <p role="status" className="text-sm font-light text-(--muted)">
-        {searching &&
-          (en
-            ? hits.length
-              ? `${hitRows.size} found`
-              : `No tool matches "${query}". Try another word, or press Ctrl+K to search the whole site.`
-            : hits.length
-              ? `找到 ${hitRows.size} 個`
-              : `沒有符合「${query}」的小工具。換個字試試，或按 Ctrl＋K 搜尋整個網站。`)}
-      </p>
+      {/* 整頁唯一的 role=status：一直在（空的），內容變了螢幕閱讀器才會念。
+          從工具頁按返回時，瀏覽器的 bfcache 會把輸入框跟篩選狀態原樣還原：保留關鍵字沒問題，但列表突然只剩 1 個會像壞掉，
+          所以搜尋中一律在列表上方寫清楚「搜尋「xxx」：找到 N 個，共 M 個」並附一顆夠大的「清除搜尋」（2026-12-12） */}
+      <div className="flex items-center justify-between gap-3">
+        <p role="status" className="min-w-0 text-sm font-light text-(--text) [overflow-wrap:anywhere]">
+          {searching &&
+            (en
+              ? hits.length
+                ? `Search "${query}": ${hitRows.size} found, of ${total}`
+                : `No tool matches "${query}". Try another word, or press Ctrl+K to search the whole site.`
+              : hits.length
+                ? `搜尋「${query}」：找到 ${hitRows.size} 個，共 ${total} 個`
+                : `沒有符合「${query}」的小工具。換個字試試，或按 Ctrl＋K 搜尋整個網站。`)}
+        </p>
+        {searching && (
+          <button
+            type="button"
+            data-track="tools-search-clear"
+            onClick={() => {
+              setQ("");
+              input.current?.focus();
+            }}
+            className="shrink-0 inline-flex items-center min-h-11 px-3 text-xs border border-(--accent) text-(--accent) rounded-sm hover:bg-(--accent-light) transition-colors"
+          >
+            {en ? "Clear search" : "清除搜尋"}
+          </button>
+        )}
+      </div>
       {css && <style>{css}</style>}
     </div>
   );
