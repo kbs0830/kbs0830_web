@@ -48,6 +48,8 @@ export interface CityAirport {
   answer: Bi;
   title: Bi;
   modes: Mode[];
+  /** 國際線落地要先搭接駁才到得了車站（福岡）：shuttleId 是接駁那張卡，viaIds 是接駁之後再搭的卡；合計＝接駁分鐘＋該卡分鐘 */
+  intl?: { shuttleId: string; viaIds: string[] };
   /** 官方列出的其他車站所要時間（羽田用），只放官方有寫的 */
   extraTimes?: { to: Bi; min: number }[];
   tips: Bi[];
@@ -96,10 +98,23 @@ export const AIRPORTS: CityAirport[] = [
     city: { zh: "博多・天神", en: "Hakata / Tenjin" },
     title: { zh: "福岡機場到博多、天神怎麼去？地鐵幾分鐘", en: "Fukuoka Airport to Hakata and Tenjin: how long and how to go" },
     answer: {
-      zh: "福岡機場到博多搭地鐵空港線約 5 分鐘、到天神約 11 分鐘，是日本市區最近的機場之一。國內線航廈直接連到地鐵站；國際線要先搭免費接駁巴士（約 10 分鐘）到國內線航廈再轉地鐵。",
-      en: "From Fukuoka Airport the subway takes about 5 minutes to Hakata and about 11 minutes to Tenjin, one of the closest airports to a city center in Japan. The domestic terminal connects straight to the subway station; from the international terminal take the free shuttle bus (about 10 minutes) to the domestic terminal first.",
+      zh: "福岡機場到博多搭地鐵空港線約 5 分鐘、到天神約 11 分鐘，是日本市區最近的機場之一。國內線航廈直接連到地鐵站；從台灣飛來的國際線要先搭免費接駁巴士（約 10 分鐘）到國內線航廈再轉地鐵，全程到博多約 15 分鐘、到天神約 21 分鐘（不含等車）。",
+      en: "From Fukuoka Airport the subway takes about 5 minutes to Hakata and about 11 minutes to Tenjin, one of the closest airports to a city center in Japan. The domestic terminal connects straight to the subway station; from the international terminal take the free shuttle bus (about 10 minutes) to the domestic terminal first, so the whole trip is about 15 minutes to Hakata and about 21 to Tenjin (waiting not included).",
     },
     modes: [
+      {
+        id: "shuttle",
+        kind: "free",
+        name: { zh: "國際線⇄國內線 免費接駁巴士", en: "Free shuttle between terminals" },
+        to: { zh: "國內線航廈（再轉地鐵）", en: "Domestic terminal (then the subway)" },
+        min: 10,
+        fare: { min: 0 },
+        how: {
+          zh: "從國際線航廈搭免費連絡巴士到國內線航廈，約 10 分鐘，再從國內線航廈直結的地鐵站搭車。國際線落地的人請把這段加進行程。",
+          en: "From the international terminal take the free connecting bus to the domestic terminal (about 10 minutes), then the subway from the station attached to it. Add this leg if you land on an international flight.",
+        },
+        src: { label: "福岡機場：連絡巴士", url: "https://www.fukuoka-airport.jp/access/" },
+      },
       {
         id: "subway-hakata",
         kind: "subway",
@@ -126,20 +141,8 @@ export const AIRPORTS: CityAirport[] = [
         },
         src: { label: "福岡機場：交通接駁（地下鐵）", url: "https://www.fukuoka-airport.jp/access/subway.html" },
       },
-      {
-        id: "shuttle",
-        kind: "free",
-        name: { zh: "國際線⇄國內線 免費接駁巴士", en: "Free shuttle between terminals" },
-        to: { zh: "國內線航廈（再轉地鐵）", en: "Domestic terminal (then the subway)" },
-        min: 10,
-        fare: { min: 0 },
-        how: {
-          zh: "從國際線航廈搭免費連絡巴士到國內線航廈，約 10 分鐘，再從國內線航廈直結的地鐵站搭車。國際線落地的人請把這段加進行程。",
-          en: "From the international terminal take the free connecting bus to the domestic terminal (about 10 minutes), then the subway from the station attached to it. Add this leg if you land on an international flight.",
-        },
-        src: { label: "福岡機場：連絡巴士", url: "https://www.fukuoka-airport.jp/access/" },
-      },
     ],
+    intl: { shuttleId: "shuttle", viaIds: ["subway-hakata", "subway-tenjin"] },
     tips: [
       { zh: "福岡機場沒有 JR 車站，要接 JR 新幹線就在博多站轉。", en: "There is no JR station at the airport; change to the JR Shinkansen at Hakata." },
       { zh: "地鐵末班與首班時間請看福岡市交通局時刻表，晚上落地時先確認。", en: "Check the Fukuoka City Subway timetable for first and last trains if you land late." },
@@ -698,4 +701,15 @@ export function fareText(m: Mode, en: boolean): string | null {
   const nf = new Intl.NumberFormat("en-US");
   const range = max && max !== min ? `${nf.format(min)}–${nf.format(max)}` : nf.format(min);
   return en ? `About ¥${range}` : `約 ${range.replace("–", "～")} 日圓`;
+}
+
+/** 國際線落地的全程合計（接駁＋地鐵，不含等車）；沒有 intl 的機場回空陣列 */
+export function intlTotals(a: CityAirport): { to: Bi; shuttleMin: number; rideMin: number; total: number }[] {
+  if (!a.intl) return [];
+  const shuttle = a.modes.find((m) => m.id === a.intl!.shuttleId);
+  if (!shuttle) return [];
+  return a.intl.viaIds.flatMap((id) => {
+    const m = a.modes.find((x) => x.id === id);
+    return m ? [{ to: { zh: m.to.zh.replace(/（.*）$/, ""), en: m.to.en.replace(/ \(.*\)$/, "") }, shuttleMin: shuttle.min, rideMin: m.min, total: shuttle.min + m.min }] : [];
+  });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AIRPORTS, AS_OF, ENTRY_SRC, airportBySlug, fareText, minutesText, srcLabel } from "@/features/airport-to-city/lib/airport-city";
+import { AIRPORTS, AS_OF, ENTRY_SRC, airportBySlug, fareText, intlTotals, minutesText, srcLabel } from "@/features/airport-to-city/lib/airport-city";
 import { hasEnglish } from "@/shared/i18n/config";
 import { TOOL_FAQ } from "@/features/tool-catalog/lib/tool-faq";
 import { ALL_TOOL_PAGES } from "@/shared/registry/tool-registry";
@@ -43,6 +43,13 @@ describe("機場到市區資料", () => {
     expect(fuk.modes.find((m) => m.id === "subway-hakata")!.min).toBe(5);
     const hnd = airportBySlug("hnd")!;
     expect(hnd.extraTimes!.find((t) => t.to.zh === "東京站")!.min).toBe(30);
+  });
+  it("福岡國際線合計：接駁 10 分＋地鐵＝博多 15、天神 21；接駁排第一；其他機場沒有", () => {
+    const fuk = airportBySlug("fuk")!;
+    expect(fuk.modes[0].id).toBe("shuttle");
+    expect(intlTotals(fuk).map((r) => [r.to.zh, r.total])).toEqual([["博多站", 15], ["天神站", 21]]);
+    expect(intlTotals(fuk)[0].to.en).toBe("Hakata Station");
+    for (const a of AIRPORTS.filter((x) => x.slug !== "fuk")) expect(intlTotals(a)).toEqual([]);
   });
   it("英文字串沒有漢字、日文假名也沒有", () => {
     for (const t of enStrings()) {

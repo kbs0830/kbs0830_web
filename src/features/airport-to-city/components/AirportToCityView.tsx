@@ -8,7 +8,7 @@ import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
 import { breadcrumbLd } from "@/shared/site/json-ld";
-import { AIRPORTS, AS_OF, ENTRY_SRC, fareText, minutesText, srcLabel, type CityAirport, type Mode, type ModeKind } from "@/features/airport-to-city/lib/airport-city";
+import { AIRPORTS, AS_OF, ENTRY_SRC, fareText, intlTotals, minutesText, srcLabel, type CityAirport, type Mode, type ModeKind } from "@/features/airport-to-city/lib/airport-city";
 import { toolPath } from "@/shared/registry/tool-en";
 import type { Locale } from "@/shared/i18n/config";
 
@@ -57,6 +57,31 @@ const modeSortOptions = (en: boolean): SortOption<ModeSort>[] => [
 ];
 type HubSort = "time";
 const hubSortOptions = (en: boolean): SortOption<HubSort>[] => [{ key: "time", label: en ? "Fastest ride into the city" : "最快到市區的時間", asc: en ? "Shortest first" : "短 → 長", desc: en ? "Longest first" : "長 → 短" }];
+
+/** 國際線落地的全程合計（福岡）：放在第一屏，白話結論＋每一段的分鐘；明講不含等車 */
+function IntlTotal({ a, en }: { a: CityAirport; en: boolean }) {
+  const rows = intlTotals(a);
+  if (rows.length === 0) return null;
+  return (
+    <section id="intl-total" aria-labelledby="intl-total-h" className="mb-6 rounded-sm border border-(--border) border-l-2 border-l-(--accent) bg-(--surface) px-4 py-4">
+      <h2 id="intl-total-h" className="text-sm font-normal text-(--text) leading-snug text-pretty">
+        {en ? "Flying in from Taiwan (international flight): about this long" : "從台灣飛來是國際線 · 全程大約這麼久"}
+      </h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {rows.map((r) => (
+          <li key={r.to.zh}>
+            <p className="text-sm font-light text-(--muted)">{en ? `To ${r.to.en}` : `到${r.to.zh}`}</p>
+            <p className="text-3xl font-light text-(--text) font-mono tabular-nums">{minutesText({ min: r.total }, en)}</p>
+            <p className="text-xs font-light text-(--muted)">{en ? `Free shuttle bus ${r.shuttleMin} min + subway ${r.rideMin} min` : `免費接駁巴士 ${r.shuttleMin} 分 ＋ 地鐵 ${r.rideMin} 分`}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed text-pretty">
+        {en ? "Waiting for the bus and the train is not included, and neither are immigration and baggage claim." : "不含等車時間，也不含入境審查與領行李。國內線航廈直結地鐵，沒有接駁這一段，博多只要約 5 分。"}
+      </p>
+    </section>
+  );
+}
 
 function SectionTitle({ children }: { children: string }) {
   return <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{children}</h2>;
@@ -184,6 +209,7 @@ export function AirportCityView({ a, locale = "zh-Hant" }: { a: CityAirport; loc
         ])}
       />
       <p className="mb-6 text-base sm:text-lg font-light text-(--text) leading-relaxed text-pretty">{en ? a.answer.en : a.answer.zh}</p>
+      <IntlTotal a={a} en={en} />
       <AirportNav current={a.slug} locale={locale} />
 
       <section className="mb-10">
@@ -279,6 +305,16 @@ export function AirportCityHubView({ locale = "zh-Hant" }: { locale?: Locale }) 
                   <p className="mt-2 text-2xl font-light text-(--text) font-mono tabular-nums group-hover:text-(--accent) transition-colors">
                     {minutesText(fastest, en)}
                     <span className="ml-2 text-xs text-(--muted) font-sans">{en ? fastest.name.en : fastest.name.zh}</span>
+                  </p>
+                  <p className="mt-1 text-sm font-light text-(--text) font-mono">{fareText(fastest, en) ?? (en ? "Fare: see the official site" : "票價：請查官方")}</p>
+                  {a.intl && (
+                    <p className="mt-1 text-xs font-light text-(--muted) leading-relaxed text-pretty">
+                      {en ? `International arrivals: add about ${intlTotals(a)[0]?.shuttleMin} minutes for the free shuttle bus first.` : `國際線落地要先搭免費接駁巴士，再加約 ${intlTotals(a)[0]?.shuttleMin} 分鐘。`}
+                    </p>
+                  )}
+                  <p className="mt-3 flex items-center justify-between text-xs text-(--accent)">
+                    <span>{en ? "How to ride, step by step" : "看怎麼搭"}</span>
+                    <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
                   </p>
                 </Link>
               ),

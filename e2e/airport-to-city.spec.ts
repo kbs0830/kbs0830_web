@@ -22,6 +22,27 @@ test("福岡頁：博多 5 分、官方來源、FAQPage、麵包屑", async ({ p
   expect(ld.some((t) => t.includes('"BreadcrumbList"'))).toBe(true);
 });
 
+test("福岡頁：第一屏就看到國際線全程合計（接駁＋地鐵、不含等車），接駁卡排第一", async ({ page }) => {
+  for (const [vp, label] of [[{ width: 390, height: 844 }, "手機"], [{ width: 1440, height: 900 }, "桌機"]] as const) {
+    await page.setViewportSize(vp);
+    await page.goto("/tools/airport-to-city/fuk");
+    const box = page.locator("#intl-total");
+    await expect(box, label).toContainText("約 15 分");
+    await expect(box, label).toContainText("約 21 分");
+    await expect(box, label).toContainText("不含等車");
+    const bottom = await box.evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom, `${label}第一屏內`).toBeLessThanOrEqual(vp.height);
+  }
+  await expect(page.locator("main h3").first()).toContainText("接駁巴士");
+});
+
+test("總覽：每張卡有票價與可點提示", async ({ page }) => {
+  await page.goto("/tools/airport-to-city");
+  const cards = page.locator('main a[href^="/tools/airport-to-city/"]').filter({ hasText: "看怎麼搭" });
+  await expect(cards).toHaveCount(7);
+  await expect(cards.first()).toContainText("日圓");
+});
+
 test("不存在的機場是 404", async ({ page }) => {
   const res = await page.goto("/tools/airport-to-city/xxx");
   expect(res?.status()).toBe(404);
