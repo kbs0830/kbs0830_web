@@ -149,6 +149,7 @@ export const EN_POSTS: readonly string[] = [
   "sqlite-wal-vacuum-into-backup",
   "squawk-7500-7600-7700-meaning",
   "tailwind-v4-bracket-var",
+  "taiwan-japan-flight-time-both-directions",
   "task-scheduler-72-hours",
   "tools-search-and-timezone-no-library",
   "tunnel-down-four-days",

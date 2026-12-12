@@ -1,0 +1,87 @@
+---
+title: "不裝 Sentry SDK：首頁多 1.8KB，把前端錯誤送進 Sentry"
+seoTitle: "不用 @sentry/nextjs 也能用 Sentry：自己組 envelope 回報前端錯誤（Next.js）"
+titleEn: "Sentry without the SDK: a ~1.8 KB reporter for front-end errors"
+date: "2026-12-12"
+description: "網站要開始把瀏覽器裡的錯誤送進 Sentry，原本打算裝 @sentry/nextjs，最後改成自己寫一支沒有任何套件的小程式：直接把錯誤組成 Sentry 的 envelope 格式 POST 過去。首頁 JS 只多 1.8KB（gzip），只在正式網域送、網址去掉查詢字串、不帶 cookie、同一頁最多 5 筆。這篇寫為什麼不用 SDK、送了什麼不送什麼，以及怎麼在本機假裝成正式網域把整條路測過一遍。"
+tags: ["Debugging", "隱私", "Performance"]
+---
+
+網站本來就有一份「前端錯誤次數」：匿名使用數據裡的 `error`、`unhandledrejection`，每天只存「哪一頁、什麼訊息、幾次」。夠知道「有東西壞了」，但不夠修——沒有完整的 stack、看不出是哪一版開始的。所以開了 Sentry（學生包，資料放歐洲區），要把錯誤送過去。
+
+## 為什麼不裝 @sentry/nextjs
+
+待辦原本寫的就是裝官方的 `@sentry/nextjs`。動手前重新評估，改成自己寫，理由有三個，都跟這個網站的部署方式有關：
+
+1. **新套件要在部署時安裝。** 這個網站跑在自家桌機，套件由部署腳本安裝，裝新套件那一次會短暫停站。
+2. **推之前測不到。** 平常寫程式在 git worktree 裡，worktree 沒有自己的 `node_modules`，用的是正式站那份。新套件還沒裝進正式站之前，測試站根本 build 不起來，等於要「推上去才知道會不會動」。
+3. **體積。** 首頁很在意 LCP，每一頁都會載入的程式碼能少就少。
+
+而真正需要的功能其實很少：接住錯誤、整理成 Sentry 看得懂的格式、送出去。Sentry 收事件的格式（envelope）是公開的，三行 JSON 就是一筆。
+
+## 整支程式做什麼
+
+全部在 `src/shared/client/error-report.ts`，掛在三個語言共用的 root layout：
+
+- **接錯誤**：`window` 的 `error` 和 `unhandledrejection`。另外 React 用 error boundary（`error.tsx`）接住的 render 錯誤**不會**冒到 `window`，所以 `error.tsx` 和 `global-error.tsx` 自己再通知一次（為什麼用事件通知、不直接 import，見下面「實際多了多少」）。
+- **整理**：錯誤類型、訊息、stack 拆成一層一層（Chrome 的 `at fn (url:行:欄)` 跟 Firefox／Safari 的 `fn@url:行:欄` 兩種寫法都認）、頁面路徑、這一版的 commit。
+- **送出**：`fetch` 到 `https://<ingest 主機>/api/<專案>/envelope/?sentry_key=<公鑰>&sentry_version=7`，內容是純文字，不會多一次 CORS preflight。
+
+DSN 只在 build 時讀：`next.config.ts` 從 `.env.local` 拿 `SENTRY_DSN`，只把公開的部分（公鑰、主機、專案編號）組成送件網址交給瀏覽器，同時讓 CSP 的 `connect-src` 只多放行**那一個** ingest 主機，不是 `*.sentry.io`。沒設 DSN 就什麼都不做，CSP 也不多開。
+
+## 送什麼、不送什麼
+
+錯誤回報很容易不小心把個人資料一起送出去，所以預設全部從嚴：
+
+- **網址一律去掉 `?` 和 `#` 後面**：頁面網址、stack 裡的檔名、錯誤訊息裡出現的網址都是。查詢字串常常帶 token、搜尋字、追蹤參數。
+- 訊息裡的 email 換成 `[email]`，訊息最多 500 字。
+- **不帶 cookie**：用 `fetch` 加 `credentials: "omit"`。原本想用 `navigator.sendBeacon`，但它一律帶 cookie，沒得關。
+- Referer 只給網域（`referrerPolicy: "origin"`），不給路徑。Sentry 的「Allowed Domains」要靠它判斷是不是自己的網站。
+- 不送使用者、不送 IP（Sentry 專案也設了不存 IP）、不收效能追蹤、不錄 Session Replay、沒有麵包屑。
+
+## 只收值得看的
+
+- **只在正式網域送**：`https://kbs0830.com`、`https://www.kbs0830.com`。本機開發、測試站、CI 一律不送，不然每跑一次測試 Sentry 就多一堆假錯誤。
+- **同樣的錯一次載入只送一次**，同一次載入**最多 5 筆**。一個在動畫迴圈裡壞掉的元件每秒可以丟 60 次錯。
+- **不收**：`Script error.`（別的網域的腳本出錯，瀏覽器什麼細節都不給）、`ResizeObserver loop`（瀏覽器的良性警告）、stack 裡有 `chrome-extension://` 這類瀏覽器外掛的錯。
+
+## 實際多了多少
+
+兩種量法。先單獨量這支程式（含掛載用的小元件，不含 React），用 rolldown 壓縮：
+
+| | 壓縮後 | gzip | brotli |
+|---|---|---|---|
+| Sentry 回報器（這次新增） | 3,548 B | 1,847 B | 1,649 B |
+| 對照：原本的匿名使用數據追蹤程式 | 2,352 B | 1,274 B | 1,110 B |
+
+再看真的 production build（Next.js 16、Turbopack）：首頁 HTML 列出的 20 個 JS chunk，加總後跟「把回報器的模組從 chunk 裡拿掉」的版本比（gzip level 9）：
+
+| 版本 | 首頁 JS 多了（gzip） | 多了（brotli） | 佔首頁 JS |
+|---|---|---|---|
+| 第一版：`error.tsx` 直接 import 回報器 | +3,415 B | +2,958 B | 約 1.2% |
+| 第二版：`error.tsx` 改用事件通知 | **+1,797 B** | **+1,555 B** | 約 0.6%（首頁 JS gzip 共 286,764 B） |
+
+第一版多一倍是意外發現的：`error.tsx` 要把 React 接住的錯也送出去，直接 `import { captureError }` 回報器，結果 Turbopack 把整支回報器**再複製一份**進 error boundary 那個 chunk，而首頁兩個 chunk 都會載入。模組編號一樣，執行時只會有一份狀態，但位元組下載了兩次。
+
+改法很小：另外一支只有幾行的 `capture-error.ts`，`error.tsx` 只是發一個 `window` 事件把錯誤丟出去，回報器自己聽這個事件。這支小檔壓縮後 117 B，回報器就只剩一份。
+
+官方 SDK 這次沒有裝，所以沒有量它的大小，這裡不寫比較數字。
+
+## 怎麼測「只在正式網域送」
+
+規則寫在單元測試裡很容易（給一個假的 `location`），但我想確定整條路真的通：CSP 有沒有擋、envelope 格式對不對、cookie 真的沒帶。
+
+做法是用 Playwright 在測試瀏覽器裡**假裝成正式網域**：`context.route()` 把 `https://kbs0830.com/` 的每一個請求轉給本機的測試站，Sentry 的請求也攔下來直接回 200（不會真的送出去），其他外部網址一律擋掉。測試站 build 時給一個格式正確的假 DSN，CSP 就會帶上假的 ingest 主機。
+
+這樣同一個測試可以檢查：
+
+- 丟一個訊息裡帶 `?token=secret` 和 email 的錯，送出的內容裡兩個都不見了；頁面網址 `/?utm_source=e2e#top` 只剩 `/`。
+- 同一個錯丟兩次只送一次；再丟 8 個不同的錯（含一個模擬 error boundary 的 render 錯誤），總數停在 5。
+- 先在 `.sentry.io` 塞一個 cookie，送出的請求裡沒有 cookie。
+- 整個過程沒有任何 CSP 違規。
+
+另一個測試在一般的 `http://localhost` 上丟錯，確認**沒有任何**請求打到 sentry.io。
+
+## 怎麼關
+
+`.env.local` 拿掉 `SENTRY_DSN` 再部署一次就完全關掉（送件網址變空字串、CSP 也不放行）。急的話直接在 Sentry 專案設定停用那把 Client Key，立刻生效。
