@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { addDays, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
-import { MAX_LEAVE, dayInfo, enumeratePlans, jpPeriods, pickPlans, type DayInfo, type Plan } from "@/features/leave-planner/lib/planner";
+import { CAL_TAIL, MAX_LEAVE, dayInfo, enumeratePlans, jpPeriods, pickFreePlans, pickPlans, type DayInfo, type Plan } from "@/features/leave-planner/lib/planner";
 import { TW_CAL, TW_SOURCE_DGPA, TW_VERIFIED } from "@/features/leave-planner/lib/tw-calendar";
 import { KIND_LABEL, KIND_SHORT, RATING, RATING_RANK, T, jpName, langOf, list, md, mdw, range, twName, type Lang } from "@/features/leave-planner/lib/labels";
 import { DayStrip, HATCH, JpBar, Legend, WEEK_HEAD, kindClass, kindOf, weeksCovering } from "@/features/leave-planner/components/DayParts";
@@ -19,7 +19,7 @@ const JP = jpPeriods(TW_CAL.from, TW_CAL.to);
 const ALL = enumeratePlans(TW_CAL, JP);
 // 週曆、全年圖用到的每一天（辦公日曆範圍前後多留一點，跨年的方案才畫得完整）
 const INFOS = new Map<string, DayInfo>();
-for (let d = addDays(TW_CAL.from, -7); d <= addDays(TW_CAL.to, 14); d = addDays(d, 1)) INFOS.set(d, dayInfo(TW_CAL, JP, d));
+for (let d = addDays(TW_CAL.from, -7); d <= addDays(TW_CAL.to, CAL_TAIL + 7); d = addDays(d, 1)) INFOS.set(d, dayInfo(TW_CAL, JP, d));
 
 const YEARS = [2027, 2026] as const;
 const noop = () => () => {};
@@ -48,7 +48,7 @@ function describe(lang: Lang, info: DayInfo, leave: boolean) {
   return { date: mdw(lang, info.date, true), tw, jp };
 }
 
-function PlanButton({ lang, p, on, onPick, leaveSet }: { lang: Lang; p: Plan; on: boolean; onPick: () => void; leaveSet: ReadonlySet<string> }) {
+function PlanButton({ lang, p, on, onPick, leaveSet, testId = "lp-plan" }: { lang: Lang; p: Plan; on: boolean; onPick: () => void; leaveSet: ReadonlySet<string>; testId?: string }) {
   const t = T[lang];
   const r = RATING[lang][p.rating];
   const badge = p.rating === "go" ? "bg-(--accent) text-(--bg) border-(--accent)" : p.rating === "ok" ? "border-(--field-border) text-(--text)" : "bg-(--text) text-(--bg) border-(--text)";
@@ -56,7 +56,7 @@ function PlanButton({ lang, p, on, onPick, leaveSet }: { lang: Lang; p: Plan; on
   return (
     <button
       type="button"
-      data-testid="lp-plan"
+      data-testid={testId}
       aria-pressed={on}
       onClick={onPick}
       className={`grid w-full grid-cols-[3.25rem_1fr] gap-x-4 gap-y-2 rounded-sm border p-3 text-left transition-colors outline-hidden focus-visible:border-(--accent) sm:grid-cols-[3.5rem_1fr_auto] ${on ? "border-(--accent) bg-(--surface)" : "border-(--border) hover:border-(--field-border)"}`}
@@ -188,8 +188,11 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
   };
 
   const plans = pickPlans(ALL, { year, leave: n, from: today });
+  // 請 N ≥ 1 天時，不用請假的連休另外列在下面（不佔你的假，也不排在「請滿 N 天」的方案前面）
+  const freePlans = n > 0 ? pickFreePlans(ALL, { year, from: today }) : [];
   const rows = plans.toSorted(compareBy((p) => (sort.key === "days" ? p.days : sort.key === "date" ? p.start : RATING_RANK[p.rating]), sort.dir));
-  const sel = rows.find((p) => p.id === selId) ?? rows[0] ?? null;
+  const sel = rows.find((p) => p.id === selId) ?? freePlans.find((p) => p.id === selId) ?? rows[0] ?? freePlans[0] ?? null;
+  const selIsFree = sel !== null && sel.leave === 0 && n > 0;
   const leaveSet = new Set(plans.flatMap((p) => p.leaveDates));
   const best = plans.reduce<Plan | null>((b, p) => (!b || p.days > b.days ? p : b), null);
 
@@ -251,7 +254,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
 
       <section aria-labelledby="lp-plans" className="space-y-4">
         <h2 id="lp-plans" className="text-base font-normal tracking-wide text-(--text)">
-          {lang === "en" ? `${year}: best stretches with up to ${n} leave day${n === 1 ? "" : "s"}` : n === 0 ? `${year} 年不請假也有的連休` : `${year} 年請 ${n} 天假以內，最值得的連休`}
+          {lang === "en" ? (n === 0 ? `${year}: long weekends with no leave` : `${year}: best stretches using ${n} leave day${n === 1 ? "" : "s"}`) : n === 0 ? `${year} 年不請假也有的連休` : `${year} 年請 ${n} 天假，最長的連休`}
         </h2>
         <p data-testid="lp-summary" aria-live="polite" className="text-base font-light leading-relaxed text-(--text) text-pretty">
           {best
@@ -273,6 +276,22 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
         <Legend lang={lang} />
       </section>
 
+      {freePlans.length > 0 && (
+        <section aria-labelledby="lp-free" className="space-y-3">
+          <h2 id="lp-free" className="text-base font-normal tracking-wide text-(--text)">
+            {t.freeTitle}
+          </h2>
+          <p className="text-sm font-light leading-relaxed text-(--muted)">{t.freeNote}</p>
+          <ul className="space-y-2">
+            {freePlans.map((p) => (
+              <li key={p.id}>
+                <PlanButton lang={lang} p={p} on={sel?.id === p.id} onPick={() => setSelId(p.id)} leaveSet={leaveSet} testId="lp-plan-free" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {sel && (
         <section aria-labelledby="lp-detail" data-testid="lp-detail" className="space-y-3">
           <h2 id="lp-detail" className="text-base font-normal tracking-wide text-(--text)">
@@ -283,7 +302,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
           </h2>
           <p className="text-sm font-light leading-relaxed text-(--muted)">
             {RATING[lang][sel.rating].name}：{RATING[lang][sel.rating].note}
-            {sel.leave < n && ` ${t.spare(n - sel.leave)}`}
+            {!selIsFree && sel.leave < n && ` ${t.spare(n - sel.leave)}`}
             {sel.openEnd && ` ${t.open}`}
           </p>
           <PlanDetail key={sel.id} lang={lang} p={sel} leaveSet={leaveSet} />

@@ -105,6 +105,27 @@ test("中文：2026 只剩今天以後的方案；排序可以切方向；官方
   await expect(page.locator('a[href="https://www.dgpa.gov.tw/information?uid=30&pid=12982"]').first()).toBeAttached();
 });
 
+test("中文：2026 剩餘請 1 天——第一名是請 1 天連休 4 天（12/24 或 12/31），不用請假的另列在下面", async ({ page }) => {
+  // 使用者 2026-12-12 實玩回報：以前只給「3 天不用請假」，漏掉 12/25（五）前後請 1 天連休 4 天
+  await page.clock.setFixedTime(new Date("2026-12-12T12:00:00+08:00"));
+  await page.goto("/tools/leave-planner?y=2026&n=1");
+  await expect(summary(page)).toContainText("最長可以連休 4 天（12/24（四） → 12/27（日）），請 1 天假", { timeout: 15_000 });
+  const t = await plans(page).allInnerTexts();
+  expect(t).toHaveLength(2);
+  expect(t.every((x) => x.includes("請 1 天假"))).toBe(true);
+  expect(t.some((x) => x.includes("12/31"))).toBe(true);
+  // 不用請假的連休另外列、標明不用請假，不排在上面的清單裡
+  const free = page.getByTestId("lp-plan-free");
+  await expect(free).toHaveCount(1);
+  await expect(free.first()).toContainText("不用請假");
+  await expect(free.first()).toContainText("12/25");
+  await expect(page.getByRole("heading", { name: "不用請假的連休" })).toBeVisible();
+  // 不請：只有不用請假的連休、不另外再列一次
+  await page.goto("/tools/leave-planner?y=2026&n=0");
+  await expect(plans(page)).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.getByTestId("lp-plan-free")).toHaveCount(0);
+});
+
 test("中文：FAQPage JSON-LD、canonical、hreflang、2027 沒有補班的說明", async ({ page }) => {
   await page.goto("/tools/leave-planner");
   const ld = await page.locator('script[type="application/ld+json"]').evaluateAll((els) => els.map((e) => e.textContent ?? ""));

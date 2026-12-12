@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
 import { TW_LONG } from "@/features/jp-holidays/lib/tw-jp-holidays";
 import { TW_CAL, TW_NAME_EN, type TwCalendar } from "@/features/leave-planner/lib/tw-calendar";
-import { dayInfo, enumeratePlans, isTwOff, jpPeriods, pickPlans, rate, type Plan } from "@/features/leave-planner/lib/planner";
+import { dayInfo, enumeratePlans, isTwOff, jpPeriods, pickFreePlans, pickPlans, rate, type Plan } from "@/features/leave-planner/lib/planner";
 
 // 對照：行政院人事行政總處 116 年（2027）、115 年（2026）政府行政機關辦公日曆表（2026-12-10 查證，來源見 tw-calendar.ts）。
 // 例子的日期都是照那份日曆手算過：2027 年春節 2/4（小年夜）～2/8，2/9、2/10 補假；228 在星期日→3/1 補假；兒童節 4/4 日、清明 4/5 一、4/6 補假；
@@ -10,7 +10,8 @@ import { dayInfo, enumeratePlans, isTwOff, jpPeriods, pickPlans, rate, type Plan
 
 const JP = jpPeriods(TW_CAL.from, TW_CAL.to);
 const ALL = enumeratePlans(TW_CAL, JP);
-const pick = (year: number, leave: number, from = "") => pickPlans(ALL, { year, leave, from });
+// limit 放大：這裡驗的是「每個方案找不找得到」，頁面上最多列幾個另外測
+const pick = (year: number, leave: number, from = "") => pickPlans(ALL, { year, leave, from, limit: 30 });
 const find = (plans: Plan[], start: string) => plans.find((p) => p.start === start);
 
 describe("辦公日曆資料（人事行政總處）", () => {
@@ -219,5 +220,99 @@ describe("日本人潮期與評等", () => {
     expect(dayInfo(TW_CAL, JP, "2027-05-03")).toMatchObject({ off: false, twName: null, jpOff: true, unknown: false });
     expect(dayInfo(TW_CAL, JP, "2027-05-03").jp?.kind).toBe("gw");
     expect(dayInfo(TW_CAL, JP, "2028-01-05")).toMatchObject({ unknown: true, off: false });
+  });
+});
+
+describe("2026 剩餘、請 1 天（2026-12-12 手機實玩回報的漏算）", () => {
+  const today = "2026-12-12";
+  const one = () => pick(2026, 1, today);
+
+  it("資料裡 12/25（星期五）真的是放假日（行憲紀念日），12/24、12/28 是上班日", () => {
+    expect(TW_CAL.holidays["2026-12-25"]).toBe("行憲紀念日");
+    expect(weekdayOf("2026-12-25")).toBe(5);
+    expect(isTwOff(TW_CAL, "2026-12-25")).toBe(true);
+    expect(isTwOff(TW_CAL, "2026-12-24")).toBe(false);
+    expect(isTwOff(TW_CAL, "2026-12-28")).toBe(false);
+  });
+
+  it("請 1 天：12/24 請假 → 12/24～12/27 連休 4 天（請的假接在連假前面）", () => {
+    expect(find(one(), "2026-12-24")).toMatchObject({ end: "2026-12-27", days: 4, leave: 1, leaveDates: ["2026-12-24"] });
+  });
+
+  it("請 1 天：也找得到 12/31 請假 → 12/31～1/3 連休 4 天；兩段不重疊所以兩個都列", () => {
+    expect(find(one(), "2026-12-31")).toMatchObject({ end: "2027-01-03", days: 4, leave: 1, leaveDates: ["2026-12-31"] });
+  });
+
+  it("12/28 請假（12/25～12/28 共 4 天）也是合法方案，只是跟 12/24 那個同天數、同請假、重疊——列表只留較早的一個", () => {
+    const all = ALL.filter((p) => p.start === "2026-12-25" && p.end === "2026-12-28");
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ days: 4, leave: 1, leaveDates: ["2026-12-28"] });
+  });
+
+  it("請 1 天的列表：每個方案都剛好請 1 天，沒有「不用請假」的方案排在裡面；第一名連休 4 天", () => {
+    const plans = one();
+    expect(plans.length).toBeGreaterThan(0);
+    expect(plans.every((p) => p.leave === 1)).toBe(true);
+    expect(plans[0].days).toBe(4);
+  });
+
+  it("頁面預設最多列 8 個，第一名跟不限個數時一樣長", () => {
+    const plans = pickPlans(ALL, { year: 2027, leave: 2 });
+    expect(plans.length).toBeLessThanOrEqual(8);
+    const all = pickPlans(ALL, { year: 2027, leave: 2, limit: 30 });
+    expect(Math.max(...plans.map((p) => p.days))).toBe(Math.max(...all.map((p) => p.days)));
+  });
+
+  it("不用請假的連休另外列（pickFreePlans）：2026 剩餘只有 12/25～12/27 一個", () => {
+    expect(pickFreePlans(ALL, { year: 2026, from: today }).map((p) => [p.start, p.end, p.days, p.leave])).toEqual([["2026-12-25", "2026-12-27", 3, 0]]);
+  });
+
+  it("請的假一定在今天以後：今天 12/25 時 12/24 請假的方案不能再列", () => {
+    expect(find(pick(2026, 1, "2026-12-25"), "2026-12-24")).toBeUndefined();
+    expect(find(pick(2026, 1, "2026-12-25"), "2026-12-31")).toBeDefined();
+  });
+});
+
+describe("請假天數 × 區間掃描：沒有漏算", () => {
+  // 暴力解：直接掃每個 [start, end]，數裡面的上班日（要請的假），找「請 ≤ n 天、至少含一個平日放假日」的最長連休
+  const off = (d: string) => (d >= TW_CAL.from && d <= TW_CAL.to ? isTwOff(TW_CAL, d) : [0, 6].includes(weekdayOf(d)));
+  const hasWeekdayHoliday = (a: string, b: string) => {
+    for (let d = a; d <= b; d = addDays(d, 1)) if (d >= TW_CAL.from && d <= TW_CAL.to && ![0, 6].includes(weekdayOf(d)) && TW_CAL.holidays[d]) return true;
+    return false;
+  };
+  const brute = (year: number, n: number, from: string) => {
+    let best = 0;
+    const lo = `${year}-01-01` > from ? `${year}-01-01` : from;
+    for (let s = lo; s <= `${year}-12-31`; s = addDays(s, 1)) {
+      let leave = 0;
+      for (let e = s; e <= addDays(s, 40); e = addDays(e, 1)) {
+        if (!off(e)) leave++;
+        if (leave > n) break;
+        const days = Math.round((Date.parse(e) - Date.parse(s)) / 86_400_000) + 1;
+        if (days >= 3 && days > best && hasWeekdayHoliday(s, e) && e <= addDays(TW_CAL.to, 14)) best = days;
+      }
+    }
+    return best;
+  };
+
+  for (const [year, from] of [[2026, ""], [2026, "2026-12-12"], [2027, ""]] as const) {
+    for (const n of [0, 1, 2, 3, 5]) {
+      it(`${year}${from ? " 剩餘" : " 全年"}、請 ${n} 天：第一名的連休天數 ＝ 暴力掃描的最大值（且請假剛好用滿）`, () => {
+        const plans = pick(year, n, from);
+        const top = Math.max(0, ...plans.map((p) => p.days));
+        expect(top).toBe(brute(year, n, from));
+        // 請 n 天（n ≥ 1）時列出的方案都用滿 n 天；n ＝ 0 就是不用請假
+        for (const p of plans) expect(p.leave).toBe(n);
+        // 請假日不能在今天以前
+        if (from) for (const p of plans) for (const d of p.leaveDates) expect(d >= from).toBe(true);
+      });
+    }
+  }
+
+  it("多請 1 天不會讓第一名變短（用滿 n 天的列表：n 越大，第一名越長或一樣）", () => {
+    for (const [year, from] of [[2026, "2026-12-12"], [2027, ""]] as const) {
+      const top = (n: number) => Math.max(0, ...pick(year, n, from).map((p) => p.days));
+      for (let n = 1; n <= 5; n++) expect(top(n)).toBeGreaterThanOrEqual(top(n - 1));
+    }
   });
 });

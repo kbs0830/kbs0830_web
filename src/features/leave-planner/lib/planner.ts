@@ -3,10 +3,10 @@
 // 台灣側：辦公日曆表（lib/tw-calendar.ts，行政院人事行政總處公告）。一天算「休」＝補班日以外的（週六日、有名稱的放假日）。
 // 日本側：features/jp-holidays/lib/jp-holidays.ts（祝日法規則，對照內閣府公布日期）＋お盆（8/13～16）＋黃金週（4/29～5/5）。
 //
-// 算法：把休假日連成一塊一塊（block），相鄰兩塊之間的上班日就是「要請的假」。
-// 一個方案＝連續幾塊＋它們中間的上班日全部請假：連休天數 L ＝ 頭尾之間的總天數，請假天數 k ＝ 中間上班日的數量。
+// 算法：一個方案＝一個日期窗口，裡面的上班日全部請假；連休天數 L ＝ 窗口天數，請假天數 k ＝ 窗口裡的上班日數。
+// 窗口可以橫跨好幾塊連假（中間的上班日請假），也可以把請的假接在連假前後（12/25 放假、12/24 請 1 天 → 連休 4 天）。
 // 只列「至少含一個平日放假日」的方案：不然「請 5 天、連休 9 天」到處都是（週末夾一週），沒有資訊量。
-// 前後多出來的假（請 5 天但方案只用了 3 天）不另外算，頁面會寫「還剩 N 天可以接在前後多放」。
+// 請 N 天＝列剛好請滿 N 天的方案（用不完的假一定能接在前後多放）；不用請假的連休另外列。
 import { addDays, longWeekends, supportedYear, weekdayOf, type LongWeekend } from "@/features/jp-holidays/lib/jp-holidays";
 import type { TwCalendar } from "@/features/leave-planner/lib/tw-calendar";
 
@@ -131,52 +131,44 @@ export function rate(peakDays: number, longDays: number): Rating {
   return "go";
 }
 
-interface Block {
-  start: string;
-  end: string;
-}
+/** 日曆最後一天之後多算幾天（跨年的連休、加上請假接在後面都要算得完）。畫面的日期表要比這個再多留一週 */
+export const CAL_TAIL = 14;
 
-/** 日曆範圍 [cal.from, cal.to + 7 天]（多 7 天讓跨年的連休算得完），回傳每塊連續的休假日 */
-function blocksOf(cal: TwCalendar): Block[] {
-  const last = addDays(cal.to, 7);
-  const blocks: Block[] = [];
-  let cur: Block | null = null;
-  for (let d = cal.from; d <= last; d = addDays(d, 1)) {
-    // 範圍外：只有週末算休
-    const off = inCalendar(cal, d) ? isTwOff(cal, d) : isWeekend(d);
-    if (off) {
-      if (cur) cur.end = d;
-      else cur = { start: d, end: d };
-    } else if (cur) {
-      blocks.push(cur);
-      cur = null;
-    }
-  }
-  if (cur) blocks.push(cur);
-  return blocks;
-}
-
-/** 日曆裡所有方案（請假 0～maxLeave 天、連休至少 MIN_DAYS 天、至少含一個平日放假日），不分年份、沒有挑過 */
+/**
+ * 日曆裡所有方案（請假 0～maxLeave 天、連休至少 MIN_DAYS 天、至少含一個平日放假日），不分年份、沒有挑過。
+ *
+ * 一個方案是一個日期窗口 [start, end]，裡面的上班日全部請假。窗口的頭尾只有兩種：
+ *   - 放假日的邊界（前一天是上班日）：不用請假就能接上的連休起點／終點；
+ *   - 上班日（要請的假）：請的假接在連假前後，或接到下一塊連假之間——例如 12/25（五）放假，12/24 請 1 天就是 12/24～12/27 連休 4 天。
+ * 頭尾是放假日、而它前／後一天也是放假日的窗口一定被更長的窗口蓋掉（多放一天不用請假），所以不列。
+ * 以前只列「連續幾塊連假＋中間的上班日」，漏掉「請的假接在連假前後」這種最常見的請法（2026-12-12 實玩回報）。
+ */
 export function enumeratePlans(cal: TwCalendar, jp: JpPeriod[], maxLeave = MAX_LEAVE): Plan[] {
-  const blocks = blocksOf(cal);
+  const last = addDays(cal.to, CAL_TAIL);
+  const days = range(cal.from, last);
+  // 範圍外：只有週末算休
+  const off = days.map((d) => (inCalendar(cal, d) ? isTwOff(cal, d) : isWeekend(d)));
   const plans: Plan[] = [];
-  const dayBetween = (a: string, b: string) => range(a, b).length;
-  for (let i = 0; i < blocks.length; i++) {
+  for (let s = 0; s < days.length; s++) {
+    // 前一天放假的話，從前一天開始的窗口一定更長：不從這裡開始
+    if (s > 0 && off[s - 1]) continue;
     let leave = 0;
-    for (let j = i; j < blocks.length; j++) {
-      if (j > i) leave += dayBetween(addDays(blocks[j - 1].end, 1), addDays(blocks[j].start, -1));
+    for (let e = s; e < days.length; e++) {
+      if (!off[e]) leave++;
       if (leave > maxLeave) break;
-      const start = blocks[i].start;
-      const end = blocks[j].end;
-      const all = range(start, end);
-      if (all.length < MIN_DAYS) continue;
+      // 後一天放假的話，窗口多接一天不用請假：不在這裡結束
+      if (e + 1 < days.length && off[e + 1]) continue;
+      if (e - s + 1 < MIN_DAYS) continue;
+      const start = days[s];
+      const end = days[e];
+      const all = days.slice(s, e + 1);
       const hasWeekdayHoliday = all.some((d) => inCalendar(cal, d) && !isWeekend(d) && cal.holidays[d]);
       if (!hasWeekdayHoliday) continue;
-      const leaveDates = all.filter((d) => (inCalendar(cal, d) ? !isTwOff(cal, d) : !isWeekend(d)));
+      const leaveDates = all.filter((_, i) => !off[s + i]);
       const names = all.map((d) => cal.holidays[d]).filter(Boolean);
       const hits: JpHit[] = jp.map((period) => ({ period, days: overlapDays(start, end, period.start, period.end) })).filter((h) => h.days > 0);
-      const peakDays = hits.filter((h) => isPeakKind(h.period.kind)).reduce((s, h) => s + h.days, 0);
-      const longDays = hits.filter((h) => !isPeakKind(h.period.kind)).reduce((s, h) => s + h.days, 0);
+      const peakDays = hits.filter((h) => isPeakKind(h.period.kind)).reduce((sum, h) => sum + h.days, 0);
+      const longDays = hits.filter((h) => !isPeakKind(h.period.kind)).reduce((sum, h) => sum + h.days, 0);
       plans.push({
         id: start,
         start,
@@ -200,22 +192,18 @@ export function enumeratePlans(cal: TwCalendar, jp: JpPeriod[], maxLeave = MAX_L
 export interface PickOptions {
   /** 方案開始日的年份 */
   year: number;
-  /** 請假天數上限（0～MAX_LEAVE） */
+  /** 請假天數（0～MAX_LEAVE） */
   leave: number;
-  /** 只留這天（含）以後還沒結束的方案（YYYY-MM-DD，今天）；空字串＝不篩 */
+  /** 只留這天（含）以後還沒結束、而且要請的假都在這天（含）以後的方案（YYYY-MM-DD，今天）；空字串＝不篩 */
   from?: string;
   /** 最多列幾個 */
   limit?: number;
 }
 
-/**
- * 請 N 天假（以內）最值得的方案：連休天數長的優先，同天數請假少的優先；挑到的方案彼此不重疊
- * （同一段春節假期只會出現一次最長的那個）。回傳照開始日排序，頁面再自己排。
- */
-export function pickPlans(all: readonly Plan[], { year, leave, from = "", limit = 6 }: PickOptions): Plan[] {
-  const ranked = all
-    .filter((p) => p.leave <= leave && Number(p.start.slice(0, 4)) === year && (!from || p.end >= from))
-    .toSorted((a, b) => b.days - a.days || a.leave - b.leave || a.start.localeCompare(b.start));
+const byBest = (a: Plan, b: Plan) => b.days - a.days || a.leave - b.leave || a.start.localeCompare(b.start);
+
+/** 彼此不重疊地挑：照 byBest 排好的順序，跟已選的重疊就跳過（同一段春節假期只會出現一次最長的那個），回傳照開始日排序 */
+function chooseDisjoint(ranked: Plan[], limit: number): Plan[] {
   const chosen: Plan[] = [];
   for (const p of ranked) {
     if (chosen.length >= limit) break;
@@ -223,6 +211,23 @@ export function pickPlans(all: readonly Plan[], { year, leave, from = "", limit 
     chosen.push(p);
   }
   return chosen.toSorted((a, b) => a.start.localeCompare(b.start));
+}
+
+const inScope = (p: Plan, year: number, from: string) => Number(p.start.slice(0, 4)) === year && (!from || (p.end >= from && p.leaveDates.every((d) => d >= from)));
+
+/**
+ * 「請 N 天假」最值得的方案：**剛好請滿 N 天**，連休天數長的優先、同天數取開始日早的；挑到的方案彼此不重疊。
+ * 請滿是因為窗口一定能把剩下的假接在前後多放幾天，少請的方案永遠被「同一段再多請幾天」的方案蓋過；
+ * 以前用「≤ N」排，請 1 天時第一名是「不用請假」的連休，真正請 1 天的排第三，跟使用者想要的相反。
+ * N ＝ 0 就是不用請假的連休。不用請假的連休在請 N ≥ 1 天時另外用 pickFreePlans 列。
+ */
+export function pickPlans(all: readonly Plan[], { year, leave, from = "", limit = 8 }: PickOptions): Plan[] {
+  return chooseDisjoint(all.filter((p) => p.leave === leave && inScope(p, year, from)).toSorted(byBest), limit);
+}
+
+/** 不用請假的連休（請 N ≥ 1 天時，跟「請滿 N 天」的方案分開列、標明不用請假） */
+export function pickFreePlans(all: readonly Plan[], { year, from = "", limit = 8 }: Omit<PickOptions, "leave">): Plan[] {
+  return pickPlans(all, { year, leave: 0, from, limit });
 }
 
 // ───────── 每一天的資訊（月曆圖用） ─────────
