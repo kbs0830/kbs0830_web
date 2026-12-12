@@ -43,6 +43,7 @@ import { LUGGAGE_RULES_FAQ } from "@/features/luggage-rules/lib/faq";
 import { MY_TRIP_FAQ } from "@/features/my-trip/lib/faq";
 import { JAPAN_INTERCITY_FAQ } from "@/features/japan-intercity/lib/faq";
 import { JR_PASS_FAQ } from "@/features/jr-pass/lib/faq";
+import { FUKUOKA_GARBAGE_FAQ } from "@/features/fukuoka-garbage/lib/faq";
 import { FUKUOKA_TRANSIT_PASS_FAQ } from "@/features/fukuoka-transit-pass/lib/faq";
 import { TW_JP_PARCEL_FAQ } from "@/features/tw-jp-parcel/lib/faq";
 import { RENT_COST_FAQ } from "@/features/rent-cost/lib/faq";
@@ -136,6 +137,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/japan-intercity": { added: "2026-12-08", line: { zh: "城市間坐車要多久、福岡一日遊", en: "Japan city-to-city times and Fukuoka day trips" }, faq: mergeFaq(JAPAN_INTERCITY_FAQ, FUKUOKA_DAY_TRIPS_FAQ) },
   "/tools/fukuoka-transit-pass": { added: "2026-12-12", short: { zh: "福岡票券", en: "Fukuoka pass" }, line: { zh: "福岡交通票券划算嗎：一日券、封頂", en: "Is a Fukuoka transit pass worth it" }, faq: FUKUOKA_TRANSIT_PASS_FAQ },
   "/tools/tw-jp-parcel": { added: "2026-12-12", short: { zh: "寄日本包裹", en: "TW-JP parcel" }, line: { zh: "台灣寄日本：EMS、航空、海運運費", en: "Parcel from Taiwan to Japan: EMS, air, sea" }, faq: TW_JP_PARCEL_FAQ },
+  "/tools/fukuoka-garbage": { added: "2026-12-12", short: { zh: "福岡垃圾", en: "Fukuoka garbage" }, line: { zh: "福岡垃圾怎麼丟：分類、時間、袋子", en: "How to sort and dispose of garbage in Fukuoka" }, faq: FUKUOKA_GARBAGE_FAQ },
   "/tools/jr-pass": { added: "2026-12-09", short: { zh: "JR Pass", en: "JR Pass" }, line: { zh: "JR Pass 划算嗎：單買 vs 地區券", en: "Is a JR Pass worth it for your route" }, faq: JR_PASS_FAQ },
   "/tools/plug-check": { added: "2026-11-30", line: { zh: "台灣電器帶去日本能用嗎：電壓、插頭", en: "Will your appliances work in Japan" }, faq: PLUG_CHECK_FAQ },
   "/tools/japan-new-year": { added: "2026-12-02", short: { zh: "年末年始", en: "New Year" }, line: { zh: "年末年始：銀行、電車、店家哪天休", en: "What is open over Japanese New Year" }, faq: JAPAN_NEW_YEAR_FAQ, season: { from: "12-01", to: "01-04", parent: "/tools/jp-holidays" } },
