@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useJson } from "@/shared/client/hooks";
-import { twYmd } from "@/shared/format";
+import { nf, twYmd } from "@/shared/format";
+import Collapse from "@/shared/ui/Collapse";
+import FloatingTotal from "@/shared/tool-kit/FloatingTotal";
 import { isJpyRate } from "@/features/jpy/lib/jpy-rate-guard";
 import type { JpyRate } from "@/features/jpy/lib/jpy-rate";
 import { DEFAULT_INPUT, EST, SCENARIOS, SCENARIO_FROM_YEAR, YEARS, calcHome, needsFxReport, type Basis, type HomeInput, type OnceId, type Remit, type Scenario, type YearId } from "@/features/japan-home-cost/lib/calc";
@@ -38,6 +40,12 @@ function defaults(): Form {
 }
 
 const clean = (s: string) => s.replace(/[^\d.]/g, "").slice(0, 13);
+/** 金額欄位（整數日圓／新台幣）：顯示加千分位，存的還是純數字字串 */
+const MONEY: NumKey[] = ["price", "landValue", "bldgValue", "mgmt", "repair", "scrivener", "otherOnce", "otherYear", "twFee", "midFee"];
+const group = (s: string) => {
+  const [int = "", ...dec] = s.split(".");
+  return (int === "" ? "" : nf.format(Number(int))) + (dec.length ? `.${dec.join("")}` : "");
+};
 const toNum = (s: string, max: number) => {
   const v = parseFloat(s);
   return Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0;
@@ -135,6 +143,7 @@ const TXT = {
     newHalf: (years: string) => `新築減額：第 ${years} 年建物固定資產稅減半（120㎡ 部分）。`,
     lowPrice: "800 萬日圓以下用「低廉な空家等」特例：上限 33 萬日圓（含稅），可能比一般公式高。",
     reset: "改回預設值", empty: "填成交價與面積就會開始算",
+    barLabel: "交屋前要準備（日圓）", barYear: (v: string) => `每年 ${v}`, barGo: "看明細", sr: (once: string, year: string) => `交屋前約 ${once}，每年約 ${year}`,
     axis: (v: number) => `${Math.round(v / 10_000).toLocaleString("en-US")}萬`,
   },
   en: {
@@ -183,11 +192,12 @@ const TXT = {
     newHalf: (years: string) => `New-home reduction: the building's fixed asset tax is halved (up to 120 m²) in year ${years}.`,
     lowPrice: "At 8 million yen or less the special rule for low-priced properties applies: the cap is 330,000 yen including tax, which can be above the normal formula.",
     reset: "Reset to defaults", empty: "Enter a price and floor area to start",
+    barLabel: "Needed at closing (yen)", barYear: (v: string) => `${v} / yr`, barGo: "See details", sr: (once: string, year: string) => `About ${once} at closing, about ${year} a year`,
     axis: (v: number) => `¥${(v / 1_000_000).toFixed(1)}M`,
   },
 };
 
-const field = "w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
+const field = "scroll-mb-24 w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
 const lbl = "flex flex-col gap-2 text-[13px] text-(--muted) font-mono leading-snug";
 const chip = "min-h-11 px-3 text-sm border rounded-sm transition-colors";
 
@@ -213,6 +223,7 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
   const [asOf] = useState(() => twYmd(Date.now()));
   const [rateState, setRateState] = useState<number | "error" | null>(null);
   const [pickOnce, setPickOnce] = useState<OnceId | null>(null);
+  const [hoverOnce, setHoverOnce] = useState<OnceId | null>(null);
   const [year, setYear] = useState(YEARS);
   const rate = typeof rateState === "number" ? rateState : null;
 
@@ -230,17 +241,44 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
   const pct = (n: number) => (input.price > 0 ? `${((n / input.price) * 100).toFixed(2)}%` : "—");
   const twdLine = (n: number) => (!rate ? "" : en ? ` (${t.twd(twd(n))})` : `（${t.twd(twd(n))}）`);
 
-  const numField = (k: NumKey, hint?: string, placeholder?: string) => (
-    <label key={k} className={lbl}>
-      <span className="min-h-[2.6em]">{t[k]}</span>
-      <input inputMode="decimal" name={k} value={f[k]} placeholder={placeholder} onChange={(e) => setNum(k, e.target.value)} className={field} aria-describedby={hint ? `hc-${k}-hint` : undefined} />
-      {hint && (
-        <span id={`hc-${k}-hint`} className="text-xs font-sans font-light text-(--muted)">
-          {hint}
-        </span>
-      )}
-    </label>
-  );
+  // 金額欄加千分位：顯示用格式化字串、存純數字；改完用「游標前有幾個數字」把游標放回原處，打字中間插入不會跳到最後
+  const caret = useRef<{ el: HTMLInputElement; pos: number } | null>(null);
+  useEffect(() => {
+    const c = caret.current;
+    if (c && document.activeElement === c.el) c.el.setSelectionRange(c.pos, c.pos);
+    caret.current = null;
+  });
+  const onMoney = (k: NumKey, el: HTMLInputElement) => {
+    const before = el.value.slice(0, el.selectionStart ?? el.value.length).replace(/[^\d.]/g, "").length;
+    const raw = clean(el.value);
+    const shown = group(raw);
+    let pos = 0;
+    for (let seen = 0; pos < shown.length && seen < before; pos++) if (/[\d.]/.test(shown[pos]!)) seen++;
+    caret.current = { el, pos };
+    setNum(k, raw);
+  };
+  const numField = (k: NumKey, hint?: string, placeholder?: string) => {
+    const money = MONEY.includes(k);
+    return (
+      <label key={k} className={lbl}>
+        <span className="min-h-[2.6em]">{t[k]}</span>
+        <input
+          inputMode="decimal"
+          name={k}
+          value={money ? group(f[k]) : f[k]}
+          placeholder={placeholder}
+          onChange={(e) => (money ? onMoney(k, e.target) : setNum(k, e.target.value))}
+          className={field}
+          aria-describedby={hint ? `hc-${k}-hint` : undefined}
+        />
+        {hint && (
+          <span id={`hc-${k}-hint`} className="text-xs font-sans font-light text-(--muted)">
+            {hint}
+          </span>
+        )}
+      </label>
+    );
+  };
   const check = (k: BoolKey) => (
     <label key={k} className="flex min-h-11 items-center gap-3 text-sm text-(--text)">
       <input type="checkbox" name={k} checked={f[k]} onChange={(e) => update({ ...f, [k]: e.target.checked })} className="size-5 accent-(--accent)" />
@@ -337,7 +375,7 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
       ) : (
         <>
           {/* 一句話結論 */}
-          <p data-testid="hc-headline" aria-live="polite" className="font-serif text-xl leading-relaxed text-(--text) sm:text-2xl">
+          <p id="hc-detail" data-testid="hc-headline" aria-live="polite" className="scroll-mt-20 font-serif text-xl leading-relaxed text-(--text) sm:text-2xl">
             {t.headline(yen(r.onceTotal), pct(r.onceTotal), yen(r.yearTotal), yen(r.yearTotal / 12))}
           </p>
 
@@ -350,29 +388,42 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
               {yen(r.onceTotal)}
               <span className="ml-2 text-sm text-(--muted)">{twdLine(r.onceTotal)}</span>
             </p>
-            <StackBar items={onceItems} active={pickOnce} label={t.once} />
+            <StackBar items={onceItems} active={pickOnce ?? hoverOnce} label={t.once} />
             <ul className="divide-y divide-(--border) border-y border-(--border)" data-testid="hc-once-list">
-              {r.once.map((l) => (
-                <li key={l.id}>
-                  <button
-                    type="button"
-                    aria-pressed={pickOnce === l.id}
-                    onClick={() => setPickOnce(pickOnce === l.id ? null : l.id)}
-                    onMouseEnter={() => setPickOnce(l.id)}
-                    className={`grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3 text-left transition-colors ${pickOnce === l.id ? "bg-(--accent-light)" : ""}`}
-                  >
-                    <span className={`text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
-                      {t.onceItems[l.id][0]}
-                      <span className={`ml-2 inline-block rounded-sm border px-1.5 text-[11px] font-mono ${l.basis === "est" ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted)"}`}>{t.basis[l.basis]}</span>
-                    </span>
-                    <span className={`text-right font-mono text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
-                      {yen(l.amount)}
-                      <span className="ml-2 text-xs text-(--muted)">{pct(l.amount)}</span>
-                    </span>
-                    {pickOnce === l.id && <span className="col-span-2 text-xs font-light text-(--muted)">{t.onceItems[l.id][1]}</span>}
-                  </button>
-                </li>
-              ))}
+              {r.once.map((l) => {
+                const open = pickOnce === l.id;
+                return (
+                  <li key={l.id} className={`transition-colors ${open ? "bg-(--accent-light)" : ""}`}>
+                    {/* 真的展開鈕：點一下展開說明（再點收起），右邊 + 轉成 ×；滑鼠移過只讓上面的長條亮那一段，不展開（手機點一下會先觸發 hover，不能拿 hover 當展開） */}
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={`hc-once-note-${l.id}`}
+                      onClick={() => setPickOnce(open ? null : l.id)}
+                      onPointerEnter={(e) => e.pointerType === "mouse" && setHoverOnce(l.id)}
+                      onPointerLeave={() => setHoverOnce(null)}
+                      className="flex min-h-11 w-full items-center gap-3 py-3 text-left"
+                    >
+                      <span className={`min-w-0 flex-1 text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
+                        {t.onceItems[l.id][0]}
+                        <span className={`ml-2 inline-block rounded-sm border px-1.5 text-[11px] font-mono ${l.basis === "est" ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted)"}`}>{t.basis[l.basis]}</span>
+                      </span>
+                      <span className={`shrink-0 text-right font-mono text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
+                        {yen(l.amount)}
+                        <span className="ml-2 text-xs text-(--muted)">{pct(l.amount)}</span>
+                      </span>
+                      <span aria-hidden className={`w-4 shrink-0 text-center font-mono text-(--muted) transition-transform duration-300 ease-(--ease-ma) ${open ? "rotate-45" : ""}`}>
+                        +
+                      </span>
+                    </button>
+                    <Collapse open={open}>
+                      <p id={`hc-once-note-${l.id}`} className="pb-3 text-xs font-light text-(--muted)">
+                        {t.onceItems[l.id][1]}
+                      </p>
+                    </Collapse>
+                  </li>
+                );
+              })}
             </ul>
             {r.notes.brokerLowPrice && <p className="text-xs font-light text-(--muted)">{t.lowPrice}</p>}
           </section>
@@ -473,6 +524,8 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
             <p className="text-xs font-light text-(--muted)">{rate ? t.rate(rate.toFixed(4)) : rateState === "error" ? t.rateFail : t.rateLoading}</p>
           </section>
           {(r.notes.valueEstimated || r.notes.mgmtEstimated || r.notes.repairEstimated) && <p className="text-xs font-light text-(--muted)">{t.estNote}</p>}
+          {/* 手機：輸入欄把首屏填滿、結論在下面，改欄位看不到變化 → 結論還沒進畫面時底部浮一條合計 */}
+          <FloatingTotal name="hc" detailId="hc-detail" label={t.barLabel} value={yen(r.onceTotal)} sub={t.barYear(yen(r.yearTotal))} spoken={t.sr(yen(r.onceTotal), yen(r.yearTotal))} go={t.barGo} />
         </>
       )}
     </div>

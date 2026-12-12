@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { RENT_DEFAULTS, calcRent, type FlagCode, type RentInput, type RentLine } from "@/features/rent-cost/lib/rent-cost";
 import SortableList from "@/shared/ui/SortableList";
 import type { SortOption } from "@/shared/ui/SortControl";
 import CopyText from "@/shared/tool-kit/CopyText";
 import type { Locale } from "@/shared/i18n/config";
-import { scrollBehavior } from "@/shared/client/motion";
+import FloatingTotal from "@/shared/tool-kit/FloatingTotal";
 
 // 日本租屋初期費用試算（2026-12-02）。全部在瀏覽器算；網址 ?rent=60000&fee=3000… 可以分享。
 // 只有仲介手数料有法定上限（calcRent 檢查），其他項目是使用者輸入加總，不是標準。
@@ -181,24 +181,6 @@ export default function RentCost({ locale = "zh-Hant" }: { locale?: Locale }) {
     ...r.lines.map((l) => `${t.lines[l.id][0]}: ${yen(l.amount)}`),
     `${t.total}: ${yen(r.total)}`,
   ].join("\n");
-  // 手機（2026-12-12，使用者實測回饋）：輸入欄把首屏填滿、合計在下面一整屏之外，改月租看不到變化。
-  // 明細還在畫面下方（還沒捲到）時，底部浮一條合計；明細進到畫面就收起來，不重複。桌機不浮（欄位三欄、合計近）。
-  const detail = useRef<HTMLElement>(null);
-  const [below, setBelow] = useState(false);
-  useEffect(() => {
-    const el = detail.current;
-    if (!el) return;
-    // 下緣縮 64px：明細頂端爬到合計條上方才算「看得到」，不會被條壓住
-    const io = new IntersectionObserver(([e]) => setBelow(!e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: "0px 0px -64px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  // 給螢幕閱讀器的數字延遲 1 秒再更新，連續打字不會每個字都唸一次
-  const [spoken, setSpoken] = useState(r.total);
-  useEffect(() => {
-    const id = setTimeout(() => setSpoken(r.total), 1000);
-    return () => clearTimeout(id);
-  }, [r.total]);
   const levelCls = { info: "border-(--border) text-(--muted)", warn: "border-(--accent) text-(--text)", no: "border-(--warn) text-(--warn)" } as const;
 
   return (
@@ -227,7 +209,7 @@ export default function RentCost({ locale = "zh-Hant" }: { locale?: Locale }) {
         {t.reset}
       </button>
 
-      <section ref={detail} id="rent-detail" aria-live="polite" className="scroll-mt-20 space-y-6">
+      <section id="rent-detail" aria-live="polite" className="scroll-mt-20 space-y-6">
         <div>
           <p className="text-[13px] text-(--muted) font-mono tracking-wide">{t.total}</p>
           <p className="mt-1 text-4xl font-light font-mono text-(--accent)">{yen(r.total)}</p>
@@ -268,30 +250,7 @@ export default function RentCost({ locale = "zh-Hant" }: { locale?: Locale }) {
         <p className="text-sm font-light text-(--muted)">{t.limitNote}</p>
       </section>
 
-      <div
-        aria-hidden={!below}
-        inert={!below}
-        data-rent-bar={below ? "show" : "hide"}
-        className={`rent-bar fixed inset-x-0 bottom-0 z-40 border-t border-(--border) bg-(--bg)/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm transition-[translate,opacity] duration-300 ease-(--ease-ma) motion-reduce:transition-none lg:hidden ${
-          below ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
-        }`}
-      >
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs text-(--muted) font-mono">{t.barLabel}</p>
-            <p aria-hidden="true" data-testid="rent-bar-total" className="truncate text-2xl font-light font-mono text-(--accent)">{yen(r.total)}</p>
-            <span className="sr-only" role="status" aria-live="polite">{`${t.total} ${yen(spoken)}`}</span>
-          </div>
-          <button
-            type="button"
-            aria-controls="rent-detail"
-            onClick={() => detail.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() })}
-            className="min-h-11 shrink-0 rounded-sm border border-(--accent) px-4 text-sm font-light text-(--accent)"
-          >
-            {t.barGo}
-          </button>
-        </div>
-      </div>
+      <FloatingTotal name="rent" detailId="rent-detail" label={t.barLabel} value={yen(r.total)} spoken={`${t.total} ${yen(r.total)}`} go={t.barGo} />
     </div>
   );
 }

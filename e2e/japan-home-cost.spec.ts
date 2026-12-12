@@ -25,7 +25,7 @@ test("預設（1,500 萬日圓、35㎡、2015 年中古、不自住）：第一�
   await expect(list.getByRole("button", { name: /不動產取得稅・建物/ })).toContainText("估算");
   // 點一項：說明出現、長條其他段變淡
   await list.getByRole("button", { name: /登錄免許稅・建物/ }).click();
-  await expect(list.getByRole("button", { name: /登錄免許稅・建物/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(list.getByRole("button", { name: /登錄免許稅・建物/ })).toHaveAttribute("aria-expanded", "true");
   await expect(list).toContainText("移轉 2%");
   await expect(page.locator('[data-seg="broker"]')).toHaveCSS("opacity", "0.25");
 });
@@ -107,8 +107,43 @@ test("手機 390：不溢出、勾選與按鈕夠大、axe 沒有違規（中英
       expect(overflow, path).toBeLessThanOrEqual(0);
       const box = await page.getByRole("button", { name: path.startsWith("/en") ? RESET.en : RESET.zh }).boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      // 底部合計條滑入動畫（300ms）還沒完成時透明度不是 1，axe 會用混色算對比而誤報
+      await expect(page.locator(".hc-bar")).toHaveCSS("opacity", "1");
       const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`), `${path} dark=${dark}`).toEqual([]);
     }
   }
+});
+
+test("手機：成交價有千分位（打字不跳游標）、底部合計條跟著變、明細那列點一下真的展開", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/tools/japan-home-cost");
+  const price = page.getByLabel("成交價（日圓）");
+  await expect(price).toHaveValue("15,000,000");
+  // 游標在最前面插入一個 1：數字變 115,000,000，網址存純數字
+  await price.focus();
+  await price.evaluate((el: HTMLInputElement) => el.setSelectionRange(0, 0));
+  await page.keyboard.type("1");
+  await expect(price).toHaveValue("115,000,000");
+  expect(await price.evaluate((el: HTMLInputElement) => el.selectionStart)).toBe(1);
+  await expect(page).toHaveURL(/p=115000000/);
+  // 合計條：結論還在畫面下方 → 條在、數字跟輸入走
+  const bar = page.locator(".hc-bar");
+  const total = page.getByTestId("hc-bar-total");
+  await expect(bar).toHaveAttribute("data-hc-bar", "show");
+  const before = await total.textContent();
+  await price.fill("8000000");
+  await expect(total).not.toHaveText(before ?? "");
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await bar.getByRole("button").click();
+  await expect(bar).toHaveAttribute("data-hc-bar", "hide");
+  await expect(page.getByTestId("hc-headline")).toBeInViewport();
+  // 明細列：點一下展開、再點收起
+  const row = page.getByTestId("hc-once-list").getByRole("button", { name: /印紙稅/ });
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("hc-once-list")).toContainText("自己那份契約書");
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
