@@ -12,19 +12,21 @@ const h2 = "text-sm font-normal text-(--text) tracking-wide";
 const srcLink = "inline-flex min-h-11 items-center text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
 const KIND: Record<NyKind, { zh: string; en: string; mark: string }> = {
-  official: { zh: "法令或今年的官方公告", en: "Law or this year's official notice", mark: "●" },
+  official: { zh: "法令、今年的官方公告或官方現行說明", en: "Law, this year's official notice or the operator's current statement", mark: "●" },
   lastYear: { zh: "去年的公告，今年還沒出", en: "Last year's notice; this year's is not out", mark: "○" },
   check: { zh: "沒有統一規定或我沒讀到，請查官方", en: "No single rule or not found; check official", mark: "" },
 };
 const STATUS_SHORT: Record<NyStatus, { zh: string; en: string }> = {
   closed: { zh: "休", en: "Closed" },
   open: { zh: "開", en: "Open" },
+  mostly: { zh: "大多開", en: "Mostly" },
   changed: { zh: "假日班", en: "Hol." },
   unknown: { zh: "看公告", en: "Check" },
 };
 const STATUS_LONG: Record<NyStatus, { zh: string; en: string }> = {
   closed: { zh: "休息", en: "Closed" },
   open: { zh: "開放", en: "Open" },
+  mostly: { zh: "大多營業，個別店舖可能休", en: "Mostly open; some stores may close" },
   changed: { zh: "有開，假日時刻", en: "Running, holiday timetable" },
   unknown: { zh: "看各家公告", en: "Check each notice" },
 };
@@ -121,20 +123,24 @@ export default function JapanNewYearBody({ locale = "zh-Hant" }: { locale?: Loca
       <section aria-labelledby="ny-days" className="mt-8">
         <h2 id="ny-days" className={h2}>{en ? "29 Dec 2026 – 3 Jan 2027 at a glance" : "2026/12/29 – 2027/1/3 一覽"}</h2>
         <p className="mt-1 mb-3 text-xs text-(--muted) font-light leading-relaxed text-pretty">
-          {en ? "Tap a day for details and sources. Railways, post offices and stores usually publish in mid-December." : "點日期看當天細節與出處。鐵路、郵局、店家的公告多半 12 月中旬才出。"}
+          {en
+            ? "This table uses Fukuoka as the example: for Tokyo or Osaka, check the local operators' notices. Tap a day for details and sources. Railways, post offices and stores usually publish in mid-December."
+            : "這張表以福岡為例；東京、大阪看當地業者的公告。點日期看當天細節與出處。鐵路、郵局、店家的公告多半 12 月中旬才出。"}
         </p>
         <JapanNewYearTimeline
           days={days}
           rows={rows}
-          status={{ closed: pick(STATUS_SHORT.closed), open: pick(STATUS_SHORT.open), changed: pick(STATUS_SHORT.changed), unknown: pick(STATUS_SHORT.unknown) }}
+          status={{ closed: pick(STATUS_SHORT.closed), open: pick(STATUS_SHORT.open), mostly: pick(STATUS_SHORT.mostly), changed: pick(STATUS_SHORT.changed), unknown: pick(STATUS_SHORT.unknown) }}
           panels={panels}
           label={en ? "Opening by day and type of place" : "每天各業別開或休"}
           hint={en ? "Pick a day above to see that day's details and official sources." : "點上面的日期，看那天的細節與官方出處。"}
           legend={{
             title: en ? "Legend" : "圖例",
-            status: { closed: pick(STATUS_LONG.closed), open: pick(STATUS_LONG.open), changed: pick(STATUS_LONG.changed), unknown: pick(STATUS_LONG.unknown) },
+            status: { closed: pick(STATUS_LONG.closed), open: pick(STATUS_LONG.open), mostly: pick(STATUS_LONG.mostly), changed: pick(STATUS_LONG.changed), unknown: pick(STATUS_LONG.unknown) },
             official: pick(KIND.official),
             lastYear: pick(KIND.lastYear),
+            officialTag: en ? "Solid dot:" : "實心圓點：",
+            lastYearTag: en ? "Hollow ring:" : "空心圈：",
           }}
         />
         <div className="mt-6 border-l border-(--border) pl-4">

@@ -36,15 +36,28 @@ describe("日本年末年始頁資料", () => {
     expect(row("bank").map((c) => c.s)).toEqual(["open", "open", "closed", "closed", "closed", "closed"]);
     for (const c of [...row("gov"), ...row("bank")]) expect(c.kind).toBe("official");
   });
-  it("「開」或「休」的格子只能來自法令／官方或去年公告；店家沒有統一規定，不能出現「開」", () => {
-    for (const g of NY_GROUPS) for (const c of g.grid) if (c.s === "open" || c.s === "closed") expect(c.kind, g.id).not.toBe("check");
-    expect(NY_GROUPS.find((g) => g.id === "shops")!.grid.every((c) => c.s === "unknown")).toBe(true);
+  it("「開」「大多開」或「休」的格子只能來自法令／官方或去年公告（kind 不能是 check）", () => {
+    for (const g of NY_GROUPS) for (const c of g.grid) if (c.s === "open" || c.s === "mostly" || c.s === "closed") expect(c.kind, g.id).not.toBe("check");
+  });
+  it("超商是「大多開」而且有官方來源；郵局窗口沒讀到官方公告，維持看公告；博多阪急 1/1 休", () => {
+    const g = (id: string) => NY_GROUPS.find((x) => x.id === id)!;
+    expect(g("cvs").grid.every((c) => c.s === "mostly" && c.kind === "official")).toBe(true);
+    expect(g("cvs").src.length).toBeGreaterThan(0);
+    expect(g("post").grid.every((c) => c.s === "unknown")).toBe(true);
+    expect(g("dept").grid[3].s).toBe("closed");
+    expect(g("mail").grid.map((c) => c.s)).toEqual(["unknown", "unknown", "unknown", "open", "closed", "open"]);
+  });
+  it("福岡市地下鐵、太宰府天滿宮的列名直接寫出適用範圍", () => {
+    expect(NY_GROUPS.find((g) => g.id === "rail")!.zh).toContain("福岡市地下鐵");
+    expect(NY_GROUPS.find((g) => g.id === "shrine")!.zh).toContain("太宰府天滿宮");
+    expect(NY_GROUPS.find((g) => g.id === "rail")!.gridNote).toContain("12/29 平日時刻");
   });
   it("總結句從格子算：中文寫出休息區間與還沒公告的業別；英文沒有漢字", () => {
     expect(nySummary(false)).toContain("12/29～1/3 官廳休息");
     expect(nySummary(false)).toContain("12/31～1/3 銀行窗口休息");
-    expect(nySummary(false)).toMatch(/郵局、電車、店家今年的公告還沒出/);
-    expect(nySummary(false)).not.toMatch(/超商.*照開|一般都有開/);
+    expect(nySummary(false)).toContain("超商 12/29～1/3 大多照常營業");
+    expect(nySummary(false)).toMatch(/郵局窗口、福岡市地下鐵今年的公告還沒出/);
+    expect(nySummary(false)).not.toMatch(/一般都有開/);
     const en = nySummary(true);
     expect(en).not.toMatch(KANJI);
     expect(en).toContain("closed 31 Dec–3 Jan");

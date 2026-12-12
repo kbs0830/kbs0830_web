@@ -10,15 +10,16 @@ export const JAPAN_NEW_YEAR_FAQ: FaqItem[] = [
   },
   {
     q: "日本元旦（1/1）商店、超商有開嗎？",
-    a: "沒有統一規定，依各店公告：百貨公司、超市、超商、藥妝的營業日與時間每家不同，到店前看官網或店頭告示。這一頁沒有讀到可引用的官方統一說明，所以不寫「一般都有開」。",
+    a: "超商大多照常營業：7-Eleven、Lawson 官方都寫「原則 24 小時營業」，但部分店舖因法令或店家情況不是 24 小時，到那一間前看官網的店舖搜尋（FamilyMart 沒讀到官方說明）。百貨公司沒有統一規定：福岡的博多阪急官方公告 12/31 10:00～18:00、1/1 店休日、1/2 初売り 10:00～18:00；大丸、岩田屋、超市、藥妝沒讀到官方公告，依各店告示（截至 2026-12-12）。",
     qEn: "Are shops and convenience stores open in Japan on 1 January?",
-    aEn: "There is no single rule: hours follow each store's notice. Department stores, supermarkets, convenience stores and drugstores differ, so check the store's site or in-store notice. I found no official overview to cite, so I do not claim that stores are generally open.",
+    aEn: "Convenience stores are mostly open: Seven-Eleven and Lawson both state 24 hours in principle, but some stores are not 24 hours because of law or local circumstances, so check the store search on the company's site (I found no official FamilyMart statement). Department stores have no single rule: in Fukuoka, Hakata Hankyu's official notice gives 10:00 to 18:00 on 31 Dec, closed on 1 Jan, and a first sale on 2 Jan from 10:00 to 18:00. I found no official notice from Daimaru, Iwataya, supermarkets or drugstores, so follow each store's notice (as of 12 Dec 2026).",
+    source: { label: "Seven-Eleven Japan FAQ: stores that are not open 24 hours", url: "https://faq.sej.co.jp/article/?knowledge_id=cidqbqkvr0h8m5o3uj40" },
   },
   {
     q: "日本元旦電車有跑嗎？跨年夜有終夜運轉嗎？",
-    a: "各家鐵路不同，要看當年的公告。福岡市地下鐵去年（2025–26）12/30～1/4 走土曜・休日ダイヤ，並在 1/1 凌晨 0～2 點加開 30 班臨時列車；今年的公告還沒出，東京、大阪、JR 今年的公告也請查各家官網。",
+    a: "各家鐵路不同，要看當年的公告。福岡市地下鐵去年（2025–26）官方公告 12/30～1/4 走土曜・休日ダイヤ（所以 12/29 還是平日時刻），並在 1/1 凌晨 0～2 點加開 30 班臨時列車；今年的公告還沒出，東京、大阪、JR 今年的公告也請查各家官網。",
     qEn: "Do trains run on New Year's Day in Japan, and is there all-night service on New Year's Eve?",
-    aEn: "It differs by company and year, so check each notice. Last year (2025–26) Fukuoka City Subway ran its Saturday and holiday timetable from 30 Dec to 4 Jan and added 30 special trains between midnight and 2 a.m. on 1 Jan. This year's notice is not out yet; for Tokyo, Osaka and JR, check each company's site.",
+    aEn: "It differs by company and year, so check each notice. Last year (2025–26) Fukuoka City Subway's official notice ran the Saturday and holiday timetable from 30 Dec to 4 Jan (so 29 Dec was still a weekday timetable) and added 30 special trains between midnight and 2 a.m. on 1 Jan. This year's notice is not out yet; for Tokyo, Osaka and JR, check each company's site.",
     source: { label: "Fukuoka City: New Year's special trains (Dec 2025)", url: "https://www.city.fukuoka.lg.jp/shisei/kouhou-hodo/hodo-happyo/2025/documents/R7_toshikoshi_train.pdf" },
   },
   {
@@ -30,9 +31,9 @@ export const JAPAN_NEW_YEAR_FAQ: FaqItem[] = [
   },
   {
     q: "日本郵局年末年始什麼時候休息？",
-    a: "我沒有讀到日本郵便今年（2026–27）的官方窗口與配達公告，所以不寫日期。請看日本郵便的公告與各郵局的告示；ゆうちょ銀行去年 1/1～1/4 有開放約 14,000 處 ATM。",
+    a: "窗口（含ゆうゆう窓口）：我沒有讀到日本郵便今年（2026–27）各局的年末年始時間，所以不寫日期，請用日本郵便的郵局搜尋或看局裡告示。信件配達有官方 2027 年表：普通信件 1/1（金）配達、1/2（六）休止、1/3（日）配達，速達、書留、ゆうパック等連假日都配。ゆうちょ銀行今年公告 1/1～1/3 約 14,000 處假日服務 ATM 照常營業。",
     qEn: "When are Japan's post offices closed over the New Year?",
-    aEn: "I could not read Japan Post's official counter and delivery notice for this year (2026–27), so I give no dates. Check Japan Post's announcements and the notice at each post office. Last year Japan Post Bank kept about 14,000 ATM sites open from 1 to 4 Jan.",
-    source: { label: "Japan Post: news releases", url: "https://www.post.japanpost.jp/newsrelease/" },
+    aEn: "Counters (including the late-hours yuyu counters): I could not read each office's 2026–27 hours, so I give no dates; use Japan Post's office search or read the notice at the counter. Mail delivery has an official 2027 table: ordinary mail is delivered on Fri 1 Jan, not on Sat 2 Jan and delivered on Sun 3 Jan, while express, registered mail, Yu-Pack and similar go out even on holidays. Japan Post Bank's notice for this year says about 14,000 holiday-service ATM sites stay open from 1 to 3 Jan.",
+    source: { label: "Japan Post: mail delivery on holidays in 2027", url: "https://www.post.japanpost.jp/newsrelease/pressrelease/1787680211.html" },
   },
 ];

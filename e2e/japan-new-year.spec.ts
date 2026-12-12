@@ -9,11 +9,13 @@ test("中文頁：總結句、6 天 × 6 業別時間軸、點一天展開細節
   const summary = page.locator("[data-ny-summary]");
   await expect(summary).toContainText("12/29～1/3 官廳休息");
   await expect(summary).toContainText("12/31～1/3 銀行窗口休息");
-  // 時間軸：6 顆日期鈕、6 列、36 格
+  // 時間軸：6 顆日期鈕、8 列、48 格（2026-12-12 郵局拆窗口／配達、超商與百貨分開）
   const days = page.locator("[data-ny-day]");
   await expect(days).toHaveCount(6);
-  await expect(page.locator("[data-ny-row]")).toHaveCount(6);
-  await expect(page.locator("[data-ny-cell]")).toHaveCount(36);
+  await expect(page.locator("[data-ny-row]")).toHaveCount(8);
+  await expect(page.locator("[data-ny-cell]")).toHaveCount(48);
+  await expect(page.locator('[data-ny-row="cvs"] [data-ny-cell="mostly"]')).toHaveCount(6);
+  await expect(summary).toContainText("超商 12/29～1/3 大多照常營業");
   await expect(page.locator('[data-ny-row="gov"] [data-ny-cell="closed"]')).toHaveCount(6);
   await expect(page.locator('[data-ny-row="bank"] [data-ny-cell="open"]')).toHaveCount(2);
   // 一開始不展開任何一天（面板在 HTML 裡但 hidden）

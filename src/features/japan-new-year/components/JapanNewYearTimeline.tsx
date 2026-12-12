@@ -33,6 +33,7 @@ export interface NyTimelineRow {
 const CELL_CLS: Record<NyStatus, string> = {
   closed: "bg-(--text) text-(--bg) border border-(--text)",
   open: "bg-(--bg) text-(--text) border border-(--border)",
+  mostly: "bg-(--bg) text-(--text) border border-(--accent)",
   changed: "bg-(--surface) text-(--text) border border-(--border)",
   unknown: "bg-transparent text-(--muted) border border-dashed border-(--border)",
 };
@@ -61,7 +62,7 @@ export default function JapanNewYearTimeline({
   hint: string;
   label: string;
   /** 圖例：狀態的完整說明、兩種記號的意思（整頁只說一次，格子上只放記號） */
-  legend: { status: Record<NyStatus, string>; official: string; lastYear: string; title: string };
+  legend: { status: Record<NyStatus, string>; official: string; lastYear: string; officialTag: string; lastYearTag: string; title: string };
 }) {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   // undefined＝還沒點過（看網址 hash）；null＝點過又收起
@@ -155,18 +156,21 @@ export default function JapanNewYearTimeline({
       </div>
 
       <ul aria-label={legend.title} className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-light text-(--muted)">
-        {(["closed", "open", "changed", "unknown"] as const).map((s) => (
+        {(["closed", "open", "mostly", "changed", "unknown"] as const).map((s) => (
           <li key={s} className="flex items-center gap-1.5">
             <span aria-hidden className={`inline-flex h-4 min-w-7 items-center justify-center rounded-sm px-1 text-[10px] leading-none ${CELL_CLS[s]}`}>{status[s]}</span>
             {legend.status[s]}
           </li>
         ))}
+        {/* 圖例的記號用 CSS 形狀：實心圓＝今年官方、粗框空心圈＝去年公告，不靠色差也分得出來（格子裡的 ●○ 太小，圖例才放大說明） */}
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="text-(--accent)">{KIND_MARK.official}</span>
+          <span aria-hidden className="inline-block size-2.5 shrink-0 rounded-full bg-(--accent)" />
+          <span className="font-normal text-(--text)">{legend.officialTag}</span>
           {legend.official}
         </li>
         <li className="flex items-center gap-1.5">
-          <span aria-hidden>{KIND_MARK.lastYear}</span>
+          <span aria-hidden className="inline-block size-2.5 shrink-0 rounded-full border-2 border-(--text) bg-transparent" />
+          <span className="font-normal text-(--text)">{legend.lastYearTag}</span>
           {legend.lastYear}
         </li>
       </ul>
