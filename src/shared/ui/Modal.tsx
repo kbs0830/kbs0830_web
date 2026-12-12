@@ -37,6 +37,31 @@ function cancelPending(pending: RefObject<Pending>) {
   pending.current = null;
 }
 
+/**
+ * 畫完這一格才 showModal()。在那之前就按了鍵（Ctrl+K 之後馬上打字），那一鍵當場打開：
+ * keydown 裡焦點換到輸入框，這一鍵的字會跟著進輸入框，不會掉字
+ */
+function openSoon(pending: RefObject<Pending>, dialog: HTMLDialogElement) {
+  const open = () => {
+    if (!dialog.open) dialog.showModal();
+  };
+  const onKey = () => {
+    cancelPending(pending);
+    open();
+  };
+  cancelPending(pending);
+  window.addEventListener("keydown", onKey, { capture: true });
+  const cancel = afterPaint(() => {
+    pending.current = null;
+    window.removeEventListener("keydown", onKey, { capture: true });
+    open();
+  });
+  pending.current = () => {
+    cancel();
+    window.removeEventListener("keydown", onKey, { capture: true });
+  };
+}
+
 /** 退場動畫先開始（data-closing：只改對話框自己的樣式，很便宜），畫完這一格才 close()（整頁解除 inert） */
 function closeSoon(pending: RefObject<Pending>, dialog: HTMLDialogElement) {
   dialog.setAttribute("data-closing", "");
@@ -118,7 +143,7 @@ export default function Modal({
       cancelPending(pending); // 關到一半又打開：不關了
       dialog.removeAttribute("data-closing");
       if (dialog.open) return;
-      if (paintFirst) schedule(pending, () => dialog.showModal());
+      if (paintFirst) openSoon(pending, dialog);
       else dialog.showModal();
     } else if (dialog.open && !openedNatively.current) {
       if (paintFirst) closeSoon(pending, dialog);
