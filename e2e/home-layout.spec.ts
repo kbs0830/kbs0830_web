@@ -101,8 +101,8 @@ test.describe("桌機 1440×900", () => {
     await expect(flagship).toHaveCount(1);
     await expect(flagship).toHaveAttribute("data-track", "home-flagship-kbs0830-web");
     const card = flagship.locator("..");
-    await expect(card.locator("img")).toBeVisible();
     await expect(card.locator("img:visible")).toHaveCount(1); // 淺色／深色兩張封面只有一張顯示（imageDark 用 CSS 切換）
+    await expect(card).toContainText("→");
     await expect(card).toContainText(/秒/);
     const rows = page.locator("#portfolio a[data-track^='home-work-']:visible");
     await expect(rows).toHaveCount(3);
