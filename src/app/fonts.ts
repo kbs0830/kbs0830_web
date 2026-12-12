@@ -1,9 +1,9 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 
-// layout.tsx 跟 global-error.tsx 共用同一份宣告：兩邊各寫一次的話，Next 會產生兩份
-// @font-face CSS，global-error 那份每頁都被 preload 卻用不到（Noto Serif JP 一份就 280KB），
-// console 會出現「preloaded but not used」警告。
+// 只給 root layout（SiteDocument）用。global-error.tsx 以前也 import 這裡（共用同一份宣告，免得 Next 產生兩份 @font-face），
+// 但 inlineCss 下 global-error 的字型 CSS 會在每一頁的 RSC payload 再出現一次（9 KB）；2026-12-12 起 global-error 不 import，
+// 改由 global-error.css 直接給這三個變數——改了下面的 variable 名稱，global-error-css.test.ts 會擋。
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],

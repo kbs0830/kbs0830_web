@@ -92,6 +92,16 @@
   accent-color: var(--accent);
 }
 
+/* 字型變數（2026-12-12）：global-error.tsx 不再 import ./fonts——next/font 的 @font-face＋變數 class 那份 CSS（9 KB）
+   會跟著 global-error 再塞一份進每一頁的 RSC payload（root layout 已經有一份）。改成在這裡直接給變數，值＝next/font 產生的那幾個 class：
+   - 瀏覽器端出錯：root layout 的字型 CSS（@font-face）還在，字跟平常一樣
+   - 伺服器端 root layout 就出錯：沒有 Geist 的 @font-face，退回系統字（只有這種極少見的情況） */
+html {
+  --font-geist-sans: "Geist", "Geist Fallback", system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+  --font-serif-home: "notoSerifJPHome";
+}
+
 [data-theme="dark"] {
   --bg:        #0f0f0d;
   --surface:   #1a1917;

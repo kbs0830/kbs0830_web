@@ -60,4 +60,14 @@ describe("global-error.css 跟 globals.css 一致", () => {
     expect(tsx).not.toMatch(/import\s+["']\.\/globals\.css["']/);
     expect(tsx).toMatch(/import\s+["']\.\/global-error\.css["']/);
   });
+
+  it("不 import ./fonts（2026-12-12）：字型變數由 global-error.css 給，變數名稱跟 fonts.ts 一樣", () => {
+    const tsx = readFileSync(path.join(dir, "global-error.tsx"), "utf8");
+    expect(tsx).not.toMatch(/from\s+["']\.\/fonts["']/);
+    const fonts = readFileSync(path.join(dir, "fonts.ts"), "utf8");
+    const vars = [...fonts.matchAll(/variable:\s*"(--[\w-]+)"/g)].map((m) => m[1]);
+    expect(vars).toHaveLength(3);
+    const html = block(errorCss, "html");
+    for (const v of vars) expect([v, html.has(v)]).toEqual([v, true]);
+  });
 });

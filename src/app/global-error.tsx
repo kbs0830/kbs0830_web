@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import MaintenancePage from "@/shared/layout/MaintenancePage";
 import { captureError } from "@/shared/client/capture-error";
-import { fontVariables } from "./fonts";
-// 不 import globals.css（2026-12-08）：inlineCss 會把它整份再塞進每一頁的 RSC payload，原因與做法見 global-error.css
+// 不 import globals.css（2026-12-08）、也不 import ./fonts（2026-12-12）：inlineCss 會把 global-error 用到的 CSS
+// 整份再塞進每一頁的 RSC payload（字型那份 9 KB 跟 root layout 重複）。字型變數改由 global-error.css 給，原因與做法見該檔
 import "./global-error.css";
 
 // global-error 取代整個 root layout，需要自帶 <html>/<body> 與字型
@@ -25,10 +25,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html
-      lang="zh-Hant"
-      className={`${fontVariables} h-full`}
-    >
+    <html lang="zh-Hant" className="h-full">
       <body className="min-h-full">
         <MaintenancePage
           onRetry={retry}
