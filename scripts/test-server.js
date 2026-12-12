@@ -37,6 +37,12 @@
 //   開始前再量一次負載：3 秒 CPU 低於 TEST_E2E_CPU_MAX（預設 70%）、可用記憶體高於 TEST_E2E_MEM_MIN_GB（預設 4）兩個都過才開始，
 //   沒過就下一輪再看（原因寫在號碼牌 wait，看板跟 list 都看得到）。**沒有任何 E2E 在跑時一律放行**（不量，不會餓死）。
 //   總機模式（--merge／dispatch-merge）的 E2E 優先＋下限兩台（2026-12-08 從獨佔改）：在跑的剩 ≤1 台就開始，它在跑時旁邊最多再開 1 台、它在排時後來的工人等
+// build 卡住偵測（2026-12-13，健檢 §2.1：一個 build 平常 109 秒、卡在 postcss 3 小時，佔掉 2 個名額之一、stop 還停不掉）：
+//   build 輸出檔與 build 資料夾連續 TEST_BUILD_STALL_MIN（預設 15）分鐘沒有新寫入＝卡住 → 只砍自己 spawn 的那棵行程樹（記下來的 pid，不按名稱砍）、
+//   丟掉這個 worktree 的 build 快取（上面那個 postcss 事故的快取會是壞的）、放掉名額、印原因（scripts/lib/build-watch.js）。
+//   list 對「跑了超過門檻都沒進度」的牌子標「疑似卡住」；stop --port N 對名額表／佔位登記裡的條目也會清（砍它登記的 pid 那棵樹、刪牌子、刪資料夾與 build 快取），
+//   不用再請使用者手動；砍之前會確認那個 pid 的命令列真的是 test-server.js
+//   排隊多看 commit 使用率：除了可用 RAM，Windows commit（TotalVirtualMemorySize−FreeVirtualMemory）超過 TEST_COMMIT_MAX_PCT（預設 85）也先等（build、E2E 都看；沒人在跑時照樣放行）
 // build 快取（2026-12-02）：Turbopack 的編譯快取放在 <distDir>/cache，以前每次 build 都用全新的 .next-test-<port>（stop 還整個刪掉），次次冷 build。
 //   現在每個 worktree 在自己的 .next-test-cache/ 留一份：build 前搬進 .next-test-<port>/cache、build 成功後搬回來（同一顆磁碟 rename，不複製），
 //   同一個 worktree 第二次以後的 build 就吃得到快取。**不同 worktree 不共用**（程式不同、12/01 發生過快取被污染部署壞掉）；build 失敗就把快取丟掉（跟 deploy.ps1 一樣）；--no-cache 這次不用也不留
@@ -59,7 +65,8 @@ const { spawn } = require("node:child_process");
 const { createQueue } = require("./lib/build-queue.js");
 const { reservePort, releasePort, markStopping, beingStopped, firstFreePort, removeIfOwned, markReserved, RESERVE, readReservations, parseListeners, findOrphans } = require("./lib/test-registry.js");
 const { createProgressTracker } = require("./lib/e2e-progress.js");
-const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, freeCommitGb } = require("./lib/cpu-load.js");
+const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, commitUsage } = require("./lib/cpu-load.js");
+const { killTree, latestMtime, suspectStuck, runStallWatched } = require("./lib/build-watch.js");
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
 const { buildImporters, loadSitemapPaths } = require("./lib/import-graph.js");
 
@@ -82,14 +89,30 @@ const e2eCap = e2eSlotsFor(os.availableParallelism(), process.env.TEST_E2E_SLOTS
 const loadGate = createLoadGate();
 const buildMemMinGb = envNum("TEST_BUILD_MEM_MIN_GB", 6);
 const buildCommitMinGb = envNum("TEST_BUILD_COMMIT_MIN_GB", 10);
-/** 第二台 build：看可用記憶體＋Windows commit（12/08 RAM 9.7 GB、commit 6.2 GB 時 build 照樣 OOM） */
+const commitMaxPct = envNum("TEST_COMMIT_MAX_PCT", 85);
+/** commit 使用率超過門檻先等（讀不到不擋）。build、E2E 共用 */
+function commitCheck() {
+  const c = commitUsage();
+  if (c && c.usedPct >= commitMaxPct)
+    return { ok: false, reason: `Windows commit 使用率 ${c.usedPct}%（剩 ${c.freeGb} GB），等降到 ${commitMaxPct}% 以下（關掉閒置的 session 可以騰出來）`, commit: c };
+  return { ok: true, commit: c };
+}
+/** 第二台 build：看可用記憶體＋Windows commit（12/08 RAM 9.7 GB、commit 6.2 GB 時 build 照樣 OOM；12/13 起 commit 也看使用率） */
 async function buildGate() {
   const freeGb = freeGbNow();
   if (freeGb < buildMemMinGb) return { ok: false, freeGb, reason: `可用記憶體 ${freeGb} GB，第二台 build 等到 ${buildMemMinGb} GB 以上` };
-  const commitGb = freeCommitGb();
-  if (commitGb !== null && commitGb < buildCommitMinGb)
-    return { ok: false, freeGb, reason: `可認可記憶體（commit）只剩 ${commitGb} GB，第二台 build 等到 ${buildCommitMinGb} GB 以上（關掉閒置的 session 可以騰出來）` };
+  const cm = commitCheck();
+  if (!cm.ok) return { ok: false, freeGb, reason: cm.reason };
+  if (cm.commit && cm.commit.freeGb < buildCommitMinGb)
+    return { ok: false, freeGb, reason: `可認可記憶體（commit）只剩 ${cm.commit.freeGb} GB，第二台 build 等到 ${buildCommitMinGb} GB 以上（關掉閒置的 session 可以騰出來）` };
   return { ok: true, freeGb };
+}
+/** E2E：原本的 CPU／可用記憶體門檻都過了，再看 commit 使用率 */
+async function e2eGate() {
+  const r = await loadGate.check();
+  if (!r.ok) return r;
+  const cm = commitCheck();
+  return cm.ok ? r : { ...r, ok: false, reason: cm.reason };
 }
 const cpuMeter = createCpuMeter();
 const queue = createQueue({
@@ -98,7 +121,7 @@ const queue = createQueue({
   // 第二台 build 開始前看可用記憶體（TEST_BUILD_MEM_MIN_GB，預設 6 GB）——12/08 記憶體耗盡害部署的 tsc 掛掉過；CPU 不看（build 本來就吃滿）
   slots: { build: Math.max(2, envNum("TEST_BUILD_SLOTS", 2)), e2e: e2eCap.slots },
   deploying,
-  gate: async (kind) => (kind === "e2e" ? loadGate.check() : buildGate()),
+  gate: async (kind) => (kind === "e2e" ? e2eGate() : buildGate()),
   basis: { e2e: e2eCap.basis },
   current: () => ({ cpuPct: cpuMeter.pct(), freeGb: freeGbNow() }),
 });
@@ -137,17 +160,6 @@ function runChild(args, opts) {
   });
 }
 
-/** 砍掉自己 spawn 的那棵行程樹。只用在自己的子行程 pid，絕對不按名稱砍 node.exe */
-function killTree(pid) {
-  if (!pid) return;
-  try {
-    if (process.platform === "win32") require("node:child_process").spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, stdio: "ignore" });
-    else process.kill(pid, "SIGKILL");
-  } catch {
-    // 已經不在了
-  }
-}
-
 /**
  * E2E 進度寫進自己的號碼牌（2026-12-07，工人看板的進度條）：解析 line reporter 的 [n/N]，數字有變最多每 5 秒寫一次。
  * 寫不進去就算了（只是顯示用），排隊跟卡住偵測不看這個欄位
@@ -164,6 +176,7 @@ function progressWriter(ctx) {
 }
 
 const stallMin = () => envNum("TEST_E2E_STALL_MIN", 16);
+const buildStallMin = () => envNum("TEST_BUILD_STALL_MIN", 15);
 const checkSec = () => envNum("TEST_E2E_CHECK_SEC", 30);
 
 /**
@@ -438,9 +451,37 @@ async function start(a) {
       console.log(`build → ${distDir}（低優先順序，${warm ? "用上次的編譯快取" : "冷 build，沒有快取"}，log：${buildLog}）…`);
       const t = Date.now();
       const out = fs.openSync(buildLog, "w");
-      const status = await runChild([nextBin, "build"], { cwd: repo, env, stdio: ["ignore", out, out] });
+      // 盯著 build（2026-12-13）：輸出檔與 build 資料夾連續 buildStallMin 分鐘沒有新寫入＝卡住，砍自己的行程樹、釋放名額
+      const dist = path.join(repo, distDir);
+      const watch = [buildLog, dist, path.join(dist, "cache"), path.join(dist, "cache", "turbopack"), path.join(dist, "server"), path.join(dist, "static"), path.join(dist, "diagnostics")];
+      let lastNote = 0;
+      const r = await runStallWatched([nextBin, "build"], {
+        cwd: repo,
+        env,
+        stdio: ["ignore", out, out],
+        stallMs: buildStallMin() * 60_000,
+        checkMs: envNum("TEST_BUILD_CHECK_SEC", 30) * 1000,
+        progress: () => latestMtime(watch),
+        onSpawn: (c) => ctx.update({ buildPid: c.pid, progressAt: Date.now() }),
+        onCheck: (c) => {
+          // 號碼牌上記最後進度時間（list 標疑似卡住用）；有變才寫
+          if (c.progressAt > lastNote) {
+            lastNote = c.progressAt;
+            ctx.update({ progressAt: c.progressAt });
+          }
+        },
+      });
+      const status = r.code;
       fs.closeSync(out);
       giveBackCache(distDir, status === 0 && !a["no-cache"]);
+      if (r.stalled) {
+        // 卡住的 build 留下的快取可能是壞的（12/02 postcss 事故）：連同這個 worktree 留著的那份一起丟，build 資料夾也刪
+        fs.rmSync(cacheHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+        fs.rmSync(dist, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+        ctx.skipHistory = true;
+        console.error(`\n⚠ build 卡住，自動放行名額：${r.stalled}。已砍掉 build 行程樹（pid ${r.pid}）、丟掉 ${distDir} 與這個 worktree 的編譯快取（下次冷 build）。\n  上次輸出：\n${tail(buildLog, 10)}`);
+        return false;
+      }
       if (status !== 0) {
         ctx.skipHistory = true;
         console.error(`build 失敗（exit ${status}）：\n${tail(buildLog)}`);
@@ -715,13 +756,85 @@ async function stopOne(s, a) {
   console.log(`${free ? "✓ 已關" : "⚠ 還沒關掉"} :${s.port}（pid ${s.pid}）`);
 }
 
+/** 某個 pid 的命令列（Windows）。查不到回 null */
+function cmdlineOf(pid) {
+  if (process.platform !== "win32") return null;
+  try {
+    const out = require("node:child_process").execFileSync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`],
+      { encoding: "utf8", timeout: 10_000, windowsHide: true },
+    );
+    return out.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 名額表／佔位登記裡的條目（2026-12-13）：build 中或排隊中的 start、跑著的 E2E 沒有 state.json（server 還沒開），以前 stop 回「不是用這支開的」、停不掉。
+ * 這裡找「牌子或佔位登記上有這個 port」（沒給 port＝root 是這個資料夾）的條目；不含已經有 state.json 的（那些走 stopOne）
+ * @returns {{ port: number | null, pid: number, root: string | null, kind: string, file?: string }[]}
+ */
+function registeredEntries(a, skipPorts) {
+  const out = [];
+  const want = a.port ? Number(a.port) : null;
+  const take = (e) => {
+    if (e.pid === process.pid || skipPorts.has(e.port)) return;
+    if (want !== null ? e.port !== want : !(e.root && path.resolve(e.root) === path.resolve(repo))) return;
+    if (out.some((x) => x.pid === e.pid)) return;
+    out.push(e);
+  };
+  for (const kind of ["build", "e2e"]) for (const t of queue.tickets(kind)) take({ port: t.port ?? null, pid: t.pid, root: t.root ?? null, kind, file: t.file, buildPid: t.buildPid });
+  for (const r of readReservations(registry)) take({ port: r.port, pid: r.pid, root: null, kind: "reserve" });
+  return out;
+}
+
+/** 清掉一個登記的條目：確認命令列是 test-server.js 才砍（砍整棵樹＝它底下的 next build／postcss／Playwright 一起），再刪牌子、資料夾、build 快取 */
+async function stopRegistered(e) {
+  if (alive(e.pid)) {
+    const cmd = cmdlineOf(e.pid);
+    if (!cmd || !/test-server\.js/.test(cmd)) {
+      console.log(`⚠ 不砍 pid ${e.pid}：${cmd ? "命令列不是 test-server.js" : "查不到命令列"}（登記是 :${e.port ?? "?"} 的 ${e.kind}，pid 可能被別的程式重用）。確認後用 Stop-Process -Id ${e.pid}`);
+      return;
+    }
+    killTree(e.pid);
+    console.log(`✓ 已砍 pid ${e.pid} 那棵行程樹（:${e.port ?? "?"} 的 ${e.kind}${e.root ? `，${path.basename(e.root)}` : ""}）`);
+  } else console.log(`pid ${e.pid} 已經不在了，清登記（:${e.port ?? "?"} 的 ${e.kind}）`);
+  if (e.file) fs.rmSync(e.file, { force: true }); // 放掉名額
+  if (e.port) {
+    const base = path.join(registry, String(e.port));
+    markStopping(base);
+    try {
+      removeIfOwned(base, e.pid);
+    } catch (err) {
+      console.warn(`刪不掉 ${base}：${err.message}`);
+    }
+    await releasePortFile(e.port);
+  }
+  // 卡住的 build 留下的快取可能是壞的：build 資料夾跟這個 worktree 留著的快取一起丟
+  const root = e.root ?? repo;
+  if (e.port && e.kind === "build") {
+    for (const d of [path.join(root, `.next-test-${e.port}`), path.join(root, ".next-test-cache")]) {
+      try {
+        fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+      } catch (err) {
+        console.warn(`刪不掉 ${d}：${err.message}`);
+      }
+    }
+  }
+}
+/** 佔位用的 listener 是 start 行程自己開的，砍掉它就沒了；這裡只確認 port 真的空出來（最多等 5 秒） */
+async function releasePortFile(port) {
+  for (let i = 0; i < 10 && !(await portFree(port)); i++) await sleep(500);
+}
+
 async function stop(a) {
   const list = mine(a);
-  if (list.length === 0) {
-    console.log(a.port ? `${a.port} 不是用這支開的（或已經關了）` : "這個資料夾沒有開著的測試 server");
-    return;
-  }
   for (const s of list) await stopOne(s, a);
+  const reg = registeredEntries(a, new Set(list.map((s) => s.port)));
+  for (const e of reg) await stopRegistered(e);
+  if (list.length === 0 && reg.length === 0) console.log(a.port ? `${a.port} 不是用這支開的（名額表、佔位登記裡也沒有，或已經關了）` : "這個資料夾沒有開著的測試 server");
 }
 
 async function list() {
@@ -747,7 +860,10 @@ async function list() {
     console.log(`\n${kind}（${cap}，平常一次約 ${dur(q.typicalMs)}）${deploying() ? "　⚠ 正式站正在部署，新的先等" : ""}`);
     for (const t of q.running) {
       const p = t.progress && t.progress.total > 0 ? `  ${t.progress.done}/${t.progress.total}` : "";
-      console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}${p}${t.exclusive ? "  總機優先" : ""}  ${t.root ?? ""}`);
+      // 疑似卡住（2026-12-13）：build 用 buildStallMin、E2E 用 stallMin 當門檻，最後進度時間超過就標出來，並說怎麼清
+      const sus = suspectStuck(t, Date.now(), (kind === "build" ? buildStallMin() : stallMin()) * 60_000);
+      const flag = sus.stuck ? `  ⚠ 疑似卡住（${ago(Date.now() - sus.idleMs)}沒有進度；清掉：node scripts/test-server.js stop --port ${t.port ?? "<port>"}）` : "";
+      console.log(`  跑   :${t.port ?? "?"}  pid ${t.pid}  已跑 ${ago(t.startedAt)}${p}${t.exclusive ? "  總機優先" : ""}${flag}  ${t.root ?? ""}`);
     }
     q.waiting.forEach((t, i) => console.log(`  排 ${i + 1} :${t.port ?? "?"}  pid ${t.pid}  已等 ${ago(t.enqueuedAt)}${t.exclusive ? "  總機優先" : ""}${t.wait ? `  （${t.wait}）` : ""}  ${t.root ?? ""}`));
   }

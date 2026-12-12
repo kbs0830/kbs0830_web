@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickWorkers, sampleCpuPct, settleWorkers } from "./cpu-load.js";
+import { commitPctOf, pickWorkers, sampleCpuPct, settleWorkers } from "./cpu-load.js";
 
 describe("cpu-load", () => {
   it("不忙維持原本的 worker 數", () => {
@@ -88,5 +88,12 @@ describe("settleWorkers：不被暫時的 CPU 尖峰拖低整輪（12/08 實例�
   it("waitMs=0：不等，直接依門檻（TEST_CPU_SETTLE_MS=0 回到舊行為，但 build 造成的仍放寬）", async () => {
     const r = await settleWorkers({ base: 8, others: () => none, sample: seq(73), wait: noWait, waitMs: 0 });
     expect(r.workers).toBe(2);
+  });
+  it("commitPctOf：已用比例，不合理的值回 null", () => {
+    expect(commitPctOf(100, 25)).toBe(75);
+    expect(commitPctOf(50_000_000, 7_500_000)).toBe(85);
+    expect(commitPctOf(0, 0)).toBeNull();
+    expect(commitPctOf(100, 200)).toBeNull();
+    expect(commitPctOf(NaN, 1)).toBeNull();
   });
 });

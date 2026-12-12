@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { pickScanPaths } from "../../e2e/sitemap-scan";
@@ -30,6 +32,17 @@ describe("e2e-map.json", () => {
     for (const r of map.rules) for (const s of r.specs ?? []) names.add(s);
     for (const g of map.rules.flatMap((r: { groups?: string[] }) => r.groups ?? [])) expect(map.groups[g], `groups.${g}`).toBeDefined();
     expect([...names].filter((n) => !available.includes(n))).toEqual([]);
+  });
+  it("scanFull／rules／scanImporters 提到的路徑都存在（2026-12-13 健檢：記了不存在的 src/app/layout.tsx、src/middleware.ts）", () => {
+    const globs: string[] = [...map.scanFull, ...map.scanImporters, ...map.rules.flatMap((r: { match: string[] }) => r.match)];
+    const missing = globs.filter((g) => {
+      if (g.startsWith("**/") || g.startsWith("*")) return false; // 任意位置的萬用字元（副檔名、根目錄單檔類）不檢查
+      // 沒有萬用字元＝一個確切的檔案；有的話至少要有「第一個萬用字元之前」的那層資料夾
+      const i = g.search(/[*]/);
+      const target = i < 0 ? g : g.slice(0, i).replace(/[^/]*$/, "");
+      return !fs.existsSync(path.join(repo, target));
+    });
+    expect(missing).toEqual([]);
   });
   it("每個 spec 至少被規則用到一次（perf-budget 預設跳過，不算）", () => {
     const used = new Set<string>([...map.smoke, ...Object.values<string[]>(map.groups).flat()]);
@@ -132,7 +145,7 @@ describe("工人模式（deferAll／quick）", () => {
 
 describe("scanScope（全站掃描 csp／a11y-sitemap／overflow-320 的範圍）", () => {
   it("全域樣式、layout、共用元件、依賴有改：每頁都掃", () => {
-    for (const f of ["src/app/globals.css", "src/app/layout.tsx", "src/shared/ui/Modal.tsx", "src/shared/layout/NavBar.tsx", "src/shared/i18n/ui.ts", "pnpm-lock.yaml", "e2e/sitemap-scan.ts"]) {
+    for (const f of ["src/app/globals.css", "src/app/ja/layout.tsx", "src/shared/ui/Modal.tsx", "src/shared/layout/NavBar.tsx", "src/shared/i18n/ui.ts", "pnpm-lock.yaml", "e2e/sitemap-scan.ts"]) {
       expect(scanScope([f], map).full, f).toBe(true);
     }
   });

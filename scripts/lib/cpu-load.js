@@ -174,4 +174,36 @@ function freeCommitGb() {
   }
 }
 
-module.exports = { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, freeCommitGb };
+/**
+ * commit 使用率（%）：(Total−Free)/Total，純函式。兩個數字單位相同即可（KB）；不合理的值回 null
+ * @param {number} totalKb
+ * @param {number} freeKb
+ */
+function commitPctOf(totalKb, freeKb) {
+  if (!(totalKb > 0) || !(freeKb >= 0) || freeKb > totalKb) return null;
+  return Math.round(((totalKb - freeKb) / totalKb) * 1000) / 10;
+}
+
+/**
+ * Windows commit 使用率（2026-12-13 健檢 §7.4）：Win32_OperatingSystem 的 TotalVirtualMemorySize 與 FreeVirtualMemory。
+ * 12/10 可用 RAM 還有、commit 滿了，整批 E2E 吃 ERR_INSUFFICIENT_RESOURCES。讀不到回 null（呼叫端不擋）
+ * @returns {{ usedPct: number, freeGb: number, totalGb: number } | null}
+ */
+function commitUsage() {
+  if (process.platform !== "win32") return null;
+  try {
+    const out = require("node:child_process").execFileSync(
+      "powershell.exe",
+      ["-NoProfile", "-Command", "$o = Get-CimInstance Win32_OperatingSystem; \"$($o.TotalVirtualMemorySize) $($o.FreeVirtualMemory)\""],
+      { encoding: "utf8", timeout: 8000, windowsHide: true },
+    );
+    const [total, free] = out.trim().split(/\s+/).map(Number);
+    const usedPct = commitPctOf(total, free);
+    if (usedPct === null) return null;
+    return { usedPct, freeGb: round1(free / 1024 / 1024), totalGb: round1(total / 1024 / 1024) };
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { commitPctOf, commitUsage, sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, freeCommitGb };
