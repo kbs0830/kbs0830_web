@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BULKY_STEPS, CATEGORIES, NEW_RULES_FROM, RULES_EFFECTIVE_UNTIL, SRC } from "@/features/fukuoka-garbage/data/rules";
+import { BULKY_STEPS, CATEGORIES, NEW_RULES_FROM, RULES_EFFECTIVE_UNTIL, SRC, WARD_DAYS } from "@/features/fukuoka-garbage/data/rules";
 import { FUKUOKA_GARBAGE_FAQ } from "@/features/fukuoka-garbage/lib/faq";
 
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
@@ -27,6 +27,10 @@ describe("資料完整性", () => {
   it("不寫袋子顏色（官網頁面沒寫）", () => {
     const all = JSON.stringify([CATEGORIES, BULKY_STEPS, FUKUOKA_GARBAGE_FAQ]);
     expect(all).not.toMatch(/(黃色|黄色|藍色|青色|綠色|紅色|粉紅|橘色|白色袋|半透明)/);
+  });
+  it("七個區都有官方持ち出し日連結", () => {
+    expect(WARD_DAYS).toHaveLength(7);
+    for (const w of WARD_DAYS) expect(w.url).toMatch(/^https:\/\/www\.city\.fukuoka\.lg\.jp\/kankyo\/kateigomi\/life\//);
   });
   it("所有出處都是福岡市官網", () => {
     for (const s of Object.values(SRC)) expect(s.url).toMatch(/^https:\/\/www\.city\.fukuoka\.lg\.jp\//);

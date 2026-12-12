@@ -25,6 +25,17 @@ export const SRC = {
   plastic: { label: "福岡市：プラスチック分別が始まります（2026-02-25 更新）", url: "https://www.city.fukuoka.lg.jp/kankyo/keikaku/hp/pura_bunnbetsu_kaishi.html" },
 } as const satisfies Record<string, Source>;
 
+/** 各區「ごみの持ち出し日」官方頁（依町名列出每類的曜日；2026-12-12 逐一 curl 回 200）。本站不複製表格，只給連結。 */
+export const WARD_DAYS = [
+  { zh: "東區", ja: "東区", url: "https://www.city.fukuoka.lg.jp/kankyo/kateigomi/life/005higashi.html" },
+  { zh: "博多區", ja: "博多区", url: "https://www.city.fukuoka.lg.jp/kankyo/kateigomi/life/007hakata.html" },
+  { zh: "中央區", ja: "中央区", url: "https://www.city.fukuoka.lg.jp/kankyo/kateigomi/life/004chuo.html" },
+  { zh: "南區", ja: "南区", url: "https://www.city.fukuoka.lg.jp/kankyo/kateigomi/life/006minami.html" },
+  { zh: "城南區", ja: "城南区", url: "https://www.city.fukuoka.lg.jp/kankyo/kateigomi/life/jonan.html" },
+  { zh: "早良區", ja: "早良区", url: "https://www.city.fukuoka.lg.jp/kankyo/kateigomi/life/003sawara.html" },
+  { zh: "西區", ja: "西区", url: "https://www.city.fukuoka.lg.jp/kankyo/kateigomi/life/002nishi.html" },
+] as const;
+
 export interface Category {
   id: "burn" | "nonburn" | "bottle" | "bulky";
   zh: string;

@@ -1,12 +1,19 @@
 import type { FaqItem } from "@/shared/registry/faq-sources";
-import { CHECKED, NEW_RULES_FROM, RULES_EFFECTIVE_UNTIL, SRC } from "@/features/fukuoka-garbage/data/rules";
+import { CHECKED, NEW_RULES_FROM, RULES_EFFECTIVE_UNTIL, SRC, WARD_DAYS } from "@/features/fukuoka-garbage/data/rules";
 
 // 福岡垃圾怎麼丟（2026-12-12）：事實都來自福岡市官網頁面文字（data/rules.ts），只有中文版。
+const WARD_SRC = { label: "福岡市：ごみの持ち出し日（各區）", url: WARD_DAYS[0].url };
+
 export const FUKUOKA_GARBAGE_FAQ: FaqItem[] = [
   {
     q: "福岡的垃圾要幾點拿出去？",
-    a: `官方寫法是收集日當天「日落後（天黑後）到夜裡 12 點前」拿出去，不是前一晚、也不是早上（${CHECKED} 查證）。每個地區的收集日不同，要查你住的區。`,
+    a: `官方寫法是收集日當天「日落後（天黑後）到夜裡 12 點前」拿出去，不是前一晚、也不是早上（${CHECKED} 查證）。每個地區的收集日不同：到官方各區「ごみの持ち出し日」頁（東、博多、中央、南、城南、早良、西七區），依町名找你那一行就知道星期幾收。`,
     source: SRC.top,
+  },
+  {
+    q: "我家那區星期幾收垃圾？",
+    a: `收集日依區與町名而定，本頁不編。福岡市官網每區一頁，依町名列出可燃、不可燃、空瓶與寶特瓶的收集曜日（有些町名依番地再分）：東區、博多區、中央區、南區、城南區、早良區、西區，點本頁最上面的區名即可，或打各區生活環境課（${CHECKED} 查證）。`,
+    source: WARD_SRC,
   },
   {
     q: "福岡的垃圾要用什麼袋子？",

@@ -13,7 +13,8 @@ test("四個分類：頻率、時間、袋子、官方連結", async ({ page }) 
   await expect(burn).toContainText("日落後");
   await expect(page.getByTestId("fg-card-nonburn")).toContainText("每月 1 次");
   await expect(page.getByTestId("fg-card-bottle")).toContainText("22 日圓");
-  await expect(page.getByTestId("fg-cards").locator("> li")).toHaveCount(3);
+  await expect(page.getByTestId("fg-cards").locator("> li")).toHaveCount(4);
+  await expect(page.getByTestId("fg-card-bulky")).toContainText("粗大ごみ");
   for (const a of await page.getByTestId("fg-cards").getByRole("link").all()) await expect(a).toHaveAttribute("href", OFFICIAL);
 });
 
@@ -23,6 +24,14 @@ test("粗大ごみ要預約：四個步驟，電話與官方連結", async ({ pa
   await expect(bulky.getByRole("listitem").filter({ hasText: "092-731-1153" })).toHaveCount(1);
   await expect(bulky.locator("ol > li")).toHaveCount(4);
   await expect(bulky.getByRole("link")).toHaveAttribute("href", /sodaigomi\.html$/);
+});
+
+test("第一屏：今晚怎麼丟＋七個區的官方收集日連結", async ({ page }) => {
+  await page.goto("/tools/fukuoka-garbage");
+  await expect(page.getByTestId("fg-now")).toContainText("日落後");
+  const links = page.getByTestId("fg-wards").getByRole("link");
+  await expect(links).toHaveCount(7);
+  for (const a of await links.all()) await expect(a).toHaveAttribute("href", /^https:\/\/www\.city\.fukuoka\.lg\.jp\/kankyo\/kateigomi\/life\//);
 });
 
 test("2027 年 2 月預告、查品項導向官方（不做品項查詢）", async ({ page }) => {
