@@ -37,10 +37,10 @@ export default function JaOutfitGuide({ id, temp, tempLabel, month }: { id: JpCi
             className={`flex items-baseline gap-3 rounded-sm border-l-2 py-1.5 pl-3 pr-2 text-sm font-light leading-relaxed ${i === now ? "border-(--accent) text-(--text)" : "border-(--border) text-(--text)"}`}
             style={{ backgroundColor: tint(i) }}
           >
-            <span className="w-[5.5rem] shrink-0 font-mono text-xs text-(--muted)">{b.range}</span>
+            <span className="w-[5.5rem] shrink-0 font-mono text-xs text-(--text)">{b.range}</span>
             <span className="text-pretty">
               {b.text}
-              {i === now && <span className="ml-2 whitespace-nowrap rounded-sm bg-(--accent) px-1.5 py-0.5 align-middle text-[11px] text-white">{tempLabel ?? "いま"} {temp}°C</span>}
+              {i === now && <span className="ml-2 whitespace-nowrap rounded-sm bg-(--text) px-1.5 py-0.5 align-middle text-[11px] text-(--bg)">{tempLabel ?? "いま"} {temp}°C</span>}
             </span>
           </li>
         ))}

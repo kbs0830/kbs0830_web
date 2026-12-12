@@ -51,9 +51,9 @@ export default function RouteBothWays({ r, locale = "zh-Hant" }: { r: RouteInfo;
       <div className="grid grid-cols-2 gap-3 mb-3">
         {cells.map((c) => (
           <div key={c.key} className={`rounded-sm border px-4 py-3 ${c.here ? "border-(--accent) bg-(--accent-light)" : "border-(--border)"}`}>
-            <p className="font-mono text-[11px] text-(--muted) tracking-wide">{c.label}</p>
+            <p className={`font-mono text-[11px] tracking-wide ${c.here ? "text-(--text)" : "text-(--muted)"}`}>{c.label}</p>
             <p className="mt-1 text-xl font-light text-(--text) font-mono">{time(c.m)}</p>
-            <p className="mt-1 text-xs font-light text-(--muted)">{c.route}</p>
+            <p className={`mt-1 text-xs font-light ${c.here ? "text-(--text)" : "text-(--muted)"}`}>{c.route}</p>
           </div>
         ))}
       </div>
