@@ -15,7 +15,8 @@ description: kbs0830_web 的「總機」模式：使用者只跟這一個 sessio
 
 1. `node scripts/admin-db.js decisions` 跟 `node scripts/admin-db.js todo`：進度都在資料庫，不在對話裡。
 2. `git worktree list`：看有沒有上一個總機留下、還沒收的工人。
-3. 回使用者三行以內：現在有幾項「先做」、有沒有沒收的工人、等他說要做什麼。
+3. **打開這個 session 的遠端控制**（使用者 2026-12-12：「新總機要記得開遠端控制」，他常在外面用手機跟總機講話）：`mcp__ccd_session_mgmt__set_remote_control` 對自己開啟；已經開著就跳過。開不成就在回覆裡請他從 app 打開。
+4. 回使用者三行以內：現在有幾項「先做」、有沒有沒收的工人、遠端控制開了沒、等他說要做什麼。
 
 不要先讀其他技能檔、不要掃程式碼。要哪份才讀哪份。
 
