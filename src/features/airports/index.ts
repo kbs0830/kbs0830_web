@@ -5,7 +5,7 @@
 
 export { getBoards, taiwanFuk, type Flight } from "./lib/airport-board"; // ← taiwan-fukuoka
 export { delaysUpdatedAt, readDelays } from "./lib/airport-delay-recorder"; // ← airport-distance、radar、stats
-export { summarizeDelaysRange, type DelayStore, type DelaySummary } from "./lib/airport-delays"; // ← airport-distance、stats
+export { delayMinutes, summarizeDelaysRange, type DelayStore, type DelaySummary } from "./lib/airport-delays"; // ← airport-distance、khh-punctuality、stats
 export { PLACE_EN } from "./lib/airport-en"; // ← radar
 export { STATUS_EN, TW_AIRPORT_EN } from "./lib/board-en"; // ← taiwan-fukuoka
 export { STATUS_JA, TW_AIRPORT_JA } from "./lib/board-ja"; // ← taiwan-fukuoka
