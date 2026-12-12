@@ -114,7 +114,13 @@ class Worker {
  * @param {Record<string,string>} [o.workerEnv]  額外給 worker 的環境變數
  * @param {boolean} [o.warm]  切換前要不要預熱（KBS_NO_WARMUP 時 false）
  */
-function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv = {}, warm = true }) {
+// onEvent（2026-12-13）：worker 開好／結束時通知前門，寫進 logs/health/（worker 被 kill 時自己寫不了 exit，只能由前門記）
+function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv = {}, warm = true, onEvent = null }) {
+  const emit = (ev, fields) => {
+    try {
+      if (onEvent) onEvent(ev, fields);
+    } catch {}
+  };
   let active = null;
   let previous = null; // 切換後留著的舊版（rollback 用）
   let lastDistAbs = null; // 上一版的 build 資料夾（舊版 chunk 從這裡補）
@@ -166,6 +172,7 @@ function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv =
           clearTimeout(timer);
           w.port = msg.port;
           log(`[front-door] 槽 ${slot.spec} 開好了：pid ${child.pid} → 127.0.0.1:${w.port}（${Date.now() - w.startedAt}ms）`);
+          emit("worker-ready", { slot: slot.spec, wpid: child.pid, ms: Date.now() - w.startedAt });
           resolve(w);
         }
       });
@@ -173,6 +180,13 @@ function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv =
         clearTimeout(timer);
         w.exited = true;
         w.agent.destroy();
+        emit("worker-exit", {
+          slot: slot.spec,
+          wpid: child.pid,
+          code: code ?? signal,
+          as: w.discarded ? "discarded" : w.retiring ? "retired" : !w.port ? "failed-to-start" : w === active ? "active" : w === previous ? "standby" : "other",
+          up: Math.round((Date.now() - w.startedAt) / 1000),
+        });
         reject(new Error(`槽 ${slot.spec} 開到一半就結束了（exit ${code ?? signal}）`));
         onWorkerExit(w, code ?? signal);
       });

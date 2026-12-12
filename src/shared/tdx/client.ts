@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { dataFile, logFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
 import { headers } from "next/headers";
 import { cached, peekCached } from "@/shared/server/live-cache";
+import { withOutboundContext } from "@/shared/server/outbound-log";
 import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
 import { createRecorder, FLUSH_MS, SAVING_TTL_MS, savingActive, TOKEN_PATH } from "@scripts/lib/tdx-usage.js";
 
@@ -154,7 +155,10 @@ export async function tdxGet<T = unknown>(path: string, { timeoutMs = 10_000, tr
       const tk = await getToken();
       if (!takeSlot()) throw new TdxError("TDX 每分鐘呼叫數已達本站上限", undefined, undefined, "budget");
       const res = await throttled(async () =>
-        fetch(url, { headers: { authorization: `Bearer ${tk}` }, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" }).catch(() => {
+        // try：logs/outbound/ 那一行記這是第幾次嘗試（重試也是真的封包，額度照算）
+        withOutboundContext({ try: i }, () =>
+          fetch(url, { headers: { authorization: `Bearer ${tk}` }, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" }),
+        ).catch(() => {
           usage.record({ path: name, status: 0 });
           throw new TdxError(`TDX 連不上 ${name}`);
         }),

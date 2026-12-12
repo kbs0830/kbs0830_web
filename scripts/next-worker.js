@@ -26,8 +26,17 @@ function log(line) {
   }
 }
 
+// 程序健康（2026-12-13，lib/proc-health.js）：每分鐘記憶體、event loop 延遲、handle 數，加上啟動／結束原因／未處理的例外，寫 logs/health/。
+// LOGS_DIR 是前門傳下來的（測試站是它自己的暫存資料夾）
+const path = require("node:path");
+const { startProcHealth } = require("./lib/proc-health");
+const health = startProcHealth({ role: "next", slot, logsDir: process.env.LOGS_DIR || path.join(process.cwd(), "logs") });
+
 // 前門斷線＝自己也該結束（見檔案開頭）
-process.on("disconnect", () => process.exit(0));
+process.on("disconnect", () => {
+  health.setExitReason("disconnect（前門不在了）");
+  process.exit(0);
+});
 
 // Windows 的子行程不會繼承「高於正常」：前門是正式站（3000）才會帶這個變數
 if (process.env.KBS_WORKER_PRIORITY === "above_normal") {
@@ -76,12 +85,14 @@ app
   })
   .catch((err) => {
     log(`FATAL startup error: ${err && err.stack ? err.stack : err}`);
+    health.setExitReason(`fatal startup: ${err && err.message ? err.message : err}`);
     process.exit(1);
   });
 
 // 前門叫退休：不收新連線、等手上的請求做完（前門已經先等過 in-flight 歸零），最多 10 秒
 process.on("message", (msg) => {
   if (!msg || msg.type !== "shutdown") return;
+  health.setExitReason("shutdown（前門叫退休）");
   setTimeout(() => process.exit(0), 10_000).unref();
   if (!server) return process.exit(0);
   server.close(() => process.exit(0));
@@ -89,4 +100,4 @@ process.on("message", (msg) => {
 });
 
 process.on("uncaughtException", (err) => log(`UNCAUGHT EXCEPTION: ${err && err.stack ? err.stack : err}`));
-process.on("unhandledRejection", (err) => log(`UNHANDLED REJECTION: ${err}`));
+process.on("unhandledRejection", (err) => log(`UNHANDLED REJECTION: ${err && err.stack ? err.stack : err}`));

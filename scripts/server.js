@@ -31,6 +31,8 @@ const { startHostHealthPoller } = require("./lib/host-health");
 const { createProxy } = require("./lib/front-door");
 const { createSlotManager, resolveSlot, warmUp } = require("./lib/slots");
 const { recordCode } = require("./lib/frontdoor-code");
+const { startProcHealth } = require("./lib/proc-health");
+const { createRequestLog } = require("./lib/request-log");
 
 // projectDir＝正式站資料夾：data/、logs/、node_modules/、.env.local 都在這裡（Task Scheduler 直接跑這支 server.js）。
 const projectDir = path.join(__dirname, "..");
@@ -69,6 +71,25 @@ const logFile = path.join(logDir, "server.log");
 const MAX_LOG_BYTES = 5 * 1024 * 1024; // 5MB，超過就轉存成 .log.1
 
 if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
+
+// 結構化 log（2026-12-13，使用者：「你幫我多做log，記錄伺服器各種問題以方便之後抓封包找問題～」）：
+//   logs/health/   前門自己每分鐘的記憶體、event loop 延遲、handle 數；啟動（含上次是不是被砍掉）、結束原因、未處理的例外（lib/proc-health.js）
+//   logs/requests/ 5xx 與 >2 秒的慢請求逐筆、其餘每分鐘彙總（lib/request-log.js；不記 IP、Cookie、查詢字串）
+//   （logs/outbound/ 對外請求在 Next worker 裡記，見 src/shared/server/outbound-log.ts）
+// 都是批次非同步寫、留 14 天、有總量上限，寫壞了不影響網站。看：node scripts/logs.js
+/** @type {{ target: () => ({ inflight: number } | null) } | null} */
+let slotsForHealth = null;
+const health = startProcHealth({
+  role: "frontdoor",
+  logsDir: logDir,
+  port: Number(process.env.PORT) || 3000,
+  stateFile: path.join(logDir, "health", `.state-frontdoor-${Number(process.env.PORT) || 3000}.json`),
+  extra: () => {
+    const t = slotsForHealth && slotsForHealth.target();
+    return t ? { inflight: t.inflight } : {};
+  },
+});
+const requestLog = createRequestLog({ logsDir: logDir });
 
 // 訪客來源國家統計的資料檔路徑（實際讀寫在 src/app/api/visitor-stats/route.ts，
 // 由前端 VisitorStats.tsx 執行 JS 之後主動回報，不是這裡對每個 request 做判斷——
@@ -168,6 +189,7 @@ const ttlMin = process.env.SERVER_TTL_MIN !== undefined ? Number(process.env.SER
 if (ttlMin > 0) {
   setTimeout(() => {
     log(`test server on :${port} reached SERVER_TTL_MIN=${ttlMin}, exiting`);
+    health.setExitReason(`ttl ${ttlMin}min`);
     process.exit(0);
   }, ttlMin * 60_000).unref();
 }
@@ -204,6 +226,7 @@ function withAccessLog(inner) {
       recordRawHit(process.env.RAW_TRAFFIC_FILE, req);
       recordNotFound(notFoundFile, req, res.statusCode);
       responseTimes.record(req, Date.now() - start);
+      requestLog.record(req, res, Date.now() - start);
     });
     if (serveMaintenance(req, res)) return;
     // 後台門禁要的「真正的對端位址」：單一 process 模式（Next 直接處理）在這裡蓋；前門模式在 lib/front-door.js 轉送時也會蓋（lib/peer-header.js）
@@ -302,6 +325,7 @@ if (frontDoorOff) {
     })
     .catch((err) => {
       log(`FATAL startup error: ${err && err.stack ? err.stack : err}`);
+      health.setExitReason(`fatal startup: ${err && err.message ? err.message : err}`);
       process.exit(1);
     });
 } else {
@@ -313,7 +337,9 @@ if (frontDoorOff) {
     log,
     workerEnv: port === 3000 ? { KBS_WORKER_PRIORITY: "above_normal" } : {},
     warm: !process.env.KBS_NO_WARMUP,
+    onEvent: (ev, fields) => health.event(ev, fields),
   });
+  slotsForHealth = slots;
   process.on("exit", () => slots.removeState());
   slots
     .start(slotSpec)
@@ -342,11 +368,12 @@ if (frontDoorOff) {
     })
     .catch((err) => {
       log(`FATAL startup error: ${err && err.stack ? err.stack : err}`);
+      health.setExitReason(`fatal startup: ${err && err.message ? err.message : err}`);
       process.exit(1);
     });
 }
 
 process.on("uncaughtException", (err) => log(`UNCAUGHT EXCEPTION: ${err && err.stack ? err.stack : err}`));
-process.on("unhandledRejection", (err) => log(`UNHANDLED REJECTION: ${err}`));
-process.on("SIGTERM", () => { log("received SIGTERM, shutting down"); process.exit(0); });
-process.on("SIGINT", () => { log("received SIGINT, shutting down"); process.exit(0); });
+process.on("unhandledRejection", (err) => log(`UNHANDLED REJECTION: ${err && err.stack ? err.stack : err}`));
+process.on("SIGTERM", () => { log("received SIGTERM, shutting down"); health.setExitReason("SIGTERM"); process.exit(0); });
+process.on("SIGINT", () => { log("received SIGINT, shutting down"); health.setExitReason("SIGINT"); process.exit(0); });

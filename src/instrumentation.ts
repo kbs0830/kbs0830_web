@@ -6,6 +6,12 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
+  // 對外請求 log（2026-12-13，shared/server/outbound-log.ts）：伺服器端每次真的連出去的 fetch 寫一行 logs/outbound/YYYY-MM-DD.jsonl。
+  // 最先裝：後面的記錄器一開就會 fetch。next dev 不裝（cwd/logs 可能是正式站的）；OUTBOUND_LOG=0 可關
+  if (process.env.NODE_ENV === "production" && process.env.OUTBOUND_LOG !== "0") {
+    const { installOutboundLog } = await import("@/shared/server/outbound-log");
+    installOutboundLog();
+  }
   // 本地 AI 開機預熱（TODO H1，2026-11-27）：部署重啟後 1 分鐘，先把聊天模型載進 GPU、算好知識庫向量，
   // 第一個問 /ask 的訪客就不用等一分鐘冷啟動。只有正式環境（next start／server.js）跑；Ollama 沒開就安靜略過。
   // unref：不要讓這個計時器擋住 process 結束。
