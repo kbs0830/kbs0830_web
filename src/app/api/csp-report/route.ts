@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
-import { readLimitedText } from "@/shared/server/request-guard";
+import { clientIp, RateLimiter, readLimitedText } from "@/shared/server/request-guard";
 import { cspKey, cspReportFile, parseCspReports, readCspCounts, trustedTypesSummary } from "@/features/ops/lib/csp-reports";
 
 // Content-Security-Policy 先 report-only（TODO 點子，2026-11-09）：瀏覽器照常載入，只是把「如果正式開會被擋的東西」
@@ -12,9 +12,12 @@ import { cspKey, cspReportFile, parseCspReports, readCspCounts, trustedTypesSumm
 // 跟 /api/web-vitals 一樣只收經過 Cloudflare 的（有 cf-ipcountry），CI／本機測試不算。
 // 看結果：curl https://kbs0830.com/api/csp-report
 const MAX_KEYS = 300;
+// 每 IP 每分鐘 30 筆（只在記憶體算；不設全站總額度）
+const limit = new RateLimiter(60_000, 30);
 
 export async function POST(req: NextRequest) {
   if (!req.headers.get("cf-ipcountry")) return new NextResponse(null, { status: 204 });
+  if (limit.limited(clientIp(req))) return new NextResponse(null, { status: 429 });
   const text = await readLimitedText(req, 20_000);
   if (text === null) return new NextResponse(null, { status: 413 });
 

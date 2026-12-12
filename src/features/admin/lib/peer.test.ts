@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isTrustedLocalPeer, isTrustedPeer } from "@/features/admin/lib/peer";
+import { isTrustedHost, isTrustedLocalPeer, isTrustedPeer } from "@/features/admin/lib/peer";
 import { isAdmin, isLocalRequest, isSameOriginWrite, whoIsAdmin } from "@/features/admin/lib/auth";
 import { whoCanReadRadarData } from "@/features/radar-data/lib/access";
 
 afterEach(() => vi.unstubAllEnvs());
 
-const peer = (ip: string, extra: Record<string, string> = {}) => new Headers({ "x-kbs-peer": ip, ...extra });
+const peer = (ip: string, extra: Record<string, string> = {}) => new Headers({ "x-kbs-peer": ip, host: "localhost:3000", ...extra });
 
 describe("isTrustedPeer：只信 loopback、Tailscale，區網與外網不信（2026-12-04 資安檢查）", () => {
   it.each(["127.0.0.1", "127.8.9.10", "::1", "::ffff:127.0.0.1", "100.64.0.1", "100.101.102.103", "100.127.255.254", "::ffff:100.100.1.1", "fd7a:115c:a1e0::1", "FD7A:115C:A1E0:ab12::2"])("%s → 信任", (ip) => {
@@ -68,5 +68,39 @@ describe("後台門禁：區網直連（沒有 Cloudflare 標頭、對端是 192
     vi.stubEnv("ADMIN_LOCAL_NETS", "192.168.50.20");
     expect(await isAdmin(peer("192.168.50.20"))).toBe(true);
     expect(await isAdmin(peer("192.168.50.21"))).toBe(false);
+  });
+});
+
+describe("Host 檢查：擋 DNS rebinding（外面的網域被改指到 127.0.0.1）", () => {
+  it.each(["localhost:3000", "127.0.0.1:3000", "[::1]:3000", "localhost", "100.90.80.70:3000", "desktop-pc:3000", "desktop.tail1234.ts.net:3000", "app.localhost"])("%s → 放行", (host) => {
+    expect(isTrustedHost(host, "")).toBe(true);
+  });
+
+  it.each(["evil.example:3000", "evil.example", "localhost.evil.example", "127.0.0.1.evil.example", "kbs0830.com", "a@b", "", "x y", "evil.example.:3000"])("%s → 擋", (host) => {
+    expect(isTrustedHost(host, "")).toBe(false);
+  });
+
+  it("ADMIN_LOCAL_HOSTS 指名的完整主機名才額外放行", () => {
+    expect(isTrustedHost("box.lan.example:3000", " box.lan.example ")).toBe(true);
+    expect(isTrustedHost("other.lan.example", " box.lan.example ")).toBe(false);
+  });
+
+  it("沒有 Host：正式站不信任，開發／測試維持原行為", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(isTrustedHost(null, "")).toBe(false);
+    vi.stubEnv("NODE_ENV", "test");
+    expect(isTrustedHost(null, "")).toBe(true);
+  });
+
+  it("重現：對端是 127.0.0.1、Host 是假網域 → 以前被當站長，現在後台、報表、雷達資料都擋；正常 Host 照過", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const rebound = peer("127.0.0.1", { host: "evil.example:3000" });
+    expect(isLocalRequest(rebound)).toBe(false);
+    expect(await isAdmin(rebound)).toBe(false);
+    expect(await whoCanReadRadarData(rebound, null)).toBeNull();
+    expect(isSameOriginWrite(peer("127.0.0.1", { host: "evil.example:3000", origin: "http://localhost:3000", "sec-fetch-site": "same-origin" }))).toBe(false);
+    expect(await isAdmin(peer("127.0.0.1"))).toBe(true);
+    expect(await isAdmin(peer("100.90.80.70", { host: "100.90.80.70:3000" }))).toBe(true);
+    expect(await isAdmin(peer("127.0.0.1", { host: "" }))).toBe(false);
   });
 });

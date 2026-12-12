@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
-import { readLimitedJson } from "@/shared/server/request-guard";
+import { clientIp, RateLimiter, readLimitedJson } from "@/shared/server/request-guard";
 import { KEEP_TARGETS, NAV_METRICS, isAttributed, p75, readVitals, targetsFile, vitalsFile, vitalsKey, type Vitals, type VitalsTargets } from "@/features/stats/lib/web-vitals";
 import { isVitalsNav } from "@/features/stats/lib/vitals-nav";
 import { isValidTarget } from "@/features/stats/lib/vitals-target";
@@ -10,6 +10,8 @@ import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
 // 為了分數縮短 Hero 進場動畫」這類問題——Lighthouse 是模擬值，這裡是訪客實際的體驗。
 // 只存「指標名稱＋頁面路徑＋數值」，不存 IP、UA 或任何能識別人的東西（同 visitor-stats）。
 // 檔案路徑、同步 read-modify-write 的理由都跟 api/visitor-stats/route.ts 一樣。
+// 每 IP 每分鐘 60 筆（健檢 §5.4：一個真人換幾頁頂多十幾筆）；只在記憶體算，不設全站總額度（免得少數 IP 把額度用完鎖死真訪客）
+const limit = new RateLimiter(60_000, 60);
 const METRICS = new Set(["LCP", "INP", "CLS", "FCP", "TTFB"]);
 // 每個「頁面 × 指標」只留最近幾筆，檔案不會無限長大；算 p75 這樣就夠
 const KEEP = 200;
@@ -49,6 +51,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
 
+  if (limit.limited(clientIp(req))) return new NextResponse(null, { status: 429 });
   const body = await readLimitedJson(req, 1000);
   if (body === undefined) return new NextResponse(null, { status: 400 });
   const { name, value, page, device, target, nav } = (body ?? {}) as Record<string, unknown>;

@@ -1,7 +1,7 @@
 import "server-only";
 import type { NextRequest } from "next/server";
 import { SITE_URL } from "@/shared/site/site";
-import { isTrustedLocalPeer } from "@/features/admin/lib/peer";
+import { isTrustedHost, isTrustedLocalPeer } from "@/features/admin/lib/peer";
 
 // 站長後台的門禁（TODO A1）。proxy.ts 先擋一次，頁面／API 裡再各自呼叫一次（proxy 不能當唯一防線）。
 // 1. 本機請求直接放行：經過 Cloudflare 進來的一定帶 cf-connecting-ip／cf-ipcountry（Cloudflare 自己加，外面拿不掉），
@@ -16,7 +16,8 @@ type HeaderLike = Pick<Headers, "get">;
 // 2026-12-04 資安檢查：只看「沒有 Cloudflare 標頭」不夠——前門監聽所有網卡，區網裡任何裝置直連 :3000 也沒有那兩個標頭，就會被當站長。
 // 所以還要看前門蓋上的真實對端位址（features/admin/lib/peer.ts）：loopback、Tailscale、ADMIN_LOCAL_NETS 才算本機。
 export function isLocalRequest(h: HeaderLike): boolean {
-  return !h.get("cf-connecting-ip") && !h.get("cf-ipcountry") && isTrustedLocalPeer(h);
+  // 還要看 Host（健檢 §5.4-B）：外面的網域被改指到 127.0.0.1（DNS rebinding）時，瀏覽器送的 Host 會是那個網域，不是自己人的名字
+  return !h.get("cf-connecting-ip") && !h.get("cf-ipcountry") && isTrustedLocalPeer(h) && isTrustedHost(h.get("host"));
 }
 
 export type AccessConfig = { team: string; aud: string; email: string };

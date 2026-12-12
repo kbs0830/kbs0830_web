@@ -48,3 +48,25 @@ export function isTrustedLocalPeer(h: HeaderLike): boolean {
   if (peer === null) return process.env.NODE_ENV !== "production";
   return isTrustedPeer(peer);
 }
+
+/** Host 標頭的主機名（去掉埠；[::1]:3000 → ::1）。格式怪的回 null */
+function hostnameOf(raw: string): string | null {
+  const v = raw.trim().toLowerCase();
+  const m = /^(?:\[([0-9a-f:.]+)\]|([^:/@\s\[\]]+))(?::\d{1,5})?$/.exec(v);
+  return m ? (m[1] ?? m[2]).replace(/\.$/, "") : null;
+}
+
+/**
+ * 擋 DNS rebinding（健檢 §5.4-B）：本機請求的 Host 一定要是「自己人的名字」，不能是外面的網域指到 127.0.0.1。
+ * 放行：IP 位址（瀏覽器開的是 IP，沒有網域可以被改指）、localhost／*.localhost、沒有點的單一標籤名稱（公開 DNS 沒有這種網域，例如 Tailscale 短名）、
+ * *.ts.net（Tailscale MagicDNS，名稱由 Tailscale 管，不能被改指到別處）、.env.local 的 ADMIN_LOCAL_HOSTS（逗號分隔的完整主機名，其他名稱要放行時加）。
+ * 沒有 Host：正式站一律不信任；開發、單元測試沒有前門就維持原本行為。
+ */
+export function isTrustedHost(raw: string | null, extraHosts = process.env.ADMIN_LOCAL_HOSTS ?? ""): boolean {
+  if (raw === null) return process.env.NODE_ENV !== "production";
+  const host = hostnameOf(raw);
+  if (!host) return false;
+  if (ipv4ToInt(host) !== null || host.includes(":")) return true;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".ts.net") || !host.includes(".")) return true;
+  return extraHosts.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).includes(host);
+}

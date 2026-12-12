@@ -16,6 +16,7 @@ describe("/api/reports 只給桌機自己（2026-12-04 資安檢查：區網直�
 
   it("本機（127.0.0.1）→ 200", () => {
     vi.stubEnv("NODE_ENV", "production");
-    expect(GET(req({ "x-kbs-peer": "127.0.0.1" })).status).toBe(200);
+    expect(GET(req({ "x-kbs-peer": "127.0.0.1", host: "localhost:3000" })).status).toBe(200);
+    expect(GET(req({ "x-kbs-peer": "127.0.0.1", host: "evil.example:3000" })).status).toBe(404); // DNS rebinding：Host 不是自己人的名字
   });
 });

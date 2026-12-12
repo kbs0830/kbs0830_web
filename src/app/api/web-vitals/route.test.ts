@@ -26,10 +26,10 @@ describe("web-vitals API route", () => {
     delete process.env.WEB_VITALS_TARGETS_FILE;
   });
 
-  const post = (body: unknown, ua = "Mozilla/5.0", viaCloudflare = true) =>
+  const post = (body: unknown, ua = "Mozilla/5.0", viaCloudflare = true, ip?: string) =>
     new NextRequest("http://localhost/api/web-vitals", {
       method: "POST",
-      headers: { "user-agent": ua, ...(viaCloudflare && { "cf-ipcountry": "TW" }) },
+      headers: { "user-agent": ua, ...(viaCloudflare && { "cf-ipcountry": "TW" }), ...(ip && { "cf-connecting-ip": ip }) }, // ip：灌很多筆的測試要換 IP，不然撞每 IP 頻率限制
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
 
@@ -131,7 +131,7 @@ describe("web-vitals API route", () => {
 
   it("同一頁同一指標只留最近 200 筆", async () => {
     const { POST, GET } = await import("./route");
-    for (let i = 0; i < 205; i++) await POST(post({ name: "TTFB", value: i, page: "/blog" }));
+    for (let i = 0; i < 205; i++) await POST(post({ name: "TTFB", value: i, page: "/blog" }, undefined, undefined, `10.0.${i >> 8}.${i & 255}`));
     const body = await (await GET()).json();
     expect(body["/blog"].TTFB.n).toBe(200);
   });
@@ -162,7 +162,7 @@ describe("web-vitals API route", () => {
   it("元素樣本每個指標只留最近 300 筆", async () => {
     const { POST } = await import("./route");
     const { readTargets } = await import("@/features/stats/lib/web-vitals");
-    for (let i = 0; i < 305; i++) await POST(post({ name: "INP", value: i, page: "/", target: `div.n${i}` }));
+    for (let i = 0; i < 305; i++) await POST(post({ name: "INP", value: i, page: "/", target: `div.n${i}` }, undefined, undefined, `10.0.${i >> 8}.${i & 255}`));
     const list = readTargets().INP ?? [];
     expect(list).toHaveLength(300);
     expect(list[0][2]).toBe("div.n5");

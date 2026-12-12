@@ -1,5 +1,5 @@
 import { handleRpc } from "@/features/developers/lib/mcp";
-import { clientIp, RateLimiter } from "@/shared/server/request-guard";
+import { clientIp, RateLimiter, readLimitedText } from "@/shared/server/request-guard";
 
 // MCP 伺服器的 HTTP 端點（TODO A9，2026-11-21）：POST JSON-RPC，邏輯在 features/developers/lib/mcp.ts。
 // 無狀態：不發 session、不開 SSE（GET 回 405），通知回 202。瀏覽器裡的 MCP 客戶端要 CORS，所以全開（唯讀、公開內容）。
@@ -19,6 +19,8 @@ const aiLimit = new RateLimiter(60_000, 30, 300);
 // **刻意沒有全站總額度**（資安檢查提醒：十幾個 IP 就能把總額度用完、鎖死所有人）：這些方法都只讀記憶體／檔案、很便宜，量大的流量 Cloudflare 擋；
 // 只有會打本機 Ollama 的 semantic_search 才需要全站上限（上面的 aiLimit）。IP 取自 cf-connecting-ip：桌機沒有對外的入站埠，只有 Tunnel 進得來，Cloudflare 會蓋掉這個標頭，外面偽造不了
 const generalLimit = new RateLimiter(60_000, 120);
+// 讀 body 之前的請求數額度：每 IP 每分鐘 300 個請求（含不合法的）；批次內每一則另外照 generalLimit 算
+const preLimit = new RateLimiter(60_000, 300);
 const isAiCall = (m: unknown) => {
   const x = m as { method?: unknown; params?: { name?: unknown } } | null;
   return x?.method === "tools/call" && x.params?.name === "semantic_search";
@@ -28,8 +30,11 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 
 export async function POST(req: Request) {
-  const text = await req.text();
-  if (text.length > MAX_BODY) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }, 413);
+  // 先看 Content-Length、再邊讀邊算大小（超過就停），不整包讀進記憶體；沒讀 body 之前先用每 IP 的額度擋一次（健檢 §5.4）
+  const ip = clientIp(req);
+  if (preLimit.limited(ip)) return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limit exceeded" } }), { status: 429, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60" } });
+  const text = await readLimitedText(req, MAX_BODY);
+  if (text === null) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }, 413);
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -39,7 +44,6 @@ export async function POST(req: Request) {
   // 舊版協定允許一次送一批（陣列）；新版沒有了，但照樣處理
   const messages = Array.isArray(body) ? body : [body];
   if (messages.length > MAX_BATCH) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Batch too large (max ${MAX_BATCH})` } }, 413);
-  const ip = clientIp(req);
   if (messages.some(() => generalLimit.limited(ip))) {
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Rate limit exceeded" } }), {
       status: 429,
