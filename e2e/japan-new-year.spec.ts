@@ -93,6 +93,7 @@ test("Ctrl+K：打字中途不送，停下來才送一次（字＋有沒有結�
   });
   await gotoReady(page, "/");
   await page.keyboard.press("Control+k");
+  await expect(page.getByRole("textbox", { name: "搜尋頁面、作品、文章" })).toBeFocused(); // 畫完下一格才 showModal()（Modal paintFirst），中文走 insertText 要等焦點
   await page.keyboard.type("年末年始", { delay: 80 });
   await expect(page.locator("dialog.quick-jump").getByRole("link", { name: /日本年末年始/ })).toBeVisible();
   expect(posts).toEqual([]); // 還沒停滿 1.5 秒

@@ -35,6 +35,7 @@ test("文章搜尋失敗不擋頁面結果", async ({ page }) => {
   await page.route("**/posts-lite.json", (route) => route.abort());
   await gotoReady(page, "/");
   await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused(); // 對話框畫完下一格才 showModal()（Modal paintFirst）；Playwright 打中文走 insertText、沒有 keydown，要等焦點
   await page.keyboard.type("福岡");
   await expect(dialog(page).getByRole("link", { name: /福岡穿搭/ })).toBeVisible();
   await expect(dialog(page).getByRole("region", { name: /文章/ })).toHaveCount(0);
@@ -45,6 +46,7 @@ test("文章區先列即時層的標題命中，不用等全文", async ({ page 
   await page.route("**/api/search/text**", () => {}); // 永遠不回應
   await gotoReady(page, "/");
   await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused(); // 對話框畫完下一格才 showModal()（Modal paintFirst）；Playwright 打中文走 insertText、沒有 keydown，要等焦點
   await page.keyboard.type("準時掛掉");
   await expect(dialog(page).getByRole("region", { name: /文章/ }).getByRole("link", { name: /準時掛掉/ })).toBeVisible();
 });
@@ -154,6 +156,7 @@ test.describe("JS 還沒載完就按搜尋", () => {
 test("Ctrl+K 搜「櫻花」：第一位是櫻花工具，前段沒有月份頁", async ({ page }) => {
   await gotoReady(page, "/");
   await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused(); // 對話框畫完下一格才 showModal()（Modal paintFirst）；Playwright 打中文走 insertText、沒有 keydown，要等焦點
   await page.keyboard.type("櫻花");
   const pages = dialog(page).getByRole("region", { name: /頁面/ });
   await expect(pages.getByRole("link").first()).toHaveAttribute("href", "/tools/sakura");
@@ -167,6 +170,7 @@ test("Ctrl+K 搜「櫻花」：第一位是櫻花工具，前段沒有月份頁"
 test("Ctrl+K：「JR Pass」「換匯」仍找得到正確工具", async ({ page }) => {
   await gotoReady(page, "/");
   await page.keyboard.press("Control+k");
+  await expect(input(page)).toBeFocused(); // 對話框畫完下一格才 showModal()（Modal paintFirst）；Playwright 打中文走 insertText、沒有 keydown，要等焦點
   await page.keyboard.type("JR Pass");
   await expect(dialog(page).getByRole("link").first()).toHaveAttribute("href", "/tools/jr-pass");
   await input(page).fill("換匯");
