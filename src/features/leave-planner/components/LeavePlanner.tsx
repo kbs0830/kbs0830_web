@@ -23,7 +23,9 @@ for (let d = addDays(TW_CAL.from, -7); d <= addDays(TW_CAL.to, CAL_TAIL + 7); d 
 
 const YEARS = [2027, 2026] as const;
 const noop = () => () => {};
-const chip = "min-h-11 min-w-11 rounded-sm border px-4 text-sm transition-colors outline-hidden focus-visible:border-(--accent)";
+// 不放 transition-colors：水合時網址參數把選項從預設換成 ?y=&n= 的值，漸變會讓答案句已是新答案、按鈕底色還在淡出舊的（約 0.2～0.5 秒，慢機更久）。使用者點擊之後才加（chipFade）
+const chip = "min-h-11 min-w-11 rounded-sm border px-4 text-sm outline-hidden focus-visible:border-(--accent)";
+const chipFade = "transition-colors";
 const chipOn = "border-(--accent) bg-(--accent) text-(--bg)";
 const chipOff = "border-(--field-border) text-(--text) hover:border-(--accent) hover:text-(--accent)";
 
@@ -176,6 +178,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
   const [nPick, setN] = useState<number | null>(null);
   const year = yearPick ?? (q.get("y") === "2026" ? 2026 : 2027);
   const nRaw = Number(q.get("n"));
+  const touched = yearPick !== null || nPick !== null;
   const n = nPick ?? (q.has("n") && Number.isInteger(nRaw) && nRaw >= 0 && nRaw <= MAX_LEAVE ? nRaw : 3);
   const [selId, setSelId] = useState<string | null>(null);
   const [sort, setSort] = useSortState("sort", ["days", "date", "crowd"] as const, { key: "days", dir: "desc" });
@@ -215,7 +218,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
                 key={y}
                 type="button"
                 aria-pressed={year === y}
-                className={`${chip} ${year === y ? chipOn : chipOff}`}
+                className={`${chip} ${touched ? chipFade : ""} ${year === y ? chipOn : chipOff}`}
                 onClick={() => {
                   setYear(y);
                   sync(y, n);
@@ -234,7 +237,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
                 key={k}
                 type="button"
                 aria-pressed={n === k}
-                className={`${chip} ${n === k ? chipOn : chipOff}`}
+                className={`${chip} ${touched ? chipFade : ""} ${n === k ? chipOn : chipOff}`}
                 onClick={() => {
                   setN(k);
                   sync(year, k);

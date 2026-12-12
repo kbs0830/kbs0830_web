@@ -212,3 +212,49 @@ test("桌機 1280：axe 淺色＋深色沒有違規", async ({ page }) => {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`), theme).toEqual([]);
   }
 });
+
+// 2026-12-13：帶網址參數載入時，水合那一刻答案句換成新答案，年份／天數按鈕的「亮底」不能還停在預設（2027／3 天）。
+// 原因是 chip 的 transition-colors：aria-pressed 同一刻就對了，但底色從舊的漸變過來要幾百毫秒（慢機更久）。
+// 所以不只看 aria-pressed，也看算出來的底色：答案句變成新答案的「同一個瞬間」，被按下的兩顆按鈕底色就要是實心強調色。
+for (const c of [
+  { path: "/tools/leave-planner?y=2026&n=1", summary: "請 1 天假", year: "2026 剩餘", leave: "1 天", off: ["2027", "3 天"] },
+  { path: "/en/tools/leave-planner?y=2026&n=1", summary: "using 1 leave day.", year: "2026 (rest of year)", leave: "1 day", off: ["2027", "3 days"] },
+]) {
+  test(`${c.path}：水合那一刻答案句與按鈕亮底一致`, async ({ page }) => {
+    await page.goto(c.path);
+    // 答案句一換成新答案，同一個 rAF 裡就量按鈕：被按下的要是實心強調色、沒按的不能是
+    const probe = (names: { on: string[]; off: string[] }) =>
+      page.waitForFunction(
+        ({ text, names }) => {
+          const s = document.querySelector('[data-testid="lp-summary"]');
+          if (!s?.textContent?.includes(text)) return false;
+          const bg = (n: string, exact: boolean) => {
+            const b = [...document.querySelectorAll("button[aria-pressed]")].find((x) => (exact ? x.textContent?.trim() === n : false));
+            return b ? { pressed: b.getAttribute("aria-pressed"), bg: getComputedStyle(b).backgroundColor } : null;
+          };
+          return { on: names.on.map((n) => bg(n, true)), off: names.off.map((n) => bg(n, true)) };
+        },
+        { text: c.summary, names },
+        { polling: "raf", timeout: 20_000 },
+      );
+    const solid = /^rgb\(\d+, \d+, \d+\)$/;
+    const check = async () => {
+      const r = (await (await probe({ on: [c.year, c.leave], off: c.off })).jsonValue()) as {
+        on: ({ pressed: string; bg: string } | null)[];
+        off: ({ pressed: string; bg: string } | null)[];
+      };
+      for (const x of r.on) {
+        expect(x?.pressed).toBe("true");
+        expect(x?.bg).toMatch(solid);
+      }
+      for (const x of r.off) {
+        expect(x?.pressed).toBe("false");
+        expect(x?.bg).not.toMatch(solid);
+      }
+    };
+    await check(); // 立即
+    await page.waitForTimeout(1500);
+    await check(); // 穩定後
+    await expect(page.getByRole("button", { name: c.year, exact: true })).toHaveAttribute("aria-pressed", "true");
+  });
+}
