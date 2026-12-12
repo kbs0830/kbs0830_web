@@ -187,6 +187,8 @@ export async function tdxGet<T = unknown>(path: string, { timeoutMs = 10_000, tr
  * 呼叫端要先 await connection()（本來就有），這裡才讀得到標頭。
  */
 async function isBotRequest(): Promise<boolean> {
+  // TDX_OFFLINE=1（測試站）本來就不連網：不分真人與否，一律走磁碟快照
+  if (process.env.TDX_OFFLINE === "1") return false;
   try {
     return !isBrowserUA((await headers()).get("user-agent"));
   } catch (e) {

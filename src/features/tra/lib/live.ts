@@ -1,6 +1,6 @@
 import "server-only";
 import { twStamp } from "@/shared/format";
-import { tdxCached } from "@/shared/tdx/client";
+import { tdxCached, tdxSaving } from "@/shared/tdx/client";
 import { LIVE_MAX_AGE_MS, parseLiveBoard, type LiveBoard } from "./live-model";
 import { runningTrains } from "./live-answer";
 import { getDay, type DayData } from "./timetable-source";
@@ -12,6 +12,8 @@ import type { LiveListResp, LiveMeta } from "./live-types";
 export const LIVE_TTL_MS = 180_000;
 
 export async function getLiveBoard(): Promise<{ board: LiveBoard; stale: boolean } | null> {
+  // 省點數期間（2026-12-13，見 scripts/lib/tdx-saving.js）不抓：這份看板超過 LIVE_MAX_AGE_MS 就不顯示，抓了也是白打；頁面走表定＋「省點數中」說明
+  if (tdxSaving()) return null;
   const hit = await tdxCached("tra-live", LIVE_TTL_MS, "/v3/Rail/TRA/TrainLiveBoard", parseLiveBoard);
   if (!hit) return null;
   if (Date.now() - hit.value.updatedAt > LIVE_MAX_AGE_MS) return null;
