@@ -5,6 +5,7 @@ import path from "node:path";
 import { GISCUS } from "./src/features/blog/lib/giscus";
 import { hiddenProjectRedirects } from "./src/features/projects/lib/projects";
 import { LEGACY_TAG_REDIRECTS } from "./src/features/blog/lib/blog-topics";
+import { parseSentryDsn } from "./src/shared/client/error-report";
 
 // 頁尾的「版本＋最後更新時間」：build 當下 HEAD 的 commit（hash 跟 commit 時間）。
 // 部署一定是在 git repo 裡 build；萬一讀不到（沒有 git）就顯示 dev，不讓 build 失敗
@@ -20,6 +21,11 @@ function gitHead() {
   }
 }
 const head = gitHead();
+
+// 前端錯誤回報到 Sentry（2026-12-12，shared/client/error-report.ts）：build 時讀 .env.local 的 SENTRY_DSN（deploy.ps1 會複製一份進 .live），
+// 只把公開的部分（送件網址）放進 SENTRY_ENVELOPE_URL 給瀏覽器、CSP connect-src 只放行那一個 ingest 主機。沒設 DSN＝不回報、CSP 也不多開。
+// 改了 DSN 要重新部署才生效（值在 build 時寫死）
+const sentry = parseSentryDsn(process.env.SENTRY_DSN);
 
 // /changelog 的資料（features/ops/lib/changelog.ts）：只留 feat commit 的「短 hash␟時間␟標題」。
 // 在這裡讀、用 env 傳給頁面——2026-11-21 第一次上線時頁面自己在產生靜態頁的 worker 裡跑 git log，
@@ -58,7 +64,8 @@ function contentSecurityPolicy(dev: boolean, extraConnect = "", selfFraming = fa
     "img-src 'self' data: blob: https://ghchart.rshah.org https://i.scdn.co",
     "font-src 'self' data:",
     // cloudflareinsights.com：上面那支 beacon 把數據送回這裡（/cdn-cgi/rum）
-    `connect-src 'self' https://cloudflareinsights.com${dev ? " ws: wss:" : ""}${extraConnect}`,
+    // Sentry 的 ingest 主機（有設 SENTRY_DSN 才有）：前端錯誤回報，見上面 sentry
+    `connect-src 'self' https://cloudflareinsights.com${sentry ? ` ${sentry.origin}` : ""}${dev ? " ws: wss:" : ""}${extraConnect}`,
     "worker-src 'self' blob:",
     // 文章留言（features/blog/lib/giscus.ts 有設定才開）：giscus 的 iframe
     ...(GISCUS || selfFraming ? [`frame-src${selfFraming ? " 'self'" : ""}${GISCUS ? " https://giscus.app" : ""}`] : []),
@@ -169,7 +176,7 @@ const nextConfig: NextConfig = {
     deviceSizes: [640, 828, 1080, 1920],
     imageSizes: [32, 64, 128, 256],
   },
-  env: { BUILD_COMMIT_SHA: head.sha, BUILD_COMMIT_TIME: head.time, BUILD_COMMIT_COUNT: head.count, BUILD_FIRST_COMMIT_TIME: head.first, BUILD_FEAT_LOG: gitFeatLog() },
+  env: { BUILD_COMMIT_SHA: head.sha, BUILD_COMMIT_TIME: head.time, BUILD_COMMIT_COUNT: head.count, BUILD_FIRST_COMMIT_TIME: head.first, BUILD_FEAT_LOG: gitFeatLog(), SENTRY_ENVELOPE_URL: sentry?.envelopeUrl ?? "" },
   async headers() {
     return [
       {

@@ -9,6 +9,7 @@ import BfcacheRefresh from "@/shared/layout/BfcacheRefresh";
 import QuickJump from "@/shared/layout/QuickJump";
 import ServiceWorkerRegister from "@/shared/layout/ServiceWorkerRegister";
 import OfflineNotice from "@/shared/layout/OfflineNotice";
+import ErrorReporter from "@/shared/layout/ErrorReporter";
 
 // 整份 HTML 文件的外殼（<html>／<head>／<body>＋全站共用的小元件）。
 // 2026-12-01 雙語版（待辦 A4）：網站分成兩個 root layout——中文 app/(zh)/layout.tsx、英文 app/en/layout.tsx，
@@ -92,6 +93,8 @@ export default function SiteDocument({
           {skipLabel}
         </a>
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculationRules }} />
+        {/* 前端錯誤回報到 Sentry（只在正式網域、沒設 SENTRY_DSN 就不動作，shared/client/error-report.ts）；放最前面，越早掛上越早接得到錯 */}
+        <ErrorReporter />
         <WebVitals />
         <VisitBeacon />
         <ServiceWorkerRegister />

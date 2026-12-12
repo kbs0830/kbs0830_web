@@ -1,6 +1,6 @@
 ---
 name: kbs-integrations
-description: kbs0830_web 第三方整合與 SEO 全文：本地 AI 聊天 API（Ollama／gemma3、/api/chat）、自架訪客來源統計、未過濾流量、Cloudflare 設定腳本、CSP、/stats 訪客分析、Web Vitals、自家 FR24 雷達、Spotify 正在聽，以及 SEO（metadata、canonical、sitemap、JSON-LD、llms.txt、OG 圖）。碰 CSP、Cloudflare API、統計資料、Spotify、雷達、metadata／sitemap／robots，或新增頁面要補 SEO 時先讀。
+description: kbs0830_web 第三方整合與 SEO 全文：本地 AI 聊天 API（Ollama／gemma3、/api/chat）、自架訪客來源統計、未過濾流量、Cloudflare 設定腳本、CSP、/stats 訪客分析、Web Vitals、Sentry 前端錯誤回報、自家 FR24 雷達、Spotify 正在聽，以及 SEO（metadata、canonical、sitemap、JSON-LD、llms.txt、OG 圖）。碰 CSP、Cloudflare API、統計資料、Spotify、雷達、metadata／sitemap／robots，或新增頁面要補 SEO 時先讀。
 ---
 
 # kbs-integrations：第三方整合與 SEO
@@ -24,3 +24,4 @@ description: kbs0830_web 第三方整合與 SEO 全文：本地 AI 聊天 API（
 | 本地 AI：/api/chat、/ask、知識庫、提問紀錄、雷達 AI 日報、/hire | `parts/12.md` | Ollama |
 | 交通部 TDX（用戶端、每分鐘 5 次額度、高鐵、客運票價） | `parts/13.md` | TDX |
 | 匿名使用數據（捲動深度、`data-track` 互動、前端錯誤、停留時間、交通熱門起訖、`/api/events`、`/admin/usage`） | `parts/14.md` | 不用 cookie 的使用分析 |
+| Sentry 前端錯誤回報（自己寫的 envelope 回報器、DSN／CSP、怎麼關、隱私選擇） | `parts/15.md` | Sentry |
