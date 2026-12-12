@@ -57,13 +57,25 @@ function ProjectCard({
   // 手繪示意圖裡的字是中文（SVG 文字），英文版先用作品頁那張截圖（2026-12-01；示意圖要另外做英文版）
   const cover = en ? undefined : projectCover(project.slug);
   const screenshot = project.image && (
-    <Image
-      src={project.image}
-      alt={en ? `${project.title} screenshot` : (project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`))}
-      fill
-      className="object-cover grayscale-[10%] group-hover:grayscale-0 in-data-[theme=dark]:brightness-90 transition-[filter] duration-500"
-      sizes="(width <= 768px) 100vw, 50vw"
-    />
+    <>
+      <Image
+        src={project.image}
+        alt={en ? `${project.title} screenshot` : (project.imageAlt ?? imageAlt(project.image, `${project.titleZh} 截圖`))}
+        fill
+        className={`object-cover grayscale-[10%] group-hover:grayscale-0 ${project.imageDark ? "in-data-[theme=dark]:hidden" : "in-data-[theme=dark]:brightness-90"} transition-[filter] duration-500`}
+        sizes="(width <= 768px) 100vw, 50vw"
+      />
+      {project.imageDark && (
+        <Image
+          src={project.imageDark}
+          alt=""
+          aria-hidden
+          fill
+          className="object-cover grayscale-[10%] group-hover:grayscale-0 hidden in-data-[theme=dark]:block transition-[filter] duration-500"
+          sizes="(width <= 768px) 100vw, 50vw"
+        />
+      )}
+    </>
   );
   return (
     <Reveal distance={28} delay={index * 0.1} margin={60} className="flex min-w-0">
@@ -264,6 +276,7 @@ export default function PortfolioSection({ locale = "zh-Hant", variant = "featur
     thumb: p.thumb,
     icon: p.icon,
     image: p.image,
+    imageDark: p.imageDark,
     imageAlt: en ? `${p.title} screenshot` : (p.imageAlt ?? imageAlt(p.image ?? "", `${p.titleZh} 截圖`)),
   }));
   return (

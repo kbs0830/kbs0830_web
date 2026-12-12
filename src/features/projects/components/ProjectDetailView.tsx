@@ -96,8 +96,20 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
               sizes="(width < 1152px) calc(100vw - 3rem), 1104px"
               loading="eager"
               fetchPriority="high"
-              className="w-full h-auto in-data-[theme=dark]:brightness-90"
+              className={`w-full h-auto ${project.imageDark ? "in-data-[theme=dark]:hidden" : "in-data-[theme=dark]:brightness-90"}`}
             />
+            {project.imageDark && (
+              // 深色那張不 eager／high：淺色訪客不該為它付流量（display:none 的 eager 圖照樣會下載）；深色訪客它在首屏，lazy 會在版面排好後立刻抓
+              <Image
+                src={project.imageDark}
+                alt=""
+                aria-hidden
+                width={1600}
+                height={900}
+                sizes="(width < 1152px) calc(100vw - 3rem), 1104px"
+                className="w-full h-auto hidden in-data-[theme=dark]:block"
+              />
+            )}
           </div>
         </ViewTransition>
       )}

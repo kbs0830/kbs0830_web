@@ -33,6 +33,8 @@ export type WorkItem = {
   thumb?: string;
   icon: string;
   image?: string;
+  /** 深色模式的封面；有的話淺色那張在深色隱藏、這張在淺色隱藏（CSS 切換） */
+  imageDark?: string;
   imageAlt: string;
 };
 
@@ -105,9 +107,19 @@ function Flagship({ item, locale, className }: { item: WorkItem; locale: Locale;
               src={item.image}
               alt={item.imageAlt}
               fill
-              className={`object-cover ${crop.cls} in-data-[theme=dark]:brightness-90`}
+              className={`object-cover ${crop.cls} ${item.imageDark ? "in-data-[theme=dark]:hidden" : "in-data-[theme=dark]:brightness-90"}`}
               sizes={crop.sizes}
             />
+            {item.imageDark && (
+              <Image
+                src={item.imageDark}
+                alt=""
+                aria-hidden
+                fill
+                className={`object-cover ${crop.cls} hidden in-data-[theme=dark]:block`}
+                sizes={crop.sizes}
+              />
+            )}
           </div>
         )}
         <div className="flex flex-col p-5 sm:p-7 3xl:p-9">

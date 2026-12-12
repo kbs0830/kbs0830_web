@@ -32,6 +32,7 @@ export default {
   ],
   // 2026-11-25 圖：正式站首頁截圖
   image: "/image/projects/cover/kbs0830-web-left.webp",
+  imageDark: "/image/projects/cover/kbs0830-web-left-dark.webp",
   isPersonal: true,
   live: { href: "/colophon", label: "看架構圖（即時數字）· Colophon" },
   detail: {

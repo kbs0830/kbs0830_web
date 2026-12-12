@@ -94,6 +94,8 @@ export interface Project {
    *  用 scripts/frame-project-covers.py 產生；新增作品照同樣做法，不要直接放原始截圖。
    *  卡片上如果 features/projects/lib/project-covers.ts 有這個 slug 的手繪示意圖，卡片改用示意圖，這張只在作品頁顯示 */
   image?: string;
+  /** 深色模式用的封面（同一個畫面、深色主題重拍，同樣 1600×900 透明畫布）。有填就同時輸出兩張 <Image>，用 CSS（data-theme）切換，不用 JS 判斷主題 */
+  imageDark?: string;
   /** 圖不是截圖時寫清楚是什麼（示意圖、封面）；沒寫就用「○○ 截圖」 */
   imageAlt?: string;
   /** 手機作品卡片左邊的小圖示（2026-11-25 使用者：「換簡易版的」「先畫，畫不出來再用 emoji」，截圖點進作品頁才看）。
