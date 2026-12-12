@@ -802,7 +802,9 @@ if (!run) {
       await run();
     } catch (e) {
       console.error(e instanceof Error ? e.message : e);
-      process.exitCode = 1;
+      // 要真的結束：start 一開頭就開了佔 port 的 listener（holder），只設 exitCode 的話事件迴圈還活著，
+      // 行程永遠不會退出、port 一直被佔，呼叫端的 `start --no-build || start` 也等不到失敗（2026-12-12 卡了 3 個殭屍 3 小時）
+      process.exit(1);
     }
   })();
 }
