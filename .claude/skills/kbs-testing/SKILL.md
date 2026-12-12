@@ -192,6 +192,11 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
 - **全站掃描平常只抽樣、每晚全掃（2026-12-02，使用者：「還能再加速嗎？」）**：量過整套（607 支、9.1 分）：`csp`（616 秒）、`a11y-sitemap`（615 秒）、`overflow-320`（550 秒）各自逐頁開 458 頁，三支佔全部工作量的 72%；
   其次 `alignment`（266 秒）、`a11y`（109 秒），其餘 50 支加起來不到 10%。所以三支掃全站的改成兩種模式（`e2e/sitemap-scan.ts` 的 `pickScanPaths`），**檢查一頁都沒拿掉**：
   - **quick**（`test-server.js e2e` 預設；環境變數 `E2E_SCAN_MODE=quick`）：同模板的族（文章、作品、航線、月份；同一個父路徑底下 8 頁以上）每族 3 頁（第一、中間、最後），`/tools`、`/en/tools` 每頁是不同工具所以隔一頁掃一頁，其餘單獨頁面全掃，再加上「這批改到的頁」（`E2E_SCAN_ROUTES`，`scanScope` 看 git diff：`src/app/(zh)/tools/jpy/**` → `/tools/jpy`、`content/blog/foo.mdx` → `/blog/foo`＋`/en/blog/foo`、`src/features/home/components/**` → `/`＋`/en`）。458 頁掃 91 頁左右
+  - **改到元件也會加掃用到它的頁（2026-12-12，JaOutfitGuide 事故）**：以前只認「路由檔」，`src/features/**` 的元件改了對不到頁——第五批改 `JaOutfitGuide.tsx`（日文城市天氣＋每月頁）時全站掃描只掃抽樣，color-contrast 違規帶上線、下一批全掃才發現（a11y-sitemap 一頁有違規會重掃 10 次，4 個 shard 都 15 分鐘逾時）。
+    現在 `scanScope` 對 `e2e-map.json` 的 `scanImporters`（目前 `src/features/**`）沿反向 import 往回找（`scripts/lib/import-graph.js`：簡單正則解析 `@/…`、相對路徑、`import()`；`import type` 不算；檔案層級、寧可多不可少），找到 `src/app` 的 page／layout／template，
+    再拿最新 build 的 `sitemap.xml.body`（測試站自己的 `.next-test-<port>`，或正式站 `.live/.next-a|b`）展開動態參數成實際網址，用 `=<網址>`（只有那一頁）放進 `E2E_SCAN_ROUTES`。log 會印 `元件 X → 加掃 N 頁（路由 a、b…）`。
+    全部元件加起來超過 `scanAffectedMax`（150）頁：**總機 `--merge` 直接改全站掃描**，工人不加這些頁、印「留給總機」。實例：`JaOutfitGuide.tsx` → 93 個路由檔、588 頁（CityWeatherPage／CityMonthPage 三語共用，台灣三城也 import 同一檔）→ 全站掃描。
+    找不到 sitemap 時退回路由前綴、用路由檔數估（> 15 個算超過）。新的功能資料夾不用維護任何對照
   - **full**（沒設環境變數的預設，所以直接 `playwright test`、CI 的 e2e.yml、部署後的 overflow-check 都照舊每頁掃；或 `test-server.js e2e --full`）：每一頁。**改到全域樣式／layout／共用元件／i18n／依賴（`e2e-map.json` 的 `scanFull`）會自動改成 full**
   - **每晚完整掃描**：watchdog 掛 `scripts/nightly-scan.ps1`，03:00～06:00 對正式站跑三支的 full，有問題寄信（細節在 kbs-ops `parts/05.md`）。所以平常抽樣漏掉的頁，最晚隔天早上就會被抓到
   - **只改文件／scripts／.claude／單元測試時不用排 build**：`node scripts/test-server.js start --if-needed`（可加 `--base`）先看這批要不要跑 E2E，沒有就直接結束、不 build、不開站。排隊時每 30 秒本來就會印「前面還有 N 個，大約等 M 分鐘」（依歷史平均）

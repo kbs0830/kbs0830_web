@@ -35,7 +35,8 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
    node scripts/test-server.js start > <s>/mergeN-start.log 2>&1
    node scripts/test-server.js e2e --changed > <s>/mergeN-e2e.log 2>&1   # dispatch-merge＝總機模式：挑 spec＋改到共用檔自動全站掃描、優先（旁邊最多再 1 台）、預設 8 worker
    ```
-   **看 log 開頭確認全站掃描真的有跑**：印「每一頁都掃」時，csp／a11y-sitemap／overflow-320 要出現在跑的清單裡（12/08 以前只設環境變數、規則沒挑到就沒跑：首頁改版那批 495 項 1.5 分鐘、0 項掃描；已修，全掃時強制加這三支）。
+   **看 log 開頭確認掃描範圍**：改到 `src/features/**` 的元件會印 `元件 X → 加掃 N 頁（路由 …）`（沿 import 找用到它的頁，2026-12-12 起；超過 150 頁印「改用全站掃描」，細節在 kbs-testing）。
+   **確認全站掃描真的有跑**：印「每一頁都掃」時，csp／a11y-sitemap／overflow-320 要出現在跑的清單裡（12/08 以前只設環境變數、規則沒挑到就沒跑：首頁改版那批 495 項 1.5 分鐘、0 項掃描；已修，全掃時強制加這三支）。
    **等的時候平行做**：讀工人的詳細回報、`kbs-gemini-review` 請 Gemini 審大 diff、準備下一批——不要乾等。
 6. **E2E 失敗，照這個順序**：
    - 先看是不是負載型不穩（`gotoReady` 等 `data-hydrated` 超過 5 秒、`toBeVisible` timeout、跟這批改動無關的頁）：
@@ -55,7 +56,7 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
   現在偏忙先等最多 60 秒重量（`TEST_CPU_SETTLE_MS`），build 造成的不降，其他 E2E ≥2 台在跑或 test-server 以外吃 CPU 才降；log 會寫是誰（見 kbs-testing）。
   看 log 的「worker 從 8 降成 N」那行確認；被降了想重來就 `TEST_E2E_WORKERS=8` 強制。量新數字就更新上表
 - 工人 E2E 同時最多 3 台、最少 2 台（`e2eSlotsFor`，20 執行緒）；總機合併優先、旁邊最多再陪 1 台（`MERGE_COMPANIONS`）；build 同時 2 台（第二台看可用記憶體 ≥6 GB）
-- 不要 `--full`（每晚 `nightly-scan.ps1` 對正式站全掃）；改到共用檔時合併模式會自己全掃
+- 不要 `--full`（每晚 `nightly-scan.ps1` 對正式站全掃）；改到共用檔、或元件影響超過 150 頁時合併模式會自己全掃
 
 ## 不要
 - 不要因為一項不穩就整套重跑

@@ -26,6 +26,9 @@
     "package.json", "pnpm-lock.yaml", "e2e/helpers.ts", "e2e/sitemap-scan.ts", "e2e/csp.spec.ts", "e2e/a11y-sitemap.spec.ts", "e2e/overflow-320.spec.ts", "playwright.config.ts"
   ],
   "_scanFull": "csp／a11y-sitemap／overflow-320 掃全站的範圍：平常只掃抽樣＋改到的頁；改到這些會影響每一頁的檔案就掃全部（scanScope，e2e/sitemap-scan.ts）。全站完整掃描每晚也會跑一次（scripts/nightly-scan.ps1）",
+  "scanImporters": ["src/features/**"],
+  "scanAffectedMax": 150,
+  "_scanImporters": "改到這些檔：沿反向 import 找用到它的 page／layout，照 sitemap 展開成實際網址加進全站掃描（scripts/lib/import-graph.js，2026-12-12 JaOutfitGuide 事故）。加起來超過 scanAffectedMax 頁 → 總機模式改全站掃描、工人模式留給總機",
   "smoke": ["privacy", "i18n", "a11y", "theme"],
   "smokeEnv": { "a11y": { "E2E_A11Y_SMOKE": "1" } },
   "groups": {

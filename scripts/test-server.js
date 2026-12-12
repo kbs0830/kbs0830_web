@@ -8,7 +8,8 @@
 //     總機模式（--merge）：整套、共用元件自動全掃，維持原本行為。start --if-needed 也用同一套規則
 //   E2E 卡住自動放行：拿到名額後每 30 秒檢查（TEST_E2E_CHECK_SEC），(a) Playwright 子行程不在了但還沒結束 (b) 自己的測試 server 連兩次沒回應
 //     (c) 連續 TEST_E2E_STALL_MIN（預設 16）分鐘 line reporter 沒有新輸出（要大於最長單一測試的 timeout：a11y-sitemap 15 分鐘） → 只砍自己 spawn 的那棵行程樹、放掉名額、exit 非 0 並印原因
-//   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
+//   node scripts/test-server.js e2e [--full] …   掃整份 sitemap 的三支（csp、a11y-sitemap、overflow-320）預設只掃抽樣＋這批改到的頁（改到全域樣式／layout／共用元件就自動全掃；
+//     改到 src/features/** 的元件會沿 import 找到用到它的頁加掃，超過 150 頁改全掃，見 scripts/lib/import-graph.js）；--full 強制每頁都掃（每晚的全站掃描見 scripts/nightly-scan.ps1）
 //   node scripts/test-server.js e2e --changed [--base origin/main] [--list]   只跑改到的檔案相關的 spec＋smoke（對照表 scripts/lib/e2e-map.json）；--list 只印清單不跑
 //   node scripts/test-server.js e2e --last-failed                        只重跑上一輪失敗的（修完失敗不必整套重跑；流程見 .claude/skills/kbs-merge-batch）
 //   node scripts/test-server.js stop [--port 3207] [--keep-build]       沒給 port＝停掉「這個資料夾」開的全部
@@ -56,6 +57,7 @@ const { markStopping, beingStopped, firstFreePort, removeIfOwned, markReserved, 
 const { createProgressTracker } = require("./lib/e2e-progress.js");
 const { sampleCpuPct, pickWorkers, settleWorkers, e2eSlotsFor, createCpuMeter, createLoadGate, freeGbNow, freeCommitGb } = require("./lib/cpu-load.js");
 const { loadMap, selectSpecs, listSpecs, listTools, changedFiles, scanScope } = require("./lib/e2e-select.js");
+const { buildImporters, loadSitemapPaths } = require("./lib/import-graph.js");
 
 const repo = path.join(__dirname, "..");
 // 掃整份 sitemap 的三支：全站掃描（scan.full）時一定要跑，不管規則有沒有挑到
@@ -590,15 +592,28 @@ async function e2e(a) {
     }
   }
   // 掃整份 sitemap 的 spec 平常只掃抽樣＋這批改到的頁（e2e/sitemap-scan.ts）；全域樣式／layout／共用元件有改、或 --full 就每頁都掃
-  const scan = scanScope(changedFiles(repo, typeof a.base === "string" ? a.base : undefined), loadMap(), { quick: !isMerge(a) });
-  if (scan.deferred) console.log(`全站掃描留給總機：這批改到 ${scan.deferred}（影響每一頁），工人只掃抽樣＋改到的頁；合併後由總機 --merge 全掃`);
+  // 改到 src/features/** 的元件：沿 import 找用到它的頁（2026-12-12 JaOutfitGuide 事故：元件對不到路由，全站掃描漏掃，見 scripts/lib/import-graph.js）
+  const sitemap = a.full ? null : loadSitemapPaths(repo);
+  const scan = scanScope(changedFiles(repo, typeof a.base === "string" ? a.base : undefined), loadMap(), {
+    quick: !isMerge(a),
+    importers: a.full ? undefined : buildImporters(repo),
+    sitemap: sitemap?.paths ?? null,
+  });
+  for (const x of scan.affected ?? []) {
+    const shown = x.routes.slice(0, 6).join("、") + (x.routes.length > 6 ? ` …共 ${x.routes.length} 個路由` : "");
+    console.log(`元件 ${x.file} → 加掃 ${x.pages ?? "?"} 頁（路由 ${shown}）`);
+  }
+  if (scan.affected?.length && !sitemap) console.log("（找不到 build 出來的 sitemap.xml.body，頁數不明：用路由前綴、以路由檔數估上限）");
+  if (scan.capped) console.log(`${scan.capWhy}：${isMerge(a) ? "改用全站掃描" : "工人不加掃這些頁，留給總機 --merge 全站掃描"}`);
+  if (scan.deferred && scan.deferred !== scan.capWhy) console.log(`全站掃描留給總機：這批改到 ${scan.deferred}（影響每一頁），工人只掃抽樣＋改到的頁；合併後由總機 --merge 全掃`);
   if (a.full || scan.full) {
-    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：每一頁都掃（${a.full ? "--full" : `改到 ${scan.why}，影響每一頁`}）`);
+    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：每一頁都掃（${a.full ? "--full" : scan.capped ? scan.capWhy : `改到 ${scan.why}，影響每一頁`}）`);
     extraEnv = { ...extraEnv, E2E_SCAN_MODE: "full" };
     // 2026-12-08 修：以前只設 E2E_SCAN_MODE，沒被規則挑到的掃描 spec 根本沒跑（首頁改版那批印了「每一頁都掃」卻 0 項掃描）
     if (a.changed && targets.length > 0) targets = [...new Set([...targets, ...SCAN_SPECS.map((n) => `e2e/${n}.spec.ts`)])];
   } else {
-    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：抽樣＋這批改到的頁${scan.routes.length ? `（${scan.routes.join("、")}）` : ""}；完整掃描每晚跑／總機 --merge 跑，要現在全掃加 --full`);
+    const listed = scan.routes.length > 12 ? `${scan.routes.slice(0, 12).join("、")} …共 ${scan.routes.length} 筆` : scan.routes.join("、");
+    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：抽樣＋這批改到的頁${scan.routes.length ? `（${listed}）` : ""}；完整掃描每晚跑／總機 --merge 跑，要現在全掃加 --full`);
     extraEnv = { ...extraEnv, E2E_SCAN_MODE: "quick", E2E_SCAN_ROUTES: scan.routes.join(",") };
   }
   if (a.list) return; // --list：只印要跑哪些 spec 跟掃描模式

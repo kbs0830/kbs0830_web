@@ -5,6 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { routeFilesFor, routeOf, expandRoutes, staticPrefix } = require("./import-graph.js");
 
 const MAP_FILE = path.join(__dirname, "e2e-map.json");
 
@@ -142,15 +143,25 @@ function changedFiles(repo, base) {
  * - quick 選項（工人模式）：永遠不升成 full，改在 deferred 回報「本來會全掃的檔案」，由總機合併後 --merge 跑
  * - 否則 quick＋routes：只掃抽樣，再加上這批「改到的頁」。src/app/(zh)/blog/[slug]/page.tsx → /blog、src/app/en/tools/jpy/** → /en/tools/jpy、
  *   content/blog/foo.mdx → /blog/foo＋/en/blog/foo、首頁區塊（src/features/home/components/**）→ / 跟 /en。/ 跟 /en 只算那一頁本身，不含底下的頁
+ * - 改到元件（2026-12-12，e2e-map.json 的 scanImporters，目前 src/features/**）：有給 importers（import-graph.js 的反向 import 圖）就往回找用到它的
+ *   page／layout，有給 sitemap 就展開成實際網址（routes 裡寫 `=/ja/tools/tokyo-weather` ＝只有這一頁，pickScanPaths 認得）；沒有 sitemap 就用路由前綴。
+ *   受影響的頁（全部元件加起來、不重複）超過 scanAffectedMax（150）→ 總機模式改成 full；工人模式不加這些頁、記在 deferred
+ * @param {{ quick?: boolean, importers?: Map<string, Set<string>>, sitemap?: string[] | null }} [opts]
+ * @returns {{ full: boolean, routes: string[], why: string, capWhy?: string, deferred?: string,
+ *   affected: { file: string, routes: string[], pages: number | null }[], affectedPages: number | null, capped: boolean }}
  */
-function scanScope(files, map, { quick = false } = {}) {
+function scanScope(files, map, opts = {}) {
+  const { quick = false, importers, sitemap } = opts;
   const full = compile(map.scanFull ?? []);
+  const viaImports = compile(map.scanImporters ?? []);
+  const max = map.scanAffectedMax ?? 150;
   const routes = new Set();
+  const affected = [];
   let deferred = ""; // quick 模式：碰到本來會升成 full 的檔案，記下第一個、不升級（工人模式用，全掃留給總機）
   for (const raw of files) {
     const file = raw.replaceAll("\\", "/");
     if (hit(full, file)) {
-      if (!quick) return { full: true, routes: [], why: file };
+      if (!quick) return { full: true, routes: [], why: file, capWhy: "", affected: [], affectedPages: null, capped: false };
       deferred ||= file;
       continue;
     }
@@ -171,8 +182,27 @@ function scanScope(files, map, { quick = false } = {}) {
       routes.add("/");
       routes.add("/en");
     }
+    if (importers && hit(viaImports, file)) {
+      const rs = routeFilesFor(file, importers).map(routeOf);
+      if (rs.length === 0) continue;
+      const pages = sitemap ? expandRoutes(rs, sitemap) : null;
+      affected.push({ file, routes: rs.map((r) => (r.exact ? r.route : `${r.route}/**`)), pages: pages ? pages.length : null, add: pages ? pages.map((p) => `=${p}`) : rs.map(staticPrefix) });
+    }
   }
-  return { full: false, routes: [...routes].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)), why: "", deferred };
+  // 受影響的頁：全部元件聯集；沒有 sitemap 不知道頁數，改用路由檔數估（動態路由一個大約 10 頁）
+  const extra = new Set(affected.flatMap((a) => a.add));
+  const affectedPages = sitemap ? extra.size : null;
+  const routeCount = new Set(affected.flatMap((a) => a.routes)).size;
+  const capped = sitemap ? extra.size > max : routeCount > Math.ceil(max / 10);
+  const out = affected.map((a) => ({ file: a.file, routes: a.routes, pages: a.pages }));
+  const sort = (xs) => [...xs].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  let capWhy = "";
+  if (capped) {
+    capWhy = `元件改動影響 ${sitemap ? `${extra.size} 頁` : `${routeCount} 個路由檔（找不到 sitemap，用路由檔數估）`}，超過上限 ${max} 頁（${out.map((a) => a.file).join("、")}）`;
+    if (!quick) return { full: true, routes: [], why: capWhy, capWhy, affected: out, affectedPages, capped };
+    deferred ||= capWhy;
+  } else for (const r of extra) routes.add(r);
+  return { full: false, routes: sort(routes), why: "", capWhy, deferred, affected: out, affectedPages, capped };
 }
 
 module.exports = { globToRegExp, loadMap, selectSpecs, listSpecs, listTools, conventionSpec, changedFiles, scanScope, MAP_FILE };

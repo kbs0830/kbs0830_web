@@ -4,6 +4,7 @@ import { pickScanPaths } from "../../e2e/sitemap-scan";
 
 const require = createRequire(import.meta.url);
 const { globToRegExp, loadMap, selectSpecs, listSpecs, listTools, scanScope } = require("./e2e-select.js") as typeof import("./e2e-select.js");
+const { buildImporters } = require("./import-graph.js") as typeof import("./import-graph.js");
 const repo = new URL("../..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 
 const map = loadMap();
@@ -137,6 +138,56 @@ describe("scanScope（全站掃描 csp／a11y-sitemap／overflow-320 的範圍�
   });
 });
 
+describe("scanScope：改到元件 → 沿 import 加掃用到它的頁（2026-12-12 JaOutfitGuide 事故）", () => {
+  const importers = buildImporters(repo);
+  const JA_GUIDE = "src/features/japan-weather/components/JaOutfitGuide.tsx";
+  const cities = ["tokyo", "osaka", "fukuoka", "sapporo"];
+  const months = Array.from({ length: 12 }, (_, i) => String(i + 1));
+  const jaPages = cities.flatMap((c) => [`/ja/tools/${c}-weather`, ...months.map((m) => `/ja/tools/${c}-weather/${m}`)]);
+  const unrelated = ["/", "/en", "/ja", "/tools/jpy", "/ja/tools/jpy", "/blog/foo"];
+
+  it("頁數在上限內：展開成實際網址（=開頭＝只有那一頁）加進掃描，不升 full", () => {
+    const r = scanScope([JA_GUIDE], map, { importers, sitemap: [...unrelated, ...jaPages] });
+    expect(r.full).toBe(false);
+    expect(r.routes).toEqual(expect.arrayContaining(["=/ja/tools/tokyo-weather", "=/ja/tools/tokyo-weather/7", "=/ja/tools/sapporo-weather/12"]));
+    expect(r.routes.filter((x) => unrelated.includes(x.slice(1)))).toEqual([]);
+    expect(r.affected).toHaveLength(1);
+    expect(r.affected[0]).toMatchObject({ file: JA_GUIDE, pages: jaPages.length });
+    expect(r.affected[0].routes).toEqual(expect.arrayContaining(["/ja/tools/tokyo-weather", "/ja/tools/tokyo-weather/[month]"]));
+  });
+  it("超過上限（150 頁）：總機改全站掃描；工人不加這些頁、記在 deferred", () => {
+    // 日文 13 城 × （城市頁＋12 個月）＝169 頁：超過 150
+    const all13 = ["tokyo", "osaka", "fukuoka", "sapporo", "kyoto", "nagoya", "sendai", "hiroshima", "kanazawa", "okinawa", "kagoshima", "kumamoto", "hakodate"];
+    const sitemap = [...unrelated, ...all13.flatMap((c) => [`/ja/tools/${c}-weather`, ...months.map((m) => `/ja/tools/${c}-weather/${m}`)])];
+    const m = scanScope([JA_GUIDE], map, { importers, sitemap });
+    expect(m).toMatchObject({ full: true, capped: true });
+    expect(m.affectedPages).toBeGreaterThan(150);
+    expect(m.why).toContain("JaOutfitGuide.tsx");
+    const w = scanScope([JA_GUIDE], map, { importers, sitemap, quick: true });
+    expect(w).toMatchObject({ full: false, capped: true });
+    expect(w.deferred).toContain("超過上限");
+    expect(w.routes.filter((x) => x.startsWith("="))).toEqual([]);
+  });
+  it("沒有 sitemap：用路由前綴、以路由檔數估上限（JaOutfitGuide 用到 90 幾個路由檔 → full）", () => {
+    const r = scanScope([JA_GUIDE], map, { importers, sitemap: null });
+    expect(r).toMatchObject({ full: true, capped: true, affectedPages: null });
+    expect(r.affected[0].pages).toBeNull();
+  });
+  it("只改 src/app 的頁：行為跟以前一樣（不多加頁）", () => {
+    const f = ["src/app/(zh)/x/page.tsx"];
+    const r = scanScope(f, map, { importers, sitemap: [...unrelated, ...jaPages] });
+    expect(r).toMatchObject({ full: false, routes: ["/x"], affected: [], capped: false });
+    expect(r.routes).toEqual(scanScope(f, map).routes);
+  });
+  it("shared 共用檔（scanFull）照舊全站", () => {
+    expect(scanScope(["src/shared/ui/Modal.tsx"], map, { importers, sitemap: jaPages })).toMatchObject({ full: true, why: "src/shared/ui/Modal.tsx" });
+    expect(scanScope(["src/shared/registry/next-steps.ts", JA_GUIDE], map, { importers, sitemap: jaPages }).full).toBe(true);
+  });
+  it("沒有人 import 的功能檔（單元測試、不存在的檔）不加頁", () => {
+    expect(scanScope(["src/features/japan-weather/lib/outfit-guide-ja.test.ts", "src/features/foo/lib/foo.ts"], map, { importers, sitemap: jaPages })).toMatchObject({ full: false, routes: [], affected: [] });
+  });
+});
+
 describe("pickScanPaths（掃哪些頁）", () => {
   const all = [
     "/", "/en", "/uses", "/en/uses",
@@ -160,5 +211,10 @@ describe("pickScanPaths（掃哪些頁）", () => {
     expect(q).toContain("/tools/tool-1");
     expect(q.filter((p) => p.startsWith("/tools/airport-distance/"))).toHaveLength(20);
     expect(pickScanPaths(all, { mode: "quick", routes: ["/"] }).length).toBe(pickScanPaths(all, { mode: "quick", routes: [] }).length);
+  });
+  it("quick：=開頭＝只有那一頁，不含底下的頁", () => {
+    const q = pickScanPaths(all, { mode: "quick", routes: ["=/tools/airport-distance/r5", "=/tools/airport-distance"] });
+    expect(q).toContain("/tools/airport-distance/r5");
+    expect(q.filter((p) => p.startsWith("/tools/airport-distance/"))).toHaveLength(4); // 抽樣 3 頁＋r5
   });
 });

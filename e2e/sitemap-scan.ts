@@ -5,7 +5,8 @@ import type { APIRequestContext } from "@playwright/test";
 // 所以分兩種模式，檢查本身一頁都沒拿掉：
 //   - quick（`node scripts/test-server.js e2e` 預設，環境變數 E2E_SCAN_MODE=quick）：平常合併時用。
 //       同一個模板的頁面（文章、作品、航線、月份）每族抽 FAMILY_SAMPLE 頁（平均分布）；/tools、/en/tools 這種「每頁都是不同工具」的隔一頁掃一頁；
-//       其餘單獨的頁面全掃；再加上「這批改到的頁」（test-server 看 git diff，把 src/app/(zh)/blog/** 轉成路由前綴放進 E2E_SCAN_ROUTES）。
+//       其餘單獨的頁面全掃；再加上「這批改到的頁」（test-server 看 git diff，把 src/app/(zh)/blog/** 轉成路由前綴放進 E2E_SCAN_ROUTES；
+//       改到 src/features/** 的元件會沿 import 找到用到它的頁，用 `=<網址>` 一頁一頁列進去，見 scripts/lib/import-graph.js）。
 //       改到共用的版面／樣式（globals.css、layout、shared/ui、shared/layout…）test-server 會自動改成 full。
 //   - full（沒設環境變數的預設，或 `e2e --full`、E2E_SCAN_MODE=full）：每一頁都掃。每晚由 watchdog 掛的 scripts/nightly-scan.ps1 對正式站跑一次，有問題寄告警信
 // 預設是 full：直接 `playwright test`、CI 的 e2e.yml 都不會悄悄少掃。
@@ -44,8 +45,9 @@ export function pickScanPaths(all: string[], opts: { mode?: "quick" | "full"; ro
       if (slots.has(i)) keep.add(p);
     } else keep.add(p);
   }
-  // 這批改到的頁：路由前綴本身，或它底下的頁
-  for (const p of all) if (routes.some((r) => p === r || (!EXACT_ROUTES.has(r) && p.startsWith(`${r}/`)))) keep.add(p);
+  // 這批改到的頁：路由前綴本身，或它底下的頁；`=` 開頭＝只有這一頁（test-server 從「改到的元件 → 用到它的頁」展開的實際網址，2026-12-12）
+  const hitRoute = (p: string, r: string) => (r.startsWith("=") ? p === r.slice(1) : p === r || (!EXACT_ROUTES.has(r) && p.startsWith(`${r}/`)));
+  for (const p of all) if (routes.some((r) => hitRoute(p, r))) keep.add(p);
   return all.filter((p) => keep.has(p));
 }
 
