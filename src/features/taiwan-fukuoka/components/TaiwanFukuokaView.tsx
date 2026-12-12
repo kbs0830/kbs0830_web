@@ -9,6 +9,8 @@ import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import { getBoards, taiwanFuk, type Flight } from "@/features/airports/lib/airport-board";
+import TimeLegend from "@/features/airports/components/TimeLegend";
+import { airlineName } from "@/features/flight-number/lib/airlines";
 import { STATUS_EN, TW_AIRPORT_EN } from "@/features/airports/lib/board-en";
 import { STATUS_JA, TW_AIRPORT_JA } from "@/features/airports/lib/board-ja";
 import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
@@ -24,6 +26,8 @@ const tone = (f: Flight) =>
   f.kind === "cancelled" || f.kind === "delayed" ? "text-(--warn)" : f.kind === "active" ? "text-(--accent)" : f.kind === "done" ? "text-(--muted)" : "text-(--text)";
 
 const hasHan = (s: string) => /\p{Script=Han}/u.test(s);
+// 時間＋狀態一欄、班號＋航空公司一欄；欄寬固定，兩張卡片的欄對得齊
+const ROW = "grid grid-cols-[5.25rem_minmax(0,1fr)] gap-x-3";
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 
 function List({ title, flights, locale }: { title: string; flights: Flight[]; locale: Locale }) {
@@ -35,27 +39,41 @@ function List({ title, flights, locale }: { title: string; flights: Flight[]; lo
       {flights.length === 0 ? (
         <p className="text-sm text-(--muted) font-light">{ja ? "本日の便はありません" : en ? "No flights today" : "今天沒有班機"}</p>
       ) : (
-        <ul className="space-y-2.5">
-          {flights.map((f) => {
-            // 英文版：狀態換成英文；對照表沒有的（看板多出新狀態）原樣顯示並標 lang，避免英文頁出現沒標語言的漢字
-            const status = ja ? (STATUS_JA[f.status] ?? f.status) : en ? (STATUS_EN[f.status] ?? f.status) : f.status;
-            return (
-              <li key={f.code + f.sched} className="flex items-baseline gap-3 text-sm font-light flex-wrap">
-                <span className="font-mono">
-                  <span className={f.changed ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}>{f.sched}</span>
-                  {f.changed && <span className={`ml-1.5 ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
-                </span>
-                <span className="font-mono text-(--text)">{f.code}</span>
-                <span className="text-(--muted) text-xs" lang={(en || ja) && hasHan(f.airline) ? "ja" : undefined}>
-                  {f.airline}
-                </span>
-                <span className={`ml-auto ${tone(f)}`} lang={(en || ja) && hasHan(status) && status === f.status ? "zh-Hant" : undefined}>
-                  {status}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {/* 欄名（2026-12-13，Meta AI P0-12）：手機上每列兩個時間，沒欄名猜不到哪個是表定；圖例在整段航班表的上方（TimeLegend） */}
+          <div className={`${ROW} text-[11px] text-(--muted) font-mono tracking-wide pb-2 border-b border-(--border)`} aria-hidden>
+            <span>{ja ? "時刻・状況" : en ? "Time · status" : "時間・狀態"}</span>
+            <span>{ja ? "便名・航空会社" : en ? "Flight · airline" : "班號・航空公司"}</span>
+          </div>
+          <ul className="divide-y divide-(--border)">
+            {flights.map((f) => {
+              // 英文版：狀態換成英文；對照表沒有的（看板多出新狀態）原樣顯示並標 lang，避免英文頁出現沒標語言的漢字
+              const status = ja ? (STATUS_JA[f.status] ?? f.status) : en ? (STATUS_EN[f.status] ?? f.status) : f.status;
+              // 航空公司：中文頁用中文名、英文頁用英文短名（STARLUX AIRLINES 在窄欄會斷成三行）；對照表沒有的才退回看板的字
+              const prefix = f.code.match(/^[A-Z0-9]{2}/)?.[0] ?? "";
+              const airline = ja ? f.airline : (airlineName(prefix, en) ?? f.airline);
+              return (
+                <li key={f.code + f.sched} className={`${ROW} py-2.5 text-sm font-light`}>
+                  <span className="min-w-0">
+                    <span className="block font-mono">
+                      <span className={f.changed ? "text-(--muted) line-through decoration-(--border)" : "text-(--text)"}>{f.sched}</span>
+                    </span>
+                    {f.changed && <span className={`block font-mono ${f.kind === "delayed" ? "text-(--warn)" : "text-(--text)"}`}>{f.changed}</span>}
+                    <span className={`block text-xs break-keep ${tone(f)}`} lang={(en || ja) && hasHan(status) && status === f.status ? "zh-Hant" : undefined}>
+                      {status}
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex items-baseline gap-2">
+                    <span className="font-mono text-(--text) shrink-0">{f.code}</span>
+                    <span className="text-(--muted) text-xs truncate" title={airline} lang={(en || ja) && hasHan(airline) ? "ja" : undefined}>
+                      {airline}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );
@@ -109,6 +127,7 @@ async function TaiwanFukuokaContent({ locale }: { locale: Locale }) {
               ))}
             </nav>
           )}
+          <TimeLegend locale={locale} className="-mt-4 mb-8" />
           {groups.map((g) => (
             <section key={g.code} id={g.code.toLowerCase()} className="mb-12 scroll-mt-24">
               <SectionHeading en={en || ja ? undefined : `${g.code} ⇄ FUK`}>{ja ? `${g.label} ⇄ 福岡（${g.code} ⇄ FUK）` : en ? `${g.label} ⇄ Fukuoka (${g.code} ⇄ FUK)` : `${g.name} ⇄ 福岡`}</SectionHeading>

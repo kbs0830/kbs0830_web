@@ -11,7 +11,7 @@ import DotList from "@/shared/ui/DotList";
 /** maxLabel：最高柱的數值標尺（例「最多 7 架」），畫在圖的右上角，最高柱頂端對一條淡虛線（2026-12-07，沒有標尺看不出一根柱子代表多少） */
 /** peak：標出最高那根柱子（2026-12-08，A21s 實機：手機沒有 hover，讀不出哪個小時最高）——文字貼在那根柱子正上方（取代右上角的 maxLabel），其餘柱子淡一點；
  *  並列最高時標第一根。文字靠近左右邊時貼邊對齊，不會被切掉。純百分比定位、沒有 JS */
-export function BarChart({ bars, caption, label, height, maxLabel, peak }: { bars: { key: string; value: number; title: string }[]; caption: ReactNode; label: string; height?: string; maxLabel?: string; peak?: { index: number; text: string } }) {
+export function BarChart({ bars, caption, label, height, maxLabel, peak, valueLabels }: { bars: { key: string; value: number; title: string }[]; caption: ReactNode; label: string; height?: string; maxLabel?: string; peak?: { index: number; text: string }; valueLabels?: boolean }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const W = 600;
   const H = 140;
@@ -49,6 +49,17 @@ export function BarChart({ bars, caption, label, height, maxLabel, peak }: { bar
         {(maxLabel || peak) && <line x1={0} x2={W} y1={4} y2={4} strokeDasharray="3 4" style={{ stroke: "var(--border)" }} vectorEffect="non-scaling-stroke" />}
         <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} style={{ stroke: "var(--border)" }} vectorEffect="non-scaling-stroke" />
       </svg>
+      {/* valueLabels（2026-12-13，Meta AI P1-16）：每根柱子下面直接寫數字，手機沒有 hover 也讀得到；0 用點、不吵。
+          欄寬＝總寬 ÷ 柱數，跟 svg 的柱子等距（preserveAspectRatio none 時兩者同比例縮放） */}
+      {valueLabels && (
+        <div aria-hidden className="mt-1 grid text-center font-mono text-[10px] leading-4 text-(--muted) sm:text-[11px]" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
+          {bars.map((b) => (
+            <span key={b.key} className={b.value > 0 ? "text-(--text)" : undefined}>
+              {b.value > 0 ? b.value : "·"}
+            </span>
+          ))}
+        </div>
+      )}
       <figcaption className="flex justify-between text-[11px] text-(--muted) font-mono mt-2">{caption}</figcaption>
     </figure>
   );

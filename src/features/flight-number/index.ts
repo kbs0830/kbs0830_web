@@ -4,3 +4,4 @@
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
 export { FLIGHT_NUMBER_FAQ } from "./lib/faq"; // ← tool-catalog
+export { airlineName } from "./lib/airlines"; // ← taiwan-fukuoka

@@ -6,6 +6,7 @@ import Link from "next/link";
 import PageShell from "@/shared/layout/PageShell";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import { TodaySummary, WeatherFallback, WeatherNow } from "@/features/airports/components/KhhToday";
+import TimeLegend from "@/features/airports/components/TimeLegend";
 import KhhFlightSearch, { type SearchRow } from "@/features/airports/components/KhhFlightSearch";
 import SortableList from "@/shared/ui/SortableList";
 import type { SortOption } from "@/shared/ui/SortControl";
@@ -192,6 +193,7 @@ async function LiveFlights({ locale }: { locale: Locale }) {
         <WeatherNow locale={locale} />
       </Suspense>
 
+      <TimeLegend locale={locale} className="mb-4 max-w-2xl" />
       <div className="mb-8 max-w-2xl">
         <Tabs
           label={en ? "Kaohsiung Airport departures and arrivals, next hour" : "小港機場接下來一小時的出發與抵達"}
@@ -236,6 +238,7 @@ async function LiveFlights({ locale }: { locale: Locale }) {
           bars={hours.map((h) => ({ key: String(h.hour), value: h.dep + h.arr, title: en ? `${pad(h.hour)}:00: ${h.dep} departures, ${h.arr} arrivals` : `${pad(h.hour)} 點：出發 ${h.dep}、抵達 ${h.arr}` }))}
           caption={["00", "06", "12", "18", "23"].map((t) => <span key={t}>{t}</span>)}
           height="h-28 sm:h-36"
+          valueLabels
         />
       </section>
 
@@ -477,7 +480,7 @@ export default function KhhFlightsView({ locale = "zh-Hant" }: { locale?: Locale
               ? " (live international and domestic flights), fetched by the server every 3 minutes; when the airport site cannot be read, the last data is shown."
               : "的政府開放資料（國際線、國內線即時航班），伺服器每 3 分鐘抓一次；機場網站讀不到時顯示上一次的資料。"}
           </li>
-          <li>{en ? "All times are Taiwan time; a struck-through time is the schedule, and the one beside it is the estimated or actual time. Delays and cancellations are as announced by the airline and the airport." : "時間都是台灣時間；表定時間被劃掉、旁邊的是預計／實際時間。延誤、取消以航空公司與機場公告為準。"}</li>
+          <li>{en ? "All times are Taiwan time. Delays and cancellations are as announced by the airline and the airport." : "時間都是台灣時間。延誤、取消以航空公司與機場公告為準。"}</li>
           <li>{en ? "Frequent destinations and on-time rate: since 2026-11-25 this site has recorded the Kaohsiung board every 20 minutes; the airport publishes no such data." : "常飛航點、準點率：這個網站從 2026-11-25 起每 20 分鐘記一次小港的看板，官方沒有這份資料。"}</li>
         </ul>
         <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">

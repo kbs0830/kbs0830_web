@@ -10,3 +10,4 @@ export { PLACE_EN } from "./lib/airport-en"; // ← radar
 export { STATUS_EN, TW_AIRPORT_EN } from "./lib/board-en"; // ← taiwan-fukuoka
 export { STATUS_JA, TW_AIRPORT_JA } from "./lib/board-ja"; // ← taiwan-fukuoka
 export { khhFaq } from "./lib/khh-faq"; // ← tool-catalog
+export { default as TimeLegend } from "./components/TimeLegend"; // ← taiwan-fukuoka
