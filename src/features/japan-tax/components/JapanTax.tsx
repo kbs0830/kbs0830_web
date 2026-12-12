@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useJson } from "@/shared/client/hooks";
 import { LiveError } from "@/shared/ui/WidgetBoundary";
@@ -9,6 +9,8 @@ import type { JpyRate } from "@/features/jpy/lib/jpy-rate";
 import { splitTax, type TaxMode, type TaxRate } from "@/features/japan-tax/lib/japan-tax";
 import type { Locale } from "@/shared/i18n/config";
 import { ownParams, replaceQuery } from "@/shared/client/tab-params";
+import { setDraft } from "@/features/japan-tax/lib/shared-draft";
+import RateStamp from "@/features/japan-tax/components/RateStamp";
 
 // 日本消費稅換算（TODO J6，2026-11-24）。全部在瀏覽器算；台幣換算用 /api/jpy-rate 最低的現金賣出（讀不到就不顯示台幣）。
 // 稅額的小數一律無條件捨去（日本店家最常見的做法，實際看店家）。
@@ -32,12 +34,21 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
   const jpy = useJson<JpyRate>(tries ? `/api/jpy-rate?r=${tries}` : "/api/jpy-rate", undefined, isJpyRate);
   const sells = jpy && jpy !== "error" ? jpy.banks.map((b) => b.cashSell).filter((x): x is number => x != null) : [];
   const twdPerYen = sells.length ? Math.min(...sells) : null;
+  // 台幣換算用的是哪一家（最低的現金賣出），第一屏標出來源與抓取時間
+  const bestBank = jpy && jpy !== "error" && twdPerYen != null ? (jpy.banks.find((b) => b.cashSell === twdPerYen) ?? null) : null;
+
+  // 網址帶了 ?yen 開進來的話，也讓退稅分頁用這個金額（沒帶就不寫，退稅分頁用自己的預設）
+  useEffect(() => {
+    if (params.get("yen")) setDraft({ price, mode, rate });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const sync = (p: string, m: TaxMode, r: TaxRate) => {
     setPrice(p);
     setMode(m);
     setRate(r);
     replaceQuery(`?yen=${p}&mode=${m}&rate=${r}`);
+    setDraft({ price: p, mode: m, rate: r });
   };
 
   const result = splitTax(Number(price), mode, rate);
@@ -120,6 +131,7 @@ export default function JapanTax({ locale = "zh-Hant" }: { locale?: Locale }) {
           <p className="text-sm text-(--muted) font-light">{ja ? "価格を入力してください" : en ? "Enter a price" : "輸入標價"}</p>
         )}
       </div>
+      <RateStamp bank={bestBank} locale={locale} />
       {jpy === "error" && (
         <LiveError
           className="mt-3"

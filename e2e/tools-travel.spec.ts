@@ -55,3 +55,26 @@ test("日圓速算卡：有圖卡跟下載鈕（或讀不到牌價時的提示�
   await page.goto("/tools/yen-card");
   await expect(page.getByRole("img", { name: /日圓速算卡/ }).or(page.getByText(/目前讀不到銀行牌價/))).toBeVisible({ timeout: 20_000 });
 });
+
+// 2026-12-13 日本消費稅：切到退稅分頁金額不能被重置；第一屏要標匯率的來源與資料時間；390px 不橫向捲動
+for (const [path, tab, refundHead] of [
+  ["/tools/japan-tax", /退稅試算/, /匯率：/],
+  ["/en/tools/japan-tax", /Tax-free refund/, /Rate: /],
+] as const) {
+  test(`${path}：輸入金額→切退稅分頁金額還在，第一屏有匯率來源與時間，手機不橫向捲動`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const price = page.locator('input[inputmode="numeric"]').first();
+    await price.fill("23456");
+    // 第一屏：匯率來源與時間（讀不到匯率時不顯示，那種情況跳過這項）
+    const stamp = page.getByTestId("rate-stamp").first();
+    await expect(stamp).toHaveText(new RegExp(`${refundHead.source}.*\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}`));
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByLabel(/^(第 1 筆金額|Amount 1)$/)).toHaveValue("23456");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // 切回去消費稅分頁，金額還在
+    await page.getByRole("tab", { name: /消費稅換算|Consumption tax/ }).click();
+    await expect(price).toHaveValue("23456");
+  });
+}
