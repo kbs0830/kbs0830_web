@@ -28,7 +28,7 @@ export default function EraConverter({ locale = "zh-Hant" }: { locale?: Locale }
   const seg = (on: boolean) => `px-3 py-1.5 text-xs border transition-colors ${on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
 
   return (
-    <div className="space-y-8 min-h-[320px]">
+    <div className="space-y-5 sm:space-y-8 min-h-[320px]">
       <fieldset className="flex flex-col gap-2">
         <legend className="text-[11px] text-(--muted) font-mono tracking-wide mb-2">{en ? "The year I have is in" : "我手上的年份是"}</legend>
         <div className="flex flex-wrap gap-2">

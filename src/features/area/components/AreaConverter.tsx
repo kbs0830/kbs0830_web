@@ -52,7 +52,7 @@ export default function AreaConverter({ locale = "zh-Hant" }: { locale?: Locale 
   };
 
   return (
-    <div className="space-y-8 min-h-[360px]">
+    <div className="space-y-5 sm:space-y-8 min-h-[360px]">
       <div className="flex flex-wrap gap-2" role="group" aria-label={en ? "Common sizes" : "常見大小"}>
         {QUICK.map((q, qi) => {
           const on = v === q.v && unit === q.u;
@@ -69,7 +69,9 @@ export default function AreaConverter({ locale = "zh-Hant" }: { locale?: Locale 
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-6 items-end">
+      <div className="flex flex-wrap gap-6 max-sm:gap-y-4 items-end">
+        {/* 手機：數字＋單位併一列讓答案進第一屏；sm 以上 contents 拆掉外層，版面跟原本一樣 */}
+        <div className="flex gap-3 w-full min-w-0 items-end sm:contents">
         <label className={lbl}>
           {en ? "Number" : "數字"}
           <input
@@ -80,10 +82,10 @@ export default function AreaConverter({ locale = "zh-Hant" }: { locale?: Locale 
               setV(x);
               sync({ v: x });
             }}
-            className={`${field} w-32`}
+            className={`${field} w-28 sm:w-32 max-sm:min-h-11`}
           />
         </label>
-        <label className={lbl}>
+        <label className={`${lbl} max-sm:flex-1`}>
           {en ? "Unit" : "單位"}
           <select
             value={unit}
@@ -91,7 +93,7 @@ export default function AreaConverter({ locale = "zh-Hant" }: { locale?: Locale 
               setUnit(e.target.value as AreaUnit);
               sync({ u: e.target.value as AreaUnit });
             }}
-            className={`${field} text-base break-keep`}
+            className={`${field} text-base break-keep max-sm:min-h-11`}
           >
             {UNITS.map((u) => (
               <option key={u.id} value={u.id}>
@@ -100,6 +102,7 @@ export default function AreaConverter({ locale = "zh-Hant" }: { locale?: Locale 
             ))}
           </select>
         </label>
+        </div>
         <label className={lbl}>
           {en ? "1 tatami equals" : "1 畳等於"}
           <select
