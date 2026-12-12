@@ -37,10 +37,39 @@ const SYNONYMS: Record<string, string[]> = {
   行李: ["luggage"],
   托運: ["luggage"],
   託運: ["luggage"],
+  // 2026-12-13（S-20）：更多常見拼法
+  baggageallowance: ["luggage"],
+  allowance: ["luggage"],
+  liquids: ["luggage"],
+  battery: ["power", "bank"],
+  lithium: ["power", "bank"],
+  charger: ["power", "bank"],
+  refund: ["tax"],
+  taxfree: ["tax"],
+  money: ["jpy"],
+  trash: ["garbage"],
+  rubbish: ["garbage"],
+  waste: ["garbage"],
+  holiday: ["holidays"],
+  cherry: ["sakura"],
+  blossom: ["sakura"],
+  autumn: ["koyo"],
+  foliage: ["koyo"],
+  snow: ["ski"],
+  adapter: ["plug"],
+  socket: ["plug"],
+  quake: ["earthquake"],
+  jrpass: ["jr", "pass"],
+  apartment: ["rent"],
 };
 
 // 太常見、不帶意義的字（網址分段、虛詞）
 const STOP = new Set(["tools", "tool", "en", "ja", "the", "and", "to", "of", "for", "page", "html", "php", "index", "www", "app", "api", "guide", "info", "check", "list"]);
+
+// 地名、泛稱：單獨出現時什麼都沒指到（/japan、/fukuoka、/日本指南），比對時略過，退回固定推薦。
+// 「japan-weather」「fukuoka-garbage」還是靠後面那個字（weather、garbage）對上。
+const GENERIC = new Set(["japan", "japanese", "fukuoka", "taiwan", "tokyo", "osaka", "travel", "trip", "tips", "日本", "台灣", "台湾", "福岡", "工具", "小工具", "指南", "攻略", "懶人包", "資訊", "查詢", "規定", "介紹", "教學"]);
+const isCjk = (w: string) => /[\u3400-\u9fff]/.test(w);
 
 export function pathWords(path: string): string[] {
   let decoded = path;
@@ -52,13 +81,21 @@ export function pathWords(path: string): string[] {
   const words = decoded
     .toLowerCase()
     .split(/[^a-z0-9\u3040-\u30ff\u3400-\u9fff]+/)
-    .filter((w) => w.length >= 2 && !STOP.has(w));
+    .filter((w) => w.length >= 2 && !STOP.has(w) && !GENERIC.has(w));
   return [...new Set(words)];
 }
 
 function expand(words: string[]): { w: string; weight: number }[] {
   const out: { w: string; weight: number }[] = words.map((w) => ({ w, weight: 1 }));
   for (const w of words) for (const s of SYNONYMS[w] ?? []) out.push({ w: s, weight: 1 });
+  // 中文網址沒有空格：「行李規定」另外拆成兩個字一組（行李、李規、規定），泛稱的組（規定）不算
+  for (const w of words) {
+    if (!isCjk(w) || w.length <= 2) continue;
+    for (let i = 0; i + 2 <= w.length; i++) {
+      const g = w.slice(i, i + 2);
+      if (!GENERIC.has(g)) out.push({ w: g, weight: 1 });
+    }
+  }
   return out;
 }
 
@@ -72,6 +109,11 @@ export function scoreTool(words: string[], c: ToolCandidate): number {
   for (const { w } of expand(words)) {
     if (seen.has(w)) continue;
     seen.add(w);
+    if (isCjk(w)) {
+      // 中文：名稱或關鍵字裡有這個詞就算（keys 的中文是整段，不能用整字比對）
+      if (c.keys.includes(w)) score += 3;
+      continue;
+    }
     if (slugWords.includes(w)) score += 3;
     else if (keyWords.has(w)) score += 2;
     else if (w.length >= 4 && c.keys.includes(w)) score += 1;
@@ -79,8 +121,8 @@ export function scoreTool(words: string[], c: ToolCandidate): number {
   return score;
 }
 
-/** 挑最多 limit 個相關工具；最高分不到 3（沒有一個字真的對上網址或名稱）就回空陣列 */
-export function pickRelated(path: string, candidates: ToolCandidate[], limit = 4): ToolCandidate[] {
+/** 挑最多 limit（預設 3）個相關工具；最高分不到 3（沒有一個字真的對上網址或名稱）就回空陣列 */
+export function pickRelated(path: string, candidates: ToolCandidate[], limit = 3): ToolCandidate[] {
   const words = pathWords(path);
   if (words.length === 0) return [];
   const scored = candidates

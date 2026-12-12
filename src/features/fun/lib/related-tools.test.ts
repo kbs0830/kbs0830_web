@@ -25,6 +25,29 @@ describe("pickRelated", () => {
     expect(pickRelated("/tools/zzzqq", LIST)).toEqual([]);
     expect(pickRelated("/", LIST)).toEqual([]);
   });
+  it("/japan、/fukuoka 這種只有地名的網址不算命中（退回固定推薦）", () => {
+    expect(pickRelated("/japan", LIST)).toEqual([]);
+    expect(pickRelated("/fukuoka", LIST)).toEqual([]);
+    expect(pickRelated("/日本指南", LIST)).toEqual([]);
+  });
+  it("地名後面的字照樣比對：/japan-weather → 天氣", () => {
+    expect(pickRelated("/japan-weather", LIST)[0]?.href).toBe("/tools/japan-weather");
+  });
+  it("power-bank-typo 的 typo 不影響，對到行李規定相關", () => {
+    const L = [...LIST, c("/tools/power-bank", "行動電源", "power bank 行動電源")];
+    expect(pickRelated("/tools/power-bank-typo", L)[0]?.href).toBe("/tools/power-bank");
+  });
+  it("中文網址：/行李規定 → 行李規定速查", () => {
+    expect(pickRelated("/%E8%A1%8C%E6%9D%8E%E8%A6%8F%E5%AE%9A", LIST)[0]?.href).toBe("/tools/luggage-rules");
+  });
+  it("亂碼不命中", () => {
+    expect(pickRelated("/xk9q-zzvv-wpl", LIST)).toEqual([]);
+    expect(pickRelated("/%E0%A4%A", LIST)).toEqual([]);
+  });
+  it("預設最多 3 個", () => {
+    const many = Array.from({ length: 6 }, (_, i) => c(`/tools/airport-${i}`, "機場", "airport"));
+    expect(pickRelated("/airport", many).length).toBe(3);
+  });
   it("最多 limit 個", () => {
     expect(pickRelated("/tools/airport", LIST, 1).length).toBeLessThanOrEqual(1);
   });
