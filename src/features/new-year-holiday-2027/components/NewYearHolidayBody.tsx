@@ -11,6 +11,7 @@ import { monthDay, twClock } from "@/shared/format";
 import { TW_LONG } from "@/features/jp-holidays/lib/tw-jp-holidays";
 import { NYH_CHECKED, NYH_DAYS, NYH_FAQ, NYH_RELATED, NYH_SRC, NYH_SUMMARY, daysUntilHoliday, holidayPhase, taiwanYmd, type NyhFact, type NyhKind, type NyhSrc } from "@/features/new-year-holiday-2027/lib/new-year-holiday";
 import { TDX_SOURCE } from "@/shared/tdx/attribution";
+import { tdxSavingNote } from "@/shared/tdx/saving";
 
 // 2026-12-07：2027 元旦連假交通整合頁。靜態外殼＝總結句＋時間軸＋連結；<Suspense> 裡兩塊要看「今天」與即時資料：
 //   ① 頂部狀態（連假前倒數／進行中／已結束改導向春節）② 國道此刻最慢的一段（跟 /tools/freeway 共用 tdxCached，不新增 TDX 呼叫）。
@@ -98,7 +99,7 @@ async function FreewayCard() {
           <p data-nyh-live className="mt-1 text-sm text-(--text) font-light leading-relaxed text-pretty">
             {roadDirLabel(worst.road, worst.dir)} {worst.from}→{worst.to}，時速約 {Math.round(worst.speed)} 公里（全國 {headline(data.rows).total} 段裡最慢的一段）。
           </p>
-          <p className="text-xs text-(--muted) font-light">更新於 {twClock(data.fetchedAt)}{data.stale ? "（來源暫時連不上，這是上一次的資料）" : ""}。{TDX_SOURCE.zh}。</p>
+          <p className="text-xs text-(--muted) font-light">更新於 {twClock(data.fetchedAt)}{data.stale ? "（來源暫時連不上，這是上一次的資料）" : ""}{tdxSavingNote(false) ? `・${tdxSavingNote(false)}` : ""}。{TDX_SOURCE.zh}。</p>
         </>
       ) : (
         <p className="mt-1 text-sm text-(--muted) font-light">暫時拿不到國道即時資料，稍後再看。</p>

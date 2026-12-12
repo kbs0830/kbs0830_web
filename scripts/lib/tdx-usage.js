@@ -11,6 +11,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { twDate } = require("./tw-time");
+const { SAVING_UNTIL, SAVING_TTL_MS, savingActive } = require("./tdx-saving");
 
 // ===== 省點數模式（2026-12-13）— 調整數字只改這一區 =====
 // 原因：TDX 基礎會員每月 3 點，12/13 已用 2,591 次＝2 點（≥2.4 點＝80%），用到 105% 帳號當月全停。
@@ -20,14 +21,9 @@ const { twDate } = require("./tw-time");
 //   12 月：基礎 3 點、已用 ≥2.4、105%（3.15 點）全停 → 留給網站與使用者手動實驗的約剩 0.75 點；其中一半當預備，
 //   所以上限 40 次（舊 PTX 計點 ≤0.08 點）＋20 MB（≤0.04 點）。計數從這份紀錄開始記的那天起算（TDX 後台的 2,591 次不在內）。
 // 1/1 以後由總機看 logs/tdx-usage.json（node scripts/tdx-usage.js）決定要不要改 SAVING_UNTIL／TTL／上限；沒改就自動恢復各功能原本的 TTL。
-const SAVING_UNTIL = "2026-12-31";
-const SAVING_TTL_MS = 7 * 24 * 3600_000;
 const MONTH_CAPS = { "2026-12": { calls: 40, bytes: 20 * 1024 * 1024 } };
 // 沒列在上面的月份（1 月起）暫用的預設，等總機重新決定：約 2.4 點內
 const DEFAULT_CAP = { calls: 1000, bytes: 200 * 1024 * 1024 };
-
-/** 省點數模式開著嗎（台灣日期到 SAVING_UNTIL 為止） @param {number} [now] */
-const savingActive = (now = Date.now()) => twDate(now) <= SAVING_UNTIL;
 
 const KEEP_DAYS = 62;
 const FLUSH_MS = 5 * 60_000;

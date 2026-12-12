@@ -9,6 +9,7 @@ import LoadingBlock from "@/shared/ui/LoadingBlock";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
+import { tdxSavingNote } from "@/shared/tdx/saving";
 import MethodNote from "@/shared/transport/MethodNote";
 import LineChip from "@/features/mrt/components/LineChip";
 import BikeStateBar from "@/features/kaohsiung-transit-live/components/BikeStateBar";
@@ -41,6 +42,7 @@ function Stamp({ at, now, stale, label }: { at: number; now: number; stale: bool
   return (
     <p className="mt-1 text-xs font-light text-(--muted)">
       {label}更新於 <b className="font-mono font-normal text-(--text)">{twClock(at)}</b>，約 {ago === 0 ? "不到 1" : ago} 分鐘前
+      {tdxSavingNote(false) && <span className="ml-2">（{tdxSavingNote(false)}）</span>}
       {stale && <span className="ml-2 text-(--text)">（資料來源暫時連不上，這是上一次抓到的）</span>}
     </p>
   );

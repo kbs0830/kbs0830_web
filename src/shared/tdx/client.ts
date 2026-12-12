@@ -140,6 +140,8 @@ const isFinal = (e: unknown) =>
  * path 例：`/v2/Rail/THSR/AvailableSeatStatusList/1000`；`$format=JSON` 會自動補上。
  */
 export async function tdxGet<T = unknown>(path: string, { timeoutMs = 10_000, tries = 3 }: TdxGetOptions = {}): Promise<T> {
+  // TDX_OFFLINE=1（測試站／E2E 用）：完全不連網、不計用量；tdxCached 會給磁碟（暫存 data）上的快照，沒有就照降級顯示
+  if (process.env.TDX_OFFLINE === "1") throw new TdxError("TDX_OFFLINE：測試模式不連 TDX", undefined, undefined, "budget");
   const url = `${BASE}/api/basic${path}${path.includes("?") ? "&" : "?"}%24format=JSON`;
   const name = path.split("?")[0];
   let lastErr: unknown;

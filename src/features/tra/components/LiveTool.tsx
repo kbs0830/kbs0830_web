@@ -21,6 +21,7 @@ import StatusPill from "@/shared/transport/StatusPill";
 import TermHint from "@/shared/transport/TermHint";
 import TrainButton from "@/shared/transport/TrainButton";
 import TrainInput from "@/shared/transport/TrainInput";
+import { tdxSavingNote } from "@/shared/tdx/saving";
 import { useHashSync, writeHash } from "@/shared/transport/hash";
 import { codeOfName, nm, PICK_STATIONS, PICK_STATIONS_EN, stationCode, useDebounced, useFetched, useVisible, validStation } from "@/features/tra/components/shared";
 
@@ -51,7 +52,7 @@ function Stamp({ meta, en, failed, at }: { meta: { live: boolean; dataTime: numb
   return (
     <>
       {t ? (en ? `Live data time ${t} (Taipei)` : `即時資料時間 ${t}（台北時間）`) : en ? "No live data, scheduled times only" : "沒有即時資料，只有表定時間"}
-      {en ? " · refreshed every 3 minutes · " : "・每 3 分鐘自動更新・"}
+      {tdxSavingNote(en) ? ` · ${tdxSavingNote(en)} · ` : en ? " · refreshed every 3 minutes · " : "・每 3 分鐘自動更新・"}
       {en ? "source: " : "來源："}
       <a href={TDX_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-(--accent)">
         {en ? "MOTC TDX" : "交通部 TDX"}

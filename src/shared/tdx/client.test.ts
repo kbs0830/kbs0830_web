@@ -237,3 +237,15 @@ describe("省點數模式：7 天 TTL、磁碟快取、當月上限", () => {
     expect(r?.value).toEqual({ v: 1 });
   });
 });
+
+describe("TDX_OFFLINE", () => {
+  it("不連網、不計用量；tdxCached 沒快照回 null", async () => {
+    const f = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", f);
+    vi.stubEnv("TDX_OFFLINE", "1");
+    vi.stubEnv("DATA_DIR", path.join(os.tmpdir(), `tdx-off-${process.pid}`));
+    await expect(tdxGet("/a")).rejects.toMatchObject({ code: "budget" });
+    expect(await tdxCached("off-1", 1000, "/a")).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+});

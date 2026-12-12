@@ -10,6 +10,7 @@ import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
 import CorridorBars, { type BarData } from "@/features/freeway/components/CorridorBars";
 import FreewayRanking, { type RankRow } from "@/features/freeway/components/FreewayRanking";
 import { twClock, durationText } from "@/shared/format";
+import { tdxSavingNote } from "@/shared/tdx/saving";
 import { getFreeway, SECTIONS, SECTIONS_UPDATED, type FreewayData } from "@/features/freeway/lib/live";
 import { cityTimes, corridorBar, headline, roadDirLabel, sortRows, dirLabel, type Row } from "@/features/freeway/lib/model";
 import { TDX_SOURCE } from "@/shared/tdx/attribution";
@@ -73,7 +74,7 @@ function Content({ data }: { data: FreewayData }) {
       <p className="font-serif text-2xl leading-snug text-(--text) text-pretty sm:text-3xl">{headlineText(rows)}</p>
       <p className="mt-3 text-xs font-light text-(--muted)">
         {data.stale ? `目前拿不到新資料，顯示的是 ${twClock(data.snapshot.updatedAt)} 的路況` : `更新於 ${twClock(data.snapshot.updatedAt)}`}
-        ・每 5 分鐘更新・共 {rows.length} 個路段・壅塞＝時速不到 40
+        ・{tdxSavingNote(false) ?? "每 5 分鐘更新"}・共 {rows.length} 個路段・壅塞＝時速不到 40
       </p>
 
       <Section title="壅塞排行 · 最慢的 30 段" hint="時速由低到高。換成「快 → 慢」可以看這 30 段裡跑得最順的。">

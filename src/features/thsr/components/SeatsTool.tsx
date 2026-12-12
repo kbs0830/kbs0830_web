@@ -7,6 +7,7 @@ import { seatsAnswer } from "@/features/thsr/lib/answers";
 import { STATION_IDS, type SeatRow, type SeatStatus } from "@/features/thsr/lib/seats";
 import { STATIONS, TRAINS } from "@/features/thsr/lib/timetable";
 import { TDX_SOURCE } from "@/shared/tdx/attribution";
+import { tdxSavingNote } from "@/shared/tdx/saving";
 import type { Locale } from "@/shared/i18n/config";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import AnswerLead from "@/shared/transport/AnswerLead";
@@ -134,7 +135,7 @@ export default function SeatsTool({ locale = "zh-Hant" }: { locale?: Locale }) {
                 <>
                   {en ? "Updated " : "更新 "}
                   <span className="font-mono">{data.updated.slice(11, 16)}</span>
-                  {data.stale ? (en ? " (older data, TDX not responding)" : "（TDX 暫時沒回應，這是上一次的資料）") : en ? " · refreshed every 3 minutes" : "・每 3 分鐘更新"}
+                  {data.stale ? (en ? " (older data, TDX not responding)" : "（TDX 暫時沒回應，這是上一次的資料）") : tdxSavingNote(en) ? ` · ${tdxSavingNote(en)}` : en ? " · refreshed every 3 minutes" : "・每 3 分鐘更新"}
                 </>
               }
             >
