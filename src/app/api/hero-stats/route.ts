@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readLimitedJson } from "@/shared/server/request-guard";
 import { addHeroReport, heroStatsFile, parseHeroReport, readHeroStats } from "@/features/stats/lib/hero-stats";
-import { writeJsonFile } from "@/shared/server/data-file";
+import { readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { isBrowserUA } from "@scripts/lib/bot-patterns.js";
 import { twDate } from "@scripts/lib/tw-time.js";
 
@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
   const report = parseHeroReport(await readLimitedJson(req, 300));
   if (!report) return new NextResponse(null, { status: 204 });
 
-  writeJsonFile(heroStatsFile(), addHeroReport(readHeroStats(), report, twDate()));
+  const cur = readJsonForRewrite<NonNullable<ReturnType<typeof readHeroStats>>>(heroStatsFile()); // 壞檔不能當成沒有再覆寫
+  if (cur.skip) return new NextResponse(null, { status: 204 });
+  writeJsonFile(heroStatsFile(), addHeroReport(cur.value, report, twDate()));
   return new NextResponse(null, { status: 204 });
 }

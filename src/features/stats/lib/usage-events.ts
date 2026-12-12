@@ -1,7 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { dataFile, readJsonFile, readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { twDate } from "@scripts/lib/tw-time.js";
 import { BROWSERS, DWELL_EDGES, KEEP_DAYS, MAX_BATCH, MSG_MAX, SCROLL_STEPS } from "@/features/stats/lib/usage-shared";
 
@@ -102,7 +102,9 @@ export function recordEvents(events: UsageEvent[], now = Date.now()): number {
   if (events.length === 0) return 0;
   const day = twDate(now);
   const file = dayFile(day);
-  const existing = readJsonFile<DayStore>(file);
+  const cur = readJsonForRewrite<DayStore>(file); // 壞檔不能當成沒有再覆寫
+  if (cur.skip) return 0;
+  const existing = cur.value;
   const store: DayStore = { ...emptyDay(), ...existing };
   for (const ev of events) {
     switch (ev.t) {

@@ -1,5 +1,5 @@
 import "server-only";
-import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { dataFile, readJsonFile, readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { twDate } from "@scripts/lib/tw-time.js";
 import { cleanSearchTerm, isClickTarget } from "./site-search-term";
 
@@ -18,7 +18,9 @@ const KEEP_DAYS = 90;
 const MAX_CLICK_TARGETS = 8;
 
 function mutate(now: number, fn: (day: Record<string, Row>) => void) {
-  const store = readJsonFile<Store>(file()) ?? { days: {} };
+  const cur = readJsonForRewrite<Store>(file()); // 壞檔不能當成沒有再覆寫
+  if (cur.skip) return;
+  const store = cur.value ?? { days: {} };
   const day = twDate(now);
   const rows = (store.days[day] ??= {});
   fn(rows);

@@ -1,5 +1,5 @@
 import "server-only";
-import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { dataFile, readJsonFile, readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { twDate } from "@scripts/lib/tw-time.js";
 
 // /go/<代號> 的點擊次數（TODO E10，2026-11-26）：每天每個代號一個數字，不存 IP、UA、來源頁、cookie。
@@ -9,7 +9,9 @@ type Store = { days: Record<string, Record<string, number>> };
 const file = () => dataFile("GO_CLICKS_FILE", "go-clicks.json");
 
 export function recordGoClick(code: string, now = Date.now()) {
-  const store = readJsonFile<Store>(file()) ?? { days: {} };
+  const cur = readJsonForRewrite<Store>(file()); // 壞檔不能當成沒有再覆寫
+  if (cur.skip) return;
+  const store = cur.value ?? { days: {} };
   const day = twDate(now);
   store.days[day] = { ...store.days[day], [code]: (store.days[day]?.[code] ?? 0) + 1 };
   const keep = Object.keys(store.days).sort().slice(-120);

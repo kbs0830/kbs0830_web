@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { writeJsonFile } from "@/shared/server/data-file";
+import { readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { readLimitedText } from "@/shared/server/request-guard";
 import { cspKey, cspReportFile, parseCspReports, readCspCounts, trustedTypesSummary } from "@/features/ops/lib/csp-reports";
 
@@ -26,7 +26,9 @@ export async function POST(req: NextRequest) {
   }
 
   // 同步 read-modify-write，理由同 /api/visitor-stats（單一 process、中間沒有 await）
-  const counts = readCspCounts();
+  const cur = readJsonForRewrite<ReturnType<typeof readCspCounts>>(cspReportFile()); // 壞檔不能當成沒有再覆寫
+  if (cur.skip) return new NextResponse(null, { status: 204 });
+  const counts = cur.value ?? {};
   for (const r of reports) {
     const key = cspKey(r);
     if (counts[key] === undefined && Object.keys(counts).length >= MAX_KEYS) continue;

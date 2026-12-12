@@ -1,5 +1,5 @@
 import "server-only";
-import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
+import { dataFile, readJsonFile, readJsonForRewrite, writeJsonFile } from "@/shared/server/data-file";
 import { twDate } from "@scripts/lib/tw-time.js";
 
 // 記事最後「這篇有幫到你嗎？」的回饋（TODO B20，2026-11-28）：點一下「有／沒有」就送出，不用登入、不留言。
@@ -17,7 +17,9 @@ type Store = { days: Record<string, Record<string, Counts>> };
 const file = () => dataFile("FEEDBACK_FILE", "feedback.json");
 
 export function recordFeedback(slug: string, helpful: boolean, reason?: Reason, now = Date.now()) {
-  const store = readJsonFile<Store>(file()) ?? { days: {} };
+  const cur = readJsonForRewrite<Store>(file()); // 壞檔不能當成沒有再覆寫
+  if (cur.skip) return;
+  const store = cur.value ?? { days: {} };
   const day = twDate(now);
   const today = (store.days[day] ??= {});
   const c = (today[slug] ??= { yes: 0, no: 0, reasons: {} });
