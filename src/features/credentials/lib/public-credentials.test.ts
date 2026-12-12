@@ -26,6 +26,43 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+describe("verifyUrl", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  const withSource = async (source: unknown) => {
+    writeList([entry({ source })]);
+    const { readPublicCredentials } = await load();
+    return readPublicCredentials()[0].verifyUrl;
+  };
+
+  it("verify＋academy.claude.com＋/verify/<hex> 會輸出重組後的網址", async () => {
+    expect(await withSource({ type: "verify", url: `https://academy.claude.com/verify/${id}` })).toBe(`https://academy.claude.com/verify/${id}`);
+  });
+
+  it("帶 query／hash 的輸出會被丟掉，不含 query", async () => {
+    const v = await withSource({ type: "verify", url: `https://academy.claude.com/verify/${id}?token=SECRET&x=1#frag` });
+    expect(v).toBe(`https://academy.claude.com/verify/${id}`);
+    expect(v).not.toMatch(/[?#]|SECRET/);
+  });
+
+  it.each([
+    ["drive", { type: "drive", url: `https://academy.claude.com/verify/${id}` }],
+    ["gmail", { type: "gmail", url: "https://mail.google.com/mail/u/0/#inbox/abc" }],
+    ["drive 網址", { type: "drive", url: "https://drive.google.com/file/d/xyz" }],
+    ["http", { type: "verify", url: `http://academy.claude.com/verify/${id}` }],
+    ["其他 host", { type: "verify", url: `https://evil.example.com/verify/${id}` }],
+    ["子網域冒充", { type: "verify", url: `https://academy.claude.com.evil.com/verify/${id}` }],
+    ["帶帳密", { type: "verify", url: `https://academy.claude.com@evil.com/verify/${id}` }],
+    ["路徑不符", { type: "verify", url: "https://academy.claude.com/certificates/abc" }],
+    ["id 太短", { type: "verify", url: "https://academy.claude.com/verify/abc123" }],
+    ["id 非 hex", { type: "verify", url: "https://academy.claude.com/verify/" + "g".repeat(32) }],
+    ["多一層路徑", { type: "verify", url: `https://academy.claude.com/verify/${id}/x` }],
+    ["壞網址", { type: "verify", url: "not a url" }],
+    ["沒有 source", undefined],
+  ])("%s → null", async (_n, source) => {
+    expect(await withSource(source)).toBeNull();
+  });
+});
+
 describe("readPublicCredentials", () => {
   it("沒有清單檔或壞掉 → 空陣列，不丟例外", async () => {
     const { readPublicCredentials } = await load();
@@ -38,7 +75,7 @@ describe("readPublicCredentials", () => {
     writeList([entry()]);
     const { readPublicCredentials } = await load();
     const [c] = readPublicCredentials();
-    expect(Object.keys(c).sort()).toEqual(["category", "date", "dateEnd", "hours", "issuer", "name", "publicId"]);
+    expect(Object.keys(c).sort()).toEqual(["category", "date", "dateEnd", "hours", "issuer", "name", "publicId", "verifyUrl"]);
     const json = JSON.stringify(readPublicCredentials());
     for (const secret of ["SECRET-NO-123", "丙級", "同學姓名", "example.com", "a.jpg", "demo-cert"]) expect(json).not.toContain(secret);
   });

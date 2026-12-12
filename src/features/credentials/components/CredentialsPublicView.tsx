@@ -14,6 +14,21 @@ const rank = (c: string) => {
   return i < 0 ? ORDER.length : i;
 };
 
+/** 外連到發證單位官方驗證頁：克制的小字連結，開新頁 */
+function VerifyLink({ url, name }: { url: string; name: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`官方驗證：${name}（開新分頁，前往發證單位網站）`}
+      className="text-xs font-light text-(--accent) underline-offset-4 hover:underline"
+    >
+      官方驗證 <span aria-hidden="true">↗</span>
+    </a>
+  );
+}
+
 export const INTRO = "證照、競賽獲獎、研習與志工服務的名稱、日期與發證單位。每一項有自己的驗證網址；本站不公開證書影本與證號，要查驗真偽請向發證單位確認。";
 
 export function CredentialsPublicList({ items }: { items: PublicCredential[] }) {
@@ -47,6 +62,12 @@ export function CredentialsPublicList({ items }: { items: PublicCredential[] }) 
                           )}
                         </span>
                       </Link>
+                      {c.verifyUrl && (
+                        <div className="pb-3.5 -mt-1.5 sm:grid sm:grid-cols-[9.5rem_1fr] sm:gap-x-6">
+                          <span className="hidden sm:block" aria-hidden="true" />
+                          <VerifyLink url={c.verifyUrl} name={c.name} />
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -77,6 +98,11 @@ export function CredentialPublicDetail({ item }: { item: PublicCredential }) {
           </div>
         ))}
       </dl>
+      {item.verifyUrl && (
+        <p className="mt-6 text-sm font-light text-(--muted) leading-relaxed">
+          由發證單位網站驗證：<VerifyLink url={item.verifyUrl} name={item.name} />
+        </p>
+      )}
       <p className="mt-6 text-sm font-light text-(--muted) leading-relaxed">
         這一頁只列基本資訊，不含證書影本與證號。要查驗真偽，請向發證單位確認；需要原件時請聯絡站長。
       </p>
