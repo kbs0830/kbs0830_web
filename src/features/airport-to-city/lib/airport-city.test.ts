@@ -49,7 +49,16 @@ describe("機場到市區資料", () => {
     expect(fuk.modes[0].id).toBe("shuttle");
     expect(intlTotals(fuk).map((r) => [r.to.zh, r.total])).toEqual([["博多站", 15], ["天神站", 21]]);
     expect(intlTotals(fuk)[0].to.en).toBe("Hakata Station");
-    for (const a of AIRPORTS.filter((x) => x.slug !== "fuk")) expect(intlTotals(a)).toEqual([]);
+    for (const a of AIRPORTS.filter((x) => x.slug !== "fuk" && x.slug !== "kix")) expect(intlTotals(a)).toEqual([]);
+  });
+  it("關西 T2（LCC）合計：接駁 7～9 分（官方）＋南海／JR；接駁卡出處是關西機場官網", () => {
+    const kix = airportBySlug("kix")!;
+    const sh = kix.modes.find((m) => m.id === "shuttle-t2")!;
+    expect([sh.min, sh.max, sh.kind, sh.fare?.min]).toEqual([7, 9, "free", 0]);
+    expect(sh.src.url).toBe("https://www.kansai-airport.or.jp/en/access/to-airport/bus");
+    expect(sh.freq).toBeUndefined();
+    expect(intlTotals(kix).map((r) => [r.id, r.total, r.totalMax])).toEqual([["rapit", 41, 49], ["airport-express", 52, 59], ["jr", 77, 79]]);
+    expect(intlTotals(kix)[0].to.zh).toBe("難波站");
   });
   it("英文字串沒有漢字、日文假名也沒有", () => {
     for (const t of enStrings()) {

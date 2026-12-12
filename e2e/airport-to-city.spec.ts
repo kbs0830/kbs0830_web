@@ -43,6 +43,16 @@ test("總覽：每張卡有票價與可點提示", async ({ page }) => {
   await expect(cards.first()).toContainText("日圓");
 });
 
+test("關西頁：T2（LCC）落地的合計（接駁 7～9 分＋南海／JR）", async ({ page }) => {
+  await page.goto("/tools/airport-to-city/kix");
+  const box = page.locator("#intl-total");
+  await expect(box).toContainText("約 41～49 分");
+  await expect(box).toContainText("約 77～79 分");
+  await expect(box).toContainText("不含等車");
+  await page.goto("/en/tools/airport-to-city/kix");
+  await expect(page.locator("#intl-total")).toContainText("About 41–49 min");
+});
+
 test("不存在的機場是 404", async ({ page }) => {
   const res = await page.goto("/tools/airport-to-city/xxx");
   expect(res?.status()).toBe(404);

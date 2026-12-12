@@ -49,7 +49,14 @@ export interface CityAirport {
   title: Bi;
   modes: Mode[];
   /** 國際線落地要先搭接駁才到得了車站（福岡）：shuttleId 是接駁那張卡，viaIds 是接駁之後再搭的卡；合計＝接駁分鐘＋該卡分鐘 */
-  intl?: { shuttleId: string; viaIds: string[] };
+  intl?: {
+    shuttleId: string;
+    viaIds: string[];
+    /** 合計卡標題、說明、「最快那張卡」的提醒；沒給就用福岡的預設字樣。add 裡的 {m} 換成接駁分鐘 */
+    heading?: Bi;
+    note?: Bi;
+    add?: Bi;
+  };
   /** 官方列出的其他車站所要時間（羽田用），只放官方有寫的 */
   extraTimes?: { to: Bi; min: number }[];
   tips: Bi[];
@@ -375,6 +382,20 @@ export const AIRPORTS: CityAirport[] = [
     },
     modes: [
       {
+        id: "shuttle-t2",
+        kind: "free",
+        name: { zh: "第 2 航廈（LCC）⇄ 第 1 航廈 免費接駁巴士", en: "Free shuttle between Terminal 2 (LCC) and Terminal 1" },
+        to: { zh: "第 1 航廈（電車站在這裡）", en: "Terminal 1 (where the train station is)" },
+        min: 7,
+        max: 9,
+        fare: { min: 0 },
+        how: {
+          zh: "官方說明從 AEROPLAZA 發車的免費巴士，約 7～9 分鐘（2026-12-13 查證）。官方頁沒有寫班距，所以這裡不寫；從第 2 航廈（LCC）落地的人要把這段加進行程。",
+          en: "The airport's official page says a free bus runs from AEROPLAZA, about 7 to 9 minutes (checked 2026-12-13). The page gives no frequency, so none is shown here. Add this leg if you land at Terminal 2 (low-cost carriers).",
+        },
+        src: { label: "關西機場：航廈間接駁巴士", url: "https://www.kansai-airport.or.jp/en/access/to-airport/bus" },
+      },
+      {
         id: "rapit",
         kind: "express",
         name: { zh: "南海 特急 Rapi:t（全車指定席）", en: "Nankai Rapi:t limited express (all reserved)" },
@@ -428,6 +449,13 @@ export const AIRPORTS: CityAirport[] = [
         src: { label: "關西機場：交通", url: "https://www.kansai-airport.or.jp/" },
       },
     ],
+    intl: {
+      shuttleId: "shuttle-t2",
+      viaIds: ["rapit", "airport-express", "jr"],
+      heading: { zh: "從第 2 航廈（LCC）落地 · 全程大約這麼久", en: "Landing at Terminal 2 (low-cost carriers): about this long" },
+      note: { zh: "不含等車時間，也不含入境審查與領行李。第 1 航廈落地的人沒有接駁這一段，直接到電車站即可。", en: "Waiting for the bus and the train is not included, and neither are immigration and baggage claim. If you land at Terminal 1 there is no shuttle leg; go straight to the train station." },
+      add: { zh: "從第 2 航廈（LCC）落地要先搭免費接駁巴士到第 1 航廈，再加約 {m} 分鐘。", en: "Landing at Terminal 2 (low-cost carriers)? Add about {m} minutes for the free shuttle bus to Terminal 1 first." },
+    },
     tips: [
       { zh: "電車站在第 1 航廈（T1）；第 2 航廈（LCC）要搭免費接駁巴士到 T1 再轉電車。", en: "The train station is at Terminal 1. From Terminal 2 (low-cost carriers) take the free shuttle bus to Terminal 1 first." },
     ],
@@ -703,13 +731,43 @@ export function fareText(m: Mode, en: boolean): string | null {
   return en ? `About ¥${range}` : `約 ${range.replace("–", "～")} 日圓`;
 }
 
-/** 國際線落地的全程合計（接駁＋地鐵，不含等車）；沒有 intl 的機場回空陣列 */
-export function intlTotals(a: CityAirport): { to: Bi; shuttleMin: number; rideMin: number; total: number }[] {
+export interface IntlRow {
+  id: string;
+  to: Bi;
+  /** 接駁之後搭的那一段：地鐵就叫「地鐵」，其他用該卡的名稱（去掉括號） */
+  ride: Bi;
+  shuttleMin: number;
+  shuttleMax: number;
+  rideMin: number;
+  rideMax: number;
+  /** 合計最短（＝舊的 total）與最長；沒有範圍時兩個相等 */
+  total: number;
+  totalMax: number;
+}
+
+/** 國際線（或關西 T2）落地的全程合計（接駁＋搭乘，不含等車）；沒有 intl 的機場回空陣列 */
+export function intlTotals(a: CityAirport): IntlRow[] {
   if (!a.intl) return [];
   const shuttle = a.modes.find((m) => m.id === a.intl!.shuttleId);
   if (!shuttle) return [];
   return a.intl.viaIds.flatMap((id) => {
     const m = a.modes.find((x) => x.id === id);
-    return m ? [{ to: { zh: m.to.zh.replace(/（.*）$/, ""), en: m.to.en.replace(/ \(.*\)$/, "") }, shuttleMin: shuttle.min, rideMin: m.min, total: shuttle.min + m.min }] : [];
+    if (!m) return [];
+    const sMax = shuttle.max ?? shuttle.min;
+    const rMax = m.max ?? m.min;
+    const strip = (b: Bi): Bi => ({ zh: b.zh.replace(/（.*）$/, ""), en: b.en.replace(/ \(.*\)$/, "") });
+    return [
+      {
+        id,
+        to: strip(m.to),
+        ride: m.kind === "subway" ? { zh: "地鐵", en: "subway" } : strip(m.name),
+        shuttleMin: shuttle.min,
+        shuttleMax: sMax,
+        rideMin: m.min,
+        rideMax: rMax,
+        total: shuttle.min + m.min,
+        totalMax: sMax + rMax,
+      },
+    ];
   });
 }

@@ -59,25 +59,29 @@ type HubSort = "time";
 const hubSortOptions = (en: boolean): SortOption<HubSort>[] => [{ key: "time", label: en ? "Fastest ride into the city" : "最快到市區的時間", asc: en ? "Shortest first" : "短 → 長", desc: en ? "Longest first" : "長 → 短" }];
 
 /** 國際線落地的全程合計（福岡）：放在第一屏，白話結論＋每一段的分鐘；明講不含等車 */
+function rangeText(min: number, max: number): string {
+  return max !== min ? `${min}–${max}` : `${min}`;
+}
+
 function IntlTotal({ a, en }: { a: CityAirport; en: boolean }) {
   const rows = intlTotals(a);
   if (rows.length === 0) return null;
   return (
     <section id="intl-total" aria-labelledby="intl-total-h" className="mb-6 rounded-sm border border-(--border) border-l-2 border-l-(--accent) bg-(--surface) px-4 py-4">
       <h2 id="intl-total-h" className="text-sm font-normal text-(--text) leading-snug text-pretty">
-        {en ? "Flying in from Taiwan (international flight): about this long" : "從台灣飛來是國際線 · 全程大約這麼久"}
+        {a.intl ? (en ? (a.intl.heading?.en ?? "Flying in from Taiwan (international flight): about this long") : (a.intl.heading?.zh ?? "從台灣飛來是國際線 · 全程大約這麼久")) : null}
       </h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {rows.map((r) => (
-          <li key={r.to.zh}>
+          <li key={r.id}>
             <p className="text-sm font-light text-(--muted)">{en ? `To ${r.to.en}` : `到${r.to.zh}`}</p>
-            <p className="text-3xl font-light text-(--text) font-mono tabular-nums">{minutesText({ min: r.total }, en)}</p>
-            <p className="text-xs font-light text-(--muted)">{en ? `Free shuttle bus ${r.shuttleMin} min + subway ${r.rideMin} min` : `免費接駁巴士 ${r.shuttleMin} 分 ＋ 地鐵 ${r.rideMin} 分`}</p>
+            <p className="text-3xl font-light text-(--text) font-mono tabular-nums">{minutesText({ min: r.total, max: r.totalMax }, en)}</p>
+            <p className="text-xs font-light text-(--muted)">{en ? `Free shuttle bus ${rangeText(r.shuttleMin, r.shuttleMax)} min + ${r.ride.en} ${rangeText(r.rideMin, r.rideMax)} min` : `免費接駁巴士 ${rangeText(r.shuttleMin, r.shuttleMax)} 分 ＋ ${r.ride.zh} ${rangeText(r.rideMin, r.rideMax)} 分`}</p>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-xs font-light text-(--muted) leading-relaxed text-pretty">
-        {en ? "Waiting for the bus and the train is not included, and neither are immigration and baggage claim." : "不含等車時間，也不含入境審查與領行李。國內線航廈直結地鐵，沒有接駁這一段，博多只要約 5 分。"}
+        {en ? (a.intl?.note?.en ?? "Waiting for the bus and the train is not included, and neither are immigration and baggage claim.") : (a.intl?.note?.zh ?? "不含等車時間，也不含入境審查與領行李。國內線航廈直結地鐵，沒有接駁這一段，博多只要約 5 分。")}
       </p>
     </section>
   );
@@ -309,7 +313,11 @@ export function AirportCityHubView({ locale = "zh-Hant" }: { locale?: Locale }) 
                   <p className="mt-1 text-sm font-light text-(--text) font-mono">{fareText(fastest, en) ?? (en ? "Fare: see the official site" : "票價：請查官方")}</p>
                   {a.intl && (
                     <p className="mt-1 text-xs font-light text-(--muted) leading-relaxed text-pretty">
-                      {en ? `International arrivals: add about ${intlTotals(a)[0]?.shuttleMin} minutes for the free shuttle bus first.` : `國際線落地要先搭免費接駁巴士，再加約 ${intlTotals(a)[0]?.shuttleMin} 分鐘。`}
+                      {(() => {
+                        const t = intlTotals(a)[0];
+                        const m = t ? rangeText(t.shuttleMin, t.shuttleMax) : "";
+                        return en ? (a.intl.add?.en ?? "International arrivals: add about {m} minutes for the free shuttle bus first.").replace("{m}", m) : (a.intl.add?.zh ?? "國際線落地要先搭免費接駁巴士，再加約 {m} 分鐘。").replace("{m}", m);
+                      })()}
                     </p>
                   )}
                   <p className="mt-3 flex items-center justify-between text-xs text-(--accent)">
