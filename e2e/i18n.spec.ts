@@ -35,10 +35,15 @@ const head = async (page: Page, path: string) => {
   expect(res.status(), path).toBe(200);
   return res.text();
 };
+// E2E_I18N_SMOKE=1（2026-12-13，test-server.js e2e --changed 只因「固定 smoke」帶進來時設，見 scripts/lib/e2e-map.json 的 smokeEnv）：
+// 三個逐頁迴圈各只留幾頁（首頁、文章、工具），其餘留給總機 --merge 的整套；被規則挑到（改到 i18n、英文頁…）時照完整跑
+const SMOKE = !!process.env.E2E_I18N_SMOKE;
+const SMOKE_PATHS = new Set(["/", "/en", "/blog/tailwind-v4-bracket-var", "/en/blog/tailwind-v4-bracket-var", "/tools/airport-distance", "/en/tools/airport-distance", "/en/resume", "/tools/election-map"]);
+const sample = <T,>(list: T[], key: (x: T) => string) => (SMOKE ? list.filter((x) => SMOKE_PATHS.has(key(x))) : list);
 const attr = (html: string, re: RegExp) => html.match(re)?.[1];
 const hreflang = (html: string, lang: string) => attr(html, new RegExp(`<link rel="alternate" hrefLang="${lang}" href="([^"]+)"`, "i"));
 
-for (const [zh, en] of PAIRS) {
+for (const [zh, en] of sample(PAIRS, ([zh]) => zh)) {
   test(`${zh} ⇄ ${en}：html lang、canonical、hreflang 兩邊互指、og:locale`, async ({ page }) => {
     const zhHtml = await head(page, zh);
     const enHtml = await head(page, en);
@@ -61,7 +66,7 @@ for (const [zh, en] of PAIRS) {
   });
 }
 
-for (const path of ZH_ONLY) {
+for (const path of sample(ZH_ONLY, (p) => p)) {
   test(`${path}：只有中文，不能有 hreflang`, async ({ page }) => {
     const html = await head(page, path);
     // 頁尾、選單的語言切換連結（<a hreflang>）不算，看的是 <link rel="alternate" hreflang>
@@ -110,11 +115,11 @@ test("只有中文的頁面：頁尾的 English 連到英文首頁", async ({ pa
   await expect(link).toHaveAttribute("title", /only in Chinese/);
 });
 
-for (const path of ["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school", "/en/blog", "/en/blog/tailwind-v4-bracket-var", "/en/blog/tunnel-down-four-days", "/en/blog/typescript-7-alongside-typescript-eslint", "/en/now", "/en/uses", "/en/developers", "/en/colophon",
+for (const path of sample(["/en", "/en/resume", "/en/projects/fr24-receiver", "/en/projects/yen-rate-analyzer", "/en/projects/school", "/en/blog", "/en/blog/tailwind-v4-bracket-var", "/en/blog/tunnel-down-four-days", "/en/blog/typescript-7-alongside-typescript-eslint", "/en/now", "/en/uses", "/en/developers", "/en/colophon",
   // 其他公開頁（2026-12-02）。/en/changelog 的項目內容是 git 訊息（標 lang="zh-Hant"），框架文字照樣不能有漢字
   "/en/2026", "/en/privacy", "/en/cookies", "/en/terms", "/en/accessibility", "/en/license", "/en/ai", "/en/security", "/en/ask", "/en/changelog", "/en/flights", "/en/hotels", "/en/travel",
   "/en/airports", "/en/airports/khh", "/en/radar", "/en/radar/zukan", "/en/stats", "/en/status", "/en/blog/tags/privacy",
-  ...TOOLS_A.map((t) => `/en/tools/${t}`), ...TOOLS_TRA.map((t) => `/en/tools/${t}`), "/en/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/nrt-khh", "/en/tools/japan-month", "/en/tools/japan-month/1", "/en/tools/japan-month/5", "/en/tools/japan-month/12", "/en/tools/leave-planner"]) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
+  ...TOOLS_A.map((t) => `/en/tools/${t}`), ...TOOLS_TRA.map((t) => `/en/tools/${t}`), "/en/tools/airport-distance/tpe-fuk", "/en/tools/airport-distance/nrt-khh", "/en/tools/japan-month", "/en/tools/japan-month/1", "/en/tools/japan-month/5", "/en/tools/japan-month/12", "/en/tools/leave-planner"], (p) => p)) test(`${path}：看得到的文字沒有漏翻的中文（日文點綴標了 lang=ja 的不算）`, async ({ page }) => {
   if (path === "/en") await gotoReady(page, path);
   else await page.goto(path);
   const leftovers = await page.evaluate(() => {

@@ -40,6 +40,10 @@
 // build 快取（2026-12-02）：Turbopack 的編譯快取放在 <distDir>/cache，以前每次 build 都用全新的 .next-test-<port>（stop 還整個刪掉），次次冷 build。
 //   現在每個 worktree 在自己的 .next-test-cache/ 留一份：build 前搬進 .next-test-<port>/cache、build 成功後搬回來（同一顆磁碟 rename，不複製），
 //   同一個 worktree 第二次以後的 build 就吃得到快取。**不同 worktree 不共用**（程式不同、12/01 發生過快取被污染部署壞掉）；build 失敗就把快取丟掉（跟 deploy.ps1 一樣）；--no-cache 這次不用也不留
+//   新 worktree 拿正式站最近一次成功部署的快取（.live/.next-a|b/cache/turbopack）當種子：2026-12-13 實測沒變快、不做——
+//   冷 build 136／120／87 秒 vs 種子 129／117 秒（編譯 54／25／19 vs 26／35 秒），差距在負載雜訊內；輸出（路由表、242 個 chunk 檔名、1374 頁 HTML）跟冷 build 完全相同，安全但沒用。
+//   原因：worktree 裡 Turbopack root 是正式站資料夾，快取 key 含 .claude/worktrees/<名字>/ 路徑，只有 node_modules 那部分對得上（12/03 複製別的 worktree 也一樣）。
+//   熱 build 也只省編譯那段：產生靜態頁（2167 頁）在多個工人同時跑時要 40～77 秒，佔一半以上（細節在 kbs-testing 技能）
 //   只想測排隊本身：TEST_SERVER_FAKE_BUILD=<秒> 把 build 換成等幾秒、不開 server（TEST_SERVER_FAKE_E2E=<秒> 同理，子行程會真的被壓成低優先順序）；TEST_QUEUE_DIR=<暫存資料夾> 跟真的隊伍分開
 // E2E 進度（2026-12-07，工人看板的進度條）：E2E 跑的時候解析 line reporter 的 [n/N]，數字有變最多每 TEST_E2E_PROGRESS_SEC（預設 5）秒
 //   寫進自己的號碼牌（progress: { done, total, at }），跑完把項數記進歷史（history.json 的 runs，看板說明「平常約 N」的樣本、算每項平均）。
@@ -102,15 +106,16 @@ const queueTimeoutMs = envNum("TEST_QUEUE_TIMEOUT_MIN", 30) * 60_000;
 
 /**
  * 排隊拿名額 → 做 → 記下花多久（下次估等待時間用）→ 放掉名額。
- * work 會拿到 ctx：ctx.update(patch) 在自己的號碼牌上多寫欄位（E2E 進度）；ctx.items＝這次跑了幾項（記進歷史，看板算每項平均）
+ * work 會拿到 ctx：ctx.update(patch) 在自己的號碼牌上多寫欄位（E2E 進度）；ctx.items＝這次跑了幾項（記進歷史，看板算每項平均）；
+ * ctx.skipHistory＝這次不記（build 失敗：12/13 歷史裡的 2、3 秒就是秒失敗的 build，產生靜態頁就要 20 秒以上，不可能是成功的熱 build，會把「平常約 N 秒」拉低）
  */
 async function heavy(kind, info, work, { recordHistory = true } = {}) {
   const slot = await queue.acquire(kind, info, { timeoutMs: queueTimeoutMs });
   if (slot.waitedMs >= 5000) console.log(`輪到了（排了 ${Math.round(slot.waitedMs / 1000)} 秒）`);
-  const ctx = { update: slot.update, items: null };
+  const ctx = { update: slot.update, items: null, skipHistory: false };
   try {
     const r = await work(ctx);
-    if (recordHistory) queue.record(kind, Date.now() - slot.startedAt, { items: ctx.items });
+    if (recordHistory && !ctx.skipHistory) queue.record(kind, Date.now() - slot.startedAt, { items: ctx.items });
     return r;
   } finally {
     slot.release();
@@ -428,7 +433,7 @@ async function start(a) {
     // 舊資料夾的 types 還指著那 3 頁，build 直接 TS2307 失敗（跟要測的改動無關）
     fs.copyFileSync(path.join(repo, "tsconfig.json"), path.join(repo, "tsconfig.deploy.json"));
     const buildLog = path.join(base, "build.log");
-    const ok = await heavy("build", { port, root: repo }, async () => {
+    const ok = await heavy("build", { port, root: repo }, async (ctx) => {
       const warm = a["no-cache"] ? false : takeCache(distDir);
       console.log(`build → ${distDir}（低優先順序，${warm ? "用上次的編譯快取" : "冷 build，沒有快取"}，log：${buildLog}）…`);
       const t = Date.now();
@@ -437,6 +442,7 @@ async function start(a) {
       fs.closeSync(out);
       giveBackCache(distDir, status === 0 && !a["no-cache"]);
       if (status !== 0) {
+        ctx.skipHistory = true;
         console.error(`build 失敗（exit ${status}）：\n${tail(buildLog)}`);
         return false;
       }

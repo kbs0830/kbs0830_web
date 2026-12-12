@@ -7,7 +7,10 @@ import { expect, test } from "@playwright/test";
 // 2026-12-01 雙語版：英文頁一樣只能寫 PINGWEI LI
 const PAGES = ["/", "/en", "/projects", "/en/projects", "/about", "/en/about", "/en/resume", "/en/projects/kbs0830-web", "/en/blog", "/en/blog/task-scheduler-72-hours", "/en/now", "/en/uses", "/en/developers", "/en/colophon", "/en/2026", "/en/privacy", "/en/cookies", "/en/terms", "/en/accessibility", "/en/license", "/en/ai", "/en/security", "/en/ask", "/en/changelog", "/en/flights", "/en/hotels", "/en/travel", "/en/airports", "/en/airports/khh", "/en/radar", "/en/radar/zukan", "/en/stats", "/en/status", "/en/tools/japan-month/12", "/en/tools/flight-number", "/tools/flight-number", "/resume", "/now", "/uses", "/flights", "/hotels", "/radar", "/airports", "/airports/khh", "/stats", "/changelog", "/status", "/colophon", "/credentials", "/credentials/zzzzzzzzzz", "/developers", "/travel", "/blog", "/blog/task-scheduler-72-hours", "/projects/kbs0830-web", "/privacy", "/cookies", "/terms", "/accessibility", "/license", "/ai", "/security"];
 
-for (const path of PAGES) {
+// E2E_PRIVACY_SMOKE=1（2026-12-13，test-server.js e2e --changed 只因「固定 smoke」帶進來時設，見 scripts/lib/e2e-map.json 的 smokeEnv）：
+// 只查頁框不同的 6 頁（中英首頁、中文 PageShell、英文頁、中英文章），其餘 56 頁留給總機 --merge 的整套。改到這支或 credentials 規則挑到時照完整跑
+const SMOKE_PAGES = ["/", "/en", "/about", "/en/resume", "/blog/task-scheduler-72-hours", "/en/blog/task-scheduler-72-hours"];
+for (const path of process.env.E2E_PRIVACY_SMOKE ? PAGES.filter((p) => SMOKE_PAGES.includes(p)) : PAGES) {
   test(`${path}：畫面上看不到本名、也沒有 Facebook 連結`, async ({ page }) => {
     await page.goto(path);
     // innerText 只算真的顯示出來的文字（<script> 裡的 JSON-LD 不算）；<title> 跟 meta description 會出現在搜尋結果，也要檢查

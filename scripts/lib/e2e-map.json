@@ -30,7 +30,8 @@
   "scanAffectedMax": 150,
   "_scanImporters": "改到這些檔：沿反向 import 找用到它的 page／layout，照 sitemap 展開成實際網址加進全站掃描（scripts/lib/import-graph.js，2026-12-12 JaOutfitGuide 事故）。加起來超過 scanAffectedMax 頁 → 總機模式改全站掃描、工人模式留給總機",
   "smoke": ["privacy", "i18n", "a11y", "theme"],
-  "smokeEnv": { "a11y": { "E2E_A11Y_SMOKE": "1" } },
+  "smokeEnv": { "a11y": { "E2E_A11Y_SMOKE": "1" }, "i18n": { "E2E_I18N_SMOKE": "1" }, "privacy": { "E2E_PRIVACY_SMOKE": "1" } },
+  "_smokeEnv": "只因固定 smoke 被挑到的 spec 用精簡模式（2026-12-13）：smoke 從 185 項縮到 39 項（i18n 111→21、privacy 64→8、a11y 46→8、theme 2）。被別的規則挑到、或改到 spec 本身就照完整跑；整套由總機 --merge 跑",
   "groups": {
     "home": ["about-tabs", "home-layout", "footer", "contact", "portfolio-filter-transition", "portfolio-focus-order", "project-detail", "konami-egg", "terminal-mode", "sibling-index", "keyboard-shortcuts", "hero-webgpu"],
     "shared": ["navbar", "visual-guard", "quick-jump", "keyboard-shortcuts", "alignment", "share-meta", "footer"],

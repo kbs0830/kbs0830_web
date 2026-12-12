@@ -73,6 +73,17 @@ describe("selectSpecs", () => {
     const r = pick("src/features/totally-new/thing.ts");
     expect(r.specs).toEqual([...map.smoke].toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   });
+  it("只因 smoke 被挑到的 spec 帶精簡模式的環境變數；被規則挑到、改到 spec 本身就照完整跑（2026-12-13）", () => {
+    const r = pick("src/features/totally-new/thing.ts");
+    expect(r.env).toEqual({ E2E_A11Y_SMOKE: "1", E2E_I18N_SMOKE: "1", E2E_PRIVACY_SMOKE: "1" });
+    // credentials 規則明列 privacy：privacy 完整跑，i18n、a11y 照舊精簡
+    const c = pick("src/features/credentials/x.ts");
+    expect(c.env.E2E_PRIVACY_SMOKE).toBeUndefined();
+    expect(c.env.E2E_I18N_SMOKE).toBe("1");
+    expect(pick("e2e/i18n.spec.ts").env.E2E_I18N_SMOKE).toBeUndefined();
+    // 每個精簡模式的 spec 都要是 smoke 的一員（不是 smoke 的設了也不會生效）
+    for (const s of Object.keys(map.smokeEnv)) expect(map.smoke).toContain(s);
+  });
   it("文章：blog 組＋smoke", () => {
     const r = pick("content/blog/foo.mdx");
     expect(r.specs).toEqual(expect.arrayContaining(["blog-article", "post-feedback", "privacy"]));

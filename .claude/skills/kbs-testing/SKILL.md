@@ -175,6 +175,9 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
   - 三種情境（`test-server.js start`，已扣掉排隊等待，CPU 53～100% 忙碌時量）：冷 build（`--no-cache`）**103 秒**、冷 build 並存快取 93 秒、熱·沒改檔 **70～78 秒**、熱·改一個檔 **77 秒**（編譯 7.8 秒）；後來機器沒那麼忙時熱 build 量到 **51～61 秒**。同樣是熱 build，忙／閒差到 25 秒，所以「build 變慢」多半是別的工人在跑、不是快取失效
   - **快取會不會讓 build 結果錯**：在 `Eyebrow.tsx` 加一個標記字串、熱快取 build → 標記出現在 39 個輸出檔；還原再 build → 0 個。另外同 commit 的兩個 worktree（一個冷 build、一個吃別人的快取）產出的 `static/chunks` 191 個檔名完全相同。改檔後快取有正確失效、沒有看到污染
   - **跨 worktree 共用快取（把 A 的快取複製給 B 當種子）：沒有用、不要做**。B 吃了 A 的快取，編譯 **44 秒（比冷 build 的 31 秒還慢）**、快取資料夾從 259 MB 脹到 537 MB（兩份都留著）。原因：`next.config.ts` 在 worktree 裡把 Turbopack root 拉到正式站資料夾，原始檔路徑含 `.claude/worktrees/<名字>/`，每個 worktree 的 key 都不同，只有 node_modules 那一小部分對得上
+  - **正式站部署的快取當種子（2026-12-13 再量一次，Next 16.5.1）：也沒用、不要做**。新 worktree 第一次 build 前把 `.live/<線上那槽>/cache/turbopack` 複製（330 MB、0.5～0.7 秒）進來：冷 build 136／120／87 秒、種子 129／117 秒，編譯 54／25／19 vs 26／35 秒——差距小於負載造成的起伏（同 worktree 熱 build 編譯 5.7 秒那次總共也要 104 秒、另一次 174 秒）。原因同上：key 含路徑。
+    **安全性有確認**：7 次 build（冷 3、種子 2、熱 2）的路由表 343 行、`static/chunks` 242 個檔名完全相同；1374 頁 HTML 去掉 build id 後 6 次相同，1 次熱 build 有 47 頁航線頁不同——那些頁 build 時抓天氣／日幣（`"use cache"`），其他 6 次天氣都被 open-meteo 回 429、卡片沒出來（推測那次有抓到，HTML 已刪無法逐字確認 (?)）
+  - **歷史裡 2～3 秒的 build 是失敗的 build**（產生靜態頁就要 20 秒以上，不可能是成功的熱 build）：2026-12-13 起失敗的 build 不記進 `history.json`，看板的「平常約 N 秒」不會被拉低
   - **磁碟**：每個 worktree 的 `.next-test-cache` 約 **260 MB**，每多 build 一次約 +3 MB（5 次 256 → 273）；`.next-test-<port>` build 資料夾另外 300～800 MB，`stop` 會刪。20 個 worktree 同時存在約 5 GB 快取，worktree 刪掉就跟著沒了
   - **`turbopackGc`（實驗功能，清掉沒用到的快取）沒開**：文件預設 `false`、閒置 3 天才會清，單一 worktree 的快取幾個 build 只長幾 MB，沒有要解的問題
   - **Next 16.5.0（2026-12-02 發布，npm latest）查過 release notes＋比對 16.5 套件裡的文件（沒安裝、沒升級）**：build 快取**沒有改名、沒有轉正式**，`experimental.turbopackFileSystemCacheForBuild`／`ForDev` 仍是預設 `true`，文件跟 16.4.6 逐字相同（只差連結寫法）。
@@ -185,7 +188,7 @@ CI 跟一般 `test-server.js start` 都是空的 data，所以小卡從沒進過
   - **唯一還有空間的是靜態頁數量**（要動程式、沒做）：1667 頁裡 `/md` 258、`/blog/*/opengraph-image` 91＋`/en` 64＋作品 32、`/api/v1/posts` 91＋專案 16、`airport-distance` 三語 228、九個城市天氣×三語×13 個月 351。測試 build 少產生幾組可以省十幾秒，但動態路由有 `ensureStatic = "navigation"`、sitemap 掃描也會逐頁開，少產生等於測不到那些頁（會變成 404 或改走即時渲染），要做先跟使用者確認。
 - **只跑改到的**：`node scripts/test-server.js e2e --changed`（`--base <ref>` 換比對基準，預設 `origin/main`；`--list` 只印要跑哪些、不跑也不需要測試站）。
   依 `git diff origin/main...HEAD`＋還沒 commit 的改動＋新檔案，查 `scripts/lib/e2e-map.json` 挑 spec：改到哪個工具頁就跑那頁的 spec、改共用元件（layout／ui／全域 CSS）跑「共用組」、改首頁區塊跑「首頁組」、改文章跑文章組；
-  **固定再加 smoke**（privacy、i18n、a11y 只掃首頁＋一篇文章、theme）；只改文件／技能檔／scripts／單元測試＝一個都不跑；沒有規則涵蓋的 `src/` 檔也是 smoke；改 `e2e/helpers.ts` 或 `playwright.config.ts` 跑整套。印出每支 spec 為什麼被挑到。
+  **固定再加 smoke**（privacy、i18n、a11y、theme；只因 smoke 被挑到時用精簡模式 `E2E_PRIVACY_SMOKE`／`E2E_I18N_SMOKE`／`E2E_A11Y_SMOKE`，185 → 39 項（實跑 181 → 35 passed，Playwright 19.2／19.9 秒 → 8.9／13.9 秒，workers 5），2026-12-13；被規則挑到或改到 spec 本身就完整跑）；只改文件／技能檔／scripts／單元測試＝一個都不跑；沒有規則涵蓋的 `src/` 檔也是 smoke；改 `e2e/helpers.ts` 或 `playwright.config.ts` 跑整套。印出每支 spec 為什麼被挑到。
   **對照規則是資料不是程式**：新增頁面或 spec 時改 `e2e-map.json`（`scripts/lib/e2e-select.test.ts` 會擋「提到的 spec 不存在」「有 spec 沒被任何規則用到」）。
   **慣例（2026-12-07）**：改到 `src/app/{(zh),en,ja}/tools/<slug>/**`（或同名工具的 `src/features/<slug>/**`），`e2e/<slug>.spec.ts` 存在就自動加跑（`conventionSpec`，跟規則聯集）——新工具的 spec 照網址命名就不用加規則，規則只寫「同名之外還要多跑什麼」。**工人只跑 `--changed`，整套由總機每批合併後跑一次**（見 kbs-dispatch）
 - **E2E 本身**：`csp`、`a11y-sitemap` 原本各是「一個測試走完整個 sitemap」（3、5 分鐘），拆成 4 份平行跑（跟 `overflow-320` 同一招，頁面一個不少）；
