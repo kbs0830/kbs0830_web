@@ -71,6 +71,7 @@ const TOOL_LIST = [
   { group: "jp-trip", href: "/tools/ski-weather", zh: "滑雪場天氣", en: "Ski Weather", desc: "二世谷、白馬、藏王、輕井澤山上現在幾度、未來 3 天降雪幾公分，滑雪怎麼穿、雪季幾月、藏王樹冰、從台灣怎麼去" },
   { group: "jp-trip", href: "/tools/sapporo-snow-festival", zh: "札幌雪祭 × 春節 2027", en: "Snow Festival", desc: "2027 札幌雪祭 2/4～2/11（官網）與台灣春節連假 2/4～2/10 重疊幾天、日本當週放不放假；北海道 12～2 月氣溫、穿什麼、日出日落、從台灣怎麼飛（標查證日）" },
   { group: "jp-trip", href: "/tools/japan-intercity", zh: "日本城市間交通時間", en: "Japan Intercity", desc: "東京到大阪、東京到京都新幹線要多久、多少錢；大阪到京都、神戶、奈良，博多到熊本、長崎、由布院，札幌到小樽、函館：坐什麼車、大約幾分鐘、班次多不多、官方票價；福岡一日遊：博多、天神到太宰府、柳川、門司港、糸島怎麼去（日本 新幹線 JR 特急 移動時間 時刻表）" },
+  { group: "jp-trip", href: "/tools/fukuoka-transit-pass", zh: "福岡交通票券划算嗎", en: "Fukuoka Transit Pass", desc: "福岡市內地下鐵一日券、觸碰支付每日 640 日圓封頂、西鐵巴士 1 日券、FUKUOKA TOURIST CITY PASS 哪個划算？輸入搭幾趟、要不要去太宰府直接比較（福岡 交通 周遊券 一日券 地鐵 公車 太宰府）" },
   { group: "jp-trip", href: "/tools/jr-pass", zh: "JR Pass 划算計算機", en: "JR Pass", desc: "選要搭的新幹線、特急區段，算每段單買、全國 JR Pass（7 日 5 萬日圓）、JR 九州／西日本／北海道地區周遊券哪個便宜、差多少；のぞみ・みずほ利用券、2023 漲價（日本 鐵路周遊券 划算嗎 回本）" },
   { group: "jp-trip", href: "/tools/kanji-jp", zh: "日文漢字・羅馬字", en: "Kanji", desc: "繁體轉日文寫法（學→学、發→発）；N5 漢字每日卡片＋10 題小測驗（進度只存在瀏覽器）；日文姓名假名轉羅馬字：護照式、標準ヘボン式、訓令式（辦護照、訂機票填英文名）" },
 
