@@ -19,6 +19,24 @@ test("機場距離：網址帶的航線直接算出來", async ({ page }) => {
   await expect(page.getByText(/^2,1\d\d km$/)).toBeVisible();
 });
 
+// 2026-12-13：上方改目的地，下方「幾點到」要跟著同一條航線；同頁同一條航線的距離數字一致（使用者手機實玩：上面札幌 2,988、下面表列 2,990）
+test("機場距離：上方改成 CTS，下方幾點到跟著 CTS，距離數字一致", async ({ page }) => {
+  await page.goto("/tools/airport-distance?from=KHH&to=FUK");
+  await expect(page.getByText(/高雄（KHH）→/)).toBeVisible({ timeout: 15_000 });
+  const route = page.getByTestId("arrival-route");
+  await expect(route).toHaveText(/^KHH → FUK/);
+  const to = page.getByLabel(/抵達 · To/);
+  await expect(async () => {
+    await to.fill("CTS");
+    await expect(route).toHaveText(/^KHH → CTS/, { timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(page.getByText(/抵達札幌（新千歲）的當地時間/)).toBeVisible();
+  // 上方大數字、下方說明文字、總表 KHH→CTS 那列，都是同一個取整後的數字
+  const top = (await page.locator("dd", { hasText: /^[\d,]+ km$/ }).first().textContent())!.replace(" km", "");
+  await expect(page.locator("#arrive-quick")).toContainText(`${top} 公里`);
+  await expect(page.locator("#taiwan-to-japan").getByText(`${top} km`).first()).toBeVisible();
+});
+
 test("日本消費稅：未稅 1000 日圓、10% → 含稅 1100", async ({ page }) => {
   await page.goto("/tools/japan-tax?yen=1000&mode=excl&rate=10");
   await expect(page.getByText("¥1,100")).toBeVisible();

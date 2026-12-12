@@ -10,7 +10,7 @@ import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import { breadcrumbLd } from "@/shared/site/json-ld";
 import { destinationsOf, originsOf, routeInfo, routeSlug, withCode, withCodeEn, type RouteInfo } from "@/features/airport-distance/lib/popular-routes";
 import { AIR_SCHEDULE_UPDATED } from "@/features/airport-distance/lib/air-schedule";
-import { hm } from "@/features/airport-distance/lib/flight-calc";
+import { hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 import type { Locale } from "@/shared/i18n/config";
 import { toolPath } from "@/shared/registry/tool-en";
 import AnswerLayout from "@/features/japan-weather/components/route-weather/AnswerLayout";
@@ -85,7 +85,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
       <dl className="grid grid-cols-2 lg:grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
         {(en
           ? [
-              ["Straight-line distance", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
+              ["Straight-line distance", `${nf.format(roundDist(r.km))} km`, `${nf.format(roundDist(r.miles))} mi`],
               ["Approx. flight time", hm(r.hours, "en"), "incl. takeoff and taxiing"],
               ["Time difference", "Japan +1 hour", "Japan is ahead of Taiwan"],
               ["Direct flights", flights.length ? `${flights.length} flight number${flights.length === 1 ? "" : "s"}` : "No data", flights.length ? "see below" : "none on record here"],
@@ -93,7 +93,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
               ["To", r.to.nameEn, r.to.code],
             ]
           : [
-              ["直線距離", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
+              ["直線距離", `${nf.format(roundDist(r.km))} km`, `${nf.format(roundDist(r.miles))} mi`],
               ["粗估飛行時間", hm(r.hours), "含起降、滑行"],
               ["時差", "日本 +1 小時", "日本比台灣快"],
               ["直飛班次", r.flights.length ? `${r.flights.length} 個班號` : "無資料", r.flights.length ? "見下方" : "本站沒有紀錄"],
@@ -131,7 +131,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
               label={en ? "In short" : "重點 · Summary"}
               big={`${arrow(r)} ${en ? r.en.time : r.time}`}
               lines={[
-                en ? `${nf.format(Math.round(r.km))} km in a straight line` : `直線 ${nf.format(Math.round(r.km))} km`,
+                en ? `${nf.format(roundDist(r.km))} km in a straight line` : `直線 ${nf.format(roundDist(r.km))} km`,
                 weekly > 0
                   ? en
                     ? `Direct: ${weekly} flights/week${sched !== null ? `, scheduled ${minutesText(sched, locale)}` : ""}`
@@ -226,7 +226,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           {sameOrigin.map((x) => (
             <li key={x.slug}>
               <Link href={href(x.slug)} className="inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
-                {lab(x.to)} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
+                {lab(x.to)} <span className="text-(--muted) font-mono text-xs">{nf.format(roundDist(x.km))} km</span>
               </Link>
             </li>
           ))}
@@ -241,7 +241,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           {sameDest.map((x) => (
             <li key={x.slug}>
               <Link href={href(x.slug)} className="inline-flex min-h-11 items-center text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
-                {lab(x.from)} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
+                {lab(x.from)} <span className="text-(--muted) font-mono text-xs">{nf.format(roundDist(x.km))} km</span>
               </Link>
             </li>
           ))}

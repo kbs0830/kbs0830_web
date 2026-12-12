@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Locale } from "@/shared/i18n/config";
-import { arrivalClock, flightHours, greatCircleKm, hm } from "@/features/airport-distance/lib/flight-calc";
+import { ROUTE_EVENT } from "@/features/airport-distance/lib/route-event";
+import { arrivalClock, flightHours, greatCircleKm, hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 
 // 「幾點到」快速換算（2026-12-02）：選出發、目的地機場＋起飛時間 → 降落當地時間。
 // 機場清單跟飛行時間算法跟熱門航線頁同一套（popular-routes／flight-calc，伺服器端把清單當 prop 傳進來）。
@@ -21,8 +22,28 @@ export default function ArrivalQuick({ airports, locale = "zh-Hant" }: { airport
     const v = sp.get(k);
     return airports.some((a) => a.code === v) ? v! : d;
   };
-  const [from, setFrom] = useState(() => pick("af", "KHH"));
-  const [to, setTo] = useState(() => pick("at", "FUK"));
+  // 上方機場距離的 from／to 優先（兩個都在清單內才跟），沒有才用自己的 af／at
+  const topOk = airports.some((a) => a.code === sp.get("from")) && airports.some((a) => a.code === sp.get("to"));
+  const [from, setFrom] = useState(() => (topOk ? sp.get("from")! : pick("af", "KHH")));
+  const [to, setTo] = useState(() => (topOk ? sp.get("to")! : pick("at", "FUK")));
+  // 上方改航線：兩端都在清單內就跟著換；不在清單內（例如歐美機場）就維持原樣，下面明確標出算的是哪條
+  const [topOut, setTopOut] = useState<{ from: string; to: string } | null>(null);
+  useEffect(() => {
+    const onRoute = (e: Event) => {
+      const d = (e as CustomEvent<{ from: string; to: string }>).detail;
+      if (airports.some((a) => a.code === d.from) && airports.some((a) => a.code === d.to)) {
+        setFrom(d.from);
+        setTo(d.to);
+        setTopOut(null);
+        const q = new URLSearchParams(location.search);
+        q.set("af", d.from);
+        q.set("at", d.to);
+        history.replaceState(null, "", `?${q}${location.hash}`);
+      } else setTopOut(d);
+    };
+    window.addEventListener(ROUTE_EVENT, onRoute);
+    return () => window.removeEventListener(ROUTE_EVENT, onRoute);
+  }, [airports]);
   const [time, setTime] = useState(() => (/^\d{2}:\d{2}$/.test(sp.get("ad") ?? "") ? sp.get("ad")! : "10:00"));
 
   const sync = (next: { af?: string; at?: string; ad?: string }) => {
@@ -107,6 +128,10 @@ export default function ArrivalQuick({ airports, locale = "zh-Hant" }: { airport
       <div aria-live="polite" className="min-h-28">
         {r ? (
           <>
+            <p data-testid="arrival-route" className="mb-1 font-mono text-xs text-(--muted)">
+              {from} → {to}
+              {topOut && (en ? ` (this calculator only covers Taiwan and Japan airports, so it does not follow ${topOut.from} → ${topOut.to} above)` : `（這裡只算台灣與日本機場，不是上方的 ${topOut.from} → ${topOut.to}）`)}
+            </p>
             <p className="text-sm font-light text-(--muted)">{en ? `You land in ${name(b)} at` : `抵達${name(b)}的當地時間`}</p>
             <p className="mt-1 text-4xl font-light text-(--text) font-mono">
               {pad(r.hh)}:{pad(r.mm)}
@@ -118,8 +143,8 @@ export default function ArrivalQuick({ airports, locale = "zh-Hant" }: { airport
             </p>
             <p className="mt-2 text-sm font-light text-(--muted) leading-relaxed">
               {en
-                ? `Estimated flight time ${hm(hours, "en")}; ${name(b)} is ${diff === 0 ? "in the same time zone" : `${Math.abs(diff)} hour ${diff > 0 ? "ahead" : "behind"}`}. The flight time is an estimate (about ${Math.round(km).toLocaleString("en-US")} km); the airline's timetable is what counts.`
-                : `粗估飛行 ${hm(hours)}；${diff === 0 ? "兩地同一個時區" : `${b.utc === 9 ? "日本" : "台灣"}比${a.utc === 9 ? "日本" : "台灣"}${diff > 0 ? "快" : "慢"} ${Math.abs(diff)} 小時`}。飛行時間是估的（直線約 ${Math.round(km).toLocaleString("en-US")} 公里），實際班次以航空公司時刻表為準。`}
+                ? `Estimated flight time ${hm(hours, "en")}; ${name(b)} is ${diff === 0 ? "in the same time zone" : `${Math.abs(diff)} hour ${diff > 0 ? "ahead" : "behind"}`}. The flight time is an estimate (about ${roundDist(km).toLocaleString("en-US")} km); the airline's timetable is what counts.`
+                : `粗估飛行 ${hm(hours)}；${diff === 0 ? "兩地同一個時區" : `${b.utc === 9 ? "日本" : "台灣"}比${a.utc === 9 ? "日本" : "台灣"}${diff > 0 ? "快" : "慢"} ${Math.abs(diff)} 小時`}。飛行時間是估的（直線約 ${roundDist(km).toLocaleString("en-US")} 公里），實際班次以航空公司時刻表為準。`}
             </p>
           </>
         ) : (

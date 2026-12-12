@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import type { Locale } from "@/shared/i18n/config";
 import { useJson } from "@/shared/client/hooks";
 import { PlaneArrivalIcon, PlaneDepartureIcon } from "@/shared/ui/icons";
-import { flightHours, greatCircleKm, hm } from "@/features/airport-distance/lib/flight-calc"; // 距離、時間的算法跟熱門航線頁共用（TODO V3）
+import { ROUTE_EVENT } from "@/features/airport-distance/lib/route-event";
+import { flightHours, greatCircleKm, hm, kmToMiles, roundDist } from "@/features/airport-distance/lib/flight-calc"; // 距離、時間的算法跟熱門航線頁共用（TODO V3）
 
 // 機場距離／航程（TODO J5，2026-11-24）。機場座標是 OurAirports 的公開資料（公共領域），
 // 精簡成有定期航班的大中型機場、約 3,200 個（public/data/airports.json，~90 KB gzip），打開這頁才下載。全部在瀏覽器算。
@@ -35,6 +36,8 @@ export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record
       q.set("from", f);
       q.set("to", t);
       history.replaceState(null, "", `?${q}${location.hash}`);
+      // 通知下面「幾點到」跟著這條航線（2026-12-13）
+      window.dispatchEvent(new CustomEvent(ROUTE_EVENT, { detail: { from: f, to: t } }));
     }
   };
 
@@ -65,7 +68,7 @@ export default function AirportDistance({ zh, locale = "zh-Hant" }: { zh: Record
               {label(a)}{en ? ` (${a.iata}) → ` : `（${a.iata}）→ `}{label(b)}{en ? ` (${b.iata})` : `（${b.iata}）`}
             </p>
             <dl className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-6">
-              <Stat term={en ? "Great-circle distance" : "大圓距離"} value={`${Math.round(km!).toLocaleString("en-US")} km`} sub={`${Math.round(km! / 1.609).toLocaleString("en-US")} mi`} />
+              <Stat term={en ? "Great-circle distance" : "大圓距離"} value={`${roundDist(km!).toLocaleString("en-US")} km`} sub={`${roundDist(kmToMiles(km!)).toLocaleString("en-US")} mi`} />
               <Stat term={en ? "Approx. flight time" : "大概飛多久"} value={hm(flightHours(km!), en ? "en" : "zh")} sub={en ? "Rough estimate; wind and routing vary" : "粗估，實際看風向跟航路"} />
               <Stat term={en ? "Share of the way around Earth" : "地球一圈的"} value={`${((km! / 40075) * 100).toFixed(1)}%`} sub={en ? "Equator is 40,075 km" : "赤道一圈 40,075 km"} />
             </dl>

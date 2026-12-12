@@ -10,7 +10,7 @@ import { breadcrumbLd } from "@/shared/site/json-ld";
 import { DESTINATIONS, ORIGINS, routeInfo, routeSlug, type RouteInfo } from "@/features/airport-distance/lib/popular-routes";
 import { AIRPORT_JA, routeJa, withCodeJa } from "@/features/airport-distance/lib/popular-routes-ja";
 import { AIR_SCHEDULE_UPDATED } from "@/features/airport-distance/lib/air-schedule";
-import { hm } from "@/features/airport-distance/lib/flight-calc";
+import { hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 import AnswerLayout from "@/features/japan-weather/components/route-weather/AnswerLayout";
 import RouteCards from "@/features/japan-weather/components/route-weather/RouteCards";
 import { AsideLinks, AsideSummary } from "@/features/japan-weather/components/route-weather/cards";
@@ -77,7 +77,7 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
               label="要点"
               big={`${arrow(r)} ${ja.time}`}
               lines={[
-                `直線距離 ${nf.format(Math.round(r.km))} km`,
+                `直線距離 ${nf.format(roundDist(r.km))} km`,
                 weekly > 0 ? `直行便 週${weekly}便${sched !== null ? `・時刻表で約${minutesText(sched, "ja")}` : ""}` : "直行便のデータなし",
               ]}
             />
@@ -91,7 +91,7 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
 
       <dl className="grid grid-cols-2 lg:grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-10">
         {[
-          ["直線距離", `${nf.format(Math.round(r.km))} km`, `${nf.format(Math.round(r.miles))} mi`],
+          ["直線距離", `${nf.format(roundDist(r.km))} km`, `${nf.format(roundDist(r.miles))} mi`],
           ["飛行時間の目安", hm(r.hours, "ja"), "離着陸・地上走行を含む"],
           ["時差", "日本 +1 時間", "日本のほうが台湾より早い"],
           ["直行便", flights.length ? `${flights.length} 便名` : "データなし", flights.length ? "下をご覧ください" : "このサイトに記録なし"],
@@ -165,7 +165,7 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
           {sameOrigin.map((x) => (
             <li key={x.slug}>
               <Link href={href(x.slug)} className="inline-block py-1.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
-                {AIRPORT_JA[x.to.code].label} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
+                {AIRPORT_JA[x.to.code].label} <span className="text-(--muted) font-mono text-xs">{nf.format(roundDist(x.km))} km</span>
               </Link>
             </li>
           ))}
@@ -178,7 +178,7 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
           {sameDest.map((x) => (
             <li key={x.slug}>
               <Link href={href(x.slug)} className="inline-block py-1.5 text-sm font-light text-(--text) hover:text-(--accent) transition-colors">
-                {AIRPORT_JA[x.from.code].label} <span className="text-(--muted) font-mono text-xs">{nf.format(Math.round(x.km / 10) * 10)} km</span>
+                {AIRPORT_JA[x.from.code].label} <span className="text-(--muted) font-mono text-xs">{nf.format(roundDist(x.km))} km</span>
               </Link>
             </li>
           ))}

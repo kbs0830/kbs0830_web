@@ -25,6 +25,9 @@ export const hm = (h: number, lang: "zh" | "en" | "ja" = "zh") => {
 
 export const kmToMiles = (km: number) => km / KM_PER_MILE;
 
+/** 同一頁所有距離（km、mi）都用這個取整到十位，避免同一條航線上下寫 2,988 跟 2,990（2026-12-13） */
+export const roundDist = (n: number) => Math.round(n / 10) * 10;
+
 /**
  * 「幾點到」：起飛當地時間（當天幾點幾分）＋飛行時間＋兩地時差 → 降落當地時間（2026-12-02）。
  * 台灣（UTC+8）、日本（UTC+9）都沒有夏令時間，所以只收「當天的時鐘」就夠，不用日期。

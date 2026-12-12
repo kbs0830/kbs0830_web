@@ -2,7 +2,7 @@ import type { FaqEntry } from "@/shared/registry/faq-sources";
 import { airlineOf } from "@/features/airport-distance/lib/route-flights";
 import { daysLabel, scheduledBlockMinutes, scheduledFlights } from "@/features/airport-distance/lib/air-schedule";
 import { BOARD_PLACES } from "@/features/airport-distance/lib/route-timetable";
-import { flightHours, greatCircleKm, hm, kmToMiles } from "@/features/airport-distance/lib/flight-calc";
+import { flightHours, greatCircleKm, hm, kmToMiles, roundDist } from "@/features/airport-distance/lib/flight-calc";
 
 // 熱門航線距離頁（TODO V3，2026-11-27）：台灣 5 個機場 × 日本 7 個機場，去程＋回程各一頁＝70 頁（2026-12-01 擴充）；2026-12-02 再補 10 個日本地方機場（只有桃園出發，去回各一頁＝20 頁，共 90 頁），網址 /tools/airport-distance/tpe-fuk。
 // 起因：Google 自動完成有「台北到福岡飛行距離」「桃園 機場 距離」，搜的人想直接看到答案，不是一個空的輸入框。
@@ -92,7 +92,7 @@ export type RouteInfo = {
 };
 
 const nf = new Intl.NumberFormat("en-US");
-const round10 = (n: number) => Math.round(n / 10) * 10; // 距離寫到十位，避免假精準
+const round10 = roundDist; // 距離寫到十位，避免假精準
 /** 英文標題用的短寫法：3h 20m（跟 hm() 同一個四捨五入） */
 export const hmShortEn = (h: number) => {
   const t = Math.round(h * 60);

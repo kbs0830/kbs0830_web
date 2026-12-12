@@ -11,7 +11,7 @@ import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
 import { AIRPORTS } from "@/features/travel/lib/flights";
 import { destinationsOf, DESTINATIONS, ORIGINS, routeInfo, routeSlug } from "@/features/airport-distance/lib/popular-routes";
-import { hm } from "@/features/airport-distance/lib/flight-calc";
+import { hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 import type { Locale } from "@/shared/i18n/config";
 import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
 
@@ -94,7 +94,7 @@ export default function AirportDistanceView({ locale = "zh-Hant" }: { locale?: L
                       >
                         <span>{en ? o.labelEn : o.label}</span>
                         <span className="shrink-0 font-mono text-xs text-(--muted)">
-                          {nf.format(Math.round(r.km / 10) * 10)} km · {en ? hm(r.hours, "en") : hm(r.hours)}
+                          {nf.format(roundDist(r.km))} km · {en ? hm(r.hours, "en") : hm(r.hours)}
                         </span>
                       </Link>
                     </li>
