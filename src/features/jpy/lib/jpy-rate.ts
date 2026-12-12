@@ -1,5 +1,6 @@
 import "server-only";
-import { cached, fetchJson, fetchText, peekCached } from "@/shared/server/live-cache";
+import { fetchJson, fetchText } from "@/shared/server/live-cache";
+import { cachedWithSnapshot, peekSnapshot } from "@/shared/server/snapshot-cache";
 import { twDate } from "@scripts/lib/tw-time.js";
 
 // 日圓匯率作品的「線上版」（TODO D2，2026-11-22）。照作品本身（school repo 的「大數據倉儲」期末專題）的做法：
@@ -116,17 +117,27 @@ export function purchaseDecision(cashSell: number, budgetTwd: number, priceJpy: 
   return cashSell <= budgetTwd / priceJpy ? "buy" : "wait";
 }
 
+// 單家逾時 4 秒（原本 10 秒：華南 connect-timeout 時整頁卡 10 秒，2026-12-13 健檢 3 天約 50 次）
+const BANK_TIMEOUT_MS = 4_000;
+/** 頁面與 /api/jpy-rate 每家最多等多久：慢的先給磁碟快照／上次成功的資料，背景照樣抓完 */
+export const BANK_WAIT_MS = 2_500;
+const text = (url: string) => fetchText(url, BANK_TIMEOUT_MS);
+const json = (url: string) => fetchJson(url, BANK_TIMEOUT_MS);
+const snapFile = (id: string) => ({ env: `JPY_${id.toUpperCase()}_FILE`, name: `jpy-${id}.json` });
+const YAHOO_FILE = { env: "JPY_YAHOO_FILE", name: "jpy-yahoo.json" };
+const BANK_TTL = 10 * 60_000;
+
 const BANKS = [
-  { id: "bot" as const, name: "台灣銀行", load: async () => parseBotCsv(await fetchText("https://rate.bot.com.tw/xrt/flcsv/0/day")) },
+  { id: "bot" as const, name: "台灣銀行", load: async () => parseBotCsv(await text("https://rate.bot.com.tw/xrt/flcsv/0/day")) },
   {
     id: "esun" as const,
     name: "玉山銀行",
-    load: async () => parseEsun(await fetchText("https://www.esunbank.com.tw/bank/personal/deposit/rate/forex/foreign-exchange-rates")),
+    load: async () => parseEsun(await text("https://www.esunbank.com.tw/bank/personal/deposit/rate/forex/foreign-exchange-rates")),
   },
   {
     id: "mega" as const,
     name: "兆豐銀行",
-    load: async () => parseMega(await fetchJson("https://www.megabank.com.tw/api/client/ExchangeRate/GetRateData?sc_lang=zh-TW&sc_site=bank-zh-tw&dic_lang=zh-TW")),
+    load: async () => parseMega(await json("https://www.megabank.com.tw/api/client/ExchangeRate/GetRateData?sc_lang=zh-TW&sc_site=bank-zh-tw&dic_lang=zh-TW")),
   },
   {
     id: "sinopac" as const,
@@ -134,7 +145,7 @@ const BANKS = [
     load: async () => {
       const [cash, spot] = await Promise.all(
         (["CASH", "REMIT"] as const).map(async (type) =>
-          parseSinopacJsonp(await fetchText(`https://mma.sinopac.com/ws/share/rate/ws_exchange.ashx?exchangeType=${type}&Cross=gen${type}Result&callback=gen${type}Result`)),
+          parseSinopacJsonp(await text(`https://mma.sinopac.com/ws/share/rate/ws_exchange.ashx?exchangeType=${type}&Cross=gen${type}Result&callback=gen${type}Result`)),
         ),
       );
       if (cash.sell === null) throw new Error("永豐的日圓現金賣出不合理");
@@ -144,13 +155,15 @@ const BANKS = [
   {
     id: "hncb" as const,
     name: "華南銀行",
-    load: async () => parseHncb(await fetchJson("https://www.hncb.com.tw/hncb/rest/exRate/all")),
+    load: async () => parseHncb(await json("https://www.hncb.com.tw/hncb/rest/exRate/all")),
   },
 ];
 
-/** 銀行各自快取 10 分鐘（key 跟 getJpyRate 共用，不會多打一次）。withMissing＝抓不到又沒有舊資料的也留一列佔位。maxWaitMs＝每家各自最多等多久（同時等，總共不超過這個數字） */
+/** 銀行各自快取 10 分鐘（key 跟 getJpyRate 共用，不會多打一次），成功的結果寫磁碟快照（data/jpy-<id>.json）：重啟後未過期不重抓、抓失敗給快照的舊資料。withMissing＝抓不到又沒有舊資料的也留一列佔位。maxWaitMs＝每家各自最多等多久（同時等，總共不超過這個數字） */
 export async function loadBanks(maxWaitMs?: number, withMissing = false, loaders: readonly Pick<(typeof BANKS)[number], "id" | "name" | "load">[] = BANKS): Promise<BankRate[]> {
-  const rows = await Promise.all(loaders.map(async (b) => ({ b, c: await cached(`jpy:${b.id}`, 10 * 60_000, b.load, { failRetryMs: 5 * 60_000, maxWaitMs }) })));
+  const rows = await Promise.all(
+    loaders.map(async (b) => ({ b, c: await cachedWithSnapshot<Quote>(`jpy:${b.id}`, snapFile(b.id), BANK_TTL, b.load, { failRetryMs: 5 * 60_000, maxWaitMs, offlineAware: false }) })),
+  );
   return rows.flatMap(({ b, c }): BankRate[] =>
     c
       ? [{ id: b.id, name: b.name, ...c.value, at: c.at, stale: c.stale }]
@@ -171,12 +184,13 @@ export async function getJpyBankRates(maxWaitMs: number): Promise<BankRate[]> {
 /** 牌價 10 分鐘抓一次（作品是 5 分鐘），走勢 6 小時一次。每家各自快取：一家壞了另一家照常、壞的那家給上次的 */
 export async function getJpyRate(): Promise<JpyRate | null> {
   const [got, trend] = await Promise.all([
-    loadBanks(undefined, true),
-    cached(
+    loadBanks(BANK_WAIT_MS, true),
+    cachedWithSnapshot<{ date: string; rate: number }[]>(
       "jpy:yahoo",
+      YAHOO_FILE,
       6 * 3600_000,
-      async () => parseYahoo(await fetchJson("https://query1.finance.yahoo.com/v8/finance/chart/JPYTWD=X?range=90d&interval=1d")),
-      { failRetryMs: 10 * 60_000 },
+      async () => parseYahoo(await json("https://query1.finance.yahoo.com/v8/finance/chart/JPYTWD=X?range=90d&interval=1d")),
+      { failRetryMs: 10 * 60_000, maxWaitMs: BANK_WAIT_MS, offlineAware: false },
     ),
   ]);
   // 全部都抓不到（只剩佔位）又沒有走勢＝這次整體沒資料，照舊回 null；有任何一家有資料才把抓不到的列在最後
@@ -187,13 +201,13 @@ export async function getJpyRate(): Promise<JpyRate | null> {
   return { banks: list, trend: (trend?.value ?? []).filter((p) => p.date >= since) };
 }
 
-/** 只讀記憶體快取、不連任何銀行或 Yahoo（MCP 用）：每家有就給、沒有就跳過；重啟後沒人開過匯率頁就是空的。at＝最新那家的抓取時間 */
+/** 只讀記憶體快取跟磁碟快照（取比較新的）、不連任何銀行或 Yahoo（MCP 用）：每家有就給、沒有就跳過；重啟後也讀得到快照。at＝最新那家的抓取時間 */
 export function peekJpyRates(): { banks: BankRate[]; latestMid: { date: string; rate: number } | null; at: number } | null {
   const banks = BANKS.flatMap((b) => {
-    const c = peekCached<Quote>(`jpy:${b.id}`);
+    const c = peekSnapshot<Quote>(`jpy:${b.id}`, snapFile(b.id));
     return c ? [{ id: b.id, name: b.name, ...c.value, at: c.at, stale: c.stale }] : [];
   });
-  const trend = peekCached<{ date: string; rate: number }[]>("jpy:yahoo");
+  const trend = peekSnapshot<{ date: string; rate: number }[]>("jpy:yahoo", YAHOO_FILE);
   if (!banks.length) return null;
   return { banks, latestMid: trend?.value.at(-1) ?? null, at: Math.max(...banks.map((b) => b.at)) };
 }

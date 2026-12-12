@@ -22,12 +22,18 @@ export async function cachedWithSnapshot<T>(
   file: { env: string; name: string },
   ttlMs: number,
   loader: () => Promise<T>,
-  { failRetryMs = 5 * 60_000, valid = () => true }: { failRetryMs?: number; valid?: (v: T) => boolean } = {},
+  {
+    failRetryMs = 5 * 60_000,
+    valid = () => true,
+    maxWaitMs,
+    offlineAware = true,
+  }: { failRetryMs?: number; valid?: (v: T) => boolean; maxWaitMs?: number; offlineAware?: boolean } = {},
 ): Promise<Snap<T> | null> {
   const path = dataFile(file.env, file.name);
   const raw = readJsonFile<{ at?: number; value?: T }>(path);
   const snap = raw && typeof raw.at === "number" && raw.value != null && valid(raw.value) ? { at: raw.at, value: raw.value } : null;
-  if (openMeteoOffline()) return snap && { ...snap, stale: false };
+  // maxWaitMs：重抓最多等這麼久，慢的先給磁碟上的舊資料（背景照樣抓完、寫快照）；offlineAware: false＝不是 Open-Meteo 的資料（日幣牌價），測試站照常連線
+  if (offlineAware && openMeteoOffline()) return snap && { ...snap, stale: false };
   if (snap && Date.now() - snap.at < ttlMs) return { ...snap, stale: false };
   const live = await cached(
     key,
@@ -37,7 +43,7 @@ export async function cachedWithSnapshot<T>(
       writeJsonFile(path, { at: Date.now(), value: v }, { atomic: true });
       return v;
     },
-    { failRetryMs },
+    { failRetryMs, maxWaitMs },
   );
   if (live && (!snap || live.at >= snap.at)) return live;
   return snap && { ...snap, stale: true };

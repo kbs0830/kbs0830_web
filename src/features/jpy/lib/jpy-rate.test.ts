@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { loadBanks, parseBotCsv, parseEsun, parseHncb, parseMega, parseSinopacJsonp, parseYahoo, purchaseDecision } from "@/features/jpy/lib/jpy-rate";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadBanks, peekJpyRates, parseBotCsv, parseEsun, parseHncb, parseMega, parseSinopacJsonp, parseYahoo, purchaseDecision } from "@/features/jpy/lib/jpy-rate";
 
 // 2026-11-22 從台銀、玉山、Yahoo 實際抓到的格式（截短）
 const BOT = [
@@ -103,6 +106,16 @@ describe("parseHncb", () => {
 });
 
 describe("loadBanks：抓不到的銀行不從排名消失（2026-12-13）", () => {
+  beforeEach(() => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "jpy0-"));
+    process.env.JPY_BOT_FILE = path.join(d, "bot.json");
+    process.env.JPY_HNCB_FILE = path.join(d, "hncb.json");
+  });
+  afterEach(() => {
+    fs.rmSync(path.dirname(process.env.JPY_BOT_FILE!), { recursive: true, force: true });
+    delete process.env.JPY_BOT_FILE;
+    delete process.env.JPY_HNCB_FILE;
+  });
   const ok = { cashBuy: 0.2, cashSell: 0.21, spotBuy: 0.2, spotSell: 0.209 };
   const loaders = [
     { id: "bot" as const, name: "台灣銀行", load: async () => ok },
@@ -116,5 +129,65 @@ describe("loadBanks：抓不到的銀行不從排名消失（2026-12-13）", () 
   });
   it("不帶 withMissing（航線頁的日幣卡）維持原樣：抓不到的直接跳過", async () => {
     expect((await loadBanks(undefined, false, loaders)).map((r) => r.id)).toEqual(["bot"]);
+  });
+});
+
+// 磁碟快照＋單家逾時不拖整體（2026-12-13）
+describe("loadBanks：磁碟快照與慢的那家", () => {
+  const ok = { cashBuy: 0.2, cashSell: 0.21, spotBuy: 0.2, spotSell: 0.209 };
+  const IDS = ["BOT", "ESUN", "MEGA", "SINOPAC", "HNCB", "YAHOO"];
+  let dir: string;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "jpy-"));
+    for (const id of IDS) process.env[`JPY_${id}_FILE`] = path.join(dir, `jpy-${id}.json`);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // 記憶體快取是全域的：清掉前面測試留下的 jpy:* 項目
+    (globalThis as { __kbsLiveCache?: Map<string, unknown> }).__kbsLiveCache?.forEach((_, k) => k.startsWith("jpy:") && (globalThis as { __kbsLiveCache?: Map<string, unknown> }).__kbsLiveCache!.delete(k));
+  });
+  afterEach(() => {
+    for (const id of IDS) delete process.env[`JPY_${id}_FILE`];
+    fs.rmSync(dir, { recursive: true, force: true });
+    vi.restoreAllMocks();
+  });
+
+  it("成功就寫快照；快照在 TTL 內時不呼叫 loader，peekJpyRates 讀得到（模擬重啟後記憶體是空的）", async () => {
+    await loadBanks(undefined, false, [{ id: "bot", name: "台灣銀行", load: async () => ok }]);
+    expect(JSON.parse(fs.readFileSync(process.env.JPY_BOT_FILE!, "utf8")).value).toEqual(ok);
+    (globalThis as { __kbsLiveCache?: Map<string, unknown> }).__kbsLiveCache?.delete("jpy:bot");
+    const load = vi.fn(async () => ok);
+    const rows = await loadBanks(undefined, false, [{ id: "bot", name: "台灣銀行", load }]);
+    expect(load).not.toHaveBeenCalled();
+    expect(rows[0]).toMatchObject({ id: "bot", cashSell: 0.21, stale: false });
+    (globalThis as { __kbsLiveCache?: Map<string, unknown> }).__kbsLiveCache?.delete("jpy:bot");
+    expect(peekJpyRates()?.banks.map((b) => b.id)).toEqual(["bot"]);
+  });
+
+  it("慢的那家不拖住整體：maxWaitMs 到了就先給磁碟上的舊資料（stale），其他家照常", async () => {
+    fs.writeFileSync(process.env.JPY_HNCB_FILE!, JSON.stringify({ at: Date.now() - 3600_000, value: { ...ok, cashSell: 0.22 } }));
+    const hang = () => new Promise<typeof ok>((res) => setTimeout(() => res(ok), 3000));
+    const t0 = performance.now();
+    const rows = await loadBanks(100, true, [
+      { id: "bot", name: "台灣銀行", load: async () => ok },
+      { id: "hncb", name: "華南銀行", load: hang },
+    ]);
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(rows.map((r) => [r.id, r.stale, r.cashSell])).toEqual([["bot", false, 0.21], ["hncb", true, 0.22]]);
+  });
+
+  it("慢的那家沒有任何舊資料：整體照樣在 maxWaitMs 內回來，withMissing 留佔位", async () => {
+    const hang = () => new Promise<typeof ok>((res) => setTimeout(() => res(ok), 3000));
+    const t0 = performance.now();
+    const rows = await loadBanks(100, true, [{ id: "hncb", name: "華南銀行", load: hang }]);
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(rows[0]).toMatchObject({ unavailable: true });
+  });
+
+  it("peekJpyRates 讀磁碟快照（記憶體空的、沒連網路）", () => {
+    const at = Date.now() - 1000;
+    fs.writeFileSync(process.env.JPY_ESUN_FILE!, JSON.stringify({ at, value: ok }));
+    fs.writeFileSync(process.env.JPY_YAHOO_FILE!, JSON.stringify({ at, value: [{ date: "2026-12-12", rate: 0.205 }] }));
+    const r = peekJpyRates();
+    expect(r?.banks.map((b) => b.id)).toEqual(["esun"]);
+    expect(r).toMatchObject({ at, latestMid: { rate: 0.205 } });
   });
 });
