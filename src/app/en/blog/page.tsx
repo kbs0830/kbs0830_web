@@ -15,7 +15,7 @@ import { OWNER_NAME } from "@/shared/site/site";
 export const metadata: Metadata = withShare({
   title: `Notes · Tech blog — ${OWNER_NAME}`,
   description:
-    "Things that broke on a self-hosted Next.js site (Windows desktop, Cloudflare Tunnel, Tailwind v4) and how each one was fixed. A selection translated from the Chinese blog.",
+    "Things that broke on a self-hosted Next.js site (Windows desktop, Cloudflare Tunnel, Tailwind v4) and how each was fixed. A selection of the Chinese posts.",
   alternates: { canonical: "/en/blog", types: { "text/markdown": "/en/blog.md", "application/rss+xml": "/en/feed.xml" } },
 });
 

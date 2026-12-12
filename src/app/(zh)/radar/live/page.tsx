@@ -7,7 +7,7 @@ import WidgetBoundary from "@/shared/ui/WidgetBoundary";
 // 不包 PageShell（沒有導覽列）、不進 sitemap、noindex；資料與隱私規則見 RadarLiveScreen.tsx、scripts/lib/radar-live.js
 export const metadata: Metadata = {
   title: `即時飛機雷達 · Live Radar — ${OWNER_NAME}`,
-  description: "高雄小港機場周邊 ADS-B 即時飛機雷達直播畫面：現在收到幾架、航班與今天的統計。",
+  description: "高雄的家用 ADS-B 接收器即時直播畫面：現在收到幾架飛機、各航班的資訊，以及今天累積的統計。給直播（OBS）用的全螢幕頁。",
   robots: { index: false, follow: false },
 };
 

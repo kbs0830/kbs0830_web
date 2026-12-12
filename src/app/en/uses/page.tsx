@@ -7,7 +7,7 @@ import { OWNER_NAME } from "@/shared/site/site";
 // hreflang（⇄ /uses）由 withShare 依 canonical 自動產生。
 export const metadata: Metadata = withShare({
   title: `Uses · Hardware, software and tools — ${OWNER_NAME}`,
-  description: "What PINGWEI LI uses: a desktop (i7-12700 + RTX 3070) that also hosts this site, an ARM64 laptop, Claude Code and the software behind a self-hosted site.",
+  description: "The hardware and tools PINGWEI LI uses: the desktop (i7-12700, RTX 3070) that hosts this site, an ARM64 laptop, Claude Code, and self-hosting software.",
   alternates: { canonical: "/en/uses", types: { "text/markdown": "/en/uses.md" } },
 }, { ownImage: true });
 

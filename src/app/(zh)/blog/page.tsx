@@ -9,7 +9,7 @@ import { OWNER_NAME } from "@/shared/site/site";
 
 export const metadata: Metadata = withShare({
   title: `記事 · 技術部落格 — ${OWNER_NAME}`,
-  description: "Next.js 16、Tailwind v4、Cloudflare Tunnel、Windows 自架網站的踩坑紀錄：每篇都是真的發生過、附解法，下次就不用再踩一次。",
+  description: "自己架網站時真的踩過的坑與解法：Next.js、Tailwind、Cloudflare Tunnel、Windows 部署，也有日本旅遊與航班資料的整理。每篇都附實測過程，照著做就能避開。",
   alternates: { canonical: "/blog", types: { "text/markdown": "/blog.md", "application/rss+xml": "/feed.xml" } },
 });
 

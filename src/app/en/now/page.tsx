@@ -7,7 +7,7 @@ import { OWNER_NAME } from "@/shared/site/site";
 // hreflang（⇄ /now）由 withShare 依 canonical 自動產生。
 export const metadata: Metadata = withShare({
   title: `Now · What I'm doing and learning — ${OWNER_NAME}`,
-  description: "What PINGWEI LI is working on and learning right now: WebGPU, React Three Fiber, on-device ML inference, and the latest posts. Updated from time to time.",
+  description: "What PINGWEI LI is up to lately: tidying this personal site, learning WebGPU and React Three Fiber, trying on-device AI inference, plus the latest posts.",
   alternates: { canonical: "/en/now", types: { "text/markdown": "/en/now.md" } },
 }, { ownImage: true });
 
