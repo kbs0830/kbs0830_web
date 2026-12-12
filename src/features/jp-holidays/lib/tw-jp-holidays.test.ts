@@ -41,3 +41,15 @@ describe("跨年", () => {
     expect(overlaps(2027).some((o) => o.from === "2027-01-01" && o.to === "2027-01-03")).toBe(true);
   });
 });
+
+describe("每月擁擠度的原因", () => {
+  it("2027 年 2 月：日本 0 天、標人多，原因是台灣春節", () => {
+    const m = crowdByMonth(2027).months[1];
+    expect(m.jpDays).toBe(0);
+    expect(m.level).toBe("high");
+    expect(m.twSources.map((n) => n[0])).toContain("農曆春節");
+  });
+  it("8 月原因含お盆", () => {
+    expect(crowdByMonth(2027).months[7].jpSources).toContain("お盆");
+  });
+});

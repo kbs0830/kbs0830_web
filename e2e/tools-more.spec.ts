@@ -21,6 +21,28 @@ test("祝日：前一年、後一年按鈕會換年份，邊界停用", async ({
   }).toPass();
 });
 
+test("祝日：逐字輸入 2028 會停在 2028（不跳回舊值）；超出範圍有提示不默默重設", async ({ page }) => {
+  await page.goto("/tools/jp-holidays?y=2027");
+  const box = page.getByRole("textbox", { name: "年份" });
+  await expect(async () => {
+    await box.click();
+    await box.press("ControlOrMeta+a");
+    await box.pressSequentially("2028", { delay: 50 });
+    await expect(box).toHaveValue("2028", { timeout: 1000 });
+  }).toPass();
+  await expect(page.getByText(/2028 年的休假日/)).toBeVisible();
+  await box.press("ControlOrMeta+a");
+  await box.pressSequentially("2150", { delay: 50 });
+  await expect(box).toHaveValue("2150");
+  await expect(page.locator("#jh-year-err")).toContainText("2022–2099");
+});
+
+test("祝日：人多的月份寫出原因，月份列不是按鈕", async ({ page }) => {
+  await page.goto("/tools/jp-holidays?y=2027");
+  await expect(page.getByText(/怎麼判斷：/)).toBeVisible();
+  await expect(page.getByText(/原因：台灣 農曆春節/).first()).toBeVisible();
+});
+
 test("祝日：2027 年春分 3/21 是星期日 → 3/22 振替", async ({ page }) => {
   await page.goto("/tools/jp-holidays?y=2027");
   await expect(page.getByText("3/22（週一）", { exact: true }).first()).toBeVisible();

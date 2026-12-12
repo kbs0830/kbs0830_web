@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import { MAX_YEAR, MIN_YEAR, WEEKDAY_EN, WEEKDAY_JA, WEEKDAY_ZH, holidayNameEn, holidayNameJa, holidaysOfYear, longWeekends, monthDayEn, monthDayJa, nextHoliday, supportedYear, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
+import { MAX_YEAR, MIN_YEAR, WEEKDAY_EN, WEEKDAY_JA, WEEKDAY_ZH, holidayNameEn, holidayNameJa, holidaysOfYear, longWeekends, monthDayEn, monthDayJa, nextHoliday, parseYearInput, supportedYear, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
 import type { Locale } from "@/shared/i18n/config";
 import { formatIn } from "@/features/timestamp/lib/timestamp";
 import SortableList from "@/shared/ui/SortableList";
@@ -59,11 +59,25 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
   const thisYear = today ? Number(today.slice(0, 4)) : 0;
   const year = pick ?? (supportedYear(thisYear) ? thisYear : 2026);
 
+  // 年份欄的文字另外存：輸入到一半（"2"、"20"）不能當成年份驗證，不然會被改回舊值（2026-12-12 的 bug）
+  const [text, setText] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
   const go = (y: number) => {
     if (!supportedYear(y)) return;
     setPick(y);
+    setText(null);
+    setBad(false);
     history.replaceState(null, "", `?y=${y}`);
   };
+  const onType = (raw: string) => {
+    const digits = raw.replace(/\D/g, "").slice(0, 4);
+    setText(digits);
+    const r = parseYearInput(digits);
+    if (r.kind === "ok") go(r.year);
+    else setBad(r.kind === "out");
+  };
+  const range = `${MIN_YEAR}–${MAX_YEAR}`;
+  const badMsg = ja ? `${range}年の範囲で入力してください。` : en ? `Enter a year between ${range}.` : `請輸入 ${range} 年之間的年份。`;
   const list = holidaysOfYear(year);
   const long = longWeekends(year);
   const next = today ? nextHoliday(today) : null;
@@ -78,8 +92,14 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
           {ja ? "年" : en ? "Year" : "年"}
           <input
             inputMode="numeric"
-            value={year}
-            onChange={(e) => go(Number(e.target.value.replace(/\D/g, "").slice(0, 4)))}
+            value={text ?? String(year)}
+            onChange={(e) => onType(e.target.value)}
+            onBlur={() => {
+              if (text === null) return;
+              if (parseYearInput(text).kind !== "ok") setBad(true);
+            }}
+            aria-invalid={bad}
+            aria-describedby={bad ? "jh-year-err" : undefined}
             aria-label={ja ? "西暦の年" : en ? "Year" : "年份"}
             className="w-24 bg-transparent border border-(--field-border) rounded-sm px-3 py-2 text-2xl text-(--text) font-mono focus:outline-hidden focus:border-(--accent)"
           />
@@ -93,6 +113,12 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
           </button>
         )}
       </div>
+
+      {bad && (
+        <p id="jh-year-err" role="alert" className="-mt-7 text-sm font-light text-(--warn)">
+          {badMsg}
+        </p>
+      )}
 
       {next && (
         <p className="text-sm font-light text-(--text)" aria-live="polite">

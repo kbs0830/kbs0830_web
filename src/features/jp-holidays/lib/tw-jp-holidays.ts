@@ -83,6 +83,10 @@ export interface MonthCrowd {
   /** 兩邊聯集的天數 */
   busyDays: number;
   level: Crowd;
+  /** 這個月被算進去的日本連休／お盆名稱（日文原名，お盆 = "お盆"） */
+  jpSources: string[];
+  /** 這個月被算進去的台灣連假名稱（zh／en／ja） */
+  twSources: TwLong["name"][];
 }
 
 /** 擁擠度門檻（聯集天數）：0～3 天＝少、4～8 天＝中、9 天以上＝多。 */
@@ -104,7 +108,13 @@ export function crowdByMonth(year: number): { months: MonthCrowd[]; twKnown: boo
     const w = inM(tw);
     const both = j.filter((d) => tw.has(d)).length;
     const busy = new Set([...j, ...w]).size;
-    months.push({ month: m, jpDays: j.length, twDays: w.length, bothDays: both, busyDays: busy, level: crowdLevel(busy) });
+    const jpSources = new Set<string>();
+    for (const l of jpLong(year)) {
+      if (range(l.start, l.end).some((d) => d.startsWith(key))) for (const n of l.names) jpSources.add(n);
+    }
+    if (j.some((d) => d >= ob.start && d <= ob.end)) jpSources.add("お盆");
+    const twSources = (TW_LONG[year] ?? []).filter((x) => range(x.start, x.end).some((d) => d.startsWith(key))).map((x) => x.name);
+    months.push({ month: m, jpDays: j.length, twDays: w.length, bothDays: both, busyDays: busy, level: crowdLevel(busy), jpSources: [...jpSources], twSources });
   }
   return { months, twKnown: hasTwData(year) };
 }

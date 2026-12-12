@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, holidaysOfYear, longWeekends, nextHoliday, supportedYear, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
+import { addDays, holidaysOfYear, longWeekends, nextHoliday, parseYearInput, supportedYear, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
 import { EMERGENCY_CODES, SQUAWKS, parseSquawk } from "@/features/metar/lib/squawk";
 
 // 2026-11-30 新增的兩個小工具：日本祝日・連假、Squawk 解讀（WCAG 對比度檢查 2026-12-02 移除）
@@ -118,5 +118,21 @@ describe("squawk", () => {
   it("收錄的代碼本身都合法、沒重複", () => {
     for (const s of SQUAWKS) expect(parseSquawk(s.code).ok, s.code).toBe(true);
     expect(new Set(SQUAWKS.map((s) => s.code)).size).toBe(SQUAWKS.length);
+  });
+});
+
+describe("年份欄輸入解析（2026-12-12：打 2028 會跳回 2027 的 bug）", () => {
+  it("輸入中途（2、20、202）是 partial，不是錯誤", () => {
+    for (const raw of ["", "2", "20", "202"]) expect(parseYearInput(raw).kind, raw).toBe("partial");
+  });
+  it("4 碼在範圍內 → ok（2022、2028、2099）", () => {
+    expect(parseYearInput("2028")).toEqual({ kind: "ok", year: 2028 });
+    expect(parseYearInput("2022")).toEqual({ kind: "ok", year: 2022 });
+    expect(parseYearInput("2099")).toEqual({ kind: "ok", year: 2099 });
+  });
+  it("4 碼超出範圍 → out（2021、2100、0028）；非數字被濾掉、超過 4 碼截斷", () => {
+    for (const raw of ["2021", "2100", "0028", "9999"]) expect(parseYearInput(raw).kind, raw).toBe("out");
+    expect(parseYearInput("20a28")).toEqual({ kind: "ok", year: 2028 });
+    expect(parseYearInput("20281")).toEqual({ kind: "ok", year: 2028 });
   });
 });

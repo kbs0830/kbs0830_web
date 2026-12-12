@@ -119,6 +119,19 @@ function compute(y: number): Holiday[] {
 
 export const supportedYear = (y: number) => Number.isInteger(y) && y >= MIN_YEAR && y <= MAX_YEAR;
 
+export type YearInput = { kind: "ok"; year: number } | { kind: "partial" } | { kind: "out" };
+/**
+ * 年份欄的輸入解析（2026-12-12）：輸入中途（打到 "2"、"20"）不是錯，不能立刻當成不支援而跳回舊值——
+ * 以前就是這樣，打 2028 時第一個字 "2" 被判不支援，欄位被改回 2027。
+ * 只留數字、最多 4 碼；4 碼才判斷範圍；少於 4 碼回 partial（失焦時才提示）；空字串也是 partial。
+ */
+export function parseYearInput(raw: string): YearInput {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length < 4) return { kind: "partial" };
+  const y = Number(digits);
+  return supportedYear(y) ? { kind: "ok", year: y } : { kind: "out" };
+}
+
 export function holidaysOfYear(y: number): Holiday[] {
   if (!supportedYear(y)) throw new RangeError(`只支援 ${MIN_YEAR}–${MAX_YEAR} 年`);
   return compute(y);

@@ -45,20 +45,50 @@ export default function TwJpCompare({ year, locale = "zh-Hant", onYear }: { year
           ? `連假最少、比較不擠的月份：${quiet.map((m) => mName(m.month)).join("、")}。${twKnown ? "" : "（沒算台灣假日）"}`
           : "這一年每個月都有連假，沒有特別空的月份。"}
       </p>
+      <div className="space-y-2">
+        <p className="text-xs font-light leading-relaxed text-(--muted) text-pretty">
+          {ja
+            ? "判定のしかた：その月のうち「日本の連休・お盆」か「台湾の連休」に入っている日数（両方の合計）を数えます。台湾の連休で日本人が少なくても、台湾の旅行者が増えるので混雑に数えます。"
+            : en
+            ? "How it is decided: we count the days of each month that fall in a Japanese long weekend or Obon, or in a Taiwanese long weekend (either side, combined). Japan can have no holidays and still be busy, because Taiwanese travellers flood in."
+            : "怎麼判斷：算那個月有幾天落在「日本連休／お盆」或「台灣連假」裡（兩邊合計）。日本沒放假、但台灣連假（像春節）時，台灣旅客湧進日本，一樣算人多。"}
+        </p>
+        <ul aria-label={ja ? "凡例" : en ? "Legend" : "圖例"} className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-light text-(--muted)">
+          {(["low", "mid", "high"] as const).map((k) => (
+            <li key={k} className="flex items-center gap-1.5">
+              <span aria-hidden className={`size-2 rounded-full ${LEVEL[k].bar}`} />
+              <span className={LEVEL[k].cls}>{LEVEL[k][ja ? "ja" : en ? "en" : "zh"]}</span>
+              {ja ? (k === "low" ? "0〜3日" : k === "mid" ? "4〜8日" : "9日以上") : en ? (k === "low" ? "0–3 days" : k === "mid" ? "4–8 days" : "9+ days") : k === "low" ? "0～3 天" : k === "mid" ? "4～8 天" : "9 天以上"}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {/* 月份列只是顯示，不能點（2026-12-12：使用者以為能點）；所以沒有 hover、cursor、箭頭，原因寫在列內 */}
       <ul className="border-t border-(--border)">
         {months.map((m) => (
-          <li key={m.month} className="flex min-h-11 items-center gap-3 border-b border-(--border) py-2">
-            <span className={`${en ? "w-10" : "w-9"} shrink-0 font-mono text-sm text-(--text)`}>{mName(m.month)}</span>
-            <span className={`w-16 shrink-0 text-sm ${LEVEL[m.level].cls} ${ja ? "w-24" : en ? "w-20" : ""}`}>{LEVEL[m.level][ja ? "ja" : en ? "en" : "zh"]}</span>
-            <span aria-hidden className="hidden h-1.5 w-20 shrink-0 rounded-full bg-(--surface) sm:block">
+          <li key={m.month} className="flex items-start gap-3 border-b border-(--border) py-2.5">
+            <span className={`${en ? "w-10" : "w-9"} shrink-0 font-mono text-sm leading-5 text-(--text)`}>{mName(m.month)}</span>
+            <span className={`w-16 shrink-0 text-sm leading-5 ${LEVEL[m.level].cls} ${ja ? "w-24" : en ? "w-20" : ""}`}>{LEVEL[m.level][ja ? "ja" : en ? "en" : "zh"]}</span>
+            <span aria-hidden className="mt-2 hidden h-1.5 w-20 shrink-0 rounded-full bg-(--surface) sm:block">
               <span className={`block h-full rounded-full ${LEVEL[m.level].bar}`} style={{ width: `${Math.min(100, (m.busyDays / 12) * 100)}%` }} />
             </span>
-            <span className="text-xs font-light leading-snug text-(--muted)">
+            <span className="min-w-0 text-xs font-light leading-snug text-(--muted)">
               {ja
                 ? `日本 ${m.jpDays}日${twKnown ? `・台湾 ${m.twDays}日（重なる ${m.bothDays}日）` : ""}`
                 : en
                 ? `Japan ${m.jpDays} days${twKnown ? `, Taiwan ${m.twDays} days (${m.bothDays} overlap)` : ""}`
                 : `日本 ${m.jpDays} 天${twKnown ? `、台灣 ${m.twDays} 天（重疊 ${m.bothDays} 天）` : ""}`}
+              {m.level !== "low" && (m.twSources.length > 0 || m.jpSources.length > 0) && (
+                <span className="mt-0.5 block">
+                  {ja ? "理由：" : en ? "Why: " : "原因："}
+                  {[
+                    m.twSources.length > 0 ? `${ja ? "台湾" : en ? "Taiwan" : "台灣"} ${m.twSources.map((n) => n[i]).join(en ? ", " : "、")}` : "",
+                    m.jpSources.length > 0 ? `${ja ? "日本" : en ? "Japan" : "日本"} ${[...new Set(m.jpSources.map((n) => (n === "お盆" ? (en ? "Obon" : "お盆") : jpName(n))))].slice(0, 3).join(en ? ", " : "、")}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(en ? "; " : "；")}
+                </span>
+              )}
             </span>
           </li>
         ))}
