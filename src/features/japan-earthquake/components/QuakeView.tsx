@@ -12,6 +12,7 @@ import { agoText, twClock, twDateTime } from "@/shared/format";
 import { ACTIONS, CHECKED, SHINDO_FEEL, SRC, TIER_MEANING, tierOf, type GuideSource, type QuakeTier } from "@/features/japan-earthquake/lib/guide";
 import { countByIntensity, depthText, INTENSITIES, intensityLabel, intensityRank, jstText, type Intensity, type Quake } from "@/features/japan-earthquake/lib/parse";
 import { getQuakeFeed, QUAKE_TTL_MS } from "@/features/japan-earthquake/lib/source";
+import { TIER_CHIP } from "@/features/japan-earthquake/lib/tier-style";
 
 // 日本地震即時・旅客版（/tools/japan-earthquake，2026-12-08 新工具挑題第 3 名）。
 // 新聞站會報「哪裡地震」，這頁多做旅客要的：最大震度在室內是什麼感覺、電車會不會停、該做什麼——每句都附官方出處（features/japan-earthquake/lib/guide.ts）。
@@ -23,25 +24,19 @@ const LIST_N = 12;
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-const CHIP: Record<QuakeTier, string> = {
-  light: "border border-(--border) text-(--muted)",
-  felt: "bg-(--accent-lt) text-(--accent)",
-  strong: "bg-(--warn-lt) text-(--warn)",
-};
-
 function IntensityChip({ int, size = "sm" }: { int: Intensity; size?: "sm" | "lg" }) {
   const label = intensityLabel(int);
   if (size === "lg") {
     // 大方塊上面加小字「震度」：只有數字時一眼看會以為是「第 1 筆」或「規模 1」（Gemini 版面意見 2026-12-08）
     return (
-      <span role="img" aria-label={`震度 ${label}`} className={`inline-flex shrink-0 flex-col items-center justify-center rounded-sm min-w-16 h-18 px-2 ${CHIP[tierOf(int)]}`}>
+      <span role="img" aria-label={`震度 ${label}`} className={`inline-flex shrink-0 flex-col items-center justify-center rounded-sm min-w-16 h-18 px-2 ${TIER_CHIP[tierOf(int)]}`}>
         <span aria-hidden className="text-[10px] tracking-wide">震度</span>
         <span aria-hidden className="font-mono text-2xl leading-none mt-1">{label}</span>
       </span>
     );
   }
   return (
-    <span role="img" aria-label={`震度 ${label}`} className={`inline-flex shrink-0 items-center justify-center rounded-sm font-mono min-w-11 h-8 px-1.5 text-sm ${CHIP[tierOf(int)]}`}>
+    <span role="img" aria-label={`震度 ${label}`} className={`inline-flex shrink-0 items-center justify-center rounded-sm font-mono min-w-11 h-8 px-1.5 text-sm ${TIER_CHIP[tierOf(int)]}`}>
       <span aria-hidden>{label}</span>
     </span>
   );

@@ -92,6 +92,110 @@ test("有資料：最新一筆、白話說明附出處、7 天統計、地圖、
   expect(jma, "瀏覽器不應該直接連氣象廳").toEqual([]);
 });
 
+test("地圖：點震央列出時間、地點、規模；疊在一起的一起列；44px 判定範圍；鍵盤方向鍵；axe", async ({ page }, info) => {
+  // 2026-12-12 手機訪客：「點震央也完全沒反應」「九州的點擠成一團」。熊本那顆旁邊再放兩筆（一筆同一點、一筆差 0.1 度）
+  const file = snapshotFile(info);
+  test.skip(!file, "不是 test-server 起的 server");
+  write(file!, {
+    quakes: [
+      ...QUAKES,
+      { id: "e2e-5", at: iso(30 * 3600_000), place: "熊本県熊本地方", lat: 32.5, lon: 130.6, depthKm: 10, mag: 3.1, maxInt: "2", prefs: [{ code: "43", name: "熊本縣", maxInt: "2" }] },
+      { id: "e2e-6", at: iso(40 * 3600_000), place: "熊本県天草・芦北地方", lat: 32.4, lon: 130.5, depthKm: 10, mag: 2.2, maxInt: "1", prefs: [{ code: "43", name: "熊本縣", maxInt: "1" }] },
+    ],
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(PAGE);
+  const map = page.getByTestId("quake-map");
+  const detail = page.getByTestId("quake-map-detail");
+  const rows = page.getByTestId("quake-map-detail-row");
+  await expect(map).toHaveAttribute("role", "group");
+  await expect(map.locator("circle[data-quake]")).toHaveCount(5);
+  await expect(map.locator('[data-quake="e2e-1"]')).toHaveAttribute("aria-label", /震度 5 弱，石川県能登地方，台灣 .*M5\.6/);
+  await expect(detail).toContainText("點地圖上的圓");
+  await map.scrollIntoViewIfNeeded();
+  // 等 hydration：client 元件掛上之前點了沒反應
+  await expect(async () => {
+    const b = (await map.locator('[data-quake="e2e-1"]').boundingBox())!;
+    // 不點在圓上，點在圓心右下約 18px（44px 判定範圍內）
+    await page.mouse.click(b.x + b.width / 2 + 15, b.y + b.height / 2 + 10);
+    await expect(rows).toHaveCount(1, { timeout: 1000 });
+  }).toPass();
+  await expect(detail).toContainText("選到的地震");
+  await expect(rows.first()).toContainText("石川県能登地方");
+  await expect(rows.first()).toContainText("規模 M5.6");
+  await expect(rows.first()).toContainText("深度約 10 公里");
+  await expect(rows.first()).toContainText("台灣 ");
+  await expect(rows.first()).toContainText("（日本 ");
+  await expect(rows.first()).toContainText("最新");
+  await expect(rows.first().getByLabel("震度 5 弱")).toBeVisible();
+  // 點太遠（離每顆都超過 22px）不會換
+  const box = (await map.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 5, box.y + box.height - 5);
+  await expect(rows.first()).toContainText("石川県能登地方");
+
+  // 熊本：同一點兩筆＋旁邊一筆，一次列出 3 筆（選到的＝同一點裡較新的那筆）
+  const k = (await map.locator('[data-quake="e2e-3"]').boundingBox())!;
+  await page.mouse.click(k.x + k.width / 2, k.y + k.height / 2);
+  await expect(detail).toContainText("這一帶 3 次");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("熊本県熊本地方");
+  await expect(rows.nth(0)).toContainText("規模 M2.4");
+  await expect(rows.nth(2)).toContainText("熊本県天草・芦北地方");
+  await expect(map.locator('[data-quake="e2e-6"]')).toHaveAttribute("stroke", "var(--text)");
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length} ${v.nodes[0]?.target}`), "詳細打開時").toEqual([]);
+
+  // 鍵盤：地圖只有一個 Tab 停點；方向鍵新→舊、Esc 收起
+  await page.getByRole("button", { name: "收起地震詳細" }).click();
+  await expect(detail).toContainText("點地圖上的圓");
+  await expect(map.locator('[tabindex="0"]')).toHaveCount(1);
+  await expect(map.locator('[tabindex="0"]')).toHaveAttribute("data-quake", "e2e-1"); // 預設停在最新一筆
+  await map.locator('[tabindex="0"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(rows.first()).toContainText("石川県能登地方");
+  await page.keyboard.press("ArrowRight");
+  await expect(rows.first()).toContainText("福島県沖");
+  await expect(map.locator('[data-quake="e2e-2"]')).toBeFocused();
+  await expect(map.locator('[tabindex="0"]')).toHaveAttribute("data-quake", "e2e-2");
+  await page.keyboard.press("Escape");
+  await expect(detail).toContainText("點地圖上的圓");
+});
+
+test("地圖取景：日本佔滿寬度，奄美以南在左上小框；陸地輪廓對背景 ≥3:1", async ({ page }, info) => {
+  const file = snapshotFile(info);
+  test.skip(!file, "不是 test-server 起的 server");
+  write(file!, { quakes: [...QUAKES, { id: "e2e-7", at: iso(50 * 3600_000), place: "宮古島近海", lat: 24.6, lon: 125.1, depthKm: 20, mag: 3.4, maxInt: "1", prefs: [{ code: "47", name: "沖繩縣", maxInt: "1" }] }] });
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(PAGE);
+    const map = page.getByTestId("quake-map");
+    await expect(map.locator("circle[data-quake]")).toHaveCount(4);
+    await expect(page.locator("figure:has([data-testid=quake-map]) figcaption")).toContainText("奄美以南在左上小框");
+    // 剛換頁時 SVG 可能還沒排版（getBBox 回 0），重試到有寬度
+    await expect(async () => {
+      const r = await map.evaluate((svg) => {
+        const land = svg.querySelector<SVGPathElement>("path")!;
+        const lb = land.getBBox();
+        const vb = (svg as SVGSVGElement).viewBox.baseVal;
+        // 沖繩那顆在左上小框裡
+        const mk = svg.querySelector<SVGCircleElement>('[data-quake="e2e-7"]')!;
+        const lum = (c: string) => {
+          const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const a = lum(getComputedStyle(land).stroke);
+        const bg = lum(getComputedStyle(document.body).backgroundColor);
+        return { landShare: lb.width / vb.width, x: mk.cx.baseVal.value / vb.width, y: mk.cy.baseVal.value / vb.height, contrast: (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) };
+      });
+      expect(r.landShare, scheme).toBeGreaterThan(0.85); // 改版前日本只佔約 65% 寬
+      expect(r.x, scheme).toBeLessThan(0.5);
+      expect(r.y, scheme).toBeLessThan(0.45);
+      expect(r.contrast, scheme).toBeGreaterThanOrEqual(3);
+    }).toPass({ timeout: 5000 });
+  }
+});
+
 test("氣象廳連不到：給上次的資料並標出來；有臨時情報就照抄標題", async ({ page }, info) => {
   const file = snapshotFile(info);
   test.skip(!file, "不是 test-server 起的 server");
