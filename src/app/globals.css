@@ -841,6 +841,14 @@ details[open]::details-content {
   dialog.modal[open]::backdrop {
     opacity: 1;
   }
+  /* <Modal paintFirst> 關閉中（2026-12-12，手機 INP）：退場動畫這一格就開始，畫完下一個 task 才真的 close()（整頁解除 inert 的重算不擋住點擊） */
+  dialog.modal[open][data-closing] {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  dialog.modal[open][data-closing]::backdrop {
+    opacity: 0;
+  }
   @starting-style {
     dialog.modal[open] { opacity: 0; translate: 0 20px; }
     dialog.modal[open]::backdrop { opacity: 0; }

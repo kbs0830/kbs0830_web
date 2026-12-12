@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, type RefObject } from "react";
+import { afterPaint } from "@/shared/client/after-paint";
 
 // 手機選單打開時的共同行為（首頁 NavBar 抽屜、子頁面 PageMenu）：
 // 焦點移到選單第一個連結；Esc 收起（焦點回選單按鈕）、點選單外面收起、捲動超過 40px 收起
@@ -24,7 +25,9 @@ export function useMenuDismiss(
   const close = useEffectEvent(onClose);
   useEffect(() => {
     if (!open) return;
-    panel.current?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+    // 焦點等選單畫出來之後才移（2026-12-12，手機 INP）：focus() 會當場強制重算樣式＋版面（剛解除 inert 的整份目錄），
+    // 寫在這裡是算進「按下選單鈕」那一格的（正式站 390px、CPU ×4 量到 26～48ms）。晚一格移焦點，鍵盤使用者感覺不出來
+    const cancelFocus = afterPaint(() => panel.current?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true }));
     const startY = window.scrollY;
     const dismiss = () => {
       close();
@@ -45,6 +48,7 @@ export function useMenuDismiss(
     document.addEventListener("pointerdown", onPointer);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      cancelFocus();
       watcher?.destroy();
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);

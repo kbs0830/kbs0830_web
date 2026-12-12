@@ -271,6 +271,8 @@ export default function QuickJump() {
       onClose={close}
       onOpen={show}
       id={QUICK_JUMP_ID}
+      // 2026-12-12（手機 INP）：搜尋鈕、Ctrl+K、點外面關，都先畫這一格才 showModal()／close()——整頁 inert 的重算不再算進按下去的回應時間（細節見 Modal）
+      paintFirst
       label={ja ? "クイック移動" : en ? "Quick jump" : "快速跳轉"}
       className="quick-jump w-[calc(100%-2rem)] max-w-lg mt-[12svh]"
     >
