@@ -65,11 +65,11 @@ test("巴士一日券：每趟 240 日圓，5 趟打平、6 趟划算", async ({
 
 test("排名可切換便宜→貴／貴→便宜；點一條看含什麼與官方出處", async ({ page }) => {
   await ready(page);
-  expect(await order(page)).toEqual(["ft-bar-touch", "ft-bar-single", "ft-bar-ftcp"]);
+  expect(await order(page)).toEqual(["ft-bar-touch", "ft-bar-subway-day", "ft-bar-single", "ft-bar-ftcp"]);
   await page.getByRole("button", { name: /切換排序方向/ }).click();
-  expect(await order(page)).toEqual(["ft-bar-ftcp", "ft-bar-single", "ft-bar-touch"]);
+  expect(await order(page)).toEqual(["ft-bar-ftcp", "ft-bar-single", "ft-bar-subway-day", "ft-bar-touch"]);
   await page.getByRole("button", { name: /切換排序方向/ }).click();
-  expect(await order(page)).toEqual(["ft-bar-touch", "ft-bar-single", "ft-bar-ftcp"]);
+  expect(await order(page)).toEqual(["ft-bar-touch", "ft-bar-subway-day", "ft-bar-single", "ft-bar-ftcp"]);
 
   await page.getByTestId("ft-bar-ftcp").getByRole("button").click();
   const detail = page.getByTestId("ft-detail-ftcp");
