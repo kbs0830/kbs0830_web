@@ -53,6 +53,7 @@ export type ToolPage = SitePage & { group: ToolGroupId };
 const TOOL_LIST = [
   { group: "jp-money", href: "/tools/jpy", zh: "日幣換匯比價", en: "JPY", desc: "台銀、玉山日幣牌價，換一筆台幣各家差多少、現在算便宜還是貴；也能把今天的匯率做成日圓換台幣速算卡，存成手機桌布" },
   { group: "jp-money", href: "/tools/japan-tax", zh: "日本消費稅・退稅", en: "Tax", desc: "含稅未稅、8%／10% 換算，順便換成台幣；2026 年 11 月新制退稅試算：稅抜 5,000 日圓門檻、預計退多少、出境海關確認的 90 天期限（先付含稅、出境再退）" },
+  { group: "jp-money", href: "/tools/tw-jp-parcel", zh: "台灣寄日本包裹運費", en: "TW-JP Parcel", desc: "台灣寄日本包裹運費比較：輸入重量，看 EMS 國際快捷、國際航空包裹、水陸海運包裹、國際 e 小包各要多少錢、幾天到、限重多少，標出最便宜與最快；日本 1 萬日圓免稅、鋰電池禁寄提醒（中華郵政 寄東西去日本 郵局 運費 代寄 伴手禮）" },
   { group: "jp-money", href: "/tools/taiwan-customs", zh: "回台灣入境免稅額檢查", en: "Taiwan Customs", desc: "從日本帶回台灣：酒 1.5 公升、香菸 1 條（200 支）、其他東西 3 萬 5 千元免稅；感冒藥、保健食品每種 12 盒、隱形眼鏡、茶葉、現金限量；肉乾、水果、電子煙不能帶。走綠線還是紅線、超過多少（海關 入境 菸酒 伴手禮）" },
   { group: "jp-money", href: "/tools/rent-cost", zh: "日本租屋初期費用", en: "Rent Cost", desc: "日本租屋初期費用試算：敷金、礼金、仲介手数料（含稅，照法定上限檢查）、保証会社、火災保険、鍵交換、前家賃加總，算出要先準備多少日圓（賃貸 初期費用）" },
   { group: "jp-money", href: "/tools/japan-home-cost", zh: "日本買房・持有成本", en: "Home Cost", desc: "日本買房持有成本試算：仲介費上限、不動產取得稅、登錄免許稅、印紙稅，每年固定資產稅、都市計畫稅、管理費、修繕積立金，10 年合計換新台幣（不動産取得税 固定資産税 修繕積立金 マンション）" },
