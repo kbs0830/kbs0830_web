@@ -443,6 +443,21 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
   慢在「第一次 Layout」一次排完全部分組（450→519 ms）。分組是第一屏外的，加 `content-visibility:auto`＋用工具數推估的 `contain-intrinsic-size`（`--r1/--r2/--r3`＝1／2／3 欄的列數）：
   首次 Layout 494→363 ms、物件 788→376，LCP 1,124→1,080（CPU×4）、1,504→1,420（CPU×6），拿回約一半；錨點（`#g-dev`、chip 點擊）位置跟改前一樣。剩下的是包 B 本身的 DOM／文件變大。
   ⚠️ `load-check.mjs --css`（addInitScript 注入）對這種實驗**不會生效**，要用 `load-trace.mjs --rewrite "</head>=><style>…</style></head>"`——但 rewrite 會讓文件整包回來、不再串流，LCP 數字不能當結論（當初量到 856 ms 是假的），只看 Layout 物件數；結論一律在兩個 test-server 上量。
+- **2026-12-12 第二輪（perf-global-load 續做）**：
+  - 每頁 HTML 的組成（正式站 raw）：首頁 557 KB＝內嵌 `<style>` 167 KB＋RSC payload 304 KB（其中全站 CSS 又一份 157 KB、global-error 的 G 欄位 11.5＋9.2 KB）＋標記 91 KB。
+    全站 CSS 兩份是 `inlineCss` 的代價（`<style>` 給第一次繪製、RSC 那份給 React 管 `precedence`），使用者層動不了；CSS 本身 157 KB 裡 utilities 114 KB、1,290 條，
+    各功能「只有自己用」的 class 加起來都很小（首頁 6 KB、後台 4 KB、雷達 4 KB），拆成各頁 CSS 不划算。
+  - global-error 不再 import `fonts.ts`（字型變數改寫在 `global-error.css` 的 `html`）：每頁少一份 next/font CSS，HTML raw -8.9～-11.5 KB（首頁 570→558 KB）。
+    **但傳到瀏覽器的量幾乎沒差**：重複的字串 brotli 本來就壓掉了（同一份 HTML 用 br q4 壓，差 ±0.4 KB；gzip 才差 -1.5～-3.7 KB）。
+    同理，`inlineCss` 的兩份全站 CSS 在 brotli 下也只多一點傳輸量，代價主要是解析。HTML 的 raw 大小省下來的是解析，不是頻寬。
+  - 選舉地圖「約 2 秒的長工作」＝資料到時 React render（60～180 ms，每個 JSON 一次）＋整頁重排（Layout 500～600 ms，CPU×4，大頭是第一屏外的關係圖 794 個元素、明細表 205 個）
+    → `useResource` 用 `startTransition`、`.elx-rel`／`.elx-tblwrap` 加 `content-visibility:auto`（`election.css` 有量法）。
+    正式站 vs 測試站交錯 5 輪（desktop-check --cpu 4 --cold，前面放 /colophon 暖身）：最長工作中位數 1366 寬 348→140 ms、390 寬 376→197 ms；捲到關係圖／明細表後頁高、畫面跟改前一樣（頁高 3,884／4,050 px 不變）。
+    TBT 不能拿來比：正式站隔著 Cloudflare，選舉 JSON 常在快照（load＋1.5 秒）之後才到，長工作根本沒被算到。
+  - 量測工具：`desktop-check`／`phone-check` 多了 `tbt`／`longest`／`htmlKB`／`jsKB`／`cssKB`；`load-trace.mjs --tasks` 列出每個 ≥50 ms 長工作裡是什麼（Layout、哪支 script）。
+    **desktop-check 一個 Chrome 跑多頁：第一頁會吃到 Chrome 冷啟動（字型系統等），首頁要比就在前面放一頁暖身（例 `/colophon`）**。
+  - Cloudflare（沒改，建議）：首頁 `s-maxage=60` → 邊緣常是 EXPIRED，TTFB 約 300～750 ms（其他頁 HIT 約 150 ms）；
+    HTML 由 Cloudflare 重新壓縮（origin 只回 gzip），首頁 br 98.6 KB，同一份用 brotli q5 是 69.5 KB、q11 是 54.2 KB。
 
 
 ## 從 CLAUDE.md 搬來的原文（2026-12-06 瘦身）
