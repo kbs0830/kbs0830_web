@@ -14,3 +14,31 @@ export function breakEvenMonths(hardwareCost: number, powerPerMonth: number, vps
   if (saving <= 0) return null;
   return Math.ceil(Math.max(0, hardwareCost) / saving);
 }
+
+export interface FieldRange {
+  min: number;
+  max: number;
+  /** 空白或不是數字時用的值 */
+  fallback: number;
+}
+
+/** 電費計算機各欄位的合理範圍（超出就夾住並就地提示，不靜默改算） */
+export const POWER_RANGES = {
+  watts: { min: 1, max: 10000, fallback: 80 },
+  hours: { min: 1, max: 24, fallback: 24 },
+  price: { min: 0.1, max: 100, fallback: 3.5 },
+  vps: { min: 0, max: 1_000_000, fallback: 300 },
+  hw: { min: 0, max: 100_000_000, fallback: 0 },
+} as const satisfies Record<string, FieldRange>;
+
+export type FieldNote = "empty" | "low" | "high" | null;
+
+/** 字串 → 夾進範圍的數字；回傳實際用來算的值，以及有沒有被改（結果永遠是有限、不為負的數字） */
+export function clampField(raw: string, range: FieldRange): { value: number; note: FieldNote } {
+  const cleaned = raw.replace(/[^\d.]/g, "");
+  const n = cleaned === "" ? Number.NaN : Number(cleaned);
+  if (!Number.isFinite(n)) return { value: range.fallback, note: "empty" };
+  if (n < range.min) return { value: range.min, note: "low" };
+  if (n > range.max) return { value: range.max, note: "high" };
+  return { value: n, note: null };
+}

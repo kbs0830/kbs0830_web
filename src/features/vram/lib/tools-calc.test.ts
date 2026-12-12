@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODEL_PRESETS, estimateVram, fitVerdict } from "@/features/vram/lib/vram";
-import { breakEvenMonths, powerCost } from "@/features/vram/lib/power-cost";
+import { POWER_RANGES, breakEvenMonths, clampField, powerCost } from "@/features/vram/lib/power-cost";
 import { TW_TO_JP, toJapaneseKanji } from "@/features/kanji-jp/lib/kanji-jp";
 
 describe("vram", () => {
@@ -33,6 +33,38 @@ describe("power-cost", () => {
     expect(breakEvenMonths(0, 200, 300)).toBe(0);
     expect(breakEvenMonths(1000, 200, 300)).toBe(10);
     expect(breakEvenMonths(1000, 300, 300)).toBeNull();
+  });
+});
+
+describe("power-cost 輸入夾範圍", () => {
+  const h = POWER_RANGES.hours;
+  it("每天 30 小時夾到 24 並標 high", () => {
+    expect(clampField("30", h)).toEqual({ value: 24, note: "high" });
+  });
+  it("0、負號被濾掉後的值：0 夾到下限", () => {
+    expect(clampField("0", h)).toEqual({ value: 1, note: "low" });
+    expect(clampField("-5", h)).toEqual({ value: 5, note: null }); // 負號會被輸入框濾掉，不會變負數
+  });
+  it("空字串與非數字用預設值", () => {
+    expect(clampField("", POWER_RANGES.watts)).toEqual({ value: 80, note: "empty" });
+    expect(clampField("abc", POWER_RANGES.price)).toEqual({ value: 3.5, note: "empty" });
+    expect(clampField("1.2.3", POWER_RANGES.price).value).toBe(3.5);
+  });
+  it("1e9 與極端大值夾到上限，結果有限且不為負", () => {
+    expect(clampField("1000000000", POWER_RANGES.watts)).toEqual({ value: 10000, note: "high" });
+    expect(clampField("1e9", POWER_RANGES.watts).value).toBe(19); // 輸入框只留數字與小數點，e 會被濾掉
+    for (const raw of ["1000000000", "999999999999", "1e309", "9".repeat(400)]) {
+      for (const key of Object.keys(POWER_RANGES) as (keyof typeof POWER_RANGES)[]) {
+        const c = clampField(raw, POWER_RANGES[key]);
+        expect(Number.isFinite(c.value)).toBe(true);
+        expect(c.value).toBeGreaterThanOrEqual(0);
+      }
+      const r = powerCost(clampField(raw, POWER_RANGES.watts).value, clampField(raw, h).value, clampField(raw, POWER_RANGES.price).value)!;
+      for (const v of Object.values(r)) expect(Number.isFinite(v) && v >= 0).toBe(true);
+    }
+  });
+  it("範圍內的值不動", () => {
+    expect(clampField("3.5", POWER_RANGES.price)).toEqual({ value: 3.5, note: null });
   });
 });
 
