@@ -232,9 +232,9 @@ export function ReportsBody({
       {/* 段落目錄：黏在後台分頁列下面，手機橫向捲 */}
       <nav
         aria-label="報表段落"
-        className="sticky top-[53px] z-20 -mx-6 px-6 py-2 mb-6 bg-(--nav-bg) backdrop-blur-md border-b border-(--border)"
+        className="sticky top-[53px] z-20 -mx-6 px-6 py-2 mb-6 overflow-x-clip bg-(--nav-bg) backdrop-blur-md border-b border-(--border)"
       >
-        <ul className="flex gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+        <ul className="flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain whitespace-nowrap [scrollbar-width:none]">
           {SECTIONS.filter((x) => present.has(x.id)).map((x) => (
             <li key={x.id} className="shrink-0">
               <a

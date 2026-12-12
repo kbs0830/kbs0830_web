@@ -78,8 +78,8 @@ async function AdminRadarCsv() {
         <p className="mb-2 text-[13px] font-light leading-relaxed text-(--muted)">
           <strong className="font-medium text-(--text)">來源：adsb.lol 公開資料，不是自家接收器。</strong> 授權 ODbL 1.0（註明出處、相同方式分享），高雄周邊（小港機場公開座標為中心、約 150 公里方框），日期與時間都是 UTC。
           {hist.length > 0 && <> 日期範圍 {hist.at(-1)!.date} ～ {hist[0]!.date}（{hist.length} 天）。</>}
-          {" "}<a href={HISTORY_SOURCE.url} className="text-(--accent) underline-offset-4 hover:underline" rel="noopener noreferrer">adsb.lol</a>
-          {" · "}<a href={HISTORY_SOURCE.licenseUrl} className="text-(--accent) underline-offset-4 hover:underline" rel="noopener noreferrer">ODbL</a>
+          {" "}<a href={HISTORY_SOURCE.url} className="text-(--accent) underline underline-offset-4" rel="noopener noreferrer">adsb.lol</a>
+          {" · "}<a href={HISTORY_SOURCE.licenseUrl} className="text-(--accent) underline underline-offset-4" rel="noopener noreferrer">ODbL</a>
           ；用 <code className="font-mono">node scripts/backfill-adsblol.mjs --days N</code> 補，已有的日期跳過。站長版與 nkust 版的差別同其他檔案（nkust 版拿掉 icao24、起降地、最低高度等）。
         </p>
         {hist.length === 0 ? (

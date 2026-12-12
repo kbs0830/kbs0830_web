@@ -1410,7 +1410,7 @@ details[open]::details-content {
   .dt-row { position: relative; padding: 0.75rem 0.75rem 0.75rem 1rem; content-visibility: auto; contain-intrinsic-size: auto 96px; }
   @media (width >= 40rem) { .dt-row { display: grid; grid-template-columns: 1fr auto; column-gap: 1.25rem; } }
   .dt-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
-  .dt-chip { margin-left: 0.375rem; vertical-align: 1px; border-radius: 9999px; padding: 1px 0.375rem; font-size: 10px; }
+  .dt-chip { margin-left: 0.375rem; vertical-align: 1px; border-radius: 9999px; padding: 1px 0.375rem; font-size: 0.75rem; }
   .dt-chip-warn { background: var(--warn-lt); color: var(--warn); }
   .dt-chip-accent { background: var(--accent-lt); color: var(--accent); }
   .dt-chip-later { background: var(--later-lt); color: var(--later); }

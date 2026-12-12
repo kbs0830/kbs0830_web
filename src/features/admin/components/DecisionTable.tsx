@@ -134,7 +134,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
               <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 px-3 py-2.5 bg-(--surface) rounded-sm group-open/sec:rounded-b-none">
                 <span aria-hidden className="text-(--muted) text-xs transition-transform group-open/sec:rotate-90">▸</span>
                 <span className="text-sm text-(--text) truncate">{name}</span>
-                <span className="ml-auto shrink-0 font-mono text-[11px] text-(--muted)">
+                <span className="ml-auto shrink-0 font-mono text-xs text-(--muted)">
                   {isClosed ? list.length : `${decided}/${list.length}`}
                 </span>
               </summary>
@@ -238,7 +238,7 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
           className="flex w-full min-h-11 items-center gap-2 py-2.5 pl-4 pr-3 text-left hover:bg-(--surface) transition-colors"
         >
           <span className="min-w-0 flex-1 truncate text-sm text-(--text)">
-            {item.code && <span className="font-mono text-[11px] text-(--muted) mr-1.5">{item.code}</span>}
+            {item.code && <span className="font-mono text-xs text-(--muted) mr-1.5">{item.code}</span>}
             {item.title}
           </span>
           {asked && <span className="dt-chip dt-chip-later shrink-0">Claude 有問題</span>}
@@ -257,22 +257,22 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
       <span aria-hidden className={`dt-bar ${BAR[choice ?? "none"]}`} />
       <div className="min-w-0">
         <p id={titleId} className="text-sm leading-snug text-(--text)">
-          {item.code && <span className="font-mono text-[11px] text-(--muted) mr-1.5">{item.code}</span>}
+          {item.code && <span className="font-mono text-xs text-(--muted) mr-1.5">{item.code}</span>}
           {item.title}
-          {item.size && <span className="ml-1.5 font-mono text-[10px] text-(--muted)">{SIZE_LABEL[item.size]}</span>}
+          {item.size && <span className="ml-1.5 font-mono text-xs text-(--muted)">{SIZE_LABEL[item.size]}</span>}
           {item.needsYou && <span className="dt-chip dt-chip-warn">要你</span>}
           {item.recommended && <span className="dt-chip dt-chip-accent">推薦</span>}
           {asked && <span className="dt-chip dt-chip-later">Claude 有問題</span>}
         </p>
         {item.summary && !expanded && (
-          <p className="mt-1 text-[11px] font-light text-(--muted) line-clamp-2">{item.summary}</p>
+          <p className="mt-1 text-xs font-light text-(--muted) line-clamp-2">{item.summary}</p>
         )}
         {hasMore && (
           <button
             type="button"
             aria-expanded={expanded}
             onClick={() => void toggleDetail()}
-            className="mt-1 inline-flex items-center gap-1 text-[11px] text-(--accent) hover:underline underline-offset-2"
+            className="mt-1 inline-flex min-h-6 min-w-6 items-center gap-1 text-xs text-(--accent) hover:underline underline-offset-2"
           >
             <span aria-hidden className={`inline-block transition-transform ${expanded ? "rotate-90" : ""}`}>▸</span>
             {expanded ? "收起說明" : "完整說明"}
@@ -284,10 +284,10 @@ function Row({ item, value, readOnly, onSave }: { item: TodoItem; value: Value |
           </div>
         )}
         {readOnly && item.doneAt && (
-          <p className="mt-1 font-mono text-[10px] text-(--muted)">完成於 {twStamp(item.doneAt).slice(0, 10)}</p>
+          <p className="mt-1 font-mono text-xs text-(--muted)">完成於 {twStamp(item.doneAt).slice(0, 10)}</p>
         )}
         {note && !editing && (
-          <button type="button" onClick={() => setEditing(true)} className="mt-1.5 text-left text-xs text-(--text) bg-(--surface) rounded-sm px-2 py-1">
+          <button type="button" onClick={() => setEditing(true)} className="mt-1.5 min-h-6 text-left text-xs text-(--text) bg-(--surface) rounded-sm px-2 py-1">
             📝 {note}
           </button>
         )}
