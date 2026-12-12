@@ -99,10 +99,14 @@ test("METAR 翻譯機：貼亂字串只顯示「不是有效的 METAR」＋範�
     ["/en/tools/metar", "hello world", "This is not a valid METAR", "Example format"],
   ] as const) {
     await page.goto(path);
-    await expect(page.getByText("RCKH", { exact: false }).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("textbox").first()).toHaveValue(/RCKH/); // 等 hydration 完成再貼，不然 fill 會被重設
-    await page.getByRole("textbox").first().fill(junk);
+    const tb = page.getByRole("textbox").first();
     const box = page.getByTestId("metar-invalid");
+    await expect(tb).toBeVisible({ timeout: 15_000 });
+    // 伺服器輸出的 textarea 在 hydration 前就有預設值，沒有 data-hydrated 可等；hydration 沒好時 fill 會被重設，所以重試到出現錯誤框為止（CPU 忙時也穩）
+    await expect(async () => {
+      await tb.fill(junk);
+      await expect(box).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
     await expect(box).toContainText(msg);
     await expect(box).toContainText(example);
     // 說明文章裡本來就會提到 LIFR 等字，所以只看解碼區：沒有摘要標題、沒有飛行規則徽章、沒有天氣結論
