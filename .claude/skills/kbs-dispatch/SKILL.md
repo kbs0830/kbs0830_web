@@ -221,6 +221,10 @@ git -C .claude/worktrees/dispatch-merge push origin HEAD:main
    - 新總機的連結 `[總機（MM/DD 接手）](#local_…)`，請他之後在那裡講話。
    - 舊的這個可以封存；使用者說好才封存，或交給新總機封存。
 3. 開不成（auto mode 擋、或這輪不是使用者觸發的）：改成提醒使用者「這個總機該換了，開新 session 打 `/kbs-dispatch`」，下一輪使用者傳訊息時再開。
+   - **已知擋法（2026-12-12）**：使用者用**遠端控制（Remote Control）**時，「被別的 session 開出來的 session」不能再 `start_session`（錯誤訊息寫 `working over Remote Control … started by another session`）。
+     使用者自己開的總機不受限 → 它開的下一任又會被擋，所以遠端控制時大約每隔一任要使用者手動開一次；人在桌機前直接用 app 就能一路自動接。
+     開工時先看自己是不是被開出來的（SessionStart 有「You are a session started from another session」）＋使用者是不是遠端控制：是的話**不要試**，換總機時直接給使用者兩步：桌面版「新 session」選 `kbs0830_web-master` → 打 `/kbs-dispatch`。
+   - 封存舊總機：使用者用遠端控制連著時 `archive_session self` 也會失敗（「still has live work … Remote Control client」），請使用者在側邊欄右鍵封存。
 4. 舊總機開完新的就不再派工。使用者如果又在舊的講話，先回一句「新總機在這：連結」，再處理。
 
 ## 實測紀錄
