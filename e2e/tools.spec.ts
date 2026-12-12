@@ -39,7 +39,7 @@ test("機場距離：上方改成 CTS，下方幾點到跟著 CTS，距離數字
 
 test("日本消費稅：未稅 1000 日圓、10% → 含稅 1100", async ({ page }) => {
   await page.goto("/tools/japan-tax?yen=1000&mode=excl&rate=10");
-  await expect(page.getByText("¥1,100")).toBeVisible();
+  await expect(page.getByText("¥1,100").first()).toBeVisible();
   await expect(page.getByText("¥100", { exact: true })).toBeVisible();
 });
 

@@ -13,7 +13,7 @@ const group = (page: import("@playwright/test").Page) => page.getByRole("group",
 test("櫻花：預設開花早→晚，按方向鈕變晚→早，網址帶 sort，重新載入維持", async ({ page }) => {
   await gotoReady(page, "/tools/sakura");
   const cities = page.locator("main section[aria-label] > ul > li h3");
-  await expect(cities.first()).toHaveText("沖繩");
+  await expect(cities.first()).toHaveText("那霸（寒緋櫻）");
   await expect(async () => {
     await group(page).getByRole("button").click();
     await expect(cities.first()).toHaveText("札幌", { timeout: 1000 });
@@ -32,7 +32,7 @@ test("櫻花：用網址直接指定 ?sort=window.asc 就是那個排序", async
 test("網址的排序參數亂填會忽略（用預設）", async ({ page }) => {
   await gotoReady(page, "/tools/sakura?sort=hack.up");
   await expect(group(page).getByRole("combobox")).toHaveValue("bloom");
-  await expect(page.locator("main section[aria-label] > ul > li h3").first()).toHaveText("沖繩");
+  await expect(page.locator("main section[aria-label] > ul > li h3").first()).toHaveText("那霸（寒緋櫻）");
 });
 
 test("直飛日本：距離近→遠，反向後最遠的在前", async ({ page }) => {
@@ -57,7 +57,7 @@ test("機場到市區：總覽可依最快時間排序、換方向", async ({ pa
 
 test("手機 390px：排序列的下拉跟按鈕都 ≥44px、不溢出", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await gotoReady(page, "/tools/ski-weather");
+  await gotoReady(page, "/tools/sakura"); // 滑雪頁在測試站不連 Open-Meteo（沒資料就沒排序列），改用靜態資料的櫻花頁
   const g = group(page);
   await expect(g).toBeVisible();
   for (const el of [g.getByRole("combobox"), g.getByRole("button")]) {
