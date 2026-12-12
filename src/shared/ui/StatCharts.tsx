@@ -52,7 +52,7 @@ export function BarChart({ bars, caption, label, height, maxLabel, peak, valueLa
       {/* valueLabels（2026-12-13，Meta AI P1-16）：每根柱子下面直接寫數字，手機沒有 hover 也讀得到；0 用點、不吵。
           欄寬＝總寬 ÷ 柱數，跟 svg 的柱子等距（preserveAspectRatio none 時兩者同比例縮放） */}
       {valueLabels && (
-        <div aria-hidden className="mt-1 grid text-center font-mono text-[10px] leading-4 text-(--muted) sm:text-[11px]" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
+        <div aria-hidden className="mt-1 grid text-center font-mono text-[9px] tracking-tighter leading-4 text-(--muted) sm:text-[11px] sm:tracking-normal" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
           {bars.map((b) => (
             <span key={b.key} className={b.value > 0 ? "text-(--text)" : undefined}>
               {b.value > 0 ? b.value : "·"}

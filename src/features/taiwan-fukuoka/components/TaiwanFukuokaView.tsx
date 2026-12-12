@@ -42,7 +42,7 @@ function List({ title, flights, locale }: { title: string; flights: Flight[]; lo
         <>
           {/* 欄名（2026-12-13，Meta AI P0-12）：手機上每列兩個時間，沒欄名猜不到哪個是表定；圖例在整段航班表的上方（TimeLegend） */}
           <div className={`${ROW} text-[11px] text-(--muted) font-mono tracking-wide pb-2 border-b border-(--border)`} aria-hidden>
-            <span>{ja ? "時刻・状況" : en ? "Time · status" : "時間・狀態"}</span>
+            <span>{ja ? "時刻・状況" : en ? "Time/status" : "時間・狀態"}</span>
             <span>{ja ? "便名・航空会社" : en ? "Flight · airline" : "班號・航空公司"}</span>
           </div>
           <ul className="divide-y divide-(--border)">
