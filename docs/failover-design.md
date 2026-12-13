@@ -97,7 +97,7 @@ Pages／靜態資產的檔案數（2 萬）與單檔 25 MiB 上限：本次搜�
 | ◐ 串流頁外殼（`postponed`） | 88（其中 /admin 16 個）→ 非 admin 72 | 13.8 MB | **不放**（`--shells` 可放）：即時資料區塊在備援裡會永遠停在載入中，不如回「這頁需要即時資料」 |
 | ƒ 即時（49 個 API／`/go`／`/mcp`／`/tools/flight-time`） | 49 | — | 不放；Worker 回乾淨的 503 JSON |
 | `/_next/static`（同版 JS／CSS／字型） | 226 檔 | 11.0 MB | 放（HTML 引用的就是它們） |
-| `public/` | 294 檔 | 31.0 MB | 放；**`models/food/yolox_s.onnx` 35.8 MB 超過 25 MiB 上限，自動跳過** |
+| `public/` | 294 檔 | 31.0 MB | 放（2026-12-13 起沒有超過 25 MiB 的檔；原本的 `models/food/yolox_s.onnx` 已移除） |
 | 靜態 route（favicon、robots.txt、sitemap.xml、feed.xml、llms.txt…） | 14 | 極小 | 放；OG 圖（約 400 個）與 `/md/` Markdown 版不放（爬蟲用，離線一小時沒影響） |
 | **總計** | **1,457 檔** | **約 558 MB**（目錄實測 558M） | 檔案數遠低於 2 萬；沒有超過 25 MiB 的 HTML（最大是首頁 1.16 MB） |
 

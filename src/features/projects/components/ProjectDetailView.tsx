@@ -8,7 +8,6 @@ import { SITE_URL } from "@/shared/site/site";
 import type { Locale } from "@/shared/i18n/config";
 import JpyRateLive from "@/features/jpy/components/JpyRateLive";
 import AirQualityLive from "@/features/now/components/AirQualityLive";
-import FoodDetectDemo from "@/features/projects/components/FoodDetectDemo";
 import Eyebrow from "@/shared/ui/Eyebrow";
 import StatusBadge from "@/features/projects/components/StatusBadge";
 import JsonLd from "@/shared/ui/JsonLd";
@@ -132,7 +131,6 @@ export default function ProjectDetailView({ project, locale = "zh-Hant" }: { pro
           {/* 課程作品的「線上版」：client 元件自己跟 /api 要資料（作品頁是預先產生的靜態頁）。英文版介面還沒翻，改成連到中文頁 */}
           {!en && project.liveWidget === "jpy-rate" && <WidgetBoundary><JpyRateLive /></WidgetBoundary>}
           {!en && project.liveWidget === "air-quality" && <AirQualityLive />}
-          {!en && project.liveWidget === "food-detect" && <FoodDetectDemo />}
           {en && hasLiveWidget && (
             <p className={`${PROSE} mt-6 text-xs font-light text-(--muted) leading-relaxed`}>
               The Chinese version of this page has a live demo with real data.{" "}

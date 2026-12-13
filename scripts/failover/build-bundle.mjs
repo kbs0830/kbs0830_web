@@ -6,7 +6,7 @@
 // 放進去的：
 //   - 完整靜態頁（prerender-manifest 的 page、.meta 沒有 postponed）：○ 靜態頁與 ● 預先產生的動態路由
 //   - <slot>/static → _next/static（頁面引用的 JS／CSS／字型；跟 HTML 同一版）
-//   - public/ 全部（超過 Pages 單檔 25 MiB 的跳過，例如 FoodLens 的 yolox_s.onnx 35 MB）
+//   - public/ 全部（超過 Pages 單檔 25 MiB 的跳過）
 //   - 404.html（Next 的 _not-found；Pages 沒有 404.html 會當 SPA、對不存在的網址回 200＋首頁）、failover-miss.html、_headers、failover-manifest.json
 // 不放：/admin、/api、/go、/mcp、/login 與所有 ƒ 即時頁（它們本來就不在 prerender-manifest 的 page 裡，或有 postponed）
 import fs from "node:fs";

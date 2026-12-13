@@ -68,7 +68,7 @@ const sections: PolicySection[] = [
         <BulletList
           items={[
             "Articles, photos, project descriptions, résumé, name and avatar: all rights reserved, as in the previous section.",
-            "Other people\u2019s material in the repo: the fonts (SIL OFL 1.1), ONNX Runtime Web (MIT), the YOLOX model used for the demo on a project page (Apache-2.0), and the public data for the election map and airports, each under its own license and source terms.",
+            "Other people\u2019s material in the repo: the fonts (SIL OFL 1.1), and the public data for the election map and airports, each under its own license and source terms.",
           ]}
         />
       </>

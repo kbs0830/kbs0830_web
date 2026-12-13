@@ -26,7 +26,7 @@ export const BEACON_PATHS = ["/api/web-vitals", "/api/events", "/api/presence", 
 /** 備援頁面要補回的安全標頭（Next 的標頭是 server 送的，不在 .html 裡；內容跟 next.config.ts 的 contentSecurityPolicy() 同步，測試會比對關鍵項） */
 export const SECURITY_HEADERS = {
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; " +
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; " +
     "img-src 'self' data: blob: https://ghchart.rshah.org https://i.scdn.co; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; " +
     "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   "X-Frame-Options": "DENY",

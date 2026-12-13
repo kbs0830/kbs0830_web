@@ -106,7 +106,7 @@ export interface Project {
   /** 站內的即時展示（例：雷達 → /flights#radar），詳細頁顯示成連結 */
   live?: { href: Route; label: string };
   /** 作品頁上的即時資料區塊（TODO D2／D5：課程作品的「線上版」，資料由伺服器抓外部 API） */
-  liveWidget?: "jpy-rate" | "air-quality" | "food-detect";
+  liveWidget?: "jpy-rate" | "air-quality";
   /** 作品頁摘要卡的「期間」（2026-12-01 改版）：只寫查得到出處的（about.ts 時間軸、git 紀錄、報告），查不到就不寫、摘要卡那一列不出現 */
   period?: { zh: string; en: string };
   /** 有寫到這個作品的部落格文章 slug（content/blog/<slug>.mdx），列在作品頁最後。要真的在講這個作品，只拿它當網址範例的不算 */

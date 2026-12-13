@@ -22,7 +22,7 @@ export default {
       "The front end needs no framework or bundler — plain HTML, CSS and JavaScript",
     ],
   },
-  context: "This was also the final project for the Applied AI and Deep Learning course.",
+  context: "This was also the final project for the Applied AI and Deep Learning course. The project is no longer maintained, so there is no online demo on this site; only the write-up remains.",
   intro:
     "FoodLens Advisor is a lightweight diet assistant built on \"in-browser detection + cloud AI analysis\" — a thin-client, cloud-brain hybrid: upload a photo of your food and get a calorie estimate, a macronutrient breakdown and personalised diet advice.",
   sections: [

@@ -23,7 +23,7 @@ export default {
   // 2026-11-25 圖：GitHub main 分支的 web-client 實際跑起來的畫面（只把 BFF 健康檢查回成正常，其他照原樣）。
   // 一開始誤用本機舊分支（Android 版）畫了示意圖，查 origin/main 才發現現在是瀏覽器端版本，已換掉
   image: "/image/projects/cover/foodlens-advisor.webp",
-  liveWidget: "food-detect", // 作品頁的瀏覽器端試玩（2026-11-28，通用 COCO 模型，原因寫在元件開頭）
+  // 瀏覽器端試玩（2026-11-28 上線）已在 2026-12-13 移除：專案停止維護，線上模型約 48 MB，使用者決定「移除」，作品只留說明
   isPersonal: true,
   detail: {
     caseStudy: {
@@ -58,7 +58,7 @@ export default {
       ]
     },
     // 2026-11-21 使用者確認：repo 裡那份課程說明 PDF 就是這門課的期末專題說明
-    context: "這也是「人工智慧與深度學習應用」課程的期末專題。",
+    context: "這也是「人工智慧與深度學習應用」課程的期末專題。專案已停止維護，網站上不再提供線上試玩，只保留說明。",
     intro:
       "FoodLens Advisor 是一套「瀏覽器端辨識 + 雲端 AI 分析」的輕量飲食助手，採用 Thin Client + Cloud Brain 混合架構：使用者上傳一張食物照片，立即獲得熱量估算、三大營養素分析與個人化飲食建議。",
     sections: [

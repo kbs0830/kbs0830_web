@@ -70,7 +70,7 @@ const sections: PolicySection[] = [
         <BulletList
           items={[
             "文章、照片、作品說明、履歷、名字與頭像：照上一節，保留所有權利。",
-            "repo 裡別人的東西：字型（SIL OFL 1.1）、ONNX Runtime Web（MIT）、作品頁示範用的 YOLOX 模型（Apache-2.0）、選舉地圖跟機場的公開資料，依各自的授權與來源條款。",
+            "repo 裡別人的東西：字型（SIL OFL 1.1）、選舉地圖跟機場的公開資料，依各自的授權與來源條款。",
           ]}
         />
       </>

@@ -18,8 +18,6 @@ Noncommercial use is free; for commercial use, please get in touch first: <https
 |---|---|
 | `content/`（文章）、`public/image/`（照片、截圖）、`public/resume.pdf`，以及站長的名字、頭像、`src/config/site.config.ts` 與 `src/features/{projects,about,seo}/lib/` 裡描述站長的文字（簡介、經歷、作品說明） | © PINGWEI LI，保留所有權利。引用一小段並附上原文連結不用先問；文章裡的程式碼片段（指令、設定檔、範例）可以自由使用，包括商業用途 |
 | `public/fonts/`（Noto Serif JP） | SIL Open Font License 1.1 |
-| `public/vendor/ort/`（ONNX Runtime Web） | MIT |
-| `public/models/`（YOLOX-S） | Apache-2.0 |
 | `public/election/`（中央選舉委員會開放資料）、`public/data/airports.json`（OurAirports） | 依原始來源的條款 |
 | 透過 `package.json` 安裝的套件 | 各套件自己的授權 |
 
