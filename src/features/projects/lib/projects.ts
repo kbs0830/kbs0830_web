@@ -1,5 +1,5 @@
 import type { Route } from "next";
-// 作品內容一個作品一個檔：./entries/<slug>.ts（2026-12-09 拆檔，scripts/refactor/split-projects.mjs）；下面的陣列只決定順序。
+// 作品內容一個作品一個檔：./entries/<slug>.ts（2026-12-09 拆檔，腳本已刪、看 git 歷史）；下面的陣列只決定順序。
 import foodlensAdvisor from "./entries/foodlens-advisor.ts";
 import ticketingSystem from "./entries/ticketing-system.ts";
 import frcRobot from "./entries/frc-robot.ts";

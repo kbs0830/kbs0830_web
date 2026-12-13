@@ -76,7 +76,7 @@ scripts/               排程、部署、伺服器（⚠️ 不搬，排程用�
 
 ## 5. 搬家怎麼做的（可以重跑）
 
-- `scripts/refactor/build-features-map.mjs`：只在搬之前有用。規則：明確對照（`FILE_RULES`、`DIR_RULES`）→ 工具頁網址 → 從路由反推「只有哪個功能用到」→ 測試檔跟著同名的被測檔。輸出 `features-map.json`。
+- `scripts/refactor/build-features-map.mjs`：只在搬之前有用。規則：明確對照（`FILE_RULES`、`DIR_RULES`）→ 工具頁網址 → 從路由反推「只有哪個功能用到」→ 測試檔跟著同名的被測檔。輸出 `features-map.json`。（腳本 12/13 已刪，看 git 歷史）
 - `scripts/refactor/move-features.mjs`：照對照表 `git mv`，再改寫所有 import／`vi.mock`／`import()`／`require`，以及 e2e、腳本、文件、技能檔裡的路徑。**冪等**：已經搬過的檔跳過，兩邊都在就報錯停下。`--dry` 只列不改，`--index` 只重新產生各功能的 `index.ts`。
 - import 改寫是「用舊世界解析、換成新路徑」：每個 import 先用搬家前的位置找到它指的檔，再換成那個檔的新位置，原本是 `@/` 就寫 `@/`、原本相對就寫相對（只有跨出 src 去拿 scripts 的改成 `@scripts/`）。
 - 文字裡的路徑換哪些：`.md`／`.ps1`／`.js`／`.mjs`／`.json`／`.py`／`.yml`（文件、技能檔、腳本）裡「完整的舊路徑」（`src/lib/x.ts`、`@/lib/x`、`lib/x.ts`）；src 與 e2e 只換「整行都是註解」的行（`//`、`/*`、`*`、`{/*` 開頭），程式碼裡的字串一律不碰。
@@ -92,12 +92,12 @@ scripts/               排程、部署、伺服器（⚠️ 不搬，排程用�
 | 其他 `matchMedia`／`innerWidth` | — | `SiteDocument` 主題 inline script（hydration 前、React 還沒跑）；`hooks.ts`（`useMediaQuery` 本身）；`ElectionPanel`、`ProjectFilter`、`WebVitals`、`HeroNameScramble`（事件／effect 裡查一次）；three.js／canvas 每幀讀的 `innerWidth`／`innerHeight`（`HeroScene*`、`usage-tracker`、`ThemeToggle` 圓形擴散半徑）——放進 React state 會每幀重畫 |
 | 直接讀寫 `localStorage`（5 檔） | `PostFeedback` 改 `useLocalStorage` | `SiteDocument` 主題 script、`ThemeToggle`（跟主題 script 是一對，React 不存主題 state）、`stats/lib/not-me.ts`（hydration 前、非 React 的地方讀）、`hooks.ts`（`useLocalStorage` 本身）；`VisitBeacon` 同時讀 sessionStorage，沒有對應的 hook |
 | 外部 API 的 fetch 沒有逾時 | 全查過：伺服器端打外部 API 的 fetch 都已經有 `AbortSignal.timeout()`，0 處要改 | 瀏覽器打自己站的 8 處（`/api/*`、`/election/*.json`、ONNX 模型）不加：模型檔 36 MB，手機慢網路設逾時反而會失敗；`keepalive` 的回報本來就不等結果 |
-| `projects.ts` 2106 行、`en/projects.ts` 1338 行 | `scripts/refactor/split-projects.mjs` 拆成 `lib/entries/<slug>.ts`（17 個）、`lib/en/entries/<slug>.ts`（16 個），原檔只剩型別、順序、篩選（157／50 行）；拆前拆後用 Node 載入輸出 JSON，逐字一樣 | 這些檔會被 Node 直接執行（`render-diagrams.mjs`），彼此用 `./x.ts`；`deploy.ps1` 判斷履歷要不要重印的來源清單加了 `entries/` |
+| `projects.ts` 2106 行、`en/projects.ts` 1338 行 | `scripts/refactor/split-projects.mjs`（12/13 已刪） 拆成 `lib/entries/<slug>.ts`（17 個）、`lib/en/entries/<slug>.ts`（16 個），原檔只剩型別、順序、篩選（157／50 行）；拆前拆後用 Node 載入輸出 JSON，逐字一樣 | 這些檔會被 Node 直接執行（`render-diagrams.mjs`），彼此用 `./x.ts`；`deploy.ps1` 判斷履歷要不要重印的來源清單加了 `entries/` |
 | 深層相對 import | 15 處改 `@/` | `import x from "../../../../public/…json"`（`public/` 不在 `@/` 底下）、測試裡 `import("../../../../next.config")` |
 
 ## 7. 驗證方法
 
-- `scripts/refactor/compare-html.mjs`：改前（`merge/2026-12-09b`）與改後各用 `node scripts/test-server.js start` 起一台，抓 sitemap 全部網址＋`/en`、`/ja` 替代網址＋404 頁，去掉 build hash、模組編號、buildId、部署版本後逐頁比；即時資料頁兩台各抓兩次，自己就會變的片段遮掉、只比外殼。
+- `scripts/refactor/compare-html.mjs`：改前（`merge/2026-12-09b`）與改後各用 `node scripts/test-server.js start` 起一台，抓 sitemap 全部網址＋`/en`、`/ja` 替代網址＋404 頁，去掉 build hash、模組編號、buildId、部署版本後逐頁比；即時資料頁兩台各抓兩次，自己就會變的片段遮掉、只比外殼。（腳本 12/13 已刪，看 git 歷史）
 - build 輸出每條路由的型態（○／◐／ƒ／●）逐行比。
 - tsc、oxlint、eslint（含邊界規則）、vitest、整套 E2E。
 
