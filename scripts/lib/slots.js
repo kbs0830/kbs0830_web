@@ -16,6 +16,7 @@ const http = require("node:http");
 const path = require("node:path");
 const { fork } = require("node:child_process");
 const { setTimeout: sleep } = require("node:timers/promises");
+const { workerReportArgs, describeExit, pruneReports } = require("./node-reports.js");
 
 const WORKER_SCRIPT = path.join(__dirname, "..", "next-worker.js");
 const READY_TIMEOUT_MS = 120_000; // prepare() 平常 1～3 秒；機器很忙時（好幾個 session 在 build）給寬一點
@@ -114,9 +115,11 @@ class Worker {
  * @param {(line: string) => void} o.log
  * @param {Record<string,string>} [o.workerEnv]  額外給 worker 的環境變數
  * @param {boolean} [o.warm]  切換前要不要預熱（KBS_NO_WARMUP 時 false）
+ * @param {string | null} [o.reportDir]  Node 診斷報告的資料夾（lib/node-reports.js）；有給才帶 --report-* 選項
+ * @param {string} [o.healthDir]  worker 沒留報告時，server.log 那一行指去看的 logs/health/
  */
 // onEvent（2026-12-13）：worker 開好／結束時通知前門，寫進 logs/health/（worker 被 kill 時自己寫不了 exit，只能由前門記）
-function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv = {}, warm = true, onEvent = null }) {
+function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv = {}, warm = true, onEvent = null, reportDir = null, healthDir }) {
   const emit = (ev, fields) => {
     try {
       if (onEvent) onEvent(ev, fields);
@@ -155,9 +158,17 @@ function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv =
     const w = new Worker(slot);
     return new Promise((resolve, reject) => {
       if (!fs.existsSync(slot.distAbs)) return reject(new Error(`槽 ${slot.spec} 不存在（${slot.distAbs}）`));
+      // 資料夾不在的話 Node 寫不了報告（實測：Failed to open Node.js report file … errno 2），不會自己建
+      if (reportDir) {
+        try {
+          fs.mkdirSync(reportDir, { recursive: true });
+        } catch {}
+      }
       const child = fork(WORKER_SCRIPT, [], {
         cwd: slot.appDir,
         env: { ...process.env, ...workerEnv, NEXT_DIST_DIR: slot.distDir, KBS_WORKER_SLOT: slot.spec },
+        // Node 診斷報告（2026-12-13，lib/node-reports.js）：OOM／內部 fatal error 時寫 logs/node-reports/。存取違規（0xC0000005）抓不到，見那支檔案開頭
+        execArgv: [...process.execArgv, ...(reportDir ? workerReportArgs(reportDir) : [])],
         stdio: ["ignore", "inherit", "inherit", "ipc"],
         windowsHide: true,
       });
@@ -188,6 +199,13 @@ function createSlotManager({ projectDir, stateFile, publicPort, log, workerEnv =
           as: w.discarded ? "discarded" : w.retiring ? "retired" : !w.port ? "failed-to-start" : w === active ? "active" : w === previous ? "standby" : "other",
           up: Math.round((Date.now() - w.startedAt) / 1000),
         });
+        // 非 0 結束（自己死掉，不是被我們 kill：那是 code null＋signal）：server.log 記一行診斷報告在哪，再輪替報告
+        if (reportDir && typeof code === "number" && code !== 0) {
+          try {
+            log(describeExit({ dir: reportDir, pid: child.pid ?? 0, code, slot: slot.spec, healthDir }));
+            pruneReports(reportDir);
+          } catch {}
+        }
         reject(new Error(`槽 ${slot.spec} 開到一半就結束了（exit ${code ?? signal}）`));
         onWorkerExit(w, code ?? signal);
       });

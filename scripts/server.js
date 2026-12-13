@@ -34,6 +34,7 @@ const { createSlotManager, resolveSlot, warmUp } = require("./lib/slots");
 const { recordCode } = require("./lib/frontdoor-code");
 const { startProcHealth } = require("./lib/proc-health");
 const { createRequestLog } = require("./lib/request-log");
+const nodeReports = require("./lib/node-reports");
 
 // projectDir＝正式站資料夾：data/、logs/、node_modules/、.env.local 都在這裡（Task Scheduler 直接跑這支 server.js）。
 const projectDir = path.join(__dirname, "..");
@@ -91,6 +92,17 @@ const health = startProcHealth({
   },
 });
 const requestLog = createRequestLog({ logsDir: logDir });
+
+// Node 診斷報告（2026-12-13，lib/node-reports.js）：12/13 03:28 上線中的 worker 以 0xC0000005 死掉、原因不明，下次要有證據。
+// worker 由 lib/slots.js 在 fork 時帶 --report-* 選項；前門自己在這裡從程式開同一套。報告只留最新 10 份
+const reportDir = nodeReports.reportDirOf(logDir);
+try {
+  fs.mkdirSync(reportDir, { recursive: true });
+  nodeReports.applyToSelf(reportDir);
+  nodeReports.pruneReports(reportDir);
+} catch {
+  // 開不了報告也不影響網站
+}
 
 // 訪客來源國家統計的資料檔路徑（實際讀寫在 src/app/api/visitor-stats/route.ts，
 // 由前端 VisitorStats.tsx 執行 JS 之後主動回報，不是這裡對每個 request 做判斷——
@@ -343,6 +355,8 @@ if (frontDoorOff) {
     workerEnv: port === 3000 ? { KBS_WORKER_PRIORITY: "above_normal" } : {},
     warm: !process.env.KBS_NO_WARMUP,
     onEvent: (ev, fields) => health.event(ev, fields),
+    reportDir,
+    healthDir: path.join(logDir, "health"),
   });
   slotsForHealth = slots;
   process.on("exit", () => slots.removeState());
