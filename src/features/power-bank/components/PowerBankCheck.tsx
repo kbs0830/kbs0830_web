@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AIRLINES, airlineVerdict, checkPowerBank, fmtWh, LIMITS, whFromMah, worstLevel } from "@/features/power-bank/lib/rules";
 import { MARK, VERDICT_MARK } from "@/features/power-bank/components/marks";
 import WhScale from "@/features/power-bank/components/WhScale";
+import AnswerBar from "@/shared/tool-kit/AnswerBar";
 
 // 行動電源帶上飛機檢查：mAh＋電壓（或直接輸入 Wh）→ Wh → 刻度條＋白話結論＋各航空公司。全部在瀏覽器算、不存輸入；
 // 有填的欄位寫進網址（replaceState），可以把結果傳給同行的人。規則與數字在 features/power-bank/lib/rules.ts
@@ -80,7 +81,7 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
 
   return (
     <div className="space-y-8">
-      <div className="rounded-sm border border-(--border) bg-(--surface) p-4 space-y-4" aria-live="polite" data-testid="pb-result">
+      <div id="pb-result" className="scroll-mt-24 rounded-sm border border-(--border) bg-(--surface) p-4 space-y-4" aria-live="polite" data-testid="pb-result">
         {findings.length > 0 && (
           <p className="font-mono text-3xl font-light tabular-nums text-(--text)" data-testid="pb-wh">
             {fmtWh(wh)} <span className="text-base text-(--muted)">Wh</span>
@@ -132,7 +133,7 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
         )}
       </div>
 
-      <section aria-labelledby="pb-input" className="space-y-4">
+      <section id="pb-inputs" aria-labelledby="pb-input" className="space-y-4">
         <h2 id="pb-input" className="text-base font-normal text-(--text) tracking-wide">
           {t("你的行動電源", "お手持ちのモバイルバッテリー")}
         </h2>
@@ -209,6 +210,19 @@ export default function PowerBankCheck({ locale = "zh-Hant" }: { locale?: "zh-Ha
           </div>
         </div>
       </section>
+      {/* 手機上輸入在結論下面：改 mAh、顆數時結論捲出畫面，底部浮一行（還沒動過時預設答案就在第一屏，不浮） */}
+      <AnswerBar
+        name="pb"
+        targetId="pb-result"
+        watchId="pb-inputs"
+        armed={touched}
+        tone="text"
+        label={t("你的行動電源", "お手持ちのモバイルバッテリー")}
+        value={findings.length ? `${MARK[overall].sym} ${fmtWh(wh)} Wh · ${ja ? MARK[overall].ja : MARK[overall].zh}` : t("還沒輸入容量", "未入力")}
+        valueClass={findings.length ? MARK[overall].cls : "text-(--muted)"}
+        spoken={findings.length ? `${fmtWh(wh)} Wh：${headline}` : headline}
+        go={t("看結果", "結果を見る")}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { DESTINATIONS, VOLT_LABELS, checkFrequency, checkPlug, checkVoltage, des
 import type { Locale } from "@/shared/i18n/config";
 import PlugAppliances from "@/features/plug-check/components/PlugAppliances";
 import { APPLIANCES } from "@/features/plug-check/lib/plug-appliances";
+import AnswerBar from "@/shared/tool-kit/AnswerBar";
 
 // 出國電器相容檢查：電壓、頻率、插頭三項分開看。全部在瀏覽器算；網址 ?to=&v=&hz=&plug= 可以分享
 const PLUGS: { id: Plug; label: string; en: string; ja: string }[] = [
@@ -65,6 +66,12 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
     ? { ok: "All three are fine. Just bring it.", warn: "It works, but there are things to watch out for (see below).", no: "One of the three fails: you will need a transformer or adapter." }
     : { ok: "三項都可以，直接帶去用。", warn: "能用，但有要注意的地方（看下面）。", no: "有一項不行，要另外準備變壓器或轉接頭。" })[overall];
 
+  const word = (l: Level) => (ja ? MARK[l].wordJa : en ? MARK[l].wordEn : MARK[l].word);
+  const bad = rows.filter((r) => r.v.level !== "ok");
+  const barSub = bad.length
+    ? bad.map((r) => `${r.name}${en ? " " : ""}${word(r.v.level)}`).join(ja ? "・" : en ? ", " : "、")
+    : ja ? "電圧・周波数・プラグとも問題なし" : en ? "voltage, frequency and plug all fine" : "電壓、頻率、插頭都沒問題";
+
   return (
     <div className="space-y-10 min-h-[420px]">
       <PlugAppliances
@@ -92,7 +99,7 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
             : "上面的電器清單固定是「台灣電器帶去日本」。這一段改任何一欄，答案就換成這裡的結果、上面的結論會收起來（同一時間只有一個結論）。"}
         </p>
       </div>
-      <div className="grid sm:grid-cols-2 gap-6">
+      <div id="plug-custom-inputs" className="grid sm:grid-cols-2 gap-6">
         <label className={lbl}>
           {ja ? "行き先（コンセントのある場所）" : en ? "Going to (where the socket is)" : "要去（插座在）"}
           <select
@@ -163,7 +170,7 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
         </label>
       </div>
 
-      <div className="space-y-4" aria-live="polite" data-testid="plug-custom-result">
+      <div id="plug-custom-result" className="scroll-mt-24 space-y-4" aria-live="polite" data-testid="plug-custom-result">
         {mode !== "custom" ? (
           <p className="text-sm font-light leading-relaxed text-(--muted)">
             {ja ? "上の家電の答えを表示中です。ここの項目を変えると、あなたの機器の判定に切り替わります。" : en ? "The appliance answer above is showing. Change any field here to switch to your own check." : "目前顯示上面的電器答案。改上方選單的任一欄，就會換成你自己電器的判斷結果。"}
@@ -215,6 +222,21 @@ export default function PlugCheck({ locale = "zh-Hant" }: { locale?: Locale }) {
           </table>
         </div>
       </section>
+      {/* 手機上 4 個選單一欄排，改第一個時結果在最後一個選單下面、畫面外：選單在畫面內、結果不在時底部浮一行。
+          條上只寫「✕ 不行 · 插頭不行」這種短字，不重複結論句（A-12：畫面上同一時間只有一個結論句，e2e tools-ext-2026-12 會數） */}
+      <AnswerBar
+        name="plug"
+        targetId="plug-custom-result"
+        watchId="plug-custom-inputs"
+        armed={mode === "custom"}
+        tone="text"
+        valueClass={MARK[overall].cls}
+        label={ja ? `あなたの機器 · ${destShort(dest, locale)}` : en ? `Your appliance · ${destShort(dest, locale)}` : `你的電器 · ${destShort(dest, locale)}`}
+        value={`${MARK[overall].sym} ${word(overall)}`}
+        sub={barSub}
+        spoken={`${destShort(dest, locale)}${ja ? "：" : en ? ": " : "："}${word(overall)}${ja ? "。" : en ? ". " : "，"}${barSub}`}
+        go={ja ? "結果を見る" : en ? "See result" : "看結果"}
+      />
     </div>
   );
 }

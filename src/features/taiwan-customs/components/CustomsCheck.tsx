@@ -8,6 +8,7 @@ import { isJpyRate } from "@/features/jpy/lib/jpy-rate-guard";
 import type { JpyRate } from "@/features/jpy/lib/jpy-rate";
 import { MARK } from "@/features/taiwan-customs/components/marks";
 import type { Locale } from "@/shared/i18n/config";
+import AnswerBar from "@/shared/tool-kit/AnswerBar";
 
 // 回台灣入境檢查：清點行李 → 綠線／紅線／超過限量／不能帶。全部在瀏覽器算、不存輸入；
 // 有填的欄位寫進網址（replaceState），可以把結果傳給同行的人。規則與數字在 features/taiwan-customs/lib/rules.ts
@@ -150,9 +151,9 @@ export default function CustomsCheck({ locale = "zh-Hant" }: { locale?: Locale }
       }[overall];
 
   return (
-    <div className="space-y-8">
+    <div id="cc-tool" className="space-y-8">
       {jpy && v.goods > 0 && rateState === null && <RateLoader onRate={setRateState} />}
-      <div className="rounded-sm border border-(--border) bg-(--surface) p-4 space-y-3" aria-live="polite" data-testid="customs-result">
+      <div id="customs-result" className="scroll-mt-24 rounded-sm border border-(--border) bg-(--surface) p-4 space-y-3" aria-live="polite" data-testid="customs-result">
         <p className={`text-lg font-light text-pretty ${findings.length && !(goodsPending && overall === "ok") ? MARK[overall].cls : "text-(--muted)"}`}>
           {findings.length > 0 && !(goodsPending && overall === "ok") && <span aria-hidden="true">{MARK[overall].sym} </span>}
           {headline}
@@ -294,6 +295,19 @@ export default function CustomsCheck({ locale = "zh-Hant" }: { locale?: Locale }
           {t("日圓等外幣超過等值 1 萬美元、人民幣超過 2 萬元也要申報。", "円などの外貨は1万米ドル相当を超えたら、人民元は2万元を超えたら申告が必要です。", "Foreign currency such as yen worth more than US$10,000, or more than RMB 20,000, must also be declared.")}
         </p>
       </section>
+      {/* 手機上結論在最上面、要加的品項在下面一整頁：加了酒、菸看不到結論在變，底部浮一行（還沒填東西時不浮） */}
+      <AnswerBar
+        name="cc"
+        targetId="customs-result"
+        watchId="cc-tool"
+        armed={findings.length > 0}
+        tone="text"
+        label={t("你的行李", "あなたの荷物", "Your luggage")}
+        value={`${goodsPending && overall === "ok" ? "" : `${MARK[overall].sym} `}${headline}`}
+        valueClass={goodsPending && overall === "ok" ? "text-(--muted)" : MARK[overall].cls}
+        spoken={headline}
+        go={t("看結果", "結果を見る", "See result")}
+      />
     </div>
   );
 }

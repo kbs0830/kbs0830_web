@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { NyKind, NyStatus } from "@/features/japan-new-year/lib/japan-new-year";
+import { scrollBehavior } from "@/shared/client/motion";
+import { peekAnswer } from "@/shared/tool-kit/answer-in-view";
 
 // 日本年末年始的「日期 × 業別」時間軸（2026-12-06，全站 UI/UX 健檢包 D）。
 // 格子、標籤、每天的細節都是 JapanNewYearBody（Server Component）算好傳進來的；這裡只管「選了哪一天」：
@@ -72,10 +74,20 @@ export default function JapanNewYearTimeline({
   const [switched, setSwitched] = useState(false);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  // 點了日期，細節在時間軸＋圖例下面，手機上常在畫面外（稽核模式 1，2026-12-13）：展開後細節開頭不在畫面上就捲到約 1/3 高，
+  // 時間軸還留一截可以接著點別天。只在使用者點的時候捲（網址 #d1231 打開時瀏覽器自己會捲）
+  const [reveal, setReveal] = useState(0);
   const choose = (i: number) => {
     setPicked(active === i ? null : i);
     setSwitched(true);
+    if (active !== i) setReveal((n) => n + 1);
   };
+  const peek = useEffectEvent(() => {
+    if (active !== null) peekAnswer(panelRefs.current[active], scrollBehavior());
+  });
+  useEffect(() => {
+    if (reveal) peek();
+  }, [reveal]);
 
   // React 的 hidden 只接受 boolean，until-found 自己補（同 shared/ui/Tabs.tsx）
   useEffect(() => {

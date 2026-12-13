@@ -2,6 +2,9 @@
 - 清單在 `shared/registry/tool-registry.ts` 的 `TOOL_PAGES`（`/tools` 總覽、選單、Ctrl+K、sitemap、llms.txt 都讀這份）；頁尾只放一個「小工具」入口（7 個放進頁尾會擠成兩行，試過）
 - 共同規則：能在瀏覽器算的在瀏覽器算；輸入放網址參數（`useSearchParams`，頁面要包 `<Suspense>`）可以分享結果；不存訪客輸入；
   每頁最下面 `ToolNote`（資料來源＋連回對應作品／頁面）。新增工具的步驟見下一節
+- **改了要看得到**（2026-12-13，稽核 `content/drafts/_research/tool-ux-patterns-2026-12-13.md` 模式 1）：手機上輸入跟結論隔一屏以上的頁，用 `shared/tool-kit/AnswerBar`（底部答案摘要列）：
+  結論在輸入下面（租屋、買房、留學生活費）不給 `watchId`；結論可能在上面（行動電源、海關、紅葉、櫻花、電器）給 `watchId`＝輸入區、`armed`＝動過了才浮。
+  單一選擇（點日期、點電器）用 `answer-in-view.ts` 的 `revealAnswer`（捲到剛好看得到）／`peekAnswer`（長細節捲到約 1/3 高，新年時間軸）。E2E：`e2e/tools-answer-bar.spec.ts`
 
 ### 新增一個工具頁：改哪些檔（2026-12-07 工具頁登記檔整併）
 以前要改 6～7 個登記檔（site-map、tools-overview 的 TOOL_LINES、tools-overview.test、tool-faq、e2e-map，有時再加 sitemap、llms.txt），好幾個工人同時加頁時一直衝突。現在**共用檔只改 2 個**：

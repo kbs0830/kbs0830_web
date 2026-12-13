@@ -10,6 +10,9 @@ import { citiesAtBest } from "@/features/koyo/lib/best";
 import { AUTUMN, dayOf, headline, KIND_LABEL, verdictOf } from "@/features/koyo/lib/status";
 import { autumnNormal, koyoToday } from "@/features/koyo/lib/today";
 import { useTodayMd } from "@/shared/client/use-today";
+import { scrollBehavior } from "@/shared/client/motion";
+import AnswerBar from "@/shared/tool-kit/AnswerBar";
+import { revealAnswer } from "@/shared/tool-kit/answer-in-view";
 
 // 紅葉・黃葉平年日（/tools/koyo）：選城市 → 選你預計去的日期 → 白話結論＋時間軸圖＋「這天哪些城市剛好」。
 // 全部在瀏覽器算、不存輸入；城市與日期寫進網址（?c=tokyo&d=04-02），可以分享。資料與算法在 features/koyo/lib/。
@@ -72,12 +75,16 @@ export default function KoyoTool() {
     const s = q.toString();
     history.replaceState(null, "", s ? `?${s}` : location.pathname);
   };
+  // 動過城市或日期＝底部摘要列可以浮了（還沒動時第一屏的「今天」那段就是答案）
+  const [touched, setTouched] = useState(false);
   const pickCity = (id: string) => {
     setCityId(id);
+    setTouched(true);
     sync(id, date);
   };
   const pickDate = (d: MD | null) => {
     setDate(d);
+    setTouched(true);
     sync(cityId, d);
   };
 
@@ -93,13 +100,11 @@ export default function KoyoTool() {
   const resultRef = useRef<HTMLDivElement>(null);
   const [reveal, setReveal] = useState(0);
   useEffect(() => {
-    const el = resultRef.current;
-    if (!reveal || !el) return;
-    const r = el.getBoundingClientRect();
-    if (r.top >= 0 && r.bottom <= innerHeight) return;
-    el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (reveal) revealAnswer(resultRef.current, scrollBehavior());
   }, [reveal]);
   const now = todayMd ? koyoToday(station, todayMd) : null;
+  const normal = autumnNormal(station)[0];
+  const summary = verdict && date ? headline(station, verdict).replace(/^你去的時候：/, "") : normal ? `${normal.label}：${normal.text}` : `${station.zh}沒有紅葉平年日資料`;
 
   return (
     <div className="space-y-10">
@@ -116,6 +121,7 @@ export default function KoyoTool() {
           </div>
         )}
       </div>
+      <div id="sk-inputs" className="space-y-10">
       <section aria-labelledby="sk-city-h" className="space-y-3">
         <h2 id="sk-city-h" className="text-base font-normal text-(--text) tracking-wide">
           1. 你要去哪個城市
@@ -173,12 +179,13 @@ export default function KoyoTool() {
           ))}
         </div>
       </section>
+      </div>
 
       <section aria-labelledby="sk-result-h" className="space-y-4">
         <h2 id="sk-result-h" className="text-base font-normal text-(--text) tracking-wide">
           {station.zh}的楓葉、銀杏平年日
         </h2>
-        <div ref={resultRef} className="scroll-mb-6 rounded-sm border border-(--border) bg-(--surface) p-4 space-y-3" aria-live="polite" data-testid="sk-result">
+        <div ref={resultRef} id="sk-result" className="scroll-mt-24 scroll-mb-6 rounded-sm border border-(--border) bg-(--surface) p-4 space-y-3" aria-live="polite" data-testid="sk-result">
           {verdict && date ? (
             <>
               <p className="text-lg font-light text-(--text) text-pretty" data-testid="sk-headline">
@@ -288,6 +295,19 @@ export default function KoyoTool() {
           ))}
         </ul>
       </section>
+      {/* 換城市時判定在下面、畫面不動（點日期會自己捲過去）：輸入區在畫面內、判定不在時底部浮一行 */}
+      <AnswerBar
+        name="sk"
+        targetId="sk-result"
+        watchId="sk-inputs"
+        armed={touched}
+        tone="text"
+        valueClass="text-(--text)"
+        label={date ? `${station.zh} · ${date[0]}/${date[1]}（平年日）` : `${station.zh}（平年日）`}
+        value={summary}
+        spoken={summary}
+        go="看判定"
+      />
     </div>
   );
 }

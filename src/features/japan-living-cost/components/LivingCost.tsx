@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DEFAULTS, DEFAULT_INPUT, SALARY_CAP, calcLiving, type LivingInput, type Stage, type Status } from "@/features/japan-living-cost/lib/calc";
+import AnswerBar from "@/shared/tool-kit/AnswerBar";
 import { MIN_WAGE, PENSION_MONTHLY, STUDENT_WEEKLY_CAP, type City } from "@/features/japan-living-cost/lib/rates";
 
 // 日本留學・打工度假每月預算（2026-12-12）。全部在瀏覽器算，有改過的欄位寫進網址（可分享）；不存、不送出使用者輸入。
@@ -165,7 +166,7 @@ export default function LivingCost() {
         </button>
       </section>
 
-      <p data-testid="lc-headline" aria-live="polite" className="font-serif text-xl leading-relaxed text-(--text) sm:text-2xl">
+      <p id="lc-headline" data-testid="lc-headline" aria-live="polite" className="scroll-mt-24 font-serif text-xl leading-relaxed text-(--text) sm:text-2xl">
         每個月要準備{roundK(r.total)}，其中國保、年金、住民稅合計 {yen100(r.nhiMonthly + r.pensionMonthly + r.taxMonthly)}
         {input.hours > 0 && input.wage > 0 ? (diff >= 0 ? `；打工收入 ${roundK(r.income)}，夠付、還剩 ${roundK(diff)}。` : `；打工收入 ${roundK(r.income)}，還差 ${roundK(-diff)}。`) : "。"}
       </p>
@@ -260,6 +261,15 @@ export default function LivingCost() {
           {r.belowMinWage ? ` 你填的時薪低於${f.city === "fukuoka" ? "福岡縣" : "東京都"}最低工資 ${yen(MIN_WAGE[f.city])}。` : ""}
         </p>
       </section>
+      {/* 第一屏全是輸入、結論在下面（稽核模式 1＋2）：一打開就浮月預算，改房租、時薪當下看得到；結論進畫面就收（同租屋試算） */}
+      <AnswerBar
+        name="lc"
+        targetId="lc-headline"
+        label={`每個月要準備${input.hours > 0 && input.wage > 0 ? (diff >= 0 ? ` · 打工後還剩${roundK(diff)}` : ` · 打工後還差${roundK(-diff)}`) : ""}`}
+        value={roundK(r.total)}
+        spoken={`每個月要準備${roundK(r.total)}${input.hours > 0 && input.wage > 0 ? (diff >= 0 ? `，打工後還剩${roundK(diff)}` : `，打工後還差${roundK(-diff)}`) : ""}`}
+        go="看明細"
+      />
     </div>
   );
 }
