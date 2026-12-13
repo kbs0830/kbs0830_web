@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { MAX_YEAR, MIN_YEAR, WEEKDAY_EN, WEEKDAY_JA, WEEKDAY_ZH, holidayNameEn, holidayNameJa, holidaysOfYear, longWeekends, monthDayEn, monthDayJa, nextHoliday, parseYearInput, supportedYear, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
 import type { Locale } from "@/shared/i18n/config";
 import { formatIn } from "@/features/timestamp/lib/timestamp";
+import Em from "@/shared/ui/Em";
 import SortableList from "@/shared/ui/SortableList";
 import type { SortOption } from "@/shared/ui/SortControl";
 import TwJpCompare from "@/features/jp-holidays/components/TwJpCompare";
@@ -108,7 +109,8 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
           ›
         </button>
         {thisYear > 0 && year !== thisYear && supportedYear(thisYear) && (
-          <button type="button" className="text-xs text-(--muted) hover:text-(--accent) font-mono transition-colors" onClick={() => go(thisYear)}>
+          <button type="button" className="min-h-11 text-xs font-mono text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors" onClick={() => go(thisYear)}>
+            <span aria-hidden>← </span>
             {ja ? "今年に戻る" : en ? "Back to this year" : "回今年"}
           </button>
         )}
@@ -124,17 +126,17 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
         <p className="text-sm font-light text-(--text)" aria-live="polite">
           {ja ? (
             <>
-              次の休日：<span className="text-(--accent)">{md(next.holiday.date)}（{wd(next.holiday.date)}）{next.holiday.name}</span>
+              次の休日：<Em>{md(next.holiday.date)}（{wd(next.holiday.date)}）{next.holiday.name}</Em>
               {next.daysAway === 0 ? "。今日です。" : next.daysAway === 1 ? "。明日です。" : `。あと ${next.daysAway} 日です。`}
             </>
           ) : en ? (
             <>
-              Next day off: <span className="text-(--accent)">{md(next.holiday.date)} ({wd(next.holiday.date)}), {holidayNameEn(next.holiday.name)}</span>
+              Next day off: <Em>{md(next.holiday.date)} ({wd(next.holiday.date)}), {holidayNameEn(next.holiday.name)}</Em>
               {next.daysAway === 0 ? ", which is today." : next.daysAway === 1 ? ", in 1 day." : `, in ${next.daysAway} days.`}
             </>
           ) : (
             <>
-              下一個休假日：<span className="text-(--accent)">{md(next.holiday.date)}（{wd(next.holiday.date)}）{next.holiday.name}</span>
+              下一個休假日：<Em>{md(next.holiday.date)}（{wd(next.holiday.date)}）{next.holiday.name}</Em>
               {next.daysAway === 0 ? "，就是今天。" : `，${next.daysAway} 天後。`}
             </>
           )}
@@ -160,7 +162,7 @@ export default function JpHolidays({ locale = "zh-Hant" }: { locale?: Locale }) 
             node: (
               <>
               <MiniCal start={l.start} end={l.end} />
-                <span className="w-8 text-2xl font-light text-(--accent) font-mono">{l.days}</span>
+                <span className="w-8 text-2xl font-light text-(--text) font-mono">{l.days}</span>
                 {/* 日期各自不換行、箭頭後可以換行：整段 nowrap 在 320px 會撐出橫捲（英文 +27px、日文 +6px，2026-12-03 全站掃描） */}
                 <span className="text-sm font-mono text-(--text)">
                   <span className="whitespace-nowrap">{en ? `${md(l.start)} (${wd(l.start)})` : `${md(l.start)}（${wd(l.start)}）`}</span>

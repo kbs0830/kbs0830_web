@@ -225,6 +225,12 @@ const TXT = {
   },
 };
 
+// 每一項的來源標籤（法定／估算／你填的）：只是說明，不能點（2026-12-13 模式 3：原本「估算」是 accent 框，像一顆按鈕）。
+// 不用框線、不用 accent：淡底色小字，估算用正文色比其他兩種醒目一點
+function BasisTag({ basis, label }: { basis: Basis; label: string }) {
+  return <span className={`ml-2 inline-block rounded-sm bg-(--surface) px-1.5 text-[11px] font-mono ${basis === "est" ? "text-(--text)" : "text-(--muted)"}`}>{label}</span>;
+}
+
 const field = "scroll-mb-24 w-full min-h-12 bg-transparent border border-(--border) rounded-sm px-3 py-2 text-base text-(--text) font-mono focus:outline-hidden focus:border-(--accent)";
 const lbl = "flex flex-col gap-2 text-[13px] text-(--muted) font-mono leading-snug";
 const chip = "min-h-11 px-3 text-sm border rounded-sm transition-colors";
@@ -448,7 +454,7 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
                     >
                       <span className={`min-w-0 flex-1 text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
                         {t.onceItems[l.id][0]}
-                        <span className={`ml-2 inline-block rounded-sm border px-1.5 text-[11px] font-mono ${l.basis === "est" ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted)"}`}>{t.basis[l.basis]}</span>
+                        <BasisTag basis={l.basis} label={t.basis[l.basis]} />
                       </span>
                       <span className={`shrink-0 text-right font-mono text-sm ${l.amount === 0 ? "text-(--muted)" : "text-(--text)"}`}>
                         {yen(l.amount)}
@@ -485,7 +491,7 @@ export default function HomeCost({ locale = "zh-Hant" }: { locale?: Lang }) {
                 <li key={l.id} className="grid grid-cols-[1fr_auto] gap-x-4 py-3">
                   <span className="text-sm text-(--text)">
                     {t.yearItems[l.id][0]}
-                    <span className={`ml-2 inline-block rounded-sm border px-1.5 text-[11px] font-mono ${l.basis === "est" ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--muted)"}`}>{t.basis[l.basis]}</span>
+                    <BasisTag basis={l.basis} label={t.basis[l.basis]} />
                     <span className="block text-xs font-light text-(--muted)">{t.yearItems[l.id][1]}</span>
                   </span>
                   <span className="text-right font-mono text-sm text-(--text)">{yen(l.amount)}</span>

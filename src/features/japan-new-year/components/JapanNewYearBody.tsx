@@ -52,7 +52,7 @@ function Fact({ f, en }: { f: NyFact; en: boolean }) {
     <li className="border-t border-(--border) pt-2 first:border-t-0 first:pt-0">
       <p className="text-sm text-(--text) font-light leading-relaxed text-pretty">
         {k.mark && (
-          <span aria-hidden className={`mr-1.5 text-[10px] align-[0.15em] ${f.kind === "official" ? "text-(--accent)" : "text-(--muted)"}`}>
+          <span aria-hidden className={`mr-1.5 text-[10px] align-[0.15em] ${f.kind === "official" ? "text-(--text)" : "text-(--muted)"}`}>
             {k.mark}
           </span>
         )}

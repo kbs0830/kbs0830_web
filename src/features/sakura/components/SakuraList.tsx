@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { localeHref, type Locale } from "@/shared/i18n/config";
 import { airportLinks } from "@/features/japan-weather/lib/city-guide";
 import { bloomToFull, dayOfYear, fmtMD, SAKURA_FORECASTS, SAKURA_NORMALS, viewingWindow, type SakuraNormal } from "@/features/sakura/lib/sakura";
+import Em from "@/shared/ui/Em";
 import SortableList from "@/shared/ui/SortableList";
 import type { SortOption } from "@/shared/ui/SortControl";
 import { jpCity } from "@/shared/registry/weather-cities";
@@ -11,7 +12,8 @@ import { jpCity } from "@/shared/registry/weather-cities";
 // 數字全部來自 features/sakura/lib/sakura.ts（氣象廳平年值）；依開花平年由早到晚排。Server Component，沒有 JS。
 
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
-const navItem = "inline-block py-1.5 text-sm font-light text-(--muted) hover:text-(--accent) transition-colors";
+// 可點的就要看得出來（2026-12-13 模式 3）：原本淡灰字、只有 hover 才變色，手機上看不出是連結
+const navItem = "inline-block py-1.5 text-sm font-light text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors";
 const label = "text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase";
 
 // 長條圖的時間軸：1/10 ～ 5/15（沖繩 1 月中旬到札幌 5 月初）
@@ -94,7 +96,7 @@ function Row({ n, locale }: { n: SakuraNormal; locale: Locale }) {
         </div>
         <div>
           <dt className={label}>{t.full}</dt>
-          <dd className="mt-1 text-2xl font-light tabular-nums text-(--accent)">{fmt(n.full)}</dd>
+          <dd className="mt-1 text-2xl font-light tabular-nums text-(--text)">{fmt(n.full)}</dd>
         </div>
       </dl>
       <div aria-hidden className="mt-3">
@@ -151,7 +153,8 @@ const SORT_OPTIONS: Record<Locale, SortOption<SortKey>[]> = {
   ],
 };
 
-const B = ({ children }: { children: React.ReactNode }) => <strong className="font-normal text-(--accent)">{children}</strong>;
+// 結論句裡的城市名：不可點，用 <Em>（2026-12-13 模式 3：原本 accent 字看起來像連結）
+const B = Em;
 
 /** 一句結論（2026-12-03，UX 健檢包 C；2026-12-10 結論先行包：從列表裡拉出來放在頁面最上面，第一屏就看得到）：從平年值資料算，沒有寫死的日期。
  *  資料是氣象廳平年值（過去 30 年平均），不是 2027 年的預測——文字裡照實寫「平年」。

@@ -1,13 +1,16 @@
 import { CAO_SOURCE, TW_LONG, TW_SOURCE, crowdByMonth, overlaps, type Crowd } from "@/features/jp-holidays/lib/tw-jp-holidays";
 import { holidayNameEn, holidayNameJa, monthDayEn, monthDayJa, supportedYear, WEEKDAY_EN, WEEKDAY_JA, WEEKDAY_ZH, weekdayOf } from "@/features/jp-holidays/lib/jp-holidays";
 import type { Locale } from "@/shared/i18n/config";
+import { emClass } from "@/shared/ui/Em";
 
 // 台灣假日 × 日本連休對照（2026-12-02，流量研究 #12）：哪個月日本人少、台灣人也不放假。算法跟資料來源在 features/jp-holidays/lib/tw-jp-holidays.ts
 // 沒有 "use client"：純顯示，跟著 JpHolidays 一起在瀏覽器渲染
 const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// 字不用 accent（2026-12-13 模式 3：整排 accent「人少」看起來像能點進月份）：人少＝正文色加粗、普通＝淡色、人多＝--warn；
+// 顏色只留在圓點與長條（圖示，不像連結）
 const LEVEL: Record<Crowd, { zh: string; en: string; ja: string; cls: string; bar: string }> = {
-  low: { zh: "人少", en: "Quiet", ja: "空いている", cls: "text-(--accent)", bar: "bg-(--accent)" },
-  mid: { zh: "普通", en: "Moderate", ja: "ふつう", cls: "text-(--text)", bar: "bg-(--muted)" },
+  low: { zh: "人少", en: "Quiet", ja: "空いている", cls: emClass, bar: "bg-(--accent)" },
+  mid: { zh: "普通", en: "Moderate", ja: "ふつう", cls: "text-(--muted)", bar: "bg-(--muted)" },
   high: { zh: "人多", en: "Busy", ja: "混雑", cls: "text-(--warn)", bar: "bg-(--warn)" },
 };
 const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
@@ -63,12 +66,16 @@ export default function TwJpCompare({ year, locale = "zh-Hant", onYear }: { year
           ))}
         </ul>
       </div>
-      {/* 月份列只是顯示，不能點（2026-12-12：使用者以為能點）；所以沒有 hover、cursor、箭頭，原因寫在列內 */}
+      {/* 月份列只是顯示，不能點（2026-12-12：使用者以為能點）；所以沒有 hover、cursor、箭頭，原因寫在列內；12-13 起字也不用 accent */}
       <ul className="border-t border-(--border)">
         {months.map((m) => (
           <li key={m.month} className="flex items-start gap-3 border-b border-(--border) py-2.5">
             <span className={`${en ? "w-10" : "w-9"} shrink-0 font-mono text-sm leading-5 text-(--text)`}>{mName(m.month)}</span>
-            <span className={`w-16 shrink-0 text-sm leading-5 ${LEVEL[m.level].cls} ${ja ? "w-24" : en ? "w-20" : ""}`}>{LEVEL[m.level][ja ? "ja" : en ? "en" : "zh"]}</span>
+            <span className={`flex w-16 shrink-0 items-center gap-1.5 text-sm leading-5 ${LEVEL[m.level].cls} ${ja ? "w-24" : en ? "w-20" : ""}`}>
+              {/* 手機沒有右邊的長條，用圖例同款圓點帶出顏色 */}
+              <span aria-hidden className={`size-2 shrink-0 rounded-full sm:hidden ${LEVEL[m.level].bar}`} />
+              {LEVEL[m.level][ja ? "ja" : en ? "en" : "zh"]}
+            </span>
             <span aria-hidden className="mt-2 hidden h-1.5 w-20 shrink-0 rounded-full bg-(--surface) sm:block">
               <span className={`block h-full rounded-full ${LEVEL[m.level].bar}`} style={{ width: `${Math.min(100, (m.busyDays / 12) * 100)}%` }} />
             </span>
@@ -110,7 +117,7 @@ export default function TwJpCompare({ year, locale = "zh-Hant", onYear }: { year
             {pairs.map((o) => (
               <li key={o.from + o.tw.start} className="space-y-1 py-3">
                 <p className="font-mono text-sm text-(--text)">
-                  {rng(o.from, o.to)} <span className="text-(--accent)">{ja ? `${o.days}日間` : en ? `${o.days} days` : `${o.days} 天`}</span>
+                  {rng(o.from, o.to)} <span className={emClass}>{ja ? `${o.days}日間` : en ? `${o.days} days` : `${o.days} 天`}</span>
                 </p>
                 <p className="text-sm font-light leading-relaxed text-(--muted)">
                   {ja ? "台湾：" : en ? "Taiwan: " : "台灣："}
@@ -159,6 +166,7 @@ export default function TwJpCompare({ year, locale = "zh-Hant", onYear }: { year
         {onYear && (
           <button type="button" onClick={() => onYear(2027)} className="min-h-11 rounded-sm border border-(--border) px-4 text-base font-light text-(--accent) transition-colors hover:border-(--accent)">
             {ja ? "2027年（台湾の連休つき）を見る" : en ? "See 2027 (with Taiwan holidays)" : "看 2027 年（含台灣連假）"}
+            <span aria-hidden> →</span>
           </button>
         )}
         </div>

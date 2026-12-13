@@ -39,7 +39,8 @@ const CELL_CLS: Record<NyStatus, string> = {
   changed: "bg-(--surface) text-(--text) border border-(--border)",
   unknown: "bg-transparent text-(--muted) border border-dashed border-(--border)",
 };
-/** 格子右上角的小記號：今年官方／法令＝●、去年公告＝○；請查官方的格子本身就寫「看公告」，不再加記號 */
+/** 格子右上角的小記號：今年官方／法令＝●、去年公告＝○；請查官方的格子本身就寫「看公告」，不再加記號。
+ *  記號跟著格子的字色，不用 accent（2026-12-13 模式 3：accent 圓點看起來像另一顆可點的東西）——● 實心／○ 空心靠形狀分 */
 const KIND_MARK: Record<NyKind, string> = { official: "●", lastYear: "○", check: "" };
 
 const subscribeHash = (cb: () => void) => {
@@ -107,7 +108,7 @@ export default function JapanNewYearTimeline({
   return (
     <div>
       <div role="group" aria-label={label} data-ny-timeline>
-        {/* 日期列：每一欄一顆按鈕（≥ 44px 高） */}
+        {/* 日期列：每一欄一顆按鈕（≥ 44px 高）；沒選的也有淡底線，一眼看得出是一排可以點的分頁（2026-12-13 模式 3） */}
         <div className={gridCols}>
           <span aria-hidden className="hidden sm:block" />
           {days.map((d, i) => {
@@ -121,7 +122,7 @@ export default function JapanNewYearTimeline({
                 aria-controls={d.id}
                 onClick={() => choose(i)}
                 className={`flex min-h-11 min-w-0 flex-col items-center justify-center rounded-sm border-b-2 px-0 py-1 transition-colors ${
-                  on ? "border-(--accent) text-(--accent)" : "border-transparent text-(--text) hover:text-(--accent)"
+                  on ? "border-(--accent) text-(--accent)" : "border-(--border) text-(--text) hover:border-(--accent) hover:text-(--accent)"
                 }`}
               >
                 <span className="font-mono text-[13px] leading-none">{d.md}</span>
@@ -155,7 +156,7 @@ export default function JapanNewYearTimeline({
                   <span aria-hidden className="text-[11px] tracking-tight sm:text-[12px]">{status[c.s]}</span>
                   {c.note && <span aria-hidden className="mt-0.5 font-mono text-[10px] opacity-80">{c.note}</span>}
                   {KIND_MARK[c.kind] && (
-                    <span aria-hidden className={`absolute right-0.5 top-0.5 text-[8px] leading-none ${c.kind === "official" && c.s !== "closed" ? "text-(--accent)" : ""}`}>
+                    <span aria-hidden className="absolute right-0.5 top-0.5 text-[8px] leading-none">
                       {KIND_MARK[c.kind]}
                     </span>
                   )}
@@ -176,7 +177,7 @@ export default function JapanNewYearTimeline({
         ))}
         {/* 圖例的記號用 CSS 形狀：實心圓＝今年官方、粗框空心圈＝去年公告，不靠色差也分得出來（格子裡的 ●○ 太小，圖例才放大說明） */}
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-2.5 shrink-0 rounded-full bg-(--accent)" />
+          <span aria-hidden className="inline-block size-2.5 shrink-0 rounded-full bg-(--text)" />
           <span className="font-normal text-(--text)">{legend.officialTag}</span>
           {legend.official}
         </li>

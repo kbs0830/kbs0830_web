@@ -65,6 +65,9 @@ client bundle（2026-11 之前就是這樣，首頁 bundle 裡帶著所有詳細
 - 重複出現的小區塊已經有元件，先找再寫：`SectionHeading`（小節標題）、`BulletList`（▸ 清單）、
   `StatusBadge`（作品狀態）、`ProjectHighlight`（作品成果一句話）、`JsonLd`（結構化資料）、
   `Eyebrow`、`TagBadge`
+- **accent 只給可點的東西**：連結＝accent＋底線、按鈕＝框線或箭頭（→ ← ↓）；**不可點的強調用 `<Em>`**（`shared/ui/Em.tsx`，正文色＋font-medium；
+  要 class 字串時用 `emClass`，例 power-bank 的 ✓ 標記、jp-holidays 的「人少」）。大字級數字直接 `text-(--text)`。圖示（圓點、長條、圖表線）可以用 accent。
+  2026-12-13 模式 3「看起來可點其實不能點」：jp-holidays 月份列、power-bank「✓ 可以」、sakura 滿開日、japan-new-year ●、japan-home-cost「估算」都改過；`e2e/tools-no-fake-links.spec.ts` 擋 main 裡不可點的 accent 字
 - **`font-mono` = Geist Mono**：next/font 的變數直接叫 `--font-mono`（`app/fonts.ts`）。2026-11 之前
   `globals.css` 把它寫成沒載入的 "JetBrains Mono"，訪客看到的其實是 Consolas／細明體——
   不要在 `:root` 再定義 `--font-mono`
