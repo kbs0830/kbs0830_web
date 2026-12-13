@@ -85,35 +85,71 @@ function Switch-Slot($slot) {
     $script:frontDoorRestarted = $true
 }
 
-# IndexNow：網站內容跟上次部署比有變，就把 sitemap 裡的網址通知 Bing（ChatGPT 搜尋、Copilot
+# 部署後的背景工作只處理這次改到的網址（2026-12-13 健康檢查 §4.2(2)：12 天部署 100 次，每次都送 IndexNow 全部 1,255 個網址、
+# 跑 8～10 分鐘 320px 溢出檢查）。scripts\lib\deploy-scope.js 比「上次部署的 commit → 這次」：
+# full＝全部（第一次、比不出來、改到全域 CSS／layout／共用版面）、changed＝只有 paths、none＝沒有一頁受影響。判斷規則寫在那支檔案開頭
+$lastDeployedFile = Join-Path $repo "data\last-deployed-commit.txt"
+function Get-LastDeployed {
+    if (-not (Test-Path $lastDeployedFile)) { return "" }
+    return (Get-Content $lastDeployedFile -Raw).Trim()
+}
+function Get-DeployScope([string]$From, [string]$Purpose) {
+    # PowerShell 5.1 傳給外部程式時會把空字串參數丟掉，所以 --from 沒值就整個不帶
+    $scopeArgs = @((Join-Path $PSScriptRoot "lib\deploy-scope.js"), "--repo", $live, "--to", "HEAD", "--purpose", $Purpose)
+    if ($From) { $scopeArgs += @("--from", $From) }
+    try {
+        $json = (& node @scopeArgs 2>$null) -join ""
+        $r = $json | ConvertFrom-Json
+        if ($r -and $r.mode) { return $r }
+        throw "deploy-scope.js 沒有輸出"
+    } catch {
+        return [pscustomobject]@{ mode = "full"; reason = "計算範圍失敗：$($_.Exception.Message)"; paths = @() }
+    }
+}
+
+# IndexNow：網站內容跟上次部署比有變，就把改到的網址通知 Bing（ChatGPT 搜尋、Copilot
 # 用的就是 Bing 的索引）、Yandex 等，不用等它們自己來爬。Google 不支援 IndexNow，靠 sitemap。
+# 只送內容有變的頁（Get-DeployScope 的 indexnow：只改樣式、測試、依賴不算內容有變）；第一次部署或比不出來才送 sitemap 全部。
 # 金鑰檔是 public/<key>.txt（搜尋引擎抓它來確認網站是我們的），換金鑰要兩邊一起換。
 # 要在 Update-ResumePdf 之前跑：它會更新 last-deployed-commit.txt。失敗只記 log。
 $indexNowKey = "9e53d4be27b74af07737c631c0d7721e"
 function Submit-IndexNow {
-    $lastFile = Join-Path $repo "data\last-deployed-commit.txt"
+    $scope = Get-DeployScope (Get-LastDeployed) "indexnow"
+    if ($scope.mode -eq "none") { Log "IndexNow、Google sitemap：略過（$($scope.reason)）"; return }
     try {
-        if (-not (Test-Path $lastFile)) { return }
-        $changed = git diff --name-only (Get-Content $lastFile -Raw).Trim() HEAD -- src content public
-        if (-not $changed) { return }
         $sitemap = [xml](Invoke-WebRequest "https://kbs0830.com/sitemap.xml" -UseBasicParsing -TimeoutSec 15).Content
-        $urls = @($sitemap.urlset.url | ForEach-Object { $_.loc })
-        $body = @{
-            host        = "kbs0830.com"
-            key         = $indexNowKey
-            keyLocation = "https://kbs0830.com/$indexNowKey.txt"
-            urlList     = $urls
-        } | ConvertTo-Json
-        $resp = Invoke-WebRequest "https://api.indexnow.org/indexnow" -Method Post -Body $body `
-            -ContentType "application/json; charset=utf-8" -UseBasicParsing -TimeoutSec 20
-        Log "IndexNow：已通知 $($urls.Count) 個網址（HTTP $($resp.StatusCode)）"
+        $all = @($sitemap.urlset.url | ForEach-Object { $_.loc })
+        if ($scope.mode -eq "full") {
+            $urls = $all
+        } else {
+            $want = New-Object 'System.Collections.Generic.HashSet[string]'
+            foreach ($p in @($scope.paths)) { $null = $want.Add([string]$p) }
+            $urls = @($all | Where-Object {
+                $p = ([uri]$_).AbsolutePath
+                if ($p.Length -gt 1) { $p = $p.TrimEnd('/') }
+                $want.Contains($p)
+            })
+        }
+        if ($urls.Count -eq 0) {
+            Log "IndexNow：略過（改到的 $(@($scope.paths).Count) 頁在線上 sitemap 裡都找不到）"
+        } else {
+            $body = @{
+                host        = "kbs0830.com"
+                key         = $indexNowKey
+                keyLocation = "https://kbs0830.com/$indexNowKey.txt"
+                urlList     = $urls
+            } | ConvertTo-Json
+            $resp = Invoke-WebRequest "https://api.indexnow.org/indexnow" -Method Post -Body $body `
+                -ContentType "application/json; charset=utf-8" -UseBasicParsing -TimeoutSec 20
+            $what = if ($scope.mode -eq "full") { "全部，$($scope.reason)" } else { "sitemap $($all.Count) 個裡這次改到的" }
+            Log "IndexNow：已通知 $($urls.Count) 個網址（$what；HTTP $($resp.StatusCode)）"
+        }
     } catch {
         Log "[WARN] IndexNow 通知失敗：$($_.Exception.Message)"
     }
     # Google：沒有 IndexNow，改成重新提交 sitemap（2026-11-25；11/21 之後加的 16 頁 Google 都不知道，因為它 4 天沒回來讀 sitemap）。
     # 用 Search Console 服務帳號（scripts\lib\search-console.js --submit-sitemap）；沒設 GSC_KEY_FILE 就跳過。失敗只記 log
     try {
-        if (-not $changed) { return }
         $out = (& node (Join-Path $PSScriptRoot "lib\search-console.js") --submit-sitemap 2>$null) -join ""
         $r = $out | ConvertFrom-Json
         if ($r.ok) { Log "Google：已重新提交 sitemap" }
@@ -422,7 +458,10 @@ try {
             $savedTracking = $env:RUNNER_TRACKING_ID
             $env:RUNNER_TRACKING_ID = ""
             $sha = (git -C $live rev-parse --short HEAD).Trim()
-            Start-Process -FilePath "powershell" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$checkScript`" -Sha $sha" -WindowStyle Hidden -WorkingDirectory $repo
+            # -Since：只掃上次部署之後改到的頁（全站那一輪留給每晚的 nightly-scan.ps1）；範圍怎麼算見 overflow-check.ps1 開頭
+            $since = Get-LastDeployed
+            $sinceArg = if ($since) { " -Since $since" } else { "" }
+            Start-Process -FilePath "powershell" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$checkScript`" -Sha $sha$sinceArg" -WindowStyle Hidden -WorkingDirectory $repo
             $env:RUNNER_TRACKING_ID = $savedTracking
             Log "320px 溢出檢查已在背景開始（logs\overflow-check.log）"
         }

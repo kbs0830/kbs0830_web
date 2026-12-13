@@ -20,6 +20,7 @@ process.env.NODE_ENV = "production";
 const path = require("node:path");
 const { redactUrl } = require("./lib/redact-url");
 const { setPeerHeader } = require("./lib/peer-header");
+const { rotateIfNeeded: rotateLog, cleanStaleTmp } = require("./lib/log-rotate");
 const fs = require("node:fs");
 const http = require("node:http");
 const { recordRawHit } = require("./lib/raw-traffic");
@@ -68,7 +69,7 @@ if (fs.existsSync(envFile)) {
   }
 }
 const logFile = path.join(logDir, "server.log");
-const MAX_LOG_BYTES = 5 * 1024 * 1024; // 5MB，超過就轉存成 .log.1
+const MAX_LOG_BYTES = 5 * 1024 * 1024; // 5MB，超過就輪替成 .log.1～.log.5（lib/log-rotate.js，2026-12-13 起多留幾份）
 
 if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 
@@ -124,22 +125,26 @@ process.env.RADAR_HEALTH_FILE = process.env.RADAR_HEALTH_FILE || path.join(dataD
 process.env.UPTIME_FILE = process.env.UPTIME_FILE || path.join(dataDir, "uptime.log");
 process.env.LOGS_DIR = logDir;
 
-function rotateIfNeeded() {
+// 寫 log 本身不能讓前門出錯（2026-12-13 健檢 §6.7）：輪替、寫檔都包 try，寫不進檔案至少還有 stdout
+function log(line) {
+  const msg = `[${new Date().toISOString()}] ${line}\n`;
   try {
-    if (fs.statSync(logFile).size > MAX_LOG_BYTES) {
-      fs.rmSync(logFile + ".1", { force: true });
-      fs.renameSync(logFile, logFile + ".1");
-    }
+    rotateLog(logFile, MAX_LOG_BYTES);
+    fs.appendFileSync(logFile, msg);
   } catch {
-    // 檔案還不存在，略過
+    // 磁碟滿、被防毒鎖住：這一行只出現在 stdout
+  }
+  try {
+    process.stdout.write(msg);
+  } catch {
+    // stdout 被關掉（排程工作沒有主控台）
   }
 }
 
-function log(line) {
-  rotateIfNeeded();
-  const msg = `[${new Date().toISOString()}] ${line}\n`;
-  fs.appendFileSync(logFile, msg);
-  process.stdout.write(msg);
+// 原子寫入留下的 `<檔名>.<pid>.tmp`（寫到一半 process 被砍）：開機清一次超過 10 分鐘的（健檢 §10-5，那天 data/ 有 2 個）
+{
+  const stale = cleanStaleTmp(dataDir);
+  if (stale.length) log(`清掉 data/ 裡 ${stale.length} 個殘留暫存檔：${stale.join(", ")}`);
 }
 
 // 維修模式（2026-11-12）：data/maintenance.flag 存在時，頁面請求回 503＋維修頁（分頁圖示是琥珀色的視窗）。

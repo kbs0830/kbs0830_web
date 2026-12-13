@@ -13,10 +13,25 @@
 # - 結果寫 logs\overflow-check.log。有頁面溢出就寄告警信（key overflow-320，6 小時內只寄一次），之後檢查通過補一封「已恢復」
 # - 檢查本身沒跑完（逾時、Playwright 起不來）寄另一封（key overflow-320-run），不當成版面問題
 #
+# 範圍（2026-12-13 健康檢查 §4.2(2)：12 天部署 100 次，每次掃全部 1,258 頁、8～10 分鐘，跟工人的 build／E2E 搶 CPU）：
+# - deploy.ps1 會帶 -Since <上次部署的 commit>：只掃「那之後改到的頁」，全站那一輪留給每晚的 nightly-scan.ps1
+#   - 從哪裡比：logs\overflow-check.base（上一輪「有跑完」的 commit）優先，沒有才用 -Since。被新部署中止、略過的那輪不會前進，
+#     所以中止掉的那次改到的頁，下一輪會一起掃（不會因為連續部署就漏掉）
+#   - 挑頁：scripts\lib\deploy-scope.js（purpose overflow）。改到全域 CSS、各語言 layout、shared/layout、shared/ui、i18n、site、
+#     registry、next.config.ts、依賴、掃描用的 spec（e2e-map.json 的 scanFull）、比不出來、找不到 sitemap → 退回全站；
+#     其他 src 檔沿 import 找用到它的頁；文章 → 那篇＋列表；沒有一頁受影響 → 這輪直接略過
+#   - 只掃部分頁時通過，不寄「已恢復」（之前出問題的頁不一定在這次範圍裡；全站通過才寄）
+# - 沒帶 -Since（手動跑）或 -Full：照舊全站
+# 乾跑看範圍（不會掃、不會寄信、不動 overflow-check.base）：加 -ScopeOnly -NoWait（log 寫到 LOGS_DIR，建議指到暫存資料夾），
+#   或直接 node scripts\lib\deploy-scope.js --repo .live --from <commit> --to HEAD --purpose overflow
+#
 # 手動跑（正式站資料夾）：powershell -NoProfile -ExecutionPolicy Bypass -File scripts\overflow-check.ps1 -NoWait
 #   -BaseUrl http://localhost:32xx 對測試站跑（node scripts/test-server.js start 開的）；-NoAlert 不寄信、不清告警
 param(
     [string]$Sha = "",
+    [string]$Since = "",
+    [switch]$Full,
+    [switch]$ScopeOnly,
     [string]$BaseUrl = "http://localhost:3000",
     [switch]$NoWait,
     [switch]$NoAlert,
@@ -60,6 +75,58 @@ $watchDeploy = $BaseUrl -match '^https?://(localhost|127\.0\.0\.1):3000/?$'
 if ($watchDeploy -and (Test-Deploying -LockPath $deployLock)) { Log "略過：又有新的部署在跑，部署完會再檢查一次"; exit 0 }
 if (Test-Superseded) { Log "略過：已經有更新的一輪檢查"; exit 0 }
 
+# 這輪要掃哪些頁（規則見開頭「範圍」）
+$baseFile = Join-Path $logDir "overflow-check.base"
+$toRef = if ($Sha) { $Sha } else { (git -C $repo rev-parse --short HEAD 2>$null) -join "" }
+$scopeMode = "full"
+$scopeWhy = if ($Full) { "-Full" } else { "沒帶 -Since（手動跑）" }
+$scanPaths = @()
+if ($Since -and -not $Full) {
+    $from = $Since
+    if ($watchDeploy -and (Test-Path $baseFile)) {
+        $b = (Get-Content $baseFile -Raw -ErrorAction SilentlyContinue)
+        if ($b -and $b.Trim()) { $from = $b.Trim() }
+    }
+    # 對正式站：import 圖跟 sitemap 用部署的乾淨副本 .live（就是線上那份程式）；對測試站：用這個資料夾自己的
+    $liveDir = Join-Path $main ".live"
+    $scopeRepo = if ($watchDeploy -and (Test-Path (Join-Path $liveDir "src"))) { $liveDir } else { $repo }
+    try {
+        $json = (& node (Join-Path $PSScriptRoot "lib\deploy-scope.js") --repo $scopeRepo --from $from --to $toRef --purpose overflow 2>$null) -join ""
+        $scope = $json | ConvertFrom-Json
+        if (-not $scope -or -not $scope.mode) { throw "deploy-scope.js 沒有輸出" }
+        $scopeMode = $scope.mode
+        $scopeWhy = "$($scope.reason)；$from..$toRef"
+        $scanPaths = @($scope.paths)
+    } catch {
+        $scopeWhy = "計算範圍失敗，退回全站：$($_.Exception.Message)"
+    }
+}
+if ($ScopeOnly) {
+    Log "乾跑（-ScopeOnly）：mode=$scopeMode，$scopeWhy，$($scanPaths.Count) 頁：$(@($scanPaths | Select-Object -First 20) -join ' ')"
+    exit 0
+}
+if ($scopeMode -eq "none") {
+    Log "略過：$scopeWhy"
+    if ($watchDeploy -and $toRef) { Set-Content -Path $baseFile -Value $toRef -Encoding ascii -NoNewline }
+    exit 0
+}
+if ($scopeMode -eq "changed") {
+    $shown = (@($scanPaths | Select-Object -First 8) -join "、") + $(if ($scanPaths.Count -gt 8) { " …" } else { "" })
+    Log "範圍：只掃這次改到的 $($scanPaths.Count) 頁（$scopeWhy）：$shown"
+    # e2e/sitemap-scan.ts 的 routes 模式：只掃列出來的頁（`=` 開頭＝那一頁本身），不加抽樣
+    $env:E2E_SCAN_MODE = "routes"
+    $env:E2E_SCAN_ROUTES = (@($scanPaths | ForEach-Object { "=$_" }) -join ",")
+} else {
+    Log "範圍：全站（$scopeWhy）"
+    Remove-Item Env:E2E_SCAN_MODE -ErrorAction SilentlyContinue
+    Remove-Item Env:E2E_SCAN_ROUTES -ErrorAction SilentlyContinue
+}
+$scopeLabel = if ($scopeMode -eq "changed") { "這次改到的 $($scanPaths.Count) 頁" } else { "sitemap 每一頁" }
+# 跑完（不管有沒有抓到溢出）才把基準前進到這個版本；中止、沒跑完的不動，下一輪連同這次的改動一起掃
+function Save-ScanBase {
+    if ($watchDeploy -and $toRef) { Set-Content -Path $baseFile -Value $toRef -Encoding ascii -NoNewline }
+}
+
 $cli = Join-Path $main "node_modules\@playwright\test\cli.js"
 $work = Join-Path ([IO.Path]::GetTempPath()) "kbs0830-overflow-check\$runId"
 New-Item -ItemType Directory -Path $work -Force | Out-Null
@@ -97,10 +164,13 @@ try {
     $problems = @($output | ForEach-Object { if ($_ -match '"(/\S* 多出 \d+px.*)",?\s*$') { $Matches[1] -replace '\\"', '"' } })
 
     if (-not $stopReason -and $p.ExitCode -eq 0) {
-        Log "通過（$seconds 秒）：sitemap 每一頁 320px 寬都沒有左右滑"
+        Log "通過（$seconds 秒）：$scopeLabel 320px 寬都沒有左右滑"
+        Save-ScanBase
         if (-not $NoAlert) {
-            $body = "$label`n部署後的 320px 檢查通過，sitemap 每一頁都不會左右滑了。"
-            foreach ($key in "overflow-320", "overflow-320-run") {
+            $body = "$label`n部署後的 320px 檢查通過，$scopeLabel 都不會左右滑了。"
+            # 只掃部分頁：之前出問題的頁不一定在範圍裡，不寄「已恢復」（全站通過才寄）；檢查本身跑完了，run 那封照樣可以收
+            $keys = if ($scopeMode -eq "changed") { @("overflow-320-run") } else { @("overflow-320", "overflow-320-run") }
+            foreach ($key in $keys) {
                 $r = Clear-Alert -Key $key -Subject "320px 版面檢查已恢復正常" -Body $body
                 if ($r) { Log "通知：$r" }
             }
@@ -109,7 +179,8 @@ try {
     }
 
     if ($problems.Count -gt 0) {
-        Log "有 $($problems.Count) 頁在 320px 寬會左右滑（$seconds 秒）："
+        Save-ScanBase
+        Log "有 $($problems.Count) 頁在 320px 寬會左右滑（掃 $scopeLabel，$seconds 秒）："
         $problems | ForEach-Object { Log "  $_" }
         if (-not $NoAlert) {
             $body = "部署的版本：$label`n`n" + ($problems -join "`n") + "`n`n" +

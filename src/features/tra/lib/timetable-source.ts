@@ -1,4 +1,7 @@
 import "server-only";
+import fs from "node:fs";
+import path from "node:path";
+import { twYmd } from "@/shared/format";
 import { cached, fetchText } from "@/shared/server/live-cache";
 import { dataFile, readJsonFile, writeJsonFile } from "@/shared/server/data-file";
 import { expandTrain, type Model } from "./crossing";
@@ -40,6 +43,32 @@ function build(day: DayTimetable, fetchedAt: number): DayData {
 }
 
 const diskFile = (date: string) => dataFile(null, `tra-day-${date}.json`);
+const DAY_FILE = /^tra-day-(\d{4}-\d{2}-\d{2})\.json$/;
+
+/**
+ * 刪掉 today（台灣日期 YYYY-MM-DD）之前的備份（2026-12-13 健檢 §8.2：一天一個約 2 MB，以前從不清，data/ 越堆越多）。
+ * 過去的班表不會再有人查（頁面只給今天起 60 天）。回傳刪掉的檔名；刪不掉的跳過，不影響查詢
+ */
+export function pruneOldDays(dir: string, today: string): string[] {
+  const removed: string[] = [];
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return removed;
+  }
+  for (const name of names) {
+    const m = DAY_FILE.exec(name);
+    if (!m || m[1] >= today) continue;
+    try {
+      fs.rmSync(path.join(dir, name), { force: true });
+      removed.push(name);
+    } catch {
+      // 被鎖住之類：下次寫入再清
+    }
+  }
+  return removed;
+}
 
 async function loadFromOds(date: string): Promise<DayData> {
   const key = date.replaceAll("-", "");
@@ -48,7 +77,9 @@ async function loadFromOds(date: string): Promise<DayData> {
   if (!url) throw new Error(`台鐵清單裡沒有 ${date}`);
   const day = parseTimetable(JSON.parse(await fetchText(url, 45_000)), date);
   if (day.trains.length < 100) throw new Error(`${date} 的班次只有 ${day.trains.length} 班，不像完整班表`);
-  writeJsonFile(diskFile(date), { fetchedAt: Date.now(), day });
+  // 原子寫入（writeJsonFile 預設先寫 .<pid>.tmp 再改名，寫到一半斷電不會留下壞檔）；寫成功才清舊的
+  const file = diskFile(date);
+  if (writeJsonFile(file, { fetchedAt: Date.now(), day }, { atomic: true })) pruneOldDays(path.dirname(file), twYmd(Date.now()));
   return build(day, Date.now());
 }
 
