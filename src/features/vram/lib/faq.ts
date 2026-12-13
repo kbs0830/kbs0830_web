@@ -13,7 +13,7 @@ const VRAM_ONLY_FAQ: FaqItem[] = [
   },
   {
     q: "工具用的模型架構數字從哪來？",
-    a: "取自各模型公開的 config.json。",
+    a: "取自各模型在 Hugging Face 的 config.json（層數、KV head 數、head 維度），參數量取自模型頁；頁面第一屏標了資料查證日，每個模型的模型卡與 config.json 連結在頁尾「出處與說明」。",
   },
   {
     q: "這是估算還是實測？",

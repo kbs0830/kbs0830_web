@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODEL_PRESETS, estimateVram, fitVerdict } from "@/features/vram/lib/vram";
+import { DATA_CHECKED, GPU_SOURCES, MODEL_PRESETS, VRAM_TIERS, estimateVram, fitVerdict } from "@/features/vram/lib/vram";
 import { POWER_RANGES, breakEvenMonths, clampField, powerCost } from "@/features/vram/lib/power-cost";
 import { TW_TO_JP, toJapaneseKanji } from "@/features/kanji-jp/lib/kanji-jp";
 
@@ -10,6 +10,38 @@ describe("vram", () => {
   });
   it("FP16 權重 ≈ 參數量 × 2 bytes", () => {
     expect(estimateVram(llama8b, 16, 0).weights).toBeCloseTo((8e9 * 2) / 1024 ** 3, 5);
+  });
+  it("混合注意力：Qwen3.6 27B 只有 16 層全注意力，KV 是 64 層全注意力的 1/4", () => {
+    const q = MODEL_PRESETS.find((m) => m.id === "qwen3.6-27b")!;
+    // 2 × 16 層 × 4 KV head × 256 × 2 bytes ＝ 64 KB／token；8K context ＝ 0.5 GB
+    expect(estimateVram(q, 16, 8192).kvCache).toBeCloseTo(0.5, 5);
+  });
+  it("滑動視窗：Gemma 3 12B 的 KV 在 context 超過 1024 後，只有 8 層全注意力繼續長", () => {
+    const g = MODEL_PRESETS.find((m) => m.id === "gemma3-12b")!;
+    const kv = (ctx: number) => estimateVram(g, 16, ctx).kvCache;
+    // 每層每 token 2 × 8 head × 256 × 2 bytes ＝ 8 KB：（8 × ctx ＋ 40 × 1024）token-layer
+    expect(kv(8192)).toBeCloseTo((8192 * (8 * 8192 + 40 * 1024)) / 1024 ** 3, 5);
+    expect(kv(32768) - kv(16384)).toBeCloseTo((8192 * 8 * 16384) / 1024 ** 3, 5);
+    // context 比視窗短時，滑動層跟全注意力層一樣大
+    expect(kv(512)).toBeCloseTo((8192 * 48 * 512) / 1024 ** 3, 5);
+  });
+  it("每個模型都有出處（模型卡＋config.json）、參數量與架構是正數", () => {
+    for (const m of MODEL_PRESETS) {
+      expect(m.card, m.id).toMatch(/^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+$/);
+      expect(m.config, m.id).toMatch(/^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+\/raw\/main\/config\.json$/);
+      expect(m.paramsB).toBeGreaterThan(0);
+      expect(m.layers).toBeGreaterThan(0);
+      expect(m.fullLayers ?? m.layers).toBeLessThanOrEqual(m.layers);
+      if (m.swa) expect((m.fullLayers ?? m.layers) + m.swa.layers).toBe(m.layers);
+    }
+  });
+  it("顯存有 4 與 32 GB、由小到大；顯卡出處都是 NVIDIA 官網；有查證日", () => {
+    const gbs = VRAM_TIERS.map((t) => t.gb);
+    expect(gbs).toEqual([...gbs].toSorted((a, b) => a - b));
+    expect(gbs).toContain(4);
+    expect(gbs).toContain(32);
+    for (const g of GPU_SOURCES) expect(g.url).toMatch(/^https:\/\/www\.nvidia\.com\//);
+    expect(DATA_CHECKED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
   it("判斷夠不夠", () => {
     expect(fitVerdict(6, 8)).toBe("fits");

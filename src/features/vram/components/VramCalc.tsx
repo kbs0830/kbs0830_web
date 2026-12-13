@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import type { Locale } from "@/shared/i18n/config";
-import { MODEL_PRESETS, QUANTS, estimateVram, fitVerdict } from "@/features/vram/lib/vram";
+import { MODEL_PRESETS, QUANTS, VRAM_TIERS, estimateVram, fitVerdict } from "@/features/vram/lib/vram";
 
 // 顯存估算（TODO J10）。全部在瀏覽器算，不送資料
-const VRAMS = [6, 8, 12, 16, 24];
+const VRAMS = VRAM_TIERS.map((t) => t.gb);
 const CONTEXTS = [2048, 4096, 8192, 16384, 32768];
 const VERDICT = {
   fits: { text: "跑得動", warn: false },
@@ -25,9 +25,10 @@ export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
   const [vram, setVram] = useState(8);
   const [quant, setQuant] = useState<string>("q4_k_m");
   const [ctx, setCtx] = useState(8192);
+  const cards = VRAM_TIERS.find((t) => t.gb === vram)?.cards ?? [];
   const bits = QUANTS.find((q) => q.id === quant)!.bits;
   const seg = (on: boolean) =>
-    `min-h-11 min-w-11 px-3 text-xs font-mono sm:min-h-0 sm:py-1.5 border -ml-px first:ml-0 first:rounded-l-sm last:rounded-r-sm transition-colors ${on ? "border-(--accent) text-(--accent) relative" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
+    `min-h-11 min-w-11 px-2 text-xs font-mono sm:min-h-0 sm:py-1.5 border -ml-px first:ml-0 first:rounded-l-sm last:rounded-r-sm transition-colors ${on ? "border-(--accent) text-(--accent) relative" : "border-(--border) text-(--muted) hover:text-(--accent)"}`;
   // 一句結論（2026-12-03 UX 包 G）：目前這組設定下，六個模型裡最大、能完整放進顯存的是哪一個
   const sized = MODEL_PRESETS.map((m) => ({ m, v: fitVerdict(estimateVram(m, bits, ctx).total, vram) }));
   const best = sized.filter((x) => x.v === "fits" || x.v === "tight").toSorted((a, b) => b.m.paramsB - a.m.paramsB)[0];
@@ -58,7 +59,12 @@ export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
       <p className="text-lg font-light text-(--text) leading-relaxed text-pretty" aria-live="polite">
         {headline}
       </p>
-      {group(en ? "GPU VRAM" : "顯卡顯存", VRAMS, vram, setVram, (v) => `${v} GB`)}
+      <div className="space-y-2">
+        {group(en ? "GPU VRAM" : "顯卡顯存", VRAMS, vram, setVram, (v) => `${v} GB`)}
+        <p className="text-[11px] text-(--muted) font-light" data-testid="vram-cards">
+          {cards.length ? `${vram} GB: ${cards.join(", ")}` : en ? `${vram} GB: older and entry-level cards` : `${vram} GB：舊卡與入門卡`}
+        </p>
+      </div>
       {group(en ? "Quantization" : "量化", QUANTS.map((q) => q.id), quant, setQuant, (id) => QUANTS.find((q) => q.id === id)!.name)}
       {group(en ? "Context length" : "Context 長度", CONTEXTS, ctx, setCtx, (v) => `${v / 1024}K`)}
 
@@ -78,7 +84,11 @@ export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
             const v = (en ? VERDICT_EN : VERDICT)[fitVerdict(e.total, vram)];
             return (
               <tr key={m.id}>
-                <td className="py-2.5">{m.name}</td>
+                <td className="py-2.5">
+                  <a href={m.card} target="_blank" rel="noopener noreferrer" className="text-(--accent) underline-offset-4 hover:underline">
+                    {m.name}
+                  </a>
+                </td>
                 <td className="py-2.5 pl-3 text-right font-mono text-xs">{e.weights.toFixed(1)}</td>
                 <td className="py-2.5 pl-3 text-right font-mono text-xs">{e.kvCache.toFixed(1)}</td>
                 <td className="py-2.5 pl-3 text-right font-mono text-xs">{e.total.toFixed(1)}</td>

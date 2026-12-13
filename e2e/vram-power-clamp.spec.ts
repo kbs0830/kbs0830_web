@@ -13,7 +13,7 @@ test("顯存／電費：每天 30 小時就地提示以 24 計算，結果不出
   }).toPass();
   await page.getByLabel(/平均耗電/).fill("99999999");
   const main = page.getByRole("main");
-  await expect(main).not.toContainText(/NaN|Infinity|-\d/);
+  await expect(main).not.toContainText(/NaN|Infinity|(?<!\d)-\d/);
   await hours.fill("");
   await expect(main).not.toContainText(/NaN|Infinity/);
 });
