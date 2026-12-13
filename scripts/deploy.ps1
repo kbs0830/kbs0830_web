@@ -466,6 +466,21 @@ try {
             Log "320px 溢出檢查已在背景開始（logs\overflow-check.log）"
         }
     } catch { Log "[WARN] 320px 溢出檢查沒啟動：$($_.Exception.Message)" }
+    # 斷線備援（2026-12-13，A2）：把剛切上線的那一槽轉成靜態備份，同步到 Azure Blob（Cloudflare Worker 在桌機掛掉時讀它）。
+    # 背景跑、不等結果：publish-bg.mjs 自己寫 logs\failover-publish.log、拿鎖（上一次還在傳就略過）、低優先順序；
+    # 距離上次成功發佈不到 6 小時就略過（每次 build 的 HTML 都不同，全傳約 1,200 檔）；.env.local 沒設 Azure 變數＝exit 3 只寫 log。
+    # 跑的是 .live 裡的版本（跟剛 build 的那一槽同一個 commit，public\ 也是同一版）。任何錯誤都不能讓部署變失敗
+    try {
+        $publishScript = Join-Path $live "scripts\failover\publish-bg.mjs"
+        if (Test-Path $publishScript) {
+            $savedTracking = $env:RUNNER_TRACKING_ID
+            $env:RUNNER_TRACKING_ID = ""
+            $slotPath = Join-Path $repo $targetSlot
+            Start-Process -FilePath "node" -ArgumentList "`"$publishScript`" --repo `"$repo`" -- --slot `"$slotPath`" --min-interval-hours 6" -WindowStyle Hidden -WorkingDirectory $repo
+            $env:RUNNER_TRACKING_ID = $savedTracking
+            Log "備援發佈已在背景開始（$targetSlot → Azure Blob，logs\failover-publish.log）"
+        }
+    } catch { Log "[WARN] 備援發佈沒啟動：$($_.Exception.Message)" }
     # 改用 .live 之前、在正式站資料夾裡的兩個舊槽：上一版也已經在 .live 裡（退回用不到它們）才清掉
     if ($activeSlot -like ".live/*") {
         foreach ($old in ".next-a", ".next-b") {

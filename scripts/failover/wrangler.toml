@@ -1,18 +1,21 @@
-# A2 備援 Worker 的 wrangler 設定（原型，尚未部署；專案沒有安裝 wrangler，上線時用 `npx wrangler@4`，見 docs/failover-design.md）
+# A2 備援 Worker 的 wrangler 設定。專案沒有安裝 wrangler，部署用 `npx wrangler@4 deploy`（在這個資料夾執行），見 docs/failover-design.md、docs/failover-azure-setup.md 步驟 8
 name = "kbs0830-failover"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
-workers_dev = false # 不開 *.workers.dev 網址：這個 Worker 只掛在 kbs0830.com 的路由上
+# 2026-12-13：先開 *.workers.dev 網址，接管流量前用它確認 Worker 部署成功、讀得到 Azure（沒有路由＝不碰 kbs0830.com 的任何請求）。
+# 在 workers.dev 上「原站」就是它自己的網址，問不到，所以一律走備份：還沒放 AZURE_READ_SAS 時回 502「backup unavailable」是預期的。
+# 加路由（接管流量）之後可以改回 false。
+workers_dev = true
+preview_urls = false
 
 [vars]
-AZURE_ACCOUNT = "kbs0830failCHANGEME"                # 儲存體帳戶名稱（3～24 字、只能小寫字母與數字、全 Azure 唯一）；建好後改成實際名稱
+AZURE_ACCOUNT = "kbs0830fo767b6k"                    # 儲存體帳戶名稱（East Asia；2026-12-13 建，不是機密）
 AZURE_CONTAINER = "failover"                          # 容器名稱（私有，不開匿名存取）
 # Secret（不寫在這個檔案）：AZURE_READ_SAS＝容器層級、只有 Read 權限、有到期日的 SAS token，
 # 用 `npx wrangler@4 secret put AZURE_READ_SAS` 放，或在 Cloudflare dashboard → Workers → kbs0830-failover → Settings → Variables and Secrets 加（Type 選 Secret）
-FORCE_FAILOVER_ALLOWED = "0"                         # 預設關。演練（步驟 7）時才暫時改 "1" 部署，驗完改回 "0" 再部署（2026-12-11 安全檢查：不要把開著的設定留在 repo）
+FORCE_FAILOVER_ALLOWED = "0"                         # 預設關。強制演練時才暫時改 "1" 部署，驗完改回 "0" 再部署（2026-12-11 安全檢查：不要把開著的設定留在 repo）
 
-# 路由先不寫進來：第一次部署只用 `wrangler deploy --dry-run`／`wrangler dev` 驗證，
-# 確定 OK 之後才加路由（加了才會真的接管 kbs0830.com 的流量）。上線時加：
+# 路由先不寫進來（加了才會真的接管 kbs0830.com 的流量，要使用者點頭）。上線時加：
 # routes = [
 #   { pattern = "kbs0830.com/*", zone_name = "kbs0830.com", failure_mode = "fail_open" },
 # ]

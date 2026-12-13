@@ -1,7 +1,21 @@
 # A2 備援站（Azure 版）：開儲存體帳戶要做的事
 
-2026-12-11｜給站長照著點。備份放在 Azure **Blob Storage 的一個私有容器**，Cloudflare Worker 用「只能讀、有到期日」的 SAS token 讀它；桌機掛掉時訪客看到靜態備份頁。
+2026-12-11｜給站長照著點。**2026-12-13 更新：步驟 1～7 已完成**（區域是 **East Asia**，不是日本東部，原因見「費用」）。備份放在 Azure **Blob Storage 的一個私有容器**，Cloudflare Worker 用「只能讀、有到期日」的 SAS token 讀它；桌機掛掉時訪客看到靜態備份頁。
 設計與取捨見 `docs/failover-design.md`（Worker 邏輯不變，備份來源從 S3 換成 Azure Blob；S3 版 12/11 作廢（AWS 帳號還沒開），程式碼留在 git 歷史）。
+
+## 目前狀態（2026-12-13）
+
+| 項目 | 狀態 |
+|---|---|
+| 訂用帳戶 | Azure for Students |
+| 資源群組／儲存體帳戶 | `kbs0830-failover-rg`／`kbs0830fo767b6k`（**East Asia**、Standard、Hot、LRS） |
+| 容器 | `failover`（私有）；12/13 實測：唯讀 SAS 讀 200、匿名讀 409（公開存取已關）、唯讀 SAS 寫入 403 |
+| 預算提醒 | 已建（12/13，總機在使用者的 Chrome 操作） |
+| `.env.local` | 使用者自己放好兩組 SAS（寫入、唯讀）；只核對過變數名稱 |
+| 第一次正式發佈 | 12/13 成功：1,768 檔、壓縮後 131 MB（commit `b1260bbf`） |
+| 自動發佈 | `deploy.ps1` 部署成功後背景跑 `scripts/failover/publish-bg.mjs`（間隔至少 6 小時；log 在 `logs\failover-publish.log`），見文末 |
+| Worker | `wrangler.toml` 已填帳戶名稱、`workers_dev = true`、**沒有路由**；還沒部署：桌機的 wrangler 沒登入 Cloudflare（見步驟 8 前半） |
+| 步驟 8（唯讀 SAS 放進 Worker） | 等 Worker 部署後由你做 |
 
 > **你只做到「儲存體帳戶、容器、兩組 SAS token、預算提醒」。** 其他（上傳、Worker 設定與部署）由我做。
 > **SAS token、帳戶金鑰、連線字串一律不要貼到聊天、不要截圖**：只告訴我「放好了」。
@@ -24,13 +38,13 @@
 
 ---
 
-## 費用（查證日 2026-12-11；價格取自 Azure 官方 Retail Prices API）
+## 費用（查證日 2026-12-11，East Asia 2026-12-13 重查；價格取自 Azure 官方 Retail Prices API）
 
-**日本東部（japaneast）、Standard 效能、Hot 存取層、LRS 備援**：
+**East Asia（eastasia，香港）、Standard 效能、Hot 存取層、LRS 備援**（實際建立的區域）：
 
 | 項目 | 官方單價 | 我們的用量 | 每月 |
 |---|---|---|---|
-| 儲存 | $0.02／GB·月 | 約 0.14 GB（12/11 實測 dry-run：1,741 檔、壓縮後 139.8 MB） | **< $0.01** |
+| 儲存 | $0.024／GB·月（日本東部 $0.02） | 約 0.14 GB（12/11 實測 dry-run：1,741 檔、壓縮後 139.8 MB） | **< $0.01** |
 | 寫入（每次 PUT） | $0.05／1 萬次 | 每次發佈約 1,200 個 HTML 要重傳（每次 build 的 HTML 都不同，其他檔跳過）≈ $0.006／次 | 每天 1 次 ≈ **$0.18**；每 6 小時 1 次 ≈ **$0.72** |
 | 列出（發佈時比對） | $0.05／1 萬次 | 每次發佈 1 次 | 可忽略 |
 | 讀取（只有桌機掛掉時才有） | $0.004／1 萬次 | 一個頁面約 1～數十次 GET（靜態檔在 Cloudflare 邊緣快取一天） | 整天停機＋大流量也 < $1（估算） |
@@ -40,8 +54,9 @@
 - 學生方案 $100 額度：花不完。**但額度要在 12 個月內用（官方頁寫法）**，之後訂用帳戶會怎樣（停用？轉付費？）我沒查到明文 (?)——到期前 1 個月請看一下入口網站的提示，決定升級（Pay-As-You-Go）或把備援搬走。這也是為什麼 SAS 我只建議到 1 年。
 - 為什麼是 **Hot**：Cool 層儲存便宜一點（$0.011／GB），但寫入 $0.10／1 萬次（貴一倍）、讀取 $0.01／1 萬次，還有 30 天提早刪除費；我們檔案小（0.14 GB 一個月只差 $0.001）、天天覆寫，Hot 總成本較低。
 - 為什麼是 **LRS**（本地備援，資料在同一個資料中心存 3 份）：這只是「備份的備份」——原始資料在桌機與 git，整個資料中心壞了下一次發佈就重建；GRS／ZRS 較貴（沒查價格），對這個用途沒有價值。
-- 為什麼是**日本東部**：離 Cloudflare 台灣／日本節點近；東亞（香港）儲存單價 $0.024，貴 20%，寫入價相同。**學生訂用帳戶可能只開放部分區域 (?)**：下拉選單沒有日本東部就選「East Asia」或清單裡離台灣最近的，回報我區域名稱即可（程式不綁區域，只綁帳戶名稱）。
+- 為什麼是 **East Asia**：原本建議日本東部（儲存便宜 20%），但 **Azure for Students 的區域政策只准 5 個區域**：`malaysiawest`、`uaenorth`、`centralindia`、`eastasia`、`indonesiacentral`；選日本東部建立時被 `RequestDisallowedByAzure` 擋下（12/13 實測）。5 個裡 East Asia（香港）離台灣最近。差價只在儲存（每 GB 多 $0.004，我們 0.14 GB 一個月差不到 $0.001）；寫入、讀取、出站流量單價跟日本東部相同（12/13 API 查證）。程式不綁區域，只綁帳戶名稱。
 - 價格來源（可自己驗證）：
+  - East Asia（實際用的）：把下面網址的 `japaneast` 換成 `eastasia`（12/13 查：`Hot LRS Data Stored` $0.024、`Hot LRS Write Operations` $0.05／1 萬、`Hot Read Operations` $0.004／1 萬；出站 `tierMinimumUnits` 0 → $0、100 → $0.11）
   - 日本東部：<https://prices.azure.com/api/retail/prices?currencyCode=USD&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27japaneast%27%20and%20productName%20eq%20%27General%20Block%20Blob%20v2%27%20and%20skuName%20eq%20%27Hot%20LRS%27>（Hot LRS：`Data Stored`、`Write Operations`、`Read Operations`、`LRS List and Create Container Operations`）
   - 出站流量：<https://prices.azure.com/api/retail/prices?currencyCode=USD&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20armRegionName%20eq%20%27japaneast%27%20and%20priceType%20eq%20%27Consumption%27>（`Standard Data Transfer Out`，`tierMinimumUnits` 0 → $0、100 → $0.11）
   - Cool 層對照：同上，`skuName eq 'Cool LRS'`
@@ -51,12 +66,12 @@
 
 ---
 
-## 步驟 1：確認訂用帳戶
+## 步驟 1：確認訂用帳戶　✅ 已完成（2026-12-13）
 1. 電腦瀏覽器開 <https://portal.azure.com>，用學校帳號登入（你已經登入過了）。
 2. 上方搜尋框輸入 **Subscriptions** → 點進去，應該看到 **Azure for Students**，狀態 **Active**。點進去記下「**Credits remaining**／剩餘額度」與到期日（如果有顯示）→ 步驟 7 回報。
 - 出錯：看不到任何訂用帳戶 → 登入的帳號不對（右上角頭像確認是學校帳號）；或學生驗證還沒完成，回 <https://azure.microsoft.com/free/students/> 重新驗證。
 
-## 步驟 2：預算提醒（先做，之後才不怕）
+## 步驟 2：預算提醒（先做，之後才不怕）　✅ 已完成（2026-12-13）
 1. **Subscriptions** → 點 **Azure for Students** → 左邊選單 **Budgets** → **+ Add**。
 2. 名稱 `alert-small`；Reset period **Monthly**；Creation date 保持預設；Expiration date 選 2 年後；金額 **`2`**（USD）→ Next。
 3. **Alert conditions** 加三個：**Actual** 50%、**Actual** 100%、**Forecasted** 100%；Alert recipients 填你的信箱（學校信箱也行，建議同時填你會看的私人信箱）。→ **Create**。
@@ -64,13 +79,13 @@
 - 官方說明：<https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets>。文件說**新訂用帳戶最多要等 48 小時才能用 Cost Management**，預算頁灰色或建不起來就先跳過、明天再做，不影響後面步驟。
 - (?) 預算是看「用量金額」，學生額度折抵後可能還是顯示原金額；實際扣到額度還是現金，以 Subscriptions 頁的 Credits 為準。找不到 Budgets 選單（學生方案畫面可能不同）→ 截圖給我（不含任何金鑰）。
 
-## 步驟 3：建儲存體帳戶
+## 步驟 3：建儲存體帳戶　✅ 已完成（2026-12-13）
 1. 搜尋框輸入 **Storage accounts** → **Create**。
 2. **Basics** 分頁：
    - Subscription：**Azure for Students**
    - Resource group：**Create new** → 名稱 `kbs0830-failover-rg`（全部資源放這一個資料夾，之後刪它就全清掉）
-   - Storage account name：`kbs0830fo` 加 6 個隨機小寫字母或數字，例如 `kbs0830fox7k2q9`（全 Azure 唯一；**3～24 字、只能小寫字母與數字，不能有減號**；這個名稱不是機密，會寫進 `wrangler.toml`）
-   - Region：**(Asia Pacific) Japan East**
+   - Storage account name：`kbs0830fo` 加 6 個隨機小寫字母或數字（實際建的是 `kbs0830fo767b6k`）（全 Azure 唯一；**3～24 字、只能小寫字母與數字，不能有減號**；這個名稱不是機密，會寫進 `wrangler.toml`）
+   - Region：**(Asia Pacific) East Asia**（學生方案不准 Japan East，見「費用」）
    - Primary service：選 **Azure Blob Storage or Azure Data Lake Storage Gen 2**（如果畫面有這個欄位）
    - Performance：**Standard**
    - Redundancy：**Locally-redundant storage (LRS)**
@@ -82,14 +97,14 @@
    - Access tier：**Hot**
 4. **Networking** 分頁：Public network access 保持 **Enabled from all networks**（Cloudflare Worker 的出口 IP 不固定，沒辦法白名單；安全靠私有容器＋SAS）。
 5. **Data protection** 分頁：把 **Enable soft delete for blobs**（預設通常是勾選 7 天 (?)）**取消勾選**——備份每次發佈都會覆寫上千個檔，soft delete 會把舊版留 7 天一起計費；這份備份隨時能重建，不需要。
-6. **Review + create** → 確認畫面寫 Japan East、Standard、LRS → **Create** → 等「Your deployment is complete」（約 1 分鐘）→ **Go to resource**。
+6. **Review + create** → 確認畫面寫 East Asia、Standard、LRS → **Create** → 等「Your deployment is complete」（約 1 分鐘）→ **Go to resource**。
 - 記下**儲存體帳戶名稱**（步驟 7 回報；不是機密）。
 
-## 步驟 4：建私有容器
+## 步驟 4：建私有容器　✅ 已完成（2026-12-13）
 1. 儲存體帳戶頁左邊 **Data storage** → **Containers** → **+ Container**。
 2. Name：`failover`；**Anonymous access level：Private (no anonymous access)** → **Create**。
 
-## 步驟 5：產生「寫入用」SAS token
+## 步驟 5：產生「寫入用」SAS token　✅ 已完成（2026-12-13）
 1. 點進 `failover` 容器 → 左邊 **Settings** → **Shared access tokens**。
 2. 欄位照下面填：
    - Signing method：**Account key**；Signing key：**Key 1**
@@ -116,7 +131,7 @@
    ```
 6. 在手機行事曆加提醒：**2027-11-10**（寫入 SAS 到期前 1 個月；實際日期依你選的到期日）。
 
-## 步驟 6：產生「唯讀」SAS token
+## 步驟 6：產生「唯讀」SAS token　✅ 已完成（2026-12-13）
 1. 同一頁（`failover` 容器 → Shared access tokens），**Permissions 只勾 Read**，其他欄位同步驟 5（Start 現在往前 1 天、Expiry 1 年後、HTTPS only、Account key／Key 1）。**Generate** → 複製 **Blob SAS token**。
 2. 同一個 `.env.local` 再加一行（選填，但建議：發佈腳本會用它讀一次容器，確認 Worker 那組沒壞、快到期會警告）：
    ```
@@ -125,14 +140,21 @@
 3. 這組之後也要放進 **Cloudflare Worker**（等我部署好 Worker 才做，見步驟 8）。**在那之前把它留在 `.env.local` 就好**，不要貼到任何地方。
 4. 行事曆再加一個提醒：唯讀 SAS 到期前 1 個月。
 
-## 步驟 7：回報給我（不含任何 SAS）
-- 儲存體帳戶名稱（不是機密）與區域（Japan East？還是別的）。
+## 步驟 7：回報給我（不含任何 SAS）　✅ 已完成（2026-12-13）
+- 儲存體帳戶名稱（不是機密）與區域。12/13 回報：`kbs0830fo767b6k`、East Asia。
 - Subscriptions 頁的剩餘額度與到期日（解開文件裡的 (?)）。
 - 預算 `alert-small`（$2）、`alert-hard`（$10）已建立（或「Cost Management 還不能用，明天補」）。
 - 一句：**「放好了」**（寫入 SAS 與唯讀 SAS 都已放進 `.env.local`）。
 
 ## 步驟 8：（我部署 Worker 之後，你再做）把唯讀 SAS 放進 Cloudflare Worker
-我會先把 `wrangler.toml` 的 `AZURE_ACCOUNT` 改成你的帳戶名稱、部署 Worker（**不加路由，不接管流量**）。然後你做其中一種（擇一）：
+`wrangler.toml` 的 `AZURE_ACCOUNT` 已改成 `kbs0830fo767b6k`（12/13）；`npx wrangler@4 deploy --dry-run` 通過（11 KiB、3 個 vars）。
+**還沒部署**：桌機的 wrangler 沒有登入 Cloudflare（`npx wrangler@4 whoami` → not authenticated），我不碰你的 token。要部署時二選一：
+- 你在桌機 PowerShell 跑一次 `npx wrangler@4 login`（瀏覽器會開 Cloudflare 授權頁，按 Allow），之後我就能部署；或
+- 你自己在 `scripts\failover` 資料夾跑 `npx wrangler@4 deploy`，把印出來的 `https://kbs0830-failover.<你的子網域>.workers.dev` 網址回我。
+部署是**不加路由**的（`wrangler.toml` 沒有 `routes`），不接管任何 kbs0830.com 的流量；`workers_dev = true` 只開一個 workers.dev 網址給我們測。
+在 workers.dev 上「原站」就是它自己，問不到，所以它一律走備份：**還沒放 secret 時回 502「backup unavailable」是預期的**，放好後應該回 200＋`x-failover: 1`＋備份首頁。
+
+Worker 部署好之後，你做其中一種（擇一）：
 - **A. dashboard**：<https://dash.cloudflare.com> → **Workers & Pages** → `kbs0830-failover` → **Settings** → **Variables and Secrets** → **Add** → Type 選 **Secret**，名稱 `AZURE_READ_SAS`，值貼唯讀 Blob SAS token → **Deploy**。
 - **B. 指令**（在桌機專案資料夾；執行後會提示輸入值，貼上後按 Enter，畫面不會顯示內容）：
   ```powershell
@@ -165,5 +187,12 @@
 入口網站 → **Resource groups** → `kbs0830-failover-rg` → **Delete resource group**（輸入名稱確認）→ 儲存體帳戶、容器、所有 SAS 一起消失、不再計費。網站不受影響（備援只是額外一層）。
 
 ## 之後我會做的（不需要你動手）
-`node scripts/failover/publish-azure.mjs --slot <build> --dry-run`（不連 Azure，先看大小；12/11 實測 1,741 檔、139.8 MB）→ 你步驟 7 回報後 → 正式發佈第一次 → 部署 Worker（不加路由）→ 步驟 8 → 強制演練。
+~~dry-run~~（12/11：1,741 檔、139.8 MB）→ ~~第一次正式發佈~~（12/13：1,768 檔、131 MB）→ ~~每次部署自動發佈~~（12/13，見下）→ 部署 Worker（不加路由；**等 wrangler 登入**）→ 你做步驟 8 → curl workers.dev 確認 200 → 強制演練（要你點頭）→ 加路由接管流量（要你點頭）。
+
+**每次部署自動發佈（2026-12-13）**：`scripts/deploy.ps1` 在「Deploy succeeded」之後、跟邊緣快取預熱一樣丟到背景跑
+`node .live\scripts\failover\publish-bg.mjs --repo <正式站資料夾> -- --slot <剛切上線的槽> --min-interval-hours 6`：
+- 不等結果、任何錯誤都不會讓部署變失敗；`.env.local` 沒設變數（exit 3）只寫一行 skipped
+- 距離上次成功發佈不到 6 小時就略過（狀態檔 `data\failover-publish.json`）；上一次還在傳（鎖 `data\failover-publish.lock`，活著的 PID＋3 小時內）也略過
+- 低優先順序（BelowNormal）、2 小時沒跑完就中止；輸出逐行寫進 `logs\failover-publish.log`（台灣時間；2 MB 輪替留 3 份；`sig=` 一律遮掉），最後一行是 `done`／`skipped`／`[FAILED] exit N`
+- 跑的是 `.live` 裡的版本（跟那一槽同一個 commit，`public\` 也是同一版）
 發佈指令：`node scripts/failover/publish-azure.mjs --slot <build 目錄> [--min-interval-hours 6]`；本機模擬（假原站＋假 Azure，不連網路）：`node scripts/failover/simulate.mjs <bundle 資料夾>`。

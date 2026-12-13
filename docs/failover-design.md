@@ -3,13 +3,21 @@
 2026-12-07｜階段：**設計＋原型＋本機驗證**。沒有改任何 Cloudflare 設定、沒有部署 Worker／Pages、沒有動排程工作。
 後台待辦：`node scripts/admin-db.js todo show A2`。原型程式在 `scripts/failover/`，測試 `scripts/failover/failover.test.ts`（18 個，全過）。
 
+## 更新 2026-12-13：Azure 帳戶建好、第一次發佈、每次部署自動同步
+
+- **區域是 East Asia（eastasia）**，不是原本建議的日本東部：Azure for Students 的區域政策只准 `malaysiawest`／`uaenorth`／`centralindia`／`eastasia`／`indonesiacentral`，日本東部建立時被 `RequestDisallowedByAzure` 擋。差別只有儲存單價 $0.024 vs $0.02／GB·月（每月差不到 $0.001），寫入／讀取／出站同價（Retail Prices API 12/13 查）。
+- 資源群組 `kbs0830-failover-rg`、儲存體帳戶 `kbs0830fo767b6k`、私有容器 `failover`；第一次正式發佈 1,768 檔、壓縮後 131 MB。唯讀 SAS 讀 200、匿名 409、唯讀寫入 403（12/13 實測）。
+- **每次部署自動同步**（取代 §5.1 的 `publish.ps1` 構想）：`deploy.ps1` 在 Deploy succeeded 之後背景跑 `scripts/failover/publish-bg.mjs`（包 `publish-azure.mjs --slot <剛切上線的槽> --min-interval-hours 6`；鎖、log `logs\failover-publish.log`、BelowNormal、2 小時逾時；失敗或沒設變數只寫 log、絕不擋部署）。細節在 [`failover-azure-setup.md`](failover-azure-setup.md) 文末。
+- **Worker**：`wrangler.toml` 填好帳戶名稱、`workers_dev = true`（只開 workers.dev 網址給我們測）、**沒有路由**、`FORCE_FAILOVER_ALLOWED = "0"`；dry-run 通過。**還沒部署**：桌機的 wrangler 沒登入 Cloudflare，等使用者 `wrangler login` 或自己部署（setup 文件步驟 8）。
+- 還沒做：Worker 部署、唯讀 SAS 放進 Worker（步驟 8）、強制演練、加路由、真的斷線演練——後三項要使用者另外點頭。
+
 ## 更新 2026-12-11：備份來源改成 Azure Blob Storage（S3 版作廢）
 
 使用者改用 Azure（學生方案 $100）。AWS 帳號還沒開（使用者 12/10 說「到時候開」；12/11 前沒有任何資料放進 S3 (?)），所以整套刪掉（`s3.mjs`、`sigv4.mjs`、`publish-s3.mjs`、`docs/failover-s3-setup.md`；要看的話在 git 歷史）。Worker 邏輯（`core.mjs`）不變，**使用者步驟看 [`docs/failover-azure-setup.md`](failover-azure-setup.md)**。
 
 | 項目 | 12/10（S3） | 12/11（Azure） |
 |---|---|---|
-| 備份存放 | 私有 S3 bucket（ap-northeast-1） | 私有 Blob 容器 `failover`（建議日本東部、Standard、Hot、LRS；匿名存取關閉） |
+| 備份存放 | 私有 S3 bucket（ap-northeast-1） | 私有 Blob 容器 `failover`（East Asia、Standard、Hot、LRS；匿名存取關閉；12/11 原本建議日本東部，學生方案不准） |
 | 認證 | SigV4 簽名（自己實作＋官方向量測試），兩個 IAM 使用者 | **容器層級 SAS token**，兩組：寫入（`racwdl`，桌機 `.env.local`）、唯讀（`r`，Worker secret）；都有到期日（建議 1 年）。不用帳戶金鑰（權限是整個帳戶）、不用使用者委派 SAS（最長 7 天） |
 | 用戶端 | `s3.mjs`＋`sigv4.mjs` | `azure-blob.mjs`（fetch＋SAS 放在查詢字串，沒有簽名程式碼；沒有裝任何套件） |
 | 發佈 | `publish-s3.mjs`（比對 ETag＝MD5 十六進位） | `publish-azure.mjs`（比對列表的 Content-MD5＝base64；Put 時帶 `Content-MD5` 讓 Azure 驗內容；dry-run、只傳有變的檔、先傳後刪、最後寫 manifest、一次刪超過一半拒絕、`--min-interval-hours` 全部沿用） |
@@ -136,7 +144,7 @@ failover.test.ts  18 個 vitest
 
 ## 5. 上線後的運作設計（第二階段實作）
 
-1. **何時推 Pages**：`deploy.ps1` 健檢通過、commit 之後，**背景**執行 `scripts/failover/publish.ps1`（待寫）：距離上次成功推送 < 6 小時就略過；先 `build-bundle.mjs` → `wrangler pages deploy`；失敗只寫 log＋寄信（沿用 `cloudflare-config.ps1` 的 1 天冷卻），**絕不擋部署**。用鎖避免跟下一次部署的 build 同時吃 CPU／頻寬（上傳 558 MB）。
+1. **何時推 Pages**（2026-12-13 已改成推 Azure，見文件開頭「更新 2026-12-13」；下面是 12/07 Pages 版的原始構想）：`deploy.ps1` 健檢通過、commit 之後，**背景**執行 `scripts/failover/publish.ps1`（待寫）：距離上次成功推送 < 6 小時就略過；先 `build-bundle.mjs` → `wrangler pages deploy`；失敗只寫 log＋寄信（沿用 `cloudflare-config.ps1` 的 1 天冷卻），**絕不擋部署**。用鎖避免跟下一次部署的 build 同時吃 CPU／頻寬（上傳 558 MB）。
 2. **同一版**：`failover-manifest.json` 記錄 commit 與時間；`/status` 或 `/admin/ops` 之後可以顯示「備援版本落後原站幾個 commit／幾小時」。
 3. **監控要配合**（第二階段，現在沒動）：`.github/workflows/uptime.yml` 目前看到 503＋維修標記算正常、看到 200 算正常——**備援模式會回 200，會把「桌機掛了」藏起來**。要改成：回應有 `X-Failover` 標頭就算「降級」並寄信。watchdog 檢查的是 localhost，不受影響。
 4. **回滾**：Worker 路由刪掉一條（dashboard → Workers Routes → 刪除 `kbs0830.com/*`，或 `wrangler delete`）就等於沒有這個系統，請求直接走原本的路徑；Pages 專案留著不影響任何事。停站風險：只有「加路由的那一瞬間」，Worker 自己出錯時 `worker.mjs` 會退回直接問原站。
@@ -194,7 +202,7 @@ Worker 路由要 `Zone` → `Workers Routes` → `Edit`（限 `kbs0830.com`）�
 
 ## 7. 還沒做／第二階段清單
 
-1. `publish.ps1`＋`deploy.ps1` 接上（§5.1），含 6 小時防抖與鎖。
+1. ~~`publish.ps1`＋`deploy.ps1` 接上（§5.1），含 6 小時防抖與鎖。~~ 2026-12-13 完成：`publish-bg.mjs`（Azure 版，不用 publish.ps1）。
 2. `uptime.yml` 看 `X-Failover`（§5.3）。
 3. 逐一標記首頁與靜態頁裡會打 `/api` 的 client 元件（`data-failover-hide`），用備份頁跑一次 console 錯誤檢查（備份頁載入時 `/api/visitor-stats` 與一堆 `?_rsc=` 預取會 503，**不是壞掉**，但元件要有對應的降級畫面）。
 4. 一篇文章（自架網站維運系列第 6 篇）：做完上線演練後才寫，只寫實測過的數字。

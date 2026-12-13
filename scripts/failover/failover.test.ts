@@ -8,6 +8,7 @@ import { startOriginSim, startAzureSim, makeSimHandler } from "./simulate.mjs";
 import { azDelete, azFetch, azList, azPut, blobUrl, createAzureBackup, encodeBlobPath, normalizeSas, parseSas, redact } from "./azure-blob.mjs";
 import { publishBundle, contentTypeOf, checkSas } from "./publish-azure.mjs";
 import { buildBundle, isExcludedRoute, routeToFile, selectRoutes } from "./build-bundle.mjs";
+import { acquireLock, describeExit, parseArgs, releaseLock } from "./publish-bg.mjs";
 
 const BASE = "https://kbs0830.com";
 
@@ -561,6 +562,51 @@ describe("handler：唯讀 SAS 過期或貼錯（原站掛掉時）", () => {
     } finally {
       await origin.close();
       await az.close();
+    }
+  });
+});
+
+describe("publish-bg（deploy.ps1 背景發佈的包裝）", () => {
+  it("parseArgs：--repo 自己用，-- 之後全部轉交 publish-azure.mjs", () => {
+    expect(parseArgs(["--repo", "C:/r", "--", "--slot", "C:/r/.live/.next-b", "--min-interval-hours", "6"])).toEqual({
+      repo: "C:/r",
+      rest: ["--slot", "C:/r/.live/.next-b", "--min-interval-hours", "6"],
+    });
+    expect(parseArgs(["--repo", "C:/r", "--slot", "x"])).toEqual({ repo: "C:/r", rest: ["--slot", "x"] });
+    expect(parseArgs(["--slot", "x"]).repo).toBeUndefined();
+  });
+
+  it("describeExit：0 完成、3 沒設變數只是略過、其他都是 FAILED", () => {
+    expect(describeExit(0, null)).toMatch(/^done/);
+    expect(describeExit(3, null)).toMatch(/^skipped/);
+    expect(describeExit(4, null)).toMatch(/^\[FAILED\].*SAS/);
+    expect(describeExit(1, null)).toBe("[FAILED] exit 1");
+    expect(describeExit(null, "SIGTERM")).toMatch(/SIGTERM/);
+  });
+
+  it("acquireLock：活著的鎖擋下、死掉或太舊的鎖蓋掉、只放自己的鎖", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "failover-lock-"));
+    const f = path.join(d, "failover-publish.lock");
+    const now = Date.parse("2026-12-13T16:00:00Z");
+    try {
+      expect(acquireLock(f, { now, pid: 111 })).toBeNull();
+      // 另一個程序（pid 111 還活著、10 分鐘前拿的）→ 擋下
+      expect(acquireLock(f, { now: now + 600_000, pid: 222, isAlive: () => true })).toMatch(/還在跑（pid 111，10 分鐘前/);
+      // pid 不在了 → 殘留，蓋掉
+      expect(acquireLock(f, { now: now + 600_000, pid: 222, isAlive: () => false })).toBeNull();
+      expect(JSON.parse(fs.readFileSync(f, "utf8")).pid).toBe(222);
+      // 超過 3 小時 → 殘留（就算 pid 被別的程序重用、看起來活著）
+      expect(acquireLock(f, { now: now + 4 * 3600_000, pid: 333, isAlive: () => true })).toBeNull();
+      // 壞掉的內容 → 殘留
+      fs.writeFileSync(f, "{not json");
+      expect(acquireLock(f, { now, pid: 444, isAlive: () => true })).toBeNull();
+      // releaseLock 只刪自己的
+      releaseLock(f, 999);
+      expect(fs.existsSync(f)).toBe(true);
+      releaseLock(f, 444);
+      expect(fs.existsSync(f)).toBe(false);
+    } finally {
+      fs.rmSync(d, { recursive: true, force: true });
     }
   });
 });
