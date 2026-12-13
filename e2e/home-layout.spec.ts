@@ -100,7 +100,7 @@ test.describe("桌機 1440×900", () => {
     expect(text).toMatch(/製作物\d+件/);
     expect(text).toMatch(/記事\d+篇/);
     // 數字跟「全部 N 個 →」（03 Tools 標題旁）是同一份資料
-    await expect(page.locator("#tools").getByRole("link", { name: `全部 ${tools} 個 →` }).first()).toBeVisible();
+    await expect(page.locator("#tools a:visible", { hasText: `全部 ${tools} 個 →` })).toHaveCount(1);
 
     await page.goto("/en");
     await expect(page.locator("#top [data-hero-panel]")).toHaveAttribute("aria-label", "Live status");
@@ -110,6 +110,25 @@ test.describe("桌機 1440×900", () => {
     expect(await enEntries.innerText(), "英文頁沒有漢字").not.toMatch(/\p{Script=Han}/u);
     await page.goto("/ja");
     await expect(page.locator("#top [data-hero-entries]")).toContainText(/旅行ツール\s*\d+/);
+  });
+
+  // 2026-12-14 八方討論共識 3：桌機 6 格（兩排三欄）＋熱門分類連結＋「全部 N 個 →」；手機、平板照舊 3 格（下面手機那組測）
+  test("旅行工具：桌機 6 格兩排、高度貼字；下面一列分類連到 /tools#g-<組>、全部 N 個只出現一次", async ({ page }) => {
+    await gotoReady(page, "/");
+    const cards = page.locator("#tools ul a:visible");
+    await expect(cards).toHaveCount(6);
+    const rows = await cards.evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().top)));
+    expect(new Set(rows).size, "兩排").toBe(2);
+    for (const [i, a] of (await cards.all()).entries()) await expect(a).toHaveAttribute("data-track", `home-tool-${i + 1}`);
+    const groups = page.locator("#tools a[data-track^='home-tool-group-']:visible");
+    expect(await groups.count()).toBeGreaterThanOrEqual(3);
+    for (const g of await groups.all()) await expect(g).toHaveAttribute("href", /^\/tools#g-(jp-trip|jp-money|air|jp-life)$/);
+    await expect(page.locator("#tools a:visible", { hasText: /^全部 \d+ 個 →$/ })).toHaveCount(1);
+    // 英文：同樣 6 格、分類連到英文總覽，沒有漢字
+    await gotoReady(page, "/en");
+    await expect(page.locator("#tools ul a:visible")).toHaveCount(6);
+    for (const g of await page.locator("#tools a[data-track^='home-tool-group-']:visible").all()) await expect(g).toHaveAttribute("href", /^\/en\/tools#g-/);
+    expect(await page.locator("#tools").innerText()).not.toMatch(/\p{Script=Han}/u);
   });
 
   test("作品：桌機旗艦是本站（封面＋改前→改後數字）、下面 3 列（雷達、選舉地圖、機器人）；「看全部」連到 /projects", async ({ page }) => {
@@ -227,6 +246,10 @@ test.describe("手機 390×844", () => {
     expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(vh);
     await expect(page.locator("#top [role=group][aria-label='即時狀態']")).toBeHidden();
     await expect(page.locator("#top p[title*='高雄現在的天空']")).toBeHidden();
+    // 第一屏底部入口列、工具第 4～6 格、分類列都是桌機才有
+    await expect(page.locator("#top [data-hero-entries]")).toBeHidden();
+    await expect(page.locator("#tools ul a:visible")).toHaveCount(3);
+    await expect(page.locator("#tools a[data-track^='home-tool-group-']:visible")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
