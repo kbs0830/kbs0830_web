@@ -30,10 +30,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # secret 不能直接寫在 if 裡，放 job 層 env 再判斷有沒有設
-    env:
-      SMTP_USER: ${{ secrets.ALERT_SMTP_USER }}
-      SMTP_PASS: ${{ secrets.ALERT_SMTP_PASS }}
     steps:
       - name: Check https://kbs0830.com/
         id: probe
@@ -56,7 +52,7 @@ jobs:
 
       - name: Open or close the uptime issue
         id: issue
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           UP: ${{ steps.probe.outputs.up }}
           CODE: ${{ steps.probe.outputs.code }}
@@ -94,10 +90,14 @@ jobs:
             core.setOutput("changed", "down");
 
       - name: Email otemon (optional)
-        if: steps.issue.outputs.changed != '' && env.SMTP_USER != ''
+        if: steps.issue.outputs.changed != ''
+        # SMTP secret 只給這一步；沒設就在腳本裡直接略過（secret 不能直接寫在 if 裡）
         env:
           CHANGED: ${{ steps.issue.outputs.changed }}
+          SMTP_USER: ${{ secrets.ALERT_SMTP_USER }}
+          SMTP_PASS: ${{ secrets.ALERT_SMTP_PASS }}
         run: |
+          if [ -z "$SMTP_USER" ]; then echo "no SMTP secret, skip"; exit 0; fi
           if [ "$CHANGED" = "down" ]; then subj="🔴 網站連不到（GitHub 外部監控）"; else subj="✅ 網站已恢復（GitHub 外部監控）"; fi
           printf 'From: %s\r\nTo: %s\r\nSubject: =?UTF-8?B?%s?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s\r\nhttps://github.com/%s/issues?q=label%%3Auptime\r\n' \
             "$SMTP_USER" "$SMTP_USER" "$(printf '[kbs0830] %s' "$subj" | base64 -w0)" "$subj" "$GITHUB_REPOSITORY" > mail.txt

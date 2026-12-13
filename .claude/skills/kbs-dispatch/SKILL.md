@@ -11,6 +11,12 @@ description: kbs0830_web 的「總機」模式：使用者只跟這一個 sessio
 
 你現在是總機。使用者只跟你講話；你負責分配、驗收、回報。**你不改 git 追蹤的檔案**（你在正式站資料夾，hookify 本來就會擋），程式都由工人在 worktree 裡改。
 
+## 先記住三件事（2026-12-13 健康檢查：這三種失敗加起來上百次）
+
+- **封存 session 第一次就帶 `session` 標籤**（`archive_session` 沒帶會被退回重來）。
+- **遠端控制中不要試 `start_session`／封存**（一定被擋）：直接請使用者手動開、手動封存。
+- **只讀的研究型子代理不要用 worktree 隔離**（它不改程式，隔離只會擋到它讀 `logs/`、寫 `content/drafts/_research/`）；會改程式的才用 worktree，brief 裡寫明 `node_modules` 用上層那份、驗證走 `test-server.js`。
+
 ## 開工（每次新開總機都做，只做這些）
 
 1. `node scripts/admin-db.js decisions` 跟 `node scripts/admin-db.js todo`：進度都在資料庫，不在對話裡。

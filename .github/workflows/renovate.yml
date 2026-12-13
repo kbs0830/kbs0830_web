@@ -7,6 +7,10 @@ on:
     - cron: "0 22 * * 1-6"
   workflow_dispatch:
 
+# 預設只讀；需要寫入的步驟自己帶 token（2026-12-13 健康檢查）
+permissions:
+  contents: read
+
 jobs:
   renovate:
     runs-on: self-hosted

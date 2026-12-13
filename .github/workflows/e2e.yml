@@ -13,6 +13,10 @@ concurrency:
   group: e2e-main
   cancel-in-progress: true
 
+# 預設只讀；需要寫入的步驟自己帶 token（2026-12-13 健康檢查）
+permissions:
+  contents: read
+
 jobs:
   e2e:
     runs-on: self-hosted

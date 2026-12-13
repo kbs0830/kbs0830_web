@@ -23,34 +23,14 @@
 **本機驗證**：`simulate.mjs` 起假原站＋**假 Azure Blob**（認 SAS 的有效／過期／權限不足、List 分頁與 `Encoded` 名稱、`Content-MD5` 驗證、x-ms-error-code），13 個情境結果同 12/07；真實 bundle（1,741 檔、139.8 MB）第一次全傳、第二次 0 檔上傳。vitest 37 個。
 **沒驗證的**：真的 Azure（沒有連線）：`x-ms-version` 2023-11-03 與 portal 產生的 SAS 版本相容、`Content-Encoding: gzip` 經 Azure → Worker 的解壓行為、`cf.cacheTtl`、Put Blob 的 `x-ms-blob-content-*` 標頭是否如文件所述存下——都要第一次實機上傳與強制演練時確認。
 
-## （已作廢）更新 2026-12-10：備份來源改成 AWS S3（Pages 步驟作廢）
+## （已作廢）更新 2026-12-10：備份來源改成 AWS S3
 
-使用者決定備份放 **AWS S3**（原話「放aws，我到時候開」）。Worker 邏輯（`core.mjs`）不變，只換「備份從哪讀」，因此下面 §3～§5 的量測、行為表、斷路器都仍然適用；**（12/11 再改成 Azure，見上一節；§6 的「建 Pages 專案／Pages token」改看 [`docs/failover-azure-setup.md`](failover-azure-setup.md)。）**
+AWS S3 版（`sigv4.mjs`、`s3.mjs`、`publish-s3.mjs`、`failover-s3-setup.md`）12/11 全部刪掉，由上面的 Azure 版取代；細節在 git 歷史。下面 §0～§8 是 12/07 的 Pages 版設計，量測與行為表仍有效，但「備份放哪」一律以 Azure 為準。
 
-| 項目 | 12/07（Pages） | 12/10（S3） |
-|---|---|---|
-| 備份存放 | Pages 專案（direct upload） | 私有 S3 bucket（ap-northeast-1），Block Public Access 全開 |
-| Worker 怎麼讀 | `fetch(PAGES_ORIGIN + path)` | 用**唯讀** IAM 金鑰做 SigV4 簽名 GET（`s3.mjs` 的 `createS3Backup`）；金鑰放 Worker Secrets |
-| 上傳 | wrangler pages deploy（還沒做） | `scripts/failover/publish-s3.mjs`（自己簽 SigV4，**不需要 AWS CLI／SDK、不裝任何套件**）；寫入金鑰在桌機 `.env.local` |
-| 網址對應 | Pages 的 pretty URL | Worker 自己對應：`/`→`index.html`、`/blog`→`blog.html`、有副檔名照原樣（`pathToKey`，不合法路徑回 404，**主機固定為 bucket**） |
-| 傳輸大小 | 約 558 MB 原檔 | 文字檔 gzip 後存放：**137.6 MB／1,741 檔**（12/10 實測 dry-run，build commit `4da8dd4a`，1,183 頁；12/07 是 919 頁 — 頁面數隨部署增加） |
-| 每月費用 | 0 | 約 $0.2～1（見 setup 文件） |
-
-新增檔案（`scripts/failover/`）：`sigv4.mjs`（簽章，用 AWS 官方三組範例向量驗證通過）、`s3.mjs`（GET／PUT／DELETE／List 與 Worker 用的讀取器）、`publish-s3.mjs`（發佈）。`wrangler.toml` 與 `worker.mjs` 改讀 `S3_BUCKET`／`S3_REGION`＋Secrets `S3_READ_KEY_ID`／`S3_READ_SECRET`。
-
-**發佈腳本的安全設計**：
-- 金鑰只從 `.env.local`／環境變數讀，**值絕不印出來**（缺變數時只列變數名稱，exit 3，跟 `cloudflare-config.ps1` 的 skipped 一樣；錯誤訊息會遮掉 `AKIA…`）。
-- `--dry-run` 完全不連 AWS、不需要金鑰。
-- 只傳內容有變的檔（ETag＝壓縮後 MD5；gzip 用固定 mtime，所以沒變的檔每次壓出一樣的位元組）；**全部傳完才刪舊物件、最後才寫 `failover-manifest.json`**（它是「這一版完整了」的標記）；一次要刪超過一半舊物件就拒絕（`--force` 才放行），避免 bundle 壞掉時把備份清空。
-- `--min-interval-hours N`：不到 N 小時不重傳（每次 build 的 HTML 都不同，會重傳約 1,200 個 HTML）；狀態檔 `data/failover-publish.json`。
-- 寫入與讀取分兩個 IAM 使用者：Worker 上只放唯讀金鑰。
-
-本機驗證（沒有任何 AWS 連線）：`simulate.mjs` 起假原站＋**假 S3**，用正式的 `publishBundle` 把真實 bundle（1,741 檔）傳進去、再用正式的 `createS3Backup` 讀出來，13 個情境與 12/07 結果相同；第二次發佈 0 檔上傳、1,741 檔跳過。vitest 32 個（含 SigV4 向量、中文檔名 key 編碼、列表分頁、路徑穿越、刪除保護、金鑰錯誤不洩漏 secret）。
-**沒驗證的**：真的 S3／Cloudflare 環境（簽名在真 S3 上是否被接受——向量測試涵蓋了簽章演算法，但 region／host 組合、`Content-Encoding: gzip` 在 Worker 的解壓行為、`cf.cacheTtl` 都要第一次實機上傳與強制演練時確認）。
 
 ## 0. 結論
 
-- **推薦方案 A（縮小版）**：Cloudflare Pages 放同一版 build 的靜態備份＋一支 Worker 掛在 `kbs0830.com/*`，原站逾時或回 5xx（含 Tunnel 斷線的 530）就改給 Pages。不用 Azure。
+- **（12/07 原案）方案 A（縮小版）**：Cloudflare Pages 放同一版 build 的靜態備份＋一支 Worker 掛在 `kbs0830.com/*`，原站逾時或回 5xx（含 Tunnel 斷線的 530）就改給備份。**12/11 起備份改放 Azure Blob（見上方更新），Worker 邏輯不變**；下面講 Pages 的地方請讀成「備份來源」。
 - **能保住的頁面**：919 頁完整靜態頁（○ 靜態＋● 預先產生，含中／英／日、blog、projects、tools 的靜態工具頁）＋14 個靜態檔（favicon、robots、sitemap、feed、llms.txt…）。**49 個 ƒ 即時路由與 72 個串流頁外殼不保**（雷達、航班、天氣、匯率等「即時資料」本來就沒有備援意義）。
 - **成本**：0 元。要使用者做的事：建一個 Pages 專案＋一組 token＋把 Worker 掛上路由（約 20 分鐘）。
 - **風險最高的一點還沒驗證**：真的拔掉 Tunnel 時，Worker 的 `fetch()` 拿到的是 530 回應還是例外——原型兩種都處理了，但要在實機演練確認（見 §6 步驟 7）。

@@ -25,6 +25,10 @@ concurrency:
   group: deploy-main
   cancel-in-progress: false
 
+# 預設只讀；需要寫入的步驟自己帶 token（2026-12-13 健康檢查）
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: self-hosted
