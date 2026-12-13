@@ -105,7 +105,7 @@ export function JaPortfolio() {
   const items: WorkItem[] = WORKS.flatMap((w) => {
     const p = listedProjects.find((x) => x.slug === w.slug);
     if (!p) return [];
-    return [{ slug: w.slug, href: `/en/projects/${w.slug}` as Route, title: w.title, desc: w.desc, highlight: w.note, thumb: p.thumb, icon: p.icon, image: p.image, imageDark: p.imageDark, imageAlt: `${w.title}の画面` }];
+    return [{ slug: w.slug, href: `/en/projects/${w.slug}` as Route, title: w.title, desc: w.desc, highlight: w.note, thumb: p.thumb, icon: p.icon, image: p.image, imageDark: p.imageDark, imageAlt: `${w.title}の画面`, year: /\d{4}/.exec(p.period?.zh ?? "")?.[0], tech: p.tags.slice(0, 3) }];
   });
   return <HomeWork locale="ja" items={items} allHref="/en/projects" allLabel={`全 ${listedProjects.length} 作品（英語）→`} />;
 }

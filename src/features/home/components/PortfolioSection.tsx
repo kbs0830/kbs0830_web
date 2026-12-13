@@ -285,6 +285,9 @@ export default function PortfolioSection({ locale = "zh-Hant", variant = "featur
     // 手繪示意圖的字是中文，英文首頁用截圖（跟 /projects 卡片同一套規則）
     cover: en ? undefined : (() => { const c = projectCover(p.slug); return c && { svg: c.svg() }; })(),
     wide: wide.has(p.slug),
+    // 年份只取 period（每個 period 都有寫出處：about.ts 時間軸、git 紀錄…）；沒有 period 的作品不寫年份（2026-12-14 麻糬 H3）
+    year: /\d{4}/.exec(p.period?.zh ?? "")?.[0],
+    tech: p.tags.slice(0, 3),
   }));
   return (
     <HomeWork

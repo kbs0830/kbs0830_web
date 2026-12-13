@@ -39,6 +39,10 @@ export type WorkItem = {
   imageAlt: string;
   /** 手繪示意圖（features/projects/lib/project-covers.ts，中文首頁才有）：寬螢幕的作品卡優先用它，沒有才用 image */
   cover?: { svg: string };
+  /** 年份（lg 以上作品列）：只取 projects.ts 的 period（有出處的才有），沒有就不寫 */
+  year?: string;
+  /** 技術（lg 以上作品列）：tags 前 3 個 */
+  tech: string[];
   /** 只在寬螢幕（3xl，≥1920）顯示的作品：那裡作品列變成三欄封面卡，多放一排（2026-12-14） */
   wide?: boolean;
 };
@@ -238,11 +242,13 @@ export default function HomeWork({
                     href={item.href}
                     hrefLang={ja ? "en" : undefined}
                     data-track={`home-work-${item.slug}`}
-                    className="group flex items-center gap-4 sm:gap-5 min-h-16 py-3 sm:py-4 3xl:flex-1 3xl:flex-col 3xl:items-stretch 3xl:gap-0 3xl:py-0 3xl:border 3xl:border-(--border) 3xl:rounded-sm 3xl:bg-(--bg) 3xl:overflow-hidden 3xl:hover:border-(--accent) transition-colors"
+                    className="group flex items-center gap-4 sm:gap-5 min-h-16 py-3 sm:py-4 lg:-mx-4 lg:px-4 lg:my-1 lg:rounded-sm lg:border lg:border-transparent lg:hover:border-(--border) lg:hover:bg-(--surface) 3xl:mx-0 3xl:my-0 3xl:px-0 3xl:flex-1 3xl:flex-col 3xl:items-stretch 3xl:gap-0 3xl:py-0 3xl:border 3xl:border-(--border) 3xl:rounded-sm 3xl:bg-(--bg) 3xl:hover:bg-(--bg) 3xl:overflow-hidden 3xl:hover:border-(--accent) transition-colors"
                   >
                     <Thumb item={item} className="size-12 sm:size-14 3xl:hidden" />
                     <WideCover item={item} />
                     <span className="flex-1 min-w-0 3xl:px-6 3xl:pt-5 3xl:pb-6">
+                      {/* 寬螢幕封面卡：年份＋技術放在標題上面一行 */}
+                      <span className="hidden 3xl:block mb-2 font-mono text-[0.8125rem] text-(--muted) tracking-wide truncate">{[item.year, ...item.tech].filter(Boolean).join(" · ")}</span>
                       <span className="flex items-baseline gap-x-3 flex-wrap">
                         <span className="text-[0.9375rem] 3xl:text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors">{item.title}</span>
                         {item.sub && <span className="hidden sm:inline text-xs 3xl:text-sm font-light text-(--muted)">{item.sub}</span>}
@@ -252,7 +258,10 @@ export default function HomeWork({
                         {item.slug === MOBILE_FLAGSHIP ? <HomeRadarTotal locale={locale} variant="row" /> : item.highlight}
                       </span>
                     </span>
-                    <span aria-hidden className="shrink-0 font-mono text-sm text-(--muted) group-hover:text-(--accent) transition-colors 3xl:hidden">
+                    {/* lg 以上：技術、年份補在中段（麻糬 H3：「每列補年份、技術標籤」；一句成果是上面那行 highlight） */}
+                    <span className="hidden lg:block 3xl:hidden shrink-0 w-64 font-mono text-xs text-(--muted) tracking-wide text-right truncate">{item.tech.join(" · ")}</span>
+                    <span className="hidden lg:block 3xl:hidden shrink-0 w-12 font-mono text-xs text-(--muted) text-right tabular-nums">{item.year}</span>
+                    <span aria-hidden className="shrink-0 font-mono text-sm text-(--muted) group-hover:text-(--accent) lg:group-hover:translate-x-1 transition 3xl:hidden">
                       →
                     </span>
                   </Link>

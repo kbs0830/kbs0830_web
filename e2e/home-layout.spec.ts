@@ -152,6 +152,18 @@ test.describe("桌機 1440×900", () => {
       expect(box.width).toBeGreaterThanOrEqual(48);
       expect(Math.abs(box.width - box.height)).toBeLessThan(1);
     }
+    // lg 以上作品列補技術、年份（麻糬 H3）：年份只從 projects.ts 的 period 來，選舉地圖沒有 period → 不寫
+    await expect(rows.nth(0)).toContainText("Raspberry Pi · ADS-B · SDR");
+    await expect(rows.nth(0)).toContainText("2026");
+    await expect(page.locator("#portfolio a[data-track='home-work-auto-following-robot']:visible")).toContainText("2024");
+    expect(await page.locator("#portfolio a[data-track='home-work-election-map']:visible").innerText()).not.toMatch(/20\d\d/);
+    // 整列 hover 換背景色（不上浮：位置不變）
+    await rows.nth(1).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600); // Reveal 淡入跑完
+    const before = await rows.nth(1).evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, y: el.getBoundingClientRect().y }));
+    await rows.nth(1).hover();
+    await expect.poll(() => rows.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(before.bg);
+    expect(await rows.nth(1).evaluate((el) => el.getBoundingClientRect().y)).toBe(before.y);
     await expect(page.locator("#portfolio").getByRole("link", { name: /看全部 \d+ 件作品/ })).toHaveAttribute("href", "/projects");
     await page.goto("/en");
     await expect(page.locator("#portfolio a[data-track^='home-work-']:visible")).toHaveCount(3);
