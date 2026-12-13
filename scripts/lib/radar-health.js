@@ -292,7 +292,7 @@ const defaultKey = () => process.env.RADAR_SSH_KEY || path.join(os.homedir(), ".
 /** server.js 呼叫：金鑰檔不存在就不跑（回 null） */
 /** journalDir、cursorFile 有給就順便把樹莓派的系統 log 存一份到桌機（pi-journal.js） */
 function startRadarHealthPoller({ host, file, radarFile, journalDir, cursorFile, keyPath = defaultKey(), log }) {
-  if (!fs.existsSync(keyPath)) {
+  if (!fs.existsSync(/* turbopackIgnore: true */ keyPath)) {
     if (log) log(`radar health: 沒有 SSH 金鑰（${path.basename(keyPath)}），不讀樹莓派狀態`);
     return null;
   }

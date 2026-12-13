@@ -48,7 +48,7 @@ function normalize(raw) {
 
 function readWorkers(file = dispatchFile()) {
   try {
-    return normalize(JSON.parse(fs.readFileSync(file, "utf8")));
+    return normalize(JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ file, "utf8")));
   } catch {
     return [];
   }

@@ -47,7 +47,7 @@ function normalize(raw) {
 
 function readAiUsage(file = aiUsageFile()) {
   try {
-    return normalize(JSON.parse(fs.readFileSync(file, "utf8")));
+    return normalize(JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ file, "utf8")));
   } catch {
     return normalize(null);
   }
@@ -57,7 +57,7 @@ function readAiUsage(file = aiUsageFile()) {
 function writeSide(side, snapshot, file = aiUsageFile()) {
   let cur = {};
   try {
-    cur = JSON.parse(fs.readFileSync(file, "utf8")) ?? {};
+    cur = JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ file, "utf8")) ?? {};
   } catch {}
   const next = { ...cur, version: 1, [side]: snapshot };
   fs.mkdirSync(path.dirname(file), { recursive: true });

@@ -165,7 +165,7 @@ function estimatePoints(calls, bytes) {
 /** 腳本端的 logs 資料夾：LOGS_DIR，沒有就從腳本位置往上找有 .env.local 的資料夾（worktree 也寫到正式站那份），再退回 repo/logs */
 function defaultLogFile() {
   if (process.env.LOGS_DIR) return path.join(process.env.LOGS_DIR, "tdx-usage.json");
-  const root = path.join(__dirname, "..", "..");
+  const root = path.join(/* turbopackIgnore: true */ __dirname, "..", "..");
   for (let dir = root, i = 0; i < 6; i++, dir = path.dirname(dir)) {
     if (fs.existsSync(path.join(dir, ".env.local"))) return path.join(dir, "logs", "tdx-usage.json");
   }

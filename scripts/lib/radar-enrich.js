@@ -269,7 +269,7 @@ function createEnricher({ dir, log, fetchImpl }) {
   async function ensureDb(/** @type {number} */ now) {
     let st = null;
     try {
-      st = fs.statSync(files.db);
+      st = fs.statSync(/* turbopackIgnore: true */ files.db);
     } catch {
       /* 還沒下載 */
     }
