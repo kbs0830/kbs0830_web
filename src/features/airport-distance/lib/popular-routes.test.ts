@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { arrivalClock, flightHours, greatCircleKm, hm } from "@/features/airport-distance/lib/flight-calc";
+import { arrivalClock, flightHours, greatCircleKm, hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 import { routeJa } from "@/features/airport-distance/lib/popular-routes-ja";
 import { allRouteSlugs, DESTINATIONS, hmShortEn, ORIGINS, routeInfo, routeSlug } from "@/features/airport-distance/lib/popular-routes";
 
@@ -182,6 +182,31 @@ describe("熱門航線（V3）", () => {
 
   it("不存在的航線、格式怪的網址回 null", () => {
     for (const bad of ["tpe-xxx", "TPE-FUK", "tpe", "tpe-fuk-extra", "", "../x"]) expect(routeInfo(bad)).toBeNull();
+  });
+});
+
+describe("距離統一取整（2026-12-14）", () => {
+  it("roundDist：一律四捨五入到十位（使用者回報的 2,988 與 2,990 打架 → 都是 2,990）", () => {
+    expect(roundDist(2988)).toBe(2990);
+    expect(roundDist(2984.9)).toBe(2980);
+    expect(roundDist(2985)).toBe(2990);
+    expect(roundDist(0)).toBe(0);
+  });
+
+  it("所有航線：工具互動區、標題、問答、日文頁寫出的公里數都是同一個 roundDist（含札幌 CTS）", () => {
+    const nf = new Intl.NumberFormat("en-US");
+    const slugs = allRouteSlugs();
+    expect(slugs).toContain("khh-cts");
+    for (const slug of slugs) {
+      const r = routeInfo(slug)!;
+      const km = nf.format(roundDist(r.km));
+      expect(roundDist(r.km) % 10, slug).toBe(0);
+      expect(r.title, slug).toContain(`${km} km`);
+      expect(r.answer, slug).toContain(`${km} 公里`);
+      const ja = routeJa(r);
+      expect(ja.title, slug).toContain(`${km}km`);
+      expect(ja.answer, slug).toContain(`${km} km`);
+    }
   });
 });
 
