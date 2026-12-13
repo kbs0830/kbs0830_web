@@ -76,7 +76,7 @@ export default function PlugAppliances({ locale = "zh-Hant", id, active, onPick,
         </p>
         <p className="text-base font-light leading-relaxed text-(--text) text-pretty">{t(cur.answer)}</p>
         <p className="text-base font-light leading-relaxed text-(--muted) text-pretty">
-          <span className="font-mono text-[11px] tracking-wide">{ja ? "確認ポイント　" : en ? "Check　" : "出發前看　"}</span>
+          <span className="font-mono text-[11px] tracking-wide">{ja ? "確認ポイント　" : en ? "Check　" : "出發前　"}</span>
           {t(cur.check)}
         </p>
           </>

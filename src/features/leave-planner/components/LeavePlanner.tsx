@@ -230,13 +230,13 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
         </div>
         <div role="group" aria-label={t.leave} className="space-y-2">
           <p className="font-mono text-[11px] tracking-wide text-(--muted)">{t.leave}</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {Array.from({ length: MAX_LEAVE + 1 }, (_, k) => (
               <button
                 key={k}
                 type="button"
                 aria-pressed={n === k}
-                className={`${chip} ${touched ? chipFade : ""} ${n === k ? chipOn : chipOff}`}
+                className={`${chip} max-sm:px-2 ${touched ? chipFade : ""} ${n === k ? chipOn : chipOff}`}
                 onClick={() => {
                   setN(k);
                   sync(year, k);

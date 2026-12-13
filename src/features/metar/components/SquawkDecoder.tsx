@@ -15,7 +15,7 @@ const link = "text-(--accent) underline underline-offset-4 decoration-(--border)
 export default function SquawkDecoder({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const params = useSearchParams();
-  const [code, setCode] = useState(() => (params.get("c") ?? "7700").replace(/\D/g, "").slice(0, 4));
+  const [code, setCode] = useState(() => (params.get("c") ?? "1200").replace(/\D/g, "").slice(0, 4));
   const r = parseSquawk(code, locale);
 
   const set = (v: string) => {

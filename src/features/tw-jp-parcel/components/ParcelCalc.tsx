@@ -181,7 +181,7 @@ export default function ParcelCalc() {
           郵資：中華郵政官網 {CHECKED} 查證，不含緊急情況附加費
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-(--border) pt-3">
-          <p className="text-xs font-light text-(--muted)">點一條看含什麼、限制、官方出處</p>
+          <p className="text-xs font-light text-(--muted)">點一條看含什麼、限制、官方出處；橫條越長運費越貴</p>
           <SortControl options={SORTS} value={sort} onChange={setSort} />
         </div>
         <ul className="mt-3 space-y-3" data-testid="tp-bars">

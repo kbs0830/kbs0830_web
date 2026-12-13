@@ -19,7 +19,7 @@ export default function AreaView({ locale = "zh-Hant" }: { locale?: Locale }) {
       backHref={toolPath(locale, "/tools")}
       backLabel={en ? toolUiEn.backToTools : "返回小工具"}
       eyebrow="Tools · Japan Converter"
-      title={en ? "Japan Converter: Tsubo, Tatami, Era Years" : <>日本換算：坪・畳・㎡、令和・民國・西元</>}
+      title={en ? "Japan Converter: Tsubo, Tatami, Era Years" : <>日本換算：<span className="whitespace-nowrap">坪・畳・㎡、</span><span className="whitespace-nowrap">令和・民國・西元</span></>}
       intro={en ? "Japanese listings say \"6 tatami\", Taiwanese ones say tsubo; Japanese documents say Reiwa 8, Taiwanese ones the Minguo calendar. Convert each to one unit to compare. The Era tab does the years." : "日本租屋寫「6畳」、台灣寫「坪」；日本文件寫「令和 8 年」、台灣寫民國。換成同一個單位才好比。年份在「元號・民國・西元」分頁。"}
     >
       <ToolJsonLd href="/tools/area" locale={locale} />
