@@ -470,7 +470,7 @@ head -c 3 scripts/xxx.ps1 | xxd   # 應該是 efbbbf
 |---|---|
 | Display name | **PINGWEI LI**（頁面可見內容一律不顯示中文本名，見 Key Constraints 第 1 條） |
 | GitHub | kbs0830 |
-| Email（真人） | 1394kbs@gmail.com：GitHub 帳號的信箱。**2026-11-30 起不顯示在網站上**（使用者：「剩下的也全部改 otemon」） |
+| Email（真人） | GitHub 帳號信箱（不寫出來）：GitHub 帳號的信箱。**2026-11-30 起不顯示在網站上**（使用者：「剩下的也全部改 otemon」） |
 | Email（網站公開＋系統） | otemon.pcwork@gmail.com：網站上所有地方（Contact、選單、說明頁、/resume、JSON-LD、llms.txt、security.txt）都顯示這個（`EMAIL`＝`site.config.ts` 的 `email`）；Uptime、CI/CD、週報月報等系統寄信也一律用這個 |
 | Facebook | 2026-11-05 起**先隱藏**：Contact 連結、JSON-LD `sameAs` 都拿掉（`e2e/privacy.spec.ts` 會擋）。恢復方法在 `ContactSection.tsx`／`layout.tsx` 註解 |
 | Base | 高雄，台灣 🇹🇼 ↔ 福岡，日本 🇯🇵 |

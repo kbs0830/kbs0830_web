@@ -12,7 +12,7 @@
 |---|---|
 | Display name | **PINGWEI LI**（頁面可見內容不顯示中文本名，見 Key Constraints 1） |
 | GitHub | kbs0830 |
-| Email | 網站上所有地方與系統寄信（Uptime、CI/CD、週報月報）一律 otemon.pcwork@gmail.com（`site.config.ts` 的 `email`）。1394kbs@gmail.com 是 GitHub 帳號信箱，**不顯示在網站上** |
+| Email | 網站上所有地方與系統寄信（Uptime、CI/CD、週報月報）一律 otemon.pcwork@gmail.com（`site.config.ts` 的 `email`）。GitHub 帳號信箱（不寫出來）只用於 GitHub，**不顯示在網站上** |
 | Facebook | 先隱藏（Contact、JSON-LD `sameAs`；`e2e/privacy.spec.ts` 會擋），恢復方法在 `ContactSection.tsx`／`layout.tsx` 註解 |
 | Base | 高雄，台灣 🇹🇼 ↔ 福岡，日本 🇯🇵 |
 | Background | Python (FastAPI, Flask)、ML (YOLOv8, ONNX, Gemini)、Web (Next.js, React, TS) |
