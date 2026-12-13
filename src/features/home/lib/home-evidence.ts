@@ -93,6 +93,6 @@ export function heroEntries(locale: Locale): HeroEntry[] {
     { key: "blog", label: L("記事", "Notes", "記事（英語）"), value: String(posts), unit: L("篇", "", "本"), href: zhOr("/blog", "/en/blog"), hrefLang: ja ? "en" : undefined },
     { key: "radar", label: L("自家雷達", "Home radar", "自宅レーダー"), value: "Live", href: zhOr("/radar", "/en/radar"), hrefLang: ja ? "en" : undefined, live: true },
     { key: "ask", label: L("問 AI", "Ask the AI", "AI に聞く（英語）"), value: "Ask", href: zhOr("/ask", "/en/ask"), hrefLang: ja ? "en" : undefined },
-    { key: "api", label: L("開放 API", "Open API", "公開 API（英語）"), value: "API · MCP", href: zhOr("/developers", "/en/developers"), hrefLang: ja ? "en" : undefined },
+    { key: "api", label: L("開放 API", "Open API", "公開 API（英語）"), value: "API·MCP", href: zhOr("/developers", "/en/developers"), hrefLang: ja ? "en" : undefined },
   ];
 }
