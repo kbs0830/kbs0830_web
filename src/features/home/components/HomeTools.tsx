@@ -45,7 +45,8 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
         <Reveal>
           <ul className="grid divide-y divide-(--border) border-y border-(--border) sm:grid-cols-3 sm:gap-4 sm:divide-y-0 sm:border-y-0">
             {tools.map((t, i) => (
-              <li key={t.href} className={i < HOME_TOOLS_COUNT ? "flex" : "hidden lg:flex"}>
+              // 第 3 個在 lg 以下是看得到的最後一個，但 divide-y 只認 DOM 上的最後一個（後面還有 display:none 的 4～6）→ 自己拿掉底線，不然手機多 1px（390 對照抓到）
+              <li key={t.href} className={i < HOME_TOOLS_COUNT ? `flex ${i === HOME_TOOLS_COUNT - 1 ? "max-lg:border-b-0" : ""}` : "hidden lg:flex"}>
                 <Link
                   href={t.href}
                   data-track={`home-tool-${i + 1}`}
