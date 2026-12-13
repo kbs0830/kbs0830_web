@@ -112,8 +112,8 @@ export default function JpyRateLive() {
       {data && data.trend.length > 1 && <Trend points={data.trend} />}
 
       <p className="text-xs text-(--muted) font-light mt-6 leading-relaxed">
-        決策照作品原本的邏輯：預算 ÷ 商品價格＝目標匯率，銀行現金賣出比它低就「現在就買」。作品原本抓 6 家銀行，網站版只放抓得到的台銀（官方 CSV）跟玉山——
-        其他 4 家的網頁改版或擋程式，沒有硬爬。牌價 10 分鐘更新一次；走勢是 Yahoo Finance 的市場中價，不是銀行牌價。
+        決策照作品原本的邏輯：預算 ÷ 商品價格＝目標匯率，銀行現金賣出比它低就「現在就買」。網站版放台灣銀行、玉山、兆豐、永豐、華南（最多 5 家，依當下抓得到的為準）；
+        其他銀行的網頁改版或擋程式，沒有硬爬。牌價 10 分鐘更新一次；走勢是 Yahoo Finance 的市場中價，不是銀行牌價。
       </p>
     </section>
   );
