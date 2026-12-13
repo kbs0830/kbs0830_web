@@ -1,3 +1,5 @@
+**同時幾台（全技能唯一寫數字的地方，以 `scripts/test-server.js` 為準；2026-12-13 核對）**：build 同時 **2 台**（`Math.max(2, TEST_BUILD_SLOTS)`，第二台看可用記憶體 ≥ 6 GB）；E2E 依 CPU＝`e2eSlotsFor`，`min(4, max(2, floor(執行緒/6)))`，夾在 2～4，桌機 20 執行緒＝3 台；總機合併（`--merge`）優先、旁邊最多再陪 1 台。其他技能提到台數都指到這裡，不要各寫一份。
+
 **正式站目錄裡跑 `next build`（2026-11 起）**：正式站跑的是 `.next-a`／`.next-b`（見「CI/CD」雙槽部署），
 手動 `next build` 只會寫 `.next`，**不再影響線上**，可以在這裡 build + `next start -p 3100` 測。
 （2026-07 正式站還直接用 `.next` 時，在這裡連續 build 曾讓線上 process 的 build 對不上、chunk 500。）
@@ -11,7 +13,7 @@
 同一段時間正式站部署的「產生靜態頁」從 7.6 秒變成 111 秒（`next build` 一台就開 19 個 worker 吃滿 i7-12700）。使用者：「讓他們 10 個人跑程式，編譯少一點人排隊不錯！」所以：
 - `start` 的 build、`e2e` 各自排隊：同時最多 **build 2 台**（12/02 曾從 2 收到 1：使用者說電腦很卡，CPU 90%、部署從 66 秒拖到 206 秒；**12/08 使用者：「Build跟e2e下限兩台，避免一台卡住整個進度」改回 2、下限 2**，第二台開始前看可用記憶體 ≥ `TEST_BUILD_MEM_MIN_GB`（預設 6 GB）；`TEST_BUILD_SLOTS` 只能調高），**E2E 依 CPU**（見下一條）。E2E 的 Playwright 跟它開的 Chrome 一樣壓成 BelowNormal（spawn 後明確 `os.setPriority`，不只靠繼承），拿到名額後量 3 秒 CPU：>70% worker 降成 2、>85% 降成 1（`TEST_E2E_WORKERS` 強制指定；`scripts/lib/cpu-load.js`）。**但不被暫時尖峰拖低（`settleWorkers`，12/08）**：偏忙時先看是誰（queue 裡在跑的 build／其他 E2E 的 port）——其他 E2E 在跑 ≥2 台＝真的忙，立刻降；否則每 3 秒重量、最多等 60 秒（`TEST_CPU_SETTLE_MS` 調，0＝不等），掉下來就用滿 base；等完還忙，若旁邊有 build（BelowNormal）＝CPU 是 build 造成的，門檻放寬成 >85% 降 2、>95% 降 1；沒有 build 也沒有其他 E2E＝test-server 以外的東西在吃，照原門檻降。降或不降 log 都寫原因。實例：12/08 16:20 總機合併 E2E 開跑瞬間旁邊 build 在跑 CPU 73% → 8 降成 2，之後 CPU 掉到 5% 也維持 2，708 項跑 40 分鐘以上（10 worker 時 10.8 分）；改後同情境等一輪就維持 8；已經開著讓人看的 server、`start --no-build` 不佔名額
 - **E2E 名額依 CPU（2026-12-07，使用者：「一次只能跑一台 E2E改成照CPU性能」；`cpu-load.js` 的 `e2eSlotsFor`／`createLoadGate`、`build-queue.js` 的 `decide`）**：
-  - 上限 `clamp(floor(os.availableParallelism()/6), 1, 4)`：桌機 20 執行緒＝**3 台**、A14 若 12 執行緒＝2 台。`TEST_E2E_SLOTS` 有設＝硬上限（直接用它）
+  - 上限 `clamp(floor(os.availableParallelism()/6), 2, 4)`（下限 2：12/08 從 1 改）：桌機 20 執行緒＝**3 台**、A14 若 12 執行緒＝2 台。`TEST_E2E_SLOTS` 有設＝硬上限（直接用它）
   - 排在名額內、**而且已經有別台 E2E 在跑**時，開始前量 3 秒 CPU（`os.cpus()` 差值）＜`TEST_E2E_CPU_MAX`（預設 70%）、`os.freemem()`＞`TEST_E2E_MEM_MIN_GB`（預設 4）兩個都過才開始，沒過就下一輪（2 秒後）再量；**沒有任何 E2E 在跑時一律放行、根本不量**（不會因為 build 吃滿 CPU 就永遠等）。部署優先照舊
   - 等的原因寫進號碼牌（`wait`）：終端、`list`、看板都看得到「CPU 82%，等降到 70% 以下」「可用記憶體 3.2 GB，等到 4 GB 以上」
   - **總機模式（`--merge`／`dispatch-merge`）優先＋下限兩台（12/08 從「獨佔」改）**：在跑的剩 ≤1 台就開始（不用等全部跑完）；它在跑時旁邊最多再開 1 台工人的；它在排時排在後面的工人先不開始。E2E 名額 floor(執行緒/6) 夾在 **2～4**（下限 1→2）。以前完全獨佔，一台卡住全部卡住
@@ -20,7 +22,7 @@
     單跑 29.6 秒（Playwright 25.6 秒），整機 CPU 平均 42%、尖峰 82%；**兩台並跑 38.1／43.3 秒**（Playwright 33.9／35.8 秒），整機平均 68%、尖峰 99%。
     兩台排隊依序跑要 59 秒，並跑 43 秒做完（省 27%），單台看慢 1.3～1.5 倍；兩台都 188 過、4 跳過，沒有 flaky。每核：P 核平均 69%、E 核 68%（P 4.42 GHz、E 3.40 GHz），沒有被塞到 E 核
   - 假 E2E 實測（`TEST_QUEUE_DIR=<暫存> TEST_SERVER_FAKE_E2E=25`，同時開 4 台）：3 台一起跑、第 4 台排 27 秒；`--merge` 那台等第 1 台跑完才單獨跑，後面兩台等它跑完才一起開始；`TEST_E2E_CPU_MAX=1` 時第 2 台印「CPU 48%，等降到 1% 以下」，第 1 台跑完（沒人在跑）就放行
-- 排隊中每 30 秒印一次「排隊等 E2E（同時最多 3 台（依 CPU：20 執行緒），現在 CPU 82%、可用記憶體 12.3 GB，已等 2 分鐘）：CPU 82%，等降到 70% 以下；前面還有 0 個…」；build 是「排隊等 build（同時 1 台，已等 3 分鐘）：前面還有 2 個，在跑的 :3203、:3205，大約再等 6 分鐘」——**是在排隊不是卡住**，不要 Ctrl+C 重來（重來會排到最後）
+- 排隊中每 30 秒印一次「排隊等 E2E（同時最多 3 台（依 CPU：20 執行緒），現在 CPU 82%、可用記憶體 12.3 GB，已等 2 分鐘）：CPU 82%，等降到 70% 以下；前面還有 0 個…」；build 是「排隊等 build（同時 2 台，已等 3 分鐘）：前面還有 2 個，在跑的 :3203、:3205，大約再等 6 分鐘」——**是在排隊不是卡住**，不要 Ctrl+C 重來（重來會排到最後）
 - 估計時間＝最近 10 次實際 build／E2E 時間的中位數（`%TEMP%\kbs0830-test\queue\history.json`；沒紀錄時 build 3 分、E2E 5 分）
 - 部署優先：`data/deploying.lock` 在的時候還沒開始的一律等（已經在跑的不打斷）
 - **stop 跟 start 搶同一個 port（2026-12-07，`scripts/lib/test-registry.js`）**：A `stop` 3200（殺 server → port 空出來 → 刪 `%TEMP%\kbs0830-test\3200`），B 同時 `start` 挑到 3200、清掉重建資料夾開始 build，A 收尾時把 B 的 data／logs／build.log 一起刪了（B 的 tsc.log ENOENT）。兩道防線：

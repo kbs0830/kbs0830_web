@@ -1,6 +1,6 @@
 ---
 name: kbs-ops
-description: kbs0830_web 部署與維運全文：Cloudflare Tunnel 架構、www 導向、桌機排程服務（kbs0830_NextJS／Cloudflared／Runner／Watchdog）、CI/CD 雙槽部署與退回、Renovate、Watchdog 監控與 Email 通知、提醒信、週報、Search Console、備份與還原演練、Log、維修模式、手動啟動、區網 DNS。碰 scripts/*.ps1、.github/workflows、deploy、server.js、排程工作、Cloudflare 設定，或網站掛掉／部署失敗／收到告警信時先讀。
+description: kbs0830_web 部署與維運：Cloudflare Tunnel 架構、www 導向、桌機排程服務（kbs0830_NextJS／Cloudflared／Runner／Watchdog）、CI/CD 雙槽部署與退回、Renovate、Watchdog 監控與 Email 通知、提醒信、週報、Search Console、備份與還原演練、Log、維修模式、手動啟動、區網 DNS。碰 scripts/*.ps1、.github/workflows、deploy、server.js、排程工作、Cloudflare 設定，或網站掛掉／部署失敗／部署卡住（deploy.log）／收到告警信時先讀。
 ---
 
 # kbs-ops：部署與維運
