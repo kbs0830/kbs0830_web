@@ -477,7 +477,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                   alt="PINGWEI LI"
                   width={108}
                   height={108}
-                  className="size-16 sm:size-[6.75rem] shrink-0 sm:mb-6 rounded-sm object-cover object-top grayscale-[15%]"
+                  className={`size-16 sm:size-[6.75rem] ${full ? "" : "lg:size-32"} shrink-0 sm:mb-6 rounded-sm object-cover object-top grayscale-[15%]`}
                 />
                 {/* 2026-11-26 文案重寫（TODO N10，使用者選 1B＋2＋3）：一段一個具體事實，不用「深深」「探索…的可能性」這類空泛詞 */}
                 {/* 中文句子在 JSX 裡不要換行：換行會變成一個半形空格（「福岡； 一半」）。外層 break-keep：只在標點、空格換行，不會斷成「靈／感」「程式／碼」 */}
@@ -524,7 +524,8 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
               <p className="text-xs tracking-[0.25em] text-(--accent) uppercase">{en ? "Status" : "現況"}</p>
               {/* 手機（TODO P2，2026-11-28）：7 行清單約 330px → 兩欄小格子（標籤小字在上、值在下），資訊全部保留、高度約減半。
                   值很長的（就讀）佔滿兩欄。桌機照舊「▸ 標籤　值」一行一項 */}
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:block sm:space-y-3 text-sm 3xl:text-[0.9375rem] font-light">
+              {/* 首頁 xl 以上兩欄（2026-12-14 麻糬 H7；1024～1279 半欄太窄、值會折行，照舊一行一項：卡片右半空著），值很長的照舊佔滿兩欄；/about 照舊一行一項 */}
+              <ul className={`grid grid-cols-2 gap-x-4 gap-y-3.5 sm:block sm:space-y-3 ${full ? "" : "xl:grid xl:gap-x-8 xl:gap-y-3 xl:space-y-0"} text-sm 3xl:text-[0.9375rem] font-light`}>
                 {/* 每行「標籤＋全形空格＋值」：標籤固定一欄，值換行時對齊值的開頭（手機上就讀那行會換行） */}
                 {lines.map((line) => {
                   const [key, value] = line.split("　");
@@ -571,8 +572,9 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
             <Link
               href={localeHref(locale, "/about")}
               data-track="home-full-about"
-              className="inline-flex items-center min-h-11 text-sm font-light text-(--text) hover:text-(--accent) transition-colors"
+              className="inline-flex items-center min-h-11 lg:px-5 lg:border lg:border-(--border) lg:rounded-sm lg:bg-(--bg) lg:hover:border-(--accent) text-sm font-light text-(--text) hover:text-(--accent) transition-colors"
             >
+              {/* lg 以上做成跟「看全部 N 件作品」同款的框線按鈕（麻糬 H7：原本一行小字容易漏看）；手機照舊 */}
               {en ? "Full story: timeline, skills, activity, footprint →" : "完整介紹：歷程、技能、開発活動、足跡 →"}
             </Link>
           </Reveal>
