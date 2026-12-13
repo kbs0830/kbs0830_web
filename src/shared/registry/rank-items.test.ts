@@ -79,3 +79,21 @@ describe("空結果的下一步", () => {
     expect(synonymVariants("日本櫻花")).toContain("日本賞櫻");
   });
 });
+
+describe("同義詞表：指南／福岡（2026-12-13，S-13）", () => {
+  it("指南＝懶人包＝攻略：日本指南 → 日本懶人包、日本攻略（原字之外的說法），再加拿掉指南詞的「日本」", () => {
+    const v = synonymVariants("日本指南");
+    expect(v).toEqual(expect.arrayContaining(["日本懶人包", "日本攻略", "日本"]));
+    expect(v).not.toContain("日本指南");
+  });
+
+  it("福岡＝Fukuoka＝ふくおか；中日換成英文時補空格，不黏成一個詞", () => {
+    expect(synonymVariants("福岡天氣")).toEqual(expect.arrayContaining(["fukuoka 天氣", "ふくおか天氣"]));
+    expect(synonymVariants("fukuoka")).toEqual(expect.arrayContaining(["福岡", "ふくおか"]));
+  });
+
+  it("英文頁的建議濾掉含漢字／假名的詞：「fukuoka guide」只剩純英文", () => {
+    const w = suggestWords("fukuoka guide", { latinOnly: true });
+    expect(w.every((s) => /^[\x00-\x7f]+$/.test(s))).toBe(true);
+  });
+});

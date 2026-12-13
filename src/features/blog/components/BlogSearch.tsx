@@ -6,6 +6,7 @@ import type { Route } from "next";
 import type { SearchResponse, SearchResult, SearchSnippet } from "@/shared/site/search-types";
 import { matchPostsLite, mergeHits } from "@/shared/site/posts-lite";
 import { searchTerm } from "@/shared/site/search-text";
+import { isGuideIntent, JP_TRIP_ANCHOR, suggestWords } from "@/shared/site/search-synonyms";
 import { loadPostsLite, usePostsLite } from "@/shared/client/use-posts-lite";
 
 // /blog 的全文搜尋框（TODO A6，2026-11-21；2026-12-10 改成伺服器端，同日再提速）。
@@ -97,6 +98,14 @@ export default function BlogSearch() {
   const literal = new Set(hits.map((h) => h.href));
   const related = wantSemantic && semantic?.q === term ? semantic.items.filter((r) => r.href.startsWith("/blog/") && !literal.has(r.href)) : [];
 
+  // 查無結果的下一步（2026-12-13，S-17）：換個說法（同義詞，點了直接搜）＋去小工具總覽；全文搜尋回來、字面沒有、AI 也沒補到時才顯示，不是死路
+  const empty = searching && settled && hits.length === 0 && related.length === 0;
+  const suggestions = empty ? suggestWords(term).slice(0, 4) : [];
+  const trySuggestion = (w: string) => {
+    setQuery(w);
+    ask(searchTerm(w));
+  };
+
   return (
     <div className="mb-6 noscript:hidden">
       <label htmlFor="blog-search" className="sr-only">
@@ -149,6 +158,32 @@ export default function BlogSearch() {
             </li>
           ))}
         </ul>
+      )}
+      {empty && (
+        <div data-testid="blog-search-empty" className="mt-4 space-y-3">
+          <p className="text-sm font-light text-(--text) [overflow-wrap:anywhere]">找不到「{term}」的文章</p>
+          {suggestions.length > 0 && (
+            <div>
+              <p className="text-xs text-(--muted) font-mono mb-1.5">換個說法試試</p>
+              <ul className="flex flex-wrap gap-2">
+                {suggestions.map((w) => (
+                  <li key={w}>
+                    <button type="button" onClick={() => trySuggestion(w)} className="min-h-11 sm:min-h-0 px-3 py-1.5 text-sm font-light text-(--accent) border border-(--accent) rounded-sm hover:bg-(--accent-lt) transition-colors">
+                      {w}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="text-sm font-light text-(--muted)">
+            也可以到
+            <Link href={(isGuideIntent(term) ? JP_TRIP_ANCHOR : "/tools") as Route} className="mx-1 text-(--accent) underline underline-offset-4">
+              {isGuideIntent(term) ? "日本旅行工具" : "小工具總覽"}
+            </Link>
+            找找看。
+          </p>
+        </div>
       )}
       {related.length > 0 && (
         <div className="mt-6">

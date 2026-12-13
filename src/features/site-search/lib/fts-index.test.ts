@@ -151,3 +151,66 @@ describe("makeSnippet", () => {
     expect(makeSnippet({ body: "沒有", summary: "" }, ["目標"])).toBeNull();
   });
 });
+
+// 同義詞（2026-12-13，麻糬 S-13）：原字找不到或不夠 limit 筆時，才換同義詞補在後面
+describe("同義詞展開：原字命中永遠排前面", () => {
+  const syn = new FtsIndex([
+    doc({ href: "/blog/guide-exact", title: "日本指南完整版", body: "出發前要準備的東西" }),
+    doc({ href: "/blog/lazy-pack", title: "日本懶人包", body: "入境、換匯、交通一次看完" }),
+    doc({ href: "/blog/strategy", title: "日本攻略筆記", body: "行程怎麼排" }),
+    doc({ href: "/blog/fukuoka-en", title: "Fukuoka trip notes", body: "weather and food" }),
+    doc({ href: "/blog/fuk-zh", title: "福岡美食", body: "拉麵與屋台" }),
+    doc({ href: "/blog/trash", title: "垃圾分類", body: "每週二收可燃垃圾" }),
+    doc({ href: "/blog/gomi", title: "ごみ出しのルール", body: "燃えるごみは火曜日" }),
+    doc({ href: "/blog/unrelated", title: "完全無關", body: "高鐵與台鐵" }),
+    doc({ kind: "tool", href: "/tools/jp-trip", title: "日本入境", summary: "入境日本要填的資料", date: "" }),
+  ]);
+  const h = (q: string, o: Partial<Parameters<FtsIndex["search"]>[1]> = {}) => syn.search(q, { lang: "zh", ...o }).map((r) => r.href);
+
+  it("「日本指南」：原字命中（標題有指南）第一，懶人包、攻略接著，最後才是拿掉「指南」的「日本」命中（找得到相關工具）", () => {
+    expect(h("日本指南")).toEqual(["/blog/guide-exact", "/blog/lazy-pack", "/blog/strategy", "/tools/jp-trip"]);
+  });
+
+  it("「日本懶人包」「日本攻略」搜得到彼此（同組互通）", () => {
+    expect(h("日本懶人包")[0]).toBe("/blog/lazy-pack");
+    expect(h("日本懶人包")).toContain("/blog/guide-exact");
+    expect(h("日本攻略")).toEqual(expect.arrayContaining(["/blog/strategy", "/blog/guide-exact", "/blog/lazy-pack"]));
+  });
+
+  it("單獨打「懶人包」「攻略」也有結果", () => {
+    expect(h("懶人包")).toEqual(expect.arrayContaining(["/blog/lazy-pack", "/blog/guide-exact", "/blog/strategy"]));
+    expect(h("攻略")[0]).toBe("/blog/strategy");
+  });
+
+  it("福岡＝Fukuoka：搜英文找得到中文、搜中文也找得到英文標題（中英都不用先知道寫法）", () => {
+    expect(h("fukuoka")).toEqual(["/blog/fukuoka-en", "/blog/fuk-zh"]);
+    expect(h("福岡")).toEqual(["/blog/fuk-zh", "/blog/fukuoka-en"]);
+  });
+
+  it("垃圾＝ごみ：中日互通", () => {
+    expect(h("垃圾")[0]).toBe("/blog/trash");
+    expect(h("垃圾")).toContain("/blog/gomi");
+    expect(h("ごみ")).toEqual(expect.arrayContaining(["/blog/gomi", "/blog/trash"]));
+  });
+
+  it("原字找得夠多（≥ limit）時不補同義詞：同義詞命中不會擠掉原字命中", () => {
+    expect(h("日本指南", { limit: 1 })).toEqual(["/blog/guide-exact"]);
+  });
+
+  it("同義詞命中不重複、kinds 與 lang 篩選照樣有效", () => {
+    const all = h("日本指南");
+    expect(new Set(all).size).toBe(all.length);
+    expect(h("日本指南", { kinds: ["post"] })).not.toContain("/tools/jp-trip");
+    expect(syn.search("日本指南", { lang: "en" })).toEqual([]);
+  });
+
+  it("沒有同義詞、也沒有命中的亂字：空陣列（空結果的下一步由前端的 suggestWords 給）", () => {
+    expect(h("zzqxjkw")).toEqual([]);
+    expect(h("鱻鱻鱻鱻")).toEqual([]);
+  });
+
+  it("同義詞變體只收詞組命中：「垃圾」＋亂字不會靠部分字湊到垃圾文章", () => {
+    expect(h("垃圾鱻鱻鱻")).toEqual([]);
+    expect(h("ごみ鱻鱻鱻")).toEqual([]);
+  });
+});

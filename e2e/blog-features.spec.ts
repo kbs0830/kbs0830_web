@@ -108,3 +108,20 @@ test("/blog 系列書架：桌機永遠攤開、不能收合；手機預設收�
   await shelf.locator("> summary").click();
   await expect(firstSeries).toBeVisible();
 });
+
+// 2026-12-13（麻糬 S-13／S-17）：全文搜尋的同義詞（指南＝懶人包＝攻略）、查無結果的下一步
+test("全文搜尋：同義詞「日本指南」找得到文章；亂字有下一步（換說法、小工具總覽連結），不是死路", async ({ page }) => {
+  await page.goto("/blog");
+  const box = page.getByRole("searchbox", { name: "搜尋文章" });
+  await expect(box).toBeVisible();
+  await box.fill("日本指南");
+  await expect(page.locator("#blog-search ~ p")).toHaveText(/^\d+ 篇$/);
+  await expect(page.locator("#blog-search ~ ul li a").first()).toBeVisible();
+
+  await box.fill("垃圾鱻鱻鱻");
+  const empty = page.getByTestId("blog-search-empty");
+  await expect(empty).toContainText("找不到「垃圾鱻鱻鱻」", { timeout: 15_000 });
+  await expect(empty.getByRole("link", { name: "小工具總覽" })).toHaveAttribute("href", "/tools");
+  await empty.getByRole("button").first().click();
+  await expect(box).not.toHaveValue("垃圾鱻鱻鱻");
+});

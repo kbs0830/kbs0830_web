@@ -7,7 +7,13 @@
 //   - 英文頁看得到的建議會自動濾掉含漢字／假名的詞（英文頁不能出現漢字，e2e/i18n.spec.ts）。
 //   - 太泛的詞（例如「班次」會撞台鐵）不要放進來；同義詞只是補位，不是把整站都撈出來。
 
+/** 「指南」這一類的詞：單獨打，或只加上「日本／福岡」，就導到小工具總覽的日本旅行分組（站上沒有獨立的指南頁，使用者決定不做 /japan） */
+export const GUIDE_WORDS: readonly string[] = ["指南", "懶人包", "攻略", "guide", "ガイド"];
+
 export const SYNONYM_GROUPS: readonly (readonly string[])[] = [
+  // 「日本指南」→ 日本懶人包／日本攻略…（全文搜尋 /api/search/text 也用這份：原字沒找到才補，見 fts-index.ts）
+  GUIDE_WORDS,
+  ["福岡", "福冈", "fukuoka", "ふくおか"],
   ["記事", "文章", "部落格", "blog"],
   ["製作物", "專案", "作品", "projects"],
   ["垃圾", "ごみ", "ゴミ", "粗大ごみ", "garbage", "trash"],
@@ -17,12 +23,17 @@ export const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ["紅葉", "楓葉", "もみじ", "autumn leaves"],
 ];
 
-/** 「指南」這一類的詞：單獨打，或只加上「日本／福岡」，就導到小工具總覽的日本旅行分組（站上沒有獨立的指南頁，使用者決定不做 /japan） */
-export const GUIDE_WORDS: readonly string[] = ["指南", "懶人包", "攻略", "guide", "ガイド"];
 /** 拿掉指南詞之後剩下這些字，也算在找日本旅行指南 */
 const GUIDE_REST = new Set(["", "日本", "福岡", "去日本", "日本旅遊", "日本旅行", "旅遊", "旅行", "入境", "japan", "fukuoka", "travel", "trip"].map((s) => s.toLowerCase()));
 
 const norm = (s: string) => s.normalize("NFKC").toLowerCase().trim();
+const HAS_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+/** 把 q 裡的 from 換成 to；中日文換成英文（或反過來）時前後補空格（「福岡天氣」→「fukuoka 天氣」，不會黏成一個詞 fukuoka天氣） */
+function swap(q: string, from: string, to: string): string {
+  const mixed = HAS_CJK.test(from) !== HAS_CJK.test(to);
+  return q.replace(from, mixed ? ` ${to} ` : to).replace(/\s+/g, " ").trim();
+}
 
 export const JP_TRIP_ANCHOR = "/tools#g-jp-trip";
 
@@ -50,7 +61,7 @@ export function synonymVariants(query: string): string[] {
     const members = [...group].map(norm).sort((a, b) => b.length - a.length);
     const hit = members.find((m) => q.includes(m));
     if (!hit) continue;
-    for (const m of members) if (m !== hit) out.add(q.replace(hit, m));
+    for (const m of members) if (m !== hit) out.add(swap(q, hit, m));
   }
   for (const w of GUIDE_WORDS) {
     if (!q.includes(w)) continue;
@@ -61,7 +72,6 @@ export function synonymVariants(query: string): string[] {
   return [...out].slice(0, 12);
 }
 
-const HAS_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 /** 給「找不到」畫面的建議字：同義詞變體裡挑；英文頁不能出現漢字／假名，濾掉 */
 export function suggestWords(query: string, opts: { latinOnly?: boolean } = {}): string[] {
   const v = synonymVariants(query);

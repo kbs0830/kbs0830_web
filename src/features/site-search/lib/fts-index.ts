@@ -1,6 +1,7 @@
 import "server-only";
 import { DatabaseSync } from "node:sqlite";
-import { indexText, looseScore, parseQuery, type FieldTexts } from "./tokenize";
+import { indexText, looseScore, parseQuery, type FieldTexts, type ParsedQuery } from "./tokenize";
+import { synonymVariants } from "@/shared/site/search-synonyms";
 import type { SearchKind, SearchLang, SearchResult, SearchSnippet } from "@/shared/site/search-types";
 
 // 站內搜尋索引（2026-12-10）：node:sqlite 的記憶體資料庫（`:memory:`）＋FTS5，bm25 排序。
@@ -70,36 +71,22 @@ export class FtsIndex {
    */
   search(q: string, opts: { lang: SearchLang; kinds?: readonly SearchKind[]; limit?: number }): SearchResult[] {
     const limit = Math.max(1, Math.min(opts.limit ?? 10, 50));
-    const parsed = parseQuery(q);
     const kinds = opts.kinds ?? [];
-
-    type Row0 = { id: number; r: number; loose: boolean };
-    let rows: Row0[];
-    if (parsed.match) {
-      rows = this.ftsRows(parsed.match, opts.lang, kinds, limit).map((x) => ({ ...x, loose: false }));
-      // 中文使用者常不打空格（「高雄福岡航班」），整段漢字當詞組找不到「高雄小港機場到福岡的航班」。
-      // 詞組命中不到 limit 筆時（含 0 筆）退一步，排在詞組命中之後、去重：先用「任一 bigram 命中」撈候選，
-      // 再要求每一段漢字的 bigram 整篇涵蓋夠多（至少 2 個、至少一半）；排序用「欄位加權涵蓋分數」（標題 10／標籤 6／摘要 4／內文 1，looseScore），同分才照 bm25。
-      // 選「少於 limit」而不是「0 筆」：只有 1～2 筆詞組命中時，後面還有空位，補查的結果有價值；
-      // 詞組命中夠多（≥ limit）就不查第二次，常見的有空格查詢、熱門詞都不受影響。
-      if (rows.length < limit && parsed.loose) {
-        const seen = new Set(rows.map((x) => x.id));
-        const fields = this.db.prepare("SELECT l_title AS title, l_tags AS tags, l_summary AS summary, l_body AS body FROM docs WHERE id = ?");
-        const extra = this.ftsRows(parsed.loose.match, opts.lang, kinds, LOOSE_CANDIDATES)
-          .filter((x) => !seen.has(x.id))
-          .map((x) => ({ ...x, loose: true, cover: looseScore(fields.get(x.id) as unknown as FieldTexts, parsed.loose!.runs, WEIGHTS) }))
-          .filter((x) => x.cover > 0)
-          .sort((a, b) => b.cover - a.cover); // 穩定排序：同分維持 bm25 順序
-        for (const x of extra) if (rows.length < limit) rows.push(x);
+    const parsed = parseQuery(q);
+    const out = this.rowsFor(parsed, opts.lang, kinds, limit, new Set(), true);
+    // 同義詞（2026-12-13，麻糬 S-13；表在 shared/site/search-synonyms.ts）：原字的結果（含鬆散命中）不到 limit 筆時，
+    // 才換同義詞再找，接在原字結果「後面」、已出現的略過——同義詞命中永遠不會蓋過原字命中，原字找得夠多時一次都不查。
+    // 「日本指南」→ 日本懶人包、日本攻略…；每個變體只收詞組命中、不做鬆散補查（鬆散命中靠「部分字出現」，拿同義詞去湊會有「ごみ＋亂字」這種假命中），最多 12 個變體、每個只補到 limit 為止。
+    if (out.length < limit) {
+      const seen = new Set(out.map((x) => x.id));
+      for (const v of synonymVariants(q)) {
+        if (out.length >= limit) break;
+        out.push(...this.rowsFor(parseQuery(v), opts.lang, kinds, limit - out.length, seen, false));
       }
-    } else if (parsed.lone.length) {
-      rows = this.searchLoneChars(parsed.lone, opts.lang, kinds, limit).map((x) => ({ ...x, loose: false }));
-    } else {
-      return [];
     }
 
     const get = this.db.prepare("SELECT * FROM docs WHERE id = ?");
-    return rows.map(({ id, r, loose }) => {
+    return out.map(({ id, r, loose, needles }) => {
       const d = get.get(id) as unknown as Row;
       return {
         kind: d.kind,
@@ -107,10 +94,45 @@ export class FtsIndex {
         href: d.href,
         title: d.title,
         sub: d.sub,
-        snippet: makeSnippet(d, parsed.needles, loose),
+        snippet: makeSnippet(d, needles, loose),
         score: Math.round(-r * 1000) / 1000,
       };
     });
+  }
+
+  /** 一個查詢（已解析）的命中列：詞組命中在前、鬆散命中補後面；seen（已經收進結果的文件）略過，新收的會加進 seen；allowLoose＝false 時只收詞組命中（同義詞變體用）。最多 limit 筆 */
+  private rowsFor(parsed: ParsedQuery, lang: SearchLang, kinds: readonly SearchKind[], limit: number, seen: Set<number>, allowLoose: boolean) {
+    type Row0 = { id: number; r: number; loose: boolean; needles: string[] };
+    const rows: Row0[] = [];
+    const take = (found: { id: number; r: number }[], loose: boolean) => {
+      for (const x of found) {
+        if (rows.length >= limit) break;
+        if (seen.has(x.id)) continue;
+        seen.add(x.id);
+        rows.push({ ...x, loose, needles: parsed.needles });
+      }
+    };
+    if (parsed.match) {
+      // 候選多撈一些（seen 會濾掉一部分），最後還是只收 limit 筆
+      take(this.ftsRows(parsed.match, lang, kinds, limit + seen.size), false);
+      // 中文使用者常不打空格（「高雄福岡航班」），整段漢字當詞組找不到「高雄小港機場到福岡的航班」。
+      // 詞組命中不到 limit 筆時（含 0 筆）退一步，排在詞組命中之後、去重：先用「任一 bigram 命中」撈候選，
+      // 再要求每一段漢字的 bigram 整篇涵蓋夠多（至少 2 個、至少一半）；排序用「欄位加權涵蓋分數」（標題 10／標籤 6／摘要 4／內文 1，looseScore），同分才照 bm25。
+      // 選「少於 limit」而不是「0 筆」：只有 1～2 筆詞組命中時，後面還有空位，補查的結果有價值；
+      // 詞組命中夠多（≥ limit）就不查第二次，常見的有空格查詢、熱門詞都不受影響。
+      if (allowLoose && rows.length < limit && parsed.loose) {
+        const fields = this.db.prepare("SELECT l_title AS title, l_tags AS tags, l_summary AS summary, l_body AS body FROM docs WHERE id = ?");
+        const extra = this.ftsRows(parsed.loose.match, lang, kinds, LOOSE_CANDIDATES)
+          .filter((x) => !seen.has(x.id))
+          .map((x) => ({ ...x, cover: looseScore(fields.get(x.id) as unknown as FieldTexts, parsed.loose!.runs, WEIGHTS) }))
+          .filter((x) => x.cover > 0)
+          .sort((a, b) => b.cover - a.cover); // 穩定排序：同分維持 bm25 順序
+        take(extra, true);
+      }
+    } else if (parsed.lone.length) {
+      take(this.searchLoneChars(parsed.lone, lang, kinds, limit + seen.size), false);
+    }
+    return rows;
   }
 
   private ftsRows(match: string, lang: SearchLang, kinds: readonly SearchKind[], limit: number) {
