@@ -1,4 +1,4 @@
-import { hm } from "@/features/airport-distance/lib/flight-calc";
+import { hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 import { airlineOf } from "@/features/airport-distance/lib/route-flights";
 import { daysLabel, scheduledFlights } from "@/features/airport-distance/lib/air-schedule";
 import type { RouteInfo } from "@/features/airport-distance/lib/popular-routes";
@@ -35,7 +35,7 @@ export const AIRPORT_JA: Record<string, { label: string; name: string }> = {
 };
 
 const nf = new Intl.NumberFormat("en-US");
-const round10 = (n: number) => Math.round(n / 10) * 10;
+const round10 = roundDist; // 距離寫到十位：全站只有 flight-calc 的 roundDist 這一份
 const MILES_PER_KM = 1 / 1.609344;
 
 /** 「福岡（FUK）」「台北（桃園、TPE）」：括弧がすでにあればコードを同じ括弧の中へ */
