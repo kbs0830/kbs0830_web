@@ -53,6 +53,7 @@ import { JAPAN_HOME_COST_FAQ } from "@/features/japan-home-cost/lib/faq";
 import { JAPAN_LIVING_COST_FAQ } from "@/features/japan-living-cost/lib/faq";
 import { SNOW_FAQ } from "@/features/sapporo-snow-festival/lib/sapporo-snow-festival";
 import { TAIWAN_FUKUOKA_FAQ } from "@/features/taiwan-fukuoka/lib/faq";
+import { TW_JP_ROUTE_CHANGES_FAQ } from "@/features/tw-jp-route-changes/lib/faq";
 import { THSR_FAQ } from "@/features/thsr/lib/faq";
 import { TIMESTAMP_FAQ } from "@/features/timestamp/lib/faq";
 import { TRA_FAQ } from "@/features/tra/lib/tra-faq";
@@ -164,6 +165,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/sapporo-snow-festival": { added: "2026-12-02", short: { zh: "札幌雪祭", en: "Snow Festival" }, line: { zh: "札幌雪祭×春節：日期重疊與穿著", en: "Sapporo Snow Festival 2027: dates and clothes" }, faq: SNOW_FAQ, season: { from: "12-01", to: "02-11", parent: "/tools/ski-weather" } },
   "/tools/kanji-jp": { added: "2026-11-25", line: { zh: "日文漢字寫法、N5、羅馬字轉換", en: "Japanese kanji forms, N5 cards and romaji" }, faq: KANJI_JP_FAQ },
   "/tools/flight-number": { added: "2026-12-10", line: { zh: "班號查詢：航線、起降時間、週幾飛、今天狀態", en: "Look up a flight number: route, times, today" }, faq: FLIGHT_NUMBER_FAQ },
+  "/tools/tw-jp-route-changes": { added: "2026-12-13", line: { zh: "台日直飛這季哪週新開、停飛、加減班", en: "Which Taiwan–Japan routes open, stop or change" }, faq: TW_JP_ROUTE_CHANGES_FAQ },
   "/tools/taiwan-fukuoka": { added: "2026-11-24", line: { zh: "今天台灣飛福岡的直飛班機、時間、延誤", en: "Today's Taiwan to Fukuoka nonstop flights" }, faq: TAIWAN_FUKUOKA_FAQ },
   "/airports/khh": {
     added: "2026-12-02",

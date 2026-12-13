@@ -75,6 +75,7 @@ const TOOL_LIST = [
   { group: "jp-money", href: "/tools/tw-jp-parcel", zh: "台灣寄日本包裹運費", en: "TW-JP Parcel", desc: "台灣寄日本包裹運費比較：輸入重量，看 EMS 國際快捷、國際航空包裹、水陸海運包裹、國際 e 小包各要多少錢、幾天到、限重多少，標出最便宜與最快；日本 1 萬日圓免稅、鋰電池禁寄提醒（中華郵政 寄東西去日本 郵局 運費 代寄 伴手禮）" },
 
   { group: "air", href: "/tools/taiwan-fukuoka", zh: "台灣⇄福岡直飛", en: "TW⇄FUK", desc: "今天台灣各機場跟福岡之間的直飛班機、時間、狀態" },
+  { group: "air", href: "/tools/tw-jp-route-changes", zh: "台日直飛航線變化", en: "TW-JP Route Changes", desc: "台灣飛日本直飛航線這一季的變化：哪條航線哪一週開始新開、停飛、加班、減班（桃園、高雄、松山、台中、台南 × 日本各機場），週長條圖＋時間軸，可以篩機場；資料是交通部 TDX 航空表定，不是歷史紀錄（新航線 停飛 加班 減班 冬班表 夏班表 直飛 日本）" },
   { group: "air", href: "/tools/flight-number", zh: "班號查詢", en: "Flight No.", desc: "輸入班號（CI110、IT241、BR101、B7 8689）查這班是哪家航空公司、飛哪兩個機場、表定幾點起降（台灣時間與當地時間）、週幾飛、飛多久，以及小港、福岡機場今天的即時狀態與近 28 天準點紀錄；共掛班號也查得到" },
   { group: "air", href: "/tools/typhoon-flights", zh: "颱風來了，小港會不會停飛", en: "Typhoon × KHH Flights", desc: "颱風來了小港機場會停飛嗎：現在有沒有颱風（日本氣象廳、台灣氣象署）、氣象署有沒有對高雄發警報、小港看板已取消與延誤幾班、福岡與日本航線狀態，只講現況不預測（颱風 停飛 取消 延誤 高雄機場 福岡）" },
   { group: "air", href: "/tools/khh-punctuality", zh: "小港機場準點率", en: "KHH On-time", desc: "小港機場（高雄 KHH）各航空公司、各航點的準點率、平均延誤、取消率，日本線與福岡線最準的是哪家；用本站自己累積的起降看板記錄算，晚 15 分鐘內算準點；高雄機場準點率、小港航班誤點統計" },
