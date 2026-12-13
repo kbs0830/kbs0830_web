@@ -49,6 +49,14 @@ export const POST_TOOLS: Record<string, Route[]> = {
   "tra-train-numbers-bopomofo-codes": ["/tools/tra"],
   "thsr-crossing-timetable-pdf-chainage": ["/tools/thsr"],
   "taiwan-water-hardness-map": ["/tools/water-hardness"],
+  // 2026-12-13 再檢查一輪：文章本身就是在講該工具的資料或做法
+  "taiwan-japan-flight-time-both-directions": ["/tools/airport-distance"],
+  "khh-punctuality": ["/tools/khh-punctuality"],
+  "leave-planner-missed-adjacent-leave": ["/tools/leave-planner"],
+  "squawk-7500-7600-7700-meaning": ["/tools/metar"],
+  "tra-crossing-mileage-single-track": ["/tools/tra"],
+  "water-hardness-county-average-min-max": ["/tools/water-hardness"],
+  "rtx-3070-local-llm-benchmark": ["/tools/vram"],
 };
 
 export const toolsForPost = (slug: string): Route[] => POST_TOOLS[slug] ?? [];
