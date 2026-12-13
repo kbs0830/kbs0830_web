@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tripKlook } from "@/features/my-trip/lib/klook";
 
-// 測試用連結只放在這裡（設定檔 shared/site/klook.ts 提交時保持空值）
+// 測試用連結只放在這裡（設定檔 shared/site/klook.ts 是真連結，這裡用注入的參數測）
 const TEST = { esim: "https://example.test/esim", attractions: { fk: "https://example.test/fukuoka", osaka: "https://example.test/osaka" } };
 const EMPTY = { esim: "", attractions: {} };
 

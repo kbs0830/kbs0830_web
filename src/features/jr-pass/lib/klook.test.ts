@@ -3,7 +3,7 @@ import { compare, PRESETS, type Compare } from "@/features/jr-pass/lib/calc";
 import { jrPassKlook } from "@/features/jr-pass/lib/klook";
 import { SEGMENTS } from "@/features/jr-pass/lib/segments";
 
-// 測試用連結只放在這裡（設定檔 shared/site/klook.ts 提交時保持空值）
+// 測試用連結只放在這裡（設定檔 shared/site/klook.ts 是真連結，這裡用注入的參數測）
 const TEST = { nationwide: "https://example.test/jrp-all", "kyushu-north": "https://example.test/kyushu-north", hokkaido: "https://example.test/hokkaido" };
 const run = (id: string) => {
   const p = PRESETS.find((x) => x.id === id)!;

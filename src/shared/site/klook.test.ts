@@ -7,10 +7,18 @@ const TEST_URL = "https://example.test/klook?aid=1&x=2";
 const render = (url: string | null | undefined, locale?: "zh-Hant" | "en") => renderToStaticMarkup(AffiliateLink({ url, track: "klook-test", locale, children: "可以在 Klook 買" }));
 
 describe("設定檔", () => {
-  it("提交時全部保持空值（站長在 Klook 後台產生連結後才填；測試連結只放測試裡）", () => {
+  it("已填入站長的聯盟連結：都是 https、帶站長的 aid；只有沒有對應商品的（sapporo-furano）留空", () => {
     const all = [...Object.values(KLOOK.jrPass), ...Object.values(KLOOK.fukuoka), KLOOK.esim, ...Object.values(KLOOK.attractions)];
-    expect(all.length).toBeGreaterThan(10);
-    expect(all.filter((v) => v !== "")).toEqual([]);
+    expect(all.length).toBe(20);
+    const filled = all.filter((v) => v !== "");
+    expect(filled.length).toBe(19);
+    for (const v of filled) {
+      expect(klookUrl(v)).toBe(v);
+      expect(v).toMatch(/^https:\/\/affiliate\.klook\.com\/redirect\?aid=\d+&aff_adid=\d+&k_site=/);
+    }
+    expect(KLOOK.jrPass["sapporo-furano"]).toBe("");
+    // 九州全域與北九州是同一個商品頁（兩種版本）：故意同一條
+    expect(KLOOK.jrPass["kyushu-all"]).toBe(KLOOK.jrPass["kyushu-north"]);
   });
   it("klookUrl 只收 https://", () => {
     expect(klookUrl(TEST_URL)).toBe(TEST_URL);

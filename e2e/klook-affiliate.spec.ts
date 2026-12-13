@@ -3,8 +3,8 @@ import { gotoIsland } from "./helpers";
 import { KLOOK, klookUrl } from "../src/shared/site/klook";
 
 // Klook 聯盟連結（2026-12-13）：JR Pass、福岡交通票券、日本入境（中英）、我的旅程。規格 content/drafts/_research/klook-affiliate-spec-2026-12-13.md。
-// 連結填在 src/shared/site/klook.ts（提交時是空的）：這份測試「照設定檔現況」判斷——
-//   空 → 每一頁都不能出現聯盟連結區塊（不留空白、不放假連結）；
+// 連結填在 src/shared/site/klook.ts（2026-12-13 已填入 19 條）：這份測試照設定檔現況判斷——
+//   空（例：sapporo-furano）→ 不出現聯盟連結區塊（不留空白、不放假連結）；
 //   有填 → 條件成立（結論划算）才出現、rel 是 sponsored nofollow noopener、新分頁、旁邊有「聯盟連結」；條件不成立一律不出現。
 // 條件的邏輯在各功能的 lib/klook.test.ts（單元測試，用測試連結三種情況全測）；這裡確認畫面真的照做、手機 390 不擠壓主結果。
 

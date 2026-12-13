@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compare, emptyTrip, type Trip } from "@/features/fukuoka-transit-pass/lib/compare";
 import { transitKlook } from "@/features/fukuoka-transit-pass/lib/klook";
 
-// 測試用連結只放在這裡（設定檔 shared/site/klook.ts 提交時保持空值）
+// 測試用連結只放在這裡（設定檔 shared/site/klook.ts 是真連結，這裡用注入的參數測）
 const TEST = { subwayDay: "https://example.test/subway-day", touristPass: "https://example.test/ftcp" };
 const trip = (p: Partial<Trip>): Trip => ({ ...emptyTrip(), ...p });
 const run = (p: Partial<Trip>) => compare(trip(p));
