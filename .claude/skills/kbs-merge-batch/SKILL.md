@@ -46,6 +46,8 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
      - `--last-failed` 讀 `test-results/.last-run.json`；**單獨重跑任何一支都會覆蓋它**，所以修完先跑 `--last-failed`、再單獨重跑別的。找不到檔案時 test-server 會拒絕（Playwright 原本會整套照跑）
      只有修正碰到 `e2e/helpers.ts`、layout、`globals.css` 這類共用檔才整套重跑
    - 修正要重 build：`test-server.js start` 會沿用同一個 worktree 的編譯快取（第二次 build 比較快）
+6.5 **每批先跑 `node scripts/admin-db.js blog`**：「已核准」的草稿照它印的步驟一起發（搬進 `content/blog/`、日期改當天、vitest `src/features/blog`、push 後草稿移到 `content/drafts/_published/`）。2026-12-07 使用者：「blog你要記得核准，改後台」——12/03 核准的 8 篇放了 4 天沒發。
+   **commit 信箱（2026-12-07 起）**：GitHub 開了「Keep my email private＋擋下會露出信箱的推送」，作者是帳號私人信箱的 commit 推不上去。桌機 git 全域信箱已改成 GitHub 代發信箱；12/07 以前做的工人 commit 還是舊信箱，push 前在 dispatch-merge 用 `git filter-branch -f --env-filter …  origin/main..HEAD` 只改作者欄位（內容不變）。不要用 `--no-verify` 重 commit，hook 會擋。
 7. **push**：`node scripts/test-server.js stop`，`git fetch -q && git rebase origin/main && git push origin HEAD:main`
 8. **回查部署**（背景）：等 `logs/deploy.log` 出現 `Deploy succeeded|Deploy FAILED`，再 `curl` 正式站確認這批的改動看得到。FAILED：先看原因（記憶體？tsc？），線上會留在舊槽、不會壞
 9. **收尾**：`admin-db.js todo done`、`dispatch-status.js set <名> --state merged --note "MM/DD HH:mm 上線（<hash>）"`、封存工人 session、收 worktree（**shell 的 cwd 不能在要刪的 worktree 裡**，不然刪資料夾會被拒）
@@ -69,7 +71,7 @@ description: 總機把多個工人分支湊成一批合併上線的完整流程�
   CPU 忙（>70%）會自動降，但**開跑瞬間的尖峰不算**（12/08 修）：旁邊剛好有 build 時 CPU 73% 曾害整輪 8→2、708 項跑 40 分鐘以上；
   現在偏忙先等最多 60 秒重量（`TEST_CPU_SETTLE_MS`），build 造成的不降，其他 E2E ≥2 台在跑或 test-server 以外吃 CPU 才降；log 會寫是誰（見 kbs-testing）。
   看 log 的「worker 從 8 降成 N」那行確認；被降了想重來就 `TEST_E2E_WORKERS=8` 強制。量新數字就更新上表
-- 工人 E2E 同時最多 3 台、最少 2 台（`e2eSlotsFor`，20 執行緒）；總機合併優先、旁邊最多再陪 1 台（`MERGE_COMPANIONS`）；build 同時 2 台（第二台看可用記憶體 ≥6 GB）
+- 同時幾台 build／E2E：只在 `kbs-testing`（`parts/01-queue-speed.md`）寫；總機合併優先、旁邊最多再陪 1 台（`MERGE_COMPANIONS`）
 - 不要 `--full`（每晚 `nightly-scan.ps1` 對正式站全掃）；改到共用檔、或元件影響超過 150 頁時合併模式會自己全掃
 
 ## 不要

@@ -53,3 +53,24 @@ node scripts/ask-gemini.js usage     # 5 小時／每週剩餘＋今天各模型
 ## 送什麼
 - 使用者 2026-12-08：「截圖就完整送，不用怕AI資料外洩！」——截圖（含整頁逐屏、後台畫面、對照圖）**原樣完整送給 Gemini／Copilot，不用先檢查、裁切或遮**。
 - 文字資料照舊不要貼 `.env.local` 內容與金鑰原文（腳本也會擋金鑰樣式）；其他需要的資料（流量數字、log）照討論需要給
+
+## 補充（2026-12-13 從 kbs-dispatch 搬來）
+
+- **用量**：`node scripts/ask-gemini.js usage`（5 小時／每週剩餘 %＋今天、7 天每個模型幾次幾 token）。開始一批 Gemini 工作前看一次；跟 Claude 用量一起回報給使用者
+  - 每次呼叫光系統提示就約 **1 萬 input tokens**：小東西集中成一次送，不要一筆一次
+  - 剩 ≤20%：只送必要的；≤5%：腳本自動停（要送得 `--force`，先問使用者）
+- 安裝：`%USERPROFILE%\.local\bin\agy.exe` 1.5.25（會自己背景更新）。**不要裝到 `%LOCALAPPDATA%`**：Claude app 會把它轉存到 `Packages\Claude_*\LocalCache`，使用者看不到。登入失效＝請使用者本人在桌機跑一次 agy 登入
+- Gemini CLI（`@google/gemini-cli`）**不能用**：Google 2026-06-18 起停掉個人／AI Pro 帳號登入，已移除
+- 同一題本機 Ollama gemma3:12b：88 秒、建議寫成中文、還**編了一個原文沒有的錯字**——日文校對不用 Ollama
+- `agy models` 也列了 Claude Opus／Sonnet 5.5（另一份額度「Claude and GPT models」）；目前不用，要用先問使用者
+- 實測紀錄：使用者那句完整的模型清單（Gemini 3／2.5、Omni、Veo、Lyria、Gemma）是 Vertex／AI Studio 的，**agy 只有上表那幾個**，以 `agy models` 為準
+
+挑模型（跟 Claude 一樣「剛好夠用」，**`--model` 每次自己選**；不指定時預設自稱 Gemini 4 Neon，會想很久）：
+
+| 工作 | 模型 | 實測（2026-12-07，同一頁日文校對 8,200 字） |
+|---|---|---|
+| 日文校對、摘要、分類、短翻譯（預設） | `gemini-4-hydrogen-low`（不夠再 `-medium`） | 13 秒、14,000 tokens（思考 778）、9 條，大多合理 |
+| 長 log／大 diff 第二意見、多檔一起看 | `gemini-4-neon-medium` | 預設（Neon）105 秒、25,040 tokens（思考 12,232）、10 條，比較細 |
+| 架構、資安這種最難的第二意見 | `gemini-4-carbon-medium`／`-high` | 未實測 |
+| Orchestrator 系列 | 不用（那是代理模式） | — |
+
