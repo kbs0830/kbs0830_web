@@ -6,7 +6,11 @@
 // 2026-12-10 使用者在 2K 看首頁：「電腦的首頁也太醜了吧」——2560 只占 45%。三家討論（Claude／Gemini／Copilot）共識：
 //   只動 1920 以上，有天花板：3xl（≥1920）84rem＝1344px（70%）、4xl（≥2400）90rem＝1440px（56%）；1919 以下維持 1152（筆電沒人嫌）。
 //   月亮的位置跟著這個寬度（globals.css .hero-moon 的 --home-w，數字要一起改）
-export const HOME_WIDTH = "max-w-6xl 3xl:max-w-[84rem] 4xl:max-w-[90rem]";
+// 2026-12-14 使用者在 2560 看：「電腦版畫面問題也太大了吧......，首頁內容有點少ㄟ!」（1440 欄＋12px 小字，兩側各空 560px）→
+//   1920 以上首頁根字級隨寬度放大（globals.css data-home-scale，2560 時 20px），rem 寫的寬度跟著變：
+//   1920 → 84rem×16＝1344（70%）、2240 → 84rem×18＝1512（68%）、2400 → 88rem×19＝1672（70%）、2560 → 88rem×20＝1760（69%）。
+//   4xl 從 90rem 收到 88rem：放大後 90rem 是 1800（70.3%），跟 11/26 嫌太寬的 1843 太接近
+export const HOME_WIDTH = "max-w-6xl 3xl:max-w-[84rem] 4xl:max-w-[88rem]";
 
 // 子頁面（PageShell）的內容寬度：2026-12-10 跟首頁拆開，維持 1152。子頁內容密、閱讀行寬不宜再拉長（三家討論共識）
 export const PAGE_WIDTH = "max-w-6xl";

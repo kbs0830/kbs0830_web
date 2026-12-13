@@ -54,7 +54,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
   const subtitle = en ? SUBTITLE_TEXT_EN : SUBTITLE_TEXT;
   return (
     // 桌機高度（第二批 #2）：min(100svh, 52rem)＝1440×900 約 832px，第一屏底部露出下一區（精選作品）的頂端，暗示「下面還有」；矮螢幕（< 832px 高）照舊整屏
-    <section id="top" className="relative min-h-svh sm:min-h-[min(100svh,52rem)] flex flex-col justify-center overflow-hidden">
+    <section id="top" data-home-scale className="relative min-h-svh sm:min-h-[min(100svh,52rem)] flex flex-col justify-center overflow-hidden">
       <HeroSky />
       <HeroBackground />
       <HeroNameScramble />
@@ -89,7 +89,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
 
 
         <p
-          className="enter-up text-[15px] sm:text-base 3xl:text-lg font-light text-(--accent) tracking-[0.12em] sm:tracking-[0.25em] mb-8 max-sm:[@media(height<720px)]:mb-5 sm:mb-8 3xl:mb-10 min-h-[1.5em] font-mono"
+          className="enter-up text-[0.9375rem] sm:text-base 3xl:text-lg font-light text-(--accent) tracking-[0.12em] sm:tracking-[0.25em] mb-8 max-sm:[@media(height<720px)]:mb-5 sm:mb-8 3xl:mb-10 min-h-[1.5em] font-mono"
           style={enter(0.1)}
         >
           {/* 螢幕閱讀器讀完整文字、不逐字念。<p> 不能放 aria-label（axe：aria-prohibited-attr），改用隱藏文字 */}
@@ -113,7 +113,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
               做小而完整的系統，從畫面一路到伺服器。
             </p>
 
-            <p className="enter-up text-[15px] sm:text-base 3xl:text-lg font-light text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.25)}>
+            <p className="enter-up text-[0.9375rem] sm:text-base 3xl:text-lg font-light text-(--muted) max-w-lg sm:max-w-xl 3xl:max-w-2xl leading-relaxed text-balance sm:mb-12 3xl:mb-16 pr-6 sm:pr-0" style={enter(0.25)}>
               Small, complete systems, from the screen down to the server.
             </p>
           </>
@@ -123,10 +123,10 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         {/* 手機：兩顆並排的按鈕（高 52px），在第一屏底部（上面那組 flex-1 把它推下來；mt 是跟字之間的最小間距） */}
         <div className="enter-up sm:hidden mt-10 max-sm:[@media(height<720px)]:mt-6" style={enter(0.35, 0.5)}>
           <div className="grid grid-cols-2 gap-3">
-          <a href="#portfolio" className="flex items-center justify-center h-13 rounded-sm bg-(--accent) text-(--bg) text-[15px] font-light tracking-wide">
+          <a href="#portfolio" className="flex items-center justify-center h-13 rounded-sm bg-(--accent) text-(--bg) text-[0.9375rem] font-light tracking-wide">
             {ja ? "作品を見る" : en ? "View work" : "查看作品"}
           </a>
-          <a href="#contact" className="flex items-center justify-center h-13 rounded-sm border border-(--border) bg-(--bg) text-(--text) text-[15px] font-light tracking-wide">
+          <a href="#contact" className="flex items-center justify-center h-13 rounded-sm border border-(--border) bg-(--bg) text-(--text) text-[0.9375rem] font-light tracking-wide">
             {ja ? "連絡する" : en ? "Contact" : "聯絡我"}
           </a>
           </div>
@@ -159,7 +159,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         aria-hidden
         data-scroll-cue
       >
-        <span className="max-sm:hidden text-[10px] tracking-[0.4em] uppercase font-mono opacity-60">Scroll</span>
+        <span className="max-sm:hidden text-[0.75rem] 3xl:text-[0.8125rem] tracking-[0.4em] uppercase font-mono opacity-60 3xl:opacity-80">Scroll</span>
         {/* 一顆小光點沿著細線往下滑（globals.css .scroll-cue）。xl 以上整組移到右下角（四角框架），字在線的左邊、底部跟左下的天氣對齊 */}
         <div className="relative w-[1px] h-8 sm:h-12 bg-(--border) max-sm:bg-(--muted)/30 overflow-hidden">
           <span className="scroll-cue absolute left-0 top-0 w-[1px] h-4 bg-(--accent)" />

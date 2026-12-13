@@ -30,7 +30,7 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
           {/* 連結本身 44px 高（手機點擊範圍）；英文總覽 /en/tools 2026-12-03 包 B 起有 */}
           <Link
             href={ja ? "/ja/tools" : en ? "/en/tools" : "/tools"}
-            className="ml-auto shrink-0 inline-flex items-center min-h-11 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
+            className="ml-auto shrink-0 inline-flex items-center min-h-11 text-xs 3xl:text-sm text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
           >
             {ja ? "すべてのツール →" : en ? "All tools →" : `全部 ${toolCardCount()} 個 →`}
           </Link>
@@ -42,10 +42,10 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
               <li key={t.href} className="flex">
                 <Link
                   href={t.href}
-                  className="group flex-1 flex flex-col justify-center min-h-16 py-3.5 sm:border sm:border-(--border) sm:rounded-sm sm:p-5 sm:bg-(--bg) sm:hover:border-(--accent) transition-colors"
+                  className="group flex-1 flex flex-col justify-center min-h-16 py-3.5 sm:border sm:border-(--border) sm:rounded-sm sm:p-5 3xl:p-6 sm:bg-(--bg) sm:hover:border-(--accent) transition-colors"
                 >
-                  <span className="text-[15px] font-light text-(--text) group-hover:text-(--accent) transition-colors">{t.name}</span>
-                  <span className="mt-1 text-xs font-light text-(--muted) leading-relaxed line-clamp-2 text-pretty">{t.line}</span>
+                  <span className="text-[0.9375rem] 3xl:text-lg font-light text-(--text) group-hover:text-(--accent) transition-colors">{t.name}</span>
+                  <span className="mt-1 3xl:mt-1.5 text-xs 3xl:text-sm font-light text-(--muted) leading-relaxed line-clamp-2 text-pretty">{t.line}</span>
                 </Link>
               </li>
             ))}

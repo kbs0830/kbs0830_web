@@ -65,7 +65,7 @@ export function JaAbout() {
         <h2 className={h2Class}>自己紹介</h2>
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
           <Reveal>
-            <div className="space-y-5 text-[15px] sm:text-base font-light leading-[1.9] text-(--text) max-w-xl">
+            <div className="space-y-5 text-[0.9375rem] sm:text-base font-light leading-[1.9] text-(--text) max-w-xl">
               <p>高雄の大学に通いながら、よく福岡との間を行き来しています。専門は AI と Web。小さくても最後まで動くシステムを、画面からサーバーまで自分で作るのが好きです。</p>
               <p>福岡と高雄を往復するなかで「あったら便利」と感じたものを、旅行ツールとして公開しています。日本円レートの比較、消費税や免税の計算、福岡・大阪・東京の天気と服装など。日本の方にも使っていただけるよう、日本語版を少しずつ増やしています。</p>
               <p>
@@ -87,7 +87,7 @@ export function JaAbout() {
             </dl>
             <ul className="mt-6 flex flex-wrap gap-2" aria-label="使う技術">
               {SKILLS.map((k) => (
-                <li key={k} className="px-2.5 py-1 text-[11px] font-mono text-(--muted) border border-(--border) rounded-sm">
+                <li key={k} className="px-2.5 py-1 text-[0.75rem] font-mono text-(--muted) border border-(--border) rounded-sm">
                   {k}
                 </li>
               ))}

@@ -158,14 +158,14 @@ function TimelineItem({ item, index, en, defaultOpen = false }: { item: (typeof 
           style={{ transitionDelay: `${index * 0.08 + 0.15}s` }}
         />
         {/* <Phrase>：手機上「智慧商／務系」「活動報名／系統」這種斷在詞中間的換行（2026-11-30 A21s 截圖） */}
-        <p className="text-sm 3xl:text-[15px] font-light text-(--text) leading-snug transition-colors group-hover/item:text-(--accent) group-data-open/item:text-(--accent)">
+        <p className="text-sm 3xl:text-[0.9375rem] font-light text-(--text) leading-snug transition-colors group-hover/item:text-(--accent) group-data-open/item:text-(--accent)">
           <TimelineTitle text={en ? item.en : item.zh} zh={!en} />
         </p>
         {/* 2026-12-07 C2：中文首頁只放中文（標題、補充說明都是），英文只在 /en。原本每項下面還有英文標題＋英文補充，2024 那兩項看起來像重複 */}
         <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 ease-(--ease-ma) group-hover/item:grid-rows-[1fr] group-hover/item:opacity-100 group-data-open/item:grid-rows-[1fr] group-data-open/item:opacity-100">
           <div className="overflow-hidden">
             <div className="pt-2 mt-2 border-t border-(--border) space-y-0.5">
-              <p className="text-xs 3xl:text-[13px] font-light text-(--muted)">{en ? item.detailEn : item.detailZh}</p>
+              <p className="text-xs 3xl:text-[0.8125rem] font-light text-(--muted)">{en ? item.detailEn : item.detailZh}</p>
             </div>
           </div>
         </div>
@@ -213,11 +213,11 @@ function TimelineRow({ en }: { en: boolean }) {
                   style={{ transitionDelay: `${i * 0.08 + 0.15}s` }}
                 />
               </div>
-              <p className="mt-2 text-sm 3xl:text-[15px] font-light text-(--text) leading-snug">
+              <p className="mt-2 text-sm 3xl:text-[0.9375rem] font-light text-(--text) leading-snug">
                 {en ? item.en : <Phrase>{item.zh}</Phrase>}
               </p>
               <div className="mt-4 pt-4 border-t border-(--border) self-start">
-                <p className="text-xs 3xl:text-[13px] font-light text-(--muted) leading-relaxed">{en ? item.detailEn : item.detailZh}</p>
+                <p className="text-xs 3xl:text-[0.8125rem] font-light text-(--muted) leading-relaxed">{en ? item.detailEn : item.detailZh}</p>
               </div>
             </Reveal>
           </li>
@@ -343,7 +343,7 @@ function FootprintPanel({ en }: { en: boolean }) {
       </p>
       {/* 手機改成清單式（TODO P6，2026-11-27）：一國一行，城市用「·」接成一行字；沒有城市的國家只放國名，不放佔一整行卻沒資訊的「已到訪」方框。
           811px → 約 350px。桌機維持下面的方框樣式（寬螢幕放得下、比較好看） */}
-      <ul className="sm:hidden space-y-2.5 text-[15px] font-light leading-relaxed">
+      <ul className="sm:hidden space-y-2.5 text-[0.9375rem] font-light leading-relaxed">
         {visitedCountries.map((c) => (
           <li key={c.country}>
             <span aria-hidden className="mr-1.5">{c.flag}</span>
@@ -469,7 +469,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
 
         <div className={`grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 ${full ? "mb-14 md:mb-20" : ""}`}>
           <Reveal delay={0.1}>
-            <div className="min-w-0 space-y-5 font-light leading-relaxed text-[15px] 3xl:text-[17px] break-keep">
+            <div className="min-w-0 space-y-5 font-light leading-relaxed text-[0.9375rem] 3xl:text-[1.0625rem] break-keep">
               {/* 手機（TODO P1，2026-11-28）：照片縮成 64px、跟第一段並排（圖左字右），不再自己佔一行；桌機照舊照片在上 */}
               <div className="flex items-start gap-4 sm:block">
                 <Image
@@ -477,7 +477,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                   alt="PINGWEI LI"
                   width={108}
                   height={108}
-                  className="size-16 sm:size-[108px] shrink-0 sm:mb-6 rounded-sm object-cover object-top grayscale-[15%]"
+                  className="size-16 sm:size-[6.75rem] shrink-0 sm:mb-6 rounded-sm object-cover object-top grayscale-[15%]"
                 />
                 {/* 2026-11-26 文案重寫（TODO N10，使用者選 1B＋2＋3）：一段一個具體事實，不用「深深」「探索…的可能性」這類空泛詞 */}
                 {/* 中文句子在 JSX 裡不要換行：換行會變成一個半形空格（「福岡； 一半」）。外層 break-keep：只在標點、空格換行，不會斷成「靈／感」「程式／碼」 */}
@@ -524,7 +524,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
               <p className="text-xs tracking-[0.25em] text-(--accent) uppercase">{en ? "Status" : "現況"}</p>
               {/* 手機（TODO P2，2026-11-28）：7 行清單約 330px → 兩欄小格子（標籤小字在上、值在下），資訊全部保留、高度約減半。
                   值很長的（就讀）佔滿兩欄。桌機照舊「▸ 標籤　值」一行一項 */}
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:block sm:space-y-3 text-sm 3xl:text-[15px] font-light">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:block sm:space-y-3 text-sm 3xl:text-[0.9375rem] font-light">
                 {/* 每行「標籤＋全形空格＋值」：標籤固定一欄，值換行時對齊值的開頭（手機上就讀那行會換行） */}
                 {lines.map((line) => {
                   const [key, value] = line.split("　");
@@ -542,7 +542,7 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
                       <span className="hidden sm:inline text-(--accent) mt-0.5" aria-hidden>▸</span>
                       {value ? (
                         <span className="flex flex-col gap-0.5 sm:flex-row sm:gap-3 text-(--text) sm:text-(--muted)">
-                          <span className="shrink-0 text-xs tracking-wide text-(--muted) sm:text-sm 3xl:text-[15px] sm:tracking-normal">{key}</span>
+                          <span className="shrink-0 text-xs tracking-wide text-(--muted) sm:text-sm 3xl:text-[0.9375rem] sm:tracking-normal">{key}</span>
                           {/* 只在「 · 」之間換行，每一段不拆開（2026-11-26 使用者：手機上學歷那行被拆成兩行、括號掉到下一行開頭；2026-12-07 學歷改成「…智慧商務系 · 大三」、拿掉校區與年齡，括號不再出現，這條規則照舊留著）。
                               2026-11-30 改用 <DotList>：換行時「·」不再掛在上一行行尾（A21s 截圖「智慧商務系 ·」） */}
                           <DotList items={value.split(" · ").map((seg) => <span key={seg} className="whitespace-nowrap">{seg}</span>)} className="[--dot-gap:1em] sm:[--dot-gap:1.6em]" />

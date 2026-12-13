@@ -101,7 +101,10 @@ test.describe("桌機 1440×900", () => {
     await expect(flagship).toHaveCount(1);
     await expect(flagship).toHaveAttribute("data-track", "home-flagship-kbs0830-web");
     const card = flagship.locator("..");
-    await expect(card.locator("img:visible")).toHaveCount(1); // 淺色／深色兩張封面只有一張顯示（imageDark 用 CSS 切換）
+    // 2026-12-14：封面改成畫「網站怎麼跑」的示意圖（flagship-cover.ts），不再放會過期的 Hero 截圖
+    await expect(card.locator("[role=img]:visible")).toHaveCount(1);
+    await expect(card.locator("[role=img] svg text").first()).toBeVisible();
+    await expect(card.locator("img")).toHaveCount(0);
     await expect(card).toContainText("→");
     await expect(card).toContainText(/秒/);
     const rows = page.locator("#portfolio a[data-track^='home-work-']:visible");
@@ -147,24 +150,29 @@ test.describe("桌機 1440×900", () => {
 });
 
 // 2026-12-10 桌機改版：1920 以上內容欄加寬（3xl 1344、4xl 1440，home-width.ts），子頁維持 1152；四角框架 64px
-for (const [w, h, col] of [
-  [1920, 1080, 1344],
-  [2560, 1440, 1440],
+// 2026-12-14：1920 以上首頁根字級隨寬度放大（globals.css data-home-scale；1920 → 16px、2560 → 20px），rem 寫的欄寬、框架、留白一起變：
+//   2560 的內容欄 88rem×20＝1760、四角框架 4rem＝80px、欄內左右留白 1.5rem＝30px。子頁不放大（維持 1152、64px）
+for (const [w, h, col, frame, pad] of [
+  [1920, 1080, 1344, 64, 24],
+  [2560, 1440, 1760, 80, 30],
 ] as const) {
   test.describe(`寬螢幕 ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
-    test(`首頁內容欄 ${col}px、置中；頁首四角離邊 64px；子頁內容維持 1152`, async ({ page }) => {
+    test(`首頁內容欄 ${col}px、置中；頁首四角離邊 ${frame}px；子頁內容維持 1152`, async ({ page }) => {
       await gotoReady(page, "/");
       await enterDone(page);
       const inner = (await page.locator("#portfolio > div").first().boundingBox())!;
       expect(Math.round(inner.width)).toBe(col);
       expect(Math.abs(inner.x - (w - col) / 2), "內容欄置中").toBeLessThan(2);
       const logo = (await page.locator("header nav > a").first().boundingBox())!;
-      expect(Math.abs(logo.x - 64), "logo 離左邊 64px").toBeLessThan(3);
+      expect(Math.abs(logo.x - frame), `logo 離左邊 ${frame}px`).toBeLessThan(3);
       const h1 = (await page.locator("h1").boundingBox())!;
-      expect(Math.abs(h1.x - (inner.x + 24)), "h1 在內容欄左緣").toBeLessThan(4);
+      expect(Math.abs(h1.x - (inner.x + pad)), "h1 在內容欄左緣").toBeLessThan(5);
       const panel = (await page.locator("#top [data-hero-panel]").boundingBox())!;
-      expect(panel.x + panel.width, "面板右緣在內容欄裡").toBeLessThanOrEqual(inner.x + inner.width - 24 + 1);
+      expect(panel.x + panel.width, "面板右緣在內容欄裡").toBeLessThanOrEqual(inner.x + inner.width - pad + 1);
+      // 寬螢幕作品區：同一份清單變成三欄封面卡，多一排（旗艦以外 6 張）；記事 6 篇
+      await expect(page.locator("#portfolio a[data-track^='home-work-']:visible")).toHaveCount(6);
+      await expect(page.locator("#blog a[href^='/blog/']:visible")).toHaveCount(6);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "沒有橫向捲動").toBe(w);
 
       await page.goto("/tools");

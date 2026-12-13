@@ -226,6 +226,9 @@ function SectionLabel({ label, labelZh, en }: { label: string; labelZh: string; 
 // 後面兩件挑「不同種類」：Web＋資料視覺化（台灣選舉地圖，有可玩的工具頁）、硬體（自走車，全國專題競賽佳作）。
 // FoodLens 原本排第三，專案已廢棄（GitHub 已封存），2026-12-07 使用者決定換成選舉地圖；使用者要換改這一行（slug 對得到 projects.ts 才會顯示，hidden 的自動略過）
 export const FEATURED_SLUGS = ["fr24-receiver", "kbs0830-web", "election-map", "auto-following-robot"];
+// 寬螢幕（3xl，≥1920）多一排的作品（2026-12-14，使用者在 2560 看：「首頁內容有點少ㄟ!」）：作品列在那裡變成三欄封面卡，
+// 精選 4 件扣掉旗艦是 3 張，再補 3 張湊兩排。其餘個人作品都停止維護（FoodLens、報名系統）或隱藏（FRC），所以挑三個有完整案例、有手繪封面的課程專題
+export const WIDE_EXTRA_SLUGS = ["yen-rate-analyzer", "lukou-pailei", "sql-analysis"];
 
 const toItems = (list: typeof projects, locale: Locale) =>
   list.map((p, i) => ({ slug: p.slug, tags: p.tags, card: <ProjectCard project={p} index={i} locale={locale} /> }));
@@ -265,8 +268,9 @@ export default function PortfolioSection({ locale = "zh-Hant", variant = "featur
       </section>
     );
   }
-  const featured = FEATURED_SLUGS.flatMap((s) => listedProjects.filter((p) => p.slug === s));
-  const items: WorkItem[] = featured.map((p) => ({
+  const pick = (slugs: string[]) => slugs.flatMap((s) => listedProjects.filter((p) => p.slug === s));
+  const wide = new Set(WIDE_EXTRA_SLUGS);
+  const items: WorkItem[] = [...pick(FEATURED_SLUGS), ...pick(WIDE_EXTRA_SLUGS)].map((p) => ({
     slug: p.slug,
     href: localeHref(locale, `/projects/${p.slug}` as Route),
     title: en ? p.title : p.titleZh,
@@ -278,6 +282,9 @@ export default function PortfolioSection({ locale = "zh-Hant", variant = "featur
     image: p.image,
     imageDark: p.imageDark,
     imageAlt: en ? `${p.title} screenshot` : (p.imageAlt ?? imageAlt(p.image ?? "", `${p.titleZh} 截圖`)),
+    // 手繪示意圖的字是中文，英文首頁用截圖（跟 /projects 卡片同一套規則）
+    cover: en ? undefined : (() => { const c = projectCover(p.slug); return c && { svg: c.svg() }; })(),
+    wide: wide.has(p.slug),
   }));
   return (
     <HomeWork

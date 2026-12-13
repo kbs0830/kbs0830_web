@@ -61,15 +61,15 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
             )}
           </h2>
           {ja ? (
-            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-6 sm:mb-8">
+            <p className="font-light text-[0.9375rem] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-6 sm:mb-8">
               共同制作や技術の話、あるいは AI・Web・飛行機の雑談まで、お気軽にメールをください。
             </p>
           ) : en ? (
-            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-6 sm:mb-8">
+            <p className="font-light text-[0.9375rem] sm:text-base 3xl:text-lg max-w-xl leading-relaxed mb-6 sm:mb-8">
               Collaborations, tech talk, or just a chat about AI, the web, or planes. My inbox is open.
             </p>
           ) : (
-            <p className="font-light text-[15px] sm:text-base 3xl:text-lg max-w-xl leading-relaxed break-keep mb-6 sm:mb-8">
+            <p className="font-light text-[0.9375rem] sm:text-base 3xl:text-lg max-w-xl leading-relaxed break-keep mb-6 sm:mb-8">
               想合作、聊技術，或只是聊聊 AI、網頁跟飛機，都歡迎寫信來。
             </p>
           )}

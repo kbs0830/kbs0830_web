@@ -41,7 +41,9 @@ const CAROUSEL_MARKERS = `@media (width < 640px) {
 export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const all = en ? getAllPostsEn() : getAllPosts();
-  const posts = all.slice(0, 3);
+  // 寬螢幕（3xl，≥1920）多一排：6 篇（2026-12-14，使用者在 2560 看：「首頁內容有點少ㄟ!」）。第 4～6 篇 1919 以下 display:none，
+  // 手機輪播的圓點（::scroll-marker）只算看得到的卡，所以手機照舊 3 篇 3 個點
+  const posts = all.slice(0, 6);
   if (posts.length === 0) return null;
 
   return (
@@ -59,7 +61,7 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
           </div>
           <Link
             href={en ? "/en/blog" : "/blog"}
-            className="ml-auto shrink-0 inline-flex items-center min-h-11 text-xs text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
+            className="ml-auto shrink-0 inline-flex items-center min-h-11 text-xs 3xl:text-sm text-(--muted) hover:text-(--accent) transition-colors font-mono tracking-wide"
           >
             {en ? `All ${all.length} in English →` : `全部 ${all.length} 篇 →`}
           </Link>
@@ -68,23 +70,23 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
         {/* 手機（TODO Q10，2026-11-28）：原本 2 篇直排、第 3 篇藏起來 → 3 篇橫向滑動（一次露 1.15 張，看得出右邊還有）＋下面圓點，
             高度只剩一張卡、3 篇都看得到。圓點是瀏覽器產生的（CSS 原生輪播 ::scroll-marker，globals.css .post-carousel＋上面的 CAROUSEL_MARKERS），零 JS；
             不支援的瀏覽器就是普通的橫向捲動。sm 以上照舊格線 */}
-        <div className="post-carousel grid md:grid-cols-3 gap-5">
+        <div className="post-carousel grid md:grid-cols-3 gap-5 3xl:gap-6">
           {posts.map((post, i) => (
-            <Reveal key={post.slug} delay={i * 0.08} distance={20} className="flex">
+            <Reveal key={post.slug} delay={(i % 3) * 0.08} distance={20} className={i < 3 ? "flex" : "hidden 3xl:flex"}>
               <div className="flex-1 flex" data-marker={en ? `Post ${i + 1}: ${post.title}` : `第 ${i + 1} 篇：${post.title}`}>
                 <Link
                   href={en ? `/en/blog/${post.slug}` : `/blog/${post.slug}`}
-                  className="group flex-1 flex flex-col border border-(--border) rounded-sm p-5 bg-(--bg) hover:border-(--accent) transition-colors"
+                  className="group flex-1 flex flex-col border border-(--border) rounded-sm p-5 3xl:p-6 bg-(--bg) hover:border-(--accent) transition-colors"
                 >
-                  <span className="text-xs text-(--muted) font-mono tracking-wide mb-2">{post.date}</span>
+                  <span className="text-xs 3xl:text-[0.8125rem] text-(--muted) font-mono tracking-wide mb-2">{post.date}</span>
                   {/* 跟文章頁的 <h1> 同名，點進去標題會 morph 過去（TODO O3） */}
                   <ViewTransition name={`post-title-${post.slug}`} share="morph" default="none">
-                    <span className="text-[15px] 3xl:text-[17px] font-light text-(--text) leading-relaxed group-hover:text-(--accent) transition-colors mb-2">
+                    <span className="text-[0.9375rem] 3xl:text-lg font-light text-(--text) leading-relaxed group-hover:text-(--accent) transition-colors mb-2">
                       {en ? post.title : <Phrase>{post.title}</Phrase>}
                     </span>
                   </ViewTransition>
                   {/* 手機不放摘要（2026-12-08 第二輪，手機整頁 ≤ 4 屏）：卡片只留日期＋標題 */}
-                  <span className="max-sm:hidden text-xs 3xl:text-[13px] text-(--muted) font-light leading-relaxed line-clamp-2">{post.description}</span>
+                  <span className="max-sm:hidden text-xs 3xl:text-sm text-(--muted) font-light leading-relaxed line-clamp-2">{post.description}</span>
                 </Link>
               </div>
             </Reveal>

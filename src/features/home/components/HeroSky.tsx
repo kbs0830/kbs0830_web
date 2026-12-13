@@ -55,7 +55,7 @@ export default function HeroSky() {
           xl 以上（2026-12-10 四角框架）：左緣跟導覽列的 logo 同一條（40px，3xl 64px），右下角是 SCROLL */}
       {sky && (
         <p
-          className="enter-fade absolute z-10 hidden sm:block bottom-10 left-8 xl:left-10 3xl:left-16 font-mono text-[11px] tracking-[0.2em] text-(--muted) select-none"
+          className="enter-fade absolute z-10 hidden sm:block bottom-10 left-8 xl:left-10 3xl:left-16 font-mono text-[0.75rem] 3xl:text-[0.8125rem] tracking-[0.2em] text-(--muted) select-none"
           title={en ? "The background follows Kaohsiung's sky right now: time of day from sunrise/sunset, weather updated every 30 minutes" : "首頁的背景跟高雄現在的天空同步：時段照日出日落、天氣每 30 分鐘更新"}
         >
           <span aria-hidden className="inline-block w-1.5 h-1.5 rounded-full bg-(--accent) mr-2 align-middle opacity-70" />

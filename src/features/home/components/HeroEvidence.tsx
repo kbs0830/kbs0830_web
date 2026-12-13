@@ -145,11 +145,11 @@ function PanelLive({ locale, live }: { locale: Locale; live: EvidenceLive | null
         <span className="block mb-2.5">{p.radarLabel}</span>
         {radar !== null ? (
           <span className="block">
-            <span className="font-mono font-light text-[34px] 3xl:text-[40px] leading-none tracking-tight text-(--text)">{radar}</span>
+            <span className="font-mono font-light text-[2.125rem] 3xl:text-[2.5rem] leading-none tracking-tight text-(--text)">{radar}</span>
             <span className="ml-2">{p.unit}</span>
           </span>
         ) : (
-          <span className="block leading-[34px] 3xl:leading-[40px]">{w.radarOff}</span>
+          <span className="block leading-[2.125rem] 3xl:leading-[2.5rem]">{w.radarOff}</span>
         )}
       </Link>
     </>
@@ -171,10 +171,10 @@ export function HeroLivePanel({ locale, style }: { locale: Locale; style?: CSSPr
       aria-label={PANEL[locale].title}
       data-hero-panel
       // 頂緣對齊 h1 頂緣（地點小標 16px＋mb-6；3xl 20px＋mb-8），月亮在上方不會壓到
-      className="enter-up hidden xl:flex flex-col xl:col-start-2 xl:row-start-1 xl:row-span-2 justify-self-end w-full max-w-[420px] 3xl:max-w-[460px] mt-12 3xl:mt-15 px-6.5 pt-6.5 pb-2.5 3xl:px-8 3xl:pt-8 3xl:pb-4 border border-(--border) rounded-sm bg-(--bg)/55 backdrop-blur-sm text-[13px] 3xl:text-sm font-light text-(--muted)"
+      className="enter-up hidden xl:flex flex-col xl:col-start-2 xl:row-start-1 xl:row-span-2 justify-self-end w-full max-w-[26.25rem] 3xl:max-w-[28.75rem] mt-12 3xl:mt-15 px-6.5 pt-6.5 pb-2.5 3xl:px-8 3xl:pt-8 3xl:pb-4 border border-(--border) rounded-sm bg-(--bg)/55 backdrop-blur-sm text-[0.8125rem] 3xl:text-sm font-light text-(--muted)"
       style={style}
     >
-      <p aria-hidden className="mb-4 font-mono text-[11px] tracking-[0.25em] uppercase">
+      <p aria-hidden className="mb-4 font-mono text-[0.75rem] tracking-[0.25em] uppercase">
         {PANEL[locale].title}
       </p>
       <Suspense fallback={<PanelLive locale={locale} live={null} />}>
@@ -185,7 +185,7 @@ export function HeroLivePanel({ locale, style }: { locale: Locale; style?: CSSPr
         <span className="grid grid-cols-3 gap-3">
           {counts.map((c) => (
             <Link key={c.track} href={c.href} data-track={c.track} className={`${panelLink} block`}>
-              <span className="block font-mono font-light text-2xl 3xl:text-[28px] leading-none tracking-tight text-(--text)">{nf.format(c.n)}</span>
+              <span className="block font-mono font-light text-2xl 3xl:text-[1.75rem] leading-none tracking-tight text-(--text)">{nf.format(c.n)}</span>
               <span className="block mt-1.5">{c.label}</span>
             </Link>
           ))}

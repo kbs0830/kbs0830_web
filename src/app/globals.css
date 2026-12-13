@@ -166,6 +166,15 @@
   --breakpoint-4xl: 150rem;
 }
 
+/* 首頁大螢幕等比例放大（2026-12-14，使用者在 2560 看：「電腦版畫面問題也太大了吧......，首頁內容有點少ㄟ!」）：
+   1920 以上根字級從 16px 隨寬度線性長到 20px（2560 起封頂，＝整頁 125%），首頁所有 rem 單位（字級、間距、內容欄寬、Hero 面板、月亮位置）一起放大，
+   版面比例跟 1920 時一樣，不會變成「一樣小的字散在更寬的欄裡」。只在首頁（Hero 的 section 帶 data-home-scale；中／英／日首頁共用）：
+   子頁內容密、閱讀行寬不宜再拉長（12/10 三家討論），維持 16px。媒體查詢的 rem 用的是瀏覽器預設字級，不受這條影響，斷點不會跟著移動。
+   用 % 不用 px：使用者在瀏覽器調大預設字級時照樣跟著放大。1919 以下（含手機、筆電）完全不受影響 */
+@media (width >= 120rem) {
+  html:has([data-home-scale]) { font-size: clamp(100%, calc(100% + (100vw - 120rem) / 160), 125%); }
+}
+
 @theme inline {
   --color-bg:        var(--bg);
   --color-surface:   var(--surface);
@@ -1084,12 +1093,12 @@ button[data-quick-jump][data-pressed] {
   animation: enter-fade 2s var(--ease-ma) both;
 }
 /* xl 以上（2026-12-10 桌機改版）：月亮跟著內容欄走，不再貼視窗（2560 上原本在欄外 370px，跟文字斷成兩塊）。
-   --home-w 要跟 home-width.ts 的 HOME_WIDTH 一起改：1152／1344（3xl）／1440（4xl）。右欄是即時面板，月亮放在它上方 */
+   --home-w 要跟 home-width.ts 的 HOME_WIDTH 一起改：72rem／84rem（3xl）／88rem（4xl）。1920 以上首頁的 rem 會隨寬度放大（見上面 data-home-scale），這裡也是 rem，跟著一起變。右欄是即時面板，月亮放在它上方 */
 @media (width >= 80rem) {
   .hero-moon { --home-w: 72rem; top: 1%; right: calc((100% - min(100%, var(--home-w))) / 2 + 8px); }
 }
 @media (width >= 120rem) { .hero-moon { --home-w: 84rem; } }
-@media (width >= 150rem) { .hero-moon { --home-w: 90rem; } }
+@media (width >= 150rem) { .hero-moon { --home-w: 88rem; } }
 .hero-moon-dark { opacity: 0.06; }
 .hero-moon-lit { opacity: 0.45; }
 [data-theme="dark"] .hero-moon { color: #f3e9c6; --moon-glow: 0.16; }

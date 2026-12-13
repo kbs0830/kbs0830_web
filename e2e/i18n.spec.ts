@@ -211,7 +211,8 @@ test("英文首頁：最新文章列的是英文文章，連到 /en/blog", async
   await gotoReady(page, "/en");
   const section = page.locator("section[aria-labelledby='latest-posts']");
   await expect(section.getByRole("heading", { level: 2 })).toHaveText("Latest notes");
-  const cards = section.locator("a[href^='/en/blog/']");
+  // 寬螢幕（≥1920）多一排 6 篇，這裡是預設的 1280 寬：看得到的是 3 篇
+  const cards = section.locator("a[href^='/en/blog/']:visible");
   await expect(cards).toHaveCount(3);
   await expect(section.getByRole("link", { name: /All \d+ in English/ })).toHaveAttribute("href", "/en/blog");
 });
