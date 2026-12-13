@@ -132,7 +132,7 @@ export default function WallBoard({
             <p className={`font-mono font-light tabular-nums leading-none tracking-tight ${night ? "text-(--muted) opacity-70 text-[24vmin]" : "text-[clamp(4rem,17vmin,11rem)]"}`}>
               {mounted ? twClock(now) : "--:--"}
             </p>
-            {!night && <p className="mt-[1.4vmin] text-[clamp(1rem,2.8vmin,1.75rem)] font-light text-(--muted)">{mounted ? twDay(now) : ""}</p>}
+            {!night && <p className="mt-[1.4vmin] text-[clamp(1rem,2.8vmin,1.75rem)] font-light text-(--muted)">{mounted ? twDay(now) : "\u00a0"}</p>}
           </div>
           {!night && (
             <div className="text-right portrait:text-left landscape:pr-[12vmin]">
@@ -140,7 +140,7 @@ export default function WallBoard({
                 {allGood ? "一切正常" : stale ? "資料沒有更新" : `${warnCount} 件需要注意`}
               </p>
               <p className="mt-[1vmin] text-[clamp(0.75rem,1.7vmin,1.1rem)] font-mono text-(--muted) leading-relaxed">
-                {mounted && `更新於 ${twClockSec(generatedAt)}`}
+                {mounted ? `更新於 ${twClockSec(generatedAt)}` : "\u00a0"}
                 {stale && <span className="block text-(--warn)">超過 5 分鐘沒更新，可能是舊資料</span>}
                 {!wakeSupported && <span className="block">這個瀏覽器不支援螢幕常亮</span>}
               </p>

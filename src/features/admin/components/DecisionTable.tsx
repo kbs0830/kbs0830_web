@@ -131,7 +131,7 @@ export default function DecisionTable({ items, decisions, demo = false }: { item
           const decided = list.filter((i) => choiceOf(i.id)).length;
           return (
             <details key={name} open className="group/sec rounded-sm border border-(--border) bg-(--bg)">
-              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 px-3 py-2.5 bg-(--surface) rounded-sm group-open/sec:rounded-b-none">
+              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex min-h-11 items-center gap-2 px-3 py-2.5 bg-(--surface) rounded-sm group-open/sec:rounded-b-none">
                 <span aria-hidden className="text-(--muted) text-xs transition-transform group-open/sec:rotate-90">▸</span>
                 <span className="text-sm text-(--text) truncate">{name}</span>
                 <span className="ml-auto shrink-0 font-mono text-xs text-(--muted)">
