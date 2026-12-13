@@ -153,3 +153,17 @@ test("sitemap 與 llms.txt 有這個工具", async ({ request }) => {
   const llms = await (await request.get("/llms.txt")).text();
   expect(llms).toContain("/tools/tw-jp-route-changes");
 });
+
+test("手機 320px：週長條圖自己橫向捲，整頁不橫向溢出、每欄仍 ≥ 24px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/tools/tw-jp-route-changes");
+  await expect(page.getByTestId("rc-headline")).toBeVisible();
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+  const widths = await page.locator("[data-week-bar]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  for (const w of widths) expect(w).toBeGreaterThanOrEqual(23.5);
+  // 圖比畫面寬時，捲動區本身可以橫向捲、提示文字出現
+  const scrollable = await page.getByTestId("rc-chart-scroll").evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(scrollable).toBe(true);
+  await expect(page.getByText("圖可以左右滑動看全部的週")).toBeVisible();
+});

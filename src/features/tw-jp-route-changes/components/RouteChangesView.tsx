@@ -203,7 +203,10 @@ export default function RouteChangesView(props: ViewProps) {
         <p className="text-sm font-light text-(--muted)">
           每一欄是一週（週一起算）。<span className="text-(--text)">實心往上＝新開、加班</span>，<span className="text-(--text)">空心往下＝停飛、減班</span>。點一欄只看那一週，再點一次取消。
         </p>
-        <div className="flex items-stretch gap-px" role="group" aria-label="每週變動" data-testid="rc-chart">
+        {/* 每週一欄、每欄至少 24px（點得到）：14 週在 320 寬放不下（會把整頁撐出橫向捲動），所以圖自己橫向捲、不撐頁面 */}
+        <p className="hidden text-xs font-light text-(--muted) max-[375px]:block">螢幕窄，圖可以左右滑動看全部的週。</p>
+        <div className="-mx-1 overflow-x-auto px-1" data-testid="rc-chart-scroll">
+        <div className="flex items-stretch gap-px" style={{ minWidth: `${weeks.length * 25}px` }} role="group" aria-label="每週變動" data-testid="rc-chart">
           {buckets.map((b, i) => {
             const on = filter.week === b.week;
             return (
@@ -228,6 +231,7 @@ export default function RouteChangesView(props: ViewProps) {
               </button>
             );
           })}
+        </div>
         </div>
       </section>
 
