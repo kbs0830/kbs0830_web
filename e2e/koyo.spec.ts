@@ -25,7 +25,8 @@ test("第一屏：預設東京，還沒選日期也有秋天時間軸與氣象�
   await expect(tl.locator("[data-strip=autumn] [data-kind=ichou]")).toContainText("黃葉 11/23 → 落葉 12/3");
   await expect(tl.locator("[data-strip=autumn] [data-kind=kaede]")).toContainText("紅葉 11/28 → 落葉 12/13");
   await expect(tl.locator("[data-strip=spring]")).toHaveCount(0);
-  await expect(page.getByTestId("sk-popular").getByRole("button", { name: "東京", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("sk-select")).toHaveValue("tokyo");
+  await expect(page.getByTestId("sk-popular")).toHaveCount(0);
   await expect(page.getByTestId("sk-dateline")).toHaveCount(0);
 });
 
@@ -104,7 +105,7 @@ test("手機 390：不溢出、按鈕夠大、axe 沒有違規（沒日期、東
     await expect(page.getByTestId("sk-timeline")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
-    const box = await page.getByTestId("sk-popular").getByRole("button").first().boundingBox();
+    const box = await page.getByTestId("sk-select").boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`), path).toEqual([]);

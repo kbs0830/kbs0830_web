@@ -126,19 +126,19 @@ export default function KoyoTool() {
         <h2 id="sk-city-h" className="text-base font-normal text-(--text) tracking-wide">
           1. 你要去哪個城市
         </h2>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="常去的城市" data-testid="sk-popular">
-          {popular.map((s) => (
-            <button key={s.id} type="button" aria-pressed={cityId === s.id} onClick={() => pickCity(s.id)} className={`${chipBase} ${cityId === s.id ? chipOn : chipOff}`}>
-              {s.zh}
-            </button>
-          ))}
-        </div>
         <label className={lbl}>
-          其他地點（氣象廳 {AUTUMN_STATIONS.length} 個有紅葉觀測的站）
+          城市（氣象廳 {AUTUMN_STATIONS.length} 個有紅葉觀測的站，常去的排最前面）
           <select value={cityId} onChange={(e) => pickCity(e.target.value)} className={field} data-testid="sk-select">
+            <optgroup label="常去">
+              {popular.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.zh}
+                </option>
+              ))}
+            </optgroup>
             {REGIONS.map((r) => (
               <optgroup key={r.ja} label={r.zh}>
-                {AUTUMN_STATIONS.filter((s) => s.region === r.ja).map((s) => (
+                {AUTUMN_STATIONS.filter((s) => s.region === r.ja && !POPULAR.some((id) => id === s.id)).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.zh}
                   </option>

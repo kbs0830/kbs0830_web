@@ -2,8 +2,8 @@ import { dayOf, fromDay, spanOf } from "@/features/koyo/lib/status";
 import type { MD, Phenomenon, Station } from "@/features/koyo/lib/data";
 
 // 時間軸圖：秋（10～12 月）一條，銀杏、楓葉各一列。淺色＝期間（紅（黃）葉日→落葉日），
-// 深色＝本站粗估「最好看」的幾天，黑線＝使用者選的日期。每一列上面有文字寫出日期，所以圖只是輔助（aria-hidden）。
-// Server／Client 都能用（沒有 state）。顏色只用強調色一種，用深淺與位置區分。
+// 深色＝本站粗估「最好看」的幾天，直線＝使用者選的日期。每一列上面有文字寫出日期，所以圖只是輔助（aria-hidden）。
+// Server／Client 都能用（沒有 state）。顏色只用強調色一種：銀杏＝實心色塊、楓葉＝斜線紋路，不靠顏色也分得出。
 
 const fmt = ([m, d]: MD) => `${m}/${d}`;
 
@@ -16,6 +16,8 @@ interface Strip {
 }
 
 const STRIPS: Strip[] = [{ id: "autumn", title: "秋天 · 10～12 月", from: [10, 1], to: [12, 31], kinds: ["ichou", "kaede"] }];
+
+const HATCH = "repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px)";
 
 const NAME: Record<Phenomenon, string> = { sakura: "櫻花", ichou: "銀杏", kaede: "楓葉" };
 
@@ -56,6 +58,7 @@ export default function Timeline({ station, day }: { station: Station; day: numb
                   return (
                     <div key={kind} data-kind={kind}>
                       <p className="text-sm font-light text-(--text)">
+                        <span aria-hidden className={`mr-1.5 inline-block h-2.5 w-4 translate-y-px rounded-sm border border-(--accent) ${kind === "kaede" ? "" : "bg-(--accent)"}`} style={kind === "kaede" ? { backgroundImage: HATCH } : undefined} />
                         <span className="font-normal">{NAME[kind]}</span>
                         <span className="ml-2 text-(--muted) tabular-nums">{describe(station, kind)}</span>
                       </p>
@@ -63,7 +66,7 @@ export default function Timeline({ station, day }: { station: Station; day: numb
                         {sp && (
                           <>
                             <span className="absolute inset-y-0 min-w-1.5 rounded-sm border border-(--accent) bg-(--accent-light)" style={{ left: `${pct(sp.start)}%`, width: `${Math.max(pct(sp.end) - pct(sp.start), 0)}%` }} />
-                            <span className="absolute inset-y-0 min-w-1.5 rounded-sm bg-(--accent)" style={{ left: `${pct(sp.best[0])}%`, width: `${Math.max(pct(sp.best[1]) - pct(sp.best[0]), 0)}%` }} />
+                            <span className="absolute inset-y-0 min-w-1.5 rounded-sm bg-(--accent)" style={{ ...(kind === "kaede" ? { backgroundColor: "var(--accent-light)", backgroundImage: HATCH } : {}), left: `${pct(sp.best[0])}%`, width: `${Math.max(pct(sp.best[1]) - pct(sp.best[0]), 0)}%` }} />
                           </>
                         )}
                       </div>
@@ -82,8 +85,8 @@ export default function Timeline({ station, day }: { station: Station; day: numb
       })}
       <p className="text-xs font-light text-(--muted) leading-relaxed text-pretty">
         <span aria-hidden className="mr-1 inline-block h-2 w-4 translate-y-px rounded-sm border border-(--accent) bg-(--accent-light)" />淺色＝期間（葉子從變色到落葉）。
-        <span aria-hidden className="mr-1 ml-2 inline-block h-2 w-4 translate-y-px rounded-sm bg-(--accent)" />深色＝最好看的幾天（本站粗估）。
-        <span aria-hidden className="mr-1 ml-2 inline-block h-3 w-px translate-y-0.5 bg-(--text)" />黑線＝你選的日期。
+        <span aria-hidden className="mr-1 ml-2 inline-block h-2 w-4 translate-y-px rounded-sm bg-(--accent)" />深色＝最好看的幾天（本站粗估）。銀杏是實心、楓葉是斜線。
+        <span aria-hidden className="mr-1 ml-2 inline-block h-3 w-px translate-y-0.5 bg-(--text)" />直線＝你選的日期。
       </p>
     </div>
   );
