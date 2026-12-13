@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DEFAULTS, DEFAULT_INPUT, SALARY_CAP, calcLiving, type LivingInput, type Stage, type Status } from "@/features/japan-living-cost/lib/calc";
 import AnswerBar from "@/shared/tool-kit/AnswerBar";
-import { MIN_WAGE, PENSION_MONTHLY, STUDENT_WEEKLY_CAP, type City } from "@/features/japan-living-cost/lib/rates";
+import { CHECKED, MIN_WAGE, PENSION_MONTHLY, STUDENT_WEEKLY_CAP, type City } from "@/features/japan-living-cost/lib/rates";
 
 // 日本留學・打工度假每月預算（2026-12-12）。全部在瀏覽器算，有改過的欄位寫進網址（可分享）；不存、不送出使用者輸入。
 // 圖說：一條月預算堆疊長條（顏色是強調色的深淺）＋ 三張制度費用卡（國保、年金、住民稅）＋ 每週工時尺。
@@ -131,6 +131,14 @@ export default function LivingCost() {
 
   return (
     <div className="space-y-12">
+      <p id="lc-headline" data-testid="lc-headline" aria-live="polite" className="scroll-mt-24 font-serif text-xl leading-relaxed text-(--text) sm:text-2xl">
+        每個月要準備{roundK(r.total)}，其中國保、年金、住民稅合計 {yen100(r.nhiMonthly + r.pensionMonthly + r.taxMonthly)}
+        {input.hours > 0 && input.wage > 0 ? (diff >= 0 ? `；打工收入 ${roundK(r.income)}，夠付、還剩 ${roundK(diff)}。` : `；打工收入 ${roundK(r.income)}，還差 ${roundK(-diff)}。`) : "。"}
+      </p>
+      <p className="-mt-8 text-xs font-light leading-relaxed text-(--muted)" data-testid="lc-headline-note">
+        目前是預設值的結果（房租等五格是起點、不是統計；國保、年金、住民稅照官方公布的率，查證日 {CHECKED}）。往下改條件，這句會跟著變。
+      </p>
+
       <section aria-labelledby="lc-input" className="space-y-6">
         <h2 id="lc-input" className="sr-only">
           你的條件
@@ -143,7 +151,7 @@ export default function LivingCost() {
         <p className="text-xs font-light leading-relaxed text-(--muted)">
           下面五格是你自己的估法，工具預設只是起點、不是統計（查不到官方的「留學生平均房租」）。國保、年金、住民稅才是照官方公布的率算的。
         </p>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
+        <div id="lc-fields" className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
           {numField("rent")}
           {numField("food")}
           {numField("transit")}
@@ -165,11 +173,6 @@ export default function LivingCost() {
           改回預設值
         </button>
       </section>
-
-      <p id="lc-headline" data-testid="lc-headline" aria-live="polite" className="scroll-mt-24 font-serif text-xl leading-relaxed text-(--text) sm:text-2xl">
-        每個月要準備{roundK(r.total)}，其中國保、年金、住民稅合計 {yen100(r.nhiMonthly + r.pensionMonthly + r.taxMonthly)}
-        {input.hours > 0 && input.wage > 0 ? (diff >= 0 ? `；打工收入 ${roundK(r.income)}，夠付、還剩 ${roundK(diff)}。` : `；打工收入 ${roundK(r.income)}，還差 ${roundK(-diff)}。`) : "。"}
-      </p>
 
       <section aria-labelledby="lc-bar" className="space-y-4">
         <h2 id="lc-bar" className="text-xs font-mono tracking-[0.2em] uppercase text-(--muted)">
@@ -261,10 +264,11 @@ export default function LivingCost() {
           {r.belowMinWage ? ` 你填的時薪低於${f.city === "fukuoka" ? "福岡縣" : "東京都"}最低工資 ${yen(MIN_WAGE[f.city])}。` : ""}
         </p>
       </section>
-      {/* 第一屏全是輸入、結論在下面（稽核模式 1＋2）：一打開就浮月預算，改房租、時薪當下看得到；結論進畫面就收（同租屋試算） */}
+      {/* 結論在輸入上方（稽核模式 2：第一屏就有答案）；往下改房租、時薪、結論出了畫面時，底部浮月預算（模式 1） */}
       <AnswerBar
         name="lc"
         targetId="lc-headline"
+        watchId="lc-fields"
         label={`每個月要準備${input.hours > 0 && input.wage > 0 ? (diff >= 0 ? ` · 打工後還剩${roundK(diff)}` : ` · 打工後還差${roundK(-diff)}`) : ""}`}
         value={roundK(r.total)}
         spoken={`每個月要準備${roundK(r.total)}${input.hours > 0 && input.wage > 0 ? (diff >= 0 ? `，打工後還剩${roundK(diff)}` : `，打工後還差${roundK(-diff)}`) : ""}`}

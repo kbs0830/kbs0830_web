@@ -245,6 +245,13 @@ export function buildCountyMap(cg: CountyGeo, locale: "zh-Hant" | "en" = "zh-Han
   return { vb: cg.vb, units, nodata };
 }
 
+/** 全台鄉鎮的簡單平均（每個鄉鎮同權重；資料沒有供水人口，不能加權）與所屬分級——第一屏的預設答案 */
+export function nationalMean(data: Raw = DATA): { mean: number; cls: HardClass } {
+  const v = Object.values(data.towns).flatMap((c) => Object.values(c).map((x) => x[0]));
+  const mean = Math.round(v.reduce((a, b) => a + b, 0) / v.length);
+  return { mean, cls: classify(mean) };
+}
+
 /** 各分級的鄉鎮數（頁面與問答的數字從資料算，不手寫） */
 export function classCounts(data: Raw = DATA): Record<ClassId, number> {
   const out: Record<ClassId, number> = { soft: 0, moderate: 0, hard: 0, "very-hard": 0 };

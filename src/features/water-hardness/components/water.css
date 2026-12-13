@@ -25,6 +25,10 @@
 .wh-ticks span { position: absolute; transform: translateX(-50%); }
 .wh-ticks span:first-child { transform: none; }
 .wh-ticks span:last-child { transform: translateX(-100%); }
+.wh-nat { font-size: 0.875rem; line-height: 1.7; color: var(--text); margin: 0.75rem 0 0; }
+.wh-nat b { font: 600 1.25rem/1 var(--font-mono); }
+/* 矮螢幕（320×568）地圖要在第一屏：這行改成只給讀屏的（同 wh-empty） */
+@media (width < 820px) and (height < 700px) { .wh-nat { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; } }
 .wh-meta { font-size: 0.8rem; color: var(--muted); line-height: 1.7; margin: 0.5rem 0 0; }
 .wh-meta a { color: var(--accent); text-underline-offset: 3px; }
 .wh-plants { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin: 0.625rem 0 0; }

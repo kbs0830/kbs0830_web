@@ -81,12 +81,12 @@ export const NEXT_STEPS: Record<string, Step[]> = {
     s("/tools/airport-distance", "看這條航線多遠、飛多久、當地幾點到", "See how far the route is and the local arrival time"),
   ],
   "/tools/airport-distance": [s("/tools/airport-to-city", "確定飛哪裡後，查從機場進市區的路", "Once you know where you land, plan the trip into the city")],
-  // 福岡一日遊：中文版在 japan-intercity 的 #fukuoka 分頁（只有中文），英文版還是獨立的 fukuoka-day-trips 頁——所以寫兩筆，
-  // 空字串的那個語言會被略過（nextSteps 的 `if (!why) return []`），每個語言只看到自己有的那一筆
+  // 機場進市區：下一步是市區交通券；福岡一日遊在 japan-intercity 的 #fukuoka 分頁（英文版同一頁講城市間移動）
   "/tools/airport-to-city": [
-    s("/tools/japan-intercity", "在福岡有空檔，太宰府、柳川怎麼去；也能查城市間要坐多久", ""),
-    s("/tools/fukuoka-day-trips", "", "Got a free day in Fukuoka? How to reach Dazaifu or Yanagawa"),
+    s("/tools/fukuoka-transit-pass", "進了市區要搭地鐵、巴士：算一日券、福岡市內交通券划不划算", "In the city next? See whether a Fukuoka transit pass pays off"),
+    s("/tools/japan-intercity", "在福岡有空檔，太宰府、柳川怎麼去；也能查城市間要坐多久", "Got a free day? Check travel time and fare to Dazaifu, Yanagawa or other cities"),
   ],
+  "/tools/typhoon-flights": [s("/tools/taiwan-fukuoka", "颱風看完，再看今天台灣飛福岡的班機現在實際狀況", "Next, how today's Taiwan to Fukuoka flights are running right now")],
   "/tools/metar": [s("/airports/khh", "想看今天小港機場的班機與延誤", "See today's Kaohsiung airport flights and delays")],
   "/tools/flight-poster": [s("/tools/airport-distance", "想知道哪條航線最遠、飛多久", "Curious how far and how long a route is")],
   "/tools/air-travel-stats": [s("/tools/taiwan-fukuoka", "想看今天台灣飛福岡有哪些班機", "See today's Taiwan to Fukuoka flights")],

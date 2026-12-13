@@ -59,13 +59,16 @@ test("回台灣海關：加一瓶酒時結論在頂端、看得到新判定", as
   await expect(page.locator(".cc-bar")).toHaveAttribute("data-cc-bar", "show");
 });
 
-test("留學生活費：一打開就浮月預算（第一屏全是輸入），改房租當下數字跟著變、畫面不捲", async ({ page }) => {
+test("留學生活費：結論在第一屏（不浮）；往下改房租時浮月預算，數字跟著變、畫面不捲", async ({ page }) => {
   await page.goto("/tools/japan-living-cost");
+  await expect(page.getByTestId("lc-headline")).toBeInViewport();
+  await expect(page.locator(".lc-bar")).toHaveAttribute("data-lc-bar", "hide");
   const total = page.getByTestId("lc-bar-total");
+  const rent = page.locator('input[name="rent"]');
+  await toTop(rent);
   await expect(page.locator(".lc-bar")).toHaveAttribute("data-lc-bar", "show");
   await expect(total).toHaveText(/約 ¥[\d,]+/);
   const before = await total.textContent();
-  const rent = page.locator('input[name="rent"]');
   await expect(async () => {
     await rent.fill("90000");
     await expect(total).not.toHaveText(before ?? "", { timeout: 1000 });
@@ -139,6 +142,7 @@ test("深色模式：摘要列底色跟著主題、字看得清楚", async ({ pa
   await page.goto("/tools/japan-living-cost");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const bar = page.locator(".lc-bar");
+  await toTop(page.locator('input[name="rent"]'));
   await expect(bar).toHaveAttribute("data-lc-bar", "show");
   const bg = await bar.evaluate((el) => getComputedStyle(el).backgroundColor);
   // 深色主題的 --bg 是暗色：r、g、b 都低

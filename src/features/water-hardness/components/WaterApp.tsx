@@ -6,7 +6,7 @@ import "@/features/election-map/components/election.css";
 import "./water.css";
 import { loadCountyGeo, loadTownGeo } from "@/features/election-map/lib/loader";
 import type { CountyGeo, TownGeo } from "@/features/election-map/lib/types";
-import { buildCountyMap, buildWaterMap, CLASS_SOURCE, classFill, CLASSES, classify, COUNTIES, COUNTY_EN, countyStat, type CountyStat, DATA, fillFor, LIMIT_MG_L, LIMIT_SOURCE, lookup, summary, townsByName, townsOf } from "@/features/water-hardness/lib/hardness";
+import { buildCountyMap, buildWaterMap, CLASS_SOURCE, classFill, CLASSES, classify, COUNTIES, COUNTY_EN, countyStat, type CountyStat, DATA, fillFor, LIMIT_MG_L, LIMIT_SOURCE, classCounts, lookup, nationalMean, summary, townsByName, townsOf } from "@/features/water-hardness/lib/hardness";
 
 // 台灣自來水硬度地圖（2026-12-02）：第一屏是「選你住的地方 → 軟水或硬水」，地圖在下面。
 // 2026-12-02 改版：地圖預設是全台縣市（顏色＝縣市內鄉鎮的簡單平均），點縣市看摘要（平均、範圍、算法）、「看各鄉鎮」才縮放進去；搜尋與下拉選單仍可直接跳到鄉鎮。
@@ -152,6 +152,8 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
   const hasTowns = !!county && !!DATA.towns[county];
   const row = county && town ? lookup(county, town) : null;
   const sum = summary();
+  const nat = nationalMean();
+  const counts = classCounts();
   const countyStats = COUNTIES.map((c) => ({ c, st: countyStat(c) }));
   const stOf = (c: string) => countyStats.find((x) => x.c === c)?.st ?? null;
   const natView = cGeo ? buildCountyMap(cGeo, locale) : null;
@@ -269,6 +271,16 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
       </div>
 
       {/* wh-empty：還沒選任何地方時只有一句提示——手機把它縮成只給讀屏的（地圖要在第一屏），選了之後同一個元素長出結果（live region 照常念） */}
+      {/* 預設答案（稽核模式 2，2026-12-13）：還沒選任何地方時第一屏就有數字——全台平均與各級鄉鎮數；選了縣市或鄉鎮後讓位給結果。
+          平均是鄉鎮簡單平均（同權重），不是居民實際喝到的；日期是台水資料集更新日，資料沒有採樣日 */}
+      {!row && !drilled && (
+        <p className="wh-nat" data-testid="wh-nat">
+          {en
+            ? <>Across Taiwan, the average township reads <b>{nat.mean} mg/L</b> ({nat.cls.en.toLowerCase()}): {counts.soft} soft, {counts.moderate} moderately hard, {counts.hard} hard, {counts["very-hard"]} very hard of {sum.n} townships. Simple average, dataset updated {DATA.sourceUpdated.taiwater}.</>
+            : <>全台鄉鎮平均 <b>{nat.mean} mg/L</b>（{nat.cls.zh}）：{sum.n} 個鄉鎮裡軟水 {counts.soft}、中等硬度 {counts.moderate}、硬水 {counts.hard}、很硬 {counts["very-hard"]}。簡單平均，台水資料集更新於 {DATA.sourceUpdated.taiwater}；點地圖看你的縣市。</>}
+        </p>
+      )}
+
       <section className={row || drilled ? "wh-result" : "wh-result wh-empty"} aria-live="polite" aria-label={en ? "Result" : "查詢結果"}>
         {row ? (
           <>
