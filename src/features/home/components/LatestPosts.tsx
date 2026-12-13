@@ -47,7 +47,8 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
   if (posts.length === 0) return null;
 
   return (
-    <section id="blog" aria-labelledby="latest-posts" className="pb-12 sm:pb-20 md:pb-32">
+    // lg 以上 pb-32 → pb-12（2026-12-14 麻糬 H8：文章卡到聯絡區色塊之間約 150px 純白，捲到時像一塊空板子）；手機、平板不變
+    <section id="blog" aria-labelledby="latest-posts" className="pb-12 sm:pb-20 md:pb-32 lg:pb-12">
       <style href="post-carousel-markers" precedence="default">{CAROUSEL_MARKERS}</style>
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         {/* flex-wrap＋連結 ml-auto（2026-11-30）：320px 寬時標題（不換行）＋「全部 N 篇 →」放不下，連結被擠出畫面 26px、整頁能左右滑；
