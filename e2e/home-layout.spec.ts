@@ -85,7 +85,7 @@ test.describe("桌機 1440×900", () => {
     const keys = ["projects", "tools", "blog", "radar", "ask", "api"];
     const hrefs = ["/projects", "/tools", "/blog", "/radar", "/ask", "/developers"];
     for (const [i, k] of keys.entries()) await expect(entries.locator(`a[data-track='hero-entry-${k}']`)).toHaveAttribute("href", hrefs[i]);
-    const eb = (await entries.boundingBox())!;
+    const eb = (await entries.locator("ul").boundingBox())!; // nav 本身有 pb-24 讓位給天氣／SCROLL，量裡面那排格子
     expect(eb.y + eb.height, "入口列在第一屏裡").toBeLessThanOrEqual(900);
     const btnBottom = (await box("#top a[href='#contact']:visible")).y + 40;
     expect(eb.y, "入口列在按鈕下面").toBeGreaterThan(btnBottom);
@@ -172,12 +172,15 @@ test.describe("桌機 1440×900", () => {
     await expect(page.locator("#portfolio a[data-track='home-work-auto-following-robot']:visible")).toContainText("2024");
     expect(await page.locator("#portfolio a[data-track='home-work-election-map']:visible").innerText()).not.toMatch(/20\d\d/);
     // 整列 hover 換背景色（不上浮：位置不變）
-    await rows.nth(1).scrollIntoViewIfNeeded();
-    await page.waitForTimeout(600); // Reveal 淡入跑完
-    const before = await rows.nth(1).evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, y: el.getBoundingClientRect().y }));
-    await rows.nth(1).hover();
-    await expect.poll(() => rows.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(before.bg);
-    expect(await rows.nth(1).evaluate((el) => el.getBoundingClientRect().y)).toBe(before.y);
+    // 首頁是 smooth scroll：hover() 自己捲過去後要等捲完再量
+    const row = rows.nth(1);
+    await row.hover();
+    await page.waitForTimeout(800);
+    const hovered = await row.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, y: el.getBoundingClientRect().y, shadow: getComputedStyle(el).boxShadow }));
+    await page.mouse.move(5, 5);
+    await expect.poll(() => row.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(hovered.bg);
+    expect(await row.evaluate((el) => el.getBoundingClientRect().y), "hover 不上浮").toBe(hovered.y);
+    expect(hovered.shadow, "hover 不加陰影").toBe("none");
     await expect(page.locator("#portfolio").getByRole("link", { name: /看全部 \d+ 件作品/ })).toHaveAttribute("href", "/projects");
     await page.goto("/en");
     await expect(page.locator("#portfolio a[data-track^='home-work-']:visible")).toHaveCount(3);
