@@ -29,16 +29,15 @@ const heights = (page: Page) =>
 test.describe("桌機 1440×900", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("Hero 約 800–850px、第一屏底部露出精選作品的標題；各區塊高度在目標範圍內", async ({ page }) => {
+  // 2026-12-14（使用者：「電腦版首頁第一面應該要滿版，要有面子！」）：桌機（lg 以上）Hero 撐滿一整個視窗高，第一屏不再露出下一區的標題
+  // （原本 min(100svh, 52rem)＝832px、底部露出 01 Work）
+  test("Hero 撐滿第一屏、作品區在第一屏以下；各區塊高度在目標範圍內", async ({ page }) => {
     await gotoReady(page, "/");
-    // 第一屏：下一區（精選作品）的小標在畫面裡
-    // 量區塊頂端（小標在 Reveal 裡，進場動畫期間會往下偏 20px，量它不準）：區塊頂端 + 上方留白 64px 的小標，要在 900 以內
     const sectionTop = await page.locator("#portfolio").evaluate((el) => el.getBoundingClientRect().top);
-    expect(sectionTop + 64, "精選作品的小標露在第一屏").toBeLessThan(900);
+    expect(sectionTop, "作品區在第一屏以下").toBeGreaterThanOrEqual(900);
     await scrollThrough(page);
     const m = await heights(page);
-    expect(m.top).toBeGreaterThanOrEqual(780);
-    expect(m.top).toBeLessThanOrEqual(860);
+    expect(m.top, "Hero＝一整個視窗高").toBe(900);
     expect(m.portfolio, "作品（旗艦＋3 列）").toBeLessThanOrEqual(1150);
     expect(m.about, "精簡自介").toBeLessThanOrEqual(950);
     expect(m.contact, "聯絡區（原本一整屏 900）").toBeLessThanOrEqual(600);
@@ -173,6 +172,8 @@ for (const [w, h, col, frame, pad] of [
       // 寬螢幕作品區：同一份清單變成三欄封面卡，多一排（旗艦以外 6 張）；記事 6 篇
       await expect(page.locator("#portfolio a[data-track^='home-work-']:visible")).toHaveCount(6);
       await expect(page.locator("#blog a[href^='/blog/']:visible")).toHaveCount(6);
+      // 第一屏滿版：Hero＝視窗高
+      expect(Math.round((await page.locator("#top").boundingBox())!.height)).toBe(h);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "沒有橫向捲動").toBe(w);
 
       await page.goto("/tools");

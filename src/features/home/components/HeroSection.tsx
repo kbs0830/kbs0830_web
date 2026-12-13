@@ -32,6 +32,7 @@ const enter = (delay: number, duration?: number) =>
 //     份量來自真資料（雷達架數、作品數）而不是裝飾；面板頂緣對齊 h1 頂緣，月亮在它上方
 //   - 四角框架：左下天氣（HeroSky）、右下 SCROLL 跟導覽列的 logo／選單同一條邊（40px，3xl 64px）
 //   - xl 以下（含手機、平板）完全照舊
+//   - 2026-12-14 八方討論（H6「左右欄間隙約 285px 可縮」）：欄距 xl 56→40px、3xl 96→64px（2560 為 80px），右欄面板加寬填滿右欄
 
 const SUBTITLE_TEXT = "学生開発者  ·  AI × Web";
 // 英文首頁（/en，2026-12-01 雙語版）
@@ -53,14 +54,16 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
   const ja = locale === "ja"; // 日文首頁（/ja，2026-12-02）：標語・ボタンだけ日本語。SUBTITLE_TEXT はもともと日本語なので共通
   const subtitle = en ? SUBTITLE_TEXT_EN : SUBTITLE_TEXT;
   return (
-    // 桌機高度（第二批 #2）：min(100svh, 52rem)＝1440×900 約 832px，第一屏底部露出下一區（精選作品）的頂端，暗示「下面還有」；矮螢幕（< 832px 高）照舊整屏
-    <section id="top" data-home-scale className="relative min-h-svh sm:min-h-[min(100svh,52rem)] flex flex-col justify-center overflow-hidden">
+    // 平板高度（第二批 #2）：min(100svh, 52rem)，第一屏底部露出下一區（精選作品）的頂端，暗示「下面還有」；矮螢幕（< 832px 高）照舊整屏
+    // 桌機 lg（≥1024）以上（2026-12-14，使用者：「電腦版首頁第一面應該要滿版，要有面子！」）：撐滿一整個視窗高（min-h-svh），
+    // 不再露出下一區的標題；往下捲的暗示交給右下 SCROLL＋左下天氣（四角框架）。手機、平板照舊
+    <section id="top" data-home-scale className="relative min-h-svh sm:min-h-[min(100svh,52rem)] lg:min-h-svh flex flex-col justify-center overflow-hidden">
       <HeroSky />
       <HeroBackground />
       <HeroNameScramble />
 
       {/* hero-parallax：往下捲時文字往上飄、慢慢淡出（globals.css，CSS scroll-driven，只有桌機） */}
-      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32 xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-x-14 3xl:gap-x-24 xl:items-start`}>
+      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32 xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-x-10 3xl:gap-x-16 xl:items-start`}>
         {/* 桌機靠左（2026-12-08 首頁大改版第二輪，使用者看過置中／靠左模擬圖選靠左；2026-11-26 曾改成置中「這個要在中間阿!」，那時右邊空一大片——
             這次右邊有 3D 八面體（HeroScene Structures 移到右側）跟留白平衡，下面多了證據列）。手機本來就靠左：右側有直書片假名 */}
         {/* 手機（2026-12-09，使用者：「查看作品／聯絡我可以低一點吧」）：字這組 flex-1 在上面的空間垂直置中、按鈕被推到底部（捲動提示上面），拇指好按 */}
@@ -79,9 +82,11 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
 
         {/* LCP（TODO Q3，2026-11-29）：名字不延遲進場——原本 0.25s 延遲＋0.8s 淡入，瀏覽器要等它「看得見」才算 LCP，手機實測白白多約 1 秒；而且 LCP 要等淡入跑完才記，所以淡入也縮成 0.3 秒（其他行維持 0.8 秒） */}
         {/* data-scramble="hover"：桌機滑鼠移上去時解碼一次（HeroNameScramble）。不在載入時播——這是 LCP 元素 */}
+        {/* 桌機字級（2026-12-14 滿版第一屏）：xl 96px、3xl 120px（1920）、4xl 8rem（2560＝160px）。「PINGWEI LI」約 5.4em 寬，
+            左欄（7fr）最窄處：xl 611px、3xl 700px、4xl 875px（2400），都放得下、不換行（whitespace-nowrap） */}
         <h1
           data-scramble="hover"
-          className="enter-up whitespace-nowrap text-[min(14vw,4rem)] leading-[1.05] sm:text-6xl sm:leading-[1.1] lg:text-7xl 3xl:text-8xl 4xl:text-[7rem] font-light tracking-[0.04em] text-(--text) mb-5 max-sm:[@media(height<720px)]:mb-3 sm:mb-4"
+          className="enter-up whitespace-nowrap text-[min(14vw,4rem)] leading-[1.05] sm:text-6xl sm:leading-[1.1] lg:text-7xl xl:text-8xl 3xl:text-[7.5rem] 4xl:text-[8rem] font-light tracking-[0.04em] text-(--text) mb-5 max-sm:[@media(height<720px)]:mb-3 sm:mb-4"
           style={{ ...enter(0), "--enter-duration": "0.3s" } as CSSProperties}
         >
           PINGWEI LI
