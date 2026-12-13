@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { compare, decodePicks, encodePicks, MAX_COUNT, MAX_DAYS, PRESETS, verdict, yen, type Area, type Picks, type Plan, type Segment } from "@/features/jr-pass/lib/calc";
 import { NOZOMI_TICKET, type SegId } from "@/features/jr-pass/lib/passes";
+import { jrPassKlook } from "@/features/jr-pass/lib/klook";
+import AffiliateLink from "@/shared/tool-kit/AffiliateLink";
 
 // JR Pass 划算計算機：選區段（可重複）＋行程天數 → 單買／全國 JR Pass／地區券組合三條長條＋一句白話結論。
 // 全部在瀏覽器算、不存輸入；選了什麼寫進網址（replaceState），可以傳給同行的人。
@@ -66,6 +68,7 @@ export default function JrPassCalc({ segments, areaLabel }: { segments: Segment[
   const max = Math.max(c.single.yen, c.jrp.yen, c.regional?.yen ?? 0);
   const chosen = segments.filter((s) => (picks[s.id] ?? 0) > 0);
   const needNozomi = chosen.some((s) => NOZOMI_TICKET[s.id]);
+  const klook = jrPassKlook(c); // 買 Pass 比單買便宜、而且設定檔有填連結才有值（2026-12-13 Klook 聯盟連結）
 
   return (
     <div className="space-y-6">
@@ -117,6 +120,11 @@ export default function JrPassCalc({ segments, areaLabel }: { segments: Segment[
               {c.jrp.yen > c.single.yen && <> 單買還要再多 {yen(c.jrp.yen - c.single.yen)} 的車票，全國 JR Pass 才回本。</>}
               {!nozomi && needNozomi && <> 持全國 JR Pass 這裡算的是改坐ひかり、さくら（不用加錢，但班次較少、停站較多）。</>}
             </p>
+            {klook && (
+              <AffiliateLink url={klook.url} track="klook-jr-pass" className="mt-1">
+                {klook.name}可以在 Klook 買
+              </AffiliateLink>
+            )}
           </>
         )}
       </section>

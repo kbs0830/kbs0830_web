@@ -178,6 +178,25 @@ const sections: PolicySection[] = [
     ),
   },
   {
+    id: "affiliate",
+    zh: "聯盟連結",
+    en: "Affiliate links",
+    body: (
+      <>
+        <p>
+          本站部分連結是聯盟連結（目前是 Klook）：你點進去並在對方網站購買，站長可能獲得分潤，<strong className="font-normal">不影響你的價格</strong>。
+        </p>
+        <BulletList
+          items={[
+            "只放在少數小工具結果的最後（例如 JR Pass 試算結論是划算時），旁邊標「聯盟連結」；結論不划算時不放，換匯、消費稅、租屋、買房這類純資訊工具不放。",
+            "連結只是一般連結，開在新分頁，帶 rel=\"sponsored nofollow noopener\"；本站不載入 Klook 的腳本、圖片或追蹤碼，也不會把你的任何資料交給 Klook。",
+            <>連結被按了幾次，只算進上面「匿名使用數據」的互動次數（哪一頁、哪個連結、每天幾次），不知道是誰按的。點進 Klook 之後的資料由 Klook 自己的隱私權政策管。</>,
+          ]}
+        />
+      </>
+    ),
+  },
+  {
     id: "third-parties",
     zh: "第三方服務",
     en: "Third parties",
@@ -286,10 +305,11 @@ export default function PrivacyPage() {
       href="/privacy"
       eyebrow="Privacy"
       title={<DotList items={["隱私權聲明", "Privacy"]} />}
-      intro="這是個人網站，不賣東西、不放廣告、不追蹤你。下面每一項都是照網站實際的程式寫的：收了什麼、存多久、誰看得到。"
-      updated="2026-12-04"
+      intro="這是個人網站，不賣東西、不放廣告、不追蹤你（少數小工具結果最後有標明的聯盟連結，見「聯盟連結」一節）。下面每一項都是照網站實際的程式寫的：收了什麼、存多久、誰看得到。"
+      updated="2026-12-13"
       summary={[
         "網站自己不設 cookie，也沒有廣告或跨站追蹤。",
+        "少數小工具結果最後有標明「聯盟連結」的連結（Klook）：你購買時站長可能獲得分潤，不影響你的價格。",
         "訪客統計只存「分類 → 次數」，不存 IP、不存一筆一筆的瀏覽紀錄；捲動、點擊、錯誤、停留時間也一樣是匿名的每日總數，保留 90 天。",
         "會留下你打的文字的，只有「問我」的提問（先遮掉 email、電話，保留 90 天）。",
         "網站跑在站長自己的電腦上，經過 Cloudflare；Spotify 封面、Cloudflare 分析是瀏覽器會直接連到的第三方。",

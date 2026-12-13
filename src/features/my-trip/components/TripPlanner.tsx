@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocalStorage } from "@/shared/client/hooks";
 import CopyText from "@/shared/tool-kit/CopyText";
+import AffiliateLink from "@/shared/tool-kit/AffiliateLink";
+import { tripKlook } from "@/features/my-trip/lib/klook";
 import { SITE_URL } from "@/shared/site/site";
 import { addDays } from "@/features/jp-holidays/lib/jp-holidays";
 import { JP_WEATHER_CITIES } from "@/shared/registry/weather-cities";
@@ -103,6 +105,7 @@ export default function TripPlanner({ normals, koyo, live }: { normals: Normals;
 
   const full = trip.cities.length >= MAX_CITIES;
   const shareUrl = `${SITE_URL}/tools/my-trip?${tripQuery(trip)}`;
+  const klook = isExample ? null : tripKlook(trip); // 自己填了行程才出現；設定檔沒填連結就是 null（2026-12-13 Klook 聯盟連結）
 
   return (
     <div>
@@ -162,6 +165,18 @@ export default function TripPlanner({ normals, koyo, live }: { normals: Normals;
         <BlockView id="trip-quake" title="最近地震" block={quakeBlock(trip, live.quake)} />
         <BlockView id="trip-prep" title="出發前準備" block={prepBlock(trip)} />
       </div>
+      {klook && (
+        <div className="border-t border-(--border) pt-2" data-testid="trip-klook">
+          <AffiliateLink url={klook.esim} track="klook-esim-trip" className="mt-0">
+            出發前先買好 eSIM
+          </AffiliateLink>
+          {klook.attraction && (
+            <AffiliateLink url={klook.attraction.url} track="klook-attraction-trip" className="mt-0">
+              {klook.attraction.city}的景點門票・體驗可以在 Klook 看
+            </AffiliateLink>
+          )}
+        </div>
+      )}
     </div>
   );
 }

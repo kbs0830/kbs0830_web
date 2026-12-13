@@ -4,6 +4,8 @@ import { useState } from "react";
 import SortControl, { type SortOption } from "@/shared/ui/SortControl";
 import { useSortState } from "@/shared/client/use-sort";
 import { compare, MAX_BUS_FARE, MAX_RIDES, verdict, yen, type Option, type TicketId, type Trip } from "@/features/fukuoka-transit-pass/lib/compare";
+import { transitKlook } from "@/features/fukuoka-transit-pass/lib/klook";
+import AffiliateLink from "@/shared/tool-kit/AffiliateLink";
 import { CHECKED, FTCP_FACILITIES, SRC, SUBWAY_ZONES, TOUCH_CAP_YEN, type FacilityId, type Source, type ZoneCounts } from "@/features/fukuoka-transit-pass/data/fares";
 
 // 福岡市內交通票券划算嗎：輸入今天搭幾趟 → 白話結論＋每種票一條長條（點開看含什麼、不含什麼、官方出處）。
@@ -145,6 +147,7 @@ export default function TransitPassCalc() {
   const toggleFacility = (id: FacilityId) => set({ facilities: trip.facilities.includes(id) ? trip.facilities.filter((f) => f !== id) : [...trip.facilities, id] });
 
   const c = compare(trip);
+  const klook = transitKlook(c); // 建議買一日券／觀光通票、而且設定檔有填連結才有值（2026-12-13 Klook 聯盟連結）
   const shown = sort.dir === "asc" ? c.options : [...c.options].reverse();
   const max = Math.max(...c.options.map((o) => o.total), 1);
   const capPct = Math.min(100, (c.subwayFare / TOUCH_CAP_YEN) * 100);
@@ -211,6 +214,11 @@ export default function TransitPassCalc() {
         <p className="mt-4 border-t border-(--border) pt-3 text-xs font-light leading-relaxed text-(--muted) text-pretty">
           只算大人、一天內的票（{CHECKED} 官網讀到的價格）。同價時建議單買。巴士一日券、FUKUOKA TOURIST CITY PASS 的使用範圍官網只用地圖標示，這裡假設你的行程都在範圍內。
         </p>
+        {klook && (
+          <AffiliateLink url={klook.url} track="klook-fukuoka-transit" className="mt-1">
+            {klook.name}可以在 Klook 先買
+          </AffiliateLink>
+        )}
       </section>
 
       <section aria-labelledby="ft-input-h" className="space-y-4">

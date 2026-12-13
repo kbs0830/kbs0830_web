@@ -174,6 +174,25 @@ const sections: PolicySection[] = [
     ),
   },
   {
+    id: "affiliate",
+    zh: "聯盟連結",
+    en: "Affiliate links",
+    body: (
+      <>
+        <p>
+          Some links on this site are affiliate links (currently Klook): if you follow one and buy on their site, the owner may earn a commission, <strong className="font-normal">at no change to your price</strong>.
+        </p>
+        <BulletList
+          items={[
+            "They appear only at the end of a few tool results (for example when the JR Pass calculator concludes a pass is worth it), next to a small “Affiliate link” label. They are left out when the result says it is not worth it, and pure-information tools such as currency exchange, consumption tax, rent and home-buying costs never carry them.",
+            "They are ordinary links that open in a new tab with rel=\"sponsored nofollow noopener\"; this site loads no Klook script, image or tracking code, and passes none of your data to Klook.",
+            "How many times a link is clicked counts only as an interaction in the “Anonymous usage data” above (which page, which link, how many times a day), with no way to tell who clicked. What Klook does with data after you arrive on its site is covered by Klook’s own privacy policy.",
+          ]}
+        />
+      </>
+    ),
+  },
+  {
     id: "third-parties",
     zh: "第三方服務",
     en: "Third parties",
@@ -283,10 +302,11 @@ export default function EnglishPrivacyPage() {
       href="/privacy"
       eyebrow="Privacy"
       title="Privacy Policy"
-      intro="This is a personal website: it sells nothing, shows no ads and does not track you. Every item below is written to match what the site's code actually does: what is collected, how long it is kept, and who can see it."
-      updated="2026-12-04"
+      intro="This is a personal website: it sells nothing, shows no ads and does not track you (apart from a few clearly labelled affiliate links at the end of some tool results; see “Affiliate links”). Every item below is written to match what the site's code actually does: what is collected, how long it is kept, and who can see it."
+      updated="2026-12-13"
       summary={[
         "The site sets no cookies itself, and has no ads or cross-site tracking.",
+        "A few tool results end with a clearly labelled affiliate link (Klook): if you buy through it the owner may earn a commission, at no change to your price.",
         "Visitor statistics store only \u201ccategory → count\u201d, never IP addresses or individual page-view records; scrolling, clicks, errors and time on page are the same kind of anonymous daily totals, kept 90 days.",
         "The only thing that keeps text you type is Ask questions (email addresses and phone numbers are masked first; kept 90 days).",
         "The site runs on the owner's own computer behind Cloudflare; Spotify cover art and Cloudflare Analytics are the third parties your browser connects to directly.",
