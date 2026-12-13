@@ -24,3 +24,4 @@ description: kbs0830_web 部署與維運：Cloudflare Tunnel 架構、www 導向
 | 維修模式 | `parts/08.md` | `scripts/maintenance.ps1` |
 | 手動啟動 | `parts/09.md` | 排程壞了時的手動做法 |
 | 區網 DNS／存取問題 | `parts/10.md` | 區網存取問題 |
+| 斷線備援：Azure Blob 同步、`failover-publish.log`、SAS 到期、Rotate key、預算告警、Worker、演練、退場 | `parts/11.md` | 斷線備援維運 |
