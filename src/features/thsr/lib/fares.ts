@@ -26,4 +26,3 @@ export const earlyBird = (standard: number, rate: number) => Math.floor((standar
 
 /** 訪台外國旅客的高鐵周遊券（官網 pass.thsrc.com.tw，2026-12-09 看）：成人價 */
 export const PASS = { threeDay: 2200, flexTwoDay: 2500 } as const;
-export const PASS_URL = "https://pass.thsrc.com.tw/oatsb2c/home.do?G=3";

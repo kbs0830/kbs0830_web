@@ -29,4 +29,3 @@ export function airlineName(iata: string, en: boolean): string | null {
   return x ? (en ? x[1] : x[0]) : null;
 }
 
-export const knownAirlines = () => Object.keys(AIRLINES);

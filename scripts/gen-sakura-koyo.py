@@ -85,6 +85,8 @@ def parse_koyo(html: str, year_a: int, year_b: int):
 
 
 def main():
+    if not OUT.exists():  # 只更新既有資料檔；路徑不對就中止，不要在別的地方憑空生一份
+        sys.exit(f"找不到 {OUT}，中止（檔案搬家了？先確認 OUT 路徑）")
     htmls = {}
     for key, (page, _title) in PAGES.items():
         htmls[key] = fetch(page)

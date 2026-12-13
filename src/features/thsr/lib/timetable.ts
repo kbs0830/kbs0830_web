@@ -37,9 +37,5 @@ export const DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as cons
 
 export const DIR_LABEL: Record<Dir, { zh: string; en: string }> = { S: { zh: "南下", en: "Southbound" }, N: { zh: "北上", en: "Northbound" } };
 
-export function trainByNo(no: number): Train | undefined {
-  return TRAINS.find((t) => t.no === no);
-}
-
 export const first = (t: Train) => t.stops[0];
 export const last = (t: Train) => t.stops.at(-1)!;

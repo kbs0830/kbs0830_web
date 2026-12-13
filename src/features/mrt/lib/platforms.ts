@@ -38,12 +38,6 @@ export const TRTC_TRANSFERS: TrtcTransfer[] = [
 
 export const transferWikiUrl = (t: TrtcTransfer) => stationWikiUrl(t.wiki);
 
-export const PLATFORM_TYPE: Record<PlatformType, { zh: string; en: string }> = {
-  island: { zh: "島式月台（一座月台，兩側各停一個方向）", en: "Island platform (one platform, a track on each side)" },
-  side: { zh: "側式月台（兩座月台，軌道在中間）", en: "Side platforms (two platforms, tracks in the middle)" },
-  "island-stacked": { zh: "島式疊式月台（兩層島式月台上下重疊，兩條線共用）", en: "Stacked island platforms (two levels, each shared by both lines)" },
-};
-
 // 同月台平行轉乘：4 座。每個月台層是一座島式月台，兩側各停一條線。
 // level：upper＝上層（上行方向）、lower＝下層（下行方向）。floor 是樓層。方向用終點站表示。
 export interface CrossPlatformStop {

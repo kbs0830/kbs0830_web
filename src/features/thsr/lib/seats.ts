@@ -4,7 +4,6 @@
 export type SeatStatus = "O" | "L" | "X";
 /** 站序（0＝南港…11＝左營，跟 timetable.json 的 stops 一致）→ TDX StationID */
 export const STATION_IDS = ["0990", "1000", "1010", "1020", "1030", "1035", "1040", "1043", "1047", "1050", "1060", "1070"] as const;
-export const stationIdAt = (idx: number) => STATION_IDS[idx];
 
 export interface SeatRow {
   no: number;

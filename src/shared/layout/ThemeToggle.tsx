@@ -12,7 +12,11 @@ function applyTheme() {
   const root = document.documentElement;
   const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
   root.setAttribute("data-theme", next);
-  localStorage.setItem("theme", next);
+  try {
+    localStorage.setItem("theme", next);
+  } catch {
+    // 瀏覽器封鎖網站資料：主題照樣切換，只是下次開不會記得
+  }
 }
 
 // 2026-11-26（TODO O4，使用者選 B）：切換時新主題從按鈕的位置用圓形慢慢擴散到整頁（View Transition＋clip-path），

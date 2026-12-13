@@ -60,8 +60,6 @@ const sent: number[] = []; // 近 1 分鐘送出 API 呼叫的時間
 const usage = createRecorder({ source: "site", file: () => logFile("tdx-usage.json"), flushMs: FLUSH_MS });
 /** 立刻把累積的用量寫檔（測試用；平常 5 分鐘一次＋程序結束） */
 export const _flushTdxUsage = () => usage.flush();
-/** 本月用量（網站＋腳本合計；後台、測試用） */
-export const tdxMonthUsed = () => usage.monthUsed();
 
 async function fetchToken(): Promise<string> {
   const id = process.env.TDX_CLIENT_ID;

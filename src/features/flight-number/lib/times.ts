@@ -1,10 +1,9 @@
-import { zoneParts } from "@/shared/format";
+import { p2, zoneParts } from "@/shared/format";
 
 // 班號查詢的時間算術（2026-12-10）。表定的起降時間都是「當地時間」（TDX 班表的寫法）；台灣 UTC+8、日本 UTC+9，沒有夏令時間。
 // 不用 Date／Temporal 算時差：兩邊差固定 1 小時，用分鐘數加減就夠，也不會因為瀏覽器或伺服器時區不同而變。
 
 export const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
-const p2 = (n: number) => String(n).padStart(2, "0");
 export const fmtMin = (m: number) => {
   const t = ((Math.round(m) % 1440) + 1440) % 1440;
   return `${p2(Math.floor(t / 60))}:${p2(t % 60)}`;

@@ -1,5 +1,4 @@
 import raw from "../../../../public/air-schedule/tw-jp.json";
-import { TDX_SOURCE } from "@/shared/tdx/attribution";
 
 // 台灣 ⇄ 日本直飛班表（2026-12-06）：資料由 scripts/build-air-schedule.mjs 從交通部 TDX「航空 國際航線班表」整理成
 // public/air-schedule/tw-jp.json（排程每週更新）；網站執行時只讀這份檔案，不打 API。
@@ -28,7 +27,6 @@ export type ScheduledFlight = {
 
 export const AIR_SCHEDULE_UPDATED = data.generated;
 export const AIR_SCHEDULE_WINDOW_TO = data.windowTo;
-export const AIR_SOURCE = { ...TDX_SOURCE, zhShort: "交通部 TDX 航空表定", enShort: "MOTC TDX air timetable" };
 
 /** key＝「出發-抵達」大寫 IATA；沒有這條航線＝[] */
 export function scheduledFlights(key: string): ScheduledFlight[] {

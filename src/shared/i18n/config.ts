@@ -9,7 +9,6 @@ import type { Route } from "next";
 // 其他頁沒有日文版（導覽連到英文或中文版並標清楚語言，不做假的日文頁）。
 export const LOCALES = ["zh-Hant", "en", "ja"] as const;
 export type Locale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = "zh-Hant";
 
 export const LOCALE_INFO: Record<Locale, { htmlLang: string; hreflang: string; ogLocale: string; label: string }> = {
   "zh-Hant": { htmlLang: "zh-Hant", hreflang: "zh-Hant", ogLocale: "zh_TW", label: "中文" },

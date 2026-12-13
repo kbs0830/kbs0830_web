@@ -20,6 +20,7 @@ const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 const { setTimeout: sleep } = require("node:timers/promises");
+const { twMinutes } = require("./lib/tw-time.js");
 
 const WS_URL = process.env.OBS_WS || "ws://localhost:4455";
 const SOURCE = process.env.OBS_MUSIC_SOURCE || "媒體";
@@ -52,10 +53,6 @@ const fakeOffset = (() => {
   const cur = twMinutes(Date.now());
   return (Number(m[1]) * 60 + Number(m[2]) - cur) * 60_000;
 })();
-function twMinutes(ms) {
-  const d = new Date(ms + 8 * 3600_000);
-  return d.getUTCHours() * 60 + d.getUTCMinutes();
-}
 const nowMs = () => Date.now() + fakeOffset;
 const currentSlot = () => {
   const m = twMinutes(nowMs());

@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import type { FaqSource } from "@/shared/registry/faq-sources";
 import type { JpCityId } from "@/shared/registry/weather-cities";
 
@@ -77,4 +76,3 @@ export const LAST_YEAR_DIFF: Partial<Record<JpCityId, { bloom: [number, number];
   sapporo: { bloom: [4, 18], diff: -13 },
 };
 
-export const sakuraHref = (locale: "zh-Hant" | "en" | "ja"): Route => (locale === "en" ? "/en/tools/sakura" : locale === "ja" ? "/ja/tools/sakura" : "/tools/sakura") as Route;

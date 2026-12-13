@@ -10,7 +10,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { twDate } = require("./tw-time.js");
+const { twDate, twIso } = require("./tw-time.js");
 
 const KEEP_DAYS = 90;
 const FIRST_SINCE = "-48h";
@@ -31,9 +31,6 @@ const NOISE = [
 
 /** key=xxx、fr24key: xxx 這類的值換成 <redacted> @param {string} s */
 const redact = (s) => s.replace(/\b([\w-]*key)(\s*[=:]\s*)("?)[^\s",;&]+\3/gi, "$1$2<redacted>");
-
-/** UTC 時間轉成台灣時間的 ISO（+08:00） @param {number} ms */
-const twIso = (ms) => new Date(ms + 8 * 3600_000).toISOString().slice(0, 19) + "+08:00";
 
 const CURSOR_OK = /^[A-Za-z0-9=;_-]+$/;
 

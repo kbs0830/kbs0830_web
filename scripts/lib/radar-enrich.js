@@ -12,7 +12,7 @@ const path = require("node:path");
 const readline = require("node:readline");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
-const { twDate } = require("./tw-time");
+const { twDate, twStamp } = require("./tw-time");
 const { iataFlight } = require("./airline-codes");
 
 const KHH_BASE = "https://www.kia.gov.tw/Announce/NewsArea/InstantSchedule_";
@@ -68,7 +68,7 @@ function matchBoard(board, callsign, khhOp, midMs) {
   const day = (board && board.days && board.days[date]) || null;
   if (!day) return null;
   const dirs = khhOp === "arrival" ? ["arr"] : khhOp === "departure" ? ["dep"] : ["arr", "dep"];
-  const midMin = minOfDay(new Date(midMs + 8 * 3600_000).toISOString().slice(11, 16));
+  const midMin = minOfDay(twStamp(midMs).slice(11, 16));
   let best = null;
   let bestGap = Infinity;
   for (const r of Object.values(day)) {
@@ -82,7 +82,7 @@ function matchBoard(board, callsign, khhOp, midMs) {
   if (!best || bestGap > MATCH_WINDOW_MIN) return null;
   const iso = (/** @type {string} */ hm, /** @type {number} */ addDay) => {
     const t = Date.parse(`${date}T${hm}:00+08:00`) + addDay * 86400_000;
-    return `${new Date(t + 8 * 3600_000).toISOString().slice(0, 16)}+08:00`;
+    return `${twStamp(t).replace(" ", "T")}+08:00`;
   };
   let delay = null;
   let actualIso = "";

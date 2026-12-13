@@ -6,11 +6,8 @@
 import { twYmd } from "@/shared/format";
 
 export const NYH_CHECKED = "2026-12-07";
-export const NYH_PATH = "/tools/new-year-holiday-2027";
 /** 連假（放假日）第一天、最後一天；疏運（鐵路）期間 12/31～1/4 */
 export const HOLIDAY_START = "2027-01-01";
-export const HOLIDAY_END = "2027-01-03";
-export const HOLIDAY_DAYS = 3;
 /** 這一天（含）起算「已結束」：收假隔天 */
 export const ENDED_FROM = "2027-01-04";
 

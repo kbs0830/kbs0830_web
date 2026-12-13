@@ -1,6 +1,6 @@
 import type { Locale } from "@/shared/i18n/config";
 import { AIRPORTS } from "@/features/travel/lib/flights";
-import { CITIES, GROUP_NAMES, HOTELS, MEMBERSHIPS, type Group } from "@/features/travel/lib/hotels";
+import { CITIES, GROUP_NAMES, type Group } from "@/features/travel/lib/hotels";
 
 // 旅行資料（飛行紀錄、住宿紀錄、旅行地球）的英文對照（2026-12-02，英文版 /en/flights、/en/hotels、/en/travel 用）。
 // 只翻譯現有資料，不增減事實：不放日期、不放位置細節，跟中文頁同一條隱私規則（見 flights.ts、hotels.ts 開頭）。
@@ -221,5 +221,3 @@ export const countryName = (zh: string, locale: Locale = "zh-Hant") => (locale =
 export const airlineName = (code: string, zh: Record<string, string>, locale: Locale = "zh-Hant") => (locale === "en" ? (AIRLINE_EN[code] ?? code) : (zh[code] ?? code));
 export const cityName = (key: string, locale: Locale = "zh-Hant") => (locale === "en" ? CITY_NAME_EN[key] : CITIES[key].name);
 export const groupName = (g: Group, locale: Locale = "zh-Hant") => (locale === "en" ? GROUP_NAME_EN[g] : GROUP_NAMES[g]);
-export const hotelName = (index: number, locale: Locale = "zh-Hant") => (locale === "en" ? HOTEL_NAME_EN[index] : HOTELS[index][0]);
-export const membershipEn = (index: number) => MEMBERSHIP_EN[index] ?? { program: MEMBERSHIPS[index].program };

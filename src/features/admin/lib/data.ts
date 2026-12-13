@@ -1,5 +1,6 @@
 import "server-only";
 import fs from "node:fs";
+import { zoneParts } from "@/shared/format";
 import { dataFile, logFile, readJsonFile } from "@/shared/server/data-file";
 
 // 站長後台（TODO A1）讀的資料：watchdog.log 的告警／寄信紀錄、report-mail 的狀態。
@@ -47,12 +48,15 @@ export const readMailState = () => readJsonFile<MailState>(dataFile(null, "repor
 
 /** 下一封週報（下週一 9:00）、月報（下個月 1 號 9:00），台灣時間；跟 scripts/report-mail.ps1 的排程一致 */
 export function nextReportTimes(now = new Date()): { week: string; month: string } {
-  const tw = new Date(now.getTime() + 8 * 3600000); // 用 UTC 欄位當台灣時間算
-  const dow = (tw.getUTCDay() + 6) % 7; // 週一＝0
-  const mondayThisWeek = Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate() - dow, 9);
-  const week = tw.getTime() < mondayThisWeek ? mondayThisWeek : mondayThisWeek + 7 * 86400000;
-  const firstThisMonth = Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), 1, 9);
-  const month = tw.getTime() < firstThisMonth ? firstThisMonth : Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth() + 1, 1, 9);
-  const iso = (ms: number) => new Date(ms - 8 * 3600000).toISOString();
+  const { year, month: mo, day } = zoneParts(now, "Asia/Taipei"); // 台灣現在的年月日
+  const dow = (new Date(Date.UTC(year, mo - 1, day)).getUTCDay() + 6) % 7; // 週一＝0
+  const nowMs = now.getTime();
+  // 台灣 09:00＝UTC 01:00（台灣沒有夏令時間）；Date.UTC 會自己處理日期溢位
+  const at = (y: number, m: number, d: number) => Date.UTC(y, m, d, 1);
+  const mondayThisWeek = at(year, mo - 1, day - dow);
+  const week = nowMs < mondayThisWeek ? mondayThisWeek : mondayThisWeek + 7 * 86400000;
+  const firstThisMonth = at(year, mo - 1, 1);
+  const month = nowMs < firstThisMonth ? firstThisMonth : at(year, mo, 1);
+  const iso = (ms: number) => new Date(ms).toISOString();
   return { week: iso(week), month: iso(month) };
 }

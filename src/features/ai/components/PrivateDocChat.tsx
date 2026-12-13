@@ -94,7 +94,7 @@ export default function PrivateDocChat() {
       <label htmlFor="private-doc" className="block text-sm font-normal text-(--text)">
         1. 貼上一份文件 · Paste a document
       </label>
-      <p className="mt-1 text-xs text-(--muted) font-light">常見問題、產品說明、規章都可以；純文字，最多 {MAX_DOC_CHARS.toLocaleString()} 字。</p>
+      <p className="mt-1 text-xs text-(--muted) font-light">常見問題、產品說明、規章都可以；純文字，最多 {MAX_DOC_CHARS.toLocaleString("en-US")} 字。</p>
       <textarea
         id="private-doc"
         value={doc}
@@ -120,7 +120,7 @@ export default function PrivateDocChat() {
           </button>
         )}
         <span className={`ml-auto text-xs font-mono ${tooLong ? "text-(--warn)" : "text-(--muted)"}`}>
-          {docLen.toLocaleString()} ／ {MAX_DOC_CHARS.toLocaleString()}
+          {docLen.toLocaleString("en-US")} ／ {MAX_DOC_CHARS.toLocaleString("en-US")}
         </span>
       </div>
 

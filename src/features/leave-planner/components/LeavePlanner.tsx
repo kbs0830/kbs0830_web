@@ -8,7 +8,7 @@ import { KIND_LABEL, KIND_SHORT, RATING, RATING_RANK, T, jpName, langOf, list, m
 import { DayStrip, HATCH, JpBar, Legend, WEEK_HEAD, kindClass, kindOf, weeksCovering } from "@/features/leave-planner/components/DayParts";
 import SortControl, { type SortOption } from "@/shared/ui/SortControl";
 import { compareBy, useSortState } from "@/shared/client/use-sort";
-import { twYmd } from "@/shared/format";
+import { p2, twYmd } from "@/shared/format";
 import type { Locale } from "@/shared/i18n/config";
 
 // 台灣請假攻略 × 日本連假人潮（2026-12-10）：選年份、選能請幾天假，列出最值得的連休方案，並標出同一段時間日本是不是連假。
@@ -30,7 +30,6 @@ const chipOn = "border-(--accent) bg-(--accent) text-(--bg)";
 const chipOff = "border-(--field-border) text-(--text) hover:border-(--accent) hover:text-(--accent)";
 
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
-const p2 = (n: number) => String(n).padStart(2, "0");
 
 /** 點到某一天時的一句話：日期｜台灣｜日本 */
 /** 括號、冒號：英文頁不能有全形標點（算漢字區段） */

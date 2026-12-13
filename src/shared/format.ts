@@ -67,7 +67,8 @@ export function zoneParts(t: string | number | Date, tz: string): ZoneParts {
   for (const x of zoneFmt(tz).formatToParts(new Date(t))) if (x.type !== "literal") p[x.type] = Number(x.value);
   return { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second };
 }
-const p2 = (n: number) => String(n).padStart(2, "0");
+/** 補零成兩位數（全站只有這一份） */
+export const p2 = (n: number) => String(n).padStart(2, "0");
 /** 某時區的 "HH:mm"（24 小時制） */
 export const zoneClock = (t: string | number | Date, tz: string) => {
   const p = zoneParts(t, tz);

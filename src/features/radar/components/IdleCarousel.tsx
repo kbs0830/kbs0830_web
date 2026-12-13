@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { decodeMetar } from "@/features/metar/lib/metar";
-import { durationText, twClockSec } from "@/shared/format";
+import { durationText, p2, twClockSec } from "@/shared/format";
 import { countdownText } from "@/features/radar/lib/countdown";
 
 // 直播畫面「沒有飛機時」中下方輪播的卡片（2026-11-29，使用者：「小港起飛，小港降落，現在天氣，近三天的雷達資料，這四個圖卡輪轉」；
@@ -366,7 +366,7 @@ function Big({ label, value, sub }: { label: string; value: string; sub?: string
 /** 電報裡的觀測時間 → 「觀測 HH:MM · 台灣時間」 */
 function obsTime(raw: string) {
   const t = decodeMetar(raw).time;
-  return t ? `觀測 ${String((t.hour + 8) % 24).padStart(2, "0")}:${String(t.minute).padStart(2, "0")} · 台灣時間` : "";
+  return t ? `觀測 ${p2((t.hour + 8) % 24)}:${String(t.minute).padStart(2, "0")} · 台灣時間` : "";
 }
 
 /** 雲的白話縮短版（拿掉括號裡的細節，畫面放得下）：「少量雲，雲底 2,000 呎」 */

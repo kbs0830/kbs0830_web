@@ -177,9 +177,14 @@ export default function RadarLiveScreen() {
     // 24 小時掛在 OBS 上沒人看著，不能卡在「離線」或舊畫面出不來（2026-11-29，使用者：「03:44:08 就沒有切換回去」）
     const watchdog = setInterval(() => {
       if (document.hidden || Date.now() - lastOk < 40_000) return;
-      const last = Number(sessionStorage.getItem("live-reload-at") ?? 0);
+      let last = 0; // 讀不到（瀏覽器封鎖網站資料）就當 0，照樣重載
+      try {
+        last = Number(sessionStorage.getItem("live-reload-at") ?? 0);
+      } catch {}
       if (Date.now() - last < 60_000) return;
-      sessionStorage.setItem("live-reload-at", String(Date.now()));
+      try {
+        sessionStorage.setItem("live-reload-at", String(Date.now()));
+      } catch {}
       location.reload();
     }, 10_000);
     const load = async () => {

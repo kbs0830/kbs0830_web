@@ -17,9 +17,10 @@ export interface Holiday {
 }
 
 export const MIN_YEAR = 2022;
+import { p2 } from "@/shared/format";
+
 export const MAX_YEAR = 2099;
 
-const p2 = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${p2(m)}-${p2(d)}`;
 const toMs = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10));
 const fromMs = (ms: number) => new Date(ms).toISOString().slice(0, 10);

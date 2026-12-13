@@ -35,9 +35,6 @@ export const POP_METRICS: PopMetric[] = [
 ];
 export const popMetric = (id: PopMetricId): PopMetric => POP_METRICS.find((m) => m.id === id) ?? POP_METRICS[0];
 
-/** 「顯示」那排多出來的選項（地圖直接畫人口） */
-export const POP_LAYER_ID = "aging";
-export const POP_LAYER_LABEL = "老年人口占比";
 
 /** 投票日前最後一個月底的快照鍵（"2026-11-28" → "2026-10"）；沒有那個月（戶政司月資料 2018 年起）回 null */
 export function snapFor(pop: PopData, date: string | undefined): string | null {

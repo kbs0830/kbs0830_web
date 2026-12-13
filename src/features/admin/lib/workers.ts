@@ -124,7 +124,6 @@ export type WorkersSnapshot = {
   deploy: DeployInfo;
 };
 
-export type Worktree = { name: string; branch: string | null };
 /** 跑 git：回 stdout、失敗 null。測試時換成假的 */
 export type GitRunner = (cwd: string, args: string[]) => Promise<string | null>;
 

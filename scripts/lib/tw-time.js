@@ -14,4 +14,13 @@ const twHour = (ms = Date.now()) => new Date(ms + OFFSET_MS).getUTCHours();
 /** 台灣時間 "YYYY-MM-DD HH:mm"（命令列輸出用；網頁上用 src/shared/format.ts 的 twStamp） @param {number} [ms] */
 const twStamp = (ms = Date.now()) => new Date(ms + OFFSET_MS).toISOString().slice(0, 16).replace("T", " ");
 
-module.exports = { twDate, twHour, twStamp };
+/** 台灣時間的「當天第幾分鐘」0～1439 @param {number} [ms] */
+const twMinutes = (ms = Date.now()) => {
+  const d = new Date(ms + OFFSET_MS);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+};
+
+/** 台灣時間 ISO（YYYY-MM-DDTHH:mm:ss+08:00） @param {number} ms */
+const twIso = (ms) => new Date(ms + OFFSET_MS).toISOString().slice(0, 19) + "+08:00";
+
+module.exports = { twDate, twHour, twStamp, twMinutes, twIso };

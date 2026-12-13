@@ -80,7 +80,7 @@ export function backupPath(pathname) {
 }
 
 /**
- * 請求路徑 → S3 物件 key（對應 build-bundle.mjs 的檔案配置：/ → index.html、/blog/x → blog/x.html、有副檔名照原樣）。
+ * 請求路徑 → 備份裡的檔名（Blob 名稱）（對應 build-bundle.mjs 的檔案配置：/ → index.html、/blog/x → blog/x.html、有副檔名照原樣）。
  * 不合法的路徑回 null（呼叫端當作「備份裡沒有」）：解碼失敗、含 `.`／`..` 區段、反斜線、控制字元。
  * 備份網址是 bucket 加這個 key，主機固定，沒有任何地方會用請求內容決定「連去哪個主機」。
  */
