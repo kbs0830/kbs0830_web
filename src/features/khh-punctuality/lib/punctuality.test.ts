@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DelayStore } from "@/features/airports/lib/airport-delays";
-import { airlineName, bestWorst, headlines, JAPAN_PLACES, MIN_SAMPLE, punctualityReport, windowText } from "@/features/khh-punctuality/lib/punctuality";
+import { airlineName, bestWorst, headlines, isJapanPlace, MIN_SAMPLE, punctualityReport, windowText } from "@/features/khh-punctuality/lib/punctuality";
 
 type E = DelayStore["days"][string][string];
 const e = (code: string, place: string, sched: string, changed: string | null, kind: E["kind"], dir: E["dir"] = "dep"): E => ({ code, dir, place, sched, changed, kind });
@@ -41,10 +41,23 @@ describe("punctualityReport 口徑", () => {
   });
   it("日本線只含日本航點；香港不是", () => {
     expect(r.japan.n).toBe(5);
-    expect(JAPAN_PLACES.has("香港")).toBe(false);
-    expect(JAPAN_PLACES.has("福岡")).toBe(true);
+    expect(isJapanPlace("香港")).toBe(false);
+    expect(isJapanPlace("福岡")).toBe(true);
     expect(r.routes.find((g) => g.label === "香港")?.japan).toBe(false);
     expect(r.routes.find((g) => g.label === "福岡")?.japan).toBe(true);
+  });
+  it("機場代碼表裡的日本機場自動算日本線：不在舊手動名單的（宮古、青森、神戶）也算，看板寫法有斜線或只寫城市也對得上", () => {
+    for (const p of ["宮古", "青森", "神戶", "北九州", "秋田", "東京/羽田", "大阪/關西", "沖繩", "札幌", "米子", "岐阜"]) expect(isJapanPlace(p), p).toBe(true);
+  });
+  it("非日本航點不會被算進日本線（含名字像日本地名的台灣、韓國、中國航點）", () => {
+    for (const p of ["香港", "首爾/仁川", "釜山", "濟州", "曼谷/素萬那普", "上海/浦東", "台北松山", "高雄", "南京", "福州", "金門", "花蓮", "", "/"]) expect(isJapanPlace(p), p).toBe(false);
+  });
+  it("新開的日本航點（舊名單沒有）出現在看板時，算進日本線與航點的 japan 標記", () => {
+    const st = store({ "2026-12-12": [e("IT100", "宮古", "10:00", "10:05", "done"), e("IT101", "胡志明市", "11:00", "11:05", "done")] });
+    const rep = punctualityReport(st, NOW);
+    expect(rep.japan.n).toBe(1);
+    expect(rep.routes.find((g) => g.label === "宮古")?.japan).toBe(true);
+    expect(rep.routes.find((g) => g.label === "胡志明市")?.japan).toBe(false);
   });
   it("航空公司用班號前兩碼，名稱有對照", () => {
     expect(r.airlines.all.map((g) => g.key).toSorted()).toEqual(["BR", "CX"]);

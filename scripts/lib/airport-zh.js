@@ -38,4 +38,13 @@ const COUNTRY_ZH = {
   FR: "法國", DE: "德國", NL: "荷蘭", AE: "阿聯", QA: "卡達", TR: "土耳其", MN: "蒙古", LA: "寮國", BN: "汶萊",
 };
 
-module.exports = { AIRPORT_ZH, COUNTRY_ZH };
+/** 上面「日本」區的 IATA 代碼（新增欄位，2026-12-13；新增日本機場時兩邊都要加，khh-punctuality 的單元測試會檢查對得上） */
+const JAPAN_IATA = [
+  "NRT", "HND", "KIX", "ITM", "NGO", "FUK", "CTS", "OKA", "KOJ", "KMJ", "NGS", "HIJ",
+  "SDJ", "TAK", "MYJ", "KMI", "OIT", "ISG", "MMY", "SHI", "AOJ", "KMQ", "TOY", "UKB",
+  "HKD", "AKJ", "OKJ", "KIJ", "HSG", "KKJ", "UBJ", "IWJ", "TTJ", "YGJ", "MBE", "KUH",
+  "OBO", "MMB", "FKS", "GAJ", "HNA", "AXT", "IBR", "SHM", "TKS", "KCZ", "FSZ", "MMJ",
+  "NKM", "KUM", "TNE", "AMX", "UEO",
+];
+
+module.exports = { AIRPORT_ZH, COUNTRY_ZH, JAPAN_IATA };

@@ -1,6 +1,7 @@
 import type { DelayStore } from "@/features/airports/lib/airport-delays";
 import { delayMinutes } from "@/features/airports/lib/airport-delays";
 import { airlineOf } from "@/features/airport-distance/lib/route-flights";
+import { AIRPORT_ZH, JAPAN_IATA } from "@scripts/lib/airport-zh.js";
 import { twDate } from "@scripts/lib/tw-time.js";
 
 // 小港機場準點率（2026-12-12，工具盤點 N4）。純函式，資料就是延誤記錄器累積的 data/airport-delays.json
@@ -21,11 +22,20 @@ export const LATE_MIN = 15;
 export const MIN_SAMPLE = 20;
 export const WINDOW_DAYS = 30;
 
-/** 看板「對方機場」欄裡的日本機場（2026-12-12 對照 data/airport-delays.json 出現過的值＋BOARD_PLACES；新出現的日本航點要加在這裡，單元測試擋不到） */
-export const JAPAN_PLACES: ReadonlySet<string> = new Set([
-  "福岡", "大阪/關西", "東京/成田", "東京/羽田", "名古屋", "札幌", "沖繩", "熊本", "石垣", "仙台", "岡山", "高松", "小松",
-  "廣島", "鹿兒島", "函館", "靜岡", "茨城", "長崎", "宮崎", "松山", "富山", "米子", "大分", "佐賀", "旭川", "花卷", "新潟", "岐阜",
-]);
+/**
+ * 機場代碼對照表（scripts/lib/airport-zh.js 的 JAPAN_IATA）裡的日本機場中文名，去掉看板寫法的斜線（「東京/成田」→「東京成田」）。
+ * 看板的對方機場欄只寫城市（「沖繩」「札幌」），對照表寫得比較長（「沖繩那霸」），所以用「看板名稱是對照表名稱的開頭」來比。
+ */
+const JAPAN_NAMES: readonly string[] = JAPAN_IATA.map((c) => (AIRPORT_ZH as Record<string, string>)[c]).filter((n): n is string => !!n);
+/** 例外補充：看板有、但對照表沒有的日本航點（2026-12-13：岐阜）。平常不用加，新航點只要在 airport-zh.js 的日本區補上就會自動算進來 */
+export const JAPAN_EXTRA_PLACES: ReadonlySet<string> = new Set(["岐阜"]);
+
+/** 看板「對方機場」欄的值是不是日本機場 */
+export function isJapanPlace(place: string): boolean {
+  if (JAPAN_EXTRA_PLACES.has(place)) return true;
+  const p = place.replaceAll("/", "").trim();
+  return p.length >= 2 && JAPAN_NAMES.some((n) => n.startsWith(p));
+}
 
 /** airlineOf（班號前兩碼對照）沒有收的航空公司：這些是看板上實際出現過的前綴（2026-12-12），名稱是航空公司的通用中文名 */
 const EXTRA_AIRLINES: Record<string, string> = {
@@ -161,7 +171,7 @@ export function punctualityReport(store: DelayStore | null, now: number, windowD
       if (d === null) continue;
       dates.add(date);
       const prefix = e.code.slice(0, 2);
-      const isJp = JAPAN_PLACES.has(e.place);
+      const isJp = isJapanPlace(e.place);
       add(all, e.kind, d);
       bump(places, e.place, e.kind, d);
       bump(air.all, prefix, e.kind, d);
@@ -186,7 +196,7 @@ export function punctualityReport(store: DelayStore | null, now: number, windowD
     all: toGroup("all", "全部", all),
     japan: toGroup("japan", "日本線", japan),
     fukuoka: toGroup("FUK", "福岡", fuk),
-    routes: groups(places, (k) => k, (k) => JAPAN_PLACES.has(k)),
+    routes: groups(places, (k) => k, (k) => isJapanPlace(k)),
     airlines: {
       all: groups(air.all, airlineName),
       japan: groups(air.japan, airlineName),
