@@ -63,9 +63,9 @@ export default {
     ],
   },
   intro:
-    "This site itself. Instead of renting cloud hosting, it runs on a desktop at home (i7-12700 + RTX 3070); my home internet blocks inbound ports 80/443, so it connects out through Cloudflare Tunnel. Beyond the web pages, the point is the automation a one-person operation needs: deployment, monitoring, alerts and backups all run without anyone watching. The six diagrams below cover, in order, the overall architecture, how a request is answered, the deploy pipeline after a push, the day-to-day development workflow, how problems get noticed, and how visitor analytics data flows — each one maps to real scripts in the repository.",
+    "This site itself. Instead of renting cloud hosting, it runs on a desktop at home (i7-12700 + RTX 3070); my home internet blocks inbound ports 80/443, so it connects out through Cloudflare Tunnel. Beyond the web pages, the point is the automation a one-person operation needs: deployment, monitoring, alerts and backups all run without anyone watching. The seven diagrams below cover, in order, the overall architecture, how a request is answered, the deploy pipeline after a push, the day-to-day development workflow, how problems get noticed, the fallback for when the desktop is down, and how visitor analytics data flows — each one maps to real scripts in the repository.",
   architectureCaption:
-    "Solid lines are requests and data; dashed lines only happen at certain times (the second slot that only runs during a deploy, the watchdog's checks, cloud monitoring). Pages Cloudflare has cached never reach the desktop at all; every request that does goes through the front door first, which forwards it to the slot that is currently live.",
+    "Solid lines are requests and data; dashed lines only happen at certain times (the second slot that only runs during a deploy, the watchdog's checks, cloud monitoring, the failover backup synced to the cloud after deploys). Pages Cloudflare has cached never reach the desktop at all; every request that does goes through the front door first, which forwards it to the slot that is currently live.",
   sections: [
     {
       heading: "Architecture",
@@ -144,7 +144,7 @@ export default {
   VD -->|"Passes"| CM["Commit: old version<br/>drains, then exits"]
   CM --> FD{{"Front door<br/>code changed?"}}
   FD -->|"Yes"| RS["Restart front door<br/>check again"]
-  FD -->|"No"| AF["Background: warm-up<br/>320px check<br/>notify search engines"]
+  FD -->|"No"| AF["Background: warm-up<br/>320px check<br/>notify search engines<br/>sync failover backup"]
   RS --> AF
   AF --> GEN["Auto-commit generated<br/>files (skip ci)"]`,
       },
@@ -155,7 +155,7 @@ export default {
         "Type checking doesn't use the one built into next build (TypeScript 6, 88 seconds); it runs after the build with the native TypeScript 7, in about 6 seconds, so even code that skipped the pre-commit checks can't go live. The only failed deploy on 8 December 2026 was stopped right here",
         "The front door does the switch: start the new version → health check (home page 200, the JavaScript file it references 200) → warm up → only then send it new requests. The deploy script then checks again: on failure it rolls back, switching straight back to the old version that is still running, purges the cache and emails me; on success it commits, and the old version finishes its requests (up to 60 seconds) before exiting. If the deploy script dies midway without either command, the front door commits by itself after 15 minutes, so two versions never sit in memory indefinitely",
         "If the front door's own code changed, the front door restarts: deploys only swap the Next slot, and the front door is a long-running process that otherwise keeps running old code — a security fix once sat unapplied for 33 minutes after being pushed for exactly this reason. Now the front door records which files it loaded and their hashes at start-up, and the deploy compares them with the disk, restarting only when something changed",
-        "After a successful deploy, in the background: warm the edge cache from the sitemap, run a 320 px overflow check against production, notify IndexNow and resubmit the sitemap if content changed, and check that the Cloudflare settings haven't drifted; if the diagram SVGs or the résumé PDF changed they are committed automatically, with [skip ci] in the message so they don't trigger another deploy",
+        "After a successful deploy, in the background: warm the edge cache from the sitemap, run a 320 px overflow check against production, notify IndexNow and resubmit the sitemap if content changed, check that the Cloudflare settings haven't drifted, and sync the static pages to the failover backup in the cloud (at most every 6 hours; see Failover below); if the diagram SVGs or the résumé PDF changed they are committed automatically, with [skip ci] in the message so they don't trigger another deploy",
         "The failure email includes the tail of that deploy's log, so the email alone shows where it got stuck; the next successful deploy sends a \"recovered\" email",
       ],
       links: [
@@ -245,6 +245,36 @@ export default {
       ],
     },
     {
+      // 2026-12-13 (A2): mirrors the Chinese section. Backup and sync are live; the Worker has no route yet, so it takes no traffic
+      heading: "Failover",
+      diagram: {
+        title: "Fallback when the desktop is down (backed up, not yet drilled)",
+        caption:
+          "Solid lines run every day today: visitors reach the desktop through the Tunnel, and after every successful deploy the static pages are synced in the background to a private container in Azure East Asia (Hong Kong). Dashed lines are not connected yet: the failover Worker is written and simulated locally, but it is not on the kbs0830.com route, so if the desktop went down right now visitors would still see Cloudflare's error page. Code: scripts/failover/ (worker.mjs, core.mjs, publish-azure.mjs, publish-bg.mjs), scripts/deploy.ps1.",
+        chart: `flowchart TD
+  V["Visitor"] --> CF["Cloudflare edge"]
+  CF -->|"Today"| T["Tunnel → front door<br/>→ Next.js"]
+  CF -.->|"Once routed<br/>not yet drilled"| W["Failover Worker<br/>asks the origin first"]
+  W -.->|"Origin OK<br/>passed through as is"| T
+  W -.->|"530 · timeout · 5xx"| AZ[("Azure East Asia<br/>(Hong Kong)<br/>private container<br/>read-only SAS")]
+  AZ -.-> BP["Backup page<br/>with a backup-mode<br/>notice on top"]
+  DP["Deploy succeeded"] --> SY{{"6 hours since<br/>the last sync?"}}
+  SY -->|"No"| SK["Skip"]
+  SY -->|"Yes"| UP["Background sync<br/>changed files only<br/>write SAS"]
+  UP --> AZ`,
+      },
+      body: [
+        "Why: the site runs on a single desktop. When the power, the internet connection or the Tunnel goes down, Cloudflare can only answer with pages it has cached and shows an error for everything else; once, the Tunnel was down for four days before anyone noticed. The idea: nothing changes day to day, and when the desktop can't answer, visitors get the static version from the latest build",
+        "Status (13 December 2026): the backup is in the cloud and every deploy syncs it automatically, but the failover Worker is not on the route yet, so it takes no traffic. The forced drill, adding the route and a real drill with the Tunnel stopped are still to come; this section will only say it is live after those",
+        "What is backed up: the 1,200 complete static pages rendered at build time, plus the JS, CSS and images they reference — 1,768 files, 131 MB compressed (first publish, 13 December 2026). Live pages such as the radar and airport boards have no backup; in failover mode they return a short \"temporarily offline\" page, and /api/ returns the origin's error unchanged",
+        "Sync: it runs in the background after a successful deploy; the deploy doesn't wait for it, and a failure never fails the deploy. It is skipped if the last successful sync was less than 6 hours ago (every build changes the HTML, so a full sync is about 1,200 files); only changed files are uploaded, old files are deleted only after everything else is uploaded, and a \"this version is complete\" marker is written last. A sync that would delete more than half of the files is refused, so a broken build can't wipe the backup",
+        "Permissions: two SAS tokens that only reach this one container and expire on their own. The one that can write stays on the desktop; the one on Cloudflare can only read, so even if it leaked the backup couldn't be changed. The container allows no anonymous access, and the publish script warns 30 days before a token expires",
+        "Worker rules (once it is routed): when the origin is fine, its response is passed through untouched; only on a timeout, a 530 or a 5xx does it read the backup, adding an X-Failover header and a one-line backup-mode notice at the top of the page. Once the origin is judged down, requests for the next 15 seconds go straight to the backup so not every visitor waits for a timeout. If the Worker itself throws, it falls back to asking the origin directly — it must never make a working site unreachable",
+        "Cost: covered by the student plan's credit, estimated at under US$1 a month (less than 0.2 GB stored; most of the cost is write operations), with budget alerts at US$2 and US$10. The region is East Asia (Hong Kong) because the student plan only allows a few regions; Japan East, the first choice, was blocked at creation",
+      ],
+      links: [{ href: "/blog/tunnel-down-four-days" as Route, label: "Down for 4 days and nobody noticed →" }],
+    },
+    {
       heading: "Analytics",
       diagram: {
         title: "Visitor analytics data flow",
@@ -282,7 +312,7 @@ export default {
       heading: "Quality",
       body: [
         "Dropping the animation library (for CSS, native <dialog> and React View Transitions) and moving to Server Components took mobile home page JavaScript from 225 KB to 170 KB in November 2026. Features have kept arriving since; measured at 390 px wide on 8 December 2026, the mobile home page loads 24 JavaScript files, 252 KB transferred",
-        "Mermaid diagrams on project pages are pre-rendered to SVG with Playwright before each deploy (one light, one dark); when that shipped in November 2026, project page JavaScript fell from 2.8 MB to 565 KB. This page has six diagrams, all pre-rendered the same way, so the browser never downloads mermaid; on phones a diagram that is too wide stops shrinking at 80% and scrolls sideways inside its frame instead, so the text stays readable",
+        "Mermaid diagrams on project pages are pre-rendered to SVG with Playwright before each deploy (one light, one dark); when that shipped in November 2026, project page JavaScript fell from 2.8 MB to 565 KB. This page has seven diagrams, all pre-rendered the same way, so the browser never downloads mermaid; on phones a diagram that is too wide stops shrinking at 80% and scrolls sideways inside its frame instead, so the text stays readable",
         "Content-Security-Policy is enforced and blocked resources are reported automatically. On the day it went live it caught an analytics script that Cloudflare itself injects into pages at the edge — invisible locally, to curl and to automated tests",
         "No page may scroll sideways at 320 px: after every successful deploy, every production page is checked in the background, with an email if anything overflows",
         "A Tailwind v4 lesson: writing theme variables in square brackets (bg-[--accent]) compiles to invalid CSS, and buttons turned completely transparent in light mode. Parentheses are now used everywhere, and docs that show the wrong form on purpose are excluded from the style sources",
@@ -309,5 +339,6 @@ export default {
     WD["Watchdog<br/>every 5 min"] -.->|"Checks, restarts"| FD
     RUN["GitHub Actions<br/>self-hosted runner"] -->|"deploy.ps1"| OLD
   end
-  NX -->|"Server fetch + cache"| API["External APIs<br/>TDX · weather<br/>rates · air quality"]`,
+  NX -->|"Server fetch + cache"| API["External APIs<br/>TDX · weather<br/>rates · air quality"]
+  RUN -.->|"Synced after deploys"| AZ[("Azure East Asia<br/>static backup<br/>failover not yet drilled")]`,
 } satisfies ProjectDetail;

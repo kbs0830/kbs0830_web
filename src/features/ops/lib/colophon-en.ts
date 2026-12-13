@@ -142,6 +142,7 @@ export function colophonNodesEn(f: SiteFacts): Record<string, ColophonNodeText> 
       body: [
         "Every day, everything that is not in git and would truly be lost if it broke (config files, the tunnel credentials, stats data, scheduled task settings) is backed up to a second physical drive, then encrypted with AES-256 and pushed to a private GitHub repository.",
         "Every quarter it automatically downloads the backup from GitHub again, decrypts it and compares it file by file with the local copy. Having a backup and being able to restore from it are two different things.",
+        "A separate copy is for when the desktop itself is down: after each deploy (at most every 6 hours) the site's static pages are synced to a private container in Azure East Asia (Hong Kong). It is backed up but not taking traffic yet; only after a drill will the site switch to it automatically when the desktop is down.",
       ],
       facts: [`Last backup: ${ago(f.lastBackup)}`],
     },
