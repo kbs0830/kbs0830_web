@@ -498,6 +498,18 @@ html[data-theme-vt] *::after {
   from { opacity: 0; }
 }
 
+/* 桌機首頁 Hero 的進場壓短（2026-12-14 麻糬 H10：「Hero 初期只剩淡輪廓字約一秒，像未載入完」）。
+   1920 實測重現：h1 0.3 秒就到位，但副標、標語、按鈕、右欄面板一個接一個淡入，最後一個要 0.95 秒才完全不透明，
+   中間那段整個第一屏是淡灰的。lg 以上把每個元素的延遲 ×0.4、長度最多 0.4 秒 → 全部 0.6 秒內到位。
+   h1（延遲 0、長度 0.3 秒）算出來不變；手機、平板照舊 */
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  #top .enter-up,
+  #top .enter-fade {
+    animation-delay: calc(var(--enter-delay, 0s) * 0.4);
+    animation-duration: min(var(--enter-duration, 0.8s), 0.4s);
+  }
+}
+
 /* 首頁背景場景：canvas 一掛上就慢慢淡入（取代原本的線條骨架屏，2026-11-26） */
 .hero-scene canvas {
   animation: enter-fade 1.2s var(--ease-ma) backwards;

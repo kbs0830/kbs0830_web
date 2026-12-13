@@ -112,6 +112,20 @@ test.describe("桌機 1440×900", () => {
     await expect(page.locator("#top [data-hero-entries]")).toContainText(/旅行ツール\s*\d+/);
   });
 
+  // 2026-12-14 麻糬 H10：桌機 Hero 進場全部 0.6 秒內到位（原本最後一個 0.95 秒，第一屏一直是淡灰的）；h1 照舊 0.3 秒
+  test("Hero 進場：每個淡入元素 0.6 秒內結束，h1 長度 0.3 秒、延遲 0", async ({ page }) => {
+    await gotoReady(page, "/");
+    // 用計算後的樣式（動畫跑完就不在 getAnimations() 裡了）
+    const ms = (v: string) => (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000);
+    const timings = await page.locator("#top .enter-up, #top .enter-fade").evaluateAll((els) =>
+      els.map((el) => { const cs = getComputedStyle(el); return { tag: el.tagName, delay: cs.animationDelay.split(",")[0], duration: cs.animationDuration.split(",")[0] }; }),
+    );
+    expect(timings.length).toBeGreaterThan(5);
+    for (const t of timings) expect(Math.round(ms(t.delay) + ms(t.duration)), `${t.tag} ${t.delay}+${t.duration}`).toBeLessThanOrEqual(600);
+    const h1 = await page.locator("h1").evaluate((el) => [getComputedStyle(el).animationDelay, getComputedStyle(el).animationDuration]);
+    expect(h1.map(ms)).toEqual([0, 300]);
+  });
+
   // 2026-12-14 八方討論共識 3：桌機 6 格（兩排三欄）＋熱門分類連結＋「全部 N 個 →」；手機、平板照舊 3 格（下面手機那組測）
   test("旅行工具：桌機 6 格兩排、高度貼字；下面一列分類連到 /tools#g-<組>、全部 N 個只出現一次", async ({ page }) => {
     await gotoReady(page, "/");
