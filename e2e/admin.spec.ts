@@ -16,6 +16,13 @@ test("站長後台：外部請求 404、本機 200、不進 sitemap", async ({ r
   expect(await (await request.get("/sitemap.xml")).text()).not.toMatch(/\/admin[\/<"]/);
 });
 
+// 後台頁面各自再驗身分（健檢 §5.4-C）：就算 proxy 漏掉某種網址形狀（.rsc、.segments），外部請求也要 404
+test("後台：RSC 與 segment 網址形狀外部也是 404", async ({ request }) => {
+  for (const p of ["/admin/todo.rsc", "/admin/todo.segments/_tree.segment.rsc", "/admin.rsc", "/admin/ops.rsc"]) {
+    expect((await request.get(p, { headers: { "cf-connecting-ip": "203.0.113.9" } })).status(), p).toBe(404);
+  }
+});
+
 // 區網直連（2026-12-04 資安檢查）：前門監聽所有網卡，區網裡的裝置沒有 Cloudflare 標頭，以前會被當成「本機」直接進後台。
 // 用這台機器自己的區網 IP 連回自己（對端位址就不是 loopback），後台、報表、雷達資料頁都要 404；偽造 x-kbs-peer／x-forwarded-for 也不行。沒有區網 IP（CI 只有 loopback）就跳過
 const lanIp = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal && !i.address.startsWith("100."))?.address;

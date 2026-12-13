@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell from "@/features/admin/components/AdminShell";
 import CredentialsView from "@/features/admin/components/CredentialsView";
 import { readCredentials } from "@/features/admin/lib/credentials";
@@ -23,6 +26,7 @@ export default function Page() {
 
 async function AdminCredentials() {
   await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   return (
     <AdminShell title="證照庫" intro={intro}>
       <CredentialsView items={readCredentials()} />

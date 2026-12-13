@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell, { AdminSection } from "@/features/admin/components/AdminShell";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import PageShell from "@/shared/layout/PageShell";
@@ -33,6 +36,7 @@ const KIND = { flights: "每一架次", hourly: "每小時彙總", tracks: "航�
 
 async function AdminRadarCsv() {
   await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   const files = [...listRadarCsv(), ...listRadarTracks()];
   const days = [...new Set(files.map((f) => f.date))];
   const history = dailyHistoryFile();

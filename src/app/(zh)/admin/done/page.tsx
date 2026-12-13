@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell from "@/features/admin/components/AdminShell";
 import DoneList from "@/features/admin/components/DoneList";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
@@ -23,6 +26,7 @@ export default function Page() {
 
 async function AdminDone() {
   await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   // 只帶日期＋標題；全文點開才抓（/api/admin/done，2026-11-26 使用者：「admin 後台開始卡了」）
   let items: { id: number; day: string | null; title: string }[] = [];
   try {

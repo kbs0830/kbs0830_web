@@ -10,6 +10,7 @@
 "use strict";
 
 const crypto = require("node:crypto");
+const { PEER_HEADER } = require("./peer-header.js");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
@@ -35,7 +36,7 @@ function resolveSlot(projectDir, spec) {
 // ── 小工具：對某個 port 打 GET
 function get(port, p, { timeoutMs = 20_000, maxBody = 0, ua = "kbs0830-warmup" } = {}) {
   return new Promise((resolve) => {
-    const req = http.get({ host: "127.0.0.1", port, path: p, headers: { "user-agent": ua }, timeout: timeoutMs }, (res) => {
+    const req = http.get({ host: "127.0.0.1", port, path: p, headers: { "user-agent": ua, ...(p.startsWith("/admin") ? { [PEER_HEADER]: "127.0.0.1" } : {}) }, timeout: timeoutMs }, (res) => {
       const chunks = [];
       let size = 0;
       res.on("data", (c) => {

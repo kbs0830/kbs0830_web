@@ -3,6 +3,9 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell from "@/features/admin/components/AdminShell";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import PageShell from "@/shared/layout/PageShell";
@@ -50,6 +53,7 @@ export default function Page(props: { searchParams: Promise<{ q?: string }> }) {
 
 async function AdminSearch({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   const q = ((await searchParams).q ?? "").slice(0, 100);
   let hits: SearchHit[] = [];
   try {

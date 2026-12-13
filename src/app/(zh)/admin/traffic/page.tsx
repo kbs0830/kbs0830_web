@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell from "@/features/admin/components/AdminShell";
 import AdminView from "@/features/admin/components/AdminView";
 import NotMeToggle from "@/features/stats/components/NotMeToggle";
@@ -25,6 +28,7 @@ export default function Page() {
 
 async function AdminTraffic() {
   await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   return (
     <AdminShell title="流量" intro={intro}>
       <AdminView model={trafficModel()} />

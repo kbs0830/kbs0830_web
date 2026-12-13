@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell from "@/features/admin/components/AdminShell";
 import ReportsView from "@/features/admin/components/ReportsView";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
@@ -19,7 +23,9 @@ export default function Page(props: { searchParams: Promise<{ p?: string; d?: st
   );
 }
 
-function AdminReports(props: { searchParams: Promise<{ p?: string; d?: string }> }) {
+async function AdminReports(props: { searchParams: Promise<{ p?: string; d?: string }> }) {
+  await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   return (
     <AdminShell title="報表" intro={intro}>
       <ReportsView {...props} />

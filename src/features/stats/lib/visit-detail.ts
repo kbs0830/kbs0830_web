@@ -116,8 +116,10 @@ export function emptyDetail(now: Date): VisitDetail {
 export const readDetail = () => readJsonFile<VisitDetail>(detailFile());
 
 const bump = (map: Record<string, number>, key: string, max: number) => {
-  if (map[key] === undefined && Object.keys(map).length >= max) key = "(其他)";
-  map[key] = (map[key] ?? 0) + 1;
+  // Object.hasOwn：主機名叫 constructor／__proto__ 時不會讀到原型上的東西
+  const has = Object.hasOwn(map, key);
+  if (!has && Object.keys(map).length >= max) key = "(其他)";
+  map[key] = (Object.hasOwn(map, key) ? map[key] : 0) + 1;
 };
 
 const emptyDay = (): DayDetail => ({ hours: Array(24).fill(0), pages: {}, referrers: {}, devices: {}, browsers: {}, os: {}, countries: {} });

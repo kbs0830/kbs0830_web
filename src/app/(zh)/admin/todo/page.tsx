@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell, { AdminSection } from "@/features/admin/components/AdminShell";
 import DecisionTable from "@/features/admin/components/DecisionTable";
 import LogList from "@/features/admin/components/LogList";
@@ -39,6 +42,7 @@ export default function Page() {
 
 async function AdminTodo() {
   await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   // 已完成的不送（歷史在 /admin/done；TODO S2，2026-11-27：待辦頁 396KB 裡 59 項已完成的根本不顯示）。「評估過不做」留著，詳細說明點了才抓
   const all = readTodo({ all: true });
   const items = all.filter((i) => i.status !== "done");

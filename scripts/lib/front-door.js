@@ -7,7 +7,7 @@
 //   x-forwarded-for 沒有的話補成訪客的 socket 位址：Next 自己也會這樣補（base-server.js 的 `x-forwarded-for ??= socket.remoteAddress`），
 //   但 worker 看到的 socket 一律是 127.0.0.1（前門），不先補就會把區網直連的訪客也當成 127.0.0.1。其他 x-forwarded-* 讓 Next 自己補，跟以前一樣
 // - 回應：一收到 chunk 就往外寫（pipe），Suspense 串流的頁面（/radar）照樣一段一段出來，不會整頁憋完才送
-// - WebSocket（upgrade）：原封不動接到 worker 的 socket 上（目前網站沒用到；worker 沒處理 upgrade 的話跟以前一樣直接斷）
+// - WebSocket（upgrade）：網站沒用到，一律回 426 後斷線
 // - 版本交接：切到新版之後，還拿著舊版 HTML 的瀏覽器會來要舊版的 /_next/static/…。新版 worker 沒有那些檔案（404），
 //   就從上一版的槽資料夾直接讀檔回應（兩個槽輪流 build，上一版的檔案到下一次部署才會被清）
 // - 唯一會改的回應標頭：公開即時頁 HTML 的 Cache-Control（no-store → no-cache，讓上一頁用得到 bfcache；2026-12-01，見 lib/bfcache-pages.js）
@@ -16,10 +16,9 @@
 const fs = require("node:fs");
 const { redactUrl } = require("./redact-url");
 const http = require("node:http");
-const net = require("node:net");
 const path = require("node:path");
 const { relaxedCacheControl } = require("./bfcache-pages");
-const { PEER_HEADER, setPeerHeader } = require("./peer-header");
+const { setPeerHeader } = require("./peer-header");
 
 // RFC 9110 §7.6.1：只管這一段連線的標頭，代理不能往下傳。
 // ⚠️ 只拿掉這份固定清單，**不理會 Connection 標頭裡列出的名字**（RFC 說那些也要拿掉，但這裡刻意不照做）：
@@ -218,44 +217,10 @@ function createProxy({ getTarget, staticFallbackDirs = () => [], log = () => {} 
     send(req, res, target, 0);
   }
 
-  function upgrade(req, socket, head) {
-    const target = getTarget();
-    if (!target) return socket.destroy();
-    target.inflight++;
-    let released = false;
-    const release = () => {
-      if (!released) {
-        released = true;
-        target.inflight--;
-      }
-    };
-    const upstream = net.connect(target.port, "127.0.0.1", () => {
-      // upgrade 要保留 connection／upgrade 標頭，所以這裡不走 stripHopByHop
-      const lines = [`${req.method} ${req.url} HTTP/1.1`];
-      const raw = req.rawHeaders;
-      let hasXff = false;
-      for (let i = 0; i < raw.length; i += 2) {
-        const name = raw[i].toLowerCase();
-        if (name === PEER_HEADER) continue; // 外面送的不算，下面用真實對端位址重寫
-        if (name === "x-forwarded-for") hasXff = true;
-        lines.push(`${raw[i]}: ${raw[i + 1]}`);
-      }
-      if (!hasXff && socket.remoteAddress) lines.push(`X-Forwarded-For: ${socket.remoteAddress}`);
-      if (socket.remoteAddress) lines.push(`${PEER_HEADER}: ${socket.remoteAddress}`);
-      upstream.write(lines.join("\r\n") + "\r\n\r\n");
-      if (head && head.length) upstream.write(head);
-      upstream.pipe(socket);
-      socket.pipe(upstream);
-    });
-    const done = () => {
-      release();
-      upstream.destroy();
-      socket.destroy();
-    };
-    upstream.on("error", done);
-    socket.on("error", done);
-    upstream.on("close", done);
-    socket.on("close", done);
+  // 網站沒用 WebSocket：upgrade 一律回 426 後斷線（健檢 §5.4-H），不再把原始 socket 接給 worker
+  function upgrade(req, socket) {
+    socket.on("error", () => {});
+    socket.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
   }
 
   return { handle, upgrade };

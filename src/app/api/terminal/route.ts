@@ -10,7 +10,7 @@ export async function GET() {
     {
       uptimeSec: f.processUptime,
       memoryMB: f.memoryMB,
-      node: process.versions.node,
+      node: process.versions.node.split(".")[0], // 只回主版號（健檢 §5.4-H）
       uptime30: f.uptime30,
       lastDeploy: f.lastDeploy,
       deploys90: f.deploys90,

@@ -20,6 +20,8 @@ interface Entry<T> {
 // 同一個 key 在頁面與 API 各抓一次（實測：YouBike 3 分鐘 TTL 內，頁面抓完、按「離我最近」又多打一次 TDX，吃共用額度）。共用同一張表就只抓一次
 const entries = ((globalThis as { __kbsLiveCache?: Map<string, Entry<unknown>> }).__kbsLiveCache ??= new Map<string, Entry<unknown>>());
 
+const MAX_ENTRIES = 500;
+
 interface Cached<T> {
   value: T;
   /** 這份資料是什麼時候抓的（ms） */
@@ -37,6 +39,13 @@ export async function cached<T>(
   let e = entries.get(key) as Entry<T> | undefined;
   if (!e) {
     e = { value: null, at: 0, failedAt: 0, pending: null };
+    // 筆數上限（健檢 §5.4-H）：key 若含使用者輸入會無限長；Map 照插入順序，超過就淘汰最舊的（不動正在抓的）
+    if (entries.size >= MAX_ENTRIES) {
+      for (const [k, v] of entries) {
+        if (!v.pending) entries.delete(k);
+        if (entries.size < MAX_ENTRIES) break;
+      }
+    }
     entries.set(key, e);
   }
   const fresh = e.value !== null && now - e.at < ttlMs;

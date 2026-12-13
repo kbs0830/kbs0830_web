@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { whoIsAdmin } from "@/features/admin/lib/auth";
 import AdminShell from "@/features/admin/components/AdminShell";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import PageShell from "@/shared/layout/PageShell";
@@ -32,6 +35,7 @@ function load() {
 
 async function AdminAsk() {
   await connection();
+  if (!(await whoIsAdmin(await headers()))) notFound();
   const { entries, stats } = load();
   const topics = await topicsOf(entries);
   return (

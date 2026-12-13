@@ -213,30 +213,25 @@ describe("front-door：串流與切換", () => {
 });
 
 describe("front-door：WebSocket（upgrade）", () => {
-  it("upgrade 請求連同 head 原封不動接過去、雙向通", async () => {
+  it("upgrade 一律回 426 後斷線，不接到 worker", async () => {
+    let reached = false;
     const s = http.createServer();
-    let xff = "";
-    s.on("upgrade", (req, socket) => {
-      xff = String(req.headers["x-forwarded-for"]);
-      socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
-      socket.on("data", (d: Buffer) => socket.write(`echo:${d.toString()}`));
+    s.on("upgrade", (_req, socket) => {
+      reached = true;
+      socket.destroy();
     });
     const up = await listen(s);
     const port = await frontDoor(() => ({ port: up, agent: new http.Agent(), inflight: 0 }));
-    const got = await new Promise<string>((resolve, reject) => {
-      const req = http.request({ host: "127.0.0.1", port, path: "/ws", headers: { connection: "Upgrade", upgrade: "websocket" } });
-      req.on("upgrade", (_res, socket) => {
-        socket.on("data", (d: Buffer) => {
-          resolve(d.toString());
-          socket.destroy();
-        });
-        socket.write("hi");
+    const got = await new Promise<string>((resolve) => {
+      let buf = "";
+      const c = net.connect(port, "127.0.0.1", () => {
+        c.write("GET /ws HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n");
       });
-      req.on("error", reject);
-      req.end();
+      c.on("data", (d) => (buf += d.toString()));
+      c.on("close", () => resolve(buf));
     });
-    expect(got).toBe("echo:hi");
-    expect(xff).toBe("127.0.0.1");
+    expect(got).toMatch(/^HTTP\/1\.1 426 /);
+    expect(reached).toBe(false);
   });
 });
 
@@ -288,19 +283,12 @@ describe("x-kbs-peer（2026-12-04 資安檢查：後台門禁認的真實對端�
     expect(forwardHeaders({ headers: { "x-kbs-peer": "127.0.0.1" }, socket: {} })["x-kbs-peer"]).toBeUndefined();
   });
 
-  it("整條前門：worker 收到的是真實對端，不是客戶端自己填的；upgrade 也一樣", async () => {
+  it("整條前門：worker 收到的是真實對端，不是客戶端自己填的", async () => {
     let seen: unknown;
-    let seenUpgrade = "";
     const target = await upstream((req, res) => {
       seen = req.headers["x-kbs-peer"];
       res.end("ok");
     });
-    const raw = http.createServer();
-    raw.on("upgrade", (req, socket) => {
-      seenUpgrade = String(req.headers["x-kbs-peer"]);
-      socket.end("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n");
-    });
-    const rawPort = await listen(raw);
     const port = await frontDoor(() => target);
     await new Promise<void>((resolve, reject) => {
       http.get({ port, host: "127.0.0.1", headers: { "x-kbs-peer": "10.9.9.9" } }, (res) => {
@@ -311,14 +299,5 @@ describe("x-kbs-peer（2026-12-04 資安檢查：後台門禁認的真實對端�
     expect(String(seen)).toMatch(/127\.0\.0\.1$/); // 測試從 loopback 連：是 127.0.0.1（或 ::ffff:127.0.0.1），不是 10.9.9.9
     expect(String(seen)).not.toBe("10.9.9.9");
 
-    const upPort = await frontDoor(() => ({ port: rawPort, agent: new http.Agent(), inflight: 0 }));
-    await new Promise<void>((resolve) => {
-      const s = net.connect(upPort, "127.0.0.1", () => {
-        s.write("GET / HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nX-Kbs-Peer: 10.9.9.9\r\n\r\n");
-      });
-      s.on("data", () => s.end());
-      s.on("close", () => resolve());
-    });
-    expect(seenUpgrade).toMatch(/127\.0\.0\.1$/);
   });
 });
