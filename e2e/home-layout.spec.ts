@@ -72,26 +72,44 @@ test.describe("桌機 1440×900", () => {
     const p = (await panel.boundingBox())!;
     expect(p.x, "面板在右欄、不壓到名字").toBeGreaterThan(h1.x + 600);
     expect(Math.abs(p.y - h1.y), "面板頂緣對齊 h1 頂緣").toBeLessThan(16);
-    const text = (await panel.textContent()) ?? "";
-    const tools = Number(/(\d+)工具/.exec(text.replace(/\s/g, ""))?.[1]);
-    expect(tools).toBeGreaterThan(20);
-    expect(text).toMatch(/\d+\s*作品/);
-    expect(text).toMatch(/\d+\s*篇/);
-    // 數字跟「全部 N 個 →」（03 Tools 標題旁）是同一份資料
-    await expect(page.locator("#tools").getByRole("link", { name: `全部 ${tools} 個 →` })).toBeVisible();
-    // 每一格都是連結、有 data-track
-    for (const t of ["hero-proof-status", "hero-proof-radar", "hero-proof-projects", "hero-proof-tools", "hero-proof-blog"]) await expect(panel.locator(`a[data-track='${t}']`)).toHaveCount(1);
+    // 面板只放即時的兩格（作品／工具／文章數 2026-12-14 搬到第一屏底部的入口列）
+    for (const t of ["hero-proof-status", "hero-proof-radar"]) await expect(panel.locator(`a[data-track='${t}']`)).toHaveCount(1);
+    await expect(panel.locator("a[data-track='hero-proof-tools']")).toHaveCount(0);
     // 舊的熱門工具列已經拿掉
     await expect(page.locator("#top a[data-track^='hero-tool']")).toHaveCount(0);
 
+    // 第一屏底部 6 格入口列（2026-12-14 八方討論共識 2）：整列在第一屏裡、在按鈕下面、不壓到左下天氣和右下 SCROLL
+    const entries = page.locator("#top [data-hero-entries]");
+    await expect(entries).toBeVisible();
+    await expect(entries).toHaveAttribute("aria-label", "網站入口");
+    const keys = ["projects", "tools", "blog", "radar", "ask", "api"];
+    const hrefs = ["/projects", "/tools", "/blog", "/radar", "/ask", "/developers"];
+    for (const [i, k] of keys.entries()) await expect(entries.locator(`a[data-track='hero-entry-${k}']`)).toHaveAttribute("href", hrefs[i]);
+    const eb = (await entries.boundingBox())!;
+    expect(eb.y + eb.height, "入口列在第一屏裡").toBeLessThanOrEqual(900);
+    const btnBottom = (await box("#top a[href='#contact']:visible")).y + 40;
+    expect(eb.y, "入口列在按鈕下面").toBeGreaterThan(btnBottom);
+    expect(eb.y + eb.height, "不壓到右下 SCROLL").toBeLessThanOrEqual(cue.y);
+    expect(eb.y + eb.height, "不壓到左下天氣").toBeLessThanOrEqual((await sky.boundingBox())!.y);
+    // 6 格一排、同一條上緣
+    const tops = await entries.locator("a").evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().top)));
+    expect(new Set(tops).size, "6 格同一排").toBe(1);
+    const text = ((await entries.textContent()) ?? "").replace(/\s/g, "");
+    const tools = Number(/旅行工具(\d+)/.exec(text)?.[1]);
+    expect(tools).toBeGreaterThan(20);
+    expect(text).toMatch(/製作物\d+件/);
+    expect(text).toMatch(/記事\d+篇/);
+    // 數字跟「全部 N 個 →」（03 Tools 標題旁）是同一份資料
+    await expect(page.locator("#tools").getByRole("link", { name: `全部 ${tools} 個 →` }).first()).toBeVisible();
+
     await page.goto("/en");
-    const en = page.locator("#top [data-hero-panel]");
-    await expect(en).toHaveAttribute("aria-label", "Live status");
-    await expect(en).toContainText(/\d+\s*projects/);
-    await expect(en).toContainText(/\d+\s*tools/);
-    await expect(en).toContainText(/\d+\s*notes/);
+    await expect(page.locator("#top [data-hero-panel]")).toHaveAttribute("aria-label", "Live status");
+    const enEntries = page.locator("#top [data-hero-entries]");
+    await expect(enEntries).toHaveAttribute("aria-label", "Explore the site");
+    for (const [i, k] of keys.entries()) await expect(enEntries.locator(`a[data-track='hero-entry-${k}']`)).toHaveAttribute("href", i === 1 ? "/en/tools" : `/en${hrefs[i]}`);
+    expect(await enEntries.innerText(), "英文頁沒有漢字").not.toMatch(/\p{Script=Han}/u);
     await page.goto("/ja");
-    await expect(page.locator("#top [data-hero-panel]")).toContainText(/\d+\s*ツール/);
+    await expect(page.locator("#top [data-hero-entries]")).toContainText(/旅行ツール\s*\d+/);
   });
 
   test("作品：桌機旗艦是本站（封面＋改前→改後數字）、下面 3 列（雷達、選舉地圖、機器人）；「看全部」連到 /projects", async ({ page }) => {

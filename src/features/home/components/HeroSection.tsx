@@ -7,7 +7,7 @@ import HeroBackground from "@/features/home/components/HeroBackground";
 import HeroSky from "@/features/home/components/HeroSky";
 import Typewriter from "@/features/home/components/Typewriter";
 import HeroNameScramble from "@/features/home/components/HeroNameScramble";
-import HeroEvidence, { HeroLivePanel } from "@/features/home/components/HeroEvidence";
+import HeroEvidence, { HeroEntries, HeroLivePanel } from "@/features/home/components/HeroEvidence";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import type { Locale } from "@/shared/i18n/config";
 
@@ -63,7 +63,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
       <HeroNameScramble />
 
       {/* hero-parallax：往下捲時文字往上飄、慢慢淡出（globals.css，CSS scroll-driven，只有桌機） */}
-      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32 xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-x-10 3xl:gap-x-16 xl:items-start`}>
+      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32 lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:pt-28 lg:pb-12 xl:grid xl:content-center xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-x-10 3xl:gap-x-16 xl:items-start`}>
         {/* 桌機靠左（2026-12-08 首頁大改版第二輪，使用者看過置中／靠左模擬圖選靠左；2026-11-26 曾改成置中「這個要在中間阿!」，那時右邊空一大片——
             這次右邊有 3D 八面體（HeroScene Structures 移到右側）跟留白平衡，下面多了證據列）。手機本來就靠左：右側有直書片假名 */}
         {/* 手機（2026-12-09，使用者：「查看作品／聯絡我可以低一點吧」）：字這組 flex-1 在上面的空間垂直置中、按鈕被推到底部（捲動提示上面），拇指好按 */}
@@ -158,14 +158,18 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         <HeroLivePanel locale={locale} style={enter(0.45, 0.5)} />
       </div>
 
+      {/* lg 以上：第一屏底部 6 格入口列（2026-12-14 八方討論共識 2）。上面那塊 flex-1 撐開、內容在剩下的高度裡垂直置中，
+          入口列貼在第一屏底部（下面留 96px 給左下天氣、右下 SCROLL） */}
+      <HeroEntries locale={locale} style={enter(0.4, 0.5)} />
+
       <div
-        className="enter-fade absolute bottom-8 sm:bottom-10 max-sm:[@media(height<720px)]:bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-(--muted) xl:left-auto xl:right-10 3xl:right-16 xl:translate-x-0 xl:flex-row xl:items-end xl:gap-3"
+        className="enter-fade absolute bottom-8 sm:bottom-10 max-sm:[@media(height<720px)]:bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-(--muted) lg:left-auto lg:right-8 xl:right-10 3xl:right-16 lg:translate-x-0 lg:flex-row lg:items-end lg:gap-3"
         style={enter(0.5, 0.5)}
         aria-hidden
         data-scroll-cue
       >
         <span className="max-sm:hidden text-[0.75rem] 3xl:text-[0.8125rem] tracking-[0.4em] uppercase font-mono opacity-60 3xl:opacity-80">Scroll</span>
-        {/* 一顆小光點沿著細線往下滑（globals.css .scroll-cue）。xl 以上整組移到右下角（四角框架），字在線的左邊、底部跟左下的天氣對齊 */}
+        {/* 一顆小光點沿著細線往下滑（globals.css .scroll-cue）。lg 以上整組移到右下角（四角框架；2026-12-14 從 xl 提前到 lg：置中的話會壓到第一屏底部的入口列），字在線的左邊、底部跟左下的天氣對齊 */}
         <div className="relative w-[1px] h-8 sm:h-12 bg-(--border) max-sm:bg-(--muted)/30 overflow-hidden">
           <span className="scroll-cue absolute left-0 top-0 w-[1px] h-4 bg-(--accent)" />
         </div>

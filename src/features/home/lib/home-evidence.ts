@@ -69,3 +69,30 @@ export function loadEvidenceLive(): EvidenceLive {
   }
   return { deployedAt, radarToday, radarOnline, now };
 }
+
+// ── 第一屏底部的 6 格入口列（2026-12-14 八方討論共識 2：「站的招牌」）──
+// 製作物／旅行工具／記事／雷達／問 AI／API·MCP，每格直接連到該頁。**靜態**：數字是 build 時的（跟上面 evidenceCounts 同一份），
+// 不即時抓——即時數字只留 Hero 右欄的狀態卡（6 方選靜態：計器盤多個即時數字故障面大、跟狀態卡重複）。
+export type HeroEntry = { key: string; label: string; value: string; unit?: string; href: Route; hrefLang?: "en"; live?: boolean };
+
+export function heroEntries(locale: Locale): HeroEntry[] {
+  const en = locale === "en";
+  const ja = locale === "ja";
+  const [projects, tools] = evidenceCounts(locale);
+  // 日文：記事は英語版へ（日本語の記事はない）
+  const posts = (ja || en ? getAllPostsEn() : getAllPosts()).length;
+  const L = (zh: string, e: string, j: string) => (ja ? j : en ? e : zh);
+  // 三元會 TS2590（Route 聯集太大，見上面 evidenceCounts），用 if
+  function zhOr(zh: Route, other: Route): Route {
+    if (en || ja) return other;
+    return zh;
+  }
+  return [
+    { key: "projects", label: L("製作物", "Projects", "製作物"), value: String(projects.n), unit: L("件", "", "件"), href: projects.href, hrefLang: ja ? "en" : undefined },
+    { key: "tools", label: L("旅行工具", "Travel tools", "旅行ツール"), value: String(tools.n), unit: L("個", "", "個"), href: tools.href },
+    { key: "blog", label: L("記事", "Notes", "記事（英語）"), value: String(posts), unit: L("篇", "", "本"), href: zhOr("/blog", "/en/blog"), hrefLang: ja ? "en" : undefined },
+    { key: "radar", label: L("自家雷達", "Home radar", "自宅レーダー"), value: "Live", href: zhOr("/radar", "/en/radar"), hrefLang: ja ? "en" : undefined, live: true },
+    { key: "ask", label: L("問 AI", "Ask the AI", "AI に聞く（英語）"), value: "Ask", href: zhOr("/ask", "/en/ask"), hrefLang: ja ? "en" : undefined },
+    { key: "api", label: L("開放 API", "Open API", "公開 API（英語）"), value: "API · MCP", href: zhOr("/developers", "/en/developers"), hrefLang: ja ? "en" : undefined },
+  ];
+}
