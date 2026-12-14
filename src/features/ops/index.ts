@@ -4,7 +4,9 @@
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
 export { groupByMonth, readChangelog, type ChangelogEntry } from "./lib/changelog"; // ← now、seo、stats
-export { readSiteFacts } from "./lib/colophon"; // ← admin
+export { readSiteFacts } from "./lib/colophon"; // ← admin、home
+export { localizedNodes } from "./lib/colophon-nodes"; // ← home
+export { default as ColophonDiagram, type DiagramNode } from "./components/ColophonDiagram"; // ← home
 export { readCspCounts, trustedTypesSummary } from "./lib/csp-reports"; // ← admin
 export { incidents } from "./lib/incidents"; // ← stats
 export { incidentsEn } from "./lib/incidents-en"; // ← stats
