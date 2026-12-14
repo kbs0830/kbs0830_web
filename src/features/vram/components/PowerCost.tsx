@@ -95,6 +95,11 @@ export default function PowerCost({ locale = "zh-Hant" }: { locale?: Locale }) {
           ))}
         </dl>
       )}
+      {r && (
+        <p className="-mt-4 text-[11px] text-(--muted) font-light leading-relaxed">
+          {en ? "A month is counted as 30 days and a year as 12 months (360 days); each figure is rounded on its own, so monthly × 12 can differ from the yearly figure by a unit or two." : "每月以 30 天計、每年以 12 個月（360 天）計；各數字分別四捨五入，所以每月 × 12 可能跟每年差 1～2 度。"}
+        </p>
+      )}
       <div className="flex flex-wrap gap-6 pt-2">
         {field(en ? "VPS rent per month (NT$)" : "VPS 月租（元）", vps, setVps, en ? "A cloud server of similar spec" : "同等規格的雲端主機", V, "vps")}
         {field(en ? "Hardware cost (NT$)" : "硬體另外花了（元）", hw, setHw, en ? "Enter 0 if you already own the computer" : "電腦本來就有就填 0", HW, "hw")}

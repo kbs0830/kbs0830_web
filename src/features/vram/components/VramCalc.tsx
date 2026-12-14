@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { Locale } from "@/shared/i18n/config";
 import { MODEL_PRESETS, QUANTS, VRAM_TIERS, estimateVram, fitVerdict } from "@/features/vram/lib/vram";
@@ -22,9 +23,27 @@ const VERDICT_EN = {
 
 export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
-  const [vram, setVram] = useState(8);
-  const [quant, setQuant] = useState<string>("q4_k_m");
-  const [ctx, setCtx] = useState(8192);
+  const params = useSearchParams();
+  const [vram, setVram] = useState(() => {
+    const g = Number(params.get("gb"));
+    return VRAMS.includes(g) ? g : 8;
+  });
+  const [quant, setQuant] = useState<string>(() => {
+    const q = params.get("q");
+    return QUANTS.find((x) => x.id === q)?.id ?? "q4_k_m";
+  });
+  const [ctx, setCtx] = useState(() => {
+    const c = Number(params.get("ctx")) * 1024;
+    return CONTEXTS.includes(c) ? c : 8192;
+  });
+  // 設定進網址（?gb=24&q=fp16&ctx=32），分享、書籤、重新整理都還原；預設值不寫，其他參數（例如 tab）保留
+  const sync = (key: string, value: string | number, def: string | number) => {
+    const p = new URLSearchParams(location.search);
+    if (String(value) === String(def)) p.delete(key);
+    else p.set(key, String(value));
+    const s = p.toString();
+    history.replaceState(null, "", `${location.pathname}${s ? `?${s}` : ""}${location.hash}`);
+  };
   const cards = VRAM_TIERS.find((t) => t.gb === vram)?.cards ?? [];
   const bits = QUANTS.find((q) => q.id === quant)!.bits;
   const seg = (on: boolean) =>
@@ -60,13 +79,13 @@ export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
         {headline}
       </p>
       <div className="space-y-2">
-        {group(en ? "GPU VRAM" : "顯卡顯存", VRAMS, vram, setVram, (v) => `${v} GB`)}
+        {group(en ? "GPU VRAM" : "顯卡顯存", VRAMS, vram, (v) => { setVram(v); sync("gb", v, 8); }, (v) => `${v} GB`)}
         <p className="text-[11px] text-(--muted) font-light" data-testid="vram-cards">
           {cards.length ? `${vram} GB: ${cards.join(", ")}` : en ? `${vram} GB: older and entry-level cards` : `${vram} GB：舊卡與入門卡`}
         </p>
       </div>
-      {group(en ? "Quantization" : "量化", QUANTS.map((q) => q.id), quant, setQuant, (id) => QUANTS.find((q) => q.id === id)!.name)}
-      {group(en ? "Context length" : "Context 長度", CONTEXTS, ctx, setCtx, (v) => `${v / 1024}K`)}
+      {group(en ? "Quantization" : "量化", QUANTS.map((q) => q.id), quant, (v) => { setQuant(v); sync("q", v, "q4_k_m"); }, (id) => QUANTS.find((q) => q.id === id)!.name)}
+      {group(en ? "Context length" : "Context 長度", CONTEXTS, ctx, (v) => { setCtx(v); sync("ctx", v / 1024, 8); }, (v) => `${v / 1024}K`)}
 
       <table className="w-full text-sm font-light mt-8">
         <thead>
@@ -98,6 +117,9 @@ export default function VramCalc({ locale = "zh-Hant" }: { locale?: Locale }) {
           })}
         </tbody>
       </table>
+      <p className="text-[11px] text-(--muted) font-light leading-relaxed">
+        {en ? "Total = weights + KV cache + about 0.8 GB runtime overhead (not shown as its own column)." : "合計 = 權重 + KV cache + 執行時額外開銷約 0.8 GB（沒有獨立欄位），所以前兩欄相加會比合計少 0.8。"}
+      </p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import VramCalc from "@/features/vram/components/VramCalc";
 import PowerCost from "@/features/vram/components/PowerCost";
@@ -91,7 +92,9 @@ export default function VramView({ locale = "zh-Hant" }: { locale?: Locale }) {
                     ? `Data checked ${DATA_CHECKED} · models: Hugging Face, GPU memory: NVIDIA (sources at the bottom)`
                     : `資料查證日 ${DATA_CHECKED} · 模型取自 Hugging Face、顯存取自 NVIDIA（出處在頁底）`}
                 </p>
-                <VramCalc locale={locale} />
+                <Suspense fallback={<div className="min-h-[760px]" />}>
+                  <VramCalc locale={locale} />
+                </Suspense>
                 <ToolNote locale={locale}>
                   {en ? (
                     <>
