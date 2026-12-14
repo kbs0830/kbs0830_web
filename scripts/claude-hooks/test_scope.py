@@ -90,4 +90,7 @@ check("引號內有括號、一般 commit 訊息放行", h.package_install_only_
 check("引號外註解符號 → 要擋", h.package_install_only_in_quotes(f'echo a # "\n{INSTALL}', R), False)
 check("彎引號 → 要擋", h.package_install_only_in_quotes('echo \u201c' + INSTALL + '\u201d', R), False)
 check("引號內的 # 不影響", h.package_install_only_in_quotes(f'grep "#{INSTALL}" x', R), True)
+check("字中間的 # → 要擋", h.package_install_only_in_quotes(f'echo a#b "x"; {INSTALL}', R), False)
+check("<# 區塊註解 → 要擋", h.package_install_only_in_quotes(f'echo <# "{INSTALL}" #> x', R), False)
+check("引號沒成對 → 要擋", h.package_install_only_in_quotes(f'grep "{INSTALL} x', R), False)
 sys.exit(1 if fails else 0)

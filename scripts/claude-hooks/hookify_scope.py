@@ -262,7 +262,9 @@ def package_install_only_in_quotes(command, rule_regex):
     if re.search(r"[(){}]|<\(|>\(", masked):  # 引號外的括號、大括號、行程替換
         return False
     # 引號外的註解符號會讓兩邊對引號配對的解讀分歧；PowerShell 還把全形／彎引號當引號
-    if re.search(r"(?:^|\s)#", masked) or re.search("[\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f]", command):
+    if "#" in masked or masked.count('"') % 2 or masked.count("'") % 2:  # 引號外任何 #、引號沒成對
+        return False
+    if re.search("[\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f]", command):
         return False
     if not _segments_are_harmless(command, masked):
         return False
