@@ -20,7 +20,7 @@ import type { Route } from "next";
 import { heroEntries, loadEvidenceLive, type EvidenceLive } from "@/features/home/lib/home-evidence";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import type { Locale } from "@/shared/i18n/config";
-import { agoText, nf } from "@/shared/format";
+import { agoText, nf, twClock, twHour } from "@/shared/format";
 import HeroAgo from "@/features/home/components/HeroAgo";
 
 // 連結：上下各擴 8px，點擊範圍 36px（版面高度不變）
@@ -101,27 +101,160 @@ export default function HeroEvidence({ locale, style }: { locale: Locale; style?
 // 證據列（md～xl）跟面板同時在 HTML 裡、用斷點切換；display:none 的那份不進無障礙樹，連結不會重複被念。
 // 天氣不放這裡：xl 以上天氣在 Hero 左下角（四角框架，HeroSky）。
 // 2026-12-14 滿版第一屏：面板跟著名字放大一級（3xl 寬 36rem（填滿右欄）、雷達數字 3.25rem、作品數 2.25rem），在 2560 上跟 160px 的名字份量相當。
-type PanelWords = { title: string; radarTotal: string; radarToday: string; unit: string; since: (md: string) => string };
+type PanelWords = {
+  title: string;
+  radar: string;
+  radarTotal: string;
+  radarToday: string;
+  unit: string;
+  since: (md: string) => string;
+  online: string;
+  offline: string;
+  last: (hm: string) => string;
+  /** 24 小時長條的說明（給螢幕閱讀器，畫面上只有刻度） */
+  hoursLabel: (peakHour: number | null, nowHour: number) => string;
+};
 const PANEL: Record<Locale, PanelWords> = {
-  "zh-Hant": { title: "即時狀態 · Live", radarTotal: "累積收到", radarToday: "今天收到", unit: "架", since: (md) => `自 ${md}` },
-  en: { title: "Live status", radarTotal: "Total", radarToday: "Today", unit: "aircraft", since: (md) => `since ${md}` },
-  ja: { title: "稼働状況 · Live", radarTotal: "累計", radarToday: "今日", unit: "機", since: (md) => `${md}〜` },
+  "zh-Hant": {
+    title: "即時狀態 · Live",
+    radar: "自家雷達",
+    radarTotal: "累積收到",
+    radarToday: "今天收到",
+    unit: "架",
+    since: (md) => `自 ${md}`,
+    online: "收訊中",
+    offline: "離線中",
+    last: (hm) => `最後收到 ${hm}`,
+    hoursLabel: (p, n) => `近 7 天每小時同時收到的架數（平均）${p === null ? "" : `，最多在 ${p} 時`}；現在是 ${n} 時`,
+  },
+  en: {
+    title: "Live status",
+    radar: "Home radar",
+    radarTotal: "Total",
+    radarToday: "Today",
+    unit: "aircraft",
+    since: (md) => `since ${md}`,
+    online: "Receiving",
+    offline: "Offline",
+    last: (hm) => `last ${hm}`,
+    hoursLabel: (p, n) => `Aircraft in range by hour, 7-day average${p === null ? "" : `, busiest at ${p}:00`}; it is ${n}:00 now`,
+  },
+  ja: {
+    title: "稼働状況 · Live",
+    radar: "自宅レーダー",
+    radarTotal: "累計",
+    radarToday: "今日",
+    unit: "機",
+    since: (md) => `${md}〜`,
+    online: "受信中",
+    offline: "オフライン",
+    last: (hm) => `最終受信 ${hm}`,
+    hoursLabel: (p, n) => `直近 7 日の時間帯別の同時受信数（平均）${p === null ? "" : `、最多は ${p} 時`}、いまは ${n} 時`,
+  },
 };
 
 const panelRow = "py-4 3xl:py-5 border-t border-(--border)";
 const panelLink = "hover:text-(--accent) transition-colors";
 
+// ── 雷達格（2026-12-14 使用者：「雷達區塊你重新設計!」）：克制的小儀表 ──
+//   自家雷達                         ● 收訊中 · 最後收到 14:32
+//   累積收到 自 11/21     今天收到
+//   3,811 架              119 架
+//   ▁▂▁▁▁▁▂▄▆▇█▇▆▆▅▆▇▇▆▅▄▃▂▁   ← 近 7 天每小時「同時最多幾架」的平均；現在這一小時全強調色、其他淡
+//   0      6      12      18      24
+// 整格是一個連結（/radar）。只有架數、時間；沒有位置、地名、航班。
+// 不跳版：串流中（live＝null）、沒有雷達資料、有資料三種狀態是同一個結構——數字畫「—」、長條只剩底線、狀態那行留著，所以一樣高。
+// 長條容器固定高（h-7／3xl h-9），每根用 % 高度，數字大小不影響版面。
+const HOUR_TICKS = [0, 6, 12, 18, 24] as const;
+
+function RadarBars({ hours, nowHour }: { hours: (number | null)[] | null; nowHour: number | null }) {
+  const list = hours ?? Array.from({ length: 24 }, () => null);
+  const max = Math.max(1, ...list.map((h) => h ?? 0));
+  return (
+    <>
+      <span aria-hidden className="mt-5 3xl:mt-6 flex items-end gap-1 3xl:gap-1.5 h-7 3xl:h-9 border-b border-(--border)">
+        {list.map((h, i) => (
+          <span
+            key={i}
+            data-now={i === nowHour ? "" : undefined}
+            className={!h ? "flex-1" : `flex-1 rounded-t-[1px] bg-(--accent) ${i === nowHour ? "" : "opacity-30"}`}
+            style={!h ? undefined : { height: `${Math.max(8, (h / max) * 100)}%` }}
+          />
+        ))}
+      </span>
+      <span aria-hidden className="mt-1.5 flex justify-between font-mono text-[0.625rem] 3xl:text-[0.6875rem] leading-none tabular-nums opacity-80">
+        {HOUR_TICKS.map((t) => (
+          <span key={t}>{t}</span>
+        ))}
+      </span>
+    </>
+  );
+}
+
+function RadarCell({ locale, live }: { locale: Locale; live: EvidenceLive | null }) {
+  const w = WORDS[locale];
+  const p = PANEL[locale];
+  // 沒設定雷達（測試站、新機器）：radarToday 是 null
+  const has = live !== null && live.radarToday !== null;
+  const today = live !== null && live.radarToday !== null ? nf.format(live.radarToday) : "—";
+  const total = live?.radarTotal != null ? nf.format(live.radarTotal) : "—";
+  const since = live?.radarSince ? p.since(`${Number(live.radarSince.slice(5, 7))}/${Number(live.radarSince.slice(8, 10))}`) : null;
+  const nowHour = live ? twHour(live.now) : null;
+  const hours = has ? (live?.radarHours ?? null) : null;
+  let peakHour: number | null = null;
+  if (hours) for (const [i, h] of hours.entries()) if (h !== null && (peakHour === null || h > (hours[peakHour] ?? 0))) peakHour = i;
+  const state = live === null ? "pending" : !has ? "none" : live.radarOnline ? "online" : "offline";
+  const lastAt = has ? (live?.radarLastAt ?? null) : null;
+  const num = "font-mono font-light text-[2.125rem] xl:text-[2.5rem] 3xl:text-[3.25rem] leading-none tracking-tight text-(--text)";
+  return (
+    <Link href={w.radarHref} data-track="hero-proof-radar" data-radar-state={state} className={`${panelRow} ${panelLink} block`}>
+      {/* 第一行：名稱＋狀態（線上＝強調色實心點、離線＝空心點）。「最後收到」有時間才寫 */}
+      <span className="flex items-baseline justify-between gap-3 mb-3 3xl:mb-4 whitespace-nowrap">
+        <span className={keyClass}>{p.radar}</span>
+        <span className="flex items-center gap-1.5 font-mono text-[0.6875rem] 3xl:text-xs tabular-nums">
+          {state === "pending" ? (
+            "—"
+          ) : state === "none" ? (
+            w.radarOff
+          ) : (
+            <>
+              <span aria-hidden className={`size-1.5 rounded-full ${state === "online" ? "bg-(--accent)" : "border border-(--muted)"}`} />
+              {state === "online" ? p.online : p.offline}
+              {lastAt !== null && <span>· {p.last(twClock(lastAt))}</span>}
+            </>
+          )}
+        </span>
+      </span>
+      <span className="grid grid-cols-2 gap-x-5">
+        <span className="block min-w-0" data-radar-total={live?.radarTotal ?? undefined}>
+          <span className="mb-2 flex items-baseline gap-x-2 whitespace-nowrap">
+            {p.radarTotal}
+            {since && <span className="text-[0.6875rem] 3xl:text-xs opacity-80">{since}</span>}
+          </span>
+          <span className="block whitespace-nowrap">
+            <span className={num}>{total}</span>
+            <span className="ml-1.5">{p.unit}</span>
+          </span>
+        </span>
+        <span className="block min-w-0">
+          <span className="mb-2 block whitespace-nowrap">{p.radarToday}</span>
+          <span className="block whitespace-nowrap">
+            <span className={num}>{today}</span>
+            <span className="ml-1.5">{p.unit}</span>
+          </span>
+        </span>
+      </span>
+      {nowHour !== null && hours && <span className="sr-only">{p.hoursLabel(peakHour, nowHour)}</span>}
+      <RadarBars hours={hours} nowHour={hours ? nowHour : null} />
+    </Link>
+  );
+}
+
 /** 面板上半（稼働中、雷達）。live 是 null＝串流中，數字畫「—」，版面高度跟有資料時一樣 */
 function PanelLive({ locale, live }: { locale: Locale; live: EvidenceLive | null }) {
   const w = WORDS[locale];
-  const p = PANEL[locale];
   const at = live?.deployedAt ?? null;
   const deployed = at !== null && live ? <HeroAgo at={at} locale={locale} initial={agoText(live.now - at, locale)} /> : live ? null : "—";
-  const radar = live ? (live.radarToday != null ? nf.format(live.radarToday) : null) : "—";
-  // 累積：串流中畫「—」（跟有資料時同高同寬）；讀不到累積（null）就只剩「今天收到」一欄
-  const total = live ? (live.radarTotal != null ? nf.format(live.radarTotal) : null) : "—";
-  const since = live?.radarSince ? p.since(`${Number(live.radarSince.slice(5, 7))}/${Number(live.radarSince.slice(8, 10))}`) : null;
-  const num = "font-mono font-light text-[2.125rem] xl:text-[2.5rem] 3xl:text-[3.25rem] leading-none tracking-tight text-(--text)";
   return (
     <>
       <Link href={w.statusHref} data-track="hero-proof-status" className={`${panelRow} ${panelLink} flex items-center gap-2.5`}>
@@ -134,36 +267,7 @@ function PanelLive({ locale, live }: { locale: Locale; live: EvidenceLive | null
           </span>
         )}
       </Link>
-      <Link href={w.radarHref} data-track="hero-proof-radar" className={`${panelRow} ${panelLink} block`}>
-        {radar !== null ? (
-          <span className={`grid ${total !== null ? "grid-cols-2 gap-x-5" : "grid-cols-1"} items-end`}>
-            {total !== null && (
-              <span className="block min-w-0" data-radar-total={live?.radarTotal ?? undefined}>
-                <span className="mb-2.5 flex items-baseline gap-x-2 whitespace-nowrap">
-                  {p.radarTotal}
-                  {since && <span className="text-[0.6875rem] 3xl:text-xs opacity-80">{since}</span>}
-                </span>
-                <span className="block whitespace-nowrap">
-                  <span className={num}>{total}</span>
-                  <span className="ml-1.5">{p.unit}</span>
-                </span>
-              </span>
-            )}
-            <span className="block min-w-0">
-              <span className="mb-2.5 block whitespace-nowrap">{p.radarToday}</span>
-              <span className="block whitespace-nowrap">
-                <span className={num}>{radar}</span>
-                <span className="ml-1.5">{p.unit}</span>
-              </span>
-            </span>
-          </span>
-        ) : (
-          <>
-            <span className="block mb-2.5">{p.radarToday}</span>
-            <span className="block leading-[2.125rem] xl:leading-[2.5rem] 3xl:leading-[3.25rem]">{w.radarOff}</span>
-          </>
-        )}
-      </Link>
+      <RadarCell locale={locale} live={live} />
     </>
   );
 }

@@ -1,8 +1,6 @@
 // Server Component：文字在 server 產生，進場淡入是純 CSS（globals.css .enter-up），
 // HTML 一到就開始播、不必等 hydration。需要瀏覽器的只有 3D 背景、打字效果、磁吸按鈕。
 import type { CSSProperties } from "react";
-import Magnetic from "@/shared/ui/Magnetic";
-import Underline, { underlineLinkClass } from "@/shared/ui/Underline";
 import HeroBackground from "@/features/home/components/HeroBackground";
 import HeroSky from "@/features/home/components/HeroSky";
 import Typewriter from "@/features/home/components/Typewriter";
@@ -147,19 +145,24 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
           <HeroScrollHint locale={locale} />
         </div>
 
-        <div className="enter-up hidden sm:flex flex-row gap-10 items-center xl:col-start-1 xl:row-start-2" style={enter(0.35, 0.5)}>
-          <Magnetic>
-            <a href="#portfolio" className={`${underlineLinkClass} 3xl:text-base text-(--text)`}>
-              {ja ? "作品を見る" : en ? "View Work" : "查看作品 · View Work"}
-              <Underline />
-            </a>
-          </Magnetic>
-          <Magnetic>
-            <a href="#contact" className={`${underlineLinkClass} 3xl:text-base text-(--muted) hover:text-(--text)`}>
-              {ja ? "連絡する" : en ? "Contact" : "聯絡我 · Contact"}
-              <Underline />
-            </a>
-          </Magnetic>
+        {/* 平板、桌機的兩顆按鈕（2026-12-14，使用者看桌機深色截圖：「查看作品聯絡我可以稍微顯眼點」）：
+            原本是細底線文字（Underline＋Magnetic 磁吸），改成跟手機同一套——主按鈕實心 --accent、次按鈕外框，高 48px。
+            hover 只換顏色（transition-colors），不位移、不磁吸（設計系統「不跳不彈」）。h1 在上面、不受影響 */}
+        <div className="enter-up hidden sm:flex flex-row gap-4 3xl:gap-5 items-center xl:col-start-1 xl:row-start-2" style={enter(0.35, 0.5)}>
+          <a
+            href="#portfolio"
+            data-track="hero-cta-work"
+            className="inline-flex items-center justify-center h-12 3xl:h-14 px-7 3xl:px-9 rounded-sm bg-(--accent) border border-(--accent) text-(--bg) text-sm 3xl:text-base font-light tracking-wide hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          >
+            {ja ? "作品を見る" : en ? "View work" : "查看作品"}
+          </a>
+          <a
+            href="#contact"
+            data-track="hero-cta-contact"
+            className="inline-flex items-center justify-center h-12 3xl:h-14 px-7 3xl:px-9 rounded-sm border border-(--field-border) bg-(--bg)/60 text-(--text) text-sm 3xl:text-base font-light tracking-wide hover:border-(--accent) hover:text-(--accent) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+          >
+            {ja ? "連絡する" : en ? "Contact" : "聯絡我"}
+          </a>
         </div>
 
         {/* 即時行情列（2026-12-14，使用者：「股票的東西可以在首頁!第一頁!資料要最新的!!!」）。

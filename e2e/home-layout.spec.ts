@@ -82,7 +82,14 @@ test.describe("桌機 1440×900", () => {
     await expect(panel).toBeVisible();
     await expect(panel).toHaveAttribute("aria-label", "即時狀態 · Live");
     await expect(panel).toContainText("稼働中");
-    await expect(panel).not.toContainText("—"); // Suspense 的 fallback 已經換成真的資料
+    // Suspense 的 fallback 已經換成真的資料（測試站沒有雷達：none；正式站：online／offline）
+    await expect(panel.locator("a[data-track='hero-proof-radar']")).not.toHaveAttribute("data-radar-state", "pending");
+    // 雷達格（2026-12-14 重新設計）：累積／今天兩欄＋24 根小時長條＋0～24 刻度；整格連到 /radar
+    const radarCell = panel.locator("a[data-track='hero-proof-radar']");
+    await expect(radarCell).toHaveAttribute("href", "/radar");
+    await expect(radarCell).toContainText("累積收到");
+    await expect(radarCell).toContainText("今天收到");
+    expect(await radarCell.locator("[aria-hidden] > span").evaluateAll((els) => els.filter((e) => e.parentElement?.className.includes("items-end")).length), "24 根小時長條").toBe(24);
     const p = (await panel.boundingBox())!;
     expect(p.x, "面板在右欄、不壓到名字").toBeGreaterThan(h1.x + 600);
     expect(Math.abs(p.y - h1.y), "面板頂緣對齊 h1 頂緣").toBeLessThan(16);

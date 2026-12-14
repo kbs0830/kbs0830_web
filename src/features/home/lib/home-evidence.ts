@@ -6,7 +6,7 @@ import { TOOL_JA } from "@/shared/registry/tool-ja";
 import { listedProjects } from "@/features/projects/lib/projects";
 import { getAllPosts } from "@/features/blog/lib/blog";
 import { getAllPostsEn } from "@/features/blog/lib/blog-en";
-import { apiRadar, radarTotal } from "@/features/radar/lib/radar-api";
+import { apiRadar, radarLive, radarTotal } from "@/features/radar/lib/radar-api";
 import { readDeploys } from "@/features/ops/lib/status";
 import { localeHref } from "@/shared/i18n/config";
 
@@ -45,6 +45,10 @@ export type EvidenceLive = {
   /** 雷達累積收到幾架次（永不歸零，跟 /radar 同一份）與起算日 "YYYY-MM-DD"；讀不到是 null（只有架數與日期，沒有位置） */
   radarTotal: number | null;
   radarSince: string | null;
+  /** 近 7 天每小時「最多同時幾架」的平均（0～23 時，台灣時間；沒資料的時段 null）。整個讀不到是 null */
+  radarHours: (number | null)[] | null;
+  /** 最後一次收到飛機的時間（ms，只有時間、沒有位置）；沒有是 null */
+  radarLastAt: number | null;
   now: number;
 };
 
@@ -61,14 +65,24 @@ export function loadEvidenceLive(): EvidenceLive {
   }
   let radarToday: number | null = null;
   let radarOnline = false;
+  let radarLastAt: number | null = null;
   try {
     const r = apiRadar(now);
     if (r.configured) {
       radarToday = r.today.unique;
       radarOnline = r.online;
+      const last = r.lastAircraftAt ? Date.parse(r.lastAircraftAt) : NaN;
+      radarLastAt = Number.isFinite(last) ? last : null;
     }
   } catch {
     radarToday = null;
+  }
+  let radarHours: (number | null)[] | null = null;
+  try {
+    const h = radarLive(now)?.hours;
+    radarHours = Array.isArray(h) && h.length === 24 ? h : null;
+  } catch {
+    radarHours = null;
   }
   let total: number | null = null;
   let since: string | null = null;
@@ -81,7 +95,7 @@ export function loadEvidenceLive(): EvidenceLive {
   } catch {
     total = null;
   }
-  return { deployedAt, radarToday, radarOnline, radarTotal: total, radarSince: since, now };
+  return { deployedAt, radarToday, radarOnline, radarTotal: total, radarSince: since, radarHours, radarLastAt, now };
 }
 
 // ── 第一屏底部的 6 格入口列（2026-12-14 八方討論共識 2：「站的招牌」）──
