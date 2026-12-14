@@ -8,7 +8,7 @@ import RouteTimetable from "@/features/airport-distance/components/RouteTimetabl
 import RouteBothWays from "@/features/airport-distance/components/RouteBothWays";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import { breadcrumbLd } from "@/shared/site/json-ld";
-import { destinationsOf, originsOf, routeInfo, routeSlug, withCode, withCodeEn, type RouteInfo } from "@/features/airport-distance/lib/popular-routes";
+import { CITY_AIRPORTS, destinationsOf, originsOf, routeInfo, routeSlug, withCode, withCodeEn, type RouteInfo } from "@/features/airport-distance/lib/popular-routes";
 import { AIR_SCHEDULE_UPDATED } from "@/features/airport-distance/lib/air-schedule";
 import { hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 import type { Locale } from "@/shared/i18n/config";
@@ -56,6 +56,15 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
   // 桌機側欄：答案摘要＋同目的地的其他機場（表定時間，沒有直飛寫粗估）
   const sched = scheduledMinutes(r);
   const weekly = flights.reduce((n, f) => n + f.weekly, 0);
+  // 第一屏（2026-12-14 CTR 換方向）：有班表的航線把「搜尋結果沒有的」放前面——班表時間、每週幾班、最早／最晚幾點飛幾點到；沒有班表的照舊（距離、粗估、時差）
+  const s = r.sched;
+  const first = s ? flights.find((f) => f.code === s.first)! : null;
+  const last = s ? flights.find((f) => f.code === s.last)! : null;
+  const toSn = en ? r.to.snEn : r.to.sn;
+  // 落地後的下一步：日本 7 個大機場有「機場到市區」頁（slug＝小寫代碼）；回台灣的頁沒有
+  // 路徑先存成 string 再交給 toolPath（Route 跟 null 放進同一個三元運算，帶 .next 型別的 tsc 會報 TS2590 union 太複雜；先當 string，用的時候再轉 Route）
+  const cityPath: string = `/tools/airport-to-city/${r.to.code.toLowerCase()}`;
+  const toCity: string | null = !r.inbound && CITY_AIRPORTS.has(r.to.code) ? (toolPath(locale, cityPath) as string) : null;
   const arrow = (x: RouteInfo) => (en ? `${x.from.snEn} → ${x.to.snEn}` : `${x.from.sn}→${x.to.sn}`);
   const sideTime = (x: RouteInfo) => {
     const m = scheduledMinutes(x);
@@ -83,7 +92,27 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
         top={
           <>
       <dl className="grid grid-cols-2 lg:grid-cols-3 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
-        {(en
+        {(s && first && last
+          ? en
+            ? [
+                ["Scheduled flight time", hm(s.min / 60, "en"), s.other !== null ? `${r.inbound ? "from Taiwan" : "return"} ${hm(s.other / 60, "en")}` : "MOTC TDX timetable"],
+                ["Direct flights a week", `${s.weekly}`, `${s.airlines} airline${s.airlines === 1 ? "" : "s"}`],
+                ...(s.first === s.last
+                  ? [["Departs (local time)", first.dep, `arrives ${toSn} ${first.arr}`], ["Straight-line distance", `${nf.format(roundDist(r.km))} km`, `rough estimate ${hm(r.hours, "en")}`]]
+                  : [["First departure", first.dep, `arrives ${toSn} ${first.arr}`], ["Last departure", last.dep, `arrives ${toSn} ${last.arr}`]]),
+                ["Time difference", "Japan +1 hour", "Japan is ahead of Taiwan"],
+                ...(s.first === s.last ? [] : [["Straight-line distance", `${nf.format(roundDist(r.km))} km`, `${nf.format(roundDist(r.miles))} mi`]]),
+              ]
+            : [
+                ["班表飛行時間", hm(s.min / 60), s.other !== null ? `${r.inbound ? "去程" : "回程"} ${hm(s.other / 60)}` : "交通部 TDX 表定"],
+                ["直飛每週", `${s.weekly} 班`, `${s.airlines} 家航空`],
+                ...(s.first === s.last
+                  ? [["起飛（當地時間）", first.dep, `${first.arr} 到${toSn}`], ["直線距離", `${nf.format(roundDist(r.km))} km`, `粗估 ${hm(r.hours)}`]]
+                  : [["最早起飛", first.dep, `${first.arr} 到${toSn}`], ["最晚起飛", last.dep, `${last.arr} 到${toSn}`]]),
+                ["時差", "日本 +1 小時", "日本比台灣快"],
+                ...(s.first === s.last ? [] : [["直線距離", `${nf.format(roundDist(r.km))} km`, `${nf.format(roundDist(r.miles))} mi`]]),
+              ]
+          : en
           ? [
               ["Straight-line distance", `${nf.format(roundDist(r.km))} km`, `${nf.format(roundDist(r.miles))} mi`],
               ["Approx. flight time", hm(r.hours, "en"), "incl. takeoff and taxiing"],
@@ -111,7 +140,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
         ))}
       </dl>
 
-      <p className="text-base sm:text-lg font-light text-(--text) leading-relaxed mb-10">
+      <p className={`text-base sm:text-lg font-light text-(--text) leading-relaxed ${s ? "mb-4" : "mb-10"}`}>
         {en ? r.en.answer : r.answer}
         {en ? ` ${r.en.zone}. ` : `${r.zone}。`}
         {flights.length > 0
@@ -122,6 +151,22 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
             ? "This site has no direct-flight data for this route (see below)."
             : "本站沒有這條航線的直飛班次資料（見下方說明）。"}
       </p>
+      {s && (
+        <ul className="mb-10 text-sm font-light">
+          <li>
+            <a href="#direct-flights" className={link}>
+              {en ? `All ${flights.length} flight numbers with times and days ↓` : `看全部 ${flights.length} 個班號的起降時刻與週幾飛 ↓`}
+            </a>
+          </li>
+          {toCity && (
+            <li>
+              <Link href={toCity as Route} className={link}>
+                {en ? `After landing: ${r.to.nameEn} to the city →` : `落地後：${r.to.name}到市區要多久 →`}
+              </Link>
+            </li>
+          )}
+        </ul>
+      )}
       <RouteBothWays r={r} locale={locale} />
           </>
         }
@@ -129,7 +174,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
           <>
             <AsideSummary
               label={en ? "In short" : "重點 · Summary"}
-              big={`${arrow(r)} ${en ? r.en.time : r.time}`}
+              big={`${arrow(r)} ${en ? r.en.flightTime : r.flightTime}`}
               lines={[
                 en ? `${nf.format(roundDist(r.km))} km in a straight line` : `直線 ${nf.format(roundDist(r.km))} km`,
                 weekly > 0
@@ -151,7 +196,7 @@ export default function AirportRouteView({ r, locale = "zh-Hant" }: { r: RouteIn
       >
       {r.board && <RouteTimetable r={r} locale={locale} />}
 
-      <section className="mb-10">
+      <section id="direct-flights" className="mb-10 scroll-mt-24">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{en ? "Direct flights" : "直飛航空與班號 · Direct flights"}</h2>
         {flights.length > 0 ? (
           <>

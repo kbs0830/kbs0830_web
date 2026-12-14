@@ -27,6 +27,9 @@ const href = (slug: string) => `/ja/tools/airport-distance/${slug}` as Route;
 export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
   const ja = routeJa(r);
   const flights = ja.flights;
+  const s = r.sched;
+  const first = s ? flights.find((f) => f.code === s.first) : null;
+  const last = s ? flights.find((f) => f.code === s.last) : null;
   const from = AIRPORT_JA[r.from.code];
   const to = AIRPORT_JA[r.to.code];
   // 日本発（回程）だけ日本語版がある：同じ出発地の台湾の別空港、同じ到着地への日本の別空港
@@ -63,11 +66,36 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
         asideLabel="要点と関連ページ"
         top={
           <>
-      <p className="text-lg font-light text-(--text) leading-relaxed mb-10">
+      {s && first && last && (
+        // 2026-12-14：検索結果にない「週何便・何時発」を最初に（中文版の第一屏と同じ考え方）
+        <dl className="grid grid-cols-2 gap-px bg-(--border) border border-(--border) rounded-sm overflow-hidden mb-6">
+          {[
+            ["直行便", `週${s.weekly}便`, `${s.airlines}社`],
+            ...(s.first === s.last ? [["出発（現地時間）", first.dep, `${to.label} ${first.arr}着`]] : [["始発便", first.dep, `${to.label} ${first.arr}着`], ["最終便", last.dep, `${to.label} ${last.arr}着`]]),
+            ["時刻表の所要時間", hm(s.min / 60, "ja"), s.other !== null ? `台湾発 ${hm(s.other / 60, "ja")}` : "台湾交通部TDX"],
+          ].map(([term, value, sub]) => (
+            <div key={term} className="bg-(--bg) px-4 py-4 flex flex-col-reverse">
+              <dt className="text-[11px] text-(--muted) font-mono tracking-wide">
+                {term}
+                <span className="block mt-0.5">{sub}</span>
+              </dt>
+              <dd className="text-xl font-light text-(--text) font-mono mb-1">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className={`text-lg font-light text-(--text) leading-relaxed ${s ? "mb-4" : "mb-10"}`}>
         {ja.answer}
         {ja.zone}。
         {flights.length > 0 ? `直行便：${airlines}（便名は下にあります）。` : "このサイトにはこの路線の直行便のデータがありません（下の説明をご覧ください）。"}
       </p>
+      {s && (
+        <p className="mb-10 text-sm font-light">
+          <a href="#direct-flights" className={`inline-block py-2 ${link}`}>
+            全{flights.length}便の時刻と運航曜日を見る ↓
+          </a>
+        </p>
+      )}
       <RouteBothWays r={r} locale="ja" />
           </>
         }
@@ -75,7 +103,7 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
           <>
             <AsideSummary
               label="要点"
-              big={`${arrow(r)} ${ja.time}`}
+              big={`${arrow(r)} ${ja.flightTime}`}
               lines={[
                 `直線距離 ${nf.format(roundDist(r.km))} km`,
                 weekly > 0 ? `直行便 週${weekly}便${sched !== null ? `・時刻表で約${minutesText(sched, "ja")}` : ""}` : "直行便のデータなし",
@@ -108,7 +136,7 @@ export default function AirportRouteJaView({ r }: { r: RouteInfo }) {
         ))}
       </dl>
 
-      <section className="mb-10">
+      <section id="direct-flights" className="mb-10 scroll-mt-24">
         <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">直行便の航空会社と便名</h2>
         {flights.length > 0 ? (
           <>

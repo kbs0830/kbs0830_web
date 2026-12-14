@@ -2,7 +2,8 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { arrivalClock, flightHours, greatCircleKm, hm, roundDist } from "@/features/airport-distance/lib/flight-calc";
 import { routeJa } from "@/features/airport-distance/lib/popular-routes-ja";
-import { allRouteSlugs, DESTINATIONS, hmShortEn, ORIGINS, routeInfo, routeSlug } from "@/features/airport-distance/lib/popular-routes";
+import { allRouteSlugs, CITY_AIRPORTS, DESTINATIONS, hmShortEn, ORIGINS, rankAirlines, routeInfo, routeSlug, titleWidth } from "@/features/airport-distance/lib/popular-routes";
+import { AIRPORT_SLUGS } from "@/features/airport-to-city/lib/airport-city";
 
 describe("flight-calc", () => {
   it("大圓距離：同一點是 0；已知航線在合理範圍（桃園→福岡約 1,300 公里）", () => {
@@ -44,13 +45,14 @@ describe("熱門航線（V3）", () => {
 
   it("第一句就是答案：有距離、英里、飛行時間；標題帶搜尋字", () => {
     const r = routeInfo("tpe-fuk")!;
-    expect(r.answer).toMatch(/^台北（桃園，TPE）到福岡（FUK）的直線距離約 1,\d{3} 公里（\d{3} 英里），飛行約 \d 小時 \d+ 分。$/);
-    expect(r.title).toMatch(/^桃園飛福岡多久？約 \d 小時 \d+ 分｜直線 1,3\d\d km$/);
-    expect(r.h1).toBe(`桃園（台北）飛福岡多久？${r.time}`);
-    expect(r.description).toContain("TPE");
-    expect(r.description).toContain("飛行時間");
+    // 2026-12-14：有班表的航線，答案、標題、H1 都用班表時間（r.flightTime），粗估（r.time）留在問答裡對照
+    expect(r.answer).toMatch(/^台北（桃園，TPE）到福岡（FUK）的直線距離約 1,\d{3} 公里（\d{3} 英里），班表上飛行約 \d 小時 \d+ 分。$/);
+    expect(r.title).toMatch(/^桃園飛福岡多久？約 \d 小時 \d+ 分｜/);
+    expect(r.h1).toBe(`桃園（台北）飛福岡多久？${r.flightTime}`);
+    expect(r.flightTime).toBe(`約 ${hm(r.sched!.min / 60)}`);
+    expect(r.description).toContain("班表飛行");
     expect(r.zone).toContain("快 1 小時");
-    expect(r.description).toContain("距離約");
+    expect(r.description).toContain("1,300 公里");
     expect(routeSlug("KHH", "CTS")).toBe("khh-cts");
   });
 
@@ -86,16 +88,14 @@ describe("熱門航線（V3）", () => {
     // 高雄飛福岡、東京：這幾條長年有直飛，表定一定有（具體班號會變，不寫死）
     for (const slug of ["khh-fuk", "khh-nrt", "fuk-khh"]) expect(routeInfo(slug)!.flights.length, slug).toBeGreaterThan(0);
     expect(routeInfo("khh-fuk")!.flights[0]).toMatchObject({ src: "tdx" });
-    expect(routeInfo("tpe-fuk")!.description).toContain("直飛：");
+    expect(routeInfo("tpe-fuk")!.description).toMatch(/^直飛每週 \d+ 班、\d 家航空（/);
   });
 
-  it("小港看板有時刻表的航線（高雄端、看板出現過的日本機場）：標題帶「時刻表」、描述寫班次；其他航線標題不帶", () => {
+  it("小港看板有時刻表的航線（高雄端、看板出現過的日本機場）：有班表時標題改寫班次與起飛時間（2026-12-14），沒班表的照舊", () => {
     const go = routeInfo("khh-fuk")!;
     expect(go.board).toBe(true);
-    expect(go.title).toMatch(/^高雄飛福岡多久？約 \d 小時 \d+ 分｜直線 [\d,]+ km・時刻表$/);
-    expect(go.description).toContain("起飛時刻表");
+    expect(go.title).toMatch(/^高雄飛福岡多久？約 \d 小時 \d+ 分｜.*\d\d:\d\d/);
     expect(routeInfo("fuk-khh")!.title).toContain("福岡飛高雄多久");
-    expect(routeInfo("fuk-khh")!.description).toContain("抵達時刻表");
     expect(routeInfo("tpe-fuk")!.title).not.toContain("時刻表");
     expect(routeInfo("tpe-fuk")!.board).toBe(false); // 時刻表讀的是高雄小港看板，桃園沒有
     expect(routeInfo("tpe-fuk")!.title).toContain("多久");
@@ -104,9 +104,12 @@ describe("熱門航線（V3）", () => {
   it("標題直接給答案；別名、代碼、回程、問答都在（2026-12-02）", () => {
     const r = routeInfo("tpe-nrt")!;
     // 2026-12-08（cff59c3f）：日本端寫「城市（機場）」，對上「桃園飛東京多久」這種搜尋說法
-    expect(r.title).toMatch(/^桃園飛東京（成田）多久？約 \d 小時 \d+ 分｜直線 [\d,]+ km$/);
-    expect(r.description).toContain("TPE→NRT");
-    expect(r.faq.map((f) => f.q)).toEqual(expect.arrayContaining(["桃園飛成田要多久？", "從成田回桃園要多久？", "桃園到成田距離幾公里？", "桃園飛成田有直飛嗎？是哪些航空公司？"]));
+    expect(r.title).toMatch(/^桃園飛東京（成田）多久？約 \d 小時 \d+ 分｜/);
+    expect(routeInfo("tnn-nrt")!.description).toContain("TNN→NRT");
+    // 有班表：前 3 題（頁面與 FAQPage 只放前 3 題）＝多久、最早最晚幾點、哪些航空公司；距離往後
+    expect(r.faq.slice(0, 3).map((f) => f.q)).toEqual(["桃園飛成田要多久？", "桃園飛成田最早、最晚幾點有班機？", "桃園飛成田有直飛嗎？是哪些航空公司？"]);
+    expect(r.faq.map((f) => f.q)).toContain("桃園到成田距離幾公里？");
+    expect(routeInfo("tnn-nrt")!.faq.slice(0, 2).map((f) => f.q)).toEqual(["台南飛成田要多久？", "從成田回台南要多久？"]);
     expect(r.faq.some((f) => f.q.includes("東京") && f.a.includes("羽田"))).toBe(true);
     expect(routeInfo("tsa-cts")!.faq.some((f) => f.q.includes("札幌") && f.q.includes("北海道"))).toBe(true);
     expect(routeInfo("tpe-cts")!.faq.some((f) => f.a.includes("函館"))).toBe(true);
@@ -117,6 +120,7 @@ describe("熱門航線（V3）", () => {
     expect(routeInfo("tnn-nrt")!.faq.find((f) => f.q.includes("直飛"))!.a).toContain("沒有");
     // 問答的數字跟頁面一致
     for (const f of routeInfo("tpe-fuk")!.faq.slice(0, 1)) expect(f.a).toContain(routeInfo("tpe-fuk")!.time);
+    expect(routeInfo("tpe-fuk")!.faq[0].a).toContain(`看班表${routeInfo("tpe-fuk")!.flightTime}`);
   });
 
   it("班表去程／回程飛行時間（2026-12-12）：兩個方向的頁拿到同一組數字，回程比去程久；沒直飛的是 null；問答帶出數字", () => {
@@ -134,50 +138,73 @@ describe("熱門航線（V3）", () => {
     expect(routeInfo("tnn-nrt")!.faq.some((f) => f.q.includes("班表上的飛行時間"))).toBe(false);
   });
 
-  it("title／description 答案先行（2026-12-05）：時間、距離從計算結果帶入，長度在上限內；沒直飛資料的不編航空公司", () => {
+  it("title／description：沒班表的寫粗估＋距離（2026-12-05）；有班表的寫班表時間＋搜尋結果沒有的每週班次、起飛時間（2026-12-14），長度在上限內", () => {
     const nf = new Intl.NumberFormat("en-US");
-    // 全形字算 1、半形（數字、空白、km）算 0.5：Google 標題是看像素寬度，約 32 個全形字
-    const width = (t: string) => [...t].reduce((n, c) => n + (c.charCodeAt(0) < 0x2e80 ? 0.5 : 1), 0);
     const km10 = (km: number) => nf.format(Math.round(km / 10) * 10);
-    for (const slug of ["tpe-nrt", "khh-fuk", "tnn-nrt"]) {
+    // 全部 90 條：中文 title ≤ 32 個全形字（全形 1、半形 0.5）、description ≤ 110；英文 title ≤ 70、description ≤ 190
+    for (const slug of allRouteSlugs()) {
       const r = routeInfo(slug)!;
-      const km = km10(r.km);
-      // 中文：title ≤ 32 字，description 約 80～120 字，第一句有時間、距離、時差
-      const jp = r.to.city && !r.to.sn.includes(r.to.city) ? `${r.to.city}（${r.to.sn}）` : r.to.sn;
-      expect(r.title.startsWith(`${r.from.sn}飛${jp}多久？${r.time}`), r.title).toBe(true);
-      expect(r.title).toContain(`${km} km`);
-      expect(width(r.title), r.title).toBeLessThanOrEqual(32);
-      expect(r.description).toContain(r.time);
-      expect(r.description).toContain(`${km} 公里`);
-      expect(r.description).toContain("快 1 小時");
-      expect(width(r.description), r.description).toBeGreaterThanOrEqual(60);
-      expect(width(r.description), r.description).toBeLessThanOrEqual(110);
-      // 英文
-      const t = hmShortEn(r.hours);
-      expect(r.en.title).toContain(`~${t}`);
-      expect(r.en.title).toContain(`${km} km`);
+      expect(titleWidth(r.title), r.title).toBeLessThanOrEqual(32);
+      expect(titleWidth(r.description), r.description).toBeGreaterThanOrEqual(60);
+      expect(titleWidth(r.description), r.description).toBeLessThanOrEqual(110);
       expect(r.en.title.length, r.en.title).toBeLessThanOrEqual(70);
-      expect(r.en.description).toContain(t);
-      expect(r.en.description).toContain(`${km} km`);
       expect(r.en.description.length, r.en.description).toBeLessThanOrEqual(190);
+      expect(r.description).toContain(`${km10(r.km)} 公里`);
+      expect(r.description).toContain("快 1 小時");
     }
-    // 沒有直飛資料的航線（台南→成田）：不列航空公司
-    expect(routeInfo("tnn-nrt")!.description).toContain("本站沒有直飛班次資料");
-    expect(routeInfo("tnn-nrt")!.en.description).toContain("No direct-flight data");
-    expect(routeInfo("tnn-nrt")!.description).not.toContain("直飛：");
-    // 日文（日本發）：福岡→桃園、沒資料的與有看板的都檢查
-    for (const slug of ["fuk-tpe", "khh-fuk".split("-").reverse().join("-")]) {
+    // 沒有班表（台南→成田）：照舊，粗估時間＋距離，不列航空公司
+    const tnn = routeInfo("tnn-nrt")!;
+    expect(tnn.sched).toBeNull();
+    expect(tnn.flightTime).toBe(tnn.time);
+    expect(tnn.title).toBe(`台南飛東京（成田）多久？${tnn.time}｜直線 ${km10(tnn.km)} km`);
+    expect(tnn.en.title).toContain(`~${hmShortEn(tnn.hours)}`);
+    expect(tnn.description).toContain("本站沒有直飛班次資料");
+    expect(tnn.en.description).toContain("No direct-flight data");
+    expect(tnn.description).not.toContain("直飛：");
+    // 有班表（桃園→福岡）：每週班次、最早最晚起飛都從 TDX 表定算，跟頁面「直飛航空與班號」同一份 flights
+    const fuk = routeInfo("tpe-fuk")!;
+    const s = fuk.sched!;
+    expect(s.weekly).toBe(fuk.flights.reduce((n, f) => n + f.weekly, 0));
+    expect(s.min).toBe(fuk.block.out);
+    expect(s.other).toBe(fuk.block.back);
+    const first = fuk.flights.find((f) => f.code === s.first)!;
+    const last = fuk.flights.find((f) => f.code === s.last)!;
+    expect(fuk.flights.filter((f) => f.weekly >= 1).every((f) => f.dep >= first.dep && f.dep <= last.dep)).toBe(true);
+    expect(fuk.title).toContain(`每週 ${s.weekly} 班`);
+    expect(fuk.title).toContain(`${first.dep}～${last.dep} 起飛`);
+    expect(fuk.description).toContain(`最早 ${first.dep} 起飛 ${first.arr} 到、最晚 ${last.dep} 起飛`);
+    expect(fuk.en.title).toContain(`~${hmShortEn(s.min / 60)}`);
+    expect(fuk.en.description).toContain(`First ${first.dep}, lands ${first.arr}; last ${last.dep}`);
+    // 回程頁的時間是回程那個方向的班表
+    expect(routeInfo("fuk-tpe")!.sched!.min).toBe(fuk.block.back);
+    // 起飛時間只有兩個（桃園→羽田只有深夜班）：兩個都列，不寫成範圍
+    const hnd = routeInfo("tpe-hnd")!;
+    if (hnd.sched && hnd.sched.deps.length === 2) expect(hnd.title).toContain(`${hnd.sched.deps[0]}、${hnd.sched.deps[1]} 起飛`);
+    // 日文（日本發）：有班表寫班表時間，沒班表照舊寫距離
+    for (const slug of allRouteSlugs().filter((x) => routeInfo(x)!.inbound)) {
       const r = routeInfo(slug)!;
       const ja = routeJa(r);
-      const km = km10(r.km);
-      expect(ja.title).toContain(ja.time);
-      expect(ja.title).toContain(`距離${km}km`);
-      expect(width(ja.title), ja.title).toBeLessThanOrEqual(32);
-      expect(ja.description).toContain(ja.time);
-      expect(ja.description).toContain(`${km} km`);
-      expect(width(ja.description), ja.description).toBeLessThanOrEqual(110);
+      expect(titleWidth(ja.description), ja.description).toBeLessThanOrEqual(115);
+      expect(ja.description).toContain(`${km10(r.km)} km`);
+      if (r.sched) {
+        expect(ja.title).toContain(ja.flightTime);
+        expect(ja.description).toContain(`週${r.sched.weekly}便`);
+      } else {
+        expect(ja.title).toContain(`距離${km10(r.km)}km`);
+      }
     }
-    expect(routeJa(routeInfo("fuk-tpe")!).title).toBe(`福岡から台北（桃園）の飛行時間は約2時間${routeInfo("fuk-tpe")!.ja.time.match(/(\d+)分/)![1]}分｜距離${km10(routeInfo("fuk-tpe")!.km)}km`);
+    // 週◯便まで入れると 32 を超えるときは出発時刻だけ（福岡→桃園）
+    expect(routeJa(routeInfo("fuk-tpe")!).title).toMatch(/^福岡から台北（桃園）の飛行時間は約\d時間\d+分｜(週\d+便・)?\d\d:\d\d〜\d\d:\d\d発$/);
+  });
+
+  it("航空公司依每週班次加總排序；有「機場到市區」頁的機場兩邊一致", () => {
+    expect(rankAirlines([
+      { airline: "A", weekly: 7 },
+      { airline: "B", weekly: 7 },
+      { airline: "B", weekly: 3 },
+      { airline: null, weekly: 20 },
+    ])).toEqual(["B", "A"]);
+    expect([...CITY_AIRPORTS].map((c) => c.toLowerCase()).toSorted()).toEqual([...AIRPORT_SLUGS].toSorted());
   });
 
   it("不存在的航線、格式怪的網址回 null", () => {

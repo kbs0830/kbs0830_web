@@ -6,9 +6,11 @@ test("航線頁：第一句是答案、有距離跟時間、標題帶搜尋字�
   await page.goto("/tools/airport-distance/tpe-fuk");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^桃園（台北）飛福岡多久？約 \d 小時 \d+ 分$/);
   await expect(page.getByText(/台北（桃園，TPE）到福岡（FUK）的直線距離約 1,\d{3} 公里/)).toBeVisible();
-  await expect(page.getByText("粗估飛行時間")).toBeVisible();
+  // 2026-12-14 CTR 換方向：有班表的航線第一屏先給班表時間、每週班次、最早／最晚起飛（搜尋結果沒有的）；<dt> 裡還有副標，用 dt 定位
+  await expect(page.locator("dt").filter({ hasText: "班表飛行時間" })).toBeVisible();
+  await expect(page.locator("dt").filter({ hasText: "最早起飛" })).toBeVisible();
   await expect(page.getByText("日本時間比台灣快 1 小時").first()).toBeVisible();
-  expect(await page.title()).toMatch(/^桃園飛福岡多久？約 \d 小時 \d+ 分｜直線 [\d,]+ km$/);
+  expect(await page.title()).toMatch(/^桃園飛福岡多久？約 \d 小時 \d+ 分｜.*(\d+ 班|起飛)/);
   const types = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t)["@type"]);
   expect(types).toContain("BreadcrumbList");
   expect(types).toContain("FAQPage"); // 2026-12-02 常見問答
@@ -17,7 +19,7 @@ test("航線頁：第一句是答案、有距離跟時間、標題帶搜尋字�
   await page.getByRole("heading", { name: /常見問答/ }).click();
   await expect(page.getByText("桃園飛福岡要多久？")).toBeVisible();
   // 頁面只放前 3 題（同一次瘦身）；第 4 題「台北有幾個機場？」不在頁面上了，這裡改看第 2 題
-  await expect(page.getByText("從福岡回桃園要多久？")).toBeVisible();
+  await expect(page.getByText("桃園飛福岡最早、最晚幾點有班機？")).toBeVisible();
 });
 
 test("別名與同城市機場：成田頁連到羽田與松山；札幌＝新千歲；地方機場只有桃園出發", async ({ page }) => {
@@ -68,7 +70,7 @@ test("不存在的航線 404；主工具頁列出熱門航線；sitemap 有 90 �
 test("高雄飛福岡：標題是時刻表搜尋字、時刻表有班號與出處；桃園那頁沒有時刻表", async ({ page }) => {
   await page.goto("/tools/airport-distance/khh-fuk");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^高雄飛福岡多久？約 \d 小時 \d+ 分$/);
-  expect(await page.title()).toMatch(/高雄飛福岡多久.*時刻表/);
+  expect(await page.title()).toMatch(/^高雄飛福岡多久？約 \d 小時 \d+ 分｜/);
   const tt = page.getByRole("heading", { name: /時刻表 · Timetable/ });
   if (await tt.count()) {
     await expect(page.getByText(/小港機場看板整理/)).toBeVisible();
@@ -89,4 +91,22 @@ test("航線頁：班表去程／回程並排、日本→台灣頁也有", async
   await expect(page.getByText(/the return from Japan takes about \d+ minutes longer/)).toBeVisible();
   await page.goto("/ja/tools/airport-distance/nrt-tpe");
   await expect(page.getByRole("heading", { name: /時刻表の所要時間（往路・復路）/ })).toBeVisible();
+});
+
+// 2026-12-14 CTR 換方向：第一屏答案之後給下一步——跳到班號清單、落地後到市區；沒班表的航線第一屏照舊（距離、粗估）
+test("航線頁第一屏：下一步連到班號清單與機場到市區；日文版也有班次摘要；沒班表的照舊", async ({ page }) => {
+  await page.goto("/tools/airport-distance/tpe-fuk");
+  await page.getByRole("link", { name: /^看全部 \d+ 個班號的起降時刻與週幾飛/ }).click();
+  await expect(page).toHaveURL(/#direct-flights$/);
+  await expect(page.getByRole("heading", { name: /直飛航空與班號/ })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "落地後：福岡機場到市區要多久 →" })).toHaveAttribute("href", "/tools/airport-to-city/fuk");
+  await page.goto("/en/tools/airport-distance/tpe-kix");
+  await expect(page.locator("dt").filter({ hasText: "Scheduled flight time" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /After landing: Kansai Airport to the city/ })).toHaveAttribute("href", "/en/tools/airport-to-city/kix");
+  await page.goto("/ja/tools/airport-distance/fuk-tpe");
+  await expect(page.locator("dt").filter({ hasText: "始発便" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^全\d+便の時刻と運航曜日を見る/ })).toBeVisible();
+  await page.goto("/tools/airport-distance/tnn-nrt");
+  await expect(page.locator("dt").filter({ hasText: "粗估飛行時間" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /個班號的起降時刻/ })).toHaveCount(0);
 });
