@@ -152,6 +152,10 @@ def commit_touches_live_folder(command, cwd):
     commits = list(_GIT_COMMIT.finditer(masked))
     if not commits:
         return True
+    # 會改變 git 作用資料夾、又不好追蹤的寫法一律照擋
+    if re.search(r"--git-dir|--work-tree|\bGIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR)\b|core\.worktree|"
+                 r"\b(pushd|popd|Push-Location|Pop-Location)\b", command, re.IGNORECASE):
+        return True
     # 子殼層／大括號裡的 cd 只影響一段，這裡不追蹤：照擋
     cds = list(_CD.finditer(masked))
     if cds and re.search(r"[({]", masked):
@@ -168,9 +172,11 @@ def commit_touches_live_folder(command, cwd):
             cur = nxt
             ci += 1
         target = cur
-        c_arg = re.search(r"-C\s+(\"[^\"]*\"|'[^']*'|\S+)", command[cm.start():cm.end()])
-        if c_arg:
-            nxt = _resolve(cur, _unquote(c_arg.group(1)))
+        c_args = re.findall(r"-C\s+(\"[^\"]*\"|'[^']*'|\S+)", command[cm.start():cm.end()])
+        if len(c_args) > 1:
+            return True
+        if c_args:
+            nxt = _resolve(cur, _unquote(c_args[0]))
             if nxt is None:
                 return True
             target = nxt
@@ -179,10 +185,45 @@ def commit_touches_live_folder(command, cwd):
     return live
 
 
+# 只有「已知無害的前導指令」才可能把引號內的字當純文字；任何別的指令（含 bash／node／python／iex…）一律不放行
+_SAFE_LEADERS = {
+    "grep", "egrep", "fgrep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "ls", "cd", "set-location", "sl",
+    "select-string", "sls", "write-output", "write-host", "get-content", "type",
+}
+_SAFE_GIT_SUBCMDS = {"commit", "log", "grep", "show", "diff", "status", "add", "tag", "notes"}
+
+
+def _segments_are_harmless(masked):
+    terminators = {m.group(2) for m in _HEREDOC.finditer(masked)}
+    for seg in re.split(r"[;&|\n]+", masked):
+        seg = seg.strip().lstrip("(").strip()
+        if not seg or re.fullmatch(r"[Q\"'\s]*", seg) or seg in terminators:
+            continue
+        toks = seg.split()
+        while toks and re.fullmatch(r"[A-Za-z_]\w*=\S*", toks[0]):  # FOO=bar 前綴
+            toks.pop(0)
+        if not toks:
+            return False
+        lead = os.path.basename(toks[0].replace("\\", "/")).lower()
+        if lead in _SAFE_LEADERS:
+            continue
+        if lead == "git" and len(toks) > 1:
+            sub = next((t for t in toks[1:] if not t.startswith("-") and not re.fullmatch(r"[\"']?Q*[\"']?", t)), "")
+            if sub.lower() in _SAFE_GIT_SUBCMDS:
+                continue
+            return False
+        if lead == "node" and len(toks) > 1 and toks[1].replace("\\", "/").endswith("scripts/admin-db.js"):
+            continue
+        return False
+    return True
+
+
 def package_install_only_in_quotes(command, rule_regex):
-    """規則 regex 只在引號內／heredoc 內文裡才比對得到，且沒有「把引號內容當指令」的包裝。"""
+    """規則 regex 只在引號內／heredoc 內文裡才比對得到，而且整段指令只由已知無害的指令組成（白名單，其餘照擋）。"""
     masked = mask_quoted(command)
     if _WRAPPER.search(masked) or "$(" in command or "`" in command:
+        return False
+    if not _segments_are_harmless(masked):
         return False
     try:
         return re.search(rule_regex, masked, re.IGNORECASE) is None
