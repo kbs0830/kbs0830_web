@@ -197,6 +197,19 @@ describe("熱門航線（V3）", () => {
     expect(routeJa(routeInfo("fuk-tpe")!).title).toMatch(/^福岡から台北（桃園）の飛行時間は約\d時間\d+分｜(週\d+便・)?\d\d:\d\d〜\d\d:\d\d発$/);
   });
 
+  it("共掛另列一列、時間差幾分鐘的不重複算（2026-12-14：桃園→成田 TR874 是 CI108 的共掛）", () => {
+    const nrt = routeInfo("tpe-nrt")!;
+    const codes = nrt.flights.map((f) => f.code);
+    expect(codes).toContain("CI108");
+    expect(codes).not.toContain("TR874");
+    // 每條航線：營運班號不會又是另一個營運班號的共掛
+    for (const slug of allRouteSlugs()) {
+      const r = routeInfo(slug)!;
+      const cs = new Set(r.flights.flatMap((f) => f.codeshare));
+      expect(r.flights.filter((f) => cs.has(f.code) && r.flights.some((o) => o.codeshare.includes(f.code) && Math.abs(Number(o.dep.replace(":", "")) - Number(f.dep.replace(":", ""))) <= 15)).map((f) => f.code), slug).toEqual([]);
+    }
+  });
+
   it("航空公司依每週班次加總排序；有「機場到市區」頁的機場兩邊一致", () => {
     expect(rankAirlines([
       { airline: "A", weekly: 7 },

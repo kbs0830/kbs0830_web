@@ -30,7 +30,11 @@ export const AIR_SCHEDULE_WINDOW_TO = data.windowTo;
 
 /** key＝「出發-抵達」大寫 IATA；沒有這條航線＝[] */
 export function scheduledFlights(key: string): ScheduledFlight[] {
-  const rows = data.routes[key] ?? [];
+  const all = data.routes[key] ?? [];
+  // 共掛重複（2026-12-14 總機驗收抽查）：TDX 偶爾把共掛班號另列一列、起飛時間差幾分鐘，建置時的「同時間合併」接不到
+  // （例：桃園→成田 TR874 14:30 週一二，同一天 CI108 14:25 的共掛就是 TR874）→ 營運班號出現在別列的共掛裡、
+  // 同一天有飛、起飛相差 15 分鐘內，就當成同一班，不另算班次
+  const rows = all.filter((r) => !all.some((o) => o !== r && o.cs.includes(r.f) && o.w.some((x, i) => x === 1 && r.w[i] === 1) && Math.abs(toMin(o.dep) - toMin(r.dep)) <= 15));
   const by = new Map<string, RawFlight[]>();
   for (const r of rows) by.set(r.f, [...(by.get(r.f) ?? []), r]);
   return [...by]
