@@ -63,8 +63,9 @@ describe("/en/colophon 的說明卡", () => {
     gpu: { name: "NVIDIA GeForce RTX 3070", utilization: 3, tempC: 45, powerW: 30, memUsedMB: 1200, memTotalMB: 8192 } as SiteFacts["gpu"],
     ...over,
   });
-  // 中文版的 id 跟每張卡的段落數（features/ops/components/ColophonView.tsx 的 nodes()；那支 import 了 server 專用的東西，這裡不直接拉進來）
-  const ZH: Record<string, number> = { visitor: 1, cloudflare: 3, tunnel: 2, server: 2, next: 6, data: 2, mail: 2, watchdog: 2, deploy: 3, backup: 2, radar: 1 };
+  // 中文版的 id 跟每張卡的段落數（features/ops/lib/colophon-nodes.ts 的 nodes()；那支 import 了 server 專用的東西，這裡不直接拉進來）
+  // backup 3 段：2026-12-13 b6d3fff5 中英文都補了「Azure 東亞備援」那段，這張表當時沒跟著改
+  const ZH: Record<string, number> = { visitor: 1, cloudflare: 3, tunnel: 2, server: 2, next: 6, data: 2, mail: 2, watchdog: 2, deploy: 3, backup: 3, radar: 1 };
 
   it("id 跟中文版一樣、每張卡的段落數一樣", () => {
     const en = colophonNodesEn(facts());
