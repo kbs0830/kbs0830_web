@@ -23,3 +23,30 @@ export function dateText(d: string): string {
   const [, m, day] = d.split("-").map(Number);
   return `${m}/${day}（${WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()]}）`;
 }
+
+/**
+ * 路段名稱：起訖開頭一樣時只寫一次（2026-12-14，「湖口→湖口服務區」看起來像重複）。
+ * "湖口"→"湖口服務區" ⇒ "湖口（交流道→服務區）"、"仁德系統"→"仁德服務區" ⇒ "仁德（系統→服務區）"；其他照舊 "A→B"
+ */
+export function sectionName(from: string, to: string): string {
+  let n = 0;
+  while (n < from.length && n < to.length && from[n] === to[n]) n++;
+  if (n < 2) return `${from}→${to}`;
+  const a = from.slice(n) || "交流道";
+  const b = to.slice(n) || "交流道";
+  return `${from.slice(0, n)}（${a}→${b}）`;
+}
+
+/**
+ * 熱度格的色階（2026-12-14，比 /tools/freeway 的 LEVEL_FILL 拉開對比）：順暢幾乎是底色，越慢 --accent 越濃，
+ * 最慢一級再往 --text 混（淺色模式更深、深色模式更亮），一眼看得到最塞的格子。只用 --accent 深淺，不用紅黃綠。
+ */
+export const HEAT_FILL: Record<number, string> = {
+  1: "color-mix(in oklab, var(--muted) 12%, var(--bg))",
+  2: "color-mix(in oklab, var(--accent) 22%, var(--bg))",
+  3: "color-mix(in oklab, var(--accent) 48%, var(--bg))",
+  4: "color-mix(in oklab, var(--accent) 80%, var(--bg))",
+  5: "color-mix(in oklab, var(--accent) 72%, var(--text))",
+};
+
+export const HEAT_TEXT: Record<number, string> = { 1: "順暢", 2: "車多", 3: "車多緩慢", 4: "壅塞", 5: "嚴重壅塞" };

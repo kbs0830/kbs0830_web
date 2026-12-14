@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { encodeDay, BINS } from "./downsample";
 import { dayView, keysOf, peakSpread, rankSlots, sameDayYears, slotRange, speedLevel, trimToKey } from "./view";
-import { landmarkRows, dateText } from "./routes-ui";
+import { landmarkRows, dateText, sectionName } from "./routes-ui";
 import type { HolidayFile } from "./routes";
 
 const row = (f: (i: number) => number | null) => encodeDay(Array.from({ length: BINS }, (_, i) => f(i)));
@@ -73,5 +73,12 @@ describe("小工具", () => {
       { name: "台中", idx: 1 },
     ]);
     expect(dateText("2026-02-18")).toBe("2/18（三）");
+  });
+  it("路段名稱：起訖開頭一樣只寫一次", () => {
+    expect(sectionName("湖口", "湖口服務區")).toBe("湖口（交流道→服務區）");
+    expect(sectionName("仁德系統", "仁德服務區")).toBe("仁德（系統→服務區）");
+    expect(sectionName("汐止", "汐止系統")).toBe("汐止（交流道→系統）");
+    expect(sectionName("台中", "南屯")).toBe("台中→南屯");
+    expect(sectionName("中壢服務區", "內壢")).toBe("中壢服務區→內壢");
   });
 });

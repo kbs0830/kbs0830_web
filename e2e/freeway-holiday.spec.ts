@@ -56,6 +56,18 @@ test("換日子、換國道、排行切方向、點熱度格、點歷年", async
   await expect(page.locator("[data-answer]")).toContainText("228 連假第 1 天");
 });
 
+test("分享卡：按下載 PNG 真的存出一張 1080×1350 的 PNG", async ({ page }) => {
+  await open(page, "/tools/freeway-holiday");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "下載 PNG" }).click()]);
+  expect(download.suggestedFilename()).toBe("freeway-holiday-cny-1-s-2026-2.png");
+  const path = await download.path();
+  const fs = await import("node:fs");
+  const buf = fs.readFileSync(path);
+  expect(buf.subarray(1, 4).toString()).toBe("PNG");
+  expect(buf.readUInt32BE(16)).toBe(1080);
+  expect(buf.readUInt32BE(20)).toBe(1350);
+});
+
 test("分享網址打開就是那一天", async ({ page }) => {
   await open(page, "/tools/freeway-holiday?h=cny&r=5-n&d=4&y=2025");
   await expect(page.locator("[data-answer]")).toContainText("2025 春節初四");

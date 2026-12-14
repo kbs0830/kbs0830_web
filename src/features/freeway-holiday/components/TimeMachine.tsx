@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSortState } from "@/shared/client/use-sort";
 import SortControl, { type SortOption } from "@/shared/ui/SortControl";
-import { LEVEL_FILL, LEVEL_TEXT } from "@/features/freeway/components/levels";
 import HeatGrid from "@/features/freeway-holiday/components/HeatGrid";
 import ShareCard from "@/features/freeway-holiday/components/ShareCard";
 import { HOLIDAYS, dayLabel, dayName, type HolidayKind } from "@/features/freeway-holiday/lib/holidays";
 import { ROUTES, fileUrl, isHolidayFile, routeLabel, type HolidayFile } from "@/features/freeway-holiday/lib/routes";
-import { dateText, landmarkRows } from "@/features/freeway-holiday/lib/routes-ui";
+import { HEAT_FILL, HEAT_TEXT, dateText, landmarkRows, sectionName } from "@/features/freeway-holiday/lib/routes-ui";
 import { dayView, findDay, keysOf, peakSpread, rankSlots, sameDayYears, slotRange, slotTime, speedLevel, type DayView, type RankKey } from "@/features/freeway-holiday/lib/view";
 
 // 國道連假塞車時光機的互動本體（2026-12-14）。
@@ -81,7 +80,7 @@ function useFiles(url: string, enabled: boolean) {
 }
 
 const btn = (on: boolean) =>
-  `min-h-11 rounded-sm border px-3 text-sm font-light transition-colors ${on ? "border-(--accent) bg-(--accent-light) text-(--accent)" : "border-(--border) text-(--text) hover:border-(--accent)"}`;
+  `h-11 rounded-sm border px-3 text-sm font-light transition-colors ${on ? "border-(--accent) bg-(--accent-light) text-(--accent)" : "border-(--border) text-(--text) hover:border-(--accent)"}`;
 
 function Block({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -105,9 +104,9 @@ function jamLevel(km: number) {
 
 function sentence(v: DayView, where: (idx: number) => string): string {
   if (!v.slowest) return "這一天沒有可用的車速資料。";
-  if (!v.peak) return `這一天整條路都沒有時速不到 40 的路段；最慢是 ${slotRange(v.slowest.slot)} ${where(v.slowest.idx)}，時速約 ${v.slowest.speed}。`;
+  if (!v.peak) return `這一天整條路都沒有時速不到 40 的路段；最慢是 ${slotRange(v.slowest.slot)} 的${where(v.slowest.idx)}，時速約 ${v.slowest.speed}。`;
   const w = v.peak.worst!;
-  return `最塞在 ${slotRange(v.peak.i)}：共 ${Math.round(v.peak.jamKm)} 公里時速不到 40，最慢是 ${where(w.idx)}，時速約 ${w.speed}。`;
+  return `最塞在 ${slotRange(v.peak.i)}：共 ${Math.round(v.peak.jamKm)} 公里時速不到 40，最慢是${where(w.idx)}，時速約 ${w.speed}。`;
 }
 
 export default function TimeMachine({ initial, initialKeys, def }: { initial: HolidayFile; initialKeys: { key: number; years: number[] }[]; def: Choice }) {
@@ -144,7 +143,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
   const year = keyInfo ? (c.year !== null && keyInfo.years.includes(c.year) ? c.year : keyInfo.years[0]) : null;
   const day = file && year !== null ? findDay(file, year, c.key) : null;
   const view = file && day ? dayView(file, day) : null;
-  const where = (idx: number) => (file ? `${file.sections[idx][1]}→${file.sections[idx][2]}` : "");
+  const where = (idx: number) => (file ? sectionName(file.sections[idx][1], file.sections[idx][2]) : "");
   const years = file ? sameDayYears(file, c.key) : [];
   const spread = peakSpread(years);
   const lms = file ? landmarkRows(c.code, file.sections) : [];
@@ -164,7 +163,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
               {k === "cny" ? "春節連假" : "228 連假"}
             </button>
           ))}
-          <label className="flex w-full items-center gap-2 text-sm font-light text-(--muted) sm:ml-auto sm:w-auto">
+          <label className="flex items-center gap-2 text-sm font-light text-(--muted) sm:ml-auto">
             <span className="sr-only sm:not-sr-only">國道</span>
             <select
               value={`${c.code}-${c.dir.toLowerCase()}`}
@@ -172,7 +171,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
                 const o = ROUTE_OPTS.find((x) => x.value === e.target.value);
                 if (o) choose({ code: o.code, dir: o.dir });
               }}
-              className="min-h-11 w-full rounded-sm border border-(--field-border) bg-(--surface) px-3 text-base font-light text-(--text) outline-hidden focus-visible:border-(--accent) sm:w-auto sm:text-sm"
+              className="h-11 min-h-11 min-w-0 rounded-sm border border-(--field-border) bg-transparent px-3 py-2 text-base text-(--text) hover:border-(--accent) focus:border-(--accent) focus:outline-hidden"
               aria-label="國道與方向"
             >
               {ROUTE_OPTS.map((o) => (
@@ -215,7 +214,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
               {year} {dayName(c.kind, c.key)}・{dateText(view.day.date)}・{route}
               {!view.day.off && <span className="ml-1 text-(--text)">（還在上班，連假前一天）</span>}
             </p>
-            <p className="mt-2 font-serif text-2xl leading-snug text-(--text) text-pretty sm:text-3xl" data-headline>
+            <p className="mt-2 font-serif text-2xl leading-snug text-(--text) text-pretty [font-feature-settings:'halt'] sm:text-3xl" data-headline>
               {sentence(view, where)}
             </p>
             <p className="mt-3 text-xs font-light text-(--muted) text-pretty">
@@ -242,14 +241,14 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
               {picked && (
                 <>
                   <span className="tabular-nums">{slotRange(picked.col)}</span> {where(picked.row)}：
-                  {pickedSpeed == null ? "這格車太少，沒有資料" : `時速約 ${pickedSpeed}（${LEVEL_TEXT[speedLevel(pickedSpeed)]}）`}
+                  {pickedSpeed == null ? "這格車太少，沒有資料" : `時速約 ${pickedSpeed}（${HEAT_TEXT[speedLevel(pickedSpeed)]}）`}
                 </>
               )}
             </p>
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-light text-(--muted)" aria-label="圖例">
               {[1, 2, 3, 4, 5].map((lv) => (
                 <li key={lv} className="flex items-center gap-1.5">
-                  <span className="inline-block h-2.5 w-4 rounded-xs" style={{ background: LEVEL_FILL[lv] }} aria-hidden />
+                  <span className="inline-block h-2.5 w-4 rounded-xs" style={{ background: HEAT_FILL[lv] }} aria-hidden />
                   {["80 以上", "60～79", "40～59", "25～39", "不到 25"][lv - 1]}
                 </li>
               ))}
@@ -277,7 +276,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
                       </p>
                     </div>
                     <div className="mt-2 h-1.5 w-full rounded-full bg-(--surface)" aria-hidden>
-                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.avg ?? 0)}%`, background: LEVEL_FILL[speedLevel(s.avg ?? 0)] }} />
+                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.avg ?? 0)}%`, background: HEAT_FILL[speedLevel(s.avg ?? 0)] }} />
                     </div>
                     {s.worst && (
                       <p className="mt-1.5 text-xs font-light text-(--muted)">
@@ -303,7 +302,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
                     </span>
                     <svg viewBox="0 0 48 1" preserveAspectRatio="none" className="mt-1.5 h-3 w-full rounded-xs" aria-hidden>
                       {y.slots.map((s) => (
-                        <rect key={s.i} x={s.i} y={0} width={1} height={1} fill={s.avg === null ? "var(--bg)" : LEVEL_FILL[jamLevel(s.jamKm)]} shapeRendering="crispEdges" />
+                        <rect key={s.i} x={s.i} y={0} width={1} height={1} fill={s.avg === null ? "var(--bg)" : HEAT_FILL[jamLevel(s.jamKm)]} shapeRendering="crispEdges" />
                       ))}
                     </svg>
                   </button>

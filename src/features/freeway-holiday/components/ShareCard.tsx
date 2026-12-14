@@ -3,16 +3,16 @@
 import CardDownload from "@/shared/tool-kit/CardDownload";
 import { SITE_URL } from "@/shared/site/site";
 import { BINS } from "@/features/freeway-holiday/lib/downsample";
-import { gridPaths } from "@/features/freeway-holiday/components/HeatGrid";
+import { cellLines, gridPaths } from "@/features/freeway-holiday/components/HeatGrid";
 
 // 分享卡（2026-12-14）：選到的那一天做成一張 4:5 圖（1080×1350 PNG），下載後可以直接貼。
 // 圖卡會被畫成 PNG（抓不到網頁 CSS 變數與字型），所以顏色寫死淺色主題的值、字型用系統字（同 jpy 的 YenCard）。
-// 等級色＝淺色主題下 LEVEL_FILL 的近似值（--muted／--accent 跟 --surface 混色）。
+// 等級色＝淺色主題下 routes-ui.ts HEAT_FILL 的近似值（--accent 跟 --bg、--text 混色）。
 const W = 540;
 const H = 675;
 const FONT = "'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif";
 const MONO = "ui-monospace,'Cascadia Mono','Courier New',monospace";
-const FILL: Record<number, string> = { 1: "#e3e0da", 2: "#d0d3d6", 3: "#a9b6c4", 4: "#6f88a6", 5: "#2d5a8e" };
+const FILL: Record<number, string> = { 1: "#eeece8", 2: "#d6dee8", 3: "#a3b6cc", 4: "#4f7099", 5: "#26466b" };
 const host = SITE_URL.replace(/^https?:\/\//, "");
 
 export default function ShareCard({
@@ -54,6 +54,7 @@ export default function ShareCard({
         <rect x={gx} y={gy} width={gw} height={gh} fill="#ffffff" stroke="#e0ddd8" />
         <g transform={`translate(${gx} ${gy}) scale(${gw / BINS} ${gh / Math.max(1, grid.length)})`}>
           {([1, 2, 3, 4, 5] as const).map((lv) => (paths[lv] ? <path key={lv} d={paths[lv]} fill={FILL[lv]} shapeRendering="crispEdges" /> : null))}
+          <path d={cellLines(grid.length)} stroke="#fafaf8" strokeWidth={0.6} vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />
         </g>
         {[0, 6, 12, 18, 24].map((h) => (
           <text key={h} x={gx + (gw * h) / 24} y={gy + gh + 18} textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"} fontFamily={MONO} fontSize="11" fill="#6b6b6b">

@@ -1,7 +1,7 @@
 "use client";
 
 import type { PointerEvent } from "react";
-import { LEVEL_FILL } from "@/features/freeway/components/levels";
+import { HEAT_FILL } from "@/features/freeway-holiday/lib/routes-ui";
 import { BINS } from "@/features/freeway-holiday/lib/downsample";
 import { speedLevel } from "@/features/freeway-holiday/lib/view";
 
@@ -30,6 +30,14 @@ export function gridPaths(grid: readonly (readonly (number | null)[])[]): Record
   return d;
 }
 
+/** 格線：每一欄、每一列的分隔線（一條 path） */
+export function cellLines(rows: number): string {
+  let d = "";
+  for (let x = 1; x < BINS; x++) d += `M${x} 0V${rows}`;
+  for (let y = 1; y < rows; y++) d += `M0 ${y}H${BINS}`;
+  return d;
+}
+
 export default function HeatGrid({
   grid,
   landmarks,
@@ -44,7 +52,7 @@ export default function HeatGrid({
   label: string;
 }) {
   const rows = grid.length;
-  const rowPx = Math.max(4, Math.min(22, Math.round(380 / Math.max(1, rows))));
+  const rowPx = Math.max(5, Math.min(22, Math.round(420 / Math.max(1, rows))));
   const paths = gridPaths(grid);
   const pick = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -64,6 +72,11 @@ export default function HeatGrid({
         <span className="absolute right-0">24</span>
       </div>
       <div className="relative text-right text-[11px] font-light text-(--muted)" style={{ height: rows * rowPx }} aria-hidden>
+        {/* 每一格的邊界：底色 1px 細線（vector-effect 不跟著縮放，格子再大邊界都是 1px、不糊） */}
+        <path d={cellLines(rows)} stroke="var(--bg)" strokeWidth={1} vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />
+        {[6, 12, 18].map((x) => (
+          <line key={x} x1={x * 2} x2={x * 2} y1={0} y2={rows} stroke="var(--muted)" strokeOpacity={0.45} strokeWidth={1} vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />
+        ))}
         {landmarks.map((l) => (
           <span key={l.name} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: (l.idx + 1) * rowPx }}>
             {l.name}
@@ -80,10 +93,7 @@ export default function HeatGrid({
         onPointerDown={pick}
         data-heat-grid
       >
-        {[6, 12, 18].map((x) => (
-          <line key={x} x1={x * 2} x2={x * 2} y1={0} y2={rows} stroke="var(--border)" strokeWidth={0.08} vectorEffect="non-scaling-stroke" />
-        ))}
-        {([1, 2, 3, 4, 5] as const).map((lv) => (paths[lv] ? <path key={lv} d={paths[lv]} fill={LEVEL_FILL[lv]} shapeRendering="crispEdges" /> : null))}
+        {([1, 2, 3, 4, 5] as const).map((lv) => (paths[lv] ? <path key={lv} d={paths[lv]} fill={HEAT_FILL[lv]} shapeRendering="crispEdges" /> : null))}
         {landmarks.map((l) => (
           <line key={l.name} x1={0} x2={BINS} y1={l.idx + 1} y2={l.idx + 1} stroke="var(--muted)" strokeOpacity={0.35} strokeWidth={1} vectorEffect="non-scaling-stroke" />
         ))}
