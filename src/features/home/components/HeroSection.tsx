@@ -25,9 +25,8 @@ const enter = (delay: number, duration?: number) =>
 // 手機不放「SCROLL」字、線比桌機（48px）短：整組只占底部約 64px（Gemini：照搬桌機的字＋長線在手機上太佔高度）。
 // 手機的底軌用 --muted 30%（桌機照舊 --border）：Gemini 第二輪看淺色截圖，光點滑走的空檔 --border 細線幾乎看不見。
 // 同一天下午的上一版（第二輪「手機 Hero 收緊」，第一屏底部露出 01 WORK）被這次推翻。
-// ⚠️ 2026-12-14 再改回「露出下一區」（使用者：「這邊是手機版建議，有的時候根本不知道可以下滑」）：手機 Hero 高＝100svh − 11rem，
-//   第一屏底部露出 01 WORK 標籤、製作物標題、代表作卡上緣約 20px（作品區上留白 60px＋標題＋間距＝156px 才到卡片）；
-//   標語到按鈕的空檔收一半；底部那條細線＋光點換成按鈕下方置中的「往下滑」＋小箭頭（HeroScrollHint）。平板、桌機不動
+// 2026-12-14 中午曾改成「露出下一區」（Hero 100svh − 11rem），使用者看過正式站後：「我的主頁要滿版(手機板)，不要露出下一個01-work」
+//   → 同一天傍晚改回滿版（min-h-svh）。保留：底部細線換成按鈕下方置中的「往下滑」＋小箭頭（HeroScrollHint）、標語到按鈕空檔收小。平板、桌機不動
 // 天氣小字（HeroSky）手機拿掉了，上留白不用為它讓位。矮螢幕（高 < 720px，例 iPhone SE 375×667）間距照舊收一點。
 // 桌機（2026-12-08，使用者：「靠左對齊好像不錯！」）：整塊靠左、對齊導覽列 logo 跟下面各區塊的小標；
 // 原本的熱門工具列＋「36 個工具・90+ 篇筆記」換成一行即時證據列（HeroEvidence，lg 以上）。工具入口在 03 Tools 區塊跟導覽列
@@ -61,7 +60,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
     // 平板高度（第二批 #2）：min(100svh, 52rem)，第一屏底部露出下一區（精選作品）的頂端，暗示「下面還有」；矮螢幕（< 832px 高）照舊整屏
     // 桌機 lg（≥1024）以上（2026-12-14，使用者：「電腦版首頁第一面應該要滿版，要有面子！」）：撐滿一整個視窗高（min-h-svh），
     // 不再露出下一區的標題；往下捲的暗示交給右下 SCROLL＋左下天氣（四角框架）。手機、平板照舊
-    <section id="top" data-home-scale className="relative min-h-[calc(100svh-11rem)] sm:min-h-[min(100svh,52rem)] lg:min-h-svh flex flex-col justify-center overflow-hidden">
+    <section id="top" data-home-scale className="relative min-h-svh sm:min-h-[min(100svh,52rem)] lg:min-h-svh flex flex-col justify-center overflow-hidden">
       <HeroSky />
       <HeroBackground />
       <HeroNameScramble />

@@ -122,17 +122,14 @@ function WideCover({ item }: { item: WorkItem }) {
 const detailsLabel = (title: string, locale: Locale) =>
   locale === "ja" ? `${title}の詳細（英語）` : locale === "en" ? `View details: ${title}` : `查看「${title}」詳情`;
 
-function Flagship({ item, locale, className, reveal = true }: { item: WorkItem; locale: Locale; className: string; reveal?: boolean }) {
+function Flagship({ item, locale, className }: { item: WorkItem; locale: Locale; className: string }) {
   const m = METRICS[item.slug]?.[locale];
   const crop = COVER_CROP[item.slug] ?? COVER_CROP.default;
   const flag = item.slug === DESKTOP_FLAGSHIP ? flagshipCover(locale) : undefined;
   const en = locale === "en";
   const ja = locale === "ja";
-  // reveal=false（手機那張，2026-12-14）：手機 Hero 縮短後第一屏底部要露出這張卡的上緣（「看得出下面還有東西」），
-  // 淡入要等卡片進到視窗裡 60px 才開始、露出的那一小截會是透明的 → 手機這張不淡入，直接顯示
-  const Wrap = reveal ? Reveal : Plain;
   return (
-    <Wrap distance={24} margin={60} className={className}>
+    <Reveal distance={24} margin={60} className={className}>
       <div className="group relative grid md:grid-cols-[1.1fr_1fr] border border-(--border) rounded-sm bg-(--bg) overflow-hidden hover:border-(--accent) transition-colors">
         <Link
           href={item.href}
@@ -192,12 +189,8 @@ function Flagship({ item, locale, className, reveal = true }: { item: WorkItem; 
           </p>
         </div>
       </div>
-    </Wrap>
+    </Reveal>
   );
-}
-
-function Plain({ className, children }: { className: string; children: React.ReactNode; distance?: number; margin?: number }) {
-  return <div className={className}>{children}</div>;
 }
 
 export default function HomeWork({
@@ -232,7 +225,7 @@ export default function HomeWork({
         </Reveal>
 
         {desk && <Flagship item={desk} locale={locale} className="hidden sm:block" />}
-        {mobile && <Flagship item={mobile} locale={locale} className="sm:hidden" reveal={false} />}
+        {mobile && <Flagship item={mobile} locale={locale} className="sm:hidden" />}
 
         {/* 作品列：手機列高 ≥ 64px（整列可點）。另一個裝置的旗艦在這裡變成一列（max-sm:hidden／sm:hidden）
             寬螢幕（3xl，≥1920，2026-12-14 使用者在 2560 看：「首頁內容有點少ㄟ!」）：同一份清單變成三欄封面卡（封面 16:9＋標題＋兩行成果），

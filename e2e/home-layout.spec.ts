@@ -373,23 +373,21 @@ test.describe("手機 390×844", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   // 2026-12-08 晚上（使用者在 A21s 看完：「我想要第一頁大一點，畢竟他是門面，這樣有點擠不覺得嗎」）：手機 Hero 撐滿第一屏。
-  // 2026-12-14 再改（使用者：「這邊是手機版建議，有的時候根本不知道可以下滑」）：Hero＝100svh − 11rem，第一屏底部露出
-  // 01 WORK 標籤跟代表作卡上緣；標語到按鈕的空檔收一半；按鈕下方置中「往下滑」＋小箭頭（不貼螢幕底邊），開始捲動就淡出
+  // 2026-12-14 中午改成露出 01 WORK（「根本不知道可以下滑」），傍晚使用者看過正式站：「我的主頁要滿版(手機板)，不要露出下一個01-work」
+  // → Hero 改回 min-h-svh，第一屏看不到 01 WORK、代表作卡；保留按鈕下方置中「往下滑」＋小箭頭（不貼螢幕底邊），開始捲動就淡出
   for (const [w, h] of [
     [390, 844],
     [360, 740],
   ] as const) {
-    test(`${w}×${h}：第一屏露出 01 WORK 跟代表作卡上緣、按鈕下方有「往下滑」、捲動後淡出`, async ({ page }) => {
+    test(`${w}×${h}：Hero 滿版（看不到 01 WORK、代表作卡）、按鈕下方有「往下滑」、捲動後淡出`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await gotoReady(page, "/");
       await enterDone(page);
       const top = (sel: string) => page.locator(sel).first().evaluate((el) => el.getBoundingClientRect().top);
-      const label = page.locator("#portfolio p.font-mono").first();
-      await expect(label).toHaveText(/^01 — Work$/i);
-      expect(await top("#portfolio p.font-mono"), "01 WORK 標籤在第一屏").toBeLessThan(h - 16);
-      // 代表作卡（手機那張）：上緣露出 8px 以上
-      const card = page.locator("#portfolio div.sm\\:hidden").first();
-      expect(await card.evaluate((el) => el.getBoundingClientRect().top), "代表作卡上緣在第一屏").toBeLessThan(h - 8);
+      const hero = (await page.locator("#top").boundingBox())!;
+      expect(hero.height, "Hero 撐滿第一屏").toBeGreaterThanOrEqual(h - 1);
+      expect(await top("#portfolio"), "作品區在第一屏以下").toBeGreaterThanOrEqual(h - 1);
+      expect(await top("#portfolio p.font-mono"), "01 WORK 標籤不在第一屏").toBeGreaterThanOrEqual(h);
       // 名字、按鈕、提示都在第一屏、順序對、不疊
       const h1 = (await page.locator("h1").boundingBox())!;
       expect(h1.y).toBeGreaterThan(64);
@@ -400,7 +398,7 @@ test.describe("手機 390×844", () => {
       const hb = (await hint.boundingBox())!;
       expect(hb.y, "提示在按鈕下面").toBeGreaterThan(btn.y + btn.height);
       expect(Math.abs(hb.x + hb.width / 2 - w / 2), "置中").toBeLessThan(2);
-      expect(hb.y + hb.height, "不貼螢幕底邊").toBeLessThan(h - 120);
+      expect(hb.y + hb.height, "不貼螢幕底邊").toBeLessThan(h - 80);
       // 原本底部那條細線手機不顯示
       await expect(page.locator("#top [data-scroll-cue]")).toBeHidden();
       // 捲動就淡出
@@ -538,8 +536,8 @@ test.describe("手機 390×844", () => {
     expect(h1.y).toBeGreaterThan(64);
     expect(btn.y + btn.height).toBeLessThan(cue.y);
     expect(cue.y + cue.height).toBeLessThanOrEqual(667);
-    // 2026-12-14：Hero 不再撐滿（100svh − 11rem，內容比較高時照內容），01 WORK 標籤至少要露出來
-    expect(await page.locator("#portfolio p.font-mono").first().evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(667);
+    expect((await box("#top")).height).toBeGreaterThanOrEqual(667);
+    expect(await page.locator("#portfolio p.font-mono").first().evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(667);
     // h1 一行、沒有被裁（scrollWidth 不超過自己的寬）
     expect(await page.locator("h1").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
