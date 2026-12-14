@@ -101,11 +101,11 @@ export default function HeroEvidence({ locale, style }: { locale: Locale; style?
 // 證據列（md～xl）跟面板同時在 HTML 裡、用斷點切換；display:none 的那份不進無障礙樹，連結不會重複被念。
 // 天氣不放這裡：xl 以上天氣在 Hero 左下角（四角框架，HeroSky）。
 // 2026-12-14 滿版第一屏：面板跟著名字放大一級（3xl 寬 36rem（填滿右欄）、雷達數字 3.25rem、作品數 2.25rem），在 2560 上跟 160px 的名字份量相當。
-type PanelWords = { title: string; radarLabel: string; unit: string };
+type PanelWords = { title: string; radarTotal: string; radarToday: string; unit: string; since: (md: string) => string };
 const PANEL: Record<Locale, PanelWords> = {
-  "zh-Hant": { title: "即時狀態 · Live", radarLabel: "自家雷達 · 今天收到", unit: "架" },
-  en: { title: "Live status", radarLabel: "Home radar · today", unit: "aircraft" },
-  ja: { title: "稼働状況 · Live", radarLabel: "自宅レーダー · 今日", unit: "機" },
+  "zh-Hant": { title: "即時狀態 · Live", radarTotal: "累積收到", radarToday: "今天收到", unit: "架", since: (md) => `自 ${md}` },
+  en: { title: "Live status", radarTotal: "Total", radarToday: "Today", unit: "aircraft", since: (md) => `since ${md}` },
+  ja: { title: "稼働状況 · Live", radarTotal: "累計", radarToday: "今日", unit: "機", since: (md) => `${md}〜` },
 };
 
 const panelRow = "py-4 3xl:py-5 border-t border-(--border)";
@@ -118,6 +118,10 @@ function PanelLive({ locale, live }: { locale: Locale; live: EvidenceLive | null
   const at = live?.deployedAt ?? null;
   const deployed = at !== null && live ? <HeroAgo at={at} locale={locale} initial={agoText(live.now - at, locale)} /> : live ? null : "—";
   const radar = live ? (live.radarToday != null ? nf.format(live.radarToday) : null) : "—";
+  // 累積：串流中畫「—」（跟有資料時同高同寬）；讀不到累積（null）就只剩「今天收到」一欄
+  const total = live ? (live.radarTotal != null ? nf.format(live.radarTotal) : null) : "—";
+  const since = live?.radarSince ? p.since(`${Number(live.radarSince.slice(5, 7))}/${Number(live.radarSince.slice(8, 10))}`) : null;
+  const num = "font-mono font-light text-[2.125rem] xl:text-[2.5rem] 3xl:text-[3.25rem] leading-none tracking-tight text-(--text)";
   return (
     <>
       <Link href={w.statusHref} data-track="hero-proof-status" className={`${panelRow} ${panelLink} flex items-center gap-2.5`}>
@@ -131,14 +135,33 @@ function PanelLive({ locale, live }: { locale: Locale; live: EvidenceLive | null
         )}
       </Link>
       <Link href={w.radarHref} data-track="hero-proof-radar" className={`${panelRow} ${panelLink} block`}>
-        <span className="block mb-2.5">{p.radarLabel}</span>
         {radar !== null ? (
-          <span className="block">
-            <span className="font-mono font-light text-[2.125rem] xl:text-[2.5rem] 3xl:text-[3.25rem] leading-none tracking-tight text-(--text)">{radar}</span>
-            <span className="ml-2">{p.unit}</span>
+          <span className={`grid ${total !== null ? "grid-cols-2 gap-x-5" : "grid-cols-1"} items-end`}>
+            {total !== null && (
+              <span className="block min-w-0" data-radar-total={live?.radarTotal ?? undefined}>
+                <span className="mb-2.5 flex items-baseline gap-x-2 whitespace-nowrap">
+                  {p.radarTotal}
+                  {since && <span className="text-[0.6875rem] 3xl:text-xs opacity-80">{since}</span>}
+                </span>
+                <span className="block whitespace-nowrap">
+                  <span className={num}>{total}</span>
+                  <span className="ml-1.5">{p.unit}</span>
+                </span>
+              </span>
+            )}
+            <span className="block min-w-0">
+              <span className="mb-2.5 block whitespace-nowrap">{p.radarToday}</span>
+              <span className="block whitespace-nowrap">
+                <span className={num}>{radar}</span>
+                <span className="ml-1.5">{p.unit}</span>
+              </span>
+            </span>
           </span>
         ) : (
-          <span className="block leading-[2.125rem] xl:leading-[2.5rem] 3xl:leading-[3.25rem]">{w.radarOff}</span>
+          <>
+            <span className="block mb-2.5">{p.radarToday}</span>
+            <span className="block leading-[2.125rem] xl:leading-[2.5rem] 3xl:leading-[3.25rem]">{w.radarOff}</span>
+          </>
         )}
       </Link>
     </>

@@ -110,6 +110,11 @@
   --later:     #7a5aa6;
   --later-lt:  #efe9f7;
   --warn-lt:   #fbeee0;
+  /* 行情漲跌色（台灣慣例：紅漲綠跌）。只給漲跌用，不是第二強調色——全站唯一強調色仍是 --accent。
+     只上在 ▲▼ 符號跟百分比；指數數字維持 --text，平盤（0.00%）用 --muted。
+     淺色對 --bg 5.65／5.66:1、對 --surface 5.05／5.07:1（WCAG AA 4.5:1） */
+  --market-up:   #b23a3a;
+  --market-down: #2e7050;
 
   --nav-bg:    rgb(250 250 248 / 0.88);
 
@@ -145,6 +150,9 @@
   --later:     #b9a2e0;
   --later-lt:  #241d31;
   --warn-lt:   #2e2112;
+  /* 行情漲跌色（深色）：只給漲跌用，不是第二強調色。對 --bg 7.47／9.31:1、對 --surface 6.84／8.53:1 */
+  --market-up:   #e08a8a;
+  --market-down: #7cc496;
   --nav-bg:    rgb(15 15 13 / 0.9);
   color-scheme: dark;
 }

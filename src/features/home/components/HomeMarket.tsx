@@ -5,7 +5,7 @@ import { twClock } from "@/shared/format";
 // 首頁桌機「今日市場氣氛」小卡（2026-12-14 第四批，TODO「首頁每日市場氣氛」）。
 // 使用者原話：「我覺得每天首頁可以稍微更新一下台股跟日經還有納斯達克指數 / 就是稍微用一句AI來感受一下今天的市場氣氛 / 不需要什麼專業分析之類的」
 // 資料：scripts/market-mood.js 每天寫 data/market-mood.json → /api/home-live。只是畫面（沒有 hooks），中英文在 02 Live 面板裡、日文首頁在 HomeMarketJa 裡用。
-// 漲跌不用紅綠（網站只有一個強調色）：漲 ▲＋--accent、跌 ▼＋--muted。英文版沒有漢字（指數名、來源都是英文）。
+// 漲跌紅漲綠跌（台灣慣例，2026-12-14）：▲＋--market-up、▼＋--market-down、平盤 --muted；色票只給漲跌用，不是第二強調色（globals.css）。英文版沒有漢字（指數名、來源都是英文）。
 
 const T = {
   "zh-Hant": {
@@ -82,6 +82,7 @@ export default function HomeMarket({ market, locale }: { market: MarketMood | nu
         </p>
       </div>
       {market.indices.map((i) => {
+        const flat = i.changePct.toFixed(2) === "0.00";
         const up = i.changePct >= 0;
         return (
           <div key={i.id} data-market-index={i.id} className="min-w-0 border-l border-(--border) pl-6">
@@ -90,8 +91,8 @@ export default function HomeMarket({ market, locale }: { market: MarketMood | nu
               {i.stale && t.old}
             </p>
             <p className="mt-1.5 font-mono font-light text-[1.375rem] 3xl:text-2xl leading-none text-(--text) tabular-nums">{nf2.format(i.close)}</p>
-            <p className={`mt-1.5 font-mono text-[0.8125rem] tabular-nums ${up ? "text-(--accent)" : "text-(--muted)"}`}>
-              {up ? "▲" : "▼"} {Math.abs(i.changePct).toFixed(2)}%
+            <p className={`mt-1.5 font-mono text-[0.8125rem] tabular-nums ${flat ? "text-(--muted)" : up ? "text-(--market-up)" : "text-(--market-down)"}`}>
+              {flat ? "–" : up ? "▲" : "▼"} {Math.abs(i.changePct).toFixed(2)}%
             </p>
           </div>
         );

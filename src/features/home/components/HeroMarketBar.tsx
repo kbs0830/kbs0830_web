@@ -7,7 +7,7 @@ import type { Locale } from "@/shared/i18n/config";
 import type { MarketIndex, MarketMood } from "@/features/home/lib/home-live";
 
 // 首頁第一屏的行情列（2026-12-14，使用者：「哪斯達克那個股票的東西可以在首頁!第一頁!資料要最新的!!!」）。手機、平板、桌機都放，同一個元件同一個位置（按鈕下面）。
-// 三欄：名字＋漲跌% ／ 指數 ／ 狀態（盤中 HH:mm 或 收盤 M/D）；最下面一行「不是投資建議」。漲 ▲＋--accent、跌 ▼＋--muted（網站只有一個強調色，不用紅綠）。
+// 三欄：名字＋漲跌% ／ 指數 ／ 狀態（盤中 HH:mm 或 收盤 M/D）；最下面一行「不是投資建議」。紅漲綠跌（台灣慣例）：▲＋--market-up、▼＋--market-down、平盤 --muted，只上在符號跟百分比。
 // 資料：/api/home-live?part=market（伺服器 3 分鐘快取的 Yahoo Finance 盤中價，market-live.ts）。這裡前景約每 3 分鐘重抓一次、背景分頁不抓（切回來若已過期就立刻補抓一次）；
 // 抓不到就留著上一次的（只在記憶體，不存 localStorage——存了的話下次開頁會先看到舊的「盤中」）。
 // 不跳版（CLS 0）：整塊固定高，名字、「—」佔位在靜態 HTML 裡，數字進來只換字。這裡不碰 h1（LCP）。
@@ -72,29 +72,30 @@ export default function HeroMarketBar({ locale, style }: { locale: Locale; style
       onClick={scrollToDetail}
       data-hero-market
       data-track="hero-market"
-      className="enter-up group block w-fit max-w-full mt-6 lg:mt-9 3xl:mt-12 pt-3 3xl:pt-4 border-t border-(--border) text-(--muted) hover:text-(--text) transition-colors"
+      className="enter-up group block w-fit max-w-full mt-6 lg:mt-9 3xl:mt-12 pt-3 3xl:pt-4 xl:w-full xl:max-w-[28rem] 3xl:max-w-[36rem] xl:mt-10 3xl:mt-12 xl:px-7 3xl:px-10 border-t border-(--border) text-(--muted) hover:text-(--text) transition-colors"
       style={style}
     >
       {/* 固定高：3 行（名字＋漲跌／指數／狀態）＋聲明，沒資料時也一樣高 */}
-      <span className="grid grid-cols-3 gap-x-3 lg:gap-x-10 3xl:gap-x-16 h-[3.75rem] 3xl:h-[5.5rem] content-start">
+      <span className="grid grid-cols-3 gap-x-3 lg:gap-x-10 xl:gap-x-5 3xl:gap-x-8 h-[3.75rem] 3xl:h-[5.5rem] content-start">
         {IDS.map((id) => {
           const i = m?.indices.find((x) => x.id === id);
+          const flat = i ? i.changePct.toFixed(2) === "0.00" : true;
           const up = (i?.changePct ?? 0) >= 0;
           return (
             <span key={id} data-market-index={id} className="min-w-0 whitespace-nowrap">
               <span className="block text-[0.75rem] 3xl:text-base leading-4 3xl:leading-6 font-light">
                 {t.names[id]}
                 {i && (
-                  <span className={`ml-1 font-mono text-[0.6875rem] lg:text-xs 3xl:text-base tabular-nums ${up ? "text-(--accent)" : ""}`}>
+                  <span className={`ml-1 font-mono text-[0.6875rem] lg:text-xs 3xl:text-base tabular-nums ${flat ? "" : up ? "text-(--market-up)" : "text-(--market-down)"}`}>
                     <span aria-hidden className="text-[0.5625rem] mr-px align-[0.05em]">
-                      {up ? "▲" : "▼"}
+                      {flat ? "–" : up ? "▲" : "▼"}
                     </span>
-                    <span className="sr-only">{up ? "+" : "−"}</span>
+                    <span className="sr-only">{flat ? "" : up ? "+" : "−"}</span>
                     {Math.abs(i.changePct).toFixed(2)}%
                   </span>
                 )}
               </span>
-              <span className="block mt-0.5 font-mono font-light text-[0.9375rem] lg:text-lg 3xl:text-[2rem] leading-6 3xl:leading-10 tabular-nums text-(--text)">{i ? nf2.format(i.close) : "—"}</span>
+              <span className="block mt-0.5 font-mono font-light text-[0.9375rem] lg:text-lg xl:text-base 3xl:text-[1.5rem] leading-6 3xl:leading-10 tabular-nums text-(--text)">{i ? nf2.format(i.close) : "—"}</span>
               <span className="block text-[0.6875rem] 3xl:text-sm leading-4 3xl:leading-6 font-mono tabular-nums">{i ? stateText(i, t) : "—"}</span>
             </span>
           );

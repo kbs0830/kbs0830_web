@@ -282,7 +282,7 @@ test.describe("桌機 1440×900", () => {
   // 2026-12-14 第四批（使用者：「每天首頁可以稍微更新一下台股跟日經還有納斯達克指數，稍微用一句AI來感受一下今天的市場氣氛」）：
   // 02 Live 裡一條「今日市場氣氛」：三個指數、漲跌%（▲ 強調色／▼ 灰，不用紅綠）、資料日期、來源、一句話、「不是投資建議」。
   // 資料是排程寫的 data/market-mood.json；測試站沒有這個檔時顯示「暫時還沒有」，兩種都要過
-  test("02 Live 今日市場氣氛：三個指數＋一句話＋不是投資建議；漲跌只用強調色／灰", async ({ page }) => {
+  test("02 Live 今日市場氣氛：三個指數＋一句話＋不是投資建議；紅漲綠跌（--market-up／--market-down，平盤 --muted）", async ({ page }) => {
     await gotoReady(page, "/");
     const live = page.locator("#live");
     await live.scrollIntoViewIfNeeded();
@@ -296,7 +296,7 @@ test.describe("桌機 1440×900", () => {
     await expect(card.locator("[data-market-index]")).toHaveCount(3);
     await expect(card).toContainText("不是投資建議");
     await expect(card).toContainText(/(收盤 \d+\/\d+|盤中 \d\d:\d\d)/);
-    const { accent, muted, colors } = await card.evaluate((el) => {
+    const { up, down, muted, colors } = await card.evaluate((el) => {
       const probe = (v: string) => {
         const s = document.createElement("span");
         s.style.color = `var(${v})`;
@@ -305,9 +305,9 @@ test.describe("桌機 1440×900", () => {
         s.remove();
         return c;
       };
-      return { accent: probe("--accent"), muted: probe("--muted"), colors: [...el.querySelectorAll("[data-market-index] p:last-child")].map((p) => [p.textContent?.trim().slice(0, 1), getComputedStyle(p).color]) };
+      return { up: probe("--market-up"), down: probe("--market-down"), muted: probe("--muted"), colors: [...el.querySelectorAll("[data-market-index] p:last-child")].map((p) => [p.textContent?.trim().slice(0, 1), getComputedStyle(p).color]) };
     });
-    for (const [arrow, color] of colors) expect(arrow === "▲" ? accent : muted, `${arrow} 的顏色`).toBe(color);
+    for (const [arrow, color] of colors) expect(arrow === "▲" ? up : arrow === "▼" ? down : muted, `${arrow} 的顏色`).toBe(color);
   });
 
   test("日文首頁桌機：今日のマーケット（番号なし、製作物の後ろ）", async ({ page }) => {
@@ -657,7 +657,7 @@ for (const [w, h] of [
 ] as const) {
   test.describe(`Hero 行情列 ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
-    test("在第一屏、三欄、固定高、不擠 h1／按鈕／往下滑；有數字時漲跌只用強調色／灰、有狀態跟不是投資建議", async ({ page }) => {
+    test("在第一屏、三欄、固定高、不擠 h1／按鈕／往下滑；有數字時紅漲綠跌（--market-up／--market-down，平盤 --muted）、有狀態跟不是投資建議", async ({ page }) => {
       await gotoReady(page, "/");
       await enterDone(page);
       const bar = page.locator("#top [data-hero-market]");
@@ -667,8 +667,17 @@ for (const [w, h] of [
       const h1 = (await page.locator("h1").boundingBox())!;
       const btn = (await page.locator(w < 768 ? "#top a[href='#contact']:visible" : "#top a[href='#contact']:visible").first().boundingBox())!;
       expect(before.y + before.height, "整條在第一屏").toBeLessThanOrEqual(h);
-      expect(before.y, "在 h1 下面").toBeGreaterThan(h1.y + h1.height);
-      expect(before.y, "在按鈕下面").toBeGreaterThanOrEqual(btn.y + btn.height);
+      if (w >= 1280) {
+        // xl 以上：在右欄「即時狀態」面板正下方、寬度一樣、不在左欄
+        const panel = (await page.locator("#top [data-hero-panel]").boundingBox())!;
+        expect(before.y, "在面板下面").toBeGreaterThanOrEqual(panel.y + panel.height);
+        expect(before.y - (panel.y + panel.height), "跟面板之間有留間").toBeGreaterThanOrEqual(16);
+        expect(Math.abs(before.x - panel.x), "左緣跟面板對齊").toBeLessThan(2);
+        expect(Math.abs(before.width - panel.width), "寬度跟面板一樣").toBeLessThan(2);
+      } else {
+        expect(before.y, "在 h1 下面").toBeGreaterThan(h1.y + h1.height);
+        expect(before.y, "在按鈕下面").toBeGreaterThanOrEqual(btn.y + btn.height);
+      }
       if (w < 768) {
         const hint = (await page.locator("#top [data-scroll-hint]").boundingBox())!;
         expect(hint.y, "往下滑在行情列下面、不疊").toBeGreaterThanOrEqual(before.y + before.height);
@@ -693,14 +702,16 @@ for (const [w, h] of [
           s.remove();
           return c;
         };
-        const accent = probe("--accent");
+        const up = probe("--market-up");
+        const down = probe("--market-down");
         const muted = probe("--muted");
         return [...el.querySelectorAll("[data-market-index] > span:first-child > span")].filter((p) => {
           const c = getComputedStyle(p).color;
-          return p.textContent?.startsWith("▲") ? c !== accent : c !== muted;
+          const t = p.textContent ?? "";
+          return t.startsWith("▲") ? c !== up : t.startsWith("▼") ? c !== down : c !== muted;
         }).length;
       });
-      expect(bad, "▲ 強調色、▼ --muted").toBe(0);
+      expect(bad, "▲ 紅、▼ 綠、平盤 --muted").toBe(0);
     });
   });
 }

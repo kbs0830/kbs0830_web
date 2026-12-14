@@ -6,7 +6,7 @@ import { TOOL_JA } from "@/shared/registry/tool-ja";
 import { listedProjects } from "@/features/projects/lib/projects";
 import { getAllPosts } from "@/features/blog/lib/blog";
 import { getAllPostsEn } from "@/features/blog/lib/blog-en";
-import { apiRadar } from "@/features/radar/lib/radar-api";
+import { apiRadar, radarTotal } from "@/features/radar/lib/radar-api";
 import { readDeploys } from "@/features/ops/lib/status";
 import { localeHref } from "@/shared/i18n/config";
 
@@ -42,6 +42,9 @@ export type EvidenceLive = {
   /** 雷達今天收到幾架（不重複）；沒設定／讀不到是 null */
   radarToday: number | null;
   radarOnline: boolean;
+  /** 雷達累積收到幾架次（永不歸零，跟 /radar 同一份）與起算日 "YYYY-MM-DD"；讀不到是 null（只有架數與日期，沒有位置） */
+  radarTotal: number | null;
+  radarSince: string | null;
   now: number;
 };
 
@@ -67,7 +70,18 @@ export function loadEvidenceLive(): EvidenceLive {
   } catch {
     radarToday = null;
   }
-  return { deployedAt, radarToday, radarOnline, now };
+  let total: number | null = null;
+  let since: string | null = null;
+  try {
+    const t = radarTotal();
+    if (t) {
+      total = t.unique;
+      since = t.from;
+    }
+  } catch {
+    total = null;
+  }
+  return { deployedAt, radarToday, radarOnline, radarTotal: total, radarSince: since, now };
 }
 
 // ── 第一屏底部的 6 格入口列（2026-12-14 八方討論共識 2：「站的招牌」）──

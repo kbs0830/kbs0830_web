@@ -162,16 +162,20 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
           </Magnetic>
         </div>
 
-        {/* 即時行情列（2026-12-14，使用者：「股票的東西可以在首頁!第一頁!資料要最新的!!!」）：所有尺寸都在按鈕下面。
-            手機 DOM 在這裡、用 order 排到「往下滑」前面（按鈕 → 行情 → 往下滑）；xl 放左欄第 3 列（右欄是面板）。client 小島，首頁維持靜態 */}
-        <div className="max-sm:order-1 xl:col-start-1 xl:row-start-3">
-          <HeroMarketBar locale={locale} style={enter(0.4, 0.5)} />
+        {/* 即時行情列（2026-12-14，使用者：「股票的東西可以在首頁!第一頁!資料要最新的!!!」）。
+            手機（按鈕 → 行情 → 往下滑，用 order 排）、平板、lg：在左欄按鈕下面，位置不動。
+            xl 以上（2026-12-14 使用者：行情列右移）：跟「即時狀態」面板包進同一個右欄（xl:flex-col），行情列在面板正下方、寬度跟面板一樣；
+            < xl 時這層是 display:contents，不影響原本的排版。client 小島，首頁維持靜態 */}
+        <div className="contents xl:flex xl:flex-col xl:items-end xl:col-start-2 xl:row-start-1 xl:row-span-2">
+          <HeroLivePanel locale={locale} style={enter(0.45, 0.5)} />
+          <div className="max-sm:order-1 xl:order-none xl:w-full xl:max-w-[28rem] 3xl:max-w-[36rem]">
+            <HeroMarketBar locale={locale} style={enter(0.4, 0.5)} />
+          </div>
         </div>
 
         {/* 即時證據列（2026-12-08）：平板（md）以上、按鈕下面一行（md 兩格、lg 三格）；Suspense 串流、固定一行高不跳版。h1 在它前面、早就畫好，不受影響 */}
         {/* xl 以上換成右欄的面板（證據列自己 xl:hidden） */}
         <HeroEvidence locale={locale} style={enter(0.45, 0.5)} />
-        <HeroLivePanel locale={locale} style={enter(0.45, 0.5)} />
       </div>
 
       {/* lg 以上：第一屏底部 6 格入口列（2026-12-14 八方討論共識 2）。上面那塊 flex-1 撐開、內容在剩下的高度裡垂直置中，
