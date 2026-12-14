@@ -189,7 +189,10 @@ def commit_touches_live_folder(command, cwd):
 # 不認得的指令、旗標（含縮寫、引號包起來的旗標、環境變數前綴）一律不放行，照擋。
 _SAFE_LEADERS = {"grep", "egrep", "fgrep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "ls", "cd"}
 # PowerShell 唯讀指令：旗標名稱很多（-Pattern、-Path…），不執行外部程式，旗標不限
-_PS_LEADERS = {"select-string", "sls", "measure-object", "select-object", "write-output", "write-host", "get-content", "type", "set-location", "sl"}
+_PS_LEADERS = {"select-string", "sls", "write-output", "write-host", "get-content", "type", "set-location", "sl"}
+_PS_PARAM = re.compile(
+    r"^-(Path|LiteralPath|Pattern|SimpleMatch|CaseSensitive|List|Quiet|Context|Raw|TotalCount|Tail|Head|NoNewline|"
+    r"Encoding|Include|Exclude|InputObject|Object|ForegroundColor)(:\S*)?$", re.IGNORECASE)
 _SAFE_GIT_SUBCMDS = {"commit", "log", "grep", "show", "diff", "status", "add", "tag"}
 _SAFE_SHORT_FLAGS = re.compile(r"^-([rnilcvwEFHhsqoaegt]+|[ABC]\d+|\d+)$")
 _SAFE_LONG_FLAGS = {
@@ -206,7 +209,7 @@ def _flag_ok(value, lead, sub):
     if lead == "node":  # scripts/admin-db.js 自己的旗標（--detail、--status…），不會執行外部程式
         return True
     if lead in _PS_LEADERS:
-        return True
+        return _PS_PARAM.match(value) is not None
     if lead == "git":
         return (_SAFE_GIT_SHORT.match(value) is not None or value in _SAFE_LONG_FLAGS
                 or value.startswith(_SAFE_LONG_PREFIXES))
@@ -234,9 +237,14 @@ def _segments_are_harmless(command, masked):
             if sub.lower() not in _SAFE_GIT_SUBCMDS:
                 return False
         elif lead == "node":
-            if not rest or not rest[0].replace("\\", "/").endswith("scripts/admin-db.js"):
+            first_masked, first_orig = toks[1] if len(toks) > 1 else ("", "")
+            if first_masked != first_orig or first_orig.replace("\\", "/") not in ("scripts/admin-db.js", "./scripts/admin-db.js"):
                 return False
-        elif lead not in _SAFE_LEADERS and lead not in _PS_LEADERS:
+        elif lead in _PS_LEADERS:
+            orig_seg = command[sm.start():sm.end()]
+            if re.search(r"[{}(@$`]", orig_seg):
+                return False
+        elif lead not in _SAFE_LEADERS:
             return False
         if not all(_flag_ok(v, lead, sub) for v in rest):
             return False
