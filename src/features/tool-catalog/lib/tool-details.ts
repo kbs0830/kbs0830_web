@@ -29,6 +29,7 @@ import { JAPAN_TAX_FAQ } from "@/features/japan-tax/lib/faq";
 import { JAPAN_WEATHER_FAQ } from "@/features/japan-weather/lib/faq";
 import { JPY_FAQ } from "@/features/jpy/lib/faq";
 import { JP_HOLIDAYS_FAQ } from "@/features/jp-holidays/lib/faq";
+import { JAPAN_COMPARE_FAQ } from "@/features/japan-compare/lib/faq";
 import { LEAVE_PLANNER_FAQ } from "@/features/leave-planner/lib/faq";
 import { TYPHOON_FLIGHTS_FAQ } from "@/features/typhoon-flights/lib/faq";
 import { KHH_PUNCTUALITY_FAQ } from "@/features/khh-punctuality/lib/faq";
@@ -143,6 +144,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   },
   "/tools/khh-punctuality": { added: "2026-12-12", line: { zh: "小港準點率：哪家航空、哪條日本線最準", en: "KHH on-time rates by airline and route" }, sitemap: { changeFrequency: "daily", priority: 0.6 }, faq: KHH_PUNCTUALITY_FAQ },
   "/tools/jp-holidays": { added: "2026-11-30", line: { zh: "日本國定假日、黃金週連假，避開人潮", en: "Japanese holidays and long weekends" }, faq: JP_HOLIDAYS_FAQ },
+  "/tools/japan-compare": { added: "2026-12-14", line: { zh: "春節去日本哪個城市：氣候、直飛、人潮並排", en: "Compare Japanese cities for Lunar New Year" }, faq: JAPAN_COMPARE_FAQ },
   "/tools/leave-planner": { added: "2026-12-10", line: { zh: "請幾天假連休幾天，日本人潮一起標", en: "Days off per leave day, with Japan crowds" }, faq: LEAVE_PLANNER_FAQ },
   "/tools/taiwan-customs": { added: "2026-12-08", short: { zh: "回台免稅", en: "Taiwan customs" }, line: { zh: "從日本帶回台灣：菸酒免稅額、禁帶品", en: "Taiwan duty-free allowance coming home" }, faq: TAIWAN_CUSTOMS_FAQ },
   "/tools/power-bank": { added: "2026-12-08", short: { zh: "行動電源", en: "Power banks" }, line: { zh: "行動電源上飛機：算 Wh、限帶 2 顆", en: "Power banks on planes: Wh, limits, rules" }, faq: POWER_BANK_FAQ },

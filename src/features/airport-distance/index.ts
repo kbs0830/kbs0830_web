@@ -11,3 +11,4 @@ export { flightHours, kmToMiles } from "./lib/flight-calc"; // ← developers（
 export { airportByCode } from "./lib/airport-table"; // ← developers（MCP）
 export { allRouteSlugs, DESTINATIONS, destinationsOf, ORIGINS, routeInfo, routeSlug, type RouteAirport, type RouteInfo } from "./lib/popular-routes"; // ← direct-flights-japan、japan-month、japan-weather、ski-weather、taiwan-weather、tool-catalog
 export { AIRPORT_JA, routeJa } from "./lib/popular-routes-ja"; // ← japan-weather、taiwan-weather
+export { AIR_SCHEDULE_WINDOW_TO, weeklyFlights } from "./lib/air-schedule"; // ← japan-compare
