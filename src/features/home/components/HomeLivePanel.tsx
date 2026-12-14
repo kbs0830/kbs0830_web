@@ -4,7 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useJson, useLocalStorage, useMediaQuery } from "@/shared/client/hooks";
+import { useJson, useMediaQuery } from "@/shared/client/hooks";
+import { useLastGood } from "@/features/home/lib/use-last-good";
+import HomeMarket from "@/features/home/components/HomeMarket";
 import { nf, twClock } from "@/shared/format";
 import type { Locale } from "@/shared/i18n/config";
 import { GITHUB_URL, SITE_URL } from "@/shared/site/site";
@@ -162,29 +164,8 @@ export default function HomeLivePanel({ locale }: { locale: Locale }) {
   const router = useRouter();
   const pre = en ? "/en" : "";
 
-  // 3 分鐘換一次網址（n＝第幾輪）讓 useJson 重抓；背景分頁不數
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (!document.hidden) setRound((n) => n + 1);
-    }, REFRESH_MS);
-    return () => clearInterval(id);
-  }, []);
-  const fresh = useJson<HomeLiveData>(`/api/home-live?lang=${en ? "en" : "zh"}&n=${round}`, undefined, isLive);
-
-  // 上一次成功的資料：抓不到（或這一輪還在抓）就先顯示它＋「更新於」那個時間
-  const [stored, setStored] = useLocalStorage(`home-live:${en ? "en" : "zh"}`);
-  useEffect(() => {
-    if (fresh && fresh !== "error") setStored(JSON.stringify(fresh));
-  }, [fresh, setStored]);
-  let last: HomeLiveData | null = null;
-  if (stored) {
-    try {
-      const v: unknown = JSON.parse(stored);
-      if (isLive(v)) last = v;
-    } catch {}
-  }
-  const d = fresh && fresh !== "error" ? fresh : last;
+  // 3 分鐘重抓（背景分頁不抓）；抓不到就用上一次成功的（localStorage）＋「更新於」
+  const d = useLastGood(`/api/home-live?lang=${en ? "en" : "zh"}`, `home-live:${en ? "en" : "zh"}`, isLive, REFRESH_MS);
 
   // /api/v1 入口真的回應（英文、沒有漢字，中英文頁都用這支）
   const api = useJson<Record<string, unknown>>("/api/v1");
@@ -281,6 +262,11 @@ export default function HomeLivePanel({ locale }: { locale: Locale }) {
           )}
           {d && <Updated at={d.at} text={t.updated} />}
         </div>
+      </div>
+
+      {/* 今日市場氣氛（2026-12-14 第四批）：即時格最多 4 格，所以不當第 5 格，放成整排的一條；固定高 7rem */}
+      <div className="h-28 mt-6 shrink-0">
+        <HomeMarket market={d?.market} locale={locale} />
       </div>
 
       {/* 下排：仕組み */}

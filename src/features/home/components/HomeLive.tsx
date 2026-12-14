@@ -11,7 +11,8 @@ import type { Locale } from "@/shared/i18n/config";
 // 高度跟著 rem 走（1920 以上首頁根字級放大，見 globals.css data-home-scale）
 const HomeLivePanel = lazy(() => import("@/features/home/components/HomeLivePanel"));
 
-export const LIVE_HEIGHT = "lg:h-[62rem]";
+// 62rem（第三批）＋今日市場氣氛那條 8.5rem（7rem＋間距 1.5rem，第四批）
+export const LIVE_HEIGHT = "lg:h-[70.5rem]";
 
 export default function HomeLive({ locale }: { locale: Locale }) {
   const lg = useMediaQuery("(width >= 64rem)");

@@ -7,6 +7,7 @@ import type { DiagramNode } from "@/features/ops/components/ColophonDiagram";
 import { radarLive, type RadarLive } from "@/features/radar/lib/radar-api";
 import { getJpyBankRates } from "@/features/jpy/lib/jpy-rate";
 import { getContributions, type ContribDay } from "@/features/home/lib/github-contrib";
+import { dataFile, readJsonFile } from "@/shared/server/data-file";
 
 // 首頁桌機「02 Live · 仕組み」（2026-12-14 八方討論共識 3）的資料，給 /api/home-live。
 // **首頁本身不讀這些**（首頁不能加 connection()：整頁 RSC 會送兩份）——桌機（lg 以上）才 mount 的 client 小島打這支 API；
@@ -29,7 +30,25 @@ export type HomeLiveData = {
   jpy: { bank: string; rate: number; at: number } | null;
   contrib: ContribDay[] | null;
   diagram: DiagramNode[] | null;
+  market: MarketMood | null;
 };
+
+export type MarketIndex = { id: "taiex" | "nikkei" | "nasdaq"; close: number; changePct: number; date: string; source: string; stale?: boolean };
+/** 今日市場氣氛（2026-12-14 第四批）：scripts/market-mood.js 每天寫 data/market-mood.json，這裡挑當前語言的那句 */
+export type MarketMood = { indices: MarketIndex[]; mood: string; moodBy: "ai" | "fixed"; fetchedAt: string };
+
+const isIndex = (x: unknown): x is MarketIndex => {
+  const i = x as MarketIndex;
+  return !!i && ["taiex", "nikkei", "nasdaq"].includes(i.id) && Number.isFinite(i.close) && Number.isFinite(i.changePct) && /^\d{4}-\d{2}-\d{2}$/.test(i.date) && typeof i.source === "string";
+};
+
+export function loadMarket(locale: Locale): MarketMood | null {
+  const raw = readJsonFile<{ indices?: unknown[]; mood?: Partial<Record<Locale, string>>; moodBy?: string; fetchedAt?: string }>(dataFile("MARKET_MOOD_FILE", "market-mood.json"));
+  const indices = (raw?.indices ?? []).filter(isIndex).map(({ id, close, changePct, date, source, stale }) => ({ id, close, changePct, date, source, ...(stale ? { stale: true } : {}) }));
+  const mood = raw?.mood?.[locale];
+  if (!indices.length || typeof mood !== "string" || !raw?.fetchedAt) return null;
+  return { indices, mood, moodBy: raw.moodBy === "ai" ? "ai" : "fixed", fetchedAt: raw.fetchedAt };
+}
 
 function safe<T>(fn: () => T): T | null {
   try {
@@ -68,5 +87,6 @@ export async function loadHomeLive(locale: Locale): Promise<HomeLiveData> {
     jpy,
     contrib,
     diagram: safe(() => localizedNodes(readSiteFacts(now), locale).map(({ id, x, y, title, live }) => ({ id, x, y, title, live }))),
+    market: safe(() => loadMarket(locale)),
   };
 }
