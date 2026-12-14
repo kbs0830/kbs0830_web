@@ -23,8 +23,16 @@ const enterDone = (page: Page) => page.waitForTimeout(1200);
 const heights = (page: Page) =>
   page.evaluate(() => {
     const h = (sel: string) => Math.round(document.querySelector(sel)?.getBoundingClientRect().height ?? -1);
-    return { top: h("#top"), portfolio: h("#portfolio"), tools: h("#tools"), about: h("#about"), contact: h("#contact"), doc: document.documentElement.scrollHeight };
+    return { top: h("#top"), portfolio: h("#portfolio"), live: h("#live"), tools: h("#tools"), about: h("#about"), contact: h("#contact"), doc: document.documentElement.scrollHeight };
   });
+
+/** 首頁看得到的區塊編號（「01 — Work」的 01），照畫面順序 */
+const eyebrows = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("main section p.font-mono")]
+      .map((p) => (p as HTMLElement).innerText.match(/^(\d{2}) — /)?.[1])
+      .filter((x): x is string => !!x),
+  );
 
 test.describe("桌機 1440×900", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -41,7 +49,9 @@ test.describe("桌機 1440×900", () => {
     expect(m.portfolio, "作品（旗艦＋3 列）").toBeLessThanOrEqual(1150);
     expect(m.about, "精簡自介").toBeLessThanOrEqual(950);
     expect(m.contact, "聯絡區（原本一整屏 900）").toBeLessThanOrEqual(600);
-    expect(m.doc, "整頁（原本 7,437）").toBeLessThanOrEqual(4800);
+    // 2026-12-14 加 02 Live（lg 以上，固定 62rem＝992px）：上限跟著加 1,000
+    expect(m.live, "02 Live（固定高）").toBe(992);
+    expect(m.doc, "整頁（原本 7,437；加 02 Live 前 ≤ 4,800）").toBeLessThanOrEqual(5800);
   });
 
   // 2026-12-08 首頁大改版第二輪：桌機 Hero 靠左＋即時證據；2026-12-10 桌機改版（使用者選「右側即時面板＋滿版四角框架」）：
@@ -212,6 +222,67 @@ test.describe("桌機 1440×900", () => {
       expect(await sub.evaluate((el) => el.scrollHeight <= el.clientHeight + 1), path).toBe(true);
     }
   });
+
+  // 2026-12-14 八方討論共識 3：01 製作物後面的「02 Live · 仕組み」（只有 lg 以上）。內容是 mount 後打 /api/home-live 的 client 小島，
+  // 首頁本身維持靜態。即時 4 格整格可點、固定高度；抓不到時顯示上次的值＋「更新於」；問 AI 只跳 /ask，首頁不送 /api/chat
+  test("02 Live：在作品後面、4 格整格可點、固定高度、後面區塊編號＋1；問 AI 跳 /ask?q=、不打 /api/chat", async ({ page }) => {
+    const chat: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/chat")) chat.push(r.url());
+    });
+    await gotoReady(page, "/");
+    const live = page.locator("#live");
+    await live.scrollIntoViewIfNeeded();
+    // 順序：作品 → Live → 自介
+    const order = await page.evaluate(() => [...document.querySelectorAll("main > section[id], main section[id]")].map((s) => s.id).filter((id) => ["portfolio", "live", "about", "tools"].includes(id)));
+    expect(order).toEqual(["portfolio", "live", "about", "tools"]);
+    // 編號看 innerText（兩個數字都在 HTML 裡、CSS 只顯示一個；textContent 會兩個黏在一起）
+    expect(await eyebrows(page)).toEqual(["01", "02", "03", "04", "05", "06"]);
+    // 即時格：雷達、本站、日幣、GitHub，都是連結、同一個高度
+    for (const [track, href] of [["live-radar", "/radar"], ["live-status", "/status"], ["live-jpy", "/tools/jpy"]] as const) {
+      await expect(live.locator(`a[data-track='${track}']`)).toHaveAttribute("href", href);
+    }
+    await expect(live.locator("a[data-track='live-github']")).toHaveAttribute("href", /github\.com\/kbs0830/);
+    const hs = await live.locator("a[data-track='live-radar'], a[data-track='live-status'], a[data-track='live-jpy']").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(new Set(hs).size, `三格同高 ${hs}`).toBe(1);
+    // 區塊高度固定：資料進來前後一樣（不推動下面的區塊）
+    const h = await live.evaluate((el) => el.getBoundingClientRect().height);
+    await expect(live.getByText(/更新於 \d{2}:\d{2}/).first()).toBeVisible();
+    expect(await live.evaluate((el) => el.getBoundingClientRect().height)).toBe(h);
+    // curl 那行＋真的回應
+    await expect(live.locator("code", { hasText: "curl https://kbs0830.com/api/v1" })).toBeVisible();
+    await expect(live.locator("pre[aria-label]")).toContainText('"version"');
+    // 問 AI：預設問題 3 個；Enter 跳 /ask?q=…，首頁沒有打 /api/chat
+    await expect(live.locator("a[data-track^='live-ask-preset-']")).toHaveCount(3);
+    await live.locator("#home-ask").fill("這個網站是怎麼架起來的？");
+    await live.locator("#home-ask").press("Enter");
+    await page.waitForURL(/\/ask\?q=/);
+    await expect(page.locator("textarea")).toHaveValue("這個網站是怎麼架起來的？");
+    expect(chat.filter((u) => !u.includes("/api/chat/warm")), "首頁不送問題").toEqual([]);
+  });
+
+  test("02 Live：/api/home-live 抓不到時，顯示上次的值＋「更新於」（不是錯誤訊息）", async ({ page }) => {
+    await gotoReady(page, "/");
+    const live = page.locator("#live");
+    await live.scrollIntoViewIfNeeded();
+    await expect(live.getByText(/更新於 \d{2}:\d{2}/).first()).toBeVisible();
+    const before = await live.locator("a[data-track='live-status']").innerText();
+    await page.route("**/api/home-live**", (r) => r.fulfill({ status: 503, body: "down" }));
+    await gotoReady(page, "/");
+    await live.scrollIntoViewIfNeeded();
+    await expect(live.getByText(/更新於 \d{2}:\d{2}/).first()).toBeVisible();
+    expect(await live.locator("a[data-track='live-status']").innerText()).toBe(before);
+  });
+
+  test("02 Live 英文版：沒有漢字、連到 /en 的頁面", async ({ page }) => {
+    await gotoReady(page, "/en");
+    const live = page.locator("#live");
+    await live.scrollIntoViewIfNeeded();
+    expect(await eyebrows(page)).toEqual(["01", "02", "03", "04", "05", "06"]);
+    await expect(live.getByText(/Updated \d{2}:\d{2}/).first()).toBeVisible();
+    await expect(live.locator("a[data-track='live-radar']")).toHaveAttribute("href", "/en/radar");
+    expect(await live.innerText()).not.toMatch(/[\u3040-\u30ff\u3400-\u9fff]/);
+  });
 });
 
 // 2026-12-10 桌機改版：1920 以上內容欄加寬（3xl 1344、4xl 1440，home-width.ts），子頁維持 1152；四角框架 64px
@@ -280,6 +351,21 @@ test.describe("手機 390×844", () => {
     await expect(page.locator("#tools ul a:visible")).toHaveCount(3);
     await expect(page.locator("#tools a[data-track^='home-tool-group-']:visible")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  // 2026-12-14：02 Live 只有桌機。手機只有一個空的 display:none section，不載入內容、不打 /api/home-live；區塊編號照舊 01～05
+  test("02 Live 手機不 mount：空的隱藏 section、沒打 /api/home-live、編號照舊", async ({ page }) => {
+    const hits: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/home-live")) hits.push(r.url());
+    });
+    await gotoReady(page, "/");
+    await scrollThrough(page);
+    const live = page.locator("#live");
+    await expect(live).toBeHidden();
+    expect(await live.evaluate((el) => el.childElementCount)).toBe(0);
+    expect(hits).toEqual([]);
+    expect(await eyebrows(page)).toEqual(["01", "02", "03", "04", "05"]);
   });
 
   // 整頁高度：Hero 撐滿第一屏後比第二輪（≤ 4 屏＝3,376）多了約一屏的 2/5（Hero 479 → 844），上限放到 4.5 屏。
