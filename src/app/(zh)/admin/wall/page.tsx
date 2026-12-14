@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import WallBoard from "@/features/admin/components/WallBoard";
 import { whoIsAdmin } from "@/features/admin/lib/auth";
+import { tidyIsoTimes } from "@/features/admin/lib/log-text";
 import { overviewModel } from "@/features/admin/lib/views";
 
 // 家裡的維運看板（TODO T1，2026-11-30）：給平板常駐用的全螢幕頁，資料沿用後台總覽（overviewModel），沒有分頁列、沒有搜尋框。
@@ -27,7 +28,7 @@ async function Wall() {
   if (!(await whoIsAdmin(await headers()))) notFound();
   const { model, at } = load();
   const alertsBlock = model.blocks.find((b) => b.kind === "log" && b.en === "Alerts");
-  const alerts = alertsBlock && alertsBlock.kind === "log" ? alertsBlock.rows.map((r) => ({ time: r.time, text: r.text, warn: r.tone === "warn" })) : [];
+  const alerts = alertsBlock && alertsBlock.kind === "log" ? alertsBlock.rows.map((r) => ({ time: r.time, text: tidyIsoTimes(r.text), warn: r.tone === "warn" })) : [];
   // 看板只放跟「有沒有事」有關的格子（下一封報表、記憶體對眼角掃一下沒幫助）
   const tiles = model.tiles.filter((t) => !t.label.startsWith("下一封") && t.label !== "記憶體" && t.label !== "待辦" && t.label !== "工人");
   return <WallBoard tiles={tiles} alerts={alerts} generatedAt={at} />;

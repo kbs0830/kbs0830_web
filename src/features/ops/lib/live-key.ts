@@ -22,8 +22,16 @@ const REASON: Record<string, string> = {
   "would-fix": "dry-run",
 };
 
-export function liveKeyTile(f: LiveKeyFile | null, now: number): ViewTile {
+/**
+ * 直播暫停中（2026-12-09 起使用者決定先不直播，obs-watch 跟著停）：沒在檢查是正常的，不要一直亮 --warn 假警報（2026-12-14 後台整理）。
+ * 恢復直播時改回 false，「沒在檢查」就會再變成告警色
+ */
+export const LIVE_STREAM_PAUSED = true;
+
+export function liveKeyTile(f: LiveKeyFile | null, now: number, { paused = LIVE_STREAM_PAUSED }: { paused?: boolean } = {}): ViewTile {
   const label = "直播金鑰";
+  const stale = !f || now - f.checkedAt > STALE_MS;
+  if (paused && stale) return { label, value: "暫停中", tone: "muted", sub: f ? `直播 12/09 起暫停・上次檢查 ${twClock(f.checkedAt)}` : "直播 12/09 起暫停" };
   if (!f) return { label, value: "—", sub: "還沒有檢查紀錄（obs-watch 沒在跑？）" };
   if (now - f.checkedAt > STALE_MS) return { label, value: "沒在檢查", tone: "warn", sub: `上次 ${twClock(f.checkedAt)}（obs-watch 沒在跑？）` };
   if (f.status === "fail") return { label, value: "異常", tone: "warn", sub: `直播可能是延遲版：${REASON[f.reason] ?? f.reason}` };

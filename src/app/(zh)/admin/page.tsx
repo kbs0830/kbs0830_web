@@ -29,7 +29,7 @@ async function AdminOverview() {
   if (!(await whoIsAdmin(await headers()))) notFound();
   return (
     <AdminShell title="總覽" intro={intro}>
-      <AdminView model={overviewModel()} />
+      <AdminView model={overviewModel()} pages="/admin" />
     </AdminShell>
   );
 }

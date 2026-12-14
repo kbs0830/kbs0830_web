@@ -36,8 +36,10 @@ export default function AdminNav({ base = "/admin" }: { base?: "/admin" | "/demo
     }
   }, [path]);
 
+  // 手機的左右留白比桌機小（2026-12-14）：360px（A21s）時 4 個固定分頁＋「更多」原本要 336px、只有 312px 可用，
+  // 切到「雷達 CSV」「YouTube」時按鈕超出螢幕 30px（整頁可以橫向捲）。現在每顆 52px，4 顆＋間距 215px，「更多」最寬約 95px 剛好放得下
   const pill = (active: boolean) =>
-    `inline-flex items-center h-9 pill-3/9 sm:pill-3.5/9 rounded-full text-sm transition-colors ${
+    `inline-flex items-center h-9 pill-2/9 sm:pill-3/9 rounded-full text-sm transition-colors ${
       active ? "bg-(--accent) text-(--bg)" : "text-(--muted) hover:text-(--text) hover:bg-(--surface)"
     }`;
   const moreId = `admin-more-${base === "/admin" ? "admin" : "demo"}`;
@@ -47,10 +49,10 @@ export default function AdminNav({ base = "/admin" }: { base?: "/admin" | "/demo
       aria-label="站長後台"
       className="sticky top-0 z-30 -mx-6 px-6 py-2 mb-6 bg-(--nav-bg) backdrop-blur-md border-b border-(--border)"
     >
-      {/* 桌機：一排全部（原本的樣子） */}
-      <ul ref={listRef} className="hidden sm:flex gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+      {/* 桌機：一排全部（原本的樣子）。2026-12-14 分組 3→6 組多了 3 條線，間距 gap-1.5→1、膠囊留白 3.5→3，1280／1440 一排放得下 16 個 */}
+      <ul ref={listRef} className="hidden sm:flex gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
         {pages.map((p, i, list) => {
-          // 組與組之間一條細線（日常／監看／數據，分組見 features/admin/lib/nav.ts）
+          // 組與組之間一條細線（常用／內容與紀錄／機器／數據／檔案／暫停中，分組見 features/admin/lib/nav.ts）
           const newGroup = i > 0 && list[i - 1].group !== p.group;
           return (
             <li key={p.href} className="shrink-0 flex items-center">
@@ -81,7 +83,8 @@ export default function AdminNav({ base = "/admin" }: { base?: "/admin" | "/demo
             aria-label={activeMore ? `目前在「${activeMore.label}」，打開其他分頁` : "更多分頁"}
             className={`admin-more-btn ${pill(!!activeMore)} gap-1`}
           >
-            {activeMore?.label ?? "更多"}
+            {/* 目前分頁名字太長也不撐破一排（最長「雷達 CSV」） */}
+            <span className="max-w-[4.2em] truncate">{activeMore?.label ?? "更多"}</span>
             <span aria-hidden className="text-[10px]">▾</span>
           </button>
           <div popover="auto" id={moreId} className="admin-more-pop">

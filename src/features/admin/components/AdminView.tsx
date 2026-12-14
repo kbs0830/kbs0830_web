@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { AdminDirectory, AdminQuick } from "@/features/admin/components/AdminDirectory";
 import { AdminSection, AdminTiles, type Tone } from "@/features/admin/components/AdminShell";
 import LogList from "@/features/admin/components/LogList";
 import SeriesChart, { type SeriesPoint } from "@/features/admin/components/SeriesChart";
@@ -23,10 +24,12 @@ export type ViewBlock =
 export type InboxEntry = { label: string; count: number; href?: Route; tone?: "warn"; items: string[] };
 export type ViewModel = { inbox?: InboxEntry[]; tiles: ViewTile[]; blocks: ViewBlock[] };
 
-export default function AdminView({ model }: { model: ViewModel }) {
+/** pages：總覽才給——「要你處理」底下放常用四頁、最底下列其他頁（AdminDirectory，2026-12-14） */
+export default function AdminView({ model, pages }: { model: ViewModel; pages?: "/admin" | "/demo/admin" }) {
   return (
     <>
       {model.inbox && <Inbox entries={model.inbox} />}
+      {pages && <AdminQuick base={pages} />}
       <AdminTiles items={model.tiles} />
       {model.blocks.map((b) =>
         b.kind === "log" ? (
@@ -73,6 +76,7 @@ export default function AdminView({ model }: { model: ViewModel }) {
           </AdminSection>
         ),
       )}
+      {pages && <AdminDirectory base={pages} />}
     </>
   );
 }

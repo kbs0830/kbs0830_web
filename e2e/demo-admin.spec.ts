@@ -50,6 +50,27 @@ test("訪客參觀：手機分頁列固定 4 個＋更多，目前分頁一定�
   await expect(nav.getByRole("button", { name: /報表/ })).toBeInViewport({ ratio: 1 });
 });
 
+// 2026-12-14 後台整理（使用者：「派工人整理後台!」）：總覽「要你處理」底下是常用頁，最底下照分組列其他頁；
+// 手機分頁列在 360px（A21s）切到「更多」裡的頁時不能撐出螢幕（原本 4 顆＋「雷達 CSV ▾」超出 30px）
+test("訪客參觀：總覽有常用頁入口與分組的其他頁面，360px 分頁列不超出螢幕", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/demo/admin");
+  const quick = page.getByRole("navigation", { name: "常用頁面" });
+  // 訪客參觀沒有工人（private）：待辦、流量、維運
+  await expect(quick.getByRole("link")).toHaveCount(3);
+  await expect(quick.getByRole("link").first()).toHaveAttribute("href", "/demo/admin/todo");
+  await expect(quick.getByRole("link", { name: /流量/ })).toHaveAttribute("href", "/demo/admin/traffic");
+  const dir = page.getByRole("heading", { name: /其他頁面/ });
+  await expect(dir).toBeAttached();
+  for (const g of ["機器", "數據"]) await expect(page.getByRole("heading", { name: g, exact: true })).toBeAttached();
+  for (const path of ["/demo/admin", "/demo/admin/pi", "/demo/admin/reports"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("navigation", { name: "站長後台" }).getByRole("button")).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("訪客參觀：報表、維運、待辦沒有嚴重無障礙問題（淺色＋深色）", async ({ page }) => {
   await fixTaiwanTime(page, "14:00"); // 看板要白天才有數字格（22:00～06:00 只留暗時鐘，見 helpers.ts）
   await page.emulateMedia({ reducedMotion: "reduce" });

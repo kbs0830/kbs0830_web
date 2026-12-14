@@ -124,3 +124,18 @@ test("證照庫檔案 API：外部 404、亂 id 404（沒有內容）", async ({
     expect(await res.text(), id).toBe("");
   }
 });
+
+// 2026-12-14 後台整理：手機分頁列在 360px（A21s）切到名字最長的「雷達 CSV」「YouTube」時不撐出螢幕；
+// 維運頁的「直播金鑰」在直播暫停中不亮告警色（obs-watch 停了，沒在檢查是正常的）
+test("後台：360px 分頁列不超出螢幕；直播暫停中的直播金鑰不是告警", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const path of ["/admin/radar-csv", "/admin/youtube"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("navigation", { name: "站長後台" }).getByRole("button")).toBeInViewport({ ratio: 1 });
+  }
+  await page.goto("/admin/ops");
+  const tile = page.locator("dl > div").filter({ has: page.locator("dt", { hasText: "直播金鑰" }) });
+  await expect(tile.locator("dd")).not.toHaveClass(/text-\(--warn\)/);
+});

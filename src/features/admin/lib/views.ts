@@ -6,6 +6,7 @@ import { ALERT_TAGS, DEPLOY_RESULT, MAIL_TAGS, nextReportTimes, readMailState, r
 import { recentLogins } from "@/features/admin/lib/db";
 import { VIA_LABEL } from "@/features/admin/lib/login-log";
 import { hostBlocks } from "@/features/admin/lib/host-health";
+import { tidyIsoTimes } from "@/features/admin/lib/log-text";
 import { readTodo, withoutDetail } from "@/features/admin/lib/todo";
 import { readWorkers } from "@scripts/lib/dispatch.js";
 import { piHealthLine } from "@/features/admin/lib/pi-health";
@@ -46,7 +47,7 @@ function inboxEntries(now: Date, todos: ReturnType<typeof readTodo>, workers: { 
       href: "/admin/workers",
       items: waiting.map((w) => `${w.name}（${w.state === "blocked" ? "卡住要你決定" : "做完等合併"}）`),
     },
-    { label: "24 小時內的告警", count: warns.length, href: "/admin/ops", tone: "warn", items: warns.map((a) => a.text) },
+    { label: "24 小時內的告警", count: warns.length, href: "/admin/ops", tone: "warn", items: warns.map((a) => tidyIsoTimes(a.text)) },
   ];
 }
 

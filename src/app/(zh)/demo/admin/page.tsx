@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "總覽" };
 export default function Page() {
   return (
     <DemoShell title="總覽" intro="網站現在的狀況一眼看完。">
-      <AdminView model={demoOverview} />
+      <AdminView model={demoOverview} pages="/demo/admin" />
     </DemoShell>
   );
 }

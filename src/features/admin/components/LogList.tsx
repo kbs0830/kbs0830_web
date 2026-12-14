@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { twDateTime } from "@/shared/format";
+import { tidyIsoTimes } from "@/features/admin/lib/log-text";
 
 // 後台的「時間＋一行說明」清單（告警、部署、寄信紀錄共用）。Server Component
 // tone：warn＝出事了（--warn）、ok＝成功／恢復（--ok），左邊一個色點。
@@ -9,9 +10,8 @@ type Row = { time: string; text: ReactNode; warn?: boolean; tone?: "ok" | "warn"
 
 const DOT = { ok: "bg-(--ok)", warn: "bg-(--warn)", none: "bg-(--border)" } as const;
 
-// 紀錄內文裡夾的 ISO 時間（watchdog 開機通知會帶 2026-11-26T01:50:03.5000000+08:00）換成「11/26 01:50」
-const ISO = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})/g;
-const tidy = (t: ReactNode) => (typeof t === "string" ? t.replace(ISO, (m) => twDateTime(m)) : t);
+// 紀錄內文裡夾的 ISO 時間換成「11/26 01:50」（features/admin/lib/log-text.ts，看板也用）
+const tidy = (t: ReactNode) => (typeof t === "string" ? tidyIsoTimes(t) : t);
 
 function Item({ r }: { r: Row }) {
   const tone = r.tone ?? (r.warn ? "warn" : undefined);
