@@ -92,11 +92,20 @@ export function cityMonthInfoJa(id: JpCityId, month: number): CityMonthInfoJa | 
     ...zh,
     outfit,
     rainNote: rainNoteJa(month, c.rainyDays, id, c.snowDays),
-    title: `${month}月の${shown}の天気と服装｜平均 ${c.low}〜${c.high}°C・雨の日数`,
-    // description は答えの一文（天気＋服装の目安）＋出典。ページ本文の answer より短く
-    description: `${month}月の${shown}の天気は、平均気温が最低 ${c.low}°C・最高 ${c.high}°C。服装は「${outfit.tier}」が目安です。${jpCity(id).data === "jma" ? "気象庁の平年値で、天気予報ではありません。" : "過去10年の平均値で、天気予報ではありません。"}`,
+    // 2026-12-14：検索語は「<都市> <N>月 気温」「<都市> <N>月 天気」の語順なので、都市名→月→「天気・気温と服装」の順にし、平均気温の数字をタイトルに残す（雨の日数は description へ）
+    title: `${shown} ${month}月の天気・気温と服装｜平均${c.low}〜${c.high}°C`,
+    // description は答えの一文（気温の数字＋服装の目安）＋雨の日数＋出典。ページ本文の answer より短く
+    description: `${shown}の${month}月の気温は、平均で最低${c.low}°C・最高${c.high}°C。服装は「${outfit.tier}」が目安で、雨や雪の日は約${Math.round(c.rainyDays)}日です。${jpCity(id).data === "jma" ? "気象庁の平年値（予報ではありません）。" : "過去10年の平均値（予報ではありません）。"}`,
     answer,
   };
+}
+
+/** 城市頁 description 用：年間でいちばん寒い月の最低気温と、いちばん暑い月の最高気温（月別の平年値から計算。数字は月ページと同じ） */
+export function cityYearRangeJa(id: JpCityId): { coldMonth: number; coldLow: number; hotMonth: number; hotHigh: number } {
+  const rows = MONTHS.map((m) => ({ m, c: cityMonthInfo(id, m)!.city }));
+  const cold = rows.reduce((a, b) => (b.c.low < a.c.low ? b : a));
+  const hot = rows.reduce((a, b) => (b.c.high > a.c.high ? b : a));
+  return { coldMonth: cold.m, coldLow: cold.c.low, hotMonth: hot.m, hotHigh: hot.c.high };
 }
 
 export { MONTHS };

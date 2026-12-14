@@ -11,7 +11,7 @@ import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
 import { clothingAdvice, getJapanForecast, getWeather, type CityWeather, type DayForecast } from "@/features/japan-weather/lib/weather";
 import { climateSource } from "@/features/japan-weather/lib/fukuoka-climate";
 import { JP_WEATHER_CITIES, jpCity, type JpCityId } from "@/shared/registry/weather-cities";
-import { CITY_JA, clothingAdviceJa, OUTFIT_JA, weatherJa } from "@/features/japan-weather/lib/climate-ja";
+import { CITY_JA, cityMonthInfoJa, clothingAdviceJa, OUTFIT_JA, weatherJa } from "@/features/japan-weather/lib/climate-ja";
 import { FUKUOKA_DAYS, fmtMonths, jmaNormalsUrl, stationEn, visitGuide, visitGuideEn, visitGuideJa, visitGuideZh } from "@/features/japan-weather/lib/city-guide";
 import { MONTH_SHORT_EN, OUTFIT_EN } from "@/features/japan-weather/lib/city-guide-en";
 import { clothingAdviceEn, weatherEn } from "@/features/japan-month/lib/climate-en";
@@ -212,6 +212,23 @@ export function ForecastTable({ days, locale }: { days: DayForecast[]; locale: L
   );
 }
 
+/** 日本語の城市頁、第一画面の一行：今日の最高・最低（予報が取れたとき）＋今月の平年の気温と服装の目安 */
+function JaMonthAnswer({ id, month, today }: { id: JpCityId; month: number; today: DayForecast | undefined }) {
+  const i = cityMonthInfoJa(id, month);
+  if (!i) return null;
+  const { low, high } = i.city;
+  return (
+    <p className="mb-12 text-[15px] font-light text-(--muted) leading-relaxed">
+      {today && (
+        <>
+          今日は最高<span className="font-mono text-(--text)">{today.max}°C</span>・最低<span className="font-mono text-(--text)">{today.min}°C</span>。
+        </>
+      )}
+      {month}月の平年値は最低<span className="font-mono text-(--text)">{low}°C</span>〜最高<span className="font-mono text-(--text)">{high}°C</span>、服装は「{i.outfit.tier}」が目安です。
+    </p>
+  );
+}
+
 async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale }) {
   await connection(); // Cache Components：下面讀的都是即時資料
   const city = jpCity(id);
@@ -238,7 +255,11 @@ async function CityWeatherContent({ id, locale }: { id: JpCityId; locale: Locale
       locale={locale}
       top={
         <>
-          <NowSentence id={id} here={here} kh={kh} locale={locale} />
+          <NowSentence id={id} here={here} kh={kh} locale={locale} className={ja ? "mb-4" : "mb-12"} />
+
+          {/* 日本語版だけ（2026-12-14、「<都市> 天気 服装」「<都市> N月 気温」で10〜12位・0クリック）：即時の天気が取れなくても第一画面に答えが残るよう、
+              「今日の最高・最低」と「今月の平年の気温・服装の目安」を一行で。数字は予報表と気象庁の平年値（月ページと同じ cityMonthInfoJa） */}
+          {ja && <JaMonthAnswer id={id} month={today.month} today={todayF} />}
 
           {/* 冬季（11～3 月）：首屏答案下面直接接「這個月穿什麼」（流量研究第二輪，2026-12-02） */}
           {(today.month >= 11 || today.month <= 3) && (
@@ -458,6 +479,8 @@ function Shell({ id, top, aside, children, locale }: { id: JpCityId; top: React.
           <>
       {/* 其他城市切換（2026-12-02，9 城合成一個入口）：第一顆連到總覽（切換城市、9 城今天溫度一覽），後面是 9 個城市，目前這個不是連結。
           一排可橫向捲動，每顆至少 44px 高；城市頁網址照舊，這排只是換城市的捷徑 */}
+      {/* 日本語版だけ（2026-12-14）：答えを都市切り替えの上に出す（390px の第一画面に「いま・今日・今月の気温と服装」を収める） */}
+      {ja && <div className="-mb-5">{top}</div>}
       <nav aria-label={en ? "Switch city" : ja ? "都市を切り替える" : "切換城市"} className="filter-scroll -mx-6 mb-8 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <Link href={path(locale, "/tools/japan-weather")} className={`${switchChip} border-(--border) text-(--muted) hover:border-(--accent) hover:text-(--accent)`}>
           {en ? "All 13 cities" : ja ? "13都市まとめ" : "13 城總覽"}
@@ -474,7 +497,7 @@ function Shell({ id, top, aside, children, locale }: { id: JpCityId; top: React.
           ),
         )}
       </nav>
-            {top}
+            {!ja && top}
           </>
         }
         aside={aside}
