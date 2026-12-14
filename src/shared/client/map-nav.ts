@@ -1,4 +1,5 @@
-// 地圖的鍵盤導覽（2026-12-03）：純函式，選舉地圖與水硬度地圖共用（ElectionMap.tsx），單元測試在 map-nav.test.ts。
+// 地圖的鍵盤導覽（2026-12-03）：純函式，選舉地圖與水硬度地圖（features/election-map/components/ElectionMap.tsx）、日本都道府縣地圖（shared/japan-map/）共用。
+// 2026-12-14 從 features/election-map/components/ 搬來 shared（日本地圖也要用）；單元測試仍在 features/election-map/components/map-nav.test.ts（用台灣縣市的真資料測）。
 // SVG 座標的 y 往下變大，所以「北」＝ y 小。
 
 export type NavDir = "up" | "down" | "left" | "right";

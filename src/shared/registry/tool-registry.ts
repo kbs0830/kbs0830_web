@@ -106,6 +106,7 @@ const TOOL_LIST = [
   { group: "transport", href: "/tools/intercity-bus", zh: "國道客運路線班次票價", en: "Intercity Bus", desc: "六都與桃園機場之間的國道客運有哪些路線：台北到台中、台北到高雄、台北到機場一天幾班、要多久、票價多少、首末班，統聯・國光・和欣等業者路線可排序（客運時刻表，政府開放資料）" },
 
   { group: "data", href: "/tools/election-map", zh: "台灣選舉地圖", en: "Election Map", desc: "縣市長、總統、立委、議員、村里長、公投的政黨版圖與投票率，點進每個縣市看鄉鎮市區（中選會開放資料）" },
+  { group: "data", href: "/tools/japan-stays", zh: "日本住宿熱度地圖", en: "Japan Stays Map", desc: "台灣人去日本都住哪裡？日本 47 都道府縣台灣人住宿人泊、占外國旅客比例、跟去年與 2019 年比，排行與韓國、香港對照（觀光廳宿泊旅行統計）" },
   { group: "data", href: "/tools/water-hardness", zh: "台灣自來水硬度地圖", en: "Water Hardness", desc: "我家的水是軟水還是硬水？選縣市鄉鎮看台水公布的自來水總硬度、分類與法定上限（300 mg/L），341 個鄉鎮市區，沒有資料的地方不猜" },
   { group: "data", href: "/tools/kaohsiung-accidents", zh: "高雄交通事故地圖", en: "Kaohsiung Accidents", desc: "警政署 A1／A2 逐案資料：高雄 2018 起的事故熱點地圖與排行、一天與一週的時段、警方初判肇因、涉入車種（排除座標填錯的事故）" },
   { group: "data", href: "/tools/air-travel-stats", zh: "台日航空旅客統計", en: "Air Travel Stats", desc: "台灣人去日本有多瘋？訪日台灣旅客逐月（2003 起）跟台灣機場國際線旅客逐年（2016 起），疫情後各自回到哪裡（民航局＋日本政府観光局）" },

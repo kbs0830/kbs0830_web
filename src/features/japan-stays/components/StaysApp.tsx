@@ -1,0 +1,202 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import JapanMap from "@/shared/japan-map/JapanMap";
+import JapanTileMap from "@/shared/japan-map/JapanTileMap";
+import { codeAt, prefecture } from "@/shared/japan-map/prefectures";
+import type { JapanMapCell } from "@/shared/japan-map/types";
+import { revealAnswer } from "@/shared/tool-kit/answer-in-view";
+import { scrollBehavior } from "@/shared/client/motion";
+import LoadingBlock from "@/shared/ui/LoadingBlock";
+import { allMonths, breaks, fmtCount, fmtShare, level, levelFill, NAT_LABEL, NATS, stats, ymLabel, type Metric, type Nat, type Stays } from "@/features/japan-stays/lib/model";
+import StaysDetail from "./StaysDetail";
+import StaysRanking from "./StaysRanking";
+import StaysCard from "./StaysCard";
+
+// 日本住宿熱度地圖的互動部分（2026-12-14）。第一次只拿到 server 切好的三個月（最新、去年同月、2019 同月），
+// 整份歷史（2015 年起每月）在掛上後 import() 進來（獨立 chunk、會被快取），換月份、看近兩年走勢時才用得到。
+// 手機（< 640px）用方塊地圖（每格一樣大，東京、香川也點得到），桌機用實際形狀；兩張圖吃同一份 cells。
+
+const DEFAULT_SEL = "40"; // 福岡：這個站的主角（高雄 → 福岡）
+
+const seg = "min-h-11 rounded-sm border px-3 text-sm font-light transition-colors";
+const segOn = "border-(--accent) bg-(--accent-light) text-(--accent)";
+const segOff = "border-(--field-border) bg-(--bg) text-(--text) hover:border-(--accent)";
+
+function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { key: T; text: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
+      <span className="text-xs font-light text-(--muted)">{label}</span>
+      {options.map((o) => (
+        <button key={o.key} type="button" aria-pressed={value === o.key} onClick={() => onChange(o.key)} className={`${seg} ${value === o.key ? segOn : segOff}`}>
+          {o.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function StaysApp({ initial, lead }: { initial: Stays; lead?: ReactNode }) {
+  const [full, setFull] = useState<Stays | null>(null);
+  const [loadErr, setLoadErr] = useState(false);
+  const [nat, setNat] = useState<Nat>("tw");
+  const [metric, setMetric] = useState<Metric>("share");
+  const [ym, setYm] = useState(initial.latest);
+  const [sel, setSel] = useState(DEFAULT_SEL);
+  const detailRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const m = await import("@/features/japan-stays/data/stays.json");
+        if (alive) setFull(m.default as Stays);
+      } catch {
+        if (alive) setLoadErr(true);
+      }
+    };
+    void load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const s = full ?? initial;
+  const rec = s.data[ym];
+  const people = NAT_LABEL[nat].people;
+  const months = allMonths(initial);
+
+  const list = rec ? stats(rec, nat) : [];
+  const val = (i: number) => (metric === "share" ? list[i]?.share : list[i]?.count) ?? null;
+  const br = breaks(list.filter((x) => !x.err).map((x) => (metric === "share" ? x.share : x.count)).filter((v): v is number => v !== null));
+  const cells: Record<string, JapanMapCell> = {};
+  list.forEach((x) => {
+    const code = codeAt(x.i);
+    const p = prefecture(code);
+    const v = val(x.i);
+    const k = v === null ? 0 : level(v, br);
+    cells[code] = {
+      fill: levelFill(k, br.length),
+      dark: br.length > 0 && k === br.length, // 只有最深一級（90%）用白字，其他級深色字對比才夠
+      dim: x.err,
+      nodata: v === null,
+      tip: `${p.zh}：${people} ${fmtCount(x.count)} 人泊，占外國旅客 ${fmtShare(x.share)}${x.err ? "（誤差大，±30% 以上）" : ""}`,
+    };
+  });
+
+  const select = (code: string) => setSel(code);
+  const pickFromList = (code: string) => {
+    setSel(code);
+    requestAnimationFrame(() => revealAnswer(detailRef.current, scrollBehavior()));
+  };
+
+  const mapLabel = `日本 47 都道府縣地圖，顏色越深＝${metric === "share" ? `${people}占外國旅客的比例越高` : `${people}住宿人泊越多`}`;
+  const selStat = list[Number(sel) - 1];
+  const legendFmt = (v: number) => (metric === "share" ? fmtShare(v, 0) : fmtCount(v));
+
+  return (
+    <section aria-labelledby="stays-app-title">
+      {/* 桌機：第一屏的答案（lead，server 算好的前 5 縣）跟操作列並排，地圖上半部才進得了第一屏；手機照順序往下排 */}
+      <div className="mb-6 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end">
+        {lead}
+        <div>
+          <h2 id="stays-app-title" className="mb-4 font-serif text-xl text-(--text)">
+            點一個縣看{people}住多少 · Map
+          </h2>
+
+          <div className="flex flex-col gap-3">
+            <Seg label="誰" value={nat} options={NATS.map((n) => ({ key: n, text: NAT_LABEL[n].name }))} onChange={setNat} />
+            <Seg
+              label="顏色"
+              value={metric}
+              options={[
+                { key: "share", text: "占外國旅客比例" },
+                { key: "count", text: "住宿人泊數" },
+              ]}
+              onChange={setMetric}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2">
+                <span className="text-xs font-light text-(--muted)">月份</span>
+                <select
+                  value={ym}
+                  onChange={(e) => setYm(e.target.value)}
+                  className="min-h-11 rounded-sm border border-(--field-border) bg-(--surface) px-3 text-base sm:text-sm font-light text-(--text) hover:border-(--accent) focus-visible:border-(--accent) outline-hidden"
+                >
+                  {months.map((m) => (
+                    <option key={m} value={m} disabled={Boolean(initial.missing[m])}>
+                      {ymLabel(m)}
+                      {m === initial.latest ? "（最新）" : initial.missing[m] ? "（沒有資料）" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {ym !== initial.latest && (
+                <button type="button" onClick={() => setYm(initial.latest)} className={`${seg} ${segOff}`}>
+                  回到最新
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {!rec ? (
+        loadErr ? (
+          <p className="text-sm text-(--warn)">歷史資料載入失敗，請重新整理頁面再試。</p>
+        ) : (
+          <LoadingBlock label="載入歷史資料…" />
+        )
+      ) : (
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div>
+            <JapanMap className="hidden sm:block" cells={cells} sel={sel} onSelect={select} ariaLabel={mapLabel} />
+            <JapanTileMap
+              className="sm:hidden -mx-4"
+              cells={cells}
+              sel={sel}
+              onSelect={select}
+              ariaLabel={mapLabel}
+              corner={
+                selStat && (
+                  <p className="pl-4 text-(--text)" aria-live="polite">
+                    <span className="block text-sm">{prefecture(sel).zh}</span>
+                    <span className="block font-serif text-2xl leading-tight">{fmtShare(selStat.share)}</span>
+                    <span className="block text-xs font-light text-(--muted)">
+                      占外國旅客・{fmtCount(selStat.count)} 人泊{selStat.err ? "・誤差大" : ""}
+                    </span>
+                  </p>
+                )
+              }
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-light text-(--muted)" data-align-ignore>
+              <span>{metric === "share" ? `${people}占外國旅客` : `${people}人泊`}：</span>
+              {[0, ...br].map((b, k) => (
+                <span key={k} className="inline-flex items-center gap-1">
+                  <i aria-hidden className="inline-block h-3 w-3 rounded-xs" style={{ background: levelFill(k, br.length) }} />
+                  {k === 0 ? `< ${legendFmt(br[0] ?? 0)}` : `${legendFmt(b)} 以上`}
+                </span>
+              ))}
+              <span className="inline-flex items-center gap-1">
+                <i aria-hidden className="inline-block h-3 w-3 rounded-xs border border-dashed border-(--muted) bg-(--surface) opacity-60" />
+                淡色虛線＝誤差大（±30% 以上）
+              </span>
+            </div>
+            {rec.b === "room20" && (
+              <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed">2026 年 1 月起觀光廳改了國籍別的統計範圍（從「從業者 10 人以上」改成「客室 20 室以上」的設施），跟 2025 年以前比人數時要打折看；比例受的影響比較小。</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-8">
+            <div ref={detailRef} className="scroll-mt-24">
+              <StaysDetail s={s} ym={ym} nat={nat} metric={metric} code={sel} loaded={Boolean(full)} />
+            </div>
+            <StaysRanking list={list} metric={metric} people={people} onPick={pickFromList} sel={sel} />
+          </div>
+        </div>
+      )}
+
+      {rec && <StaysCard rec={rec} ym={ym} nat={nat} />}
+    </section>
+  );
+}

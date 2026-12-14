@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { CountyGeo } from "@/features/election-map/lib/types";
-import { mapOrder, neighbor, type NavDir } from "./map-nav";
+import { mapOrder, neighbor, type NavDir } from "@/shared/client/map-nav";
 
 const geo = JSON.parse(readFileSync(path.join(process.cwd(), "public", "election", "geo-county.json"), "utf8")) as CountyGeo;
 const units = Object.entries(geo.county).map(([k, g]) => ({ k, a: g.a }));

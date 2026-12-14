@@ -1,0 +1,39 @@
+/* 日本都道府縣地圖（shared/japan-map/）：實際形狀 .jm-geo 與方塊地圖 .jm-tiles。顏色由呼叫端給（只用 --accent 深淺），這裡只管線條、選取、對焦。 */
+
+.jm-geo, .jm-tiles { position: relative; touch-action: manipulation; }
+.jm-geo svg { display: block; width: 100%; height: auto; max-height: 78svh; }
+.jm-geo svg, .jm-geo svg * { outline: none; user-select: none; -webkit-user-select: none; }
+.jm-geo path { fill-rule: evenodd; stroke: var(--bg); stroke-width: 0.8px; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 0.3s var(--ease-ma); }
+.jm-geo path:hover { stroke: var(--text); }
+.jm-geo path.jm-inset { fill: none; stroke: var(--border); stroke-dasharray: 4 4; cursor: default; pointer-events: none; }
+.jm-geo path.jm-dim { fill-opacity: 0.45; stroke-dasharray: 3 2; stroke: var(--muted); }
+.jm-geo path.jm-nodata { fill: var(--border) !important; cursor: default; }
+/* 選取框、鍵盤對焦框畫在最上層（照選舉地圖 .elx-*）：選取＝強調色實線；對焦＝文字色粗線＋底色外暈 */
+.jm-geo path.jm-selring, .jm-geo path.jm-ring, .jm-geo path.jm-ring-halo { fill: none; pointer-events: none; cursor: default; transition: none; }
+.jm-geo path.jm-selring { stroke: var(--text); stroke-width: 2.5px; }
+.jm-geo path.jm-ring-halo { stroke: var(--bg); stroke-width: 7px; }
+.jm-geo path.jm-ring { stroke: var(--text); stroke-width: 3.5px; }
+
+.jm-grid { display: grid; gap: 2px; }
+.jm-tile {
+  aspect-ratio: 1; min-width: 0; min-height: 24px; padding: 0; border: 0; border-radius: 3px;
+  background: var(--surface); color: var(--text); font-size: 0.5625rem; line-height: 1; letter-spacing: -0.04em;
+  display: grid; place-items: center; cursor: pointer; transition: background-color 0.3s var(--ease-ma);
+}
+.jm-tile span { white-space: nowrap; overflow: hidden; }
+.jm-tile.jm-dark { color: #fff; }
+.jm-tile.jm-dim { opacity: 0.5; outline: 1px dashed var(--muted); outline-offset: -2px; }
+.jm-tile.jm-on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text); position: relative; z-index: 1; }
+.jm-tile:disabled { background: var(--border); cursor: default; }
+.jm-tile:focus-visible { outline: 3px solid var(--text); outline-offset: 1px; position: relative; z-index: 2; }
+.jm-corner { grid-column: 1 / span 7; grid-row: 1 / span 6; align-self: start; padding: 0 0.25rem 0 0; min-width: 0; }
+
+/* 鍵盤操作說明：只有鍵盤對焦在地圖上時出現 */
+.jm-kbd { position: absolute; left: 0.25rem; bottom: 0.25rem; margin: 0; padding: 0.25rem 0.625rem; font-size: 0.8rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; pointer-events: none; opacity: 0; }
+.jm-geo:has(path:focus-visible) .jm-kbd, .jm-tiles:has(.jm-tile:focus-visible) .jm-kbd { opacity: 1; }
+
+@media (width >= 480px) { .jm-tile { font-size: 0.6875rem; } }
+@media (prefers-reduced-motion: reduce) { .jm-geo path, .jm-tile { transition: none; } }
+/* 方塊地圖的左下角是沖繩：說明不疊在格子上，改放在地圖下方，只有鍵盤操作時出現 */
+.jm-tiles .jm-kbd { position: static; display: none; margin-top: 0.5rem; width: fit-content; }
+.jm-tiles:has(.jm-tile:focus-visible) .jm-kbd { display: block; }

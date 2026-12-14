@@ -117,3 +117,15 @@
   - 紅葉：總高 1,798→1,966px（2.1→2.3 屏）；沒有結論（要選日期才有）→ 今天句 y=260（0.31 屏，112px）
   - 年末年始 2.5 屏（結論 0.30 屏）、METAR 2.4 屏（白話摘要 0.40 屏）：沒改
 - ⚠️ 桌機記憶體吃緊時（可認可記憶體長期 < 6 GB），冷 build 會 `Zone Allocation failed`／exit 134：試過在**自己 worktree** 暫時把 `next.config.ts` 的 `experimental.cpus` 設 4～6（19→4 個 worker）就過了，**build 完立刻 `git checkout next.config.ts`，不要 commit**。另外 `test-server.js` 自動挑的 port 會跟別的 session 搶（3201 同時被兩邊拿到、log 互蓋），自己指定 `--port 32xx`。
+
+### 日本 47 都道府縣・台灣人住宿熱度地圖 `/tools/japan-stays`（2026-12-14，大工具 B：使用者「大家都想玩、像選舉地圖」，三家 AI 討論後選這個；細節決定由總機代決）
+- **資料**：觀光廳「宿泊旅行統計調査」第 2 次速報 Excel 的「参考第1表」（47 縣 × 國籍別 外国人延べ宿泊者数，人泊）。授權＝**公共データ利用規約（第1.0版）**：出處＋「加工註記」都寫在 ToolNote。
+  `python3 scripts/build-japan-stays.py`（列表頁找 xlsx → 解析 → `src/features/japan-stays/data/stays.json`，2015-01 起每月，約 158KB）：只抓 JSON 沒有的月份、下載間隔 3 秒、xlsx 留在 `%TEMP%\kbs0830-japan-stays`；
+  欄位照表頭名稱找（台湾／韓国／香港／外国人合計）、47 縣對不齊或沒有台湾欄的月份記進 `missing`（頁面標「沒有資料」，不硬套）；解析方式改了把 `PARSER` 加 1。單元測試 `python3 -m unittest scripts/test_build_japan_stays.py`。
+  **每月一次**：觀光廳月底公布（12/24 出 10 月、2027/1/29 出 11 月），跑完 `git diff` 看最新月份，commit。
+- **兩個要誠實標的地方**：2026-01 起國籍別範圍從「從業者 10 人以上」改成「客室 20 室以上」（`b` 欄位；跨過的比較標「統計範圍不同，僅供參考」）；觀光廳標 `*`（標準誤差率 ≥ 30%）的縣淡化＋「誤差大」、排行預設不列（`e`）。
+- **畫面**：第一屏＝最新月份台灣人泊前 5 縣（server 算、`BarList`）；地圖顏色預設「占外國旅客比例」（主指標，同表同範圍，受改範圍影響小），可切人泊；台灣／韓國／香港切換；明細同時比去年同月與 2019 同月、近 25 個月小長條圖；排行高→低／低→高、先 10 個；分享圖卡（`CardDownload`）。預設選福岡（網站定位）。
+  第一次只傳 3 個月給 client（`lib/data.ts` 的 `firstSlice`），整份歷史在掛上後 `import()` 資料檔（獨立 chunk）。
+- **共用日本地圖** `src/shared/japan-map/`（都道府県踏破地圖也用）：`JapanMap`（實際形狀，Natural Earth 10m public domain，`scripts/build-japan-geo.py` 自己讀 shp／dbf、簡化成 20KB 的 `geo-pref.json`，沖繩在左上小框）、`JapanTileMap`（13×11 方塊地圖，手機 < 640px 用，左上空白放 `corner`）、`prefectures.ts`（JIS 代碼、中日文名、方塊位置）、`types.ts`（`cells: Record<代碼, {fill, tip, dark?, dim?, nodata?}>`）。
+  鍵盤導覽 `shared/client/map-nav.ts`（從 election-map 搬來，選舉地圖改 import 這裡）。
+- E2E `e2e/japan-stays.spec.ts`（桌機 1440＋手機 390：方塊每格 ≥ 24px）；單元測試 `features/japan-stays/lib/model.test.ts`（含真資料對觀光廳原表的抽查）、`shared/japan-map/prefectures.test.ts`。

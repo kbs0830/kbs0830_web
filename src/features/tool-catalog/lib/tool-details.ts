@@ -62,6 +62,7 @@ import { TRA_JA_FAQ } from "@/features/tra/lib/faq-ja";
 import { THSR_JA_FAQ } from "@/features/thsr/lib/faq-ja";
 import { VRAM_FAQ } from "@/features/vram/lib/faq";
 import { WATER_FAQ } from "@/features/water-hardness/lib/faq";
+import { JAPAN_STAYS_FAQ } from "@/features/japan-stays/lib/faq";
 import { KOYO_FAQ } from "@/features/koyo/lib/faq";
 import { sakuraFaq } from "@/features/sakura/lib/sakura-faq";
 import { skiOverviewFaq } from "@/features/ski-weather/lib/ski-faq";
@@ -196,6 +197,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/kaohsiung-transit-live": { added: "2026-12-06", line: { zh: "高雄哪裡有 YouBike、捷運有車嗎", en: "Kaohsiung YouBike and metro live status" }, faq: KHH_TRANSIT_FAQ },
   "/tools/intercity-bus": { added: "2026-12-02", line: { zh: "國道客運：六都＋桃機路線、班次、多久、票價", en: "Highway buses between big cities and fares" }, faq: INTERCITY_BUS_FAQ },
   "/tools/election-map": { added: "2026-11-29", line: { zh: "選舉地圖：縣市、鄉鎮政黨版圖與投票率", en: "Party maps and turnout by township" }, faq: ELECTION_MAP_FAQ },
+  "/tools/japan-stays": { added: "2026-12-14", line: { zh: "台灣人去日本住哪：47 縣住宿熱度地圖", en: "Where Taiwanese stay in Japan, by prefecture" }, faq: JAPAN_STAYS_FAQ },
   "/tools/water-hardness": { added: "2026-12-02", line: { zh: "我家自來水是軟水還是硬水：硬度地圖", en: "Is your tap water soft or hard" }, faq: WATER_FAQ },
   "/tools/kaohsiung-accidents": { added: "2026-11-30", line: { zh: "高雄交通事故熱點、時段與肇因", en: "Kaohsiung traffic-accident hot spots" }, faq: KAOHSIUNG_ACCIDENTS_FAQ },
   "/tools/air-travel-stats": { added: "2026-11-30", line: { zh: "台灣人去日本有多瘋：訪日旅客逐月", en: "Taiwanese visitors to Japan, month by month" }, faq: AIR_TRAVEL_STATS_FAQ },

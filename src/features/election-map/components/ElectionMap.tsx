@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import type { MapView } from "@/features/election-map/lib/view";
-import { mapOrder, neighbor, type NavDir } from "./map-nav";
+import { mapOrder, neighbor, type NavDir } from "@/shared/client/map-nav";
 
 // 水質硬度地圖（features/water-hardness/components/）也用這張圖：只要 vb 與 units，所以 view 收 Pick<MapView, "vb" | "units">；ariaLabel／lang／loadingText 是它用的選項。
 
