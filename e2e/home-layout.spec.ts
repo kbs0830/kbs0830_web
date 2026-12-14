@@ -372,25 +372,66 @@ for (const [w, h, col, frame, pad] of [
 test.describe("手機 390×844", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  // 2026-12-08 晚上（使用者在 A21s 看完：「我想要第一頁大一點，畢竟他是門面，這樣有點擠不覺得嗎」）：手機 Hero 撐滿第一屏，
-  // 第一屏只有 Hero＋底部的 Scroll 細線。推翻同一天下午第二輪的「Hero 收緊、第一屏底部露出 01 WORK 跟作品標題」
-  test("第一屏只有 Hero（高度 ≥ 視窗、作品區在第一屏以下）、捲動提示看得到；沒有證據列、天氣列；沒有橫向捲動", async ({ page }) => {
+  // 2026-12-08 晚上（使用者在 A21s 看完：「我想要第一頁大一點，畢竟他是門面，這樣有點擠不覺得嗎」）：手機 Hero 撐滿第一屏。
+  // 2026-12-14 再改（使用者：「這邊是手機版建議，有的時候根本不知道可以下滑」）：Hero＝100svh − 11rem，第一屏底部露出
+  // 01 WORK 標籤跟代表作卡上緣；標語到按鈕的空檔收一半；按鈕下方置中「往下滑」＋小箭頭（不貼螢幕底邊），開始捲動就淡出
+  for (const [w, h] of [
+    [390, 844],
+    [360, 740],
+  ] as const) {
+    test(`${w}×${h}：第一屏露出 01 WORK 跟代表作卡上緣、按鈕下方有「往下滑」、捲動後淡出`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await gotoReady(page, "/");
+      await enterDone(page);
+      const top = (sel: string) => page.locator(sel).first().evaluate((el) => el.getBoundingClientRect().top);
+      const label = page.locator("#portfolio p.font-mono").first();
+      await expect(label).toHaveText(/^01 — Work$/i);
+      expect(await top("#portfolio p.font-mono"), "01 WORK 標籤在第一屏").toBeLessThan(h - 16);
+      // 代表作卡（手機那張）：上緣露出 8px 以上
+      const card = page.locator("#portfolio div.sm\\:hidden").first();
+      expect(await card.evaluate((el) => el.getBoundingClientRect().top), "代表作卡上緣在第一屏").toBeLessThan(h - 8);
+      // 名字、按鈕、提示都在第一屏、順序對、不疊
+      const h1 = (await page.locator("h1").boundingBox())!;
+      expect(h1.y).toBeGreaterThan(64);
+      const btn = (await page.locator("#top a[href='#contact']:visible").first().boundingBox())!;
+      const hint = page.locator("#top [data-scroll-hint]");
+      await expect(hint).toBeVisible();
+      await expect(hint).toHaveText("往下滑");
+      const hb = (await hint.boundingBox())!;
+      expect(hb.y, "提示在按鈕下面").toBeGreaterThan(btn.y + btn.height);
+      expect(Math.abs(hb.x + hb.width / 2 - w / 2), "置中").toBeLessThan(2);
+      expect(hb.y + hb.height, "不貼螢幕底邊").toBeLessThan(h - 120);
+      // 原本底部那條細線手機不顯示
+      await expect(page.locator("#top [data-scroll-cue]")).toBeHidden();
+      // 捲動就淡出
+      await page.evaluate(() => scrollTo({ top: 40, behavior: "instant" }));
+      await expect.poll(() => hint.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeLessThan(0.05);
+    });
+  }
+
+  test("往下滑：英文 Scroll、日文スクロール；減少動態時不浮動", async ({ page }) => {
+    for (const [path, text] of [
+      ["/en", "Scroll"],
+      ["/ja", "スクロール"],
+    ] as const) {
+      await gotoReady(page, path);
+      await expect(page.locator("#top [data-scroll-hint]")).toHaveText(text);
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await gotoReady(page, "/");
-    const vh = 844;
-    const hero = (await page.locator("#top").boundingBox())!;
-    expect(hero.height, "Hero 撐滿第一屏").toBeGreaterThanOrEqual(vh);
-    const portfolioTop = await page.locator("#portfolio").evaluate((el) => el.getBoundingClientRect().top);
-    expect(portfolioTop, "作品區在第一屏以下").toBeGreaterThanOrEqual(vh);
-    // 名字、兩顆按鈕都在第一屏裡；捲動提示在按鈕下面、不疊到
-    const h1 = (await page.locator("h1").boundingBox())!;
-    expect(h1.y).toBeGreaterThan(80); // 頁首（疊在 Hero 上）下面
-    const btn = (await page.locator("#top a[href='#contact']:visible").first().boundingBox())!;
-    expect(btn.y + btn.height).toBeLessThanOrEqual(vh);
-    const cue = page.locator("#top [data-scroll-cue]");
-    await expect(cue).toBeVisible();
-    const cueBox = (await cue.boundingBox())!;
-    expect(cueBox.y, "捲動提示在按鈕下面").toBeGreaterThan(btn.y + btn.height);
-    expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(vh);
+    expect(await page.locator("#top .hint-float").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await gotoReady(page, "/");
+    const anim = await page.locator("#top .hint-float").evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { name: cs.animationName, dur: parseFloat(cs.animationDuration) };
+    });
+    expect(anim.name).toBe("hint-float");
+    expect(anim.dur, "週期 2 秒以上").toBeGreaterThanOrEqual(2);
+  });
+
+  test("第一屏：沒有證據列、天氣列、入口列；沒有橫向捲動", async ({ page }) => {
+    await gotoReady(page, "/");
     await expect(page.locator("#top [role=group][aria-label='即時狀態']")).toBeHidden();
     await expect(page.locator("#top p[title*='高雄現在的天空']")).toBeHidden();
     // 第一屏底部入口列、工具第 4～6 格、分類列都是桌機才有
@@ -463,17 +504,19 @@ test.describe("手機 390×844", () => {
   });
 
   // 矮螢幕（iPhone SE 375×667）：放大後的 Hero 也要整組排得下、不裁字，捲動提示不疊到按鈕
-  test("矮螢幕 375×667：名字、標語、按鈕、捲動提示都在第一屏、互不重疊", async ({ page }) => {
+  test("矮螢幕 375×667：名字、標語、按鈕、往下滑都在第一屏、互不重疊", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await gotoReady(page, "/");
+    await enterDone(page); // 按鈕的進場 Y 位移播完再量（不然按鈕底會暫時低一點）
     const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
     const h1 = await box("h1");
     const btn = (await page.locator("#top a[href='#contact']:visible").first().boundingBox())!;
-    const cue = await box("#top [data-scroll-cue]");
+    const cue = await box("#top [data-scroll-hint]");
     expect(h1.y).toBeGreaterThan(64);
     expect(btn.y + btn.height).toBeLessThan(cue.y);
     expect(cue.y + cue.height).toBeLessThanOrEqual(667);
-    expect((await box("#top")).height).toBeGreaterThanOrEqual(667);
+    // 2026-12-14：Hero 不再撐滿（100svh − 11rem，內容比較高時照內容），01 WORK 標籤至少要露出來
+    expect(await page.locator("#portfolio p.font-mono").first().evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(667);
     // h1 一行、沒有被裁（scrollWidth 不超過自己的寬）
     expect(await page.locator("h1").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });

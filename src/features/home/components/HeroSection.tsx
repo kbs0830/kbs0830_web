@@ -7,6 +7,7 @@ import HeroBackground from "@/features/home/components/HeroBackground";
 import HeroSky from "@/features/home/components/HeroSky";
 import Typewriter from "@/features/home/components/Typewriter";
 import HeroNameScramble from "@/features/home/components/HeroNameScramble";
+import HeroScrollHint from "@/features/home/components/HeroScrollHint";
 import HeroEvidence, { HeroEntries, HeroLivePanel } from "@/features/home/components/HeroEvidence";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import type { Locale } from "@/shared/i18n/config";
@@ -24,6 +25,9 @@ const enter = (delay: number, duration?: number) =>
 // 手機不放「SCROLL」字、線比桌機（48px）短：整組只占底部約 64px（Gemini：照搬桌機的字＋長線在手機上太佔高度）。
 // 手機的底軌用 --muted 30%（桌機照舊 --border）：Gemini 第二輪看淺色截圖，光點滑走的空檔 --border 細線幾乎看不見。
 // 同一天下午的上一版（第二輪「手機 Hero 收緊」，第一屏底部露出 01 WORK）被這次推翻。
+// ⚠️ 2026-12-14 再改回「露出下一區」（使用者：「這邊是手機版建議，有的時候根本不知道可以下滑」）：手機 Hero 高＝100svh − 11rem，
+//   第一屏底部露出 01 WORK 標籤、製作物標題、代表作卡上緣約 20px（作品區上留白 60px＋標題＋間距＝156px 才到卡片）；
+//   標語到按鈕的空檔收一半；底部那條細線＋光點換成按鈕下方置中的「往下滑」＋小箭頭（HeroScrollHint）。平板、桌機不動
 // 天氣小字（HeroSky）手機拿掉了，上留白不用為它讓位。矮螢幕（高 < 720px，例 iPhone SE 375×667）間距照舊收一點。
 // 桌機（2026-12-08，使用者：「靠左對齊好像不錯！」）：整塊靠左、對齊導覽列 logo 跟下面各區塊的小標；
 // 原本的熱門工具列＋「36 個工具・90+ 篇筆記」換成一行即時證據列（HeroEvidence，lg 以上）。工具入口在 03 Tools 區塊跟導覽列
@@ -57,17 +61,17 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
     // 平板高度（第二批 #2）：min(100svh, 52rem)，第一屏底部露出下一區（精選作品）的頂端，暗示「下面還有」；矮螢幕（< 832px 高）照舊整屏
     // 桌機 lg（≥1024）以上（2026-12-14，使用者：「電腦版首頁第一面應該要滿版，要有面子！」）：撐滿一整個視窗高（min-h-svh），
     // 不再露出下一區的標題；往下捲的暗示交給右下 SCROLL＋左下天氣（四角框架）。手機、平板照舊
-    <section id="top" data-home-scale className="relative min-h-svh sm:min-h-[min(100svh,52rem)] lg:min-h-svh flex flex-col justify-center overflow-hidden">
+    <section id="top" data-home-scale className="relative min-h-[calc(100svh-11rem)] sm:min-h-[min(100svh,52rem)] lg:min-h-svh flex flex-col justify-center overflow-hidden">
       <HeroSky />
       <HeroBackground />
       <HeroNameScramble />
 
       {/* hero-parallax：往下捲時文字往上飄、慢慢淡出（globals.css，CSS scroll-driven，只有桌機） */}
-      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-28 max-sm:[@media(height<720px)]:pb-20 sm:flex-none sm:block sm:py-32 lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:pt-28 lg:pb-12 xl:grid xl:content-center xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-x-10 3xl:gap-x-16 xl:items-start`}>
+      <div className={`hero-parallax relative z-10 w-full ${HOME_WIDTH} mx-auto px-6 flex-1 flex flex-col justify-center pt-20 pb-6 sm:flex-none sm:block sm:py-32 lg:flex-1 lg:flex lg:flex-col lg:justify-center lg:pt-28 lg:pb-12 xl:grid xl:content-center xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-x-10 3xl:gap-x-16 xl:items-start`}>
         {/* 桌機靠左（2026-12-08 首頁大改版第二輪，使用者看過置中／靠左模擬圖選靠左；2026-11-26 曾改成置中「這個要在中間阿!」，那時右邊空一大片——
             這次右邊有 3D 八面體（HeroScene Structures 移到右側）跟留白平衡，下面多了證據列）。手機本來就靠左：右側有直書片假名 */}
         {/* 手機（2026-12-09，使用者：「查看作品／聯絡我可以低一點吧」）：字這組 flex-1 在上面的空間垂直置中、按鈕被推到底部（捲動提示上面），拇指好按 */}
-        <div className="relative max-sm:flex-1 max-sm:flex max-sm:flex-col max-sm:justify-center xl:col-start-1 xl:row-start-1">
+        <div className="relative xl:col-start-1 xl:row-start-1">
         {/* 手機：直書片假名，貼在右側邊緣、跟文字區塊垂直置中（名字最寬到 14vw×約 5.7 ≈ 80% 螢幕寬，不會疊到） */}
         <span
           lang="ja"
@@ -126,7 +130,8 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         </div>
 
         {/* 手機：兩顆並排的按鈕（高 52px），在第一屏底部（上面那組 flex-1 把它推下來；mt 是跟字之間的最小間距） */}
-        <div className="enter-up sm:hidden mt-10 max-sm:[@media(height<720px)]:mt-6" style={enter(0.35, 0.5)}>
+        {/* 2026-12-14（使用者：「有的時候根本不知道可以下滑」）：標語到按鈕的空檔收一半（390 原本 157px → 80；高 < 800 原本 107 → 48），按鈕不再被推到第一屏底 */}
+        <div className="enter-up sm:hidden mt-20 max-sm:[@media(height<800px)]:mt-12" style={enter(0.35, 0.5)}>
           <div className="grid grid-cols-2 gap-3">
           <a href="#portfolio" className="flex items-center justify-center h-13 rounded-sm bg-(--accent) text-(--bg) text-[0.9375rem] font-light tracking-wide">
             {ja ? "作品を見る" : en ? "View work" : "查看作品"}
@@ -135,6 +140,11 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
             {ja ? "連絡する" : en ? "Contact" : "聯絡我"}
           </a>
           </div>
+        </div>
+
+        {/* 手機：按鈕正下方的「往下滑」（不貼螢幕底邊，不會被瀏覽器工具列擋到） */}
+        <div className="enter-fade sm:hidden" style={enter(0.5, 0.5)}>
+          <HeroScrollHint locale={locale} />
         </div>
 
         <div className="enter-up hidden sm:flex flex-row gap-10 items-center xl:col-start-1 xl:row-start-2" style={enter(0.35, 0.5)}>
@@ -163,7 +173,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
       <HeroEntries locale={locale} style={enter(0.4, 0.5)} />
 
       <div
-        className="enter-fade absolute bottom-8 sm:bottom-10 max-sm:[@media(height<720px)]:bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-(--muted) lg:left-auto lg:right-8 xl:right-10 3xl:right-16 lg:translate-x-0 lg:flex-row lg:items-end lg:gap-3"
+        className="enter-fade max-sm:hidden absolute bottom-8 sm:bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-(--muted) lg:left-auto lg:right-8 xl:right-10 3xl:right-16 lg:translate-x-0 lg:flex-row lg:items-end lg:gap-3"
         style={enter(0.5, 0.5)}
         aria-hidden
         data-scroll-cue

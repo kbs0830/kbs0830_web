@@ -904,6 +904,17 @@ button[data-quick-jump][data-pressed] {
   to { translate: 0 300%; }
 }
 
+/* 手機 Hero 的「往下滑」（HeroScrollHint，2026-12-14）：慢慢上下浮 5px、2.4 秒來回、--ease-ma；不彈不閃。減少動態時不動 */
+@media (prefers-reduced-motion: no-preference) {
+  .hint-float {
+    animation: hint-float 2.4s var(--ease-ma) infinite alternate;
+  }
+}
+@keyframes hint-float {
+  from { translate: 0 0; }
+  to { translate: 0 5px; }
+}
+
 /* Hero 捲動驅動的動畫（CSS scroll-driven，跑在 compositor、零 JS）。不支援的瀏覽器維持靜止的樣子 */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
