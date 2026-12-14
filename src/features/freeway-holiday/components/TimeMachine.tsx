@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useSortState } from "@/shared/client/use-sort";
-import SortControl, { type SortOption } from "@/shared/ui/SortControl";
+import { useSortState, type SortState } from "@/shared/client/use-sort";
+import type { SortOption } from "@/shared/ui/SortControl";
 import HeatGrid from "@/features/freeway-holiday/components/HeatGrid";
 import ShareCard from "@/features/freeway-holiday/components/ShareCard";
 import { HOLIDAYS, dayLabel, dayName, type HolidayKind } from "@/features/freeway-holiday/lib/holidays";
@@ -98,6 +98,39 @@ const RANK_OPTS: readonly SortOption<RankKey>[] = [
 ];
 const RANK_N = 10;
 
+// 跟國道下拉同一組外觀（h-11＋py-2，字與 ▼ 置中）。共用的 SortControl 還是舊的 min-h-11 沒有 py，這頁先自己畫，不動別的工具
+const FIELD = "h-11 min-h-11 min-w-0 rounded-sm border border-(--field-border) bg-transparent px-3 py-2 text-base text-(--text) hover:border-(--accent) focus:border-(--accent) focus:outline-hidden sm:text-sm";
+
+function RankSort({ value, onChange }: { value: SortState<RankKey>; onChange: (v: SortState<RankKey>) => void }) {
+  const cur = RANK_OPTS.find((o) => o.key === value.key) ?? RANK_OPTS[0];
+  const dirText = value.dir === "asc" ? cur.asc : cur.desc;
+  return (
+    <div role="group" aria-label="排序" className="flex flex-wrap items-center gap-2">
+      <label className="flex items-center gap-2 text-xs font-light text-(--muted)">
+        <span>排序</span>
+        <select value={value.key} onChange={(e) => onChange({ key: e.target.value as RankKey, dir: value.dir })} className={FIELD}>
+          {RANK_OPTS.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        onClick={() => onChange({ key: value.key, dir: value.dir === "asc" ? "desc" : "asc" })}
+        aria-label={`切換排序方向：${dirText}`}
+        className={`inline-flex items-center gap-2 font-light ${FIELD}`}
+      >
+        <span aria-hidden="true" className="font-mono text-xs">
+          {value.dir === "asc" ? "↑" : "↓"}
+        </span>
+        <span>{dirText}</span>
+      </button>
+    </div>
+  );
+}
+
 function jamLevel(km: number) {
   return km <= 0 ? 1 : km < 10 ? 2 : km < 30 ? 3 : km < 60 ? 4 : 5;
 }
@@ -171,7 +204,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
                 const o = ROUTE_OPTS.find((x) => x.value === e.target.value);
                 if (o) choose({ code: o.code, dir: o.dir });
               }}
-              className="h-11 min-h-11 min-w-0 rounded-sm border border-(--field-border) bg-transparent px-3 py-2 text-base text-(--text) hover:border-(--accent) focus:border-(--accent) focus:outline-hidden"
+              className={FIELD}
               aria-label="國道與方向"
             >
               {ROUTE_OPTS.map((o) => (
@@ -256,7 +289,7 @@ export default function TimeMachine({ initial, initialKeys, def }: { initial: Ho
           </Block>
 
           <Block title="最塞的時段排行" hint="塞車公里數＝這 30 分鐘裡時速不到 40 的路段加起來多長。可以切成「少 → 多」找最順的出發時間。">
-            <SortControl options={RANK_OPTS} value={rank} onChange={setRank} />
+            <RankSort value={rank} onChange={setRank} />
             <ol className="mt-4 divide-y divide-(--border) border-y border-(--border)" data-rank>
               {rankSlots(view.slots, rank.key, rank.dir)
                 .slice(0, RANK_N)
