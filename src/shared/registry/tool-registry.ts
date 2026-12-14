@@ -102,6 +102,7 @@ const TOOL_LIST = [
   { group: "transport", href: "/tools/mrt", zh: "捷運：站號・月台・平行轉乘", en: "Metro", desc: "查 BL12、R10 是哪一站（台北＋高雄站號規則）、每站島式或側式月台、台北古亭東門西門同月台怎麼換線，每項附出處" },
   { group: "transport", href: "/tools/new-year-holiday-2027", zh: "2027 元旦連假交通", en: "New Year Holiday", desc: "元旦連假 1/1–1/3：國道高乘載管制、收費優惠與匝道封閉，台鐵加開 139 列次、高鐵加開 74 班次，12/31 跨年到 1/3 收假逐日時間軸，標官方出處與查證日；連假後自動改導向春節" },
   { group: "transport", href: "/tools/freeway", zh: "國道即時路況", en: "Freeway Traffic", desc: "國道現在哪裡塞：全國壅塞段數、最慢路段排行（可排序）、國 1 與國 3 南下北上壅塞條，台北到新竹、台中、嘉義、高雄現在開車大約多久（交通部 TDX，每 5 分鐘更新）" },
+  { group: "transport", href: "/tools/freeway-holiday", zh: "國道連假塞車時光機", en: "Freeway Holiday", desc: "春節、228 連假國道幾點最塞：國 1、國 3、國 5 每 30 分鐘的車速熱度格，選除夕、初一、初二…看 2022～2026 歷年同一天，最塞時段排行可排序（高公局交通資料庫實測，不是預報）" },
   { group: "transport", href: "/tools/kaohsiung-transit-live", zh: "高雄捷運到站・YouBike 即時", en: "KHH Live", desc: "高雄 YouBike 全市現在幾站有車、幾站空了，高科大各校區、主要捷運站、駁二附近的站況，可借排行與離我最近（定位只在瀏覽器算）；高雄捷運紅橘線與環狀輕軌到站概況（交通部 TDX，每 3～5 分鐘更新）" },
   { group: "transport", href: "/tools/intercity-bus", zh: "國道客運路線班次票價", en: "Intercity Bus", desc: "六都與桃園機場之間的國道客運有哪些路線：台北到台中、台北到高雄、台北到機場一天幾班、要多久、票價多少、首末班，統聯・國光・和欣等業者路線可排序（客運時刻表，政府開放資料）" },
 

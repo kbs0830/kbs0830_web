@@ -6,3 +6,4 @@
 export { FREEWAY_FAQ } from "./lib/faq"; // ← tool-catalog
 export { getFreeway } from "./lib/live"; // ← new-year-holiday-2027
 export { headline, roadDirLabel } from "./lib/model"; // ← new-year-holiday-2027
+export { LEVEL_FILL, LEVEL_TEXT } from "./components/levels"; // ← freeway-holiday

@@ -99,3 +99,9 @@
 | 福岡票券 | 地下鐵一日券有搭地下鐵就一定列出，有觸碰支付時附「用觸碰支付就不必買」（`Option.note`） | `features/fukuoka-transit-pass/lib/compare.ts` |
 
 延到 12/23 後（CTR 凍結）：機場距離上下不同步＋距離取整打架、消費稅切分頁金額重置＋匯率時間、換匯只列 4 家（華南從桌機連不上）。首頁：使用者選「都不要放」，維持作品集現狀。
+
+### /tools/freeway-holiday 國道連假塞車時光機（2026-12-14）
+- 資料：高公局交通資料庫（TISV）M05A 每日 tar.gz（門架間每 5 分鐘區間車速），**不吃 TDX**。`scripts/fetch-freeway-holiday.mjs` 一次性下載（單執行緒、每請求 ≥61 秒、可續傳、非 200 就停；原始檔在 `data/freeway-holiday-raw/` 不進 git）→ `scripts/build-freeway-holiday.mjs` 降採樣成 `public/freeway-holiday/<cny|228>-<1|3|5|1h>-<s|n>.json`（16 檔，頁面一次只載一份；預設那份的「初二」由 server 先給，第一屏不用抓）
+- 降採樣（`features/freeway-holiday/lib/downsample.ts`，有單元測試）：只用小客車、車輛數加權、30 分鐘一格；單筆 >160 km/h 丟掉、30 分鐘不到 20 輛當沒資料；門架用**每個連假當時的 ETag 清單**依里程換算到 `features/freeway/data/sections.json` 的 SectionID（門架移位會換號，不寫死配對）
+- 範圍：春節 2022～2026（農曆對齊）、228 2022/2023/2025/2026（第 N 天；2024 只放一天不收）、每個連假多收前一天；只有國 1、國 3、國 5、汐五高架（國 3 甲方向對不上、五楊高架沒有路段）。頁面要寫「不是預報」和顯名「交通部高速公路局「交通資料庫」」（注意事項第 9 點）
+- 每年春節後約 5 週 tar.gz 才出來：在 `lib/holidays.ts` 加一年 → fetch（只抓缺的）→ build。可行性調查：`content/drafts/_research/freeway-holiday-feasibility-2026-12-14.md`

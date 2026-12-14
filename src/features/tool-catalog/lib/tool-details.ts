@@ -20,6 +20,7 @@ import { CSP_FAQ } from "@/features/csp/lib/faq";
 import { ELECTION_MAP_FAQ } from "@/features/election-map/lib/faq";
 import { FLIGHT_POSTER_FAQ } from "@/features/flight-poster/lib/faq";
 import { FREEWAY_FAQ } from "@/features/freeway/lib/faq";
+import { FREEWAY_HOLIDAY_FAQ } from "@/features/freeway-holiday/lib/faq";
 import { FUKUOKA_DAY_TRIPS_FAQ } from "@/features/travel-guides/lib/faq-day-trips";
 import { HUB_FAQ as INTERCITY_BUS_FAQ } from "@/features/intercity-bus/lib/intercity-bus";
 import { JAPAN_EARTHQUAKE_FAQ } from "@/features/japan-earthquake/lib/faq";
@@ -194,6 +195,7 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/mrt": { added: "2026-12-02", line: { zh: "捷運站號、月台、同月台轉乘", en: "Metro station codes, platforms, transfers" }, faq: MRT_FAQ },
   "/tools/new-year-holiday-2027": { added: "2026-12-07", line: { zh: "元旦連假 1/1–1/3：國道、台鐵高鐵", en: "New Year holiday 2027 traffic and rail" }, faq: NYH_FAQ },
   "/tools/freeway": { added: "2026-12-06", line: { zh: "國道即時路況：哪裡塞、台北到高雄現在開多久", en: "Live freeway traffic and drive times" }, faq: FREEWAY_FAQ },
+  "/tools/freeway-holiday": { added: "2026-12-14", line: { zh: "春節、228 國道幾點最塞：歷年實測", en: "Past holiday freeway jams by half hour" }, faq: FREEWAY_HOLIDAY_FAQ },
   "/tools/kaohsiung-transit-live": { added: "2026-12-06", line: { zh: "高雄哪裡有 YouBike、捷運有車嗎", en: "Kaohsiung YouBike and metro live status" }, faq: KHH_TRANSIT_FAQ },
   "/tools/intercity-bus": { added: "2026-12-02", line: { zh: "國道客運：六都＋桃機路線、班次、多久、票價", en: "Highway buses between big cities and fares" }, faq: INTERCITY_BUS_FAQ },
   "/tools/election-map": { added: "2026-11-29", line: { zh: "選舉地圖：縣市、鄉鎮政黨版圖與投票率", en: "Party maps and turnout by township" }, faq: ELECTION_MAP_FAQ },
