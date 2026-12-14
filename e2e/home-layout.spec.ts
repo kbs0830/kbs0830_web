@@ -26,12 +26,16 @@ const heights = (page: Page) =>
     return { top: h("#top"), portfolio: h("#portfolio"), live: h("#live"), tools: h("#tools"), about: h("#about"), contact: h("#contact"), doc: document.documentElement.scrollHeight };
   });
 
-/** 首頁看得到的區塊編號（「01 — Work」的 01），照畫面順序 */
+/** 首頁看得到的區塊編號（「01 — Work」的 01），照畫面順序。SectionNo 兩個 span 只顯示一個：看 computed display，
+ *  不用 innerText（content-visibility:auto 還沒畫的區塊 innerText 是空的） */
 const eyebrows = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll("main section p.font-mono")]
-      .map((p) => (p as HTMLElement).innerText.match(/^(\d{2}) — /)?.[1])
-      .filter((x): x is string => !!x),
+      .filter((p) => /^\s*\d{2}/.test(p.textContent ?? "") && / — /.test(p.textContent ?? ""))
+      .map((p) => {
+        const spans = [...p.querySelectorAll("span")].filter((s) => getComputedStyle(s).display !== "none");
+        return ((spans.length ? spans[0].textContent : p.textContent) ?? "").trim().slice(0, 2);
+      }),
   );
 
 test.describe("桌機 1440×900", () => {
@@ -236,7 +240,8 @@ test.describe("桌機 1440×900", () => {
     // 順序：作品 → Live → 自介
     const order = await page.evaluate(() => [...document.querySelectorAll("main > section[id], main section[id]")].map((s) => s.id).filter((id) => ["portfolio", "live", "about", "tools"].includes(id)));
     expect(order).toEqual(["portfolio", "live", "about", "tools"]);
-    // 編號看 innerText（兩個數字都在 HTML 裡、CSS 只顯示一個；textContent 會兩個黏在一起）
+    // Live 的內容是 lazy 載入的：等它的標題出現再數編號
+    await live.locator("p.font-mono").first().waitFor();
     expect(await eyebrows(page)).toEqual(["01", "02", "03", "04", "05", "06"]);
     // 即時格：雷達、本站、日幣、GitHub，都是連結、同一個高度
     for (const [track, href] of [["live-radar", "/radar"], ["live-status", "/status"], ["live-jpy", "/tools/jpy"]] as const) {
@@ -278,6 +283,7 @@ test.describe("桌機 1440×900", () => {
     await gotoReady(page, "/en");
     const live = page.locator("#live");
     await live.scrollIntoViewIfNeeded();
+    await live.locator("p.font-mono").first().waitFor();
     expect(await eyebrows(page)).toEqual(["01", "02", "03", "04", "05", "06"]);
     await expect(live.getByText(/Updated \d{2}:\d{2}/).first()).toBeVisible();
     await expect(live.locator("a[data-track='live-radar']")).toHaveAttribute("href", "/en/radar");
