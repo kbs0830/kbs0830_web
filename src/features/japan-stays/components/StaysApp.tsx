@@ -19,19 +19,23 @@ import StaysCard from "./StaysCard";
 
 const DEFAULT_SEL = "40"; // 福岡：這個站的主角（高雄 → 福岡）
 
-const seg = "min-h-11 rounded-sm border px-3 text-sm font-light transition-colors";
+const seg = "h-11 rounded-sm border px-3 text-sm font-light transition-colors";
+// 「誰」「顏色」「月份」三排：標籤固定寬度，按鈕與下拉選單左緣對齊、高度都是 44px
+const rowLabel = "w-8 shrink-0 text-xs font-light text-(--muted)";
 const segOn = "border-(--accent) bg-(--accent-light) text-(--accent)";
 const segOff = "border-(--field-border) bg-(--bg) text-(--text) hover:border-(--accent)";
 
 function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { key: T; text: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-light text-(--muted)">{label}</span>
-      {options.map((o) => (
-        <button key={o.key} type="button" aria-pressed={value === o.key} onClick={() => onChange(o.key)} className={`${seg} ${value === o.key ? segOn : segOff}`}>
-          {o.text}
-        </button>
-      ))}
+    <div role="group" aria-label={label} className="flex items-center gap-2">
+      <span className={rowLabel}>{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button key={o.key} type="button" aria-pressed={value === o.key} onClick={() => onChange(o.key)} className={`${seg} ${value === o.key ? segOn : segOff}`}>
+            {o.text}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -117,11 +121,11 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
             />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2">
-                <span className="text-xs font-light text-(--muted)">月份</span>
+                <span className={rowLabel}>月份</span>
                 <select
                   value={ym}
                   onChange={(e) => setYm(e.target.value)}
-                  className="min-h-11 rounded-sm border border-(--field-border) bg-(--surface) px-3 text-base sm:text-sm font-light text-(--text) hover:border-(--accent) focus-visible:border-(--accent) outline-hidden"
+                  className="min-h-11 min-w-0 rounded-sm border border-(--field-border) bg-transparent px-3 py-2 text-base text-(--text) hover:border-(--accent) focus:outline-hidden focus:border-(--accent)"
                 >
                   {months.map((m) => (
                     <option key={m} value={m} disabled={Boolean(initial.missing[m])}>
@@ -152,14 +156,14 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
           <div>
             <JapanMap className="hidden sm:block" cells={cells} sel={sel} onSelect={select} ariaLabel={mapLabel} />
             <JapanTileMap
-              className="sm:hidden -mx-4"
+              className="sm:hidden"
               cells={cells}
               sel={sel}
               onSelect={select}
               ariaLabel={mapLabel}
               corner={
                 selStat && (
-                  <p className="pl-4 text-(--text)" aria-live="polite">
+                  <p className="text-(--text)" aria-live="polite">
                     <span className="block text-sm">{prefecture(sel).zh}</span>
                     <span className="block font-serif text-2xl leading-tight">{fmtShare(selStat.share)}</span>
                     <span className="block text-xs font-light text-(--muted)">

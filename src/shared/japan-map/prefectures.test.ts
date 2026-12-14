@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeAt, PREFECTURES, prefecture, TILE_COLS, TILE_ROWS } from "./prefectures";
+import { codeAt, PREFECTURES, prefecture, TILE_COLS, TILE_CORNER, TILE_ROWS } from "./prefectures";
 import geo from "./geo-pref.json";
 
 describe("日本 47 都道府縣", () => {
@@ -11,14 +11,15 @@ describe("日本 47 都道府縣", () => {
     expect(() => prefecture("48")).toThrow();
   });
 
-  it("方塊地圖：每格不重疊、在 13×11 範圍內，也不放進左上角的摘要區（第 0～6 欄 × 第 0～5 列）", () => {
+  it("方塊地圖：每格不重疊、在範圍內、不放進左上角的摘要區；格子裡的短名 1～2 字", () => {
     const seen = new Set<string>();
     for (const p of PREFECTURES) {
       const [c, r] = p.tile;
       expect(c).toBeGreaterThanOrEqual(0);
       expect(c).toBeLessThan(TILE_COLS);
       expect(r).toBeLessThan(TILE_ROWS);
-      expect(c <= 6 && r <= 5, `${p.zh} 在摘要區裡`).toBe(false);
+      expect(c < TILE_CORNER.cols && r < TILE_CORNER.rows, `${p.zh} 在摘要區裡`).toBe(false);
+      expect([...p.short].length, p.zh).toBeLessThanOrEqual(2);
       const key = `${c},${r}`;
       expect(seen.has(key), `${p.zh} 跟別的縣重疊`).toBe(false);
       seen.add(key);

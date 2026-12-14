@@ -126,6 +126,6 @@
 - **兩個要誠實標的地方**：2026-01 起國籍別範圍從「從業者 10 人以上」改成「客室 20 室以上」（`b` 欄位；跨過的比較標「統計範圍不同，僅供參考」）；觀光廳標 `*`（標準誤差率 ≥ 30%）的縣淡化＋「誤差大」、排行預設不列（`e`）。
 - **畫面**：第一屏＝最新月份台灣人泊前 5 縣（server 算、`BarList`）；地圖顏色預設「占外國旅客比例」（主指標，同表同範圍，受改範圍影響小），可切人泊；台灣／韓國／香港切換；明細同時比去年同月與 2019 同月、近 25 個月小長條圖；排行高→低／低→高、先 10 個；分享圖卡（`CardDownload`）。預設選福岡（網站定位）。
   第一次只傳 3 個月給 client（`lib/data.ts` 的 `firstSlice`），整份歷史在掛上後 `import()` 資料檔（獨立 chunk）。
-- **共用日本地圖** `src/shared/japan-map/`（都道府県踏破地圖也用）：`JapanMap`（實際形狀，Natural Earth 10m public domain，`scripts/build-japan-geo.py` 自己讀 shp／dbf、簡化成 20KB 的 `geo-pref.json`，沖繩在左上小框）、`JapanTileMap`（13×11 方塊地圖，手機 < 640px 用，左上空白放 `corner`）、`prefectures.ts`（JIS 代碼、中日文名、方塊位置）、`types.ts`（`cells: Record<代碼, {fill, tip, dark?, dim?, nodata?}>`）。
+- **共用日本地圖** `src/shared/japan-map/`（都道府県踏破地圖也用）：`JapanMap`（實際形狀，Natural Earth 10m public domain，`scripts/build-japan-geo.py` 自己讀 shp／dbf、簡化成 20KB 的 `geo-pref.json`，沖繩在左上小框）、`JapanTileMap`（9 欄 × 13 列方塊地圖，手機 < 640px 用、撐滿內容寬：390 寬每格約 35px、360 寬約 32px，格內短名 1～2 字、完整名在 `corner`；左上空白 `TILE_CORNER` 放 `corner`；選取用格子內側框，不改大小；格子 < 44px，排行是可點的替代清單）、`prefectures.ts`（JIS 代碼、中日文名、方塊位置）、`types.ts`（`cells: Record<代碼, {fill, tip, dark?, dim?, nodata?}>`）。
   鍵盤導覽 `shared/client/map-nav.ts`（從 election-map 搬來，選舉地圖改 import 這裡）。
-- E2E `e2e/japan-stays.spec.ts`（桌機 1440＋手機 390：方塊每格 ≥ 24px）；單元測試 `features/japan-stays/lib/model.test.ts`（含真資料對觀光廳原表的抽查）、`shared/japan-map/prefectures.test.ts`。
+- E2E `e2e/japan-stays.spec.ts`（桌機 1440＋手機 390／360：方塊每格 ≥ 30px、字不裁、沒有橫向捲動）；單元測試 `features/japan-stays/lib/model.test.ts`（含真資料對觀光廳原表的抽查）、`shared/japan-map/prefectures.test.ts`。

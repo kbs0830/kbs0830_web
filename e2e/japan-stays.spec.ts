@@ -79,24 +79,46 @@ test.describe("日本住宿熱度地圖（桌機）", () => {
   });
 });
 
-test.describe("日本住宿熱度地圖（手機 390）", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+// 方塊地圖撐滿內容寬（左右各 24px padding）：390 寬每格約 35px、360 寬約 32px；格子裡的字不能被裁掉；
+// 格子小於 44px，所以下面的排行（每列一個按鈕、可顯示全部 47 縣）是點得到的替代清單。
+for (const width of [390, 360]) {
+  test.describe(`日本住宿熱度地圖（手機 ${width}）`, () => {
+    test.use({ viewport: { width, height: 844 } });
 
-  test("方塊地圖：47 格都看得到、每格至少 24px，點東京 → 左上摘要換成東京都；實際形狀地圖不顯示", async ({ page }) => {
-    await gotoIsland(page, "/tools/japan-stays", '.jm-tiles button[data-code="13"]');
-    await expect(page.locator(".jm-geo")).toBeHidden();
-    const tiles = page.locator(".jm-tiles button.jm-tile");
-    await expect(tiles).toHaveCount(47);
-    for (const b of await tiles.all()) {
-      const r = await b.boundingBox();
-      expect(r, await b.getAttribute("data-code") ?? "").not.toBeNull();
-      expect(r!.width).toBeGreaterThanOrEqual(24);
-      expect(r!.height).toBeGreaterThanOrEqual(24);
-      expect(r!.x).toBeGreaterThanOrEqual(0);
-      expect(r!.x + r!.width).toBeLessThanOrEqual(390);
-    }
-    await page.locator('.jm-tiles button[data-code="13"]').click();
-    await expect(page.locator(".jm-corner")).toContainText("東京都");
-    await expect(detail(page)).toContainText("東京都");
+    test("方塊地圖：47 格撐滿內容寬、每格 ≥ 30px、字沒被裁；點東京 → 左上摘要與明細換成東京都；選取不改格子大小", async ({ page }) => {
+      await gotoIsland(page, "/tools/japan-stays", '.jm-tiles button[data-code="13"]');
+      await expect(page.locator(".jm-geo")).toBeHidden();
+      const tiles = page.locator(".jm-tiles button.jm-tile");
+      await expect(tiles).toHaveCount(47);
+      const grid = (await page.locator(".jm-tiles .jm-grid").boundingBox())!;
+      expect(grid.width).toBeGreaterThanOrEqual(width - 48 - 1);
+      const sizes = await tiles.evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          const s = el.querySelector("span")!;
+          return { code: el.getAttribute("data-code"), w: r.width, h: r.height, x: r.x, clipped: s.scrollWidth > s.clientWidth + 0.5 || s.getBoundingClientRect().width > r.width };
+        }),
+      );
+      for (const s of sizes) {
+        expect(s.w, s.code ?? "").toBeGreaterThanOrEqual(30);
+        expect(s.h, s.code ?? "").toBeGreaterThanOrEqual(30);
+        expect(s.x).toBeGreaterThanOrEqual(0);
+        expect(s.x + s.w).toBeLessThanOrEqual(width);
+        expect(s.clipped, `${s.code} 的字被裁掉`).toBe(false);
+      }
+      const tokyo = page.locator('.jm-tiles button[data-code="13"]');
+      const before = (await tokyo.boundingBox())!;
+      await tokyo.click();
+      await expect(tokyo).toHaveAttribute("aria-pressed", "true");
+      expect((await tokyo.boundingBox())!.width).toBeCloseTo(before.width, 1);
+      await expect(page.locator(".jm-corner")).toContainText("東京都");
+      await expect(detail(page)).toContainText("東京都");
+      // 替代清單：排行每列都是按鈕，顯示全部後 47 縣都在（誤差大的另外可列入）
+      const rank = page.locator('section[aria-labelledby="stays-rank-title"]');
+      await rank.getByRole("button", { name: /顯示全部/ }).click();
+      expect(await rank.locator("ol > li button").count()).toBeGreaterThanOrEqual(40);
+      // 整頁沒有橫向捲動
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
   });
-});
+}

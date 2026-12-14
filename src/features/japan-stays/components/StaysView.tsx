@@ -1,3 +1,4 @@
+import Phrase from "@/shared/ui/Phrase";
 import PageShell from "@/shared/layout/PageShell";
 import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
@@ -49,7 +50,7 @@ export default function StaysView() {
         lead={
           <section aria-labelledby="stays-top-title">
             <h2 id="stays-top-title" className="font-serif text-xl text-(--text)">
-              {when}，台灣人住最多的 5 個縣
+              <Phrase>{`${when}，台灣人住最多的 5 個縣`}</Phrase>
             </h2>
             <p className="mt-2 mb-4 text-sm font-light leading-relaxed text-(--muted)">
               全日本台灣人 <b className="font-medium text-(--text)">{fmtCount(jpTw)}</b> 人泊，占外國旅客 <b className="font-medium text-(--text)">{fmtShare(jpShare)}</b>。長條＝住宿人泊（住一晚算 1），右邊是在那個縣占外國旅客的比例。
