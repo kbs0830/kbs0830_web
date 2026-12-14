@@ -16,6 +16,7 @@ import Magnetic from "@/shared/ui/Magnetic";
 import Underline, { underlineLinkClass } from "@/shared/ui/Underline";
 import { GitHubIcon, InstagramIcon, LinkedInIcon } from "@/shared/ui/icons";
 import Eyebrow from "@/shared/ui/Eyebrow";
+import SectionNo from "@/features/home/components/SectionNo";
 import CopyEmailButton from "@/features/home/components/CopyEmailButton";
 import ContactRoute from "@/features/home/components/ContactRoute";
 import { GITHUB_URL, INSTAGRAM_URL, LINKEDIN_URL, EMAIL } from "@/shared/site/site";
@@ -47,7 +48,9 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
       <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-10 sm:pt-16 pb-20 flex flex-col lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-16 3xl:gap-x-24 lg:items-center`}>
         <div className="flex flex-col">
           {/* 編號：中英文首頁 05（作品／工具／自介／記事之後），日文首頁沒有記事 → 04 */}
-          <Eyebrow className="mb-4 sm:mb-5">{ja ? "04" : "05"} — Contact</Eyebrow>
+          <Eyebrow className="mb-4 sm:mb-5">
+            <SectionNo n={ja ? 4 : 5} shift={!ja} /> — Contact
+          </Eyebrow>
           <h2 className="contact-title font-serif font-light leading-[1.1] text-[clamp(2rem,8vw,3.5rem)] tracking-[0.01em] mb-4 sm:mb-5">
             {ja ? (
               <span className="block sm:inline">連絡先</span>

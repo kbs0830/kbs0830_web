@@ -11,6 +11,7 @@ import { TOOL_JA } from "@/shared/registry/tool-ja";
 import { HOME_TOOLS_COUNT, homeToolGroups, homeTools } from "@/features/home/lib/home-tools";
 import Reveal from "@/shared/ui/Reveal";
 import Eyebrow from "@/shared/ui/Eyebrow";
+import SectionNo from "@/features/home/components/SectionNo";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 
 // pb-8／md:pb-12：下面接自介區（自己有 py-16／md:py-20），原本 pb-20／md:pb-32 加起來太長（2026-12-07 B1 量到的）
@@ -28,7 +29,9 @@ export default function HomeTools({ locale = "zh-Hant" }: { locale?: Locale }) {
       <div className={`${HOME_WIDTH} mx-auto px-6`}>
         <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-6 sm:mb-8">
           <div>
-            <Eyebrow className="mb-3">03 — Tools</Eyebrow>
+            <Eyebrow className="mb-3">
+              <SectionNo n={3} shift={!ja} /> — Tools
+            </Eyebrow>
             <h2 id="home-tools" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
               {ja ? "旅行ツール" : en ? "Travel tools" : "旅行工具 · Travel Tools"}
             </h2>

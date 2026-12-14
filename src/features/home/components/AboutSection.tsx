@@ -11,6 +11,7 @@ import RevealHeading from "@/shared/ui/RevealHeading";
 import SpotifyNowPlaying from "@/features/now/components/SpotifyNowPlaying";
 import { RadarBadge } from "@/features/radar/components/RadarStatus";
 import Eyebrow from "@/shared/ui/Eyebrow";
+import SectionNo from "@/features/home/components/SectionNo";
 import Link from "next/link";
 import { Fragment } from "react";
 import Tabs from "@/shared/ui/Tabs";
@@ -462,7 +463,9 @@ export default function AboutSection({ locale = "zh-Hant", variant = "home" }: {
       <div className={full ? "" : `${HOME_WIDTH} mx-auto px-6`}>
         {!full && (
           <Reveal>
-            <Eyebrow className="mb-4">02 — About</Eyebrow>
+            <Eyebrow className="mb-4">
+              <SectionNo n={2} /> — About
+            </Eyebrow>
             <RevealHeading text={en ? "About" : "自己紹介 · 關於我"} className="text-3xl sm:text-4xl 3xl:text-5xl font-light text-(--text) mb-6 sm:mb-8 md:mb-10 font-serif" />
           </Reveal>
         )}

@@ -9,15 +9,16 @@ import type { Locale } from "@/shared/i18n/config";
 
 // 數字鍵 ＝ 首頁區塊編號（2026-12-08 第二輪：01 Work／02 About／03 Tools／04 Blog／05 Contact；12/07 第二批時 Tools 在 About 前面）。
 // 日文首頁沒有最新記事，聯絡先是 04；英文、中文首頁一樣
+// 2026-12-14：中英文首頁桌機（lg 以上）多一個 02 Live（#live），後面的編號各加 1；手機 #live 是 display:none → 按鍵時濾掉，1～5 照舊
 const sectionKeys: Record<Locale, string[]> = {
-  "zh-Hant": ["portfolio", "about", "tools", "blog", "contact"],
-  en: ["portfolio", "about", "tools", "blog", "contact"],
+  "zh-Hant": ["portfolio", "live", "about", "tools", "blog", "contact"],
+  en: ["portfolio", "live", "about", "tools", "blog", "contact"],
   ja: ["portfolio", "about", "tools", "contact"],
 };
 
 const shortcuts = [
   { key: "Ctrl K", desc: "快速跳轉：搜尋頁面、作品、文章（每一頁都能用）" },
-  { key: "1–5", desc: "跳轉至 製作物 / 自己紹介 / 工具 / 記事 / 連絡先" },
+  { key: "1–6", desc: "跳轉至 製作物 / Live（寬螢幕）/ 自己紹介 / 工具 / 記事 / 連絡先" },
   { key: "G", desc: "開啟 GitHub" },
   { key: "E", desc: "寄一封信" },
   { key: "`", desc: "呼出終端機模式" },
@@ -27,7 +28,7 @@ const shortcuts = [
 // 英文首頁（/en，2026-12-01 雙語版）：終端機模式還沒有英文版、英文首頁沒放，所以少一條
 const shortcutsEn = [
   { key: "Ctrl K", desc: "Quick jump: search pages, projects and posts (works on every page)" },
-  { key: "1–5", desc: "Jump to Work / About / Tools / Blog / Contact" },
+  { key: "1–6", desc: "Jump to Work / Live (wide screens) / About / Tools / Blog / Contact" },
   { key: "G", desc: "Open GitHub" },
   { key: "E", desc: "Send me an email" },
   { key: "?", desc: "Show / hide this help" },
@@ -57,7 +58,11 @@ export default function KeyboardShortcuts() {
       if (key === "?") setShowHelp((v) => !v);
       else if (key === "g") window.open(GITHUB_URL, "_blank", "noopener,noreferrer");
       else if (key === "e") window.location.href = `mailto:${EMAIL}`;
-      else if (/^[1-9]$/.test(key)) document.getElementById(sectionKeys[locale][Number(key) - 1] ?? "")?.scrollIntoView({ behavior: "smooth" });
+      else if (/^[1-9]$/.test(key)) {
+        // 看不到的區塊（手機的 #live、別頁沒有的 id）不算號
+        const shown = sectionKeys[locale].map((id) => document.getElementById(id)).filter((el) => el !== null && el.getClientRects().length > 0);
+        shown[Number(key) - 1]?.scrollIntoView({ behavior: "smooth" });
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     // 給 E2E 用的「已經可以互動」標記（e2e/helpers.ts gotoReady）：同一次 commit 的

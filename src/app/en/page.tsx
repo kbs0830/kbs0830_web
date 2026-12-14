@@ -8,6 +8,7 @@ import KeyboardShortcuts from "@/shared/layout/KeyboardShortcuts";
 import HeroSection from "@/features/home/components/HeroSection";
 import AboutSection from "@/features/home/components/AboutSection";
 import PortfolioSection from "@/features/home/components/PortfolioSection";
+import HomeLive from "@/features/home/components/HomeLive";
 import ContactSection from "@/features/home/components/ContactSection";
 import HomeTools from "@/features/home/components/HomeTools";
 import LatestPosts from "@/features/home/components/LatestPosts";
@@ -35,6 +36,7 @@ export default function EnglishHome() {
         {/* 順序同中文首頁（2026-12-08 第二輪）：作品、自介、工具、記事、聯絡 */}
         <HeroSection locale="en" />
         <PortfolioSection locale="en" />
+        <HomeLive locale="en" />
         <AboutSection locale="en" />
         <HomeTools locale="en" />
         <LatestPosts locale="en" />

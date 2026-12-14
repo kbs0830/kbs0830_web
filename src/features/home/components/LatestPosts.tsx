@@ -7,6 +7,7 @@ import { getAllPostsEn } from "@/features/blog/lib/blog-en";
 import type { Locale } from "@/shared/i18n/config";
 import Reveal from "@/shared/ui/Reveal";
 import Eyebrow from "@/shared/ui/Eyebrow";
+import SectionNo from "@/features/home/components/SectionNo";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import Phrase from "@/shared/ui/Phrase";
 
@@ -55,7 +56,9 @@ export default function LatestPosts({ locale = "zh-Hant" }: { locale?: Locale })
             現在放不下就換到下一行、照樣靠右。360px 以上跟原本一樣在同一行 */}
         <Reveal className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-6 sm:mb-8 border-t border-(--border) pt-10 sm:pt-12">
           <div>
-            <Eyebrow className="mb-3">04 — Blog</Eyebrow>
+            <Eyebrow className="mb-3">
+              <SectionNo n={4} /> — Blog
+            </Eyebrow>
             <h2 id="latest-posts" className="text-xl sm:text-2xl 3xl:text-3xl font-light text-(--text) font-serif whitespace-nowrap">
               {en ? "Latest notes" : "最新記事 · Latest Notes"}
             </h2>

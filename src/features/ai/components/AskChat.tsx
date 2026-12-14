@@ -87,6 +87,14 @@ export default function AskChat({ locale = "zh-Hant" }: { locale?: Locale }) {
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [msgs]);
 
+  // 從首頁「問 AI」帶過來的問題（/ask?q=…，2026-12-14 首頁桌機 02 Live）：只填進輸入框、不自動送出（GPU 同時只收 2 個，讓訪客自己按）。
+  // 讀網址放 effect：server 端沒有 location，放 useState 初始值會 hydration 不一致
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get("q")?.slice(0, MAX_CHARS);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 只在掛上時讀一次網址
+    if (q) setInput(q);
+  }, []);
+
   const send = async (text: string) => {
     const q = text.trim();
     if (!q || busy) return;
