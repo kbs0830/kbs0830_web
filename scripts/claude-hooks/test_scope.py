@@ -87,4 +87,7 @@ check("大括號 → 要擋", h.package_install_only_in_quotes(f'echo {{a,b}}; e
 check("跳脫引號 \\\" → 要擋", h.package_install_only_in_quotes('echo "a\\" ' + INSTALL + ' \\"b"', R), False)
 check("雙引號連寫 \"\" → 要擋", h.package_install_only_in_quotes('echo "a""' + INSTALL + '"', R), False)
 check("引號內有括號、一般 commit 訊息放行", h.package_install_only_in_quotes(f'git commit -m "fix (x): {INSTALL}"', R), True)
+check("引號外註解符號 → 要擋", h.package_install_only_in_quotes(f'echo a # "\n{INSTALL}', R), False)
+check("彎引號 → 要擋", h.package_install_only_in_quotes('echo \u201c' + INSTALL + '\u201d', R), False)
+check("引號內的 # 不影響", h.package_install_only_in_quotes(f'grep "#{INSTALL}" x', R), True)
 sys.exit(1 if fails else 0)
