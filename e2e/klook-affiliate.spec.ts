@@ -23,6 +23,8 @@ async function expectAffiliate(page: Page, url: string | null, label: string | R
   await expect(a).toHaveAttribute("rel", "sponsored nofollow noopener");
   await expect(a).toContainText(label);
   await expect(box).toContainText(/聯盟連結|Affiliate link/);
+  await expect(box).toContainText(/可以在 Klook 買|Buy on Klook/);
+  expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 }
 
 test("JR Pass：單買最便宜時一律沒有；地區券／全國券划算且設定檔有填才出現", async ({ page }) => {
@@ -32,7 +34,7 @@ test("JR Pass：單買最便宜時一律沒有；地區券／全國券划算且�
   await expect(aff(page)).toHaveCount(0); // 不划算：就算設定檔有填也不出現
   await page.getByRole("button", { name: /博多出發：長崎、熊本、由布院/ }).click();
   await expect(page.getByTestId("jp-verdict")).toContainText("北九州券（5 日）最划算");
-  await expectAffiliate(page, klookUrl(KLOOK.jrPass["kyushu-north"]), /北九州券（5 日）可以在 Klook 買/);
+  await expectAffiliate(page, klookUrl(KLOOK.jrPass["kyushu-north"]), /北九州券（5 日）/);
   // 主結果不被擠壓：結論還在第一屏、整頁不橫向溢出
   await expect(page.getByTestId("jp-verdict")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -45,7 +47,7 @@ test("福岡交通票券：單買／觸碰封頂時沒有；建議買地下鐵 1
   await expect(aff(page)).toHaveCount(0);
   await page.getByTestId("ft-touch").uncheck();
   await expect(page.getByTestId("ft-verdict")).toContainText("「地下鐵 1 日乘車券」");
-  await expectAffiliate(page, klookUrl(KLOOK.fukuoka.subwayDay), "地下鐵 1 日乘車券可以在 Klook 先買");
+  await expectAffiliate(page, klookUrl(KLOOK.fukuoka.subwayDay), "地下鐵 1 日乘車券");
   // 連結在結論下面（結論不被推走）；整頁不橫向溢出
   if (klookUrl(KLOOK.fukuoka.subwayDay)) {
     const [v, a] = await Promise.all([page.getByTestId("ft-verdict").boundingBox(), aff(page).first().boundingBox()]);
@@ -56,9 +58,9 @@ test("福岡交通票券：單買／觸碰封頂時沒有；建議買地下鐵 1
 
 test("日本入境（中文、英文）：清單最後一行 eSIM；設定檔空就沒有；英文頁沒有漢字", async ({ page }) => {
   await page.goto("/tools/japan-entry");
-  await expectAffiliate(page, klookUrl(KLOOK.esim), "出發前先買好 eSIM");
+  await expectAffiliate(page, klookUrl(KLOOK.esim), "日本 eSIM");
   await page.goto("/en/tools/japan-entry");
-  await expectAffiliate(page, klookUrl(KLOOK.esim), "Get an eSIM before you fly");
+  await expectAffiliate(page, klookUrl(KLOOK.esim), "Japan eSIM");
   if (klookUrl(KLOOK.esim)) await expect(aff(page)).not.toContainText(/[㐀-鿿]/);
 });
 
@@ -73,9 +75,9 @@ test("我的旅程：範例行程沒有；自己的行程有 eSIM，景點只放
   const esim = klookUrl(KLOOK.esim);
   const tokyo = klookUrl(KLOOK.attractions.tokyo);
   if (esim) await expect(aff(page).first().getByRole("link").first()).toHaveAttribute("href", esim);
-  if (tokyo) await expect(page.getByRole("link", { name: /東京的景點門票・體驗可以在 Klook 看/ })).toHaveAttribute("rel", "sponsored nofollow noopener");
+  if (tokyo) await expect(page.getByRole("link", { name: /東京景點門票・體驗/ })).toHaveAttribute("rel", "sponsored nofollow noopener");
   // 行程裡沒有的城市不出現它的景點連結
-  await expect(page.getByRole("link", { name: /福岡的景點門票/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /福岡景點門票/ })).toHaveCount(0);
   await expect(page.getByTestId("trip-klook")).toHaveCount(esim || tokyo ? 1 : 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

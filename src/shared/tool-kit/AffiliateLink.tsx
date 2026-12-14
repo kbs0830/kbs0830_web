@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/shared/i18n/config";
 import { klookUrl } from "@/shared/site/klook";
 
-// 聯盟連結（2026-12-13，Klook）：一行小字文字連結，旁邊標「聯盟連結」。不是按鈕、不是卡片、沒有 logo 或圖片，放在結果「下一步」的最後。
-// url 空（或不是 https://）就整個不渲染（回 null：不留空白、不放假連結）。連結樣式照全站慣例（accent＋底線），標示用 muted 小字。
-// 新分頁、rel="sponsored nofollow noopener"。沒有 hook，Server／Client 元件都能用。設定檔 shared/site/klook.ts，規則見該檔。
+// 聯盟連結（2026-12-13 Klook；12/14 改成小型細框列）：左小標「可以在 Klook 買」＋中間商品名＋「聯盟連結」標示＋右箭頭。
+// 不是大按鈕、不是橫幅、沒有 logo 或圖片、沒有動畫；框線 --border，hover 變 --accent。高度 ≥44px。放在結果「下一步」的最後，一頁最多 2 個。
+// url 空（或不是 https://）就整個不渲染（回 null：不留空白、不放假連結）。新分頁、rel="sponsored nofollow noopener"。
+// children 只放商品名（例：全國 JR Pass 7 日），小標由 locale 決定。沒有 hook，Server／Client 元件都能用。設定檔 shared/site/klook.ts，規則見該檔。
 const LABEL: Record<Locale, string> = { "zh-Hant": "聯盟連結", en: "Affiliate link", ja: "アフィリエイトリンク" };
+const LEAD: Record<Locale, string> = { "zh-Hant": "可以在 Klook 買", en: "Buy on Klook", ja: "Klookで購入" };
 
 export default function AffiliateLink({
   url,
@@ -19,23 +21,25 @@ export default function AffiliateLink({
   track: string;
   locale?: Locale;
   className?: string;
+  /** 商品名 */
   children: ReactNode;
 }) {
   const href = klookUrl(url);
   if (!href) return null;
   return (
-    <p className={`flex flex-wrap items-center gap-x-2 print:hidden ${className}`} data-testid="affiliate">
+    <div className={`print:hidden ${className}`} data-testid="affiliate">
       <a
         href={href}
         target="_blank"
         rel="sponsored nofollow noopener"
         data-track={track}
-        className="inline-flex min-h-11 items-center text-sm font-light text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors"
+        className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 border border-(--border) px-3 py-2 text-(--text) transition-colors hover:border-(--accent) hover:text-(--accent) focus-visible:border-(--accent) sm:flex"
       >
-        {children}
-        <span aria-hidden>&nbsp;→</span>
+        <span className="col-start-1 row-start-1 shrink-0 text-[11px] font-light text-(--accent)">{LEAD[locale]}</span>
+        <span className="col-start-1 row-start-2 min-w-0 text-sm font-light sm:flex-1">{children}</span>
+        <span className="col-start-2 row-start-1 shrink-0 justify-self-end text-[11px] font-light text-(--muted)">{LABEL[locale]}</span>
+        <span aria-hidden className="col-start-2 row-start-2 shrink-0 justify-self-end text-sm text-(--accent)">→</span>
       </a>
-      <span className="text-[11px] font-light text-(--muted)">{LABEL[locale]}</span>
-    </p>
+    </div>
   );
 }

@@ -216,7 +216,7 @@ export default function TransitPassCalc() {
         </p>
         {klook && (
           <AffiliateLink url={klook.url} track="klook-fukuoka-transit" className="mt-1">
-            {klook.name}可以在 Klook 先買
+            {klook.name}
           </AffiliateLink>
         )}
       </section>

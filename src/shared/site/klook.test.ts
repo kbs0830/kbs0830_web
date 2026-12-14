@@ -4,7 +4,7 @@ import AffiliateLink from "@/shared/tool-kit/AffiliateLink";
 import { KLOOK, klookUrl } from "@/shared/site/klook";
 
 const TEST_URL = "https://example.test/klook?aid=1&x=2";
-const render = (url: string | null | undefined, locale?: "zh-Hant" | "en") => renderToStaticMarkup(AffiliateLink({ url, track: "klook-test", locale, children: "可以在 Klook 買" }));
+const render = (url: string | null | undefined, locale?: "zh-Hant" | "en") => renderToStaticMarkup(AffiliateLink({ url, track: "klook-test", locale, children: "全國 JR Pass 7 日" }));
 
 describe("設定檔", () => {
   it("已填入站長的聯盟連結：都是 https、帶站長的 aid；只有沒有對應商品的（sapporo-furano）留空", () => {
@@ -38,13 +38,15 @@ describe("AffiliateLink 元件", () => {
     expect(html).toContain(`href="https://example.test/klook?aid=1&amp;x=2"`);
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="sponsored nofollow noopener"');
+    expect(html).toContain("全國 JR Pass 7 日");
     expect(html).toContain("可以在 Klook 買");
     expect(html).toContain("聯盟連結");
     expect(html).toContain('data-track="klook-test"');
     expect(html).not.toMatch(/<img|<script|<button/);
   });
   it("英文版標「Affiliate link」、看得到的字沒有漢字", () => {
-    const html = renderToStaticMarkup(AffiliateLink({ url: TEST_URL, track: "klook-test", locale: "en", children: "Get an eSIM before you fly" }));
+    const html = renderToStaticMarkup(AffiliateLink({ url: TEST_URL, track: "klook-test", locale: "en", children: "Japan eSIM" }));
+    expect(html).toContain("Buy on Klook");
     expect(html).toContain("Affiliate link");
     expect(html.replace(/<[^>]+>/g, "")).not.toMatch(/[\u3400-\u9fff]/);
   });

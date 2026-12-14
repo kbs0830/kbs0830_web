@@ -166,13 +166,13 @@ export default function TripPlanner({ normals, koyo, live }: { normals: Normals;
         <BlockView id="trip-prep" title="出發前準備" block={prepBlock(trip)} />
       </div>
       {klook && (
-        <div className="border-t border-(--border) pt-2" data-testid="trip-klook">
+        <div className="border-t border-(--border) pt-4" data-testid="trip-klook">
           <AffiliateLink url={klook.esim} track="klook-esim-trip" className="mt-0">
-            出發前先買好 eSIM
+            日本 eSIM
           </AffiliateLink>
           {klook.attraction && (
-            <AffiliateLink url={klook.attraction.url} track="klook-attraction-trip" className="mt-0">
-              {klook.attraction.city}的景點門票・體驗可以在 Klook 看
+            <AffiliateLink url={klook.attraction.url} track="klook-attraction-trip" className="mt-2">
+              {klook.attraction.city}景點門票・體驗
             </AffiliateLink>
           )}
         </div>

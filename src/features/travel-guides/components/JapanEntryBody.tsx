@@ -63,7 +63,7 @@ export default function JapanEntryBody({ locale = "zh-Hant" }: { locale?: Locale
       </section>
       {/* 2026-12-13 Klook 聯盟連結：清單最後的「下一步」，一行小字；設定檔 shared/site/klook.ts 沒填就整個不渲染 */}
       <AffiliateLink url={KLOOK.esim} track="klook-esim-entry" locale={locale} className="mt-6">
-        {en ? "Get an eSIM before you fly" : "出發前先買好 eSIM"}
+        {en ? "Japan eSIM" : "日本 eSIM"}
       </AffiliateLink>
     </>
   );

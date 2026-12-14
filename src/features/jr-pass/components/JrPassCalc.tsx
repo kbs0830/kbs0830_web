@@ -122,7 +122,7 @@ export default function JrPassCalc({ segments, areaLabel }: { segments: Segment[
             </p>
             {klook && (
               <AffiliateLink url={klook.url} track="klook-jr-pass" className="mt-1">
-                {klook.name}可以在 Klook 買
+                {klook.name}
               </AffiliateLink>
             )}
           </>
