@@ -11,6 +11,7 @@ import HeroSection from "@/features/home/components/HeroSection";
 import AboutSection from "@/features/home/components/AboutSection";
 import PortfolioSection from "@/features/home/components/PortfolioSection";
 import HomeLive from "@/features/home/components/HomeLive";
+import HomeMarketLine from "@/features/home/components/HomeMarketLine";
 import ContactSection from "@/features/home/components/ContactSection";
 import HomeTools from "@/features/home/components/HomeTools";
 import LatestPosts from "@/features/home/components/LatestPosts";
@@ -47,6 +48,8 @@ export default function Home() {
             （第一批 B1 一度是工具、作品、自介…；完整作品在 /projects、完整自介在 /about） */}
         <HeroSection />
         <PortfolioSection />
+        {/* 2026-12-14：手機的今日市場氣氛（兩行字，lg 以下；桌機在 02 Live 裡） */}
+        <HomeMarketLine locale="zh-Hant" />
         {/* 2026-12-14 八方討論共識 3：桌機（lg 以上）才有的 02 Live · 仕組み；手機只有一個空的 hidden section，不載入內容 */}
         <HomeLive locale="zh-Hant" />
         <AboutSection />

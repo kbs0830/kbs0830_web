@@ -9,6 +9,7 @@ import ContactSection from "@/features/home/components/ContactSection";
 import HomeTools from "@/features/home/components/HomeTools";
 import { JaAbout, JaPortfolio } from "@/features/home/components/JaHome";
 import HomeMarketJa from "@/features/home/components/HomeMarketJa";
+import HomeMarketLine from "@/features/home/components/HomeMarketLine";
 import { PERSON_ID, SITE_URL } from "@/shared/site/site";
 import JsonLd from "@/shared/ui/JsonLd";
 import SiteFooter from "@/shared/layout/SiteFooter";
@@ -31,6 +32,7 @@ export default function JapaneseHome() {
         {/* 順序同中英文首頁（2026-12-08 第二輪）：製作物、自己紹介、ツール、連絡先（最新記事はなし）。番号は 01 Work／02 About／03 Tools／04 Contact */}
         <HeroSection locale="ja" />
         <JaPortfolio />
+        <HomeMarketLine locale="ja" />
         {/* 2026-12-14 第四批：今日のマーケット（PC だけ、番号なし。スマホは空の非表示 section のみ） */}
         <HomeMarketJa />
         <JaAbout />

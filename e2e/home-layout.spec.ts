@@ -441,7 +441,28 @@ test.describe("手機 390×844", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
-  test("日文首頁手機：今日のマーケットは mount しない（空の非表示 section、/api/home-live を打たない）", async ({ page }) => {
+  // 2026-12-14（使用者：「手機版也可以放，但你就是不要太占版面之類的」）：作品區後面兩行字（不是卡片、沒有圖），固定高、不推動下面
+  test("手機今日市場氣氛：作品後面兩行字、固定高、漲跌只用強調色／灰、有來源跟非投資建議", async ({ page }) => {
+    await gotoReady(page, "/");
+    const line = page.locator("[data-home-market-line]");
+    await line.scrollIntoViewIfNeeded();
+    const box = (await line.boundingBox())!;
+    expect(box.height, "固定兩行高").toBe(52);
+    // 在作品區後面、自介前面
+    const [pBottom, aTop] = await page.evaluate(() => [document.querySelector("#portfolio")!.getBoundingClientRect().bottom, document.querySelector("#about")!.getBoundingClientRect().top]);
+    expect(box.y).toBeGreaterThanOrEqual(pBottom - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(aTop + 1);
+    if ((await line.locator("[data-market-index]").count()) === 0) return; // 測試站沒有 market-mood.json
+    await expect(line.locator("[data-market-index]")).toHaveCount(3);
+    await expect(line).toContainText("非投資建議");
+    await expect(line.locator("img, svg, canvas")).toHaveCount(0);
+    // 兩行：每行不換行
+    for (const p of await line.locator("p").all()) expect(await p.evaluate((el) => el.scrollHeight <= 22 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(line.locator("p").first()).toContainText(/[▲▼]/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test("日文首頁手機：今日のマーケット（桌機版）は mount しない（空の非表示 section、Live 全体の /api/home-live は打たない）", async ({ page }) => {
     const hits: string[] = [];
     page.on("request", (r) => {
       if (r.url().includes("/api/home-live")) hits.push(r.url());
@@ -450,11 +471,12 @@ test.describe("手機 390×844", () => {
     await scrollThrough(page);
     await expect(page.locator("#market")).toBeHidden();
     expect(await page.locator("#market div").evaluate((el) => el.childElementCount)).toBe(0);
-    expect(hits).toEqual([]);
+    // 手機只有作品後面那兩行字（HomeMarketLine）打 part=market；整包 Live 資料不打
+    expect(hits.filter((u) => !u.includes("part=market"))).toEqual([]);
   });
 
   // 2026-12-14：02 Live 只有桌機。手機只有一個空的 display:none section，不載入內容、不打 /api/home-live；區塊編號照舊 01～05
-  test("02 Live 手機不 mount：空的隱藏 section、沒打 /api/home-live、編號照舊", async ({ page }) => {
+  test("02 Live 手機不 mount：空的隱藏 section、沒打整包 /api/home-live（只有 part=market）、編號照舊", async ({ page }) => {
     const hits: string[] = [];
     page.on("request", (r) => {
       if (r.url().includes("/api/home-live")) hits.push(r.url());
@@ -464,7 +486,8 @@ test.describe("手機 390×844", () => {
     const live = page.locator("#live");
     await expect(live).toBeHidden();
     expect(await live.evaluate((el) => el.childElementCount)).toBe(0);
-    expect(hits).toEqual([]);
+    // 2026-12-14 起手機作品後面有市場氣氛兩行字，只打 part=market（小包）；Live 那包不打
+    expect(hits.filter((u) => !u.includes("part=market"))).toEqual([]);
     expect(await eyebrows(page)).toEqual(["01", "02", "03", "04", "05"]);
   });
 
