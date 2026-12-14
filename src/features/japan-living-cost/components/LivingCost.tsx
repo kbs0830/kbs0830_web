@@ -197,6 +197,7 @@ export default function LivingCost() {
             </li>
           ))}
         </ul>
+        <p className="text-xs font-light text-(--muted)">百分比各自四捨五入，加起來可能是 99% 或 101%。</p>
       </section>
 
       <section aria-labelledby="lc-rules" className="space-y-4">
