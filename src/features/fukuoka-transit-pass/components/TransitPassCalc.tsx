@@ -215,7 +215,7 @@ export default function TransitPassCalc() {
           只算大人、一天內的票（{CHECKED} 官網讀到的價格）。同價時建議單買。巴士一日券、FUKUOKA TOURIST CITY PASS 的使用範圍官網只用地圖標示，這裡假設你的行程都在範圍內。
         </p>
         {klook && (
-          <AffiliateLink url={klook.url} track="klook-fukuoka-transit" className="mt-1">
+          <AffiliateLink url={klook.url} track="klook-fukuoka-transit" icon="🚇" className="mt-1">
             {klook.name}
           </AffiliateLink>
         )}

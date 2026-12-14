@@ -167,11 +167,11 @@ export default function TripPlanner({ normals, koyo, live }: { normals: Normals;
       </div>
       {klook && (
         <div className="border-t border-(--border) pt-4" data-testid="trip-klook">
-          <AffiliateLink url={klook.esim} track="klook-esim-trip" className="mt-0">
+          <AffiliateLink url={klook.esim} track="klook-esim-trip" icon="📶" className="mt-0">
             日本 eSIM
           </AffiliateLink>
           {klook.attraction && (
-            <AffiliateLink url={klook.attraction.url} track="klook-attraction-trip" className="mt-2">
+            <AffiliateLink url={klook.attraction.url} track="klook-attraction-trip" icon="🎟️" className="mt-2">
               {klook.attraction.city}景點門票・體驗
             </AffiliateLink>
           )}

@@ -121,7 +121,7 @@ export default function JrPassCalc({ segments, areaLabel }: { segments: Segment[
               {!nozomi && needNozomi && <> 持全國 JR Pass 這裡算的是改坐ひかり、さくら（不用加錢，但班次較少、停站較多）。</>}
             </p>
             {klook && (
-              <AffiliateLink url={klook.url} track="klook-jr-pass" className="mt-1">
+              <AffiliateLink url={klook.url} track="klook-jr-pass" icon="🚄" className="mt-1">
                 {klook.name}
               </AffiliateLink>
             )}
