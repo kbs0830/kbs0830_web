@@ -16,7 +16,7 @@ export default function HeroScrollHint({ locale }: { locale: Locale }) {
     <div
       aria-hidden
       data-scroll-hint
-      className={`sm:hidden flex flex-col items-center gap-1 mt-5 text-(--muted) transition-opacity duration-500 ease-(--ease-ma) ${scrolled ? "opacity-0" : "opacity-100"}`}
+      className={`sm:hidden flex flex-col items-center gap-1 mt-3 text-(--muted) transition-opacity duration-500 ease-(--ease-ma) ${scrolled ? "opacity-0" : "opacity-100"}`}
     >
       <span className="hint-float flex flex-col items-center gap-1">
         <span className="text-[0.75rem] tracking-[0.3em] font-light">{LABEL[locale]}</span>

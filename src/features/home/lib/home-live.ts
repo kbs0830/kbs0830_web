@@ -8,6 +8,7 @@ import { radarLive, type RadarLive } from "@/features/radar/lib/radar-api";
 import { getJpyBankRates } from "@/features/jpy/lib/jpy-rate";
 import { getContributions, type ContribDay } from "@/features/home/lib/github-contrib";
 import { dataFile, readJsonFile } from "@/shared/server/data-file";
+import { loadLiveQuotes } from "@/features/home/lib/market-live";
 
 // 首頁桌機「02 Live · 仕組み」（2026-12-14 八方討論共識 3）的資料，給 /api/home-live。
 // **首頁本身不讀這些**（首頁不能加 connection()：整頁 RSC 會送兩份）——桌機（lg 以上）才 mount 的 client 小島打這支 API；
@@ -33,9 +34,11 @@ export type HomeLiveData = {
   market: MarketMood | null;
 };
 
-export type MarketIndex = { id: "taiex" | "nikkei" | "nasdaq"; close: number; changePct: number; date: string; source: string; stale?: boolean };
+/** open／at：即時價才有（market-live.ts，Yahoo Finance）。open＝盤中、at＝現價的時間（ms）；排程寫的收盤檔沒有這兩個 */
+export type MarketIndex = { id: "taiex" | "nikkei" | "nasdaq"; close: number; changePct: number; date: string; source: string; stale?: boolean; open?: boolean; at?: number };
 /** 今日市場氣氛（2026-12-14 第四批）：scripts/market-mood.js 每天寫 data/market-mood.json，這裡挑當前語言的那句 */
-export type MarketMood = { indices: MarketIndex[]; mood: string; moodBy: "ai" | "fixed"; fetchedAt: string };
+/** mood 可能是空字串（排程檔還沒有、只有即時價）：畫面要自己略過那一句 */
+export type MarketMood = { indices: MarketIndex[]; mood: string; moodBy: "ai" | "fixed"; fetchedAt: string; /** 即時價的抓取時間（ms）；沒有即時價就沒有這欄 */ quotesAt?: number };
 
 const isIndex = (x: unknown): x is MarketIndex => {
   const i = x as MarketIndex;
@@ -48,6 +51,25 @@ export function loadMarket(locale: Locale): MarketMood | null {
   const mood = raw?.mood?.[locale];
   if (!indices.length || typeof mood !== "string" || !raw?.fetchedAt) return null;
   return { indices, mood, moodBy: raw.moodBy === "ai" ? "ai" : "fixed", fetchedAt: raw.fetchedAt };
+}
+
+const ORDER = ["taiex", "nikkei", "nasdaq"] as const;
+
+/**
+ * 首頁行情的數字＋那一句：數字用即時價（3 分鐘快取的 Yahoo Finance，抓不到就給上一次的），某個指數完全沒有即時價才退回排程寫的收盤檔；
+ * 那一句話照排程（AI 寫的，數字不用等排程）。兩邊都沒有就 null
+ */
+export async function loadMarketLive(locale: Locale): Promise<MarketMood | null> {
+  const file = loadMarket(locale);
+  const live = await loadLiveQuotes().catch(() => null);
+  if (!live) return file;
+  const indices = ORDER.flatMap((id): MarketIndex[] => {
+    const q = live.quotes.find((x) => x.id === id);
+    if (q) return [{ id, close: q.close, changePct: q.changePct, date: q.date, source: q.source, open: q.open, at: q.at }];
+    const f = file?.indices.find((x) => x.id === id);
+    return f ? [f] : [];
+  });
+  return { indices, mood: file?.mood ?? "", moodBy: file?.moodBy ?? "fixed", fetchedAt: file?.fetchedAt ?? new Date(live.at).toISOString(), quotesAt: live.at };
 }
 
 function safe<T>(fn: () => T): T | null {
@@ -79,7 +101,7 @@ async function loadJpy(): Promise<HomeLiveData["jpy"]> {
 
 export async function loadHomeLive(locale: Locale): Promise<HomeLiveData> {
   const now = Date.now();
-  const [jpy, contrib] = await Promise.all([loadJpy().catch(() => null), getContributions("kbs0830").catch(() => null)]);
+  const [jpy, contrib, market] = await Promise.all([loadJpy().catch(() => null), getContributions("kbs0830").catch(() => null), loadMarketLive(locale).catch(() => null)]);
   return {
     at: now,
     radar: safe(() => radarLive(now)),
@@ -87,6 +109,6 @@ export async function loadHomeLive(locale: Locale): Promise<HomeLiveData> {
     jpy,
     contrib,
     diagram: safe(() => localizedNodes(readSiteFacts(now), locale).map(({ id, x, y, title, live }) => ({ id, x, y, title, live }))),
-    market: safe(() => loadMarket(locale)),
+    market,
   };
 }

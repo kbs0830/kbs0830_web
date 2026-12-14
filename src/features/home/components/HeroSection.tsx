@@ -8,6 +8,7 @@ import HeroSky from "@/features/home/components/HeroSky";
 import Typewriter from "@/features/home/components/Typewriter";
 import HeroNameScramble from "@/features/home/components/HeroNameScramble";
 import HeroScrollHint from "@/features/home/components/HeroScrollHint";
+import HeroMarketBar from "@/features/home/components/HeroMarketBar";
 import HeroEvidence, { HeroEntries, HeroLivePanel } from "@/features/home/components/HeroEvidence";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import type { Locale } from "@/shared/i18n/config";
@@ -130,7 +131,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
 
         {/* 手機：兩顆並排的按鈕（高 52px），在第一屏底部（上面那組 flex-1 把它推下來；mt 是跟字之間的最小間距） */}
         {/* 2026-12-14（使用者：「有的時候根本不知道可以下滑」）：標語到按鈕的空檔收一半（390 原本 157px → 80；高 < 800 原本 107 → 48），按鈕不再被推到第一屏底 */}
-        <div className="enter-up sm:hidden mt-20 max-sm:[@media(height<800px)]:mt-12" style={enter(0.35, 0.5)}>
+        <div className="enter-up sm:hidden mt-12 max-sm:[@media(height<800px)]:mt-8" style={enter(0.35, 0.5)}>
           <div className="grid grid-cols-2 gap-3">
           <a href="#portfolio" className="flex items-center justify-center h-13 rounded-sm bg-(--accent) text-(--bg) text-[0.9375rem] font-light tracking-wide">
             {ja ? "作品を見る" : en ? "View work" : "查看作品"}
@@ -142,7 +143,7 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         </div>
 
         {/* 手機：按鈕正下方的「往下滑」（不貼螢幕底邊，不會被瀏覽器工具列擋到） */}
-        <div className="enter-fade sm:hidden" style={enter(0.5, 0.5)}>
+        <div className="enter-fade sm:hidden max-sm:order-2" style={enter(0.5, 0.5)}>
           <HeroScrollHint locale={locale} />
         </div>
 
@@ -159,6 +160,12 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
               <Underline />
             </a>
           </Magnetic>
+        </div>
+
+        {/* 即時行情列（2026-12-14，使用者：「股票的東西可以在首頁!第一頁!資料要最新的!!!」）：所有尺寸都在按鈕下面。
+            手機 DOM 在這裡、用 order 排到「往下滑」前面（按鈕 → 行情 → 往下滑）；xl 放左欄第 3 列（右欄是面板）。client 小島，首頁維持靜態 */}
+        <div className="max-sm:order-1 xl:col-start-1 xl:row-start-3">
+          <HeroMarketBar locale={locale} style={enter(0.4, 0.5)} />
         </div>
 
         {/* 即時證據列（2026-12-08）：平板（md）以上、按鈕下面一行（md 兩格、lg 三格）；Suspense 串流、固定一行高不跳版。h1 在它前面、早就畫好，不受影響 */}

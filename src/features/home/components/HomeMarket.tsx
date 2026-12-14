@@ -1,5 +1,6 @@
 import type { Locale } from "@/shared/i18n/config";
 import type { MarketMood } from "@/features/home/lib/home-live";
+import { twClock } from "@/shared/format";
 
 // 首頁桌機「今日市場氣氛」小卡（2026-12-14 第四批，TODO「首頁每日市場氣氛」）。
 // 使用者原話：「我覺得每天首頁可以稍微更新一下台股跟日經還有納斯達克指數 / 就是稍微用一句AI來感受一下今天的市場氣氛 / 不需要什麼專業分析之類的」
@@ -13,6 +14,7 @@ const T = {
     ai: "AI 寫的一句話",
     fixed: "依漲跌自動產生",
     asOf: (d: string) => `收盤 ${d}`,
+    live: (t: string) => `盤中 ${t}`,
     old: "（上一次的）",
     src: "來源",
     note: "不是投資建議",
@@ -24,6 +26,7 @@ const T = {
     ai: "one line written by AI",
     fixed: "picked from the day's moves",
     asOf: (d: string) => `Close ${d}`,
+    live: (t: string) => `Live ${t}`,
     old: " (previous)",
     src: "Source",
     note: "Not investment advice",
@@ -35,6 +38,7 @@ const T = {
     ai: "AI が書いた一言",
     fixed: "値動きから選んだ一言",
     asOf: (d: string) => `終値 ${d}`,
+    live: (t: string) => `取引中 ${t}`,
     old: "（前回分）",
     src: "出典",
     note: "投資助言ではありません",
@@ -56,7 +60,10 @@ export default function HomeMarket({ market, locale }: { market: MarketMood | nu
       </div>
     );
   }
+  // 有指數在盤中就寫「盤中 HH:mm」（最新那筆現價的時間，台灣時間），否則寫收盤日（2026-12-14 起數字是 3 分鐘快取的即時價）
+  const openAt = Math.max(0, ...market.indices.filter((i) => i.open && i.at).map((i) => i.at!));
   const dates = [...new Set(market.indices.map((i) => md(i.date)))].join(" / ");
+  const asOf = openAt ? t.live(twClock(openAt)) : t.asOf(dates);
   const [q1, q2] = locale === "en" ? ["“", "”"] : ["「", "」"]; // 英文頁不放全形符號
   const sources = [...new Set(market.indices.map((i) => i.source.replace(/ \(.*\)$/, "")))].join(locale === "en" ? ", " : "、");
   return (
@@ -68,12 +75,10 @@ export default function HomeMarket({ market, locale }: { market: MarketMood | nu
           <span className="shrink-0 text-[0.75rem]">{t.note}</span>
         </p>
         <p className="mt-1.5 text-[0.9375rem] 3xl:text-base font-light text-(--text) font-serif truncate" title={market.mood}>
-          {q1}
-          {market.mood}
-          {q2}
+          {market.mood && `${q1}${market.mood}${q2}`}
         </p>
         <p className="mt-1 font-mono text-[0.75rem] text-(--muted) truncate">
-          {market.moodBy === "ai" ? t.ai : t.fixed} · {t.asOf(dates)} · {t.src} {sources}
+          {market.mood ? `${market.moodBy === "ai" ? t.ai : t.fixed} · ` : ""}{asOf} · {t.src} {sources}
         </p>
       </div>
       {market.indices.map((i) => {

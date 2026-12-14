@@ -295,7 +295,7 @@ test.describe("桌機 1440×900", () => {
     }
     await expect(card.locator("[data-market-index]")).toHaveCount(3);
     await expect(card).toContainText("不是投資建議");
-    await expect(card).toContainText(/收盤 \d+\/\d+/);
+    await expect(card).toContainText(/(收盤 \d+\/\d+|盤中 \d\d:\d\d)/);
     const { accent, muted, colors } = await card.evaluate((el) => {
       const probe = (v: string) => {
         const s = document.createElement("span");
@@ -398,7 +398,7 @@ test.describe("手機 390×844", () => {
       const hb = (await hint.boundingBox())!;
       expect(hb.y, "提示在按鈕下面").toBeGreaterThan(btn.y + btn.height);
       expect(Math.abs(hb.x + hb.width / 2 - w / 2), "置中").toBeLessThan(2);
-      expect(hb.y + hb.height, "不貼螢幕底邊").toBeLessThan(h - 80);
+      expect(hb.y + hb.height, "不貼螢幕底邊").toBeLessThan(h - 48);
       // 原本底部那條細線手機不顯示
       await expect(page.locator("#top [data-scroll-cue]")).toBeHidden();
       // 捲動就淡出
@@ -439,24 +439,22 @@ test.describe("手機 390×844", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
-  // 2026-12-14（使用者：「手機版也可以放，但你就是不要太占版面之類的」）：作品區後面兩行字（不是卡片、沒有圖），固定高、不推動下面
-  test("手機今日市場氣氛：作品後面兩行字、固定高、漲跌只用強調色／灰、有來源跟非投資建議", async ({ page }) => {
+  // 2026-12-14（使用者：「手機版也可以放，但你就是不要太占版面之類的」）：作品區後面兩行字（不是卡片、沒有圖），固定高、不推動下面。
+  // 同天傍晚數字搬到 Hero 行情列，這裡只剩那一句話
+  test("手機今日市場氣氛：作品後面兩行字、固定高、有一句話跟非投資建議；沒有數字（數字在 Hero 行情列）", async ({ page }) => {
     await gotoReady(page, "/");
     const line = page.locator("[data-home-market-line]");
     await line.scrollIntoViewIfNeeded();
     const box = (await line.boundingBox())!;
     expect(box.height, "固定兩行高").toBe(52);
-    // 在作品區後面、自介前面
     const [pBottom, aTop] = await page.evaluate(() => [document.querySelector("#portfolio")!.getBoundingClientRect().bottom, document.querySelector("#about")!.getBoundingClientRect().top]);
     expect(box.y).toBeGreaterThanOrEqual(pBottom - 1);
     expect(box.y + box.height).toBeLessThanOrEqual(aTop + 1);
-    if ((await line.locator("[data-market-index]").count()) === 0) return; // 測試站沒有 market-mood.json
-    await expect(line.locator("[data-market-index]")).toHaveCount(3);
+    await expect(line.locator("[data-market-index]")).toHaveCount(0);
+    if ((await line.locator("p").count()) === 0) return; // 測試站沒有 market-mood.json：沒有那一句話
     await expect(line).toContainText("非投資建議");
     await expect(line.locator("img, svg, canvas")).toHaveCount(0);
-    // 兩行：每行不換行
     for (const p of await line.locator("p").all()) expect(await p.evaluate((el) => el.scrollHeight <= 22 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    await expect(line.locator("p").first()).toContainText(/[▲▼]/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
@@ -647,4 +645,81 @@ test("頂端列沒有登入（桌機）；選單裡有", async ({ page }) => {
   await expect(page.locator("header a[href='/login']:not([inert] a)")).toHaveCount(0);
   await page.locator("header nav > ul").getByRole("button", { name: "選單" }).click();
   await expect(page.locator("header nav a[href='/login']").first()).toBeVisible();
+});
+
+// 2026-12-14（使用者：「哪斯達克那個股票的東西可以在首頁!第一頁!資料要最新的!!!」）：Hero 的行情列（HeroMarketBar），手機桌機都在第一屏。
+// 資料是 /api/home-live?part=market 的即時價（伺服器 3 分鐘快取的 Yahoo Finance）。測試站連得到 Yahoo 就有數字、連不到就剩「—」，兩種都要過
+for (const [w, h] of [
+  [390, 844],
+  [360, 740],
+  [1440, 900],
+  [2560, 1440],
+] as const) {
+  test.describe(`Hero 行情列 ${w}×${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
+    test("在第一屏、三欄、固定高、不擠 h1／按鈕／往下滑；有數字時漲跌只用強調色／灰、有狀態跟不是投資建議", async ({ page }) => {
+      await gotoReady(page, "/");
+      await enterDone(page);
+      const bar = page.locator("#top [data-hero-market]");
+      await expect(bar).toBeVisible();
+      await expect(bar.locator("[data-market-index]")).toHaveCount(3);
+      const before = (await bar.boundingBox())!;
+      const h1 = (await page.locator("h1").boundingBox())!;
+      const btn = (await page.locator(w < 768 ? "#top a[href='#contact']:visible" : "#top a[href='#contact']:visible").first().boundingBox())!;
+      expect(before.y + before.height, "整條在第一屏").toBeLessThanOrEqual(h);
+      expect(before.y, "在 h1 下面").toBeGreaterThan(h1.y + h1.height);
+      expect(before.y, "在按鈕下面").toBeGreaterThanOrEqual(btn.y + btn.height);
+      if (w < 768) {
+        const hint = (await page.locator("#top [data-scroll-hint]").boundingBox())!;
+        expect(hint.y, "往下滑在行情列下面、不疊").toBeGreaterThanOrEqual(before.y + before.height);
+        expect(hint.y + hint.height, "往下滑不貼螢幕底邊").toBeLessThan(h - 24);
+      }
+      // 資料進來前後高度一樣（CLS 0）
+      await expect.poll(() => bar.locator("[data-market-index]").first().innerText(), { timeout: 15_000 }).toMatch(/\d/).catch(() => {});
+      const after = (await bar.boundingBox())!;
+      expect(after.height).toBe(before.height);
+      expect(after.y).toBe(before.y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+      const text = await bar.innerText();
+      if (!/\d{2},?\d{3}/.test(text)) return; // 測試站連不到 Yahoo：只有「—」
+      await expect(bar).toContainText("不是投資建議");
+      expect(text).toMatch(/(盤中 \d\d:\d\d|收盤 \d+\/\d+)/);
+      const bad = await bar.evaluate((el) => {
+        const probe = (v: string) => {
+          const s = document.createElement("span");
+          s.style.color = `var(${v})`;
+          el.append(s);
+          const c = getComputedStyle(s).color;
+          s.remove();
+          return c;
+        };
+        const accent = probe("--accent");
+        const muted = probe("--muted");
+        return [...el.querySelectorAll("[data-market-index] > span:first-child > span")].filter((p) => {
+          const c = getComputedStyle(p).color;
+          return p.textContent?.startsWith("▲") ? c !== accent : c !== muted;
+        }).length;
+      });
+      expect(bad, "▲ 強調色、▼ --muted").toBe(0);
+    });
+  });
+}
+
+test("Hero 行情列：點下去捲到詳細區（手機是氣氛句、桌機是 02 Live）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, "/");
+  await page.locator("#top [data-hero-market]").click();
+  await expect.poll(() => page.evaluate(() => Math.round(document.querySelector("#market-line")!.getBoundingClientRect().top))).toBeLessThan(200);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.locator("#top [data-hero-market]").click();
+  await expect.poll(() => page.evaluate(() => Math.round(document.querySelector("#live")!.getBoundingClientRect().top))).toBeLessThan(200);
+});
+
+test("Hero 行情列：打 /api/home-live?part=market 兩次，第二次是伺服器快取（現價時間 quotesAt 不變）", async ({ request }) => {
+  const get = async () => (await (await request.get("/api/home-live?lang=zh&part=market")).json()) as { market: { quotesAt?: number } | null };
+  const a = await get();
+  if (!a.market?.quotesAt) return; // 測試站連不到 Yahoo
+  const b = await get();
+  expect(b.market?.quotesAt).toBe(a.market.quotesAt);
 });
