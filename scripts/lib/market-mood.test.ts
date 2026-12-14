@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkMood, direction, fallbackMood, parseFred, parseTwse, rocDate } from "./market-mood.js";
+import { checkMood, direction, fallbackMood, parseFred, parseTwse, parseYahoo, rocDate } from "./market-mood.js";
 
 const HAN = /[぀-ヿ㐀-鿿]/;
 
@@ -27,6 +27,27 @@ describe("market-mood 解析", () => {
     const csv = "observation_date,NASDAQCOM\n2026-12-09,100\n2026-12-10,.\n2026-12-11,101.5\n";
     expect(parseFred(csv, "nasdaq")).toEqual({ id: "nasdaq", close: 101.5, changePct: 1.5, date: "2026-12-11", source: "FRED (Nasdaq)" });
     expect(parseFred("DATE,X\n2026-12-11,1\n", "nikkei")).toBeNull();
+  });
+});
+
+describe("market-mood Yahoo", () => {
+  // 日經：gmtoffset 32400（JST）。12/11、12/14 兩根；現在 12/14 盤中 → 12/14 那根不算，用 12/11 跟前一天比
+  const ts = [1797206400 - 86400 * 4, 1797206400 - 86400 * 3, 1797206400]; // 12/10、12/11、12/14（JST 09:00）
+  const json = (start: number, end: number) => ({
+    chart: { result: [{ meta: { gmtoffset: 32400, currentTradingPeriod: { regular: { start, end } } }, timestamp: ts, indicators: { quote: [{ close: [100, 98, 99] }] } }] },
+  });
+  it("收盤後：最後一根是當天，跟前一根比", () => {
+    const r = parseYahoo(json(1797206400, 1797228000), "nikkei", 1797240000);
+    expect(r).toMatchObject({ id: "nikkei", close: 99, date: "2026-12-14", source: "Yahoo Finance" });
+    expect(r?.changePct).toBeCloseTo(1.02, 2);
+  });
+  it("盤中：當天那根還沒收盤，不算", () => {
+    const r = parseYahoo(json(1797206400, 1797228000), "nikkei", 1797210000);
+    expect(r).toMatchObject({ close: 98, changePct: -2 });
+  });
+  it("格式不對回 null", () => {
+    expect(parseYahoo({}, "nasdaq")).toBeNull();
+    expect(parseYahoo({ chart: { result: [{ timestamp: [1], indicators: { quote: [{ close: [1] }] } }] } }, "nasdaq")).toBeNull();
   });
 });
 

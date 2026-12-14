@@ -6,20 +6,21 @@
 //   - 排程：scripts/setup-market-mood.ps1（每天 07:10、15:10；要使用者自己跑，見那支開頭）
 // 來源（都不用金鑰）：
 //   - 台股加權：TWSE OpenAPI https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX（證交所官方，收盤後更新）
-//   - 日經 225、那斯達克綜合：FRED（美國聖路易聯準銀行）fredgraph.csv 的 NIKKEI225、NASDAQCOM（晚一天）
-//   （Stooq 的 CSV 2026-12 起要瀏覽器驗證，不用）
+//   - 日經 225、那斯達克綜合：先抓 Yahoo Finance chart JSON（非官方、站上日幣走勢也用；當天收盤就有），
+//     抓不到再用 FRED（美國聖路易聯準銀行，官方）fredgraph.csv 的 NIKKEI225、NASDAQCOM（晚一天）
+//   （Stooq 的 CSV 2026-12 起要瀏覽器驗證，不用。使用者 12/14：「你可以去爬市場資料」——一天只抓幾次、一般 UA、不帶個人資料、頁面標來源）
 // 失敗處理：每個來源各自的：抓不到就留上一次的那筆。Ollama 掛掉或句子檢查不過（有建議、預測字眼、太長）就用依漲跌決定的固定句子。
 // 檔案位置：MARKET_MOOD_FILE，否則 DATA_DIR（或 <repo>/data）/market-mood.json——跟 src/shared/server/data-file.ts 的 dataFile() 同一套規則。
 const fs = require("node:fs");
 const path = require("node:path");
 const { writeJsonAtomic } = require("./lib/safe-json.js");
-const { parseTwse, parseFred, fallbackMood, checkMood, moodPrompt } = require("./lib/market-mood.js");
+const { parseTwse, parseFred, parseYahoo, fallbackMood, checkMood, moodPrompt } = require("./lib/market-mood.js");
 
 const OLLAMA = process.env.OLLAMA_URL ?? "http://127.0.0.1:11434";
 const MODEL = process.env.OLLAMA_MODEL ?? "gemma3:4b"; // 跟「問我」同一個（src/features/ai/lib/ollama.ts CHAT_MODEL）
 const FILE = process.env.MARKET_MOOD_FILE || path.join(process.env.DATA_DIR || path.join(__dirname, "..", "data"), "market-mood.json");
 const MIN_GAP_MS = 3 * 3600_000;
-const UA = "kbs0830.com market-mood (daily)";
+const UA = "Mozilla/5.0 (compatible; kbs0830.com market-mood; +https://kbs0830.com)"; // 一般 UA、不帶個人資料
 
 const args = new Set(process.argv.slice(2));
 
@@ -32,7 +33,7 @@ function readOld() {
 }
 
 async function getText(url) {
-  const res = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json, text/csv, */*" }, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   return res.text();
 }
@@ -45,6 +46,15 @@ async function fetchFred(series, id) {
   // 只要最近一個月（夠找到兩個交易日），不抓整份歷史
   const from = new Date(Date.now() - 31 * 86400_000).toISOString().slice(0, 10);
   return parseFred(await getText(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${series}&cosd=${from}`), id);
+}
+
+// Yahoo 先、FRED 後（各自 try）
+async function fetchIndex(symbol, series, id) {
+  try {
+    const v = parseYahoo(JSON.parse(await getText(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=10d&interval=1d`)), id);
+    if (v) return v;
+  } catch {}
+  return fetchFred(series, id);
 }
 
 async function askOllama(indices) {
@@ -74,8 +84,8 @@ async function main() {
   const oldById = new Map((old?.indices ?? []).map((i) => [i.id, i]));
   const jobs = [
     ["taiex", fetchTaiex],
-    ["nikkei", () => fetchFred("NIKKEI225", "nikkei")],
-    ["nasdaq", () => fetchFred("NASDAQCOM", "nasdaq")],
+    ["nikkei", () => fetchIndex("^N225", "NIKKEI225", "nikkei")],
+    ["nasdaq", () => fetchIndex("^IXIC", "NASDAQCOM", "nasdaq")],
   ];
   const indices = [];
   const errors = [];

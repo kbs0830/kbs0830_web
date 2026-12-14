@@ -64,6 +64,31 @@ function parseFred(csv, id) {
   return { id, close: last.value, changePct: Math.round(pct * 100) / 100, date: last.date, source: SOURCES[id] };
 }
 
+/**
+ * Yahoo Finance chart JSON（query1.finance.yahoo.com/v8/finance/chart/^N225；非官方、不用金鑰，站上日幣走勢也用它）→ 最後一個「收完盤」的交易日。
+ * 比 FRED 新（FRED 晚一天）：日經 15:10 那次就拿得到當天收盤。盤中（現在落在 currentTradingPeriod.regular 裡）最後一根還沒收盤 → 不算，往前一根。
+ * 日期用交易所當地時間（gmtoffset）
+ * @param {unknown} json @param {"nikkei" | "nasdaq"} id @param {number} nowSec @returns {MarketIndex | null}
+ */
+function parseYahoo(json, id, nowSec = Math.floor(Date.now() / 1000)) {
+  const r = /** @type {any} */ (json)?.chart?.result?.[0];
+  const ts = r?.timestamp;
+  const closes = r?.indicators?.quote?.[0]?.close;
+  if (!Array.isArray(ts) || !Array.isArray(closes)) return null;
+  const off = Number(r.meta?.gmtoffset) || 0;
+  const reg = r.meta?.currentTradingPeriod?.regular;
+  const open = reg && nowSec >= reg.start && nowSec < reg.end;
+  let bars = ts.map((t, i) => ({ t, c: closes[i] })).filter((b) => typeof b.c === "number" && b.c > 0);
+  const day = (t) => new Date((t + off) * 1000).toISOString().slice(0, 10);
+  if (open && bars.length && reg && day(bars[bars.length - 1].t) === day(reg.start)) bars = bars.slice(0, -1);
+  if (bars.length < 2) return null;
+  const last = bars[bars.length - 1];
+  const prev = bars[bars.length - 2];
+  const close = Math.round(last.c * 100) / 100;
+  const pct = ((last.c - prev.c) / prev.c) * 100;
+  return { id, close, changePct: Math.round(pct * 100) / 100, date: day(last.t), source: "Yahoo Finance" };
+}
+
 /** 三個指數漲跌的大方向：up／down／mixed／flat */
 function direction(indices) {
   const ps = indices.map((i) => i.changePct);
@@ -129,4 +154,4 @@ function moodPrompt(indices) {
   ].join("\n");
 }
 
-module.exports = { parseTwse, parseFred, direction, fallbackMood, checkMood, moodPrompt, rocDate };
+module.exports = { parseTwse, parseFred, parseYahoo, direction, fallbackMood, checkMood, moodPrompt, rocDate };
