@@ -141,7 +141,15 @@ test.describe("桌機右上角選單（2026-11-29：「電腦版右上角做一�
     // 機器忙時動畫掉幀、拖得更久，所以只有整套一起跑才會撞到：等連結整個進到畫面再點
     // 2026-12-13 工具升格到 51 個、依旅程階段分 7 組後，720px 高的視窗裡選舉地圖在選單面板（max-h＋overflow-y-auto）的可捲範圍下面：
     // 先在面板裡捲到它（捲到面板中間：貼底的話面板下緣離視窗底只差幾 px，會被裁掉一點；頁面本身不用捲，選單不會因為捲動收起）
-    await link.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // 2026-12-14：scrollIntoView 在展開動畫中途呼叫時，外層 overflow-hidden 的框還沒長到面板高度，瀏覽器改去捲頁面 → 超過 40px 選單收起、連結變 inert。
+    // CPU ×4 降速可穩定重現（動畫拖長）。改成：先等外框長到跟面板一樣高（動畫真的播完），再直接設面板自己的 scrollTop，完全不碰頁面捲動
+    await link.evaluate(async (el: HTMLElement) => {
+      const panel = el.closest<HTMLElement>(".overflow-y-auto")!;
+      const frame = panel.parentElement!;
+      while (frame.clientHeight < panel.offsetHeight - 1 || panel.offsetHeight === 0) await new Promise((r) => requestAnimationFrame(r));
+      const top = el.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+      panel.scrollTop = top - (panel.clientHeight - el.offsetHeight) / 2;
+    });
     await expect(link).toBeInViewport({ ratio: 1 });
     await link.click();
     await expect(page).toHaveURL(/\/tools\/election-map$/);
