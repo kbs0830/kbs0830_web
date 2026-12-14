@@ -77,7 +77,7 @@ test("首頁區塊順序：Hero → 作品 → (Live) → 自介 → 工具 → 
   for (const [path, ids] of [
     ["/", ["top", "portfolio", "live", "about", "tools", "blog", "contact"]],
     ["/en", ["top", "portfolio", "live", "about", "tools", "blog", "contact"]],
-    ["/ja", ["top", "portfolio", "about", "tools", "contact"]],
+    ["/ja", ["top", "portfolio", "market", "about", "tools", "contact"]], // #market：日文首頁桌機的今日のマーケット（2026-12-14 第四批，不編號）
   ] as const) {
     await page.goto(path);
     const got = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.id));

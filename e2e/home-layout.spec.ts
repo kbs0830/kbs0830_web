@@ -53,8 +53,8 @@ test.describe("桌機 1440×900", () => {
     expect(m.portfolio, "作品（旗艦＋3 列）").toBeLessThanOrEqual(1150);
     expect(m.about, "精簡自介").toBeLessThanOrEqual(950);
     expect(m.contact, "聯絡區（原本一整屏 900）").toBeLessThanOrEqual(600);
-    // 2026-12-14 加 02 Live（lg 以上，固定 62rem＝992px）：上限跟著加 1,000
-    expect(m.live, "02 Live（固定高）").toBe(992);
+    // 2026-12-14 加 02 Live（lg 以上，固定高）：上限跟著加 1,000。62rem＝992px（第三批）＋今日市場氣氛那條 8.5rem（第四批）＝70.5rem＝1,128px
+    expect(m.live, "02 Live（固定高）").toBe(1128);
     expect(m.doc, "整頁（原本 7,437；加 02 Live 前 ≤ 4,800）").toBeLessThanOrEqual(5800);
   });
 
@@ -279,6 +279,47 @@ test.describe("桌機 1440×900", () => {
     expect(await live.locator("a[data-track='live-status']").innerText()).toBe(before);
   });
 
+  // 2026-12-14 第四批（使用者：「每天首頁可以稍微更新一下台股跟日經還有納斯達克指數，稍微用一句AI來感受一下今天的市場氣氛」）：
+  // 02 Live 裡一條「今日市場氣氛」：三個指數、漲跌%（▲ 強調色／▼ 灰，不用紅綠）、資料日期、來源、一句話、「不是投資建議」。
+  // 資料是排程寫的 data/market-mood.json；測試站沒有這個檔時顯示「暫時還沒有」，兩種都要過
+  test("02 Live 今日市場氣氛：三個指數＋一句話＋不是投資建議；漲跌只用強調色／灰", async ({ page }) => {
+    await gotoReady(page, "/");
+    const live = page.locator("#live");
+    await live.scrollIntoViewIfNeeded();
+    const card = live.locator("[data-home-market]");
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(/今日市場氣氛/);
+    if ((await card.locator("[data-market-index]").count()) === 0) {
+      await expect(card).toContainText("暫時還沒有");
+      return;
+    }
+    await expect(card.locator("[data-market-index]")).toHaveCount(3);
+    await expect(card).toContainText("不是投資建議");
+    await expect(card).toContainText(/收盤 \d+\/\d+/);
+    const { accent, muted, colors } = await card.evaluate((el) => {
+      const probe = (v: string) => {
+        const s = document.createElement("span");
+        s.style.color = `var(${v})`;
+        el.append(s);
+        const c = getComputedStyle(s).color;
+        s.remove();
+        return c;
+      };
+      return { accent: probe("--accent"), muted: probe("--muted"), colors: [...el.querySelectorAll("[data-market-index] p:last-child")].map((p) => [p.textContent?.trim().slice(0, 1), getComputedStyle(p).color]) };
+    });
+    for (const [arrow, color] of colors) expect(arrow === "▲" ? accent : muted, `${arrow} 的顏色`).toBe(color);
+  });
+
+  test("日文首頁桌機：今日のマーケット（番号なし、製作物の後ろ）", async ({ page }) => {
+    await gotoReady(page, "/ja");
+    const m = page.locator("#market");
+    await m.scrollIntoViewIfNeeded();
+    await expect(m.locator("[data-home-market]")).toBeVisible();
+    await expect(m.locator("[data-home-market]")).toContainText("今日のマーケット");
+    const order = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.id));
+    expect(order.indexOf("market")).toBe(order.indexOf("portfolio") + 1);
+  });
+
   test("02 Live 英文版：沒有漢字、連到 /en 的頁面", async ({ page }) => {
     await gotoReady(page, "/en");
     const live = page.locator("#live");
@@ -357,6 +398,18 @@ test.describe("手機 390×844", () => {
     await expect(page.locator("#tools ul a:visible")).toHaveCount(3);
     await expect(page.locator("#tools a[data-track^='home-tool-group-']:visible")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test("日文首頁手機：今日のマーケットは mount しない（空の非表示 section、/api/home-live を打たない）", async ({ page }) => {
+    const hits: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/home-live")) hits.push(r.url());
+    });
+    await gotoReady(page, "/ja");
+    await scrollThrough(page);
+    await expect(page.locator("#market")).toBeHidden();
+    expect(await page.locator("#market div").evaluate((el) => el.childElementCount)).toBe(0);
+    expect(hits).toEqual([]);
   });
 
   // 2026-12-14：02 Live 只有桌機。手機只有一個空的 display:none section，不載入內容、不打 /api/home-live；區塊編號照舊 01～05
