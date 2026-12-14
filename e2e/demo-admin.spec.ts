@@ -37,10 +37,10 @@ test("訪客參觀：總覽有「要你處理」、報表有段落目錄與收�
 
 test("訪客參觀：手機分頁列固定 4 個＋更多，目前分頁一定看得到", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/demo/admin/mail");
+  await page.goto("/demo/admin/pi");
   const nav = page.getByRole("navigation", { name: "站長後台" });
-  // 寄信在「更多」裡：按鈕直接寫「寄信」
-  const btn = nav.getByRole("button", { name: /寄信/ });
+  // 樹莓派在「更多」裡：按鈕直接寫「樹莓派」（寄信 12/14 併進報表）
+  const btn = nav.getByRole("button", { name: /樹莓派/ });
   await expect(btn).toBeInViewport({ ratio: 1 });
   await btn.click();
   const link = nav.getByRole("link", { name: /報表/ });
@@ -69,6 +69,17 @@ test("訪客參觀：總覽有常用頁入口與分組的其他頁面，360px �
     expect(overflow, path).toBeLessThanOrEqual(0);
     await expect(page.getByRole("navigation", { name: "站長後台" }).getByRole("button")).toBeInViewport({ ratio: 1 });
   }
+});
+
+// 2026-12-14 使用者「照建議」：寄信頁併進報表最後一段，舊網址轉過去；分頁列沒有寄信
+test("訪客參觀：寄信併進報表的「寄信」段，舊網址 /demo/admin/mail 轉過去", async ({ page }) => {
+  await page.goto("/demo/admin/mail");
+  await expect(page).toHaveURL(/\/demo\/admin\/reports#rep-mail$/);
+  const mail = page.locator("#rep-mail");
+  await expect(mail.getByRole("heading", { name: /寄信/ })).toBeVisible();
+  await expect(mail.getByText("下一封週報")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "報表段落" }).getByRole("link", { name: "寄信" })).toHaveAttribute("href", "#rep-mail");
+  await expect(page.getByRole("navigation", { name: "站長後台" }).getByRole("link", { name: "寄信" })).toHaveCount(0);
 });
 
 test("訪客參觀：報表、維運、待辦沒有嚴重無障礙問題（淺色＋深色）", async ({ page }) => {

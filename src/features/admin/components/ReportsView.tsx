@@ -10,6 +10,10 @@ import { readSearchIndex, type SearchIndex } from "@/features/stats/lib/search-i
 import { readFeedbackSummary, REASON_LABEL, type FeedbackSummary } from "@/features/stats/lib/feedback";
 import { getAllPosts } from "@/features/blog/lib/blog";
 import { connection } from "next/server";
+import type { ViewModel } from "@/features/admin/components/AdminView";
+import { AdminTiles } from "@/features/admin/components/AdminParts";
+import LogList from "@/features/admin/components/LogList";
+import { mailModel } from "@/features/admin/lib/views";
 
 // 日報／週報／月報的內容（2026-11-26 從公開的 /reports 搬進站長後台，TODO G8；使用者 11/25：「我之後再挪到私人的管理者裡面」）。
 // 頁面在 app/admin/reports/page.tsx（AdminShell＋Suspense），舊網址 /reports 回 404。資料跟寄信是同一份 features/stats/lib/reports.ts。
@@ -53,6 +57,7 @@ const SECTIONS = [
   { id: "rep-index", label: "收錄" },
   { id: "rep-feedback", label: "回饋" },
   { id: "rep-changes", label: "更新" },
+  { id: "rep-mail", label: "寄信" },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
 
@@ -137,6 +142,7 @@ export default async function ReportsView({ searchParams }: { searchParams: Prom
       gscIndex={readSearchIndex()}
       postTitles={new Map(getAllPosts().map((p) => [p.slug, p.title]))}
       feedback={readFeedbackSummary()}
+      mail={mailModel()}
       base={BASE}
     />
   );
@@ -154,6 +160,7 @@ export function ReportsBody({
   gscIndex,
   postTitles,
   feedback,
+  mail,
   base,
   demo = false,
 }: {
@@ -164,6 +171,8 @@ export function ReportsBody({
   gscIndex: SearchIndex | null;
   postTitles: Map<string, string>;
   feedback: FeedbackSummary[];
+  /** 寄信段（2026-12-14 從 /admin/mail 併進來；寄信頁轉址到 #rep-mail）：跟期間無關，最後一段 */
+  mail?: ViewModel;
   base: string;
   demo?: boolean;
 }) {
@@ -182,6 +191,7 @@ export function ReportsBody({
   if (gsc) present.add("rep-gsc");
   if (gscIndex) present.add("rep-index");
   if (feedback.length > 0) present.add("rep-feedback");
+  if (mail) present.add("rep-mail");
 
   return (
     <>
@@ -672,6 +682,21 @@ export function ReportsBody({
           <Empty>這段期間沒有公開的更新。</Empty>
         )}
       </Block>
+
+      {/* 寄信（2026-12-14 寄信頁併進來，使用者「照建議」）：週報／月報寄到通知信箱的紀錄、下一封什麼時候寄。跟上面選的期間無關 */}
+      {mail && (
+        <Block id="rep-mail" title="寄信" en="Mail" note="週報、月報寄到通知信箱；跟上面選的日／週／月無關。">
+          <AdminTiles items={mail.tiles} />
+          {mail.blocks.map((b) =>
+            b.kind === "log" ? (
+              <div key={b.title} className="-mt-4">
+                <h3 className="mb-2 text-sm text-(--text)">{b.title}</h3>
+                <LogList rows={b.rows} limit={b.limit} empty={b.empty} />
+              </div>
+            ) : null,
+          )}
+        </Block>
+      )}
     </>
   );
 }

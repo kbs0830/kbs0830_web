@@ -62,9 +62,23 @@ export function buildTopics(items: { q: string; miss: boolean }[], vecs: number[
     .toSorted((a, b) => b.count - a.count || b.miss - a.miss);
 }
 
+/**
+ * 亂碼提問（2026-12-14，使用者決定「照建議」：資料不刪，分群時略過）：ask-log 裡有幾筆是 Big5 主控台送來的測試，存下來已經是「�A�n�A…」，
+ * 當主題標題會讓「常被問的主題」第一列變亂碼。規則刻意只認兩種一定不是人打的字，不猜語言、不看字數：
+ *   ① 有 U+FFFD（替換字元＝解碼失敗才會出現，正常輸入法打不出來）
+ *   ② 控制字元（換行、Tab 以外）、私用區、未指派碼位佔了三成以上
+ */
+const UNREADABLE = /[\p{Cc}\p{Co}\p{Cn}]/u;
+export function isGarbled(q: string): boolean {
+  if (q.includes("\uFFFD")) return true;
+  const chars = [...q.replace(/[\t\n\r]/g, "")];
+  if (chars.length === 0) return false;
+  return chars.filter((c) => UNREADABLE.test(c)).length / chars.length >= 0.3;
+}
+
 /** 用 Ollama 的 embedding 分群；Ollama 沒開、逾時就回 null（頁面照常顯示，只是沒有分群那一塊） */
 export async function topicsOf(entries: AskEntry[], signal: AbortSignal = AbortSignal.timeout(15_000)): Promise<AskTopic[] | null> {
-  const items = entries.map((e) => ({ q: e.q, miss: e.miss === true })).filter((x) => x.q.trim());
+  const items = entries.map((e) => ({ q: e.q, miss: e.miss === true })).filter((x) => x.q.trim() && !isGarbled(x.q));
   if (items.length < 2) return null;
   try {
     const vecs: number[][] = [];

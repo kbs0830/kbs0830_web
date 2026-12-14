@@ -139,3 +139,16 @@ test("後台：360px 分頁列不超出螢幕；直播暫停中的直播金鑰�
   const tile = page.locator("dl > div").filter({ has: page.locator("dt", { hasText: "直播金鑰" }) });
   await expect(tile.locator("dd")).not.toHaveClass(/text-\(--warn\)/);
 });
+
+// 2026-12-14 使用者「照建議」：看板只留在總覽清單（不進分頁列）；寄信併進報表，/admin/mail 先驗身分再轉 /admin/reports#rep-mail（外部照舊 404）
+test("後台：看板不在分頁列、在總覽清單；/admin/mail 轉到報表的寄信段", async ({ page, request }) => {
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: "站長後台" });
+  await expect(nav.getByRole("link", { name: "看板" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "寄信" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /看板.*平板全螢幕用/ })).toHaveAttribute("href", "/admin/wall");
+  expect((await request.get("/admin/mail", { headers: { "cf-connecting-ip": "203.0.113.9" } })).status()).toBe(404);
+  await page.goto("/admin/mail");
+  await expect(page).toHaveURL(/\/admin\/reports#rep-mail$/);
+  await expect(page.locator("#rep-mail").getByText("下一封月報")).toBeVisible();
+});

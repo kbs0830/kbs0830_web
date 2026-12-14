@@ -1,15 +1,6 @@
-import type { Metadata } from "next";
-import AdminView from "@/features/admin/components/AdminView";
-import DemoShell from "@/features/admin/components/DemoShell";
-import { demoMail } from "@/features/admin/lib/demo-data";
+import { permanentRedirect } from "next/navigation";
 
-// 訪客參觀 · 寄信（TODO G4）：跟 /admin 同一個畫面，資料是範例
-export const metadata: Metadata = { title: "寄信" };
-
+// 訪客參觀 · 寄信（TODO G4）→ 2026-12-14 跟真的後台一樣併進報表頁的「寄信」段，舊網址轉過去
 export default function Page() {
-  return (
-    <DemoShell title="寄信" intro="週報、月報寄到通知信箱的紀錄。">
-      <AdminView model={demoMail} />
-    </DemoShell>
-  );
+  return permanentRedirect("/demo/admin/reports#rep-mail");
 }

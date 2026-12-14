@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTopics, clusterVectors, medoid } from "./ask-topics";
+import { buildTopics, clusterVectors, isGarbled, medoid } from "./ask-topics";
 
 // 手造的 2D 單位向量：x 軸附近＝主題 A，y 軸附近＝主題 B
 const A1 = [1, 0];
@@ -35,5 +35,31 @@ describe("medoid / buildTopics", () => {
     expect(topics.map((t) => [t.count, t.miss])).toEqual([[3, 0], [2, 2]]);
     expect(topics[0].label).toBe("Python 熟不熟"); // A2 是 A 群的 medoid
     expect(topics[0].others).toHaveLength(2);
+  });
+});
+
+describe("isGarbled（亂碼提問不進主題分群）", () => {
+  it("正常的中日英提問、emoji、換行都不算亂碼", () => {
+    for (const q of [
+      "你現在在讀哪間學校？",
+      "福岡住哪一區比較方便",
+      "日本語は話せますか？",
+      "ポートフォリオのおすすめ作品は？",
+      "What projects have you built with YOLO?",
+      "Do you speak Japanese? 🇯🇵",
+      "履歷\n可以下載嗎",
+      "N5",
+      "",
+    ]) expect(isGarbled(q), q).toBe(false);
+  });
+  it("有替換字元 U+FFFD 就算亂碼（ask-log 真的出現過的樣子）", () => {
+    expect(isGarbled("�A�n�A�@�y�ܤ��гo�Ӻ���")).toBe(true);
+    expect(isGarbled("������������i���h�H")).toBe(true);
+    expect(isGarbled("你好\uFFFD")).toBe(true);
+  });
+  it("控制字元／私用區佔三成以上算亂碼，零星一個不算", () => {
+    expect(isGarbled("\u0001\u0002\u0003ab")).toBe(true);
+    expect(isGarbled("\uE000\uE001\uE002\uE003學校")).toBe(true);
+    expect(isGarbled("請問學校在哪裡\u0007嗎？")).toBe(false);
   });
 });

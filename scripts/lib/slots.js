@@ -58,7 +58,7 @@ function get(port, p, { timeoutMs = 20_000, maxBody = 0, ua = "kbs0830-warmup" }
 // UA 用 kbs0830- 開頭、直接打 worker（不經過前門）：不算進未過濾流量、不寫 server.log；後台登入紀錄也認這個 UA 略過（features/admin/lib/login-log.ts）
 const WARM_PATHS = [
   "/", "/blog", "/radar", "/status", "/stats", "/resume",
-  "/admin", "/admin/ops", "/admin/traffic", "/admin/todo", "/admin/mail", "/admin/reports", "/admin/done",
+  "/admin", "/admin/ops", "/admin/traffic", "/admin/todo", "/admin/reports", "/admin/done", // /admin/mail 12/14 併進報表（轉址）
 ];
 
 async function mapPool(items, limit, fn) {

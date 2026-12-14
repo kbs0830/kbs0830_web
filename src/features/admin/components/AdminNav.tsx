@@ -17,7 +17,8 @@ import { ADMIN_PAGES } from "@/features/admin/lib/nav";
 export default function AdminNav({ base = "/admin" }: { base?: "/admin" | "/demo/admin" }) {
   const path = usePathname();
   const listRef = useRef<HTMLUListElement>(null);
-  const pages = ADMIN_PAGES.filter((p) => base === "/admin" || !p.private).map((p) => ({
+  // hideInNav（看板）只在總覽的清單，不進分頁列
+  const pages = ADMIN_PAGES.filter((p) => !p.hideInNav && (base === "/admin" || !p.private)).map((p) => ({
     ...p,
     to: (base === "/admin" ? p.href : p.href.replace(/^\/admin/, base)) as Route,
   }));

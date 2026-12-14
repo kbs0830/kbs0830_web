@@ -5,8 +5,8 @@ import type { Route } from "next";
 // 分頁列組與組之間畫一條細線，總覽底下的「所有頁面」也照這個分組（AdminDirectory）：
 //   main    常用：每天開的——總覽、待辦、工人、流量、維運
 //   content 內容與紀錄：要看或要審的文字——部落格審稿、完成紀錄、問我紀錄
-//   watch   機器：雷達樹莓派、平板看板
-//   data    數據：報表、使用數據、週報月報寄送
+//   watch   機器：雷達樹莓派、平板看板（看板不進分頁列，只在總覽的清單）
+//   data    數據：報表（含週報月報寄送紀錄）、使用數據
 //   files   檔案：雷達 CSV、證照庫（下載／看電子檔）
 //   paused  暫停中：功能停了、資料與程式保留（YouTube：直播與 Shorts 12/09 起暫停）。恢復時把 group 改回去
 // mobile：手機分頁列固定顯示的 4 個（2026-12-11 三家 AI 討論 C8；12/14 部落格換成工人），其餘收進「更多 ▾」（AdminNav.tsx）；
@@ -30,6 +30,8 @@ export const ADMIN_PAGES: {
   private?: boolean;
   /** 手機分頁列固定顯示（其餘進「更多 ▾」） */
   mobile?: boolean;
+  /** 不放進分頁列、只列在總覽底下的清單（看板：平板全螢幕頁，沒有分頁列，手機點進去出不來；2026-12-14 使用者決定） */
+  hideInNav?: boolean;
 }[] = [
   { href: "/admin", label: "總覽", en: "Overview", desc: "要你處理的事、今天訪客、上次部署、雷達、最近告警", group: "main", mobile: true },
   { href: "/admin/todo", label: "待辦", en: "Todo", desc: "每一項選先做／之後／不做、加備註", group: "main", mobile: true },
@@ -40,10 +42,10 @@ export const ADMIN_PAGES: {
   { href: "/admin/done", label: "完成", en: "Done", desc: "做完的事，新的在上面、可搜尋", group: "content", private: true },
   { href: "/admin/ask", label: "問我", en: "Ask", desc: "訪客在 /ask 問過什麼、小助理怎麼答、哪些沒有來源", group: "content", private: true },
   { href: "/admin/pi", label: "樹莓派", en: "Pi", desc: "雷達樹莓派的溫度、CPU、記憶體、供電、記憶卡，異常會寄信", group: "watch" },
-  { href: "/admin/wall", label: "看板", en: "Wall", desc: "平板常駐的全螢幕維運看板（深夜只留時鐘、防烙印）", group: "watch", private: true },
-  { href: "/admin/reports", label: "報表", en: "Reports", desc: "日報／週報／月報：訪客、流量、維運、雷達、搜尋", group: "data" },
+  { href: "/admin/wall", label: "看板", en: "Wall", desc: "平板全螢幕用：常駐的維運看板（深夜只留時鐘、防烙印）", group: "watch", private: true, hideInNav: true },
+  // 寄信頁 2026-12-14 併進報表的「寄信」段（#rep-mail），/admin/mail 轉址過去
+  { href: "/admin/reports", label: "報表", en: "Reports", desc: "日報／週報／月報：訪客、流量、維運、雷達、搜尋，週報月報寄送紀錄", group: "data" },
   { href: "/admin/usage", label: "使用", en: "Usage", desc: "匿名使用數據：捲動漏斗、最常按的互動、程式錯誤、停留時間", group: "data", private: true },
-  { href: "/admin/mail", label: "寄信", en: "Mail", desc: "週報／月報寄送紀錄、下一封什麼時候寄", group: "data" },
   { href: "/admin/radar-csv", label: "雷達 CSV", en: "Radar CSV", desc: "雷達每小時更新的完整資料（每一架次、每小時彙總），下載 CSV", group: "files", private: true },
   { href: "/admin/credentials", label: "證照", en: "Credentials", desc: "證照、競賽、研習、志工、學歷的清單與電子檔（只有站長看得到）", group: "files", private: true },
   { href: "/admin/youtube", label: "YouTube", en: "YouTube", desc: "直播與 Shorts 12/09 起暫停；頻道與影片數字照樣每小時更新", group: "paused", private: true },

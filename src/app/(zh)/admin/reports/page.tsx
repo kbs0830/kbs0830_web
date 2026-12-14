@@ -13,7 +13,7 @@ import PageShell from "@/shared/layout/PageShell";
 // 內容在 features/admin/components/ReportsView.tsx；週報、月報另外寄信（scripts/report-mail.ps1），日報只在這裡看。
 export const metadata: Metadata = { title: "報表" };
 
-const intro = "日報、週報、月報：訪客、流量、維運、雷達、機場。週報、月報另外寄信。";
+const intro = "日報、週報、月報：訪客、流量、維運、雷達、機場。週報、月報另外寄信，寄送紀錄在最後的「寄信」段。";
 
 export default function Page(props: { searchParams: Promise<{ p?: string; d?: string }> }) {
   return (
