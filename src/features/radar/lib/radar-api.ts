@@ -1,6 +1,6 @@
 import "server-only";
 import { dataFile } from "@/shared/server/data-file";
-import { readState, summarize, totals } from "@scripts/lib/radar.js";
+import { detail, readState, summarize, totals } from "@scripts/lib/radar.js";
 import { SITE_URL } from "@/shared/site/site";
 
 // 自家 ADS-B 雷達的統計（/api/radar 網站自用、/api/v1/radar 公開版、MCP radar_stats 共用同一份讀取邏輯，2026-12-03）。
@@ -62,3 +62,27 @@ export function radarTotal(): { unique: number; from: string } | null {
   const t = totals(s) as { unique: number; from: string } | null;
   return t ? { unique: t.unique, from: t.from } : null;
 }
+
+export type RadarLive = {
+  online: boolean;
+  /** 今天（台灣）不重複幾架 */
+  today: number;
+  /** 開始記錄以來累計架次（跟 radarTotal() 同一份） */
+  total: number;
+  since: string;
+  /** 近 7 天每小時「最多同時幾架」的平均（0～23 時；沒資料 null） */
+  hours: (number | null)[];
+};
+
+/**
+ * 首頁桌機「02 Live」雷達格（2026-12-14 八方討論共識 3）：今日、累計、24 小時節奏。detail() 再用白名單挑一次——
+ * **沒有現在收到哪些航班、座標、航空公司、icao24**（涵蓋範圍不公開）。沒設定／讀不到回 null
+ */
+export function radarLive(now = Date.now()): RadarLive | null {
+  const d = detail(readState(radarFile()), now) as
+    | { configured: false }
+    | { configured: true; online: boolean; today: { unique: number }; hours: (number | null)[]; total: { unique: number }; since: string };
+  if (!d.configured) return null;
+  return { online: d.online, today: d.today.unique, total: d.total.unique, since: d.since, hours: d.hours };
+}
+
