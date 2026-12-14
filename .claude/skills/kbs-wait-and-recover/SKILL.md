@@ -33,7 +33,7 @@ description: kbs0830_web 等待與卡住時怎麼辦：等 build／E2E 用 `run_
 
 | 規則檔 | 擋什麼 | 替代做法 |
 |---|---|---|
-| `block-commit-without-paths` | `git commit` 沒有 ` -- <路徑>`（共用暫存區會夾帶別人的檔案） | `git commit -m "…" -- <自己的檔案>`；worktree 裡也一樣會被比對 |
+| `block-commit-without-paths` | `git commit` 沒有 ` -- <路徑>`（共用暫存區會夾帶別人的檔案） | `git commit -m "…" -- <自己的檔案>`（worktree 與別的 repo 不擋，不帶路徑也行） |
 | `block-edit-in-live-folder` | 在正式站資料夾用 Edit／Write 改追蹤檔 | 到 `.claude/worktrees/<名字>` 改；草稿、data、logs、`.env.local` 不擋 |
 | `block-package-install` | `pnpm install／add／remove／update` | 不自己裝，交給 `deploy.ps1`，向使用者說明要什麼依賴變更 |
 | `block-port-3100` | 用 3100（留給 CI） | `node scripts/test-server.js …`（3200～3299） |
@@ -42,9 +42,14 @@ description: kbs0830_web 等待與卡住時怎麼辦：等 build／E2E 用 `run_
 | `block-framer-motion` | `package.json` 加 framer-motion／motion | 動畫用純 CSS（見 CLAUDE.md） |
 | `warn-e2e-default-port`／`warn-listen-state`／`warn-ps1-encoding`／`warn-real-name` | 警告（不擋） | 照訊息：E2E 用 test-server、查 PID 不加 `-State Listen`、`.ps1` 有中日文存 UTF-8 BOM、本名不進可見檔案 |
 
-**已知誤擋**（規則是比對「指令文字」，不是比對動作）：
-- 只印「Blocked by hook」沒有原因 ＝ 多半是指令文字（連引號、heredoc、commit message 裡）出現被比對的字樣。把那段文字拿掉或換成讀檔：搜尋改用 Grep／Read 工具，不要在 Bash 裡 grep 含安裝指令字樣的東西。
-- 一段 Bash 裡只要有一處 `git commit` 沒有 ` -- `，**整段**被擋、前面的指令也沒跑：commit 一律單獨一個指令、帶路徑。
+**擋下時一定看得到原因**（2026-12-14 起）：輸出是 `hookSpecificOutput.permissionDecisionReason`（規則檔內文＋替代做法）。只看到孤零零一句「Blocked by hook」＝補丁被外掛更新蓋掉了，在桌機跑 `python3 scripts/claude-hooks/install.py --check`，`MISSING` 就不加參數重跑一次（原理與備份見該檔開頭）。
+補丁還做了兩件事（`scripts/claude-hooks/hookify_scope.py`，單元測試 `python3 scripts/claude-hooks/test_scope.py`）：
+- `block-commit-without-paths` 只管正式站資料夾：指令實際作用的資料夾（cwd＋`cd`＋`git -C`）是 worktree 或別的 repo 就放行；算不出來（`$變數`、子殼層的 cd、資料夾不存在）照擋。
+- `block-package-install` 不看引號裡、heredoc 內文的字（grep 搜尋字串、`todo add --detail` 說明、commit 訊息）；但 `bash -c`／`powershell -Command`／`node -e`／`$()` 這類把引號內容當指令跑的寫法照舊整串比對。
+
+**仍會誤擋**（規則是比對「指令文字」，不是比對動作）：
+- 一段 Bash 裡只要有一處 `git commit` 在正式站資料夾沒有 ` -- `，**整段**被擋、前面的指令也沒跑：commit 一律單獨一個指令、帶路徑。
+- 其他規則（kill-node、port-3100、maintenance-flag-shell）仍比對整串文字，搜尋這些字樣改用 Grep／Read 工具。
 - 擋下後想「換個寫法繞」＝錯：繞過規則的結果就是規則要防的事（9 次部署連敗、誤進維修模式）。
 
 ## 4. session 操作（總機專用，工人不用看）
