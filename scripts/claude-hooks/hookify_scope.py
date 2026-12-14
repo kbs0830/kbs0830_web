@@ -190,6 +190,12 @@ _SAFE_LEADERS = {
     "grep", "egrep", "fgrep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "ls", "cd", "set-location", "sl",
     "select-string", "sls", "write-output", "write-host", "get-content", "type",
 }
+# 這些旗標會讓「無害指令」去執行別的程式（rg --pre、git grep -O、git -c alias.x=!cmd、--ext-diff、--pager…）：出現就不放行
+_RUNS_COMMANDS = re.compile(
+    r"^(--pre(-glob)?(=.*)?|-O.*|--open-files-in-pager(=.*)?|--ext-diff|--textconv|--pager(=.*)?|--exec(=.*)?|"
+    r"-exec|--config-env(=.*)?|--output(=.*)?|--upload-pack(=.*)?|--receive-pack(=.*)?|--exec-path(=.*)?)$",
+    re.IGNORECASE,
+)
 _SAFE_GIT_SUBCMDS = {"commit", "log", "grep", "show", "diff", "status", "add", "tag", "notes"}
 
 
@@ -205,9 +211,13 @@ def _segments_are_harmless(masked):
         if not toks:
             return False
         lead = os.path.basename(toks[0].replace("\\", "/")).lower()
+        if any(_RUNS_COMMANDS.match(t) for t in toks[1:]):
+            return False
         if lead in _SAFE_LEADERS:
             continue
         if lead == "git" and len(toks) > 1:
+            if "-c" in toks[1:]:  # git -c alias.x=!cmd 會執行別的程式
+                return False
             sub = next((t for t in toks[1:] if not t.startswith("-") and not re.fullmatch(r"[\"']?Q*[\"']?", t)), "")
             if sub.lower() in _SAFE_GIT_SUBCMDS:
                 continue
