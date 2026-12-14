@@ -254,7 +254,12 @@ def _segments_are_harmless(command, masked):
 def package_install_only_in_quotes(command, rule_regex):
     """規則 regex 只在引號內／heredoc 內文裡才比對得到，而且整段指令只由已知無害的指令組成（白名單，其餘照擋）。"""
     masked = mask_quoted(command)
-    if _WRAPPER.search(masked) or "$(" in command or "`" in command:
+    if _WRAPPER.search(masked):
+        return False
+    # bash 與 PowerShell 對引號、跳脫、展開的解讀不同：任何一邊可能分歧的寫法都不放行
+    if "$" in command or "`" in command or re.search(r"\\[\"']|\"\"|''", command):
+        return False
+    if re.search(r"[(){}]|<\(|>\(", masked):  # 引號外的括號、大括號、行程替換
         return False
     if not _segments_are_harmless(command, masked):
         return False
