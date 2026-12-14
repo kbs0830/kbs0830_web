@@ -185,46 +185,61 @@ def commit_touches_live_folder(command, cwd):
     return live
 
 
-# 只有「已知無害的前導指令」才可能把引號內的字當純文字；任何別的指令（含 bash／node／python／iex…）一律不放行
-_SAFE_LEADERS = {
-    "grep", "egrep", "fgrep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "ls", "cd", "set-location", "sl",
-    "select-string", "sls", "write-output", "write-host", "get-content", "type",
+# 白名單：只有「已知無害的前導指令」＋「已知安全的旗標」才可能把引號內的字當純文字。
+# 不認得的指令、旗標（含縮寫、引號包起來的旗標、環境變數前綴）一律不放行，照擋。
+_SAFE_LEADERS = {"grep", "egrep", "fgrep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "ls", "cd"}
+# PowerShell 唯讀指令：旗標名稱很多（-Pattern、-Path…），不執行外部程式，旗標不限
+_PS_LEADERS = {"select-string", "sls", "measure-object", "select-object", "write-output", "write-host", "get-content", "type", "set-location", "sl"}
+_SAFE_GIT_SUBCMDS = {"commit", "log", "grep", "show", "diff", "status", "add", "tag"}
+_SAFE_SHORT_FLAGS = re.compile(r"^-([rnilcvwEFHhsqoaegt]+|[ABC]\d+|\d+)$")
+_SAFE_LONG_FLAGS = {
+    "--", "--recursive", "--ignore-case", "--line-number", "--count", "--files-with-matches", "--no-color",
+    "--oneline", "--stat", "--no-verify", "--dry-run", "--amend", "--cached", "--short", "--porcelain",
 }
-# 這些旗標會讓「無害指令」去執行別的程式（rg --pre、git grep -O、git -c alias.x=!cmd、--ext-diff、--pager…）：出現就不放行
-_RUNS_COMMANDS = re.compile(
-    r"^(--pre(-glob)?(=.*)?|-O.*|--open-files-in-pager(=.*)?|--ext-diff|--textconv|--pager(=.*)?|--exec(=.*)?|"
-    r"-exec|--config-env(=.*)?|--output(=.*)?|--upload-pack(=.*)?|--receive-pack(=.*)?|--exec-path(=.*)?)$",
-    re.IGNORECASE,
-)
-_SAFE_GIT_SUBCMDS = {"commit", "log", "grep", "show", "diff", "status", "add", "tag", "notes"}
+_SAFE_LONG_PREFIXES = ("--include=", "--exclude=", "--exclude-dir=", "--color=never")
+_SAFE_GIT_SHORT = re.compile(r"^-([mqasnp]+|[SG])$")
 
 
-def _segments_are_harmless(masked):
+def _flag_ok(value, lead, sub):
+    if not value.startswith("-") or value == "-":
+        return True
+    if lead == "node":  # scripts/admin-db.js 自己的旗標（--detail、--status…），不會執行外部程式
+        return True
+    if lead in _PS_LEADERS:
+        return True
+    if lead == "git":
+        return (_SAFE_GIT_SHORT.match(value) is not None or value in _SAFE_LONG_FLAGS
+                or value.startswith(_SAFE_LONG_PREFIXES))
+    return (_SAFE_SHORT_FLAGS.match(value) is not None or value in _SAFE_LONG_FLAGS
+            or value.startswith(_SAFE_LONG_PREFIXES))
+
+
+def _segments_are_harmless(command, masked):
     terminators = {m.group(2) for m in _HEREDOC.finditer(masked)}
-    for seg in re.split(r"[;&|\n]+", masked):
-        seg = seg.strip().lstrip("(").strip()
+    for sm in re.finditer(r"[^;&|\n]+", masked):
+        seg = sm.group(0).strip()
         if not seg or re.fullmatch(r"[Q\"'\s]*", seg) or seg in terminators:
             continue
-        toks = seg.split()
-        while toks and re.fullmatch(r"[A-Za-z_]\w*=\S*", toks[0]):  # FOO=bar 前綴
-            toks.pop(0)
-        if not toks:
+        toks = [(m.group(0), command[sm.start() + m.start():sm.start() + m.end()]) for m in re.finditer(r"\S+", sm.group(0))]
+        if not toks or toks[0][0].startswith("("):
             return False
-        lead = os.path.basename(toks[0].replace("\\", "/")).lower()
-        if any(_RUNS_COMMANDS.match(t) for t in toks[1:]):
+        lead_masked, lead_orig = toks[0]
+        if re.fullmatch(r"[A-Za-z_]\w*=\S*", lead_masked):  # 環境變數前綴（GIT_*、PAGER、RIPGREP_CONFIG_PATH…）一律不放行
             return False
-        if lead in _SAFE_LEADERS:
-            continue
-        if lead == "git" and len(toks) > 1:
-            if "-c" in toks[1:]:  # git -c alias.x=!cmd 會執行別的程式
+        lead = os.path.basename(lead_orig.replace("\\", "/")).lower()
+        rest = [o.replace('"', "").replace("'", "") for _, o in toks[1:]]  # 去掉引號後的值（"--pre=x" 也看得到）
+        sub = ""
+        if lead == "git":
+            sub = next((v for v in rest if not v.startswith("-") and v), "")
+            if sub.lower() not in _SAFE_GIT_SUBCMDS:
                 return False
-            sub = next((t for t in toks[1:] if not t.startswith("-") and not re.fullmatch(r"[\"']?Q*[\"']?", t)), "")
-            if sub.lower() in _SAFE_GIT_SUBCMDS:
-                continue
+        elif lead == "node":
+            if not rest or not rest[0].replace("\\", "/").endswith("scripts/admin-db.js"):
+                return False
+        elif lead not in _SAFE_LEADERS and lead not in _PS_LEADERS:
             return False
-        if lead == "node" and len(toks) > 1 and toks[1].replace("\\", "/").endswith("scripts/admin-db.js"):
-            continue
-        return False
+        if not all(_flag_ok(v, lead, sub) for v in rest):
+            return False
     return True
 
 
@@ -233,7 +248,7 @@ def package_install_only_in_quotes(command, rule_regex):
     masked = mask_quoted(command)
     if _WRAPPER.search(masked) or "$(" in command or "`" in command:
         return False
-    if not _segments_are_harmless(masked):
+    if not _segments_are_harmless(command, masked):
         return False
     try:
         return re.search(rule_regex, masked, re.IGNORECASE) is None
