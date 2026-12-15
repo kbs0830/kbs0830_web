@@ -7,3 +7,5 @@ export { default as RadarCardChart } from "./components/RadarCardChart"; // ← 
 export { default as RadarSnapshot } from "./components/RadarSnapshot"; // ← projects
 export { default as RadarStatus, RadarBadge } from "./components/RadarStatus"; // ← home、travel
 export { apiRadar, radarLive, radarTotal, type RadarLive } from "./lib/radar-api"; // ← developers、home
+export { default as radarCoast } from "./data/radar-map/coast.json"; // ← radar-3d（海岸線，公有領域）
+export { default as radarAviation } from "./data/radar-map/aviation.json"; // ← radar-3d（機場跑道，公有領域）

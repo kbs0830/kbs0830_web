@@ -44,6 +44,7 @@ export const SITE_GROUPS: { label: string; labelEn: string; pages: SitePage[] }[
       { href: "/airports", zh: "機場時刻表", en: "Airports", desc: "小港、福岡機場即時航班" },
       { href: "/radar", zh: "自家雷達", en: "Radar", desc: "ADS-B 接收器收到的飛機" },
       { href: "/radar/zukan", zh: "機體図鑑", en: "Zukan", desc: "自家雷達收到過的機型，收到過的點亮" },
+      { href: "/radar/3d", zh: "3D 立體雷達", en: "3D Radar", desc: "自家雷達的飛機畫成立體航跡：小港跑道、起飛爬升、進場下滑" },
     ],
   },
   {

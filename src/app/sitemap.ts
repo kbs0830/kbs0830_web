@@ -63,6 +63,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/stats", "daily", 0.3),
     page("/radar", "daily", 0.5),
     page("/radar/zukan", "daily", 0.5),
+    page("/radar/3d", "monthly", 0.5), // 3D 立體雷達：外殼靜態、資料在瀏覽器抓
     page("/airports", "hourly", 0.4),
     page("/changelog", "weekly", 0.4),
     page("/2026", "weekly", 0.4),

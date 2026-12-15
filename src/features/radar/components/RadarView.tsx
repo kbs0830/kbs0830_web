@@ -24,7 +24,7 @@ import { RADAR_LIVE_URL, SITE_URL } from "@/shared/site/site";
 import JsonLd from "@/shared/ui/JsonLd";
 import { loadLiveJsonLd } from "@/features/now/lib/live-stream";
 import { localeHref, type Locale } from "@/shared/i18n/config";
-import { BookOpenIcon } from "@/shared/ui/icons";
+import { BookOpenIcon, RadarIcon } from "@/shared/ui/icons";
 
 // /radar 跟 /en/radar 共用的畫面（2026-12-02）。metadata 在各自的 page.tsx。
 // ⚠️ 隱私：接收器在使用者家。這一頁只放數字、航空公司、時段——不放座標、涵蓋範圍、最遠距離，也不寫離哪個機場多近（CLAUDE.md「自家 FR24 雷達」）。
@@ -73,6 +73,20 @@ async function RadarContent({ locale }: { locale: Locale }) {
       </p>
     </>
   );
+  // 3D 立體雷達（2026-12-15）入口：只有中文版（英文頁不能有漢字，/en/radar/3d 還沒做）；統計讀不到時也放（3D 頁自己抓座標 API）
+  const entry3d = !en && (
+    <Link
+      href="/radar/3d"
+      data-testid="radar-3d-entry"
+      className="group mb-4 flex items-center justify-between border border-(--border) rounded-sm px-5 py-4 hover:border-(--accent) transition-colors"
+    >
+      <span>
+        <span className="flex items-center gap-2 text-base font-light text-(--text) group-hover:text-(--accent) transition-colors"><RadarIcon size={16} className="shrink-0 text-(--muted) group-hover:text-(--accent) transition-colors" />3D 立體 · 3D Radar</span>
+        <span className="block mt-0.5 text-[13px] font-light text-(--muted)">以小港機場為中心，把收到的飛機畫成立體航跡，看起飛爬升、進場下滑</span>
+      </span>
+      <span aria-hidden className="text-(--muted) group-hover:text-(--accent) transition-colors">→</span>
+    </Link>
+  );
   // 航班號查詢（2026-12-09）：只要有索引就能查，雷達統計讀不到時也放。只有日期與天數（規則在 RadarFlightLookup.tsx）
   const lookup = (
     <section className="mb-12">
@@ -91,6 +105,7 @@ async function RadarContent({ locale }: { locale: Locale }) {
         <>
           <p className="mb-6 text-sm text-(--muted) font-light">{en ? "The radar data is unavailable right now. Please check back later." : "雷達資料暫時讀不到，晚點再來看看。"}</p>
           {watchLive}
+          {entry3d && <div className="mb-12">{entry3d}</div>}
           {lookup}
         </>
       ) : (
@@ -153,6 +168,8 @@ async function RadarContent({ locale }: { locale: Locale }) {
               </p>
             </section>
           )}
+
+          {entry3d}
 
           {/* 機體図鑑（2026-11-25）入口 */}
           <Link
