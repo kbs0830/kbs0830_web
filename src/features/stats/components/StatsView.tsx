@@ -25,6 +25,10 @@ const KIND_LABEL_EN: Record<BotKind, string> = { ai: "AI", search: "Search engin
 /** 裝置名稱（visit-detail.ts 存的中文）→ 英文 */
 const DEVICE_EN: Record<string, string> = { 桌機: "Desktop", 手機: "Phone", 平板: "Tablet" };
 
+/** 統計資料檔存的分類名是中文「其他」；英文版換成 Other */
+const OTHER_EN: Record<string, string> = { 其他: "Other", "(其他)": "(Other)", 其他網站: "Other sites" };
+const enKey = (k: string) => OTHER_EN[k] ?? k;
+const enEntries = (e: [string, number][]) => e.map(([k, v]) => [enKey(k), v] as [string, number]);
 
 const sorted = (m: Record<string, number> = {}) => Object.entries(m).sort((a, b) => b[1] - a[1]);
 
@@ -107,7 +111,7 @@ async function StatsContent({ locale }: { locale: Locale }) {
                     <li key={path} className="flex items-baseline gap-3 py-2.5">
                       <span className="w-5 text-xs text-(--muted) font-mono shrink-0">{i + 1}</span>
                       <span className="flex-1 min-w-0">
-                        <span className="block text-[15px] sm:text-sm font-light text-(--text) truncate">{en ? pageTitleEn(path) : pageTitle(path)}</span>
+                        <span className="block text-[15px] sm:text-sm font-light text-(--text) truncate">{en ? enKey(path) === path ? pageTitleEn(path) : enKey(path) : pageTitle(path)}</span>
                         <span className="block text-[11px] text-(--muted) font-mono truncate">{path}</span>
                       </span>
                       <span className="w-14 text-right text-xs text-(--muted) font-mono shrink-0">{nf.format(count)}</span>
@@ -120,7 +124,7 @@ async function StatsContent({ locale }: { locale: Locale }) {
           {allSessions > 0 && (
             <section className="mb-12">
               <SectionHeading en={en ? undefined : "Referrers"}>{en ? "Where visitors come from" : "從哪裡來"}</SectionHeading>
-              <ShareList entries={[[en ? "Direct" : "直接進入", allSessions - referred] as [string, number], ...sorted(detail.referrers).slice(0, 9)]} total={allSessions} />
+              <ShareList entries={[[en ? "Direct" : "直接進入", allSessions - referred] as [string, number], ...(en ? enEntries(sorted(detail.referrers).slice(0, 9)) : sorted(detail.referrers).slice(0, 9))]} total={allSessions} />
               <p className="text-xs text-(--muted) font-light mt-3 leading-relaxed">
                 {en ? "Counted by visit: which site the link was clicked on (domain only). \u201cDirect\u201d includes typed URLs, bookmarks, and apps such as LINE and Messenger that send no referrer." : "以造訪計：從哪個網站點連結進來（只記網域）。「直接進入」包含打網址、書籤、LINE／Messenger 這類不帶來源的 App。"}
               </p>
@@ -134,8 +138,8 @@ async function StatsContent({ locale }: { locale: Locale }) {
                 {(
                   [
                     [en ? "Device" : "裝置", en ? sorted(detail.devices).map(([k, v]) => [DEVICE_EN[k] ?? k, v] as [string, number]) : sorted(detail.devices)],
-                    [en ? "Browser" : "瀏覽器", sorted(detail.browsers).slice(0, 6)],
-                    [en ? "Operating system" : "作業系統", sorted(detail.os).slice(0, 6)],
+                    [en ? "Browser" : "瀏覽器", en ? enEntries(sorted(detail.browsers).slice(0, 6)) : sorted(detail.browsers).slice(0, 6)],
+                    [en ? "Operating system" : "作業系統", en ? enEntries(sorted(detail.os).slice(0, 6)) : sorted(detail.os).slice(0, 6)],
                   ] as [string, [string, number][]][]
                 ).map(([label, entries]) => (
                   <div key={label}>
