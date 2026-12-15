@@ -268,6 +268,14 @@ function recordOwnCode(mode) {
   }
 }
 
+// MQTT over WebSocket（2026-12-15，期末專題：自家雷達事件推播給 Android App；lib/mqtt-broker.js、lib/radar-mqtt.js、docs/mqtt.md）。
+// .env.local 的 MQTT_ENABLED=1 才載入（沒開＝跟以前完全一樣：模組不 require、/mqtt 一般請求 404、WebSocket 426）。
+// 掛在前門的 upgrade 路徑 /mqtt：部署換 Next 槽時前門不重啟，App 的連線不會斷。外面經 Cloudflare Tunnel，不開新 port
+const mqttEnabled = /^(1|true|on|yes)$/i.test(String(process.env.MQTT_ENABLED || "").trim());
+const mqtt = mqttEnabled ? require("./lib/mqtt-broker").createMqttBroker({ log, ...require("./lib/mqtt-broker").optionsFromEnv(process.env) }) : null;
+const radarEvents = mqtt ? require("./lib/radar-mqtt").createRadarEvents({ publish: mqtt.publish, log }) : null;
+if (mqtt) log(`MQTT broker on ws://localhost:${port}/mqtt（只能訂閱 kbs/radar/#${process.env.MQTT_USERNAME && process.env.MQTT_PASSWORD ? "，要帳密" : "，匿名"}）`);
+
 function afterListen(mode) {
   log(`server ready on http://localhost:${port} (pid ${process.pid}, ${mode})`);
   recordOwnCode(mode);
@@ -276,7 +284,7 @@ function afterListen(mode) {
   // 自家雷達：.env.local 的 RADAR_HOST（上面已經從正式站資料夾的 .env.local 載入）。
   // 沒設就不跑；RADAR_FILE 可以從外面指定（本機測試不要寫到正式的 data/radar.json）。前門模式下換槽也不會中斷輪詢
   if (process.env.RADAR_HOST) {
-    startRadarPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_FILE, log });
+    startRadarPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_FILE, log, onTick: radarEvents ? radarEvents.onTick : undefined });
     log(`radar poller started (${process.env.RADAR_FILE})`);
     // 樹莓派本身的健康（溫度、供電、記憶卡），每 15 分鐘 SSH 讀一次，只給後台看（lib/radar-health.js）
     // 順便把樹莓派的系統 log 存一份到 logs/pi/（PI_LOG_DIR 可以改；本機測試不要寫到正式的資料夾）
@@ -284,6 +292,9 @@ function afterListen(mode) {
     const piCursor = process.env.PI_LOG_CURSOR || path.join(dataDir, "pi-journal-cursor.txt");
     if (startRadarHealthPoller({ host: process.env.RADAR_HOST, file: process.env.RADAR_HEALTH_FILE, radarFile: process.env.RADAR_FILE, journalDir: piLogDir, cursorFile: piCursor, log }))
       log(`radar health poller started (${process.env.RADAR_HEALTH_FILE}; log → ${piLogDir})`);
+  } else if (mqtt) {
+    // 沒設 RADAR_HOST（測試站預設）：還是給一份 status，訂閱的人才知道為什麼沒有事件
+    mqtt.publish("kbs/radar/status", { v: 1, online: false, reason: "not-configured", t: Date.now() }, { retain: true });
   }
 
   // 主機硬體紀錄（2026-12-02，lib/host-health.js）：只有正式站（3000）開，測試站／預覽站不要每台各開一個取樣器。HOST_HEALTH=1 強制開、0 關
@@ -327,6 +338,7 @@ if (frontDoorOff) {
       const server = http.createServer(
         withAccessLog(async (req, res) => {
           try {
+            if (mqtt && mqtt.handleHttp(req, res)) return;
             await handle(req, res);
           } catch (err) {
             log(`ERROR ${req.method} ${redactUrl(req.url)} ${err && err.stack ? err.stack : err}`);
@@ -335,6 +347,14 @@ if (frontDoorOff) {
           }
         }),
       );
+      // 單一 process 模式以前沒有接 upgrade（Node 直接斷線）；MQTT 開著才接 /mqtt，其他一樣斷
+      if (mqtt)
+        server.on("upgrade", (req, socket, head) => {
+          log(`UPGRADE ${redactUrl(req.url)} ${String(req.headers.upgrade || "")}`);
+          if (mqtt.matches(req) && !fs.existsSync(maintenanceFlag)) return mqtt.handleUpgrade(req, socket, head);
+          socket.on("error", () => {});
+          socket.destroy();
+        });
       server.listen(port, () => {
         afterListen(`single process, ${slotSpec}`);
         startWarmUp(port);
@@ -364,7 +384,7 @@ if (frontDoorOff) {
     .start(slotSpec)
     .then(async (w) => {
       const proxy = createProxy({ getTarget: slots.target, staticFallbackDirs: slots.staticFallbackDirs, log });
-      const server = http.createServer(withAccessLog(proxy.handle));
+      const server = http.createServer(withAccessLog(mqtt ? (req, res) => mqtt.handleHttp(req, res) || proxy.handle(req, res) : proxy.handle));
       // WebSocket 也要過維修模式、寫 log（2026-12-01 安全審查：不然 upgrade 會繞過 withAccessLog）。維修中直接回 503 斷線
       server.on("upgrade", (req, socket, head) => {
         log(`UPGRADE ${redactUrl(req.url)} ${String(req.headers.upgrade || "")}`);
@@ -372,6 +392,7 @@ if (frontDoorOff) {
           socket.end("HTTP/1.1 503 Service Unavailable\r\nRetry-After: 600\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
           return;
         }
+        if (mqtt && mqtt.matches(req)) return mqtt.handleUpgrade(req, socket, head);
         proxy.upgrade(req, socket, head);
       });
       // cloudflared 跟前門之間的 keep-alive 連線留久一點（預設 5 秒）：少一點重新握手

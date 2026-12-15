@@ -21,6 +21,7 @@ description: kbs0830_web 第三方整合與 SEO：本地 AI 聊天 API（Ollama�
 | 自家 FR24 雷達、/radar、直播 | `parts/09.md` | 雷達（健康檢查另見使用者層技能 `kbs-radar-check`）；直播／Shorts 2026-12-09 起暫停 |
 | 班號查詢（雷達有沒有收過） | `parts/09b-flight-number.md` | 航班號查詢 |
 | 每小時 CSV 匯出、雷達公開 API | `parts/09c-csv-export.md` | CSV 匯出 |
+| 雷達事件 MQTT 推播（`wss://kbs0830.com/mqtt`、期末專題 App、HTTP 輪詢 vs MQTT 實驗） | `parts/09d-mqtt.md`（組員用的說明在 `docs/mqtt.md`） | MQTT over WebSocket |
 | Spotify「正在聽」 | `parts/10.md` | Spotify |
 | SEO：metadata、canonical、sitemap、JSON-LD、llms.txt、OG 圖、Search Console 報表 | `parts/11.md` | SEO |
 | 本地 AI：/api/chat、/ask、知識庫、提問紀錄、雷達 AI 日報、/hire | `parts/12.md` | Ollama |

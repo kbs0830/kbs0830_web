@@ -474,7 +474,12 @@ async function lookupRoutes(aircraft, routes, now, fetcher = fetchRoute) {
 }
 
 /** server.js 呼叫：每 5 秒讀一次、寫檔（統計與直播軌跡共用同一次讀取）。寫檔是同步的（同一個 process 只有這裡寫，API 只讀） */
-function startRadarPoller({ host, file, typesFile, log }) {
+/**
+ * @param {{ host: string, file: string, typesFile?: string, log?: (line: string) => void,
+ *   onTick?: (sample: any, now: number, ctx: { state: any, open: Record<string, any>, types: Record<string, any>, routes: Record<string, any> }) => void }} p
+ * onTick：每輪寫完統計之後呼叫（MQTT 推播，lib/radar-mqtt.js；MQTT_ENABLED 沒開就不給）。丟例外不影響輪詢
+ */
+function startRadarPoller({ host, file, typesFile, log, onTick }) {
   let running = false;
   let n = 0;
   const typesPath = typesFile || path.join(path.dirname(file), "aircraft-types.json");
@@ -532,8 +537,16 @@ function startRadarPoller({ host, file, typesFile, log }) {
       callsigns.onSample(sample, now); // 一樣自己包了 try/catch
       // 先寫暫存檔再改名（換版時新舊兩個 server 短暫同時在跑，直接覆寫會讓另一邊讀到半份檔案）
       const tmp = `${file}.${process.pid}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(applySample(prev, sample, now, types)));
+      const next = applySample(prev, sample, now, types);
+      fs.writeFileSync(tmp, JSON.stringify(next));
       fs.renameSync(tmp, file);
+      if (onTick) {
+        try {
+          onTick(sample, now, { state: next, open: flights.state.open, types, routes });
+        } catch (e) {
+          if (log) log(`RADAR onTick error: ${e && e.message ? e.message : e}`);
+        }
+      }
       // 直播畫面用的位置軌跡（只留 20 分鐘；規則見 radar-live.js）
       writeTrack(trackPath, recordTrack(readTrack(trackPath), sample, now));
     } catch (e) {
