@@ -129,3 +129,11 @@
 - **共用日本地圖** `src/shared/japan-map/`（都道府県踏破地圖也用）：`JapanMap`（實際形狀，Natural Earth 10m public domain，`scripts/build-japan-geo.py` 自己讀 shp／dbf、簡化成 20KB 的 `geo-pref.json`，沖繩在左上小框）、`JapanTileMap`（9 欄 × 13 列方塊地圖，手機 < 640px 用、撐滿內容寬：390 寬每格約 35px、360 寬約 32px，格內短名 1～2 字、完整名在 `corner`；左上空白 `TILE_CORNER` 放 `corner`；選取用格子內側框，不改大小；格子 < 44px，排行是可點的替代清單）、`prefectures.ts`（JIS 代碼、中日文名、方塊位置）、`types.ts`（`cells: Record<代碼, {fill, tip, dark?, dim?, nodata?}>`）。
   鍵盤導覽 `shared/client/map-nav.ts`（從 election-map 搬來，選舉地圖改 import 這裡）。
 - E2E `e2e/japan-stays.spec.ts`（桌機 1440＋手機 390／360：方塊每格 ≥ 30px、字不裁、沒有橫向捲動）；單元測試 `features/japan-stays/lib/model.test.ts`（含真資料對觀光廳原表的抽查）、`shared/japan-map/prefectures.test.ts`。
+
+### 日本 47 都道府縣踏破地圖 `/tools/japan-visited`（2026-12-15，大工具 D：台灣人視角、能分享能引流）
+- **操作**：選「筆刷」（住過／玩過／路過／擦掉，預設玩過）再點縣；同一種再點一次＝取消。住過＝過夜、玩過＝下車玩沒過夜、路過＝只經過。分數住 3／玩 2／路 1（經縣值滿分 141），踏破＝三種都算。
+- **狀態**：`useLocalStorage("japan-visited:v1")`（存 `?v=` 同一串）＋暱稱 `japan-visited:name`；每次改都 `replaceQuery` 寫回網址。編碼在 `features/japan-visited/lib/model.ts`：每縣 2 bit、3 縣一個 base64url 字元＝16 字元，尾巴的「沒去過」省略；格式不對回 null（不當成全空）。
+- **分享連結打開＝唯讀**（`?v=` 跟自己存的不同時）：上方一條「存成我的地圖」（自己有紀錄先 `ConfirmModal`）／「回到我的地圖」，不會默默蓋掉自己的紀錄。
+- **台灣人視角**：`lib/tw-pop.ts`（server-only）用 japan-stays 的 `STAYS` 最新 12 個月台灣人泊 → 各縣占比＋名次，只傳 47 個數字給 client。「台灣人在日本住的每 100 晚，有幾晚在你去過的縣」、熱門（前 10）／冷門（31 名後）、王道派／均衡派／秘境派（平均名次 ≤12／≥26）、「下一站」（差 1～2 縣就制霸的地方優先）。japan-stays 的 `index.ts` 因此多公開 `lib/data`、`lib/source`。
+- **畫面**：桌機實際形狀地圖、手機方塊地圖（左上角放踏破率＋稱號）；方塊 < 44px，所以 `VisitedList`（`<details>`，八地方分組，每縣 4 顆 44px 按鈕）是後備。八地方踏破率可依踏破率高→低／低→高或北→南排（`SortControl`）。分享圖 `VisitedCard`（540×675 SVG → `CardDownload` 1080×1350 PNG，顏色照 levelFill 比例先混好寫死；`CardDownload` 只有 32px 高，外面包一層撐到 44px，沒改共用元件）＋複製連結＋`navigator.share`。
+- 測試：`features/japan-visited/lib/model.test.ts`（編碼來回、壞網址、稱號、制霸、台灣人視角、下一站）、`e2e/japan-visited.spec.ts`（點縣→踏破率、重新整理還在、取消、九州制霸、排序、PNG 下載、分享連結唯讀→存成我的、手機 390／360 方塊＋44px 清單、沒有橫向捲動）。

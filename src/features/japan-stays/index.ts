@@ -4,3 +4,5 @@
 // 這份由 scripts/refactor/move-features.mjs --index 照目前的跨功能 import 重新產生；要公開新的東西就加一行再 import。
 
 export { JAPAN_STAYS_FAQ } from "./lib/faq"; // ← tool-catalog
+export { STAYS } from "./lib/data"; // ← japan-visited（台灣人近 12 個月住宿比例）
+export { STAYS_SOURCE } from "./lib/source"; // ← japan-visited（FAQ 出處）
