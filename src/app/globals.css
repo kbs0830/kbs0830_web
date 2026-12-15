@@ -746,6 +746,52 @@ details[open]::details-content {
   100% { opacity: 0.08; }
 }
 
+/* 吉祥物ピコ Piko（2026-12-16，shared/ui/Mascot.tsx＋shared/site/mascot-svg.ts）。
+   顏色走變數：身體＝--accent（深色模式自動變 #6295cc）、臉＝暖白／深色時深藍墨、出事燈＝--warn。腮紅櫻花粉寫在 SVG 裡（只在臉上）。
+   放在 @layer components：寬度給呼叫端的 w-12 sm:w-16 之類 utility 蓋。
+   動畫只有淡入淡出＋Y 位移（設計原則「不跳不彈不閃」）：整隻呼吸 2px、平常臉每 7 秒眨一次眼（換眼形 0.1 秒）、zzz 往上飄淡出。
+   reduced-motion 全部不播：停在該表情的靜止樣子（平常臉不眨眼）。 */
+@layer components {
+  .mascot {
+    --pk-body: var(--accent);
+    --pk-face: #fafaf8;
+    --pk-warn: var(--warn);
+    width: var(--pk-w, 56px);
+  }
+  [data-theme="dark"] .mascot {
+    --pk-face: #0f1a2a;
+  }
+  .mascot .pk-shut { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mascot {
+    animation: pk-breathe 4s var(--ease-ma) infinite alternate;
+  }
+  .mascot .pk-open { animation: pk-open 7s var(--ease-ma) infinite; }
+  .mascot .pk-shut { animation: pk-shut 7s var(--ease-ma) infinite; }
+  .mascot .pk-zzz { animation: pk-zzz 3.6s var(--ease-ma) infinite; }
+}
+@keyframes pk-breathe {
+  to { translate: 0 -2px; }
+}
+/* 0.1 秒＝7 秒的 1.43%：95.8%～97.2% 換成閉眼 */
+@keyframes pk-open {
+  0%, 95.7% { opacity: 1; }
+  95.8%, 97.1% { opacity: 0; }
+  97.2%, 100% { opacity: 1; }
+}
+@keyframes pk-shut {
+  0%, 95.7% { opacity: 0; }
+  95.8%, 97.1% { opacity: 1; }
+  97.2%, 100% { opacity: 0; }
+}
+/* SVG 裡的位移單位是 viewBox 單位：56px 寬時 18 單位約 5px */
+@keyframes pk-zzz {
+  0% { translate: 0 6px; opacity: 0; }
+  30%, 70% { opacity: 1; }
+  100% { translate: 0 -12px; opacity: 0; }
+}
+
 /* 橫捲列的「還能滑」提示（全站共用 class：.filter-scroll）。手機是一列橫向滑動的膠囊／篩選列（ProjectFilter、天氣城市切換、ScrollEnd…），
    藏捲軸、左右邊緣淡出提示還能滑；sm 以上通常換行排滿（各自寫 sm:flex-wrap sm:overflow-visible），這裡也只在手機套。
    要用：捲動容器加 filter-scroll（＋overflow-x-auto）就好；分頁（ui/Tabs）有自己的提示（漸層＋箭頭，點了會捲），不用這個。

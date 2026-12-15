@@ -22,6 +22,7 @@ import { Suspense } from "react";
 import Bonsai from "@/features/projects/components/Bonsai";
 import { connection } from "next/server";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
+import Mascot from "@/shared/ui/Mascot";
 import { durationText, durationTextEn, twMonth, twStamp } from "@/shared/format";
 import { localeHref, type Locale } from "@/shared/i18n/config";
 
@@ -101,6 +102,10 @@ async function StatusContent({ locale }: { locale: Locale }) {
   const restarts = readRestarts();
   const sum = summarizeStatus(deploys, restarts);
   const bonsai = loadBonsai(deploys, since, days);
+  // 吉祥物ピコ（2026-12-16）：平常是中性臉；有明確「出事」才換出事臉——上次部署失敗／自動退回，或今天有中斷（長條最後一根是琥珀色）
+  const lastBad = sum.lastDeploy?.result === "failed" || sum.lastDeploy?.result === "rollback";
+  const today = days.at(-1);
+  const outageToday = Boolean(today && today.checks > 0 && today.up < today.checks);
 
   return (
     <Shell locale={locale}>
@@ -114,7 +119,14 @@ async function StatusContent({ locale }: { locale: Locale }) {
             {en ? `· up for ${durationTextEn(sum.processUptime)} since this start` : `· 這次啟動已經跑了 ${durationText(sum.processUptime)}`}
             {sum.lastDeploy && (en ? ` · last deployment ${twStamp(sum.lastDeploy.start)}` : ` · 上次部署 ${twStamp(sum.lastDeploy.start)}`)}
           </span>
+          {(lastBad || outageToday) && (
+            <span className="text-(--warn)">
+              {" "}
+              {outageToday ? (en ? "· there was an outage today" : "· 今天有中斷過") : en ? "· the last deployment did not go through" : "· 上次部署沒成功"}
+            </span>
+          )}
         </p>
+        <Mascot mood={lastBad || outageToday ? "worried" : "idle"} size={48} className="ml-auto w-10 sm:w-12" />
       </div>
 
       <Bonsai input={bonsai} locale={locale} />

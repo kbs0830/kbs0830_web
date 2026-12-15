@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import Phrase from "@/shared/ui/Phrase";
+import Mascot from "@/shared/ui/Mascot";
 import { siteConfig } from "@/config/site.config";
 import { OWNER_NAME } from "@/shared/site/site";
 import { biLocale, type Locale } from "@/shared/i18n/config";
@@ -10,7 +11,7 @@ import { biLocale, type Locale } from "@/shared/i18n/config";
 // 間距也各自是 mt-10／14／16。統一成：
 // - 每塊的小標一律 END_LABEL（跟 RelatedLinks 的「相關工具」同一款：10px 大寫、字距 0.25em、灰色）
 // - 塊跟塊之間一律 mt-12；文章標題一律 15px（手機）／14px（桌機）細字、hover 變 accent
-// 作者區只用 PINGWEI LI（不放中文本名，CLAUDE.md Key Constraints 1）
+// 作者區只用 PINGWEI LI（不放中文本名，CLAUDE.md Key Constraints 1）；右邊是吉祥物ピコ（裝飾，2026-12-16）
 
 export const END_LABEL = "text-[11px] sm:text-[10px] tracking-[0.25em] uppercase text-(--muted) font-mono";
 const TITLE = "text-[15px] sm:text-sm font-light text-(--text) group-hover:text-(--accent) transition-colors leading-relaxed";
@@ -32,17 +33,24 @@ export function PostAuthor({ locale }: { locale: Locale }) {
     { href: en ? "/en/blog" : "/blog", label: t.all },
   ];
   return (
-    <section aria-label={t.author} className="mt-12 border-l-2 border-(--border) pl-4 break-inside-avoid">
-      <p className={`${END_LABEL} mb-2`}>{t.author}</p>
-      <p className="font-serif text-lg font-light text-(--text) tracking-wide">{OWNER_NAME}</p>
-      <p className="mt-1 text-sm font-light text-(--muted) leading-relaxed">{en ? siteConfig.taglineEn : siteConfig.tagline}</p>
-      <p className="mt-2 flex flex-wrap gap-x-5 text-xs font-mono print:hidden">
-        {links.map((l) => (
-          <Link key={l.label} href={l.href} className="inline-block py-2 -my-1 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors">
-            {l.label}
-          </Link>
-        ))}
-      </p>
+    <section aria-label={t.author} className="mt-12 border-l-2 border-(--border) pl-4 break-inside-avoid flex items-start gap-4">
+      <div className="min-w-0 flex-1">
+        <p className={`${END_LABEL} mb-2`}>{t.author}</p>
+        <p className="font-serif text-lg font-light text-(--text) tracking-wide">{OWNER_NAME}</p>
+        <p className="mt-1 text-sm font-light text-(--muted) leading-relaxed">{en ? siteConfig.taglineEn : siteConfig.tagline}</p>
+        <p className="mt-2 flex flex-wrap gap-x-5 text-xs font-mono print:hidden">
+          {links.map((l) => (
+            <Link key={l.label} href={l.href} className="inline-block py-2 -my-1 text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent) transition-colors">
+              {l.label}
+            </Link>
+          ))}
+        </p>
+      </div>
+      {/* 吉祥物ピコ（2026-12-16）：站的吉祥物陪在作者旁邊，不是作者本人；名字小字寫在下面（英文頁只寫 Piko）。列印不印 */}
+      <div className="shrink-0 flex flex-col items-center gap-1 pt-5 print:hidden">
+        <Mascot size={52} className="w-12 sm:w-14" />
+        <span className="text-[10px] tracking-[0.15em] text-(--muted) font-mono">{en ? "Piko" : "ピコ Piko"}</span>
+      </div>
     </section>
   );
 }
