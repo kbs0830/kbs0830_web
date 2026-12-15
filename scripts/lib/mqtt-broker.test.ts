@@ -396,4 +396,15 @@ describe("broker：HTTP", () => {
     expect((await fetch(url, { headers: basic("app:nope") })).status).toBe(401);
     expect((await fetch(url, { headers: basic("app:s3cret") })).status).toBe(200);
   });
+
+  it("HTTP 帳密錯太多次（每個 IP 一分鐘 ratePerIp 次）→ 429，連對的也先擋", async () => {
+    const { port } = await start({ username: "app", password: "s3cret", ratePerIp: 3 });
+    const url = `http://127.0.0.1:${port}/mqtt/recent`;
+    const basic = (s: string) => ({ Authorization: `Basic ${Buffer.from(s).toString("base64")}` });
+    for (let i = 0; i < 3; i++) expect((await fetch(url, { headers: basic(`app:guess${i}`) })).status).toBe(401);
+    expect((await fetch(url, { headers: basic("app:guess9") })).status).toBe(429);
+    expect((await fetch(url, { headers: basic("app:s3cret") })).status).toBe(429);
+    // 別的 IP（經 cloudflared）不受影響
+    expect((await fetch(url, { headers: { ...basic("app:s3cret"), "CF-Connecting-IP": "203.0.113.7" } })).status).toBe(200);
+  });
 });

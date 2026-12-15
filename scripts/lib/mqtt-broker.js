@@ -72,6 +72,8 @@ function createMqttBroker(opts = {}) {
   const perIp = new Map();
   /** @type {Map<string, number[]>} */
   const attempts = new Map();
+  /** @type {Map<string, number[]>} HTTP Basic 帳密錯誤（/mqtt/recent），每個 IP 一分鐘內的時間 */
+  const authFails = new Map();
   /** @type {Map<string, Buffer>} */
   const retained = new Map();
   /** @type {{ id: number, topic: string, pub: number, payload: any }[]} */
@@ -98,11 +100,12 @@ function createMqttBroker(opts = {}) {
   const sweep = setInterval(() => {
     const t = now();
     for (const c of clients) if (c.idleMs && t - c.lastIn > c.idleMs) drop(c, "keep-alive 逾時", c.level === 5 ? 0x8d : 0);
-    for (const [ip, list] of attempts) {
-      const keep = list.filter((x) => t - x < 60_000);
-      if (keep.length) attempts.set(ip, keep);
-      else attempts.delete(ip);
-    }
+    for (const map of [attempts, authFails])
+      for (const [ip, list] of map) {
+        const keep = list.filter((x) => t - x < 60_000);
+        if (keep.length) map.set(ip, keep);
+        else map.delete(ip);
+      }
   }, 30_000);
   sweep.unref();
 
@@ -386,10 +389,26 @@ function createMqttBroker(opts = {}) {
     }
     // 設了帳密：/mqtt/recent 是同一批資料，也要同一組帳密（HTTP Basic），不然等於繞過 MQTT 的帳密（2026-12-15 安全審查）
     if (auth) {
+      // 猜密碼的上限跟 WebSocket 一樣：同一個 IP 一分鐘內錯超過 ratePerIp 次就先回 429，不再比對（2026-12-15 安全審查）
+      const ip = clientIp(req);
+      const t = now();
+      const fails = (authFails.get(ip) || []).filter((x) => t - x < 60_000);
+      if (fails.length >= ratePerIp) {
+        noteReject("HTTP 帳密錯太多次");
+        res.writeHead(429, { "Retry-After": "60", "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+        res.end("Too Many Requests");
+        return true;
+      }
       const m = /^Basic\s+([A-Za-z0-9+/=]+)$/i.exec(String(req.headers.authorization || ""));
       const pair = m ? Buffer.from(m[1], "base64").toString("utf8") : "";
       const i = pair.indexOf(":");
-      if (i < 0 || pair.slice(0, i) !== auth.username || !sameSecret(pair.slice(i + 1), auth.password)) {
+      // 帳號、密碼都用等時比較，兩個都比完才判斷（不因為帳號錯就提早回）
+      const userOk = i >= 0 && sameSecret(pair.slice(0, i), auth.username);
+      const passOk = i >= 0 && sameSecret(pair.slice(i + 1), auth.password);
+      if (!userOk || !passOk) {
+        fails.push(t);
+        authFails.set(ip, fails);
+        noteReject("帳密錯誤（HTTP）");
         res.writeHead(401, { "WWW-Authenticate": 'Basic realm="kbs-radar", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
         res.end("Unauthorized");
         return true;
