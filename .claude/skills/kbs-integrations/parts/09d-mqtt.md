@@ -16,3 +16,4 @@
   延遲＝收到時間 − payload 的 `pub`（伺服器時鐘，在桌機上跑最準）。輸出 `logs/mqtt-bench/<時間>-traffic.csv`、`-events.csv`＋一行摘要
 - 測試：`scripts/lib/mqtt-broker.test.ts`（客戶端封包照規格手寫、用 Node 內建 WebSocket，不拿自己的 codec 測自己）、`radar-mqtt.test.ts`。測試站：`MQTT_ENABLED=1` 再 `test-server.js start --radar`；
   ⚠️ worktree 沒有 `.env.local`，`--radar` 讀不到 RADAR_HOST，要從正式站的 `.env.local` 帶進環境變數（不要印出來）
+- 部落格草稿（2026-12-15，待站長在 /admin/blog 核准；在 `content/drafts/`、不進 git）：`mqtt-over-websocket-own-broker-http-polling-vs-mqtt`（series 自家雷達 #14；含實驗 D 實測：90 秒 HTTP 45 次請求收 58.9 KB／送 8.7 KB，MQTT 4 則收 6.2 KB／送 2.0 KB、重連 0；10 分鐘：HTTP 287 次收 373.6 KB 送 47.0 KB，MQTT 15 則收 9.0 KB 送 2.5 KB，約 36 倍，延遲 p50 HTTP 1571 ms／MQTT 141 ms）
