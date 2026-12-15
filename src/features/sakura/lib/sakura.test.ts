@@ -5,8 +5,11 @@ import { bloomToFull, dayOfYear, fmtMD, SAKURA_NORMALS, viewingWindow } from "@/
 import { JP_WEATHER_CITIES } from "@/shared/registry/weather-cities";
 
 describe("櫻花平年值", () => {
-  it("13 個城市每個都有一筆、沒有重複", () => {
-    expect(SAKURA_NORMALS.map((n) => n.id).toSorted()).toEqual(JP_WEATHER_CITIES.map((c) => c.id).toSorted());
+  it("13 個城市每個都有一筆、沒有重複；都是有天氣頁的城市（2026-12-15 天氣頁擴到 20 城，新增的 7 城氣象廳生物季節觀測沒有同名測站或還沒補，櫻花頁維持 13 城）", () => {
+    const ids = SAKURA_NORMALS.map((n) => n.id);
+    expect(new Set(ids).size).toBe(13);
+    const weatherIds = new Set(JP_WEATHER_CITIES.map((c) => c.id as string));
+    for (const id of ids) expect(weatherIds.has(id), id).toBe(true);
   });
   it("滿開在開花之後 3～20 天（氣象廳平年日）", () => {
     for (const n of SAKURA_NORMALS) {

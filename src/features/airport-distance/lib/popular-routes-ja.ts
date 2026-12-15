@@ -32,6 +32,12 @@ export const AIRPORT_JA: Record<string, { label: string; name: string }> = {
   HKD: { label: "函館", name: "函館空港" },
   AKJ: { label: "旭川", name: "旭川空港" },
   TOY: { label: "富山", name: "富山空港" },
+  // 2026-12-15：日本の天気ページ拡充に合わせて追加（桃園発のみ）
+  YGJ: { label: "米子", name: "米子鬼太郎空港" },
+  KMI: { label: "宮崎", name: "宮崎空港（宮崎ブーゲンビリア空港）" },
+  HSG: { label: "佐賀", name: "佐賀空港（九州佐賀国際空港）" },
+  MYJ: { label: "松山（愛媛）", name: "松山空港" },
+  KIJ: { label: "新潟", name: "新潟空港" },
 };
 
 const nf = new Intl.NumberFormat("en-US");

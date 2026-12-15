@@ -140,10 +140,10 @@ describe("電器相容檢查的日文", () => {
 });
 
 describe("日本發航線頁的日文", () => {
-  it("機場名都有日文；45 條日本發路線（2026-12-02 加 10 個地方機場）的文案沒有中文獨有的字、數字跟中文版一致", () => {
+  it("機場名都有日文；50 條日本發路線（2026-12-02 加 10 個地方機場、2026-12-15 再加 5 個）的文案沒有中文獨有的字、數字跟中文版一致", () => {
     for (const code of ["TPE", "TSA", "KHH", "RMQ", "TNN", "FUK", "NRT", "HND", "KIX", "NGO", "CTS", "OKA"]) expectJa(AIRPORT_JA[code].label + AIRPORT_JA[code].name, code);
     const inbound = allRouteSlugs().map((s) => routeInfo(s)!).filter((r) => r.inbound);
-    expect(inbound.length).toBe(45);
+    expect(inbound.length).toBe(50);
     for (const r of inbound) {
       expect(hasJapanese(`/tools/airport-distance/${r.slug}`), r.slug).toBe(true);
       const ja = routeJa(r);

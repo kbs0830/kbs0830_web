@@ -54,16 +54,16 @@ test("沒有班次資料的航線照實說；反方向互相連結", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^成田（東京）飛台南多久？約 \d 小時 \d+ 分$/);
 });
 
-test("不存在的航線 404；主工具頁列出熱門航線；sitemap 有 90 頁（含那霸、地方機場、回程）", async ({ page, request }) => {
+test("不存在的航線 404；主工具頁列出熱門航線；sitemap 有 100 頁（含那霸、地方機場、回程）", async ({ page, request }) => {
   expect((await page.goto("/tools/airport-distance/tpe-khh"))?.status()).toBe(404);
   expect((await request.get("/tools/airport-distance/xxx-yyy")).status()).toBe(404);
   await page.goto("/tools/airport-distance");
   await expect(page.getByText("熱門航線 · Popular routes")).toBeVisible();
   expect(await page.locator('a[href^="/tools/airport-distance/"]').count()).toBeGreaterThanOrEqual(30);
   const xml = await (await request.get("/sitemap.xml")).text();
-  // 中文 90 頁＋英文版 90 頁（2026-12-02）
-  expect((xml.match(/\.com\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(90);
-  expect((xml.match(/\.com\/en\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(90);
+  // 中文 100 頁＋英文版 100 頁（2026-12-02 90 頁、2026-12-15 加 5 個機場）
+  expect((xml.match(/\.com\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(100);
+  expect((xml.match(/\.com\/en\/tools\/airport-distance\/[a-z]{3}-[a-z]{3}</g) ?? []).length).toBe(100);
 });
 
 // 2026-12-02 航線時刻表：小港看板有資料的航線首屏有時刻表（use cache、每 30 分鐘重讀記錄檔）。沒有記錄檔的環境整塊不顯示，所以先看有沒有再驗內容

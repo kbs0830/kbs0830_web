@@ -16,7 +16,20 @@ const STATIONS = {
   kagoshima: { prec: 88, block: 47827, name: "鹿児島" },
   hakodate: { prec: 23, block: 47430, name: "函館" },
   kanazawa: { prec: 56, block: 47605, name: "金沢" },
+  // 2026-12-15 追加（TDX 表定有台灣直飛的七城：岡山 OKJ、米子 YGJ、宮崎 KMI、佐賀 HSG、高松 TAK、松山 MYJ、新潟 KIJ）
+  okayama: { prec: 66, block: 47768, name: "岡山" },
+  yonago: { prec: 69, block: 47744, name: "米子" },
+  miyazaki: { prec: 87, block: 47830, name: "宮崎" },
+  saga: { prec: 85, block: 47813, name: "佐賀" },
+  takamatsu: { prec: 72, block: 47891, name: "高松" },
+  matsuyama: { prec: 73, block: 47887, name: "松山" },
+  niigata: { prec: 54, block: 47604, name: "新潟" },
 };
+// 只抓還沒在 jma-normals.json 裡的城市（已上線城市的數字不動）；用法：node scripts/gen-climate-jma.mjs [城市id…]（不給＝全部缺的）
+import { readFileSync, existsSync } from "node:fs";
+const OUT = new URL("../src/features/japan-weather/data/jma-normals.json", import.meta.url);
+const existing = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : null;
+const want = process.argv.slice(2);
 
 async function rows(prec, block, view) {
   const res = await fetch(`https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?prec_no=${prec}&block_no=${block}&year=&month=&day=&view=${view}`, {
@@ -37,8 +50,9 @@ async function rows(prec, block, view) {
 }
 const num = (s) => (s === "---" || s === undefined ? 0 : Number(String(s).replace(/[^\d.-]/g, "")));
 
-const cities = {};
+const cities = { ...(existing?.cities ?? {}) };
 for (const [id, s] of Object.entries(STATIONS)) {
+  if (want.length ? !want.includes(id) : cities[id]) continue;
   const [a1, a2, a3] = [await rows(s.prec, s.block, "a1"), await rows(s.prec, s.block, "a2"), await rows(s.prec, s.block, "a3")];
   if (a2.title !== s.name) throw new Error(`${id}: 地點名稱對不上（${a2.title} ≠ ${s.name}）`);
   cities[id] = {
@@ -57,4 +71,4 @@ for (const [id, s] of Object.entries(STATIONS)) {
   console.log(id, a2.title, JSON.stringify(cities[id].months[0]), JSON.stringify(cities[id].months[7]));
   await sleep(1500);
 }
-writeFileSync(new URL("../src/features/japan-weather/data/jma-normals.json", import.meta.url), JSON.stringify({ source: "気象庁 平年値（1991〜2020年の30年平均）", period: [1991, 2020], generatedAt: new Date().toISOString().slice(0, 10), cities }, null, 1) + "\n");
+writeFileSync(OUT, JSON.stringify({ source: "気象庁 平年値（1991〜2020年の30年平均）", period: [1991, 2020], generatedAt: existing?.generatedAt ?? new Date().toISOString().slice(0, 10), addedAt: { ...(existing?.addedAt ?? {}), ...Object.fromEntries(Object.keys(cities).filter((id) => !existing?.cities?.[id]).map((id) => [id, new Date().toISOString().slice(0, 10)])) }, cities }, null, 1) + "\n");

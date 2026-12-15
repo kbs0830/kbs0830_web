@@ -5,7 +5,7 @@ import { cityMonthData, MONTHS } from "@/features/japan-weather/lib/fukuoka-clim
 import { JP_WEATHER_CITIES } from "@/shared/registry/weather-cities";
 import { CITY_AIRPORTS, TW_ORIGINS, type CompareCity, type TwOrigin } from "@/features/japan-compare/lib/compare";
 
-// 把 13 個日本城市的月氣候、這個月的特色、台灣各機場的表定每週班次組成畫面要的資料（伺服器端，頁面當 props 傳給 client 元件）。
+// 把 20 個日本城市的月氣候、這個月的特色、台灣各機場的表定每週班次組成畫面要的資料（伺服器端，頁面當 props 傳給 client 元件）。
 // 全部是已經在站上的資料（climate-data.json、jma-normals.json、public/air-schedule/tw-jp.json），不打任何外部 API。
 export function buildCompareCities(): CompareCity[] {
   return JP_WEATHER_CITIES.map((c) => {

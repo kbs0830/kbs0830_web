@@ -59,10 +59,10 @@ describe("extreme", () => {
   });
 });
 
-describe("13 城資料（跟站上現有資料一致）", () => {
+describe("20 城資料（跟站上現有資料一致）", () => {
   const cities = buildCompareCities();
-  it("13 個城市、每個 12 個月", () => {
-    expect(cities).toHaveLength(13);
+  it("20 個城市、每個 12 個月", () => {
+    expect(cities).toHaveLength(20);
     for (const c of cities) expect(c.months).toHaveLength(12);
   });
   it("2 月數字對得上氣候檔：福岡 10.2／3.4、札幌 0.4／-6.2、雪日數 25.3", () => {

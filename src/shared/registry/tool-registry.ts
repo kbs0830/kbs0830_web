@@ -56,7 +56,7 @@ export type ToolPage = SitePage & { group: ToolGroupId };
 // 對外的 TOOL_PAGES 其他欄位放寬成 string（36 個字面字串的聯集會讓呼叫端 TS2590）
 const TOOL_LIST = [
   { group: "jp-trip", href: "/tools/my-trip", zh: "我的日本旅程", en: "My Trip", desc: "填出發日、回程日和城市，一頁看那幾天的天氣穿著、日本與台灣連假人潮、櫻花紅葉、日幣匯率、最近地震、入境與行動電源提醒（行程規劃 旅行 清單 自由行）" },
-  { group: "jp-trip", href: "/tools/japan-weather", zh: "日本天氣與穿搭", en: "Japan Weather", desc: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤 13 個城市現在幾度、體感幾度、跟高雄差多少，這幾天最高最低溫與穿搭，每月穿什麼、幾月去最好（切換城市、13 城今天溫度一覽）" },
+  { group: "jp-trip", href: "/tools/japan-weather", zh: "日本天氣與穿搭", en: "Japan Weather", desc: "福岡、大阪、東京、札幌、沖繩、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤、岡山、米子、宮崎、佐賀、高松、愛媛松山、新潟 20 個城市現在幾度、體感幾度、跟高雄差多少，這幾天最高最低溫與穿搭，每月穿什麼、幾月去最好（切換城市、20 城今天溫度一覽）" },
   { group: "jp-trip", href: "/tools/jp-holidays", zh: "日本祝日・連假", en: "JP Holidays", desc: "日本國定假日、振替休日、黃金週、銀色週、年末年始連假幾天（2022–2099 年，依祝日法算），規劃旅行避開人潮與店休" },
   { group: "jp-trip", href: "/tools/leave-planner", zh: "請假攻略 × 日本連假人潮", en: "Leave Planner", desc: "請幾天假可以連休幾天：2027 台灣連假（春節、228、清明、端午、中秋、國慶、元旦）加請假的最佳組合，標出日本黃金週、お盆、年末年始等連假人潮期，給推薦、普通、避開；2027 請假攻略、補班、連假怎麼請" },
   { group: "jp-trip", href: "/tools/japan-compare", zh: "春節、228 去日本哪個城市", en: "Japan City Compare", desc: "春節、228 連假去日本哪個城市？選日期和 2～3 個城市（福岡、札幌、大阪、東京、沖繩…）並排比較當月氣溫、下雨天數、穿什麼、台灣各機場直飛班次、日本連假人潮、日幣匯率，產生比較卡分享；去日本哪裡好、日本城市比較" },

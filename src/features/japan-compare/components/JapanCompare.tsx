@@ -415,7 +415,7 @@ export default function JapanCompare({ cities: all, scheduleUpdated, scheduleTo 
       </Reveal>
 
       <Reveal>
-        <Section id="rank" title="13 個城市排名" note={`以 ${month} 月的數字排；按城市就會加進上面的比較（最多 ${MAX_CITIES} 個，滿了會換掉最早選的）。直飛班次是台灣四個機場合計。`}>
+        <Section id="rank" title="20 個城市排名" note={`以 ${month} 月的數字排；按城市就會加進上面的比較（最多 ${MAX_CITIES} 個，滿了會換掉最早選的）。直飛班次是台灣四個機場合計。`}>
           <SortControl options={RANK_OPTIONS} value={sort} onChange={setSort} />
           <ol className="space-y-1.5" data-testid="jc-rank">
             {rankRows.map((c) => {

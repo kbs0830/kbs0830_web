@@ -13,10 +13,17 @@ const CITIES = [
   { slug: "kagoshima-weather", zh: "鹿兒島", ja: "鹿児島", station: "鹿児島" },
   { slug: "hakodate-weather", zh: "函館", ja: "函館", station: "函館" },
   { slug: "kanazawa-weather", zh: "金澤", ja: "金沢", station: "金沢" },
+  { slug: "okayama-weather", zh: "岡山", ja: "岡山", station: "岡山" },
+  { slug: "yonago-weather", zh: "米子", ja: "米子", station: "米子" },
+  { slug: "miyazaki-weather", zh: "宮崎", ja: "宮崎", station: "宮崎" },
+  { slug: "saga-weather", zh: "佐賀", ja: "佐賀", station: "佐賀" },
+  { slug: "takamatsu-weather", zh: "高松", ja: "高松", station: "高松" },
+  { slug: "matsuyama-weather", zh: "愛媛松山", ja: "松山", station: "松山" },
+  { slug: "niigata-weather", zh: "新潟", ja: "新潟", station: "新潟" },
 ];
 
 for (const c of CITIES) {
-  test(`${c.zh}：月頁第一句是答案、標題照搜尋寫法、氣象廳出處、13 城同月互連、sitemap 12 頁`, async ({ page, request }) => {
+  test(`${c.zh}：月頁第一句是答案、標題照搜尋寫法、氣象廳出處、20 城同月互連、sitemap 12 頁`, async ({ page, request }) => {
     await page.goto(`/tools/${c.slug}/12`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${c.zh} 12 月天氣與穿搭`);
     await expect(page.getByText(new RegExp(`${c.zh} 12 月平均最低 -?[0-9.]+°C、最高 -?[0-9.]+°C，穿「`))).toBeVisible();
@@ -25,7 +32,7 @@ for (const c of CITIES) {
     const jma = page.locator("a[href^='https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php']").first();
     await expect(jma).toBeAttached(); // ToolNote 是收合的
     expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain(`/tools/${c.slug}/12`);
-    await expect(page.getByRole("navigation", { name: "其他城市同月份" }).getByRole("link")).toHaveCount(12);
+    await expect(page.getByRole("navigation", { name: "其他城市同月份" }).getByRole("link")).toHaveCount(19);
     await expect(page.getByRole("navigation", { name: "其他月份" }).getByRole("link")).toHaveCount(13); // 其他 11 個月＋上一月、下一月
     expect(await page.locator('script[type="application/ld+json"]').allInnerTexts()).toEqual(expect.arrayContaining([expect.stringContaining("FAQPage")]));
     for (const bad of ["0", "13", "03", "abc"]) expect((await request.get(`/tools/${c.slug}/${bad}`)).status()).toBe(404);

@@ -5,6 +5,15 @@
   2020
  ],
  "generatedAt": "2026-12-08",
+ "addedAt": {
+  "okayama": "2026-12-15",
+  "yonago": "2026-12-15",
+  "miyazaki": "2026-12-15",
+  "saga": "2026-12-15",
+  "takamatsu": "2026-12-15",
+  "matsuyama": "2026-12-15",
+  "niigata": "2026-12-15"
+ },
  "cities": {
   "sapporo": {
    "station": "札幌",
@@ -1033,6 +1042,727 @@
      "precip": 301.1,
      "rainyDays": 22.6,
      "snowDays": 14.5
+    }
+   ]
+  },
+  "okayama": {
+   "station": "岡山",
+   "precNo": 66,
+   "stationNo": 47768,
+   "months": [
+    {
+     "mean": 4.6,
+     "high": 9.6,
+     "low": 0.1,
+     "precip": 36.2,
+     "rainyDays": 4.6,
+     "snowDays": 8.9
+    },
+    {
+     "mean": 5.2,
+     "high": 10.5,
+     "low": 0.5,
+     "precip": 45.4,
+     "rainyDays": 5.8,
+     "snowDays": 8.5
+    },
+    {
+     "mean": 8.7,
+     "high": 14.6,
+     "low": 3.5,
+     "precip": 82.5,
+     "rainyDays": 8.3,
+     "snowDays": 2.7
+    },
+    {
+     "mean": 14.1,
+     "high": 19.8,
+     "low": 8.5,
+     "precip": 90,
+     "rainyDays": 8.6,
+     "snowDays": 0.1
+    },
+    {
+     "mean": 19.1,
+     "high": 24.8,
+     "low": 14.8,
+     "precip": 112.6,
+     "rainyDays": 8.4,
+     "snowDays": 0
+    },
+    {
+     "mean": 22.7,
+     "high": 27.6,
+     "low": 18.7,
+     "precip": 169.3,
+     "rainyDays": 10.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 27,
+     "high": 31.8,
+     "low": 23.4,
+     "precip": 177.4,
+     "rainyDays": 9.7,
+     "snowDays": 0
+    },
+    {
+     "mean": 28.1,
+     "high": 33.3,
+     "low": 24.6,
+     "precip": 97.2,
+     "rainyDays": 6.7,
+     "snowDays": 0
+    },
+    {
+     "mean": 23.9,
+     "high": 29.1,
+     "low": 20,
+     "precip": 142.2,
+     "rainyDays": 8.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 18,
+     "high": 23.4,
+     "low": 13.4,
+     "precip": 95.4,
+     "rainyDays": 6.6,
+     "snowDays": 0
+    },
+    {
+     "mean": 11.6,
+     "high": 17.1,
+     "low": 6.8,
+     "precip": 53.3,
+     "rainyDays": 5.5,
+     "snowDays": 0.1
+    },
+    {
+     "mean": 6.6,
+     "high": 11.7,
+     "low": 2.1,
+     "precip": 41.5,
+     "rainyDays": 5,
+     "snowDays": 4.1
+    }
+   ]
+  },
+  "yonago": {
+   "station": "米子",
+   "precNo": 69,
+   "stationNo": 47744,
+   "months": [
+    {
+     "mean": 4.7,
+     "high": 8.3,
+     "low": 1.3,
+     "precip": 151.7,
+     "rainyDays": 17.5,
+     "snowDays": 17.4
+    },
+    {
+     "mean": 5.1,
+     "high": 9.2,
+     "low": 1.3,
+     "precip": 117.5,
+     "rainyDays": 14.5,
+     "snowDays": 13.8
+    },
+    {
+     "mean": 8.2,
+     "high": 12.9,
+     "low": 3.5,
+     "precip": 128.2,
+     "rainyDays": 13.4,
+     "snowDays": 6.1
+    },
+    {
+     "mean": 13.2,
+     "high": 18.4,
+     "low": 8,
+     "precip": 106.3,
+     "rainyDays": 10.2,
+     "snowDays": 1.1
+    },
+    {
+     "mean": 18.2,
+     "high": 23.3,
+     "low": 13.3,
+     "precip": 119.1,
+     "rainyDays": 9.1,
+     "snowDays": 0
+    },
+    {
+     "mean": 21.8,
+     "high": 26,
+     "low": 18.2,
+     "precip": 169.5,
+     "rainyDays": 10.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 26.2,
+     "high": 30.3,
+     "low": 22.8,
+     "precip": 227.2,
+     "rainyDays": 11.9,
+     "snowDays": 0
+    },
+    {
+     "mean": 27.3,
+     "high": 31.7,
+     "low": 23.7,
+     "precip": 128.4,
+     "rainyDays": 9.6,
+     "snowDays": 0
+    },
+    {
+     "mean": 23,
+     "high": 27.1,
+     "low": 19.3,
+     "precip": 214.3,
+     "rainyDays": 11.3,
+     "snowDays": 0
+    },
+    {
+     "mean": 17.5,
+     "high": 22.1,
+     "low": 13.1,
+     "precip": 131.1,
+     "rainyDays": 10,
+     "snowDays": 0
+    },
+    {
+     "mean": 12.2,
+     "high": 16.8,
+     "low": 7.9,
+     "precip": 118.1,
+     "rainyDays": 12.4,
+     "snowDays": 0.8
+    },
+    {
+     "mean": 7.1,
+     "high": 11.1,
+     "low": 3.5,
+     "precip": 145.9,
+     "rainyDays": 16.5,
+     "snowDays": 11.4
+    }
+   ]
+  },
+  "miyazaki": {
+   "station": "宮崎",
+   "precNo": 87,
+   "stationNo": 47830,
+   "months": [
+    {
+     "mean": 7.8,
+     "high": 13,
+     "low": 3,
+     "precip": 72.7,
+     "rainyDays": 5.7,
+     "snowDays": 1.3
+    },
+    {
+     "mean": 8.9,
+     "high": 14.1,
+     "low": 4,
+     "precip": 95.8,
+     "rainyDays": 7.3,
+     "snowDays": 1.1
+    },
+    {
+     "mean": 12.1,
+     "high": 17,
+     "low": 7.4,
+     "precip": 155.7,
+     "rainyDays": 10.3,
+     "snowDays": 0.1
+    },
+    {
+     "mean": 16.4,
+     "high": 21.1,
+     "low": 11.7,
+     "precip": 194.5,
+     "rainyDays": 10,
+     "snowDays": 0
+    },
+    {
+     "mean": 20.3,
+     "high": 24.6,
+     "low": 16.3,
+     "precip": 227.6,
+     "rainyDays": 10.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 23.2,
+     "high": 26.7,
+     "low": 20.1,
+     "precip": 516.3,
+     "rainyDays": 16.3,
+     "snowDays": 0
+    },
+    {
+     "mean": 27.3,
+     "high": 31.3,
+     "low": 24.1,
+     "precip": 339.3,
+     "rainyDays": 11.7,
+     "snowDays": 0
+    },
+    {
+     "mean": 27.6,
+     "high": 31.6,
+     "low": 24.5,
+     "precip": 275.5,
+     "rainyDays": 12.3,
+     "snowDays": 0
+    },
+    {
+     "mean": 24.7,
+     "high": 28.5,
+     "low": 21.4,
+     "precip": 370.9,
+     "rainyDays": 12.6,
+     "snowDays": 0
+    },
+    {
+     "mean": 20,
+     "high": 24.7,
+     "low": 15.8,
+     "precip": 196.7,
+     "rainyDays": 8.3,
+     "snowDays": 0
+    },
+    {
+     "mean": 14.7,
+     "high": 19.8,
+     "low": 10.1,
+     "precip": 105.7,
+     "rainyDays": 7.3,
+     "snowDays": 0
+    },
+    {
+     "mean": 9.7,
+     "high": 15,
+     "low": 5,
+     "precip": 74.9,
+     "rainyDays": 5.1,
+     "snowDays": 1
+    }
+   ]
+  },
+  "saga": {
+   "station": "佐賀",
+   "precNo": 85,
+   "stationNo": 47813,
+   "months": [
+    {
+     "mean": 5.8,
+     "high": 10.1,
+     "low": 1.8,
+     "precip": 54.1,
+     "rainyDays": 7.3,
+     "snowDays": 8.5
+    },
+    {
+     "mean": 7,
+     "high": 11.8,
+     "low": 2.6,
+     "precip": 77.5,
+     "rainyDays": 7.7,
+     "snowDays": 5.7
+    },
+    {
+     "mean": 10.4,
+     "high": 15.2,
+     "low": 5.7,
+     "precip": 120.6,
+     "rainyDays": 9.7,
+     "snowDays": 1.9
+    },
+    {
+     "mean": 15.3,
+     "high": 20.7,
+     "low": 10.2,
+     "precip": 161.7,
+     "rainyDays": 9.3,
+     "snowDays": 0
+    },
+    {
+     "mean": 20,
+     "high": 25.6,
+     "low": 15.2,
+     "precip": 182.9,
+     "rainyDays": 8.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 23.5,
+     "high": 28,
+     "low": 19.9,
+     "precip": 327,
+     "rainyDays": 12.6,
+     "snowDays": 0
+    },
+    {
+     "mean": 27.2,
+     "high": 31.6,
+     "low": 24,
+     "precip": 366.8,
+     "rainyDays": 12,
+     "snowDays": 0
+    },
+    {
+     "mean": 28.2,
+     "high": 32.9,
+     "low": 24.6,
+     "precip": 252.4,
+     "rainyDays": 10.1,
+     "snowDays": 0
+    },
+    {
+     "mean": 24.5,
+     "high": 29.4,
+     "low": 20.7,
+     "precip": 169.3,
+     "rainyDays": 9,
+     "snowDays": 0
+    },
+    {
+     "mean": 19.1,
+     "high": 24.3,
+     "low": 14.7,
+     "precip": 90.1,
+     "rainyDays": 5.7,
+     "snowDays": 0
+    },
+    {
+     "mean": 13.3,
+     "high": 18.2,
+     "low": 8.9,
+     "precip": 89.4,
+     "rainyDays": 7.4,
+     "snowDays": 0.1
+    },
+    {
+     "mean": 7.8,
+     "high": 12.4,
+     "low": 3.6,
+     "precip": 59.5,
+     "rainyDays": 6.5,
+     "snowDays": 6
+    }
+   ]
+  },
+  "takamatsu": {
+   "station": "高松",
+   "precNo": 72,
+   "stationNo": 47891,
+   "months": [
+    {
+     "mean": 5.9,
+     "high": 9.7,
+     "low": 2.1,
+     "precip": 39.4,
+     "rainyDays": 5.9,
+     "snowDays": 7.6
+    },
+    {
+     "mean": 6.3,
+     "high": 10.5,
+     "low": 2.2,
+     "precip": 45.8,
+     "rainyDays": 6.7,
+     "snowDays": 6.4
+    },
+    {
+     "mean": 9.4,
+     "high": 14.1,
+     "low": 5,
+     "precip": 81.4,
+     "rainyDays": 9.2,
+     "snowDays": 1.3
+    },
+    {
+     "mean": 14.7,
+     "high": 19.8,
+     "low": 9.9,
+     "precip": 74.6,
+     "rainyDays": 9,
+     "snowDays": 0
+    },
+    {
+     "mean": 19.8,
+     "high": 24.8,
+     "low": 15.1,
+     "precip": 100.9,
+     "rainyDays": 8.1,
+     "snowDays": 0
+    },
+    {
+     "mean": 23.3,
+     "high": 27.5,
+     "low": 19.8,
+     "precip": 153.1,
+     "rainyDays": 10.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 27.5,
+     "high": 31.7,
+     "low": 24.1,
+     "precip": 159.8,
+     "rainyDays": 9.4,
+     "snowDays": 0
+    },
+    {
+     "mean": 28.6,
+     "high": 33,
+     "low": 25.1,
+     "precip": 106,
+     "rainyDays": 7,
+     "snowDays": 0
+    },
+    {
+     "mean": 24.7,
+     "high": 28.8,
+     "low": 21.2,
+     "precip": 167.4,
+     "rainyDays": 9.2,
+     "snowDays": 0
+    },
+    {
+     "mean": 19,
+     "high": 23.2,
+     "low": 15.1,
+     "precip": 120.1,
+     "rainyDays": 8.1,
+     "snowDays": 0
+    },
+    {
+     "mean": 13.2,
+     "high": 17.5,
+     "low": 9.1,
+     "precip": 55,
+     "rainyDays": 6.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 8.1,
+     "high": 12.1,
+     "low": 4.3,
+     "precip": 46.7,
+     "rainyDays": 6.3,
+     "snowDays": 3.7
+    }
+   ]
+  },
+  "matsuyama": {
+   "station": "松山",
+   "precNo": 73,
+   "stationNo": 47887,
+   "months": [
+    {
+     "mean": 6.2,
+     "high": 10.2,
+     "low": 2.6,
+     "precip": 50.9,
+     "rainyDays": 7.1,
+     "snowDays": 6.9
+    },
+    {
+     "mean": 6.8,
+     "high": 11,
+     "low": 2.8,
+     "precip": 65.7,
+     "rainyDays": 7.3,
+     "snowDays": 5.5
+    },
+    {
+     "mean": 9.9,
+     "high": 14.4,
+     "low": 5.6,
+     "precip": 105.1,
+     "rainyDays": 9.7,
+     "snowDays": 1.7
+    },
+    {
+     "mean": 14.8,
+     "high": 19.6,
+     "low": 10.3,
+     "precip": 107.3,
+     "rainyDays": 9.3,
+     "snowDays": 0
+    },
+    {
+     "mean": 19.4,
+     "high": 24.2,
+     "low": 15,
+     "precip": 129.5,
+     "rainyDays": 8.7,
+     "snowDays": 0
+    },
+    {
+     "mean": 22.9,
+     "high": 27,
+     "low": 19.4,
+     "precip": 228.7,
+     "rainyDays": 11.7,
+     "snowDays": 0
+    },
+    {
+     "mean": 27.1,
+     "high": 31.2,
+     "low": 23.8,
+     "precip": 223.5,
+     "rainyDays": 9.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 28.1,
+     "high": 32.6,
+     "low": 24.6,
+     "precip": 99,
+     "rainyDays": 7,
+     "snowDays": 0
+    },
+    {
+     "mean": 24.6,
+     "high": 29.1,
+     "low": 21,
+     "precip": 148.9,
+     "rainyDays": 8.6,
+     "snowDays": 0
+    },
+    {
+     "mean": 19.1,
+     "high": 23.8,
+     "low": 15.1,
+     "precip": 113,
+     "rainyDays": 7.1,
+     "snowDays": 0
+    },
+    {
+     "mean": 13.6,
+     "high": 18.1,
+     "low": 9.6,
+     "precip": 71.3,
+     "rainyDays": 6.8,
+     "snowDays": 0
+    },
+    {
+     "mean": 8.5,
+     "high": 12.6,
+     "low": 4.8,
+     "precip": 61.8,
+     "rainyDays": 7.5,
+     "snowDays": 4.1
+    }
+   ]
+  },
+  "niigata": {
+   "station": "新潟",
+   "precNo": 54,
+   "stationNo": 47604,
+   "months": [
+    {
+     "mean": 2.5,
+     "high": 5.3,
+     "low": 0.1,
+     "precip": 180.9,
+     "rainyDays": 21.1,
+     "snowDays": 26.8
+    },
+    {
+     "mean": 3.1,
+     "high": 6.4,
+     "low": -0.1,
+     "precip": 115.8,
+     "rainyDays": 16.8,
+     "snowDays": 23.5
+    },
+    {
+     "mean": 6.2,
+     "high": 10.3,
+     "low": 2.4,
+     "precip": 112,
+     "rainyDays": 15.5,
+     "snowDays": 15.8
+    },
+    {
+     "mean": 11.3,
+     "high": 16.1,
+     "low": 7,
+     "precip": 97.2,
+     "rainyDays": 11.5,
+     "snowDays": 2.3
+    },
+    {
+     "mean": 16.7,
+     "high": 21.3,
+     "low": 12.7,
+     "precip": 94.4,
+     "rainyDays": 10.1,
+     "snowDays": 0
+    },
+    {
+     "mean": 20.9,
+     "high": 24.8,
+     "low": 17.7,
+     "precip": 121.1,
+     "rainyDays": 9.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 24.9,
+     "high": 28.7,
+     "low": 21.8,
+     "precip": 222.3,
+     "rainyDays": 12.5,
+     "snowDays": 0
+    },
+    {
+     "mean": 26.5,
+     "high": 30.8,
+     "low": 23.3,
+     "precip": 163.4,
+     "rainyDays": 10,
+     "snowDays": 0
+    },
+    {
+     "mean": 22.5,
+     "high": 26.4,
+     "low": 19,
+     "precip": 151.9,
+     "rainyDays": 11.8,
+     "snowDays": 0
+    },
+    {
+     "mean": 16.7,
+     "high": 20.7,
+     "low": 12.8,
+     "precip": 157.7,
+     "rainyDays": 13.6,
+     "snowDays": 0
+    },
+    {
+     "mean": 10.5,
+     "high": 14.3,
+     "low": 6.9,
+     "precip": 203.5,
+     "rainyDays": 17.7,
+     "snowDays": 2.7
+    },
+    {
+     "mean": 5.3,
+     "high": 8.7,
+     "low": 2.4,
+     "precip": 225.9,
+     "rainyDays": 21.5,
+     "snowDays": 19.5
     }
    ]
   }

@@ -45,6 +45,13 @@ const BFCACHE_PAGES = [
   "/tools/kagoshima-weather",
   "/tools/hakodate-weather",
   "/tools/kanazawa-weather",
+  "/tools/okayama-weather",
+  "/tools/yonago-weather",
+  "/tools/miyazaki-weather",
+  "/tools/saga-weather",
+  "/tools/takamatsu-weather",
+  "/tools/matsuyama-weather",
+  "/tools/niigata-weather",
   "/tools/ski-weather",
   "/tools/khh-punctuality", // 小港準點率（2026-12-13）：公開、每人看到一樣
   "/credentials", // 公開的證照清單（2026-12-11）；驗證頁 /credentials/<id> 維持 no-store（見 KEEP_NO_STORE）

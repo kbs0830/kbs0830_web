@@ -254,8 +254,8 @@ export const UTILITY_TOOLS: Tool[] = [
   {
     name: "get_japan_weather",
     title: "日本城市天氣",
-    description: `日本 13 個城市（${CITY_LIST}）現在幾度、體感幾度、跟高雄差幾度，加上未來 4 天最高最低溫與穿著建議。例如「福岡今天天氣」。只讀網站快取，沒資料時回 available:false。`,
-    inputSchema: { type: "object", properties: { city: str("城市，中文、英文、日文或機場代碼都可以（福岡、Fukuoka、FUK）；不給就列出 13 城現在的天氣") } },
+    description: `日本 20 個城市（${CITY_LIST}）現在幾度、體感幾度、跟高雄差幾度，加上未來 4 天最高最低溫與穿著建議。例如「福岡今天天氣」。只讀網站快取，沒資料時回 available:false。`,
+    inputSchema: { type: "object", properties: { city: str("城市，中文、英文、日文或機場代碼都可以（福岡、Fukuoka、FUK）；不給就列出 20 城現在的天氣") } },
     run: japanWeather,
   },
   {

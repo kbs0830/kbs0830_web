@@ -36,14 +36,14 @@ function pageText(locale: Locale) {
   if (locale === "en") {
     return {
       eyebrow: "Tools · Japan Weather",
-      title: "Japan weather now: what to wear in 13 cities",
+      title: "Japan weather now: what to wear in 20 cities",
       intro: "Pick a city to see how warm it is right now, how it compares with Kaohsiung (Taiwan), what to wear over the next few days and month by month. Advice is written from a Taiwanese traveler's sense of cold (on the chilly side).",
     };
   }
   if (locale === "ja") {
     return {
       eyebrow: "Tools · 日本の天気",
-      title: "主要13都市の今日の天気と服装",
+      title: "主要20都市の今日の天気と服装",
       intro: "都市を選ぶと、今の気温と体感温度、これから数日間と月ごとの服装の目安を確認できます。",
     };
   }
@@ -120,7 +120,7 @@ async function JapanWeatherContent({ locale }: { locale: Locale }) {
       {/* 9 城今天溫度一覽：一眼看出北海道跟沖繩差幾度。城市名是連結（44px 高），連到各城頁 */}
       <section className="mt-14" aria-labelledby="jp-today">
         <h2 id="jp-today" className={h2}>
-          {en ? "Today in 13 cities" : ja ? "13都市の今日の気温" : "13 城今天溫度一覽"}
+          {en ? "Today in 20 cities" : ja ? "20都市の今日の気温" : "20 城今天溫度一覽"}
         </h2>
         <JapanTodayTable
           rows={JP_WEATHER_CITIES.map((c) => {

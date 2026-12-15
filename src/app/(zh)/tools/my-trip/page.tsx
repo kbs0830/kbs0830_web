@@ -8,7 +8,7 @@ import MyTripView from "@/features/my-trip/components/MyTripView";
 // /trip 要另外手動加 sitemap、頁名、選單，而且它本質就是「串起其他小工具」的工具頁。頁面本體在 features/my-trip/components/MyTripView.tsx。
 export const metadata: Metadata = withShare({
   title: `我的日本旅程：填日期與城市，一頁看天氣、連假、櫻花、匯率、地震 — ${OWNER_NAME}`,
-  description: "填出發日、回程日和要去的日本城市（福岡、東京、大阪、京都、札幌、沖繩等 13 城），一頁看完那幾天的天氣與穿著、日本與台灣連假人潮、櫻花紅葉季節、日幣匯率、最近地震，以及入境、行動電源、退稅、回台免稅的提醒。行程只存在你的瀏覽器。",
+  description: "填出發日、回程日和要去的日本城市（福岡、東京、大阪、京都、札幌、沖繩等 20 城），一頁看完那幾天的天氣與穿著、日本與台灣連假人潮、櫻花紅葉季節、日幣匯率、最近地震，以及入境、行動電源、退稅、回台免稅的提醒。行程只存在你的瀏覽器。",
   alternates: { canonical: "/tools/my-trip" },
 });
 

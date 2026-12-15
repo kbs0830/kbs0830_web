@@ -1,7 +1,7 @@
 // 日本城市天氣＋穿搭頁的城市設定（福岡 2026-11-24、大阪／東京 2026-12-02、札幌／沖繩／京都／名古屋／廣島／仙台 2026-12-02，流量待辦）。
 // 沒有 server-only：頁面、sitemap、相互連結都要讀；抓資料在 features/japan-weather/lib/weather.ts。
 // 福岡、大阪、東京的月平均來自 Open-Meteo 近 10 年（climate-data.json）；後來新增的六城用日本氣象廳「平年値」1991～2020（jma-normals.json）。
-export const WEATHER_CITY_IDS = ["fk", "osaka", "tokyo", "sapporo", "naha", "kyoto", "nagoya", "hiroshima", "sendai", "kumamoto", "kagoshima", "hakodate", "kanazawa"] as const;
+export const WEATHER_CITY_IDS = ["fk", "osaka", "tokyo", "sapporo", "naha", "kyoto", "nagoya", "hiroshima", "sendai", "kumamoto", "kagoshima", "hakodate", "kanazawa", "okayama", "yonago", "miyazaki", "saga", "takamatsu", "matsuyama", "niigata"] as const;
 export type JpCityId = (typeof WEATHER_CITY_IDS)[number];
 
 export interface JpWeatherCity {
@@ -35,6 +35,14 @@ export const JP_WEATHER_CITIES: JpWeatherCity[] = [
   { id: "kagoshima", slug: "kagoshima-weather", zh: "鹿兒島", en: "Kagoshima", ja: "鹿児島", lat: 31.6, lon: 130.56, data: "jma", airport: "KOJ" },
   { id: "hakodate", slug: "hakodate-weather", zh: "函館", en: "Hakodate", ja: "函館", lat: 41.77, lon: 140.73, data: "jma", airport: "HKD" },
   { id: "kanazawa", slug: "kanazawa-weather", zh: "金澤", en: "Kanazawa", ja: "金沢", lat: 36.56, lon: 136.66, data: "jma", airport: "KMQ" },
+  // 2026-12-15 追加：TDX 表定（12/7～1/3）有台灣直飛的七城。氣象廳測站名稱與城市同名（米子＝鳥取縣的米子測站）；靜岡（FSZ）、長崎（NGS）這段期間沒有直飛，不收
+  { id: "okayama", slug: "okayama-weather", zh: "岡山", en: "Okayama", ja: "岡山", lat: 34.66, lon: 133.92, data: "jma", airport: "OKJ" },
+  { id: "yonago", slug: "yonago-weather", zh: "米子", en: "Yonago", ja: "米子", lat: 35.43, lon: 133.33, data: "jma", airport: "YGJ" },
+  { id: "miyazaki", slug: "miyazaki-weather", zh: "宮崎", en: "Miyazaki", ja: "宮崎", lat: 31.91, lon: 131.42, data: "jma", airport: "KMI" },
+  { id: "saga", slug: "saga-weather", zh: "佐賀", en: "Saga", ja: "佐賀", lat: 33.25, lon: 130.3, data: "jma", airport: "HSG" },
+  { id: "takamatsu", slug: "takamatsu-weather", zh: "高松", en: "Takamatsu", ja: "高松", lat: 34.34, lon: 134.04, data: "jma", airport: "TAK" },
+  { id: "matsuyama", slug: "matsuyama-weather", zh: "愛媛松山", en: "Matsuyama", ja: "松山", lat: 33.84, lon: 132.77, data: "jma", airport: "MYJ" },
+  { id: "niigata", slug: "niigata-weather", zh: "新潟", en: "Niigata", ja: "新潟", lat: 37.92, lon: 139.04, data: "jma", airport: "KIJ" },
 ];
 
 export const jpCity = (id: JpCityId) => JP_WEATHER_CITIES.find((c) => c.id === id)!;

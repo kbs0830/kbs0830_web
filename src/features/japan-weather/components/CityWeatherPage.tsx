@@ -483,7 +483,7 @@ function Shell({ id, top, aside, children, locale }: { id: JpCityId; top: React.
       {ja && <div className="-mb-5">{top}</div>}
       <nav aria-label={en ? "Switch city" : ja ? "都市を切り替える" : "切換城市"} className="filter-scroll -mx-6 mb-8 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <Link href={path(locale, "/tools/japan-weather")} className={`${switchChip} border-(--border) text-(--muted) hover:border-(--accent) hover:text-(--accent)`}>
-          {en ? "All 13 cities" : ja ? "13都市まとめ" : "13 城總覽"}
+          {en ? "All 20 cities" : ja ? "20都市まとめ" : "20 城總覽"}
         </Link>
         {JP_WEATHER_CITIES.map((c) =>
           c.id === id ? (

@@ -314,6 +314,13 @@ export const CITY_PREF: Record<JpCityId, string> = {
   kagoshima: "46",
   hakodate: "01",
   kanazawa: "17",
+  okayama: "33",
+  yonago: "31",
+  miyazaki: "45",
+  saga: "41",
+  takamatsu: "37",
+  matsuyama: "38",
+  niigata: "15",
 };
 
 const jstMd = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;

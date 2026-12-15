@@ -29,7 +29,7 @@ export const mcpToolDescEn: Record<string, string> = {
   radar_stats: "Statistics from the ADS-B receiver at home: aircraft in range now, aircraft today and over 7 days, airlines, uptime. No positions, distances or aircraft identifiers.",
   get_flight_stats: "An aviation fan's notes: routes flown, airports, airlines, total distance (no dates).",
   get_japan_weather:
-    "Weather in 13 Japanese cities: current and feels-like temperature, difference from Kaohsiung, a 4-day forecast and clothing advice. Reads only the site's cache and returns available:false when it is empty.",
+    "Weather in 20 Japanese cities: current and feels-like temperature, difference from Kaohsiung, a 4-day forecast and clothing advice. Reads only the site's cache and returns available:false when it is empty.",
   airport_distance:
     "Great-circle distance and rough flight time between two airports (IATA codes, about 3,200 airports); Taiwan-Japan routes with direct flights also include the scheduled flights.",
   jr_pass_compare:

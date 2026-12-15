@@ -83,7 +83,7 @@ test("直飛：福岡、札幌、大阪從高雄都有班次；沒有直飛的�
 test("排名：可以切換高→低、低→高，點城市加入比較", async ({ page }) => {
   await page.goto("/tools/japan-compare");
   const rows = page.getByTestId("jc-rank").getByRole("button");
-  await expect(rows).toHaveCount(13);
+  await expect(rows).toHaveCount(20);
   // 預設：平均最高溫 暖 → 冷，最暖的是沖繩
   await expect(rows.first()).toContainText("沖繩");
   const toggle = page.getByRole("button", { name: /切換排序方向/ });

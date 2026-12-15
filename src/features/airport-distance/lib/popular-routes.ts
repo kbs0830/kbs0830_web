@@ -55,6 +55,12 @@ export const DESTINATIONS: RouteAirport[] = [
   { code: "HKD", label: "函館", labelEn: "Hakodate", nameEn: "Hakodate Airport", name: "函館機場", city: "函館", lat: 41.77, lon: 140.822, tn: "函館（北海道）", sn: "函館", snEn: "Hakodate", aka: ["函館", "北海道", "函館機場"], only: ["TPE"], blurb: "函館機場（HKD）在北海道南部；北海道最大的機場是新千歲（CTS，札幌）。", blurbEn: "Hakodate Airport (HKD) is in southern Hokkaido; the biggest airport in Hokkaido is New Chitose (CTS, Sapporo)." },
   { code: "AKJ", label: "旭川", labelEn: "Asahikawa", nameEn: "Asahikawa Airport", name: "旭川機場", city: "旭川", lat: 43.671, lon: 142.447, tn: "旭川（北海道）", sn: "旭川", snEn: "Asahikawa", aka: ["旭川", "北海道", "旭川機場"], only: ["TPE"], blurb: "旭川機場（AKJ）在北海道中北部；北海道最大的機場是新千歲（CTS，札幌）。", blurbEn: "Asahikawa Airport (AKJ) serves central-northern Hokkaido; the biggest airport in Hokkaido is New Chitose (CTS, Sapporo)." },
   { code: "TOY", label: "富山", labelEn: "Toyama", nameEn: "Toyama Airport", name: "富山機場", city: "富山", lat: 36.648, lon: 137.187, tn: "富山", sn: "富山", snEn: "Toyama", aka: ["富山", "富山機場"], only: ["TPE"] },
+  // 2026-12-15：日本天氣頁擴城（TDX 表定有桃園直飛的五個機場，座標取自 public/data/airports.json），只有桃園出發
+  { code: "YGJ", label: "米子", labelEn: "Yonago", nameEn: "Yonago Kitaro Airport", name: "米子鬼太郎機場", city: "米子", lat: 35.492, lon: 133.236, tn: "米子（鳥取）", sn: "米子", snEn: "Yonago", aka: ["米子", "鳥取", "米子機場", "米子鬼太郎機場"], only: ["TPE"] },
+  { code: "KMI", label: "宮崎", labelEn: "Miyazaki", nameEn: "Miyazaki Airport", name: "宮崎機場", city: "宮崎", lat: 31.877, lon: 131.449, tn: "宮崎", sn: "宮崎", snEn: "Miyazaki", aka: ["宮崎", "宮崎機場"], only: ["TPE"] },
+  { code: "HSG", label: "佐賀", labelEn: "Saga", nameEn: "Saga Airport", name: "佐賀機場", city: "佐賀", lat: 33.15, lon: 130.302, tn: "佐賀", sn: "佐賀", snEn: "Saga", aka: ["佐賀", "佐賀機場"], only: ["TPE"] },
+  { code: "MYJ", label: "愛媛松山", labelEn: "Matsuyama", nameEn: "Matsuyama Airport", name: "愛媛松山機場", city: "愛媛松山", lat: 33.827, lon: 132.7, tn: "愛媛松山（四國）", sn: "愛媛松山", snEn: "Matsuyama", aka: ["愛媛松山", "愛媛", "四國", "愛媛松山機場"], only: ["TPE"] },
+  { code: "KIJ", label: "新潟", labelEn: "Niigata", nameEn: "Niigata Airport", name: "新潟機場", city: "新潟", lat: 37.954, lon: 139.112, tn: "新潟", sn: "新潟", snEn: "Niigata", aka: ["新潟", "新潟機場"], only: ["TPE"] },
 ];
 
 /** 一個直飛班號（TDX 表定）：weekly＝每週平均幾班、time＝最常見的起降時間、days＝週幾飛（依語言） */

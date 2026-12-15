@@ -56,7 +56,7 @@ const HAS_ENGLISH: RegExp[] = [
   /^\/tools\/rent-cost$/,
   /^\/tools\/japan-home-cost$/, // 日本買房・持有成本試算（2026-12-10）
   // 2026-12-02 日本城市天氣＋每月穿搭（9 城各 1＋12 頁；城市名單跟 shared/registry/weather-cities.ts 一致，weather-cities.test 會擋）
-  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/,
+  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa|okayama|yonago|miyazaki|saga|takamatsu|matsuyama|niigata)-weather(\/([1-9]|1[0-2]))?$/,
   // 2026-12-02 滑雪場天氣（總覽＋4 個雪場；雪場名單跟 features/ski-weather/lib/ski-resorts.ts 一致，ski-resorts.test 會擋）
   /^\/tools\/ski-weather(\/(niseko|hakuba|zao|karuizawa))?$/,
   /^\/tools\/japan-month(\/([1-9]|1[0-2]))?$/, // 日本幾月去：索引＋12 個月（2026-12-09，GSC 英文月份天氣字群；寫給外國旅客，不是直譯）
@@ -78,9 +78,9 @@ const HAS_JAPANESE: RegExp[] = [
   /^\/tools\/(thsr|tra)$/, // 台湾新幹線（高鉄）・台鉄の料金と乗り方（2026-12-09；日本人向けに書き直した別内容。中英文版の待避・交會ツールは訳していない）
   /^\/tools\/japan-weather$/, // 日本天氣穿搭總覽（2026-12-02）
   /^\/tools\/(taipei|taichung|kaohsiung)-weather(\/([1-9]|1[0-2]))?$/, // 台北・台中・高雄天氣穿搭（2026-12-08，給來台灣的日本人；沒有英文版，名單跟 shared/registry/taiwan-cities.ts 一致）
-  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 shared/registry/weather-cities.ts 一致（weather-cities.test 會擋）
+  /^\/tools\/(fukuoka|osaka|tokyo|sapporo|okinawa|kyoto|nagoya|hiroshima|sendai|kumamoto|kagoshima|hakodate|kanazawa|okayama|yonago|miyazaki|saga|takamatsu|matsuyama|niigata)-weather(\/([1-9]|1[0-2]))?$/, // 城市名單跟 shared/registry/weather-cities.ts 一致（weather-cities.test 會擋）
   // 機場距離：日本出發、到台灣的那幾條（日本人查「福岡 台北 飛行時間」）；去程（台灣→日本）只有中英文
-  /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka|sdj|hij|kmj|koj|kmq|okj|tak|hkd|akj|toy)-(tpe|tsa|khh|rmq|tnn)$/,
+  /^\/tools\/airport-distance\/(fuk|nrt|hnd|kix|ngo|cts|oka|sdj|hij|kmj|koj|kmq|okj|tak|hkd|akj|toy|ygj|kmi|hsg|myj|kij)-(tpe|tsa|khh|rmq|tnn)$/,
   /^\/tools$/,
 ];
 

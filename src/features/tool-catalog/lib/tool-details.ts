@@ -118,10 +118,10 @@ export const TOOL_DETAILS: Record<ToolHref, ToolDetail> = {
   "/tools/area": { added: "2026-11-29", line: { zh: "日本租屋 6 畳幾坪、令和幾年？換算", en: "Tatami, tsubo and Japanese era years" }, faq: AREA_FAQ },
   "/tools/japan-weather": {
     added: "2026-11-24",
-    line: { zh: "13 城現在幾度、這幾天與每月穿什麼", en: "13 cities: temperature now and what to wear" },
+    line: { zh: "20 城現在幾度、這幾天與每月穿什麼", en: "20 cities: temperature now and what to wear" },
     faq: JAPAN_WEATHER_FAQ,
     subPages: () => [
-      // 9 個城市頁網址照舊（2026-12-02 合成一個入口，城市頁不能掉），每城另有每月穿搭 12 頁（/tools/fukuoka-weather/3），13 城共 156 頁
+      // 9 個城市頁網址照舊（2026-12-02 合成一個入口，城市頁不能掉），每城另有每月穿搭 12 頁（/tools/fukuoka-weather/3），20 城共 260 頁
       ...JP_WEATHER_CITIES.map((c) => sp(`/tools/${c.slug}`, "weekly", 0.6)),
       ...JP_WEATHER_CITIES.flatMap((c) => MONTHS.map((m) => sp(`/tools/${c.slug}/${m}`, "monthly", 0.5))),
       // 台北・台中・高雄（2026-12-08，日本から台湾へ来る人向け）：3 城各 1＋12 頁，共 39 頁；瀏覽數也算進這個工具

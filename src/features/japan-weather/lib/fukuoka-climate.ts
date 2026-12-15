@@ -41,6 +41,13 @@ const cityData = {
   kagoshima: jmaMonths("kagoshima"),
   hakodate: jmaMonths("hakodate"),
   kanazawa: jmaMonths("kanazawa"),
+  okayama: jmaMonths("okayama"),
+  yonago: jmaMonths("yonago"),
+  miyazaki: jmaMonths("miyazaki"),
+  saga: jmaMonths("saga"),
+  takamatsu: jmaMonths("takamatsu"),
+  matsuyama: jmaMonths("matsuyama"),
+  niigata: jmaMonths("niigata"),
 } satisfies Record<JpCityId, Month[]>;
 
 /** 這個城市 12 個月的平均（第 0 個是 1 月） */
@@ -94,6 +101,13 @@ const DEFAULT_REGION: Record<JpCityId, { zh: string; ja: string; en: string }> =
   kagoshima: { zh: "九州南部", ja: "九州南部", en: "Southern Kyushu" },
   hakodate: { zh: "北海道", ja: "北海道", en: "Hokkaido" },
   kanazawa: { zh: "北陸", ja: "北陸", en: "The Hokuriku region" },
+  okayama: { zh: "中國地方", ja: "中国地方", en: "The Chugoku region" },
+  yonago: { zh: "山陰", ja: "山陰", en: "The San'in region" },
+  miyazaki: { zh: "九州南部", ja: "九州南部", en: "Southern Kyushu" },
+  saga: { zh: "九州", ja: "九州", en: "Kyushu" },
+  takamatsu: { zh: "四國", ja: "四国", en: "Shikoku" },
+  matsuyama: { zh: "四國", ja: "四国", en: "Shikoku" },
+  niigata: { zh: "北陸", ja: "北陸", en: "The Hokuriku region" },
 };
 export function rainSeasonsFor(id: JpCityId): { plum: RainSeason | null; typhoon: RainSeason | null } {
   const region = DEFAULT_REGION[id];

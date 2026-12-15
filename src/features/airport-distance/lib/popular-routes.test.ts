@@ -22,14 +22,14 @@ describe("flight-calc", () => {
 });
 
 describe("熱門航線（V3）", () => {
-  it("去程＋回程 90 條（5×7 全部＋10 個日本地方機場只有桃園）、網址不重複、都解析得回來", () => {
+  it("去程＋回程 100 條（5×7 全部＋15 個日本地方機場只有桃園）、網址不重複、都解析得回來", () => {
     const slugs = allRouteSlugs();
-    expect(slugs).toHaveLength(ORIGINS.length * 7 * 2 + 10 * 2);
-    expect(new Set(slugs).size).toBe(90);
+    expect(slugs).toHaveLength(ORIGINS.length * 7 * 2 + 15 * 2);
+    expect(new Set(slugs).size).toBe(100);
     expect(routeInfo("tpe-sdj")).not.toBeNull();
     expect(routeInfo("sdj-tpe")).not.toBeNull();
     expect(routeInfo("khh-sdj")).toBeNull(); // 地方機場只做桃園
-    expect(DESTINATIONS).toHaveLength(17);
+    expect(DESTINATIONS).toHaveLength(22);
     for (const s of slugs) expect(routeInfo(s)?.slug).toBe(s);
   });
 
@@ -141,7 +141,7 @@ describe("熱門航線（V3）", () => {
   it("title／description：沒班表的寫粗估＋距離（2026-12-05）；有班表的寫班表時間＋搜尋結果沒有的每週班次、起飛時間（2026-12-14），長度在上限內", () => {
     const nf = new Intl.NumberFormat("en-US");
     const km10 = (km: number) => nf.format(Math.round(km / 10) * 10);
-    // 全部 90 條：中文 title ≤ 32 個全形字（全形 1、半形 0.5）、description ≤ 110；英文 title ≤ 70、description ≤ 190
+    // 全部 100 條：中文 title ≤ 32 個全形字（全形 1、半形 0.5）、description ≤ 110；英文 title ≤ 70、description ≤ 190
     for (const slug of allRouteSlugs()) {
       const r = routeInfo(slug)!;
       expect(titleWidth(r.title), r.title).toBeLessThanOrEqual(32);

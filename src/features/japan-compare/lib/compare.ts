@@ -30,6 +30,13 @@ export const CITY_AIRPORTS: Record<JpCityId, readonly string[]> = {
   kagoshima: ["KOJ"],
   hakodate: ["HKD"],
   kanazawa: ["KMQ"],
+  okayama: ["OKJ"],
+  yonago: ["YGJ"],
+  miyazaki: ["KMI"],
+  saga: ["HSG"],
+  takamatsu: ["TAK"],
+  matsuyama: ["MYJ"],
+  niigata: ["KIJ"],
 };
 
 export interface CompareMonth {

@@ -20,6 +20,13 @@ const CITIES = [
   { slug: "kagoshima-weather", en: "Kagoshima", zh: "鹿兒島" },
   { slug: "hakodate-weather", en: "Hakodate", zh: "函館" },
   { slug: "kanazawa-weather", en: "Kanazawa", zh: "金澤" },
+  { slug: "okayama-weather", en: "Okayama", zh: "岡山" },
+  { slug: "yonago-weather", en: "Yonago", zh: "米子" },
+  { slug: "miyazaki-weather", en: "Miyazaki", zh: "宮崎" },
+  { slug: "saga-weather", en: "Saga", zh: "佐賀" },
+  { slug: "takamatsu-weather", en: "Takamatsu", zh: "高松" },
+  { slug: "matsuyama-weather", en: "Matsuyama", zh: "愛媛松山" },
+  { slug: "niigata-weather", en: "Niigata", zh: "新潟" },
 ];
 
 // 工具頁沒有 KeyboardShortcuts，不會有 data-hydrated（gotoReady 只給首頁類用）：直接 goto，要看的東西靠 expect 自動等
@@ -96,7 +103,7 @@ for (const c of CITIES) {
     await expect(page.getByRole("navigation", { name: "Other months" }).getByRole("link")).toHaveCount(13); // 其他 11 個月＋上一月、下一月
     // 其他 12 城＋「全日本這個月」（/en/tools/japan-month/12，2026-12-09 英文版日本幾月去上線後加的）
     const sameMonth = page.getByRole("navigation", { name: "Same month in other cities" });
-    await expect(sameMonth.getByRole("link")).toHaveCount(13);
+    await expect(sameMonth.getByRole("link")).toHaveCount(20);
     await expect(sameMonth.locator('a[href="/en/tools/japan-month/12"]')).toHaveCount(1);
     // 氣象廳平年值的城市有氣象廳的出處連結；福岡、大阪、東京是 Open-Meteo 近 10 年平均（沒有外部連結，數字來源寫在說明文字裡）
     if (!["fukuoka-weather", "osaka-weather", "tokyo-weather"].includes(c.slug)) await expect(page.locator("main a[href^='https://www.data.jma.go.jp/']").first()).toBeAttached();
@@ -111,7 +118,7 @@ for (const c of CITIES) {
     await expect(page.getByRole("navigation", { name: `${c.en} weather by month` }).getByRole("link")).toHaveCount(12);
     await expect(page.getByRole("heading", { name: /^Sunrise & sunset today/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: `Best time to visit ${c.en}` })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Weather in other Japanese cities" }).getByRole("link")).toHaveCount(12);
+    await expect(page.getByRole("navigation", { name: "Weather in other Japanese cities" }).getByRole("link")).toHaveCount(19);
     await expect(page.getByRole("link", { name: "All tools" }).first()).toHaveAttribute("href", "/en/tools");
   });
 }
