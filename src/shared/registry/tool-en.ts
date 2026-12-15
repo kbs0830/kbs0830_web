@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import type { Locale } from "@/shared/i18n/config";
 import { TOOL_EN_B } from "./tool-en-b";
+import { TOOL_EN_COMPARE } from "./tool-en-compare";
 import { TOOL_EN_CUSTOMS } from "./tool-en-customs";
 import { TOOL_EN_WEATHER } from "./tool-en-weather";
 import { TOOL_EN_TRA } from "./tool-en-tra";
@@ -36,6 +37,7 @@ export const TOOL_EN: Record<string, { name: string; desc: string }> = {
   "/tools/sakura": { name: "Japan Cherry Blossom Dates", desc: "When do cherry blossoms bloom in Japan in 2027? First-bloom and full-bloom normal dates for 13 cities from the Japan Meteorological Agency, suggested viewing dates, and links to the official forecasts." },
   // 小港機場航班動態不在 /tools/ 底下，但 2026-12-03 包 B 起是 /tools「飛機與機場」組的一項，英文總覽、同組小工具要有英文名
   "/airports/khh": { name: "Kaohsiung Airport Flights", desc: "Kaohsiung (KHH) departures and arrivals for the next hour, with delays and cancellations, today's hourly traffic, top destinations and how to get there by MRT." },
+  ...TOOL_EN_COMPARE, // 日本城市比較器（shared/registry/tool-en-compare.ts）
   ...TOOL_EN_B, // B 組（shared/registry/tool-en-b.ts）
   ...TOOL_EN_CUSTOMS, // 回台灣入境免稅額（shared/registry/tool-en-customs.ts）
   ...TOOL_EN_WEATHER, // 日本城市天氣（shared/registry/tool-en-weather.ts）

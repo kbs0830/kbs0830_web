@@ -7,6 +7,7 @@ import type { FaqSource } from "@/shared/registry/faq-sources";
 export const STAYS_SOURCE: FaqSource = {
   label: "觀光廳「宿泊旅行統計調査」",
   labelEn: "Japan Tourism Agency, Overnight Travel Statistics Survey",
+  labelJa: "観光庁「宿泊旅行統計調査」",
   url: "https://www.mlit.go.jp/kankocho/tokei_hakusyo/shukuhakutokei.html",
 };
 export const SITE_POLICY_URL = "https://www.mlit.go.jp/kankocho/site-policy.html";

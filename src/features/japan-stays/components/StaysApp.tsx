@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import JapanMap from "@/shared/japan-map/JapanMap";
 import JapanTileMap from "@/shared/japan-map/JapanTileMap";
-import { codeAt, prefecture } from "@/shared/japan-map/prefectures";
+import { codeAt } from "@/shared/japan-map/prefectures";
+import type { Locale } from "@/shared/i18n/config";
 import type { JapanMapCell } from "@/shared/japan-map/types";
 import { revealAnswer } from "@/shared/tool-kit/answer-in-view";
 import { scrollBehavior } from "@/shared/client/motion";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
-import { allMonths, breaks, fmtCount, fmtShare, level, levelFill, NAT_LABEL, NATS, stats, ymLabel, type Metric, type Nat, type Stays } from "@/features/japan-stays/lib/model";
+import { allMonths, breaks, fmtCount, fmtShare, level, levelFill, NATS, stats, ymLabel, type Metric, type Nat, type Stays } from "@/features/japan-stays/lib/model";
+import { prefName, staysLocale, STAYS_TEXT } from "@/features/japan-stays/lib/text";
 import StaysDetail from "./StaysDetail";
 import StaysRanking from "./StaysRanking";
 import StaysCard from "./StaysCard";
@@ -40,7 +42,9 @@ function Seg<T extends string>({ label, value, options, onChange }: { label: str
   );
 }
 
-export default function StaysApp({ initial, lead }: { initial: Stays; lead?: ReactNode }) {
+export default function StaysApp({ initial, lead, locale = "zh-Hant" }: { initial: Stays; lead?: ReactNode; locale?: Locale }) {
+  const L = staysLocale(locale);
+  const t = STAYS_TEXT[L];
   const [full, setFull] = useState<Stays | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const [nat, setNat] = useState<Nat>("tw");
@@ -67,7 +71,7 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
 
   const s = full ?? initial;
   const rec = s.data[ym];
-  const people = NAT_LABEL[nat].people;
+  const people = t.nat[nat].people;
   const months = allMonths(initial);
 
   const list = rec ? stats(rec, nat) : [];
@@ -76,7 +80,6 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
   const cells: Record<string, JapanMapCell> = {};
   list.forEach((x) => {
     const code = codeAt(x.i);
-    const p = prefecture(code);
     const v = val(x.i);
     const k = v === null ? 0 : level(v, br);
     cells[code] = {
@@ -84,7 +87,7 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
       dark: br.length > 0 && k === br.length, // 只有最深一級（90%）用白字，其他級深色字對比才夠
       dim: x.err,
       nodata: v === null,
-      tip: `${p.zh}：${people} ${fmtCount(x.count)} 人泊，占外國旅客 ${fmtShare(x.share)}${x.err ? "（誤差大，±30% 以上）" : ""}`,
+      tip: t.tip(prefName(code, L), people, `${fmtCount(x.count, locale)}`, fmtShare(x.share), x.err ? t.errTip : ""),
     };
   });
 
@@ -94,9 +97,9 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
     requestAnimationFrame(() => revealAnswer(detailRef.current, scrollBehavior()));
   };
 
-  const mapLabel = `日本 47 都道府縣地圖，顏色越深＝${metric === "share" ? `${people}占外國旅客的比例越高` : `${people}住宿人泊越多`}`;
+  const mapLabel = t.mapLabel(people, metric === "share");
   const selStat = list[Number(sel) - 1];
-  const legendFmt = (v: number) => (metric === "share" ? fmtShare(v, 0) : fmtCount(v));
+  const legendFmt = (v: number) => (metric === "share" ? fmtShare(v, 0) : fmtCount(v, locale));
 
   return (
     <section aria-labelledby="stays-app-title">
@@ -105,23 +108,23 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
         {lead}
         <div>
           <h2 id="stays-app-title" className="mb-4 font-serif text-xl text-(--text)">
-            點一個縣看{people}住多少 · Map
+            {t.mapTitle(people)}
           </h2>
 
           <div className="flex flex-col gap-3">
-            <Seg label="誰" value={nat} options={NATS.map((n) => ({ key: n, text: NAT_LABEL[n].name }))} onChange={setNat} />
+            <Seg label={t.whoLabel} value={nat} options={NATS.map((n) => ({ key: n, text: t.nat[n].name }))} onChange={setNat} />
             <Seg
-              label="顏色"
+              label={t.colorLabel}
               value={metric}
               options={[
-                { key: "share", text: "占外國旅客比例" },
-                { key: "count", text: "住宿人泊數" },
+                { key: "share", text: t.optShare },
+                { key: "count", text: t.optCount },
               ]}
               onChange={setMetric}
             />
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2">
-                <span className={rowLabel}>月份</span>
+                <span className={rowLabel}>{t.monthLabel}</span>
                 <select
                   value={ym}
                   onChange={(e) => setYm(e.target.value)}
@@ -129,15 +132,15 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
                 >
                   {months.map((m) => (
                     <option key={m} value={m} disabled={Boolean(initial.missing[m])}>
-                      {ymLabel(m)}
-                      {m === initial.latest ? "（最新）" : initial.missing[m] ? "（沒有資料）" : ""}
+                      {ymLabel(m, locale)}
+                      {m === initial.latest ? t.latest : initial.missing[m] ? t.noData : ""}
                     </option>
                   ))}
                 </select>
               </label>
               {ym !== initial.latest && (
                 <button type="button" onClick={() => setYm(initial.latest)} className={`${seg} ${segOff}`}>
-                  回到最新
+                  {t.backToLatest}
                 </button>
               )}
             </div>
@@ -147,60 +150,61 @@ export default function StaysApp({ initial, lead }: { initial: Stays; lead?: Rea
 
       {!rec ? (
         loadErr ? (
-          <p className="text-sm text-(--warn)">歷史資料載入失敗，請重新整理頁面再試。</p>
+          <p className="text-sm text-(--warn)">{t.loadErr}</p>
         ) : (
-          <LoadingBlock label="載入歷史資料…" />
+          <LoadingBlock label={t.loading} />
         )
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div>
-            <JapanMap className="hidden sm:block" cells={cells} sel={sel} onSelect={select} ariaLabel={mapLabel} />
+            <JapanMap className="hidden sm:block" cells={cells} sel={sel} onSelect={select} ariaLabel={mapLabel} kbdHint={t.kbdHint} />
             <JapanTileMap
               className="sm:hidden"
               cells={cells}
               sel={sel}
               onSelect={select}
               ariaLabel={mapLabel}
+              kbdHint={t.kbdHint}
               corner={
                 selStat && (
                   <p className="text-(--text)" aria-live="polite">
-                    <span className="block text-sm">{prefecture(sel).zh}</span>
+                    <span className="block text-sm">{prefName(sel, L)}</span>
                     <span className="block font-serif text-2xl leading-tight">{fmtShare(selStat.share)}</span>
                     <span className="block text-xs font-light text-(--muted)">
-                      占外國旅客・{fmtCount(selStat.count)} 人泊{selStat.err ? "・誤差大" : ""}
+                      {t.cornerSub(fmtCount(selStat.count, locale), selStat.err)}
                     </span>
                   </p>
                 )
               }
             />
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-light text-(--muted)" data-align-ignore>
-              <span>{metric === "share" ? `${people}占外國旅客` : `${people}人泊`}：</span>
+              <span>{metric === "share" ? t.legendShare(people) : t.legendCount(people)}：</span>
               {[0, ...br].map((b, k) => (
                 <span key={k} className="inline-flex items-center gap-1">
                   <i aria-hidden className="inline-block h-3 w-3 rounded-xs" style={{ background: levelFill(k, br.length) }} />
-                  {k === 0 ? `< ${legendFmt(br[0] ?? 0)}` : `${legendFmt(b)} 以上`}
+                  {k === 0 ? t.legendLt(legendFmt(br[0] ?? 0)) : t.legendGe(legendFmt(b))}
                 </span>
               ))}
               <span className="inline-flex items-center gap-1">
                 <i aria-hidden className="inline-block h-3 w-3 rounded-xs border border-dashed border-(--muted) bg-(--surface) opacity-60" />
-                淡色虛線＝誤差大（±30% 以上）
+                {t.legendErr}
               </span>
             </div>
             {rec.b === "room20" && (
-              <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed">2026 年 1 月起觀光廳改了國籍別的統計範圍（從「從業者 10 人以上」改成「客室 20 室以上」的設施），跟 2025 年以前比人數時要打折看；比例受的影響比較小。</p>
+              <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed">{t.room20Note}</p>
             )}
           </div>
 
           <div className="flex flex-col gap-8">
             <div ref={detailRef} className="scroll-mt-24">
-              <StaysDetail s={s} ym={ym} nat={nat} metric={metric} code={sel} loaded={Boolean(full)} />
+              <StaysDetail s={s} ym={ym} nat={nat} metric={metric} code={sel} loaded={Boolean(full)} locale={locale} />
             </div>
-            <StaysRanking list={list} metric={metric} people={people} onPick={pickFromList} sel={sel} />
+            <StaysRanking list={list} metric={metric} people={people} onPick={pickFromList} sel={sel} locale={locale} />
           </div>
         </div>
       )}
 
-      {rec && <StaysCard rec={rec} ym={ym} nat={nat} />}
+      {rec && <StaysCard rec={rec} ym={ym} nat={nat} locale={locale} />}
     </section>
   );
 }

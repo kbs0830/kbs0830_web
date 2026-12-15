@@ -4,6 +4,7 @@
 // b＝調查範圍（emp10＝從業者 10 人以上的設施，2025 年以前；room20＝客室 20 室以上的設施，2026 年 1 月起）。
 //
 import { nf, p2 } from "@/shared/format";
+import type { Locale } from "@/shared/i18n/config";
 
 // 主指標是「占外國人的比例」（台灣人泊 ÷ 外國人泊）：分子分母來自同一張表、同一個調查範圍，2026 年改範圍對它的影響比人數小；人數是副指標。
 
@@ -63,7 +64,7 @@ export function baseMonth(ym: string, base: Base): string {
 }
 
 /** "2026-09" → "2026 年 9 月" */
-export const ymLabel = (ym: string) => `${ym.slice(0, 4)} 年 ${Number(ym.slice(5))} 月`;
+export const ymLabel = (ym: string, locale?: Locale) => (locale === "ja" ? `${ym.slice(0, 4)}年${Number(ym.slice(5))}月` : `${ym.slice(0, 4)} 年 ${Number(ym.slice(5))} 月`);
 
 export interface Stat {
   /** 0 起算＝JIS 代碼−1 */
@@ -169,12 +170,12 @@ export function history(s: Pick<Stays, "data">, nat: Nat, i: number, end: string
   });
 }
 
-/** 12345 → "1.2 萬"、980 → "980" */
-export function fmtCount(n: number | null): string {
+/** 12345 → "1.2 萬"（日文 "1.2万"）、980 → "980" */
+export function fmtCount(n: number | null, locale?: Locale): string {
   if (n === null) return "—";
-  if (n >= 10000) return `${(n / 10000).toFixed(n >= 1_000_000 ? 0 : 1)} 萬`;
+  if (n >= 10000) return `${(n / 10000).toFixed(n >= 1_000_000 ? 0 : 1)}${locale === "ja" ? "万" : " 萬"}`;
   return nf.format(n);
 }
 export const fmtShare = (x: number | null, digits = 1) => (x === null ? "—" : `${(x * 100).toFixed(digits)}%`);
-export const fmtPp = (pp: number | null) => (pp === null ? "—" : `${pp >= 0 ? "+" : "−"}${Math.abs(pp).toFixed(1)} 個百分點`);
+export const fmtPp = (pp: number | null, locale?: Locale) => (pp === null ? "—" : `${pp >= 0 ? "+" : "−"}${Math.abs(pp).toFixed(1)}${locale === "ja" ? "ポイント" : " 個百分點"}`);
 export const fmtPct = (p: number | null) => (p === null ? "—" : `${p >= 0 ? "+" : "−"}${Math.abs(p * 100).toFixed(0)}%`);

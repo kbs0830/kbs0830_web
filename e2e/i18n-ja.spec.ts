@@ -18,6 +18,8 @@ const ROWS: Row[] = [
   { zh: "/", en: "/en", ja: "/ja" },
   { zh: "/tools", en: "/en/tools", ja: "/ja/tools" }, // 2026-12-03 包 B 起有英文總覽
   ...["jpy", "japan-tax", "jp-holidays", "plug-check", "taiwan-fukuoka"].map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })),
+  { zh: "/tools/japan-compare", en: "/en/tools/japan-compare", ja: "/ja/tools/japan-compare" }, // 2026-12-15 城市比較器（中・英・日）
+  { zh: "/tools/japan-stays", en: null, ja: "/ja/tools/japan-stays" }, // 2026-12-15 台灣旅客住宿地圖（只有中・日；x-default 指中文）
   ...WEATHER.map((t): Row => ({ zh: `/tools/${t}`, en: `/en/tools/${t}`, ja: `/ja/tools/${t}` })), // 2026-12-02 天氣頁有英文版了（中・英・日三向）
   { zh: "/tools/fukuoka-weather/3", en: "/en/tools/fukuoka-weather/3", ja: "/ja/tools/fukuoka-weather/3" },
   { zh: "/tools/osaka-weather/12", en: "/en/tools/osaka-weather/12", ja: "/ja/tools/osaka-weather/12" },

@@ -48,7 +48,7 @@ export default function CardDownload({ svgId, file, width, height, locale = "zh-
       disabled={state === "busy"}
       className="rounded-sm border border-(--border) px-3 py-1.5 text-sm font-light hover:border-(--accent) hover:text-(--accent) transition-colors disabled:opacity-50"
     >
-      {locale === "en" ? (state === "busy" ? "Converting…" : state === "error" ? "Failed, try again" : "Download PNG") : state === "busy" ? "轉換中…" : state === "error" ? "失敗，再試一次" : "下載 PNG"}
+      {locale === "ja" ? (state === "busy" ? "変換中…" : state === "error" ? "失敗しました。もう一度お試しください" : "PNGをダウンロード") : locale === "en" ? (state === "busy" ? "Converting…" : state === "error" ? "Failed, try again" : "Download PNG") : state === "busy" ? "轉換中…" : state === "error" ? "失敗，再試一次" : "下載 PNG"}
     </button>
   );
 }

@@ -41,6 +41,7 @@
     "api": ["api", "csp", "redirects", "sitemap", "seo-audit"]
   },
   "rules": [
+    {"match": ["src/app/en/tools/japan-compare/**", "src/app/ja/tools/japan-compare/**", "src/app/ja/tools/japan-stays/**", "src/features/japan-compare/**", "src/features/japan-stays/**"], "specs": ["i18n-japan-tools", "japan-compare", "japan-stays", "i18n-ja", "i18n", "privacy"]},
     { "match": ["src/app/(zh)/credentials/**", "src/features/credentials/**", "src/features/admin/lib/credentials.ts", "src/features/admin/components/CredentialsView.tsx"], "specs": ["credentials", "privacy"] },
     { "match": ["e2e/*.spec.ts"], "self": true },
     { "match": ["e2e/helpers.ts", "playwright.config.ts"], "all": true },

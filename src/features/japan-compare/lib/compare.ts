@@ -39,6 +39,13 @@ export const CITY_AIRPORTS: Record<JpCityId, readonly string[]> = {
   niigata: ["KIJ"],
 };
 
+/** 穿著建議（只有英文、日文版由伺服器端查好帶進來；中文版畫面照舊用 outfitFor，不多傳資料） */
+export interface CompareOutfit {
+  tier: string;
+  summary: string;
+  items: string[];
+}
+
 export interface CompareMonth {
   high: number;
   low: number;
@@ -47,11 +54,14 @@ export interface CompareMonth {
   snowDays?: number;
   /** 這個月的固定特色（city-guide 查證過的，沒有就是空陣列） */
   highlights: string[];
+  outfit?: CompareOutfit;
 }
 
 export interface CompareCity {
   id: JpCityId;
   zh: string;
+  /** 畫面上顯示的城市名（中文版＝zh；英文、日文版是各自語言的名字） */
+  name: string;
   /** 氣候數字的來源：jma＝氣象廳平年値 1991～2020；era5＝Open-Meteo 近 10 年平均 */
   data: "jma" | "era5";
   airports: string[];
@@ -158,5 +168,6 @@ export function extreme(cities: readonly CompareCity[], value: (c: CompareCity) 
 }
 
 export const fmtDay = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-export const fmtRange = (start: string, days: number) => `${fmtDay(start)}～${fmtDay(tripEnd(start, days))}`;
+/** 2/4～2/10（英文 2/4–2/10、日文 2/4〜2/10） */
+export const fmtRange = (start: string, days: number, dash = "～") => `${fmtDay(start)}${dash}${fmtDay(tripEnd(start, days))}`;
 export const deg = (n: number) => `${Math.round(n * 10) / 10}`;
