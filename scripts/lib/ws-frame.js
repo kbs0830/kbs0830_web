@@ -11,6 +11,7 @@
 const crypto = require("node:crypto");
 
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+const MAX_FRAGMENTS = 64; // 一則訊息最多幾段（MQTT 客戶端實際上不分段）
 
 /** Sec-WebSocket-Accept＝base64(sha1(key + GUID)) @param {string} key */
 function acceptKey(key) {
@@ -174,6 +175,8 @@ function createFrameParser({ requireMask, maxMessage, onMessage, onError }) {
         if (partsOp) return fail(1002, "new message inside fragmented one");
         partsOp = opcode;
       }
+      // 分段數也要有上限：一堆 0 byte 的分段不會讓 partsLen 變大，但 parts 陣列會一直長（2026-12-15 安全審查）
+      if (parts.length >= MAX_FRAGMENTS) return fail(1009, "too many fragments");
       parts.push(payload);
       partsLen += payload.length;
       if (fin) {

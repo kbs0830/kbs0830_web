@@ -189,6 +189,17 @@ describe("ws-frame", () => {
     expect(got).toEqual([[1, "Hello"], [2, "abcd"]]);
   });
 
+  it("分段太多（一堆 0 byte 的分段）→ 1009", () => {
+    const codes: number[] = [];
+    const p = wsf.createFrameParser({ requireMask: true, maxMessage: 1000, onMessage: () => {}, onError: (c) => codes.push(c) });
+    const first = wsf.encodeFrame(2, Buffer.alloc(0), true);
+    first[0] &= 0x7f;
+    const cont = wsf.encodeFrame(0, Buffer.alloc(0), true);
+    cont[0] &= 0x7f;
+    p.push(Buffer.concat([first, ...Array.from({ length: 100 }, () => cont)]));
+    expect(codes).toEqual([1009]);
+  });
+
   it("客戶端沒遮罩、超過上限 → 錯誤碼", () => {
     const codes: number[] = [];
     const mk = () => wsf.createFrameParser({ requireMask: true, maxMessage: 10, onMessage: () => {}, onError: (c) => codes.push(c) });
@@ -375,5 +386,14 @@ describe("broker：HTTP", () => {
     expect(r.status).toBe(426);
     expect((await fetch(`http://127.0.0.1:${port}/mqtt/x`)).status).toBe(404);
     expect((await fetch(`http://127.0.0.1:${port}/mqtt/recent`, { method: "POST" })).status).toBe(405);
+  });
+
+  it("設了帳密：/mqtt/recent 也要同一組（HTTP Basic）", async () => {
+    const { port } = await start({ username: "app", password: "s3cret" });
+    const url = `http://127.0.0.1:${port}/mqtt/recent`;
+    const basic = (s: string) => ({ Authorization: `Basic ${Buffer.from(s).toString("base64")}` });
+    expect((await fetch(url)).status).toBe(401);
+    expect((await fetch(url, { headers: basic("app:nope") })).status).toBe(401);
+    expect((await fetch(url, { headers: basic("app:s3cret") })).status).toBe(200);
   });
 });

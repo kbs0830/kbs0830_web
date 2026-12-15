@@ -299,7 +299,11 @@ function createMqttBroker(opts = {}) {
       onMessage: (op, payload) => {
         if (c.closed) return;
         if (op === 2) return mqttParser.push(payload);
-        if (op === 9) return void socket.write(ws.encodeFrame(10, payload)); // ping → pong
+        if (op === 9) {
+          // ping → pong 也要過緩衝上限（不讀 pong 的客戶端一直送 ping，不能讓回應積在記憶體裡；2026-12-15 安全審查）
+          if (socket.writableLength > maxBuffered) return drop(c, "送不出去（客戶端太慢）", 0);
+          return void socket.write(ws.encodeFrame(10, payload));
+        }
         if (op === 10) return;
         if (op === 8) return drop(c, "客戶端關閉 WebSocket", 0);
         drop(c, "協定錯誤：MQTT 要用二進位 frame", 0);
@@ -379,6 +383,17 @@ function createMqttBroker(opts = {}) {
       res.writeHead(426, { "Content-Type": "text/plain; charset=utf-8", "Sec-WebSocket-Version": "13", Upgrade: "websocket", "Cache-Control": "no-store" });
       res.end(req.method === "HEAD" ? undefined : "MQTT over WebSocket：用 MQTT 客戶端連 wss://kbs0830.com/mqtt（子協定 mqtt），訂閱 kbs/radar/#。說明：https://github.com/kbs0830/kbs0830_web/blob/main/docs/mqtt.md\n");
       return true;
+    }
+    // 設了帳密：/mqtt/recent 是同一批資料，也要同一組帳密（HTTP Basic），不然等於繞過 MQTT 的帳密（2026-12-15 安全審查）
+    if (auth) {
+      const m = /^Basic\s+([A-Za-z0-9+/=]+)$/i.exec(String(req.headers.authorization || ""));
+      const pair = m ? Buffer.from(m[1], "base64").toString("utf8") : "";
+      const i = pair.indexOf(":");
+      if (i < 0 || pair.slice(0, i) !== auth.username || !sameSecret(pair.slice(i + 1), auth.password)) {
+        res.writeHead(401, { "WWW-Authenticate": 'Basic realm="kbs-radar", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+        res.end("Unauthorized");
+        return true;
+      }
     }
     const since = Number(new URLSearchParams(q).get("since"));
     const events = recent.filter((e) => !(since > 0) || e.id > since).map((e) => ({ id: e.id, topic: e.topic, payload: e.payload }));

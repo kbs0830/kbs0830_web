@@ -162,7 +162,7 @@ App 想做「輪詢 vs 推播」的比較時，每 2 秒打這個網址，跟 MQ
 ## 站長維運
 
 - 開關：正式站 `.env.local` 的 `MQTT_ENABLED=1`，**重啟前門**才生效（`Stop-ScheduledTask`／`Start-ScheduledTask kbs0830_NextJS`）。沒開時 `/mqtt` 一般請求 404、WebSocket 426，跟加這功能之前一樣。
-- 選用設定（`.env.local`）：`MQTT_USERNAME`＋`MQTT_PASSWORD`（兩個都設才要求帳密）、`MQTT_MAX_CONN`（200）、`MQTT_MAX_PER_IP`（10）、`MQTT_RATE_PER_IP`（每分鐘 30）。
+- 選用設定（`.env.local`）：`MQTT_USERNAME`＋`MQTT_PASSWORD`（兩個都設才要求帳密；`/mqtt/recent` 也改成要同一組 HTTP Basic）、`MQTT_MAX_CONN`（200）、`MQTT_MAX_PER_IP`（10）、`MQTT_RATE_PER_IP`（每分鐘 30）。
 - 程式：`scripts/lib/mqtt-broker.js`（broker，掛在 `scripts/server.js` 前門的 upgrade）、`scripts/lib/radar-mqtt.js`（事件規則）、`scripts/lib/mqtt-codec.js`、`scripts/lib/ws-frame.js`。沒有用外部套件（不用部署時裝套件、停站）。
 - log：`logs/server.log` 裡 `MQTT +`（連上）、`MQTT -`（斷線、連了幾秒、送了多少）、`MQTT 拒絕：…`（同一種原因一分鐘只記一行）。
 - 經過 Cloudflare Tunnel，不開新 port；Cloudflare 的 WebSockets 預設是開的。
