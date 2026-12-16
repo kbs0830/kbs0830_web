@@ -200,12 +200,12 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
       </div>
 
       {/* 吉祥物ピコ（2026-12-16 使用者：「讓ピコ在首頁也出現」）：右下角常駐一小隻，呼吸＋眨眼（.mascot）。
-          絕對定位、不佔版面（h1 是 LCP，不能被推動）；pointer-events-none，Hero 的滑鼠互動不碰它。
+          跟 SCROLL 同一組進場時間（桌機全部 0.6 秒內到位，e2e/home-layout 量）。絕對定位、不佔版面（h1 是 LCP，不能被推動）；pointer-events-none，Hero 的滑鼠互動不碰它。
           手機在右下角（「往下滑」置中，不會擋到）；lg 以上站在右下 SCROLL 的正上方（入口列右邊的空位） */}
       <div
         aria-hidden
         className="enter-fade pointer-events-none absolute z-10 right-6 bottom-4 sm:bottom-8 lg:right-8 xl:right-10 3xl:right-16 lg:bottom-[6.5rem]"
-        style={enter(0.6, 0.5)}
+        style={enter(0.5, 0.5)}
       >
         <Mascot size={40} className="block w-10 lg:w-14 3xl:w-16" />
       </div>
