@@ -14,7 +14,7 @@ $taskName = "kbs0830_MarketMood"
 $repo = Split-Path -Parent $PSScriptRoot
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $main = Get-ScheduledTask -TaskName "kbs0830_NextJS" -ErrorAction Stop
-$node = $main.Actions[0].Execute
+$node = $main.Actions[0].Execute.Trim('"')  # NextJS 排程的 Execute 自己帶引號，不去掉下面會包兩層（2026-12-16 踩到，12/14～12/16 五次全失敗）
 
 $action = New-ScheduledTaskAction -Execute "cmd.exe" `
     -Argument "/d /c `"`"$node`" scripts\market-mood.js >> logs\market-mood.log 2>&1`"" -WorkingDirectory $repo
