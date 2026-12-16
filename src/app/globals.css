@@ -747,7 +747,7 @@ details[open]::details-content {
 }
 
 /* 吉祥物ピコ Piko（2026-12-16，shared/ui/Mascot.tsx＋shared/site/mascot-svg.ts）。
-   顏色走變數：身體＝--accent（深色模式自動變 #6295cc）、臉＝暖白／深色時深藍墨、出事燈＝--warn。腮紅櫻花粉寫在 SVG 裡（只在臉上）。
+   顏色走變數：身體＝--accent（深色模式自動變 #6295cc）、臉＝暖白／深色時深藍墨、出事燈＝--warn。沒有腮紅（第二版拿掉）。
    放在 @layer components：寬度給呼叫端的 w-12 sm:w-16 之類 utility 蓋。
    動畫只有淡入淡出＋Y 位移（設計原則「不跳不彈不閃」）：整隻呼吸 2px、平常臉每 7 秒眨一次眼（換眼形 0.1 秒）、zzz 往上飄淡出。
    reduced-motion 全部不播：停在該表情的靜止樣子（平常臉不眨眼）。 */
