@@ -16,6 +16,7 @@ import Magnetic from "@/shared/ui/Magnetic";
 import Underline, { underlineLinkClass } from "@/shared/ui/Underline";
 import { GitHubIcon, InstagramIcon, LinkedInIcon } from "@/shared/ui/icons";
 import Eyebrow from "@/shared/ui/Eyebrow";
+import Mascot from "@/shared/ui/Mascot";
 import SectionNo from "@/features/home/components/SectionNo";
 import CopyEmailButton from "@/features/home/components/CopyEmailButton";
 import ContactRoute from "@/features/home/components/ContactRoute";
@@ -46,7 +47,9 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
       {/* pb-20：右下角「↑ 回頂端」（bottom-8＋40px 高）不會蓋到最底下的航線 */}
       {/* lg 以上兩欄（2026-12-14 八方討論共識 4／麻糬 H2：右半原本整片空白）：左邊標題＋Email＋社群，右邊放大版的高雄⇄福岡航線（同一個 ContactRoute，lg: 才變大） */}
       <div className={`contact-inner ${HOME_WIDTH} w-full mx-auto px-6 pt-10 sm:pt-16 pb-20 flex flex-col lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-16 3xl:gap-x-24 lg:items-center`}>
-        <div className="flex flex-col">
+        <div className="relative flex flex-col">
+          {/* 吉祥物ピコ（2026-12-16）像店門口的招牌公仔：手機、平板站在標題列右上（「05 — Contact」那一行右邊是空的）；lg 以上換到右欄航線上緣（下面那隻） */}
+          <Mascot size={40} className="lg:hidden pointer-events-none absolute right-0 top-0 w-10 sm:w-12" />
           {/* 編號：中英文首頁 05（作品／工具／自介／記事之後），日文首頁沒有記事 → 04 */}
           <Eyebrow className="mb-4 sm:mb-5">
             <SectionNo n={ja ? 4 : 5} shift={!ja} /> — Contact
@@ -105,7 +108,9 @@ export default function ContactSection({ locale = "zh-Hant" }: { locale?: Locale
           </div>
         </div>
 
-        <div className="mt-8 sm:mt-10 lg:mt-0">
+        <div className="relative mt-8 sm:mt-10 lg:mt-0">
+          {/* lg 以上：ピコ站在航線那條橫線上、靠右（絕對定位，不改版面） */}
+          <Mascot size={56} className="max-lg:hidden pointer-events-none absolute right-0 bottom-full mb-1 w-14 3xl:w-16" />
           <ContactRoute />
         </div>
       </div>

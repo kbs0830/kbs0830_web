@@ -6,6 +6,7 @@ import HeroSky from "@/features/home/components/HeroSky";
 import Typewriter from "@/features/home/components/Typewriter";
 import HeroNameScramble from "@/features/home/components/HeroNameScramble";
 import HeroScrollHint from "@/features/home/components/HeroScrollHint";
+import Mascot from "@/shared/ui/Mascot";
 import HeroMarketBar from "@/features/home/components/HeroMarketBar";
 import HeroEvidence, { HeroEntries, HeroLivePanel } from "@/features/home/components/HeroEvidence";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
@@ -196,6 +197,17 @@ export default function HeroSection({ locale = "zh-Hant" }: { locale?: Locale })
         <div className="relative w-[1px] h-8 sm:h-12 bg-(--border) max-sm:bg-(--muted)/30 overflow-hidden">
           <span className="scroll-cue absolute left-0 top-0 w-[1px] h-4 bg-(--accent)" />
         </div>
+      </div>
+
+      {/* 吉祥物ピコ（2026-12-16 使用者：「讓ピコ在首頁也出現」）：右下角常駐一小隻，呼吸＋眨眼（.mascot）。
+          絕對定位、不佔版面（h1 是 LCP，不能被推動）；pointer-events-none，Hero 的滑鼠互動不碰它。
+          手機在右下角（「往下滑」置中，不會擋到）；lg 以上站在右下 SCROLL 的正上方（入口列右邊的空位） */}
+      <div
+        aria-hidden
+        className="enter-fade pointer-events-none absolute z-10 right-6 bottom-4 sm:bottom-8 lg:right-8 xl:right-10 3xl:right-16 lg:bottom-[6.5rem]"
+        style={enter(0.6, 0.5)}
+      >
+        <Mascot size={40} className="block w-10 lg:w-14 3xl:w-16" />
       </div>
     </section>
   );

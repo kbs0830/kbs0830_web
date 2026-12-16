@@ -26,6 +26,8 @@ export type HomeLiveData = {
     /** 上次成功部署結束的時間（ms）、花了幾秒 */
     deployedAt: number | null;
     deploySeconds: number | null;
+    /** 明確出事（跟 /status 的ピコ同一套）：上次部署失敗／自動退回，或今天有中斷。首頁 Live 區的ピコ換出事臉；舊的快取沒有這欄＝平常臉 */
+    trouble?: boolean;
   } | null;
   /** 現金賣出最便宜的那家（台幣換日幣最划算） */
   jpy: { bank: string; rate: number; at: number } | null;
@@ -81,12 +83,17 @@ function safe<T>(fn: () => T): T | null {
 }
 
 function loadStatus(): HomeLiveData["status"] {
-  const uptime30 = availability(readUptime(30));
-  const last = readDeploys().find((d) => d.result === "ok");
+  const days = readUptime(30);
+  const uptime30 = availability(days);
+  const deploys = readDeploys();
+  const last = deploys.find((d) => d.result === "ok");
+  const lastDone = deploys.find((d) => d.result !== "running");
+  const today = days.at(-1);
+  const trouble = lastDone?.result === "failed" || lastDone?.result === "rollback" || Boolean(today && today.checks > 0 && today.up < today.checks);
   let deployedAt = last ? new Date(last.start).getTime() + (last.seconds ?? 0) * 1000 : null;
   if (deployedAt !== null && !Number.isFinite(deployedAt)) deployedAt = null;
   if (uptime30 === null && deployedAt === null) return null;
-  return { uptime30, deployedAt, deploySeconds: last?.seconds ?? null };
+  return { uptime30, deployedAt, deploySeconds: last?.seconds ?? null, trouble };
 }
 
 async function loadJpy(): Promise<HomeLiveData["jpy"]> {

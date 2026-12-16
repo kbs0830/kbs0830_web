@@ -11,6 +11,7 @@ import { nf, twClock } from "@/shared/format";
 import type { Locale } from "@/shared/i18n/config";
 import { GITHUB_URL, SITE_URL } from "@/shared/site/site";
 import Eyebrow from "@/shared/ui/Eyebrow";
+import Mascot from "@/shared/ui/Mascot";
 import { HOME_WIDTH } from "@/shared/layout/home-width";
 import ColophonDiagram from "@/features/ops/components/ColophonDiagram";
 import ContribHeatmap from "@/features/home/components/ContribHeatmap";
@@ -188,7 +189,10 @@ export default function HomeLivePanel({ locale }: { locale: Locale }) {
       <p className="text-sm 3xl:text-[0.9375rem] font-light text-(--muted)">{t.lead}</p>
 
       {/* 上排：4 格即時（GitHub 熱圖佔兩欄） */}
-      <div className="grid grid-cols-5 gap-6 h-[13.5rem] mt-8 3xl:mt-10">
+      <div className="relative grid grid-cols-5 gap-6 h-[13.5rem] mt-8 3xl:mt-10">
+        {/* 吉祥物ピコ（2026-12-16 使用者：「讓ピコ在首頁也出現」）：站在最右格的上緣，絕對定位不佔版面（這區固定高、不跳版）。
+            表情跟網站狀態連動：/api/home-live 的 status.trouble（上次部署失敗／退回、今天有中斷）＝出事臉，其他（含還沒抓到）＝平常臉 */}
+        <Mascot mood={status?.trouble ? "worried" : "idle"} size={56} className="pointer-events-none absolute right-5 bottom-full w-14 3xl:w-16" />
         <CardLink href={`${pre}/radar`} track="live-radar">
           <span className={label}>{t.radar}</span>
           {radar ? (
