@@ -58,6 +58,7 @@ jobs = {
   "auto-following-robot": dict(name="auto-following-robot.jpg", box=(100, 730, 1800, 1686)),
   "kbs0830-web":        dict(name=os.environ.get("HERO_PNG", "kbs0830-web-hero.png")),
   "election-map":      dict(name="election-map.png", box=(0, 0, 1600, 900)),   # 2026-11-29：/tools/election-map 桌機 1600×900 截圖
+  "signalforge":       dict(name="signalforge.png", box=(0, 0, 1600, 900)),    # 2026-12-17：https://traffic.kbs0830.com 首頁 1600×900 截圖（智慧配時、離峰、改善後）
 }
 only = sys.argv[3:] 
 for slug, j in jobs.items():

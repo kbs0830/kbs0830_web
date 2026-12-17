@@ -6,6 +6,7 @@ import frcRobot from "./entries/frc-robot.ts";
 import autoFollowingRobot from "./entries/auto-following-robot.ts";
 import kbs0830Web from "./entries/kbs0830-web.ts";
 import fr24Receiver from "./entries/fr24-receiver.ts";
+import signalforge from "./entries/signalforge.ts";
 import electionMap from "./entries/election-map.ts";
 import yenRateAnalyzer from "./entries/yen-rate-analyzer.ts";
 import expenseTracker from "./entries/expense-tracker.ts";
@@ -122,6 +123,7 @@ const allProjects: Project[] = [
   kbs0830Web,
   fr24Receiver,
   electionMap,
+  signalforge, // 2026-12-17：最新的課程專題，排在課程專題區第一個（個人專案區照舊）
   yenRateAnalyzer,
   expenseTracker,
   lukouPailei,

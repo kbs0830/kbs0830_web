@@ -5,6 +5,7 @@ import ticketingSystem from "./entries/ticketing-system.ts";
 import autoFollowingRobot from "./entries/auto-following-robot.ts";
 import kbs0830Web from "./entries/kbs0830-web.ts";
 import fr24Receiver from "./entries/fr24-receiver.ts";
+import signalforge from "./entries/signalforge.ts";
 import electionMap from "./entries/election-map.ts";
 import yenRateAnalyzer from "./entries/yen-rate-analyzer.ts";
 import expenseTracker from "./entries/expense-tracker.ts";
@@ -28,6 +29,7 @@ export const projectLiveEn: Record<string, string> = {
   "kbs0830-web": "Architecture with live numbers (in Chinese)",
   "fr24-receiver": "Live status (in Chinese)",
   "election-map": "Open the map (in Chinese)",
+  signalforge: "Open the live demo (in Chinese)",
 };
 
 export const projectDetailEn: Record<string, ProjectDetail> = {
@@ -37,6 +39,7 @@ export const projectDetailEn: Record<string, ProjectDetail> = {
   "kbs0830-web": kbs0830Web,
   "fr24-receiver": fr24Receiver,
   "election-map": electionMap,
+  signalforge,
   "yen-rate-analyzer": yenRateAnalyzer,
   "expense-tracker": expenseTracker,
   "lukou-pailei": lukouPailei,

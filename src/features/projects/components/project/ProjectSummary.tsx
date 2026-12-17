@@ -64,13 +64,25 @@ export default function ProjectSummary({ project, en, className = "" }: { projec
         <Row label="連結" labelEn="Links" en={en}>
           <span className="flex flex-wrap gap-x-6 gap-y-2">
             {project.live && (
-              <Link
-                href={project.live.href}
-                className="inline-flex items-center gap-2 py-1 -my-1 text-xs text-(--accent) hover:underline underline-offset-4 font-mono"
-              >
-                {/* 「看架構圖（即時數字）· Colophon」320px 時「·」會掛在行尾（2026-12-01 ui-scan）→ DotList，箭頭黏在最後一段 */}
-                <DotList items={liveParts.map((t, i) => (i === liveParts.length - 1 ? `${t} →` : t))} />
-              </Link>
+              // 外部網址（2026-12-17 SignalForge 的線上展示在 traffic.kbs0830.com）用 <a> 另開分頁，站內路徑照舊用 <Link>
+              /^https?:\/\//.test(project.live.href) ? (
+                <a
+                  href={project.live.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 py-1 -my-1 text-xs text-(--accent) hover:underline underline-offset-4 font-mono"
+                >
+                  <DotList items={liveParts.map((t, i) => (i === liveParts.length - 1 ? `${t} →` : t))} />
+                </a>
+              ) : (
+                <Link
+                  href={project.live.href}
+                  className="inline-flex items-center gap-2 py-1 -my-1 text-xs text-(--accent) hover:underline underline-offset-4 font-mono"
+                >
+                  {/* 「看架構圖（即時數字）· Colophon」320px 時「·」會掛在行尾（2026-12-01 ui-scan）→ DotList，箭頭黏在最後一段 */}
+                  <DotList items={liveParts.map((t, i) => (i === liveParts.length - 1 ? `${t} →` : t))} />
+                </Link>
+              )
             )}
             {project.github && (
               <a
