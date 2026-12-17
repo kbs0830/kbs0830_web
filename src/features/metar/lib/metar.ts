@@ -40,6 +40,14 @@ interface MetarResult {
    * 沒過門檻時畫面只顯示錯誤與範例，不輸出飛行規則、天氣現象，避免把「hello」翻成「沒有顯著天氣」的假安心。
    */
   valid: boolean;
+  /**
+   * 目前觀測裡最危險的現象，已排好順序（雷雨、強陣風、低能見度）。畫面最上面一句結論拿它優先於「飛航天氣分類」，
+   * 因為分類只看能見度與雲高，雷雨＋40 節陣風的電報分類可能只是 VFR／MVFR（2026-12-13 麻糬 UX 審查 B-24）。
+   * 只看現在的觀測，不含 TEMPO／BECMG 的預報。
+   */
+  hazards: Array<"ts" | "gust" | "lowvis">;
+  /** 現在觀測的最大陣風（節）；沒有陣風為 null */
+  gustKt: number | null;
 }
 
 const STATIONS: Record<string, string> = {
@@ -243,7 +251,7 @@ const CATEGORY_EN: Record<FlightCategory, string> = { VFR: "VFR (visual flight, 
 export function decodeMetar(input: string, locale: Locale = "zh-Hant"): MetarResult {
   const en = locale === "en";
   const raw = input.replace(/=+\s*$/g, "").replace(/\s+/g, " ").trim();
-  const empty: MetarResult = { empty: true, raw, station: null, stationName: null, time: null, tokens: [], summary: [], category: null, categoryReason: null, unknown: [], valid: false };
+  const empty: MetarResult = { empty: true, raw, station: null, stationName: null, time: null, tokens: [], summary: [], category: null, categoryReason: null, unknown: [], valid: false, hazards: [], gustKt: null };
   if (!raw) return empty;
   const STN = en ? STATIONS_EN : STATIONS;
 
@@ -267,6 +275,8 @@ export function decodeMetar(input: string, locale: Locale = "zh-Hant"): MetarRes
   const trends: string[] = [];
   let remarks: string | null = null;
   let auto = false;
+  let thunder = false;
+  let gustKt: number | null = null;
   let inTrend = false; // 進了 BECMG／TEMPO 之後的欄位是「預報」，不要拿來覆蓋現在的觀測
   let sawMain = false;
   const TR = en ? TREND_EN : TREND;
@@ -341,7 +351,11 @@ export function decodeMetar(input: string, locale: Locale = "zh-Hant"): MetarRes
     }
     const w = decodeWind(t, en);
     if (w) {
-      if (!inTrend) windTxt = w;
+      if (!inTrend) {
+        windTxt = w;
+        const gm = t.match(/G(\d{2,3})(KT|MPS|KMH)$/);
+        if (gm) gustKt = Math.round(num(gm[1]) * (gm[2] === "MPS" ? 1.94384 : gm[2] === "KMH" ? 1 / 1.852 : 1));
+      }
       add(t, en ? (inTrend ? "Wind (forecast)" : "Wind") : inTrend ? "風（預報）" : "風", w);
       continue;
     }
@@ -389,7 +403,10 @@ export function decodeMetar(input: string, locale: Locale = "zh-Hant"): MetarRes
     }
     const wx = decodeWeather(t, en);
     if (wx) {
-      if (!inTrend) weather.push(wx);
+      if (!inTrend) {
+        weather.push(wx);
+        if (/^(RE)?(\+|-|VC)?TS/.test(t) && !t.startsWith("RE")) thunder = true;
+      }
       add(t, en ? (inTrend ? "Weather (forecast)" : "Weather") : inTrend ? "天氣（預報）" : "天氣", wx);
       continue;
     }
@@ -438,6 +455,8 @@ export function decodeMetar(input: string, locale: Locale = "zh-Hant"): MetarRes
     categoryReason: cat?.reason ?? null,
     unknown,
     valid: station != null && time != null,
+    hazards: [...(thunder ? (["ts"] as const) : []), ...(gustKt != null && gustKt >= 25 ? (["gust"] as const) : []), ...(visMeters != null && visMeters < 1600 ? (["lowvis"] as const) : [])],
+    gustKt,
   };
 }
 

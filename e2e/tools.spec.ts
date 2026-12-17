@@ -111,6 +111,24 @@ test("METAR 翻譯機：預設範例翻成白話、貼別的電報會重新解�
   await expect(page.getByText("LIFR", { exact: true }).first()).toBeVisible();
 });
 
+test("METAR 翻譯機：預設範例明標「範例」；雷雨＋陣風電報最上面先講雷雨與陣風（B-24）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/metar");
+  const badge = page.getByTestId("metar-example-badge");
+  await expect(badge).toContainText("範例", { timeout: 15_000 });
+  await expect(badge).toContainText("不是現在的天氣");
+  const bb = await badge.boundingBox();
+  expect(bb!.y + bb!.height).toBeLessThan(844); // 第一屏就看得到
+  await expect(async () => {
+    await page.getByRole("textbox").fill("METAR RCKH 131700Z 20020G40KT 9999 +TSRA FEW020CB BKN040 25/23 Q1008");
+    await expect(page.getByTestId("metar-hazard")).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.getByTestId("metar-hazard")).toContainText("雷雨");
+  await expect(page.getByTestId("metar-hazard")).toContainText("強陣風（到 40 節）");
+  await expect(page.getByTestId("metar-example-badge")).toHaveCount(0); // 改過內容就不再是範例
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test("METAR 翻譯機：貼亂字串只顯示「不是有效的 METAR」＋範例，不輸出天氣結論（中英頁）", async ({ page }) => {
   for (const [path, junk, msg, example] of [
     ["/tools/metar", "hello 今天天氣好嗎", "這不是有效的 METAR", "範例格式"],

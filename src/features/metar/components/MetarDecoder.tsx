@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { decodeMetar, METAR_EXAMPLE, METAR_STATIONS, stationName, type FlightCategory } from "@/features/metar/lib/metar";
 import type { Locale } from "@/shared/i18n/config";
 import CollapsePanel from "@/shared/ui/CollapsePanel";
@@ -32,14 +32,37 @@ const HEADLINE = {
   },
 } satisfies Record<string, Record<FlightCategory, string>>;
 
+// 最危險現象的結論（B-24）：有雷雨、強陣風、低能見度時，最上面一句先講它，再補飛航天氣分類
+function hazardLine(h: string[], gustKt: number | null, en: boolean): string | null {
+  if (h.length === 0) return null;
+  const parts = h.map((k) =>
+    k === "ts" ? (en ? "thunderstorms" : "雷雨") : k === "gust" ? (en ? `strong gusts (up to ${gustKt} kt)` : `強陣風（到 ${gustKt} 節）`) : en ? "very low visibility" : "能見度很低",
+  );
+  return en ? `Watch out: ${parts.join(", ")}.` : `要注意：${parts.join("、")}。`;
+}
+
 export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
   const [src, setSrc] = useState(METAR_EXAMPLE);
   const [icao, setIcao] = useState("RCKH");
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
+  // 預設的是固定範例、不是現在的天氣（B-24）：貼上或載入之後才算「你的電報」
+  const [isExample, setIsExample] = useState(true);
+  const [liveAt, setLiveAt] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const r = decodeMetar(src, locale);
+  const hazard = hazardLine(r.hazards, r.gustKt, en);
   const headline = r.category ? HEADLINE[en ? "en" : "zh"][r.category] : null;
+
+  // 結果在輸入框上方：載入／貼上之後把結果帶回畫面（動態減少時不用平滑捲動）
+  function showResult() {
+    requestAnimationFrame(() => {
+      const el = resultRef.current;
+      if (!el || el.getBoundingClientRect().top >= 0) return;
+      el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+  }
 
   async function load() {
     setLoading(true);
@@ -50,6 +73,9 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
       const d: { raw?: unknown; at?: unknown } = await res.json();
       if (typeof d.raw !== "string" || typeof d.at !== "number") throw new Error("unexpected shape");
       setSrc(d.raw);
+      setIsExample(false);
+      setLiveAt(new Date(d.at).toLocaleTimeString(en ? "en-GB" : "zh-TW", { hourCycle: "h23", hour: "2-digit", minute: "2-digit" }));
+      showResult();
       setNote(en ? `Loaded the latest ${icao} report (fetched at ${new Date(d.at).toLocaleTimeString("en-GB", { hourCycle: "h23" })})` : `已載入 ${icao} 最新電報（${new Date(d.at).toLocaleTimeString("zh-TW", { hourCycle: "h23" })} 抓到）`);
     } catch {
       setNote(en ? "Could not fetch the latest report. Try again later, or paste one yourself." : "抓不到最新電報，晚點再試，或直接貼上電報");
@@ -60,7 +86,23 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
 
   return (
     <div className="min-h-[420px]">
-      <div aria-live="polite">
+      <div aria-live="polite" ref={resultRef} className="scroll-mt-20">
+        {r.valid && (
+          <p data-testid={isExample ? "metar-example-badge" : "metar-source-badge"} className="mb-3 text-xs font-light text-(--muted) leading-relaxed">
+            <span className={`mr-2 rounded-sm border px-1.5 py-0.5 font-mono ${isExample ? "border-(--accent) text-(--accent)" : "border-(--border)"}`}>{isExample ? (en ? "SAMPLE" : "範例") : liveAt ? (en ? "LATEST" : "最新") : en ? "YOURS" : "你貼的"}</span>
+            {isExample
+              ? en
+                ? "A fixed sample report (Kaohsiung, day 28), not today's weather. Pick an airport and press Load for the latest."
+                : "這是固定的範例電報（高雄、28 日），不是現在的天氣。在下方選機場按「載入」才是最新的。"
+              : liveAt
+                ? en
+                  ? `NOAA Aviation Weather Center data, fetched at ${liveAt} (updated every 5 minutes at most).`
+                  : `資料：美國 NOAA 航空氣象中心，${liveAt} 抓到（伺服器最多 5 分鐘更新一次）。`
+                : en
+                  ? "Decoded from the text you pasted, in your browser only."
+                  : "解讀的是你貼上的文字，只在你的瀏覽器裡處理。"}
+          </p>
+        )}
         {r.empty ? (
           <p className="text-sm font-light text-(--text)">{en ? "Paste a METAR to see it decoded." : "貼上一份 METAR 看看。"}</p>
         ) : !r.valid ? (
@@ -82,10 +124,12 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
           </div>
         ) : (
           <>
-            {headline && (
+            {(hazard || headline) && (
               <p className="text-xl font-light leading-relaxed text-(--text) sm:text-2xl">
                 {r.stationName ? `${r.stationName}${en ? ": " : "："}` : r.station ? `${r.station}${en ? ": " : "："}` : ""}
-                {headline}
+                {hazard && <span data-testid="metar-hazard" className="text-(--warn)">{hazard}</span>}
+                {hazard && headline ? (en ? " Otherwise: " : "") : ""}
+                {headline && (hazard && !en ? `飛航天氣分類上：${headline}` : headline)}
               </p>
             )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -132,7 +176,12 @@ export default function MetarDecoder({ locale = "zh-Hant" }: { locale?: Locale }
           {en ? "Paste a METAR report (you can include the \"METAR\" prefix and the trailing \"=\")" : "貼上 METAR 電報（可以連「METAR」「=」一起貼）"}
           <textarea
             value={src}
-            onChange={(e) => setSrc(e.target.value)}
+            onChange={(e) => {
+              setSrc(e.target.value);
+              setIsExample(false);
+              setLiveAt(null);
+            }}
+            onPaste={showResult}
             rows={3}
             spellCheck={false}
             className="w-full rounded-sm border border-(--field-border) bg-(--bg) px-3 py-2 text-base text-(--text) font-mono leading-relaxed focus:border-(--accent) outline-hidden"

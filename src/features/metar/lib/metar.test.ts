@@ -103,3 +103,18 @@ describe("decodeMetar：有效性門檻（要有 ICAO 站碼＋ddhhmmZ）", () =
     expect(decodeMetar(METAR_EXAMPLE).valid).toBe(true);
   });
 });
+
+describe("decodeMetar：最危險現象（B-24）", () => {
+  it("雷雨＋40 節陣風：hazards 有雷雨與陣風，即使分類只是 VFR／MVFR", () => {
+    const r = decodeMetar("METAR RCKH 281800Z 20020G40KT 9999 +TSRA FEW020CB BKN040 25/23 Q1008");
+    expect(r.hazards).toEqual(["ts", "gust"]);
+    expect(r.gustKt).toBe(40);
+  });
+  it("預報（TEMPO）裡的雷雨不算現在；範例電報沒有危險現象", () => {
+    expect(decodeMetar("METAR RJFF 281830Z 30010KT 9999 FEW044 10/01 Q1021 TEMPO 30030G45KT TSRA").hazards).toEqual([]);
+    expect(decodeMetar(METAR_EXAMPLE).hazards).toEqual([]);
+  });
+  it("能見度低於 1600 公尺算低能見度", () => {
+    expect(decodeMetar("METAR RJTT 281800Z 00000KT 0400 FG VV001 10/10 Q1015").hazards).toEqual(["lowvis"]);
+  });
+});

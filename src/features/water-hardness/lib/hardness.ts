@@ -55,6 +55,17 @@ export const DATA = raw as unknown as Raw;
 /** 全台縣市（北到南、離島在後）。鍵跟底圖一致（用「台」不是「臺」） */
 export const COUNTIES = ["台北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣", "澎湖縣", "金門縣", "連江縣"] as const;
 
+/**
+ * 沒有鄉鎮數值的縣市有哪些行政區（B-25，2026-12-13）：搜尋「大安」時台北市大安區要列出來並說明沒資料，
+ * 不然只會看到台中市大安區、以為台北沒這個區。只列整個縣市都沒有行政區數值的三個（台北市、金門縣、連江縣）；
+ * 台水沒公布的個別鄉鎮不在這裡（底圖有、資料沒有的那些，畫面上是灰色）。
+ */
+export const NODATA_TOWNS: Record<string, readonly string[]> = {
+  台北市: ["中正區", "大同區", "中山區", "松山區", "大安區", "萬華區", "信義區", "士林區", "北投區", "內湖區", "南港區", "文山區"],
+  金門縣: ["金城鎮", "金湖鎮", "金沙鎮", "金寧鄉", "烈嶼鄉", "烏坵鄉"],
+  連江縣: ["南竿鄉", "北竿鄉", "莒光鄉", "東引鄉"],
+};
+
 export const COUNTY_EN: Record<string, string> = {
   台北市: "Taipei City", 新北市: "New Taipei City", 基隆市: "Keelung City", 桃園市: "Taoyuan City", 新竹市: "Hsinchu City", 新竹縣: "Hsinchu County", 苗栗縣: "Miaoli County", 台中市: "Taichung City", 彰化縣: "Changhua County", 南投縣: "Nantou County", 雲林縣: "Yunlin County", 嘉義市: "Chiayi City", 嘉義縣: "Chiayi County", 台南市: "Tainan City", 高雄市: "Kaohsiung City", 屏東縣: "Pingtung County", 宜蘭縣: "Yilan County", 花蓮縣: "Hualien County", 台東縣: "Taitung County", 澎湖縣: "Penghu County", 金門縣: "Kinmen County", 連江縣: "Lienchiang County",
 };

@@ -53,6 +53,38 @@ test.describe("自來水硬度地圖（中文）", () => {
     await expect(page.locator(".wh-result")).toContainText("沒有涵蓋");
   });
 
+  test("搜尋「大安」：除了台中市大安區，也列出台北市大安區並說明沒有資料；點進去看原因（B-25）", async ({ page }) => {
+    await page.getByRole("searchbox").fill("大安");
+    await expect(page.getByRole("button", { name: "台中市大安區", exact: true })).toBeVisible();
+    const nd = page.getByTestId("wh-nodata-hit").first();
+    await expect(nd).toContainText("台北市大安區");
+    await expect(nd).toContainText("沒有資料");
+    await nd.click();
+    await expect(page.locator(".wh-result")).toContainText("沒有各行政區的對照");
+  });
+
+  test("手機（390px）：圖例與資料日期在地圖上方、第一屏看得到（B-25）", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/tools/water-hardness", { waitUntil: "networkidle" });
+    await expect(page.locator(".elx-map svg")).toBeVisible();
+    const leg = page.locator(".wh-legend");
+    const lb = await leg.boundingBox();
+    const mb = await page.locator(".elx-map").boundingBox();
+    expect(lb!.y + lb!.height).toBeLessThan(844);
+    expect(lb!.y).toBeLessThan(mb!.y);
+    await expect(leg).toContainText("資料集更新於");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("滑鼠掃過鄉鎮地圖不會換掉選區，要點了才選（B-25 捲動誤觸）", async ({ page }) => {
+    await page.goto("/tools/water-hardness?county=" + encodeURIComponent("高雄市") + "&town=" + encodeURIComponent("鳳山"), { waitUntil: "networkidle" });
+    await expect(page.locator(".wh-result h2")).toContainText("鳳山區");
+    const p = await page.locator('.elx-map path[aria-label*="小港"]').first().boundingBox();
+    await page.mouse.move(p!.x + p!.width / 2, p!.y + p!.height / 2);
+    await page.waitForTimeout(300);
+    await expect(page.locator(".wh-result h2")).toContainText("鳳山區");
+  });
+
   test("點地圖上的鄉鎮 → 上面的結果跟著變；灰色的點不動", async ({ page }) => {
     await countySel(page).selectOption("台南市");
     await expect(page.locator('.elx-map path[role="button"]').first()).toBeVisible();

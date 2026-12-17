@@ -6,7 +6,7 @@ import "@/features/election-map/components/election.css";
 import "./water.css";
 import { loadCountyGeo, loadTownGeo } from "@/features/election-map/lib/loader";
 import type { CountyGeo, TownGeo } from "@/features/election-map/lib/types";
-import { buildCountyMap, buildWaterMap, CLASS_SOURCE, classFill, CLASSES, classify, COUNTIES, COUNTY_EN, countyStat, type CountyStat, DATA, fillFor, LIMIT_MG_L, LIMIT_SOURCE, classCounts, lookup, nationalMean, summary, townsByName, townsOf } from "@/features/water-hardness/lib/hardness";
+import { buildCountyMap, buildWaterMap, CLASS_SOURCE, classFill, CLASSES, classify, COUNTIES, COUNTY_EN, countyStat, type CountyStat, DATA, fillFor, LIMIT_MG_L, LIMIT_SOURCE, classCounts, lookup, NODATA_TOWNS, nationalMean, summary, townsByName, townsOf } from "@/features/water-hardness/lib/hardness";
 
 // 台灣自來水硬度地圖（2026-12-02）：第一屏是「選你住的地方 → 軟水或硬水」，地圖在下面。
 // 2026-12-02 改版：地圖預設是全台縣市（顏色＝縣市內鄉鎮的簡單平均），點縣市看摘要（平均、範圍、算法）、「看各鄉鎮」才縮放進去；搜尋與下拉選單仍可直接跳到鄉鎮。
@@ -18,6 +18,7 @@ type Loc = "zh-Hant" | "en";
 const T = {
   "zh-Hant": {
     search: "搜尋鄉鎮市區", searchPh: "輸入鄉鎮名，例如 板橋、鳳山", county: "縣市", town: "鄉鎮市區", pickCounty: "選縣市", pickTown: "選鄉鎮市區",
+    noDataHit: (c: string) => `${c}沒有各行政區的數值，點進去看原因`, noDataTag: "沒有資料", noDataHeading: "同名但沒有資料的地方：",
     noHit: "找不到。可以改用下面的縣市、鄉鎮選單。", unit: "毫克／公升（mg/L，以碳酸鈣計）",
     limit: "法定上限", ofLimit: (p: number) => `約為上限的 ${p}%`, belowLimit: "低於飲用水水質標準的上限",
     src: "資料來源", srcWhat: "台灣自來水公司「用戶水質資訊公開」", updated: "資料集更新於", noDate: "資料沒有附採樣日期，數值是台水公布的該鄉鎮代表值，不是你家水龍頭的實測。",
@@ -51,6 +52,7 @@ const T = {
   },
   en: {
     search: "", searchPh: "", county: "County / city", town: "Township / district", pickCounty: "Choose a county or city", pickTown: "Choose a district",
+    noDataHit: (c: string) => c, noDataTag: "", noDataHeading: "",
     noHit: "", unit: "mg/L as CaCO₃",
     limit: "Legal limit", ofLimit: (p: number) => `about ${p}% of the limit`, belowLimit: "below the limit in Taiwan's drinking water quality standards",
     src: "Source", srcWhat: "Taiwan Water Corporation, “Water Quality Information Disclosure”", updated: "dataset last updated", noDate: "The data has no sampling date. The value is the figure Taiwan Water publishes for that township, not a measurement at your tap.",
@@ -169,6 +171,14 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
     for (const c of Object.keys(DATA.towns)) for (const r of townsByName(c)) if (`${c}${r.name}`.replaceAll("臺", "台").includes(s) || r.k.includes(s)) out.push({ c, k: r.k, name: r.name });
     return out.slice(0, 8);
   })();
+  // 搜到的名字在「整個縣市沒有行政區數值」的地方（台北市大安區…）：列出來並說明沒資料，不要只給同名的別縣市
+  const noDataHits = (() => {
+    const s = q.trim().replaceAll("臺", "台");
+    if (s.length < 1) return [];
+    const out: { c: string; name: string }[] = [];
+    for (const [c, names] of Object.entries(NODATA_TOWNS)) for (const name of names) if (`${c}${name}`.includes(s)) out.push({ c, name });
+    return out.slice(0, 6);
+  })();
 
   const pick = (c: string, k: string) => {
     setCounty(c);
@@ -241,9 +251,16 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         )}
         {!en && q.trim() && (
           <ul className="wh-hits" aria-live="polite">
-            {hits.length === 0 ? <li className="elx-pt">{t.noHit}</li> : hits.map((h) => (
+            {hits.length === 0 && noDataHits.length === 0 ? <li className="elx-pt">{t.noHit}</li> : hits.map((h) => (
               <li key={`${h.c}/${h.k}`}>
                 <button type="button" onClick={() => pick(h.c, h.k)}>{h.c}{h.name}</button>
+              </li>
+            ))}
+            {noDataHits.map((h) => (
+              <li key={`nodata/${h.c}${h.name}`} data-testid="wh-nodata-hit">
+                <button type="button" className="wh-nodata-hit" onClick={() => { drillIn(h.c); setQ(""); }}>
+                  {h.c}{h.name}<small>{t.noDataTag}：{t.noDataHit(h.c)}</small>
+                </button>
               </li>
             ))}
           </ul>
@@ -321,8 +338,18 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
         ))}
       </div>
 
+      <div className="wh-legend" role="list" aria-label={t.legend}>
+        {CLASSES.map((c) => (
+          <span key={c.id} role="listitem">
+            <i style={{ background: classFill(c) }} />
+            {en ? c.en : c.zh} {c.range}
+          </span>
+        ))}
+        <span role="listitem"><i className="wh-none" />{t.none}</span>
+        <span role="listitem" className="wh-asof">{t.updated} {DATA.sourceUpdated.taiwater}</span>
+      </div>
       {failed && <p role="alert" className="elx-error">{t.error}</p>}
-      <div onPointerLeave={() => setHover(null)}>
+      <div className="wh-mapbox" onPointerLeave={() => setHover(null)}>
         <ElectionMap
           view={view}
           sel={sel}
@@ -333,7 +360,8 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
           lang={en ? "zh-Hant" : undefined}
           loadingText={t.loading}
           kbdHint={t.kbd}
-          hoverSelect={drilled}
+          // 滑鼠移過不選取（B-25）：捲頁時地圖跑到游標下面會觸發 pointerenter、悄悄換掉選區，且返回無法復原；只有點擊才選（hover 仍更新下方讀數）
+          hoverSelect={false}
           onHover={setHover}
         />
       </div>
@@ -345,15 +373,6 @@ export default function WaterApp({ locale = "zh-Hant" }: { locale?: Loc }) {
           <button type="button" className="wh-go" onClick={() => drillIn(peek)}>{peekSt ? t.seeTowns : t.seeMap}</button>
         </section>
       )}
-      <div className="wh-legend" role="list" aria-label={t.legend}>
-        {CLASSES.map((c) => (
-          <span key={c.id} role="listitem">
-            <i style={{ background: classFill(c) }} />
-            {en ? c.en : c.zh} {c.range}
-          </span>
-        ))}
-        <span role="listitem"><i className="wh-none" />{t.none}</span>
-      </div>
       <p className="wh-read" aria-live="polite">{readout ? (en ? <span lang="zh-Hant">{readout}</span> : readout) : drilled ? t.readoutNone : t.readoutNat}</p>
       <p className="elx-note">{drilled ? t.legendNote : t.natLegendNote}</p>
 
