@@ -92,7 +92,7 @@ function Row({ n, locale }: { n: SakuraNormal; locale: Locale }) {
       {locale === "zh-Hant" && jmcBloom(n.id) && (
         <p className="mt-2 text-sm font-light text-(--text)" data-testid="sakura-jmc-row">
           <span className="tabular-nums">{fmt(jmcBloom(n.id)!.date)}</span> 預測開花
-          <span className="text-(--muted)"> · JMC 第 1 回預測（12/17），比平年早 {-jmcBloom(n.id)!.diff} 天；下面是平年值，對照用</span>
+          <span className="text-(--muted)"> · JMC 第 1 回預測（12/17），{jmcBloom(n.id)!.diff === 0 ? "與平年值相同" : `比平年早 ${-jmcBloom(n.id)!.diff} 天`}；下面是平年值，對照用</span>
         </p>
       )}
       <dl className="mt-3 grid grid-cols-2 gap-4">
@@ -277,10 +277,9 @@ export function ForecastLinks({ locale = "zh-Hant" }: { locale?: Locale }) {
   );
 }
 
-/** 2027 第 1 回預測（JMC，2026-12-17）：放在第一屏。只列新聞稿核對得到的數字；沒預測的城市（福岡等）維持平年值並標明 */
+/** 2027 第 1 回預測（JMC，2026-12-17）：放在第一屏。福岡（第一列）、東京、京都的預測開花日；滿開日這一回沒有公布，標平年值對照 */
 export function Jmc2027Panel() {
-  const fk = SAKURA_NORMALS.find((n) => n.id === "fk")!;
-  const rows = (["tokyo", "nagoya", "sapporo"] as const).map((id) => ({ n: SAKURA_NORMALS.find((x) => x.id === id)!, f: JMC_2027_1.bloom[id] }));
+  const rows = (["fk", "tokyo", "kyoto"] as const).map((id) => ({ n: SAKURA_NORMALS.find((x) => x.id === id)!, f: JMC_2027_1.bloom[id] }));
   const fmt = (d: [number, number]) => fmtMD(d, "zh-Hant");
   return (
     <section className="mb-8 rounded-sm border border-(--border) p-4" aria-labelledby="sakura-forecast" data-testid="sakura-jmc">
@@ -288,19 +287,19 @@ export function Jmc2027Panel() {
       <ul className="mt-3 grid gap-2 text-sm font-light text-(--text) sm:grid-cols-3">
         {rows.map(({ n, f }) => (
           <li key={n.id} className="rounded-sm bg-(--surface) px-3 py-2">
-            <span className="block text-xs text-(--muted)">{cityName(n, "zh-Hant")}{n.id === "tokyo" ? "（全國最早）" : ""}</span>
+            <span className="block text-xs text-(--muted)">{cityName(n, "zh-Hant")}{n.id === "tokyo" ? "（全國最早）" : ""} · JMC 第 1 回預測（12/17）</span>
             <span className="text-xl tabular-nums">{fmt(f.date)}</span> 開花
-            <span className="block text-xs text-(--muted)">預測 · 平年 {fmt(n.bloom)}，早 {-f.diff} 天</span>
+            <span className="block text-xs text-(--muted)">{f.diff === 0 ? "與平年值相同" : `比平年早 ${-f.diff} 天`} · 滿開 平年值 {fmt(n.full)}</span>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-sm font-light text-(--text) leading-relaxed text-pretty">
-        福岡：新聞稿沒有單獨日期，九州整體是「{JMC_2027_1.kyushu}」，先看<strong className="font-normal">平年值 {fmt(fk.bloom)} 開花、{fmt(fk.full)} 滿開</strong>（不是預測）。滿開日這一回沒有公布。
+        這一回只公布開花日，沒有滿開日；滿開欄是氣象廳平年值，不是預測。九州整體「{JMC_2027_1.kyushu}」。下一回公布後會更新，出發前再確認。
       </p>
       <p className="mt-2 text-xs font-light text-(--muted) leading-relaxed text-pretty">
-        資料：{JMC_2027_1.issuer}第 1 回預測（{JMC_2027_1.issued}，
+        出處：日本氣象株式會社 第1回桜の開花予想（{JMC_2027_1.issued}，
         <a href={JMC_2027_1.url} target="_blank" rel="noopener noreferrer" className={link}>PR TIMES 新聞稿</a>
-        ）。預測會再更新，出發前再確認。其他機構的預測：
+        ）。其他機構的預測：
       </p>
       <ForecastLinks />
     </section>

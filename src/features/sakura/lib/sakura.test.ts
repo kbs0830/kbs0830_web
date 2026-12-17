@@ -43,20 +43,20 @@ describe("櫻花頁問答", () => {
     for (const it of ja) expect(zhOnlyChar(it.q + it.a), it.q).toBeNull();
     for (const it of en) expect(/[぀-ヿ㐀-鿿]/.test(it.q + it.a), it.q).toBe(false);
   });
-  it("問答裡的數字跟資料一致（東京 3/24 開花、3/31 滿開）", () => {
+  it("問答裡的數字跟資料一致（JMC 預測、平年滿開）", () => {
     const first = toolFaq("/tools/sakura", "zh-Hant")[0].a;
-    expect(first).toContain("東京 3/24 開花、3/31 滿開");
-    expect(first).toContain("東京 3/19 開花");
+    expect(first).toContain("福岡 3/22（與平年值相同）");
+    expect(first).toContain("東京 3/19");
   });
 });
 
 describe("JMC 2027 第 1 回預測", () => {
-  it("預測開花日 = 平年值 + 差距天數（新聞稿：東京早 5、名古屋早 4、札幌早 11）", () => {
-    for (const id of ["tokyo", "nagoya", "sapporo"] as const) {
+  it("預測開花日 = 平年值 + 差距天數（JMC 第 1 回 8 城）", () => {
+    for (const id of ["fk", "tokyo", "kyoto", "osaka", "nagoya", "kanazawa", "sendai", "sapporo"] as const) {
       const n = SAKURA_NORMALS.find((x) => x.id === id)!;
       const f = jmcBloom(id)!;
       expect(dayOfYear(f.date) - dayOfYear(n.bloom), id).toBe(f.diff);
     }
-    expect(jmcBloom("fk")).toBeUndefined();
+    expect(jmcBloom("hiroshima")).toBeUndefined();
   });
 });

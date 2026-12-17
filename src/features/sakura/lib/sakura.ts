@@ -77,22 +77,27 @@ export const LAST_YEAR_DIFF: Partial<Record<JpCityId, { bloom: [number, number];
 };
 
 
-/** 日本気象株式会社（JMC）「2027 年第 1 回 桜の開花・満開予想」（2026-12-17 公布）。
- *  只放新聞稿本文核對得到的數字（2026-12-17 讀 PR TIMES）：東京 3/19（比平年早 5 天、全國最早）、名古屋 3/20（早 4 天）、札幌 4/20（早 11 天）。
- *  新聞稿本文沒有任何城市的滿開日，也沒有福岡、京都等城市的日期（只寫九州「平年並みか遅め」），所以這裡不放；沒列的城市維持平年值並標「平年值」，不要自己補。 */
+/** 日本気象株式会社（JMC）「2027 年第 1 回 桜の開花予想」（2026-12-17 公布，PR TIMES 新聞稿）。
+ *  開花日取自新聞稿裡的預測圖（站主與總機 2026-12-17 對照）：札幌 4/20、青森 4/10、金澤 3/28、仙台 3/31、京都 3/24、福岡 3/22、東京 3/19、名古屋 3/20、大阪 3/24。
+ *  只有開花、沒有滿開；廣島、長野不在圖上，青森本頁沒有這一城，都不放。沒預測的城市維持平年值並標「平年值」，不要自己補。
+ *  diff＝預測開花日減平年值（天，負＝比平年早），由單元測試對照 SAKURA_NORMALS。 */
 export const JMC_2027_1 = {
   issuer: "日本気象株式会社（JMC）",
   edition: "第 1 回",
   issued: "2026-12-17",
-  issuedMD: [12, 17] as [number, number],
+  /** 新聞稿網址 */
   url: "https://prtimes.jp/main/html/rd/p/000000022.000135496.html",
-  /** 預測開花日（月-日）與比平年早幾天 */
   bloom: {
+    fk: { date: [3, 22] as [number, number], diff: 0 },
     tokyo: { date: [3, 19] as [number, number], diff: -5 },
+    kyoto: { date: [3, 24] as [number, number], diff: -2 },
+    osaka: { date: [3, 24] as [number, number], diff: -3 },
     nagoya: { date: [3, 20] as [number, number], diff: -4 },
+    kanazawa: { date: [3, 28] as [number, number], diff: -6 },
+    sendai: { date: [3, 31] as [number, number], diff: -8 },
     sapporo: { date: [4, 20] as [number, number], diff: -11 },
   } satisfies Partial<Record<JpCityId, { date: [number, number]; diff: number }>>,
-  /** 九州的區域展望（新聞稿：平年並みか遅め），福岡沒有單獨日期 */
+  /** 九州的區域展望（新聞稿文字） */
   kyushu: "平年並みか遅め",
 } as const;
 

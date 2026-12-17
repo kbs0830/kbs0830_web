@@ -161,19 +161,22 @@ test("中文頁日期檢查：還沒選日期就有平年判定（東京 3/24 �
   await expect(page.locator("#sakura-forecast")).toContainText("2027 櫻花預測 · JMC 第 1 回（12/17 公布）");
 });
 
-// 2026-12-17 套上 JMC 第 1 回預測：新聞稿核對得到的只有東京 3/19、名古屋 3/20、札幌 4/20 的開花日；福岡沒有單獨日期，要標平年值
-test("中文頁第一屏有 JMC 第 1 回預測：東京 3/19、福岡標平年值、手機不橫滑", async ({ page }) => {
+// 2026-12-17 套上 JMC 第 1 回預測：福岡 3/22（與平年值相同）、東京 3/19、京都 3/24 在第一屏，滿開欄標平年值
+test("中文頁第一屏有 JMC 第 1 回預測：福岡 3/22、東京 3/19、京都 3/24，滿開標平年值、手機不橫滑", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tools/sakura");
   const panel = page.getByTestId("sakura-jmc");
-  await expect(panel).toContainText("東京");
-  await expect(panel).toContainText("3/19");
-  await expect(panel).toContainText("3/20");
-  await expect(panel).toContainText("4/20");
-  await expect(panel).toContainText("平年值 3/22 開花、3/31 滿開");
+  const items = panel.locator("ul").first().locator("li");
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toContainText("福岡");
+  await expect(items.nth(0)).toContainText("3/22");
+  await expect(items.nth(0)).toContainText("JMC 第 1 回預測（12/17）");
+  await expect(items.nth(0)).toContainText("滿開 平年值 3/31");
+  await expect(items.nth(1)).toContainText("3/19");
+  await expect(items.nth(2)).toContainText("3/24");
   await expect(panel).toContainText("不是預測");
   expect((await panel.boundingBox())!.y).toBeLessThan(844);
-  await expect(page.getByTestId("sakura-jmc-row")).toHaveCount(3);
+  await expect(page.getByTestId("sakura-jmc-row")).toHaveCount(8);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
