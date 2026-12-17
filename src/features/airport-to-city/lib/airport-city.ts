@@ -67,7 +67,7 @@ export interface CityAirport {
 // 英文頁的官方來源名稱（資料裡的 label 是中文；英文頁不能有漢字）。key 是網址的 host
 const SRC_EN: Record<string, string> = {
   "www.fukuoka-airport.jp": "Fukuoka Airport: access",
-  "subway.city.fukuoka.lg.jp": "Fukuoka City Transportation Bureau",
+  "subway.city.fukuoka.lg.jp": "Fukuoka City Transportation Bureau, Fukuoka City Subway fare table (from April 1, 2026)",
   "www.narita-airport.jp": "Narita Airport: access",
   "www.jreast.co.jp": "JR East: Narita Express",
   "tokyo-haneda.com": "Tokyo International Airport (Haneda): access by train and monorail",
@@ -128,12 +128,13 @@ export const AIRPORTS: CityAirport[] = [
         name: { zh: "福岡市地下鐵空港線", en: "Fukuoka City Subway (Kuko Line)" },
         to: { zh: "博多站（JR 新幹線）", en: "Hakata Station (JR, Shinkansen)" },
         min: 5,
-        fare: { min: 260, max: 270 },
+        // 福岡市交通局料金表（令和8年4月1日〜）2 區 大人 260 円，2026-12-17 總機查證
+        fare: { min: 260 },
         how: {
           zh: "搭空港線往「姪浜」方向，福岡空港站→博多站只有一站。國內線航廈改札口出來即是；日本的交通 IC 卡（Suica、ICOCA 等）可以直接刷。",
           en: "Take the Kuko Line toward Meinohama; Hakata is the very next stop after Fukuoka Airport Station. Suica, ICOCA and other transit IC cards work at the gates.",
         },
-        src: { label: "福岡市交通局（地下鉄）", url: subwayFuk },
+        src: { label: "福岡市交通局《福岡市地下鉄料金表》（令和8年4月1日起）", url: "https://subway.city.fukuoka.lg.jp/fare/ryokin.php" },
       },
       {
         id: "subway-tenjin",
@@ -141,12 +142,13 @@ export const AIRPORTS: CityAirport[] = [
         name: { zh: "福岡市地下鐵空港線", en: "Fukuoka City Subway (Kuko Line)" },
         to: { zh: "天神站（逛街、住宿多）", en: "Tenjin Station (shopping, many hotels)" },
         min: 11,
-        fare: { min: 260, max: 270 },
+        // 福岡市交通局料金表（令和8年4月1日〜）2 區 大人 260 円，2026-12-17 總機查證
+        fare: { min: 260 },
         how: {
           zh: "同一條空港線，博多站之後再三站就是天神；不用換車。要去西鐵福岡（天神）站，出站再走幾分鐘。",
           en: "Same Kuko Line, three more stops past Hakata, no transfer. The Nishitetsu Fukuoka (Tenjin) station is a short walk from the subway station.",
         },
-        src: { label: "福岡機場：交通接駁（地下鐵）", url: "https://www.fukuoka-airport.jp/access/subway.html" },
+        src: { label: "福岡市交通局《福岡市地下鉄料金表》（令和8年4月1日起）", url: "https://subway.city.fukuoka.lg.jp/fare/ryokin.php" },
       },
     ],
     intl: { shuttleId: "shuttle", viaIds: ["subway-hakata", "subway-tenjin"] },
@@ -164,10 +166,10 @@ export const AIRPORTS: CityAirport[] = [
       },
       {
         q: "福岡機場到博多、天神的地鐵票價？",
-        a: "約 260～270 日圓（單程）。各來源寫法略有不同，票價可能調整，搭乘前以福岡市交通局公告為準。",
+        a: "單程 260 日圓（大人；小孩 130 日圓），福岡市交通局料金表 2 區。票價可能調整，搭乘前以福岡市交通局公告為準。",
         qEn: "How much is the subway from Fukuoka Airport to Hakata or Tenjin?",
-        aEn: "About 260 to 270 yen one way. Sources differ slightly and fares can change, so check the Fukuoka City Transportation Bureau before you ride.",
-        source: { label: "福岡市交通局", url: subwayFuk },
+        aEn: "260 yen one way for adults (130 yen for children), zone 2 on the Fukuoka City Subway fare table. Fares can change, so check the Fukuoka City Transportation Bureau before you ride.",
+        source: { label: "福岡市交通局《福岡市地下鉄料金表》（令和8年4月1日起）", url: "https://subway.city.fukuoka.lg.jp/fare/ryokin.php" },
       },
       {
         q: "從國際線航廈怎麼搭地鐵？",
