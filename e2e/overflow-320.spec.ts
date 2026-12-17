@@ -9,7 +9,7 @@ import { pickScanPaths, sitemapPaths } from "./sitemap-scan";
 // - 常見修法：flex／grid 子項加 min-w-0、grid 用 minmax(0, 1fr)、長網址用 wrap-anywhere＋<wbr>、不換行的列加 flex-wrap
 // - 160 多頁，CI 跑 next dev 每個路由要即時編譯，拆成 3 份讓 3 個 worker 平行跑
 const WIDTH = 320;
-const SHARDS = 3;
+const SHARDS = 8;
 
 // service worker 不裝：它自己發的請求不吃 Playwright 換的 UA，對正式站跑時會被當成一般請求寫進 server.log，版面也不靠它
 test.use({ viewport: { width: WIDTH, height: 700 }, serviceWorkers: "block" });

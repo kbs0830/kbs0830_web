@@ -78,6 +78,7 @@
     再拿最新 build 的 `sitemap.xml.body`（測試站自己的 `.next-test-<port>`，或正式站 `.live/.next-a|b`）展開動態參數成實際網址，用 `=<網址>`（只有那一頁）放進 `E2E_SCAN_ROUTES`。log 會印 `元件 X → 加掃 N 頁（路由 a、b…）`。
     全部元件加起來超過 `scanAffectedMax`（150）頁：**總機 `--merge` 直接改全站掃描**，工人不加這些頁、印「留給總機」。實例：`JaOutfitGuide.tsx` → 93 個路由檔、588 頁（CityWeatherPage／CityMonthPage 三語共用，台灣三城也 import 同一檔）→ 全站掃描。
     找不到 sitemap 時退回路由前綴、用路由檔數估（> 15 個算超過）。新的功能資料夾不用維護任何對照
+  - **template**（`E2E_SCAN_MODE=template`，2026-12-17）：**總機 `--merge` 遇到「改到全域樣式／layout／共用元件」或元件影響超過 150 頁時用這個，不再是 full**。原因：sitemap 從約 1280 頁長到 1565 頁（多的幾乎都是天氣城市×月份、機場航線、文章這種同模板頁），full 逐頁掃在合併時每片超過 600～900 秒逾時。做法：同模板（`<城市>-weather` 當同一個、語言分開）每族 10 頁（平均分布），沒有同模板的頁（每個工具、單獨頁）全掃，約 335 頁；三支都拆 8 份（原本 3～4 份，合併 8 個 worker 排不滿）。`--full` 照舊每一頁，每晚 nightly-scan 也是每一頁（規則一條沒放寬）
   - **full**（沒設環境變數的預設，所以直接 `playwright test`、CI 的 e2e.yml、部署後的 overflow-check 都照舊每頁掃；或 `test-server.js e2e --full`）：每一頁。**改到全域樣式／layout／共用元件／i18n／依賴（`e2e-map.json` 的 `scanFull`）會自動改成 full**
   - **每晚完整掃描**：watchdog 掛 `scripts/nightly-scan.ps1`，03:00～06:00 對正式站跑三支的 full，有問題寄信（細節在 kbs-ops `parts/05.md`）。所以平常抽樣漏掉的頁，最晚隔天早上就會被抓到
   - **只改文件／scripts／.claude／單元測試時不用排 build**：`node scripts/test-server.js start --if-needed`（可加 `--base`）先看這批要不要跑 E2E，沒有就直接結束、不 build、不開站。排隊時每 30 秒本來就會印「前面還有 N 個，大約等 M 分鐘」（依歷史平均）

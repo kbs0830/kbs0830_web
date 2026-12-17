@@ -652,8 +652,10 @@ async function e2e(a) {
   if (scan.capped) console.log(`${scan.capWhy}：${isMerge(a) ? "改用全站掃描" : "工人不加掃這些頁，留給總機 --merge 全站掃描"}`);
   if (scan.deferred && scan.deferred !== scan.capWhy) console.log(`全站掃描留給總機：這批改到 ${scan.deferred}（影響每一頁），工人只掃抽樣＋改到的頁；合併後由總機 --merge 全掃`);
   if (a.full || scan.full) {
-    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：每一頁都掃（${a.full ? "--full" : scan.capped ? scan.capWhy : `改到 ${scan.why}，影響每一頁`}）`);
-    extraEnv = { ...extraEnv, E2E_SCAN_MODE: "full" };
+    // 2026-12-17：總機 --merge 自動升級的全站掃描改按模板抽樣（template，約 335 頁）；sitemap 1565 頁逐頁掃每片超過 600～900 秒逾時。--full 照舊每一頁，每晚 nightly-scan 也是每一頁
+    const tpl = !a.full && isMerge(a);
+    console.log(`全站掃描（csp、a11y-sitemap、overflow-320）：${tpl ? "每個模板抽 10 頁、單獨的頁全掃（逐頁全掃每晚跑，要現在全掃加 --full）" : "每一頁都掃"}（${a.full ? "--full" : scan.capped ? scan.capWhy : `改到 ${scan.why}，影響每一頁`}）`);
+    extraEnv = { ...extraEnv, E2E_SCAN_MODE: tpl ? "template" : "full" };
     // 2026-12-08 修：以前只設 E2E_SCAN_MODE，沒被規則挑到的掃描 spec 根本沒跑（首頁改版那批印了「每一頁都掃」卻 0 項掃描）
     if (a.changed && targets.length > 0) targets = [...new Set([...targets, ...SCAN_SPECS.map((n) => `e2e/${n}.spec.ts`)])];
   } else {

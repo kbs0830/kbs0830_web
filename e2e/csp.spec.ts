@@ -6,7 +6,7 @@ import { pickScanPaths, sitemapPaths } from "./sitemap-scan";
 // 新增外部資源忘了加進 next.config.ts 的 CSP，這支會擋下來。
 // 掃哪些頁（2026-12-02）：平常合併只掃抽樣＋這批改到的頁，每頁一個都不少的完整掃描每晚跑（e2e/sitemap-scan.ts）。
 // 拆 4 份平行跑（2026-12-02）：原本一個測試走完整個 sitemap（約 3 分鐘），是整套 E2E 最長的單一測試；每份各看 sitemap 的 1/4（跟 overflow-320 同一招）
-const SHARDS = 4;
+const SHARDS = 8;
 for (let shard = 0; shard < SHARDS; shard++) {
   test(`sitemap 每一頁都沒有 CSP 違規（${shard + 1}/${SHARDS}）`, async ({ page, request }) => {
     // 2026-11-27：sitemap 頁數從約 30 長到 60 多（文章、工具、/ask…），CI 的 `next dev` 每頁還要即時編譯，240 秒不夠（CI 兩次都在這逾時）

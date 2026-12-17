@@ -11,9 +11,9 @@ import { pickScanPaths, sitemapPaths } from "./sitemap-scan";
 // 新增頁面進 sitemap 就自動被掃，不用記得改測試。
 const COVERED = new Set(["/", "/en", "/blog", "/blog/task-scheduler-72-hours", "/projects/foodlens-advisor", "/projects/yen-rate-analyzer", "/projects/aqi-classification", "/resume", "/stats", "/flights", "/hotels", "/radar", "/airports", "/changelog", "/status", "/colophon", "/developers", "/travel"]);
 
-// 拆 4 份平行跑（2026-12-02）：原本一個測試掃完全部（約 5 分鐘），是整套 E2E 最長的單一測試。
+// 拆 8 份（2026-12-17，sitemap 1565 頁、合併 8 個 worker 4 份排不滿）；原本拆 4 份（2026-12-02）：原本一個測試掃完全部（約 5 分鐘），是整套 E2E 最長的單一測試。
 // 抽樣清單（paths）每份都一樣算，各取 i % SHARDS === shard 的那幾頁，加起來跟原本掃的頁面完全相同
-const SHARDS = 4;
+const SHARDS = 8;
 for (let shard = 0; shard < SHARDS; shard++) {
   test(`a11y（sitemap 其餘頁面，淺色＋深色）（${shard + 1}/${SHARDS}）`, async ({ page, request }) => {
     test.setTimeout(900_000);
