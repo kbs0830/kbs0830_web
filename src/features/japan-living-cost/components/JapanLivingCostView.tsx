@@ -26,6 +26,7 @@ export default function JapanLivingCostView() {
       intro="選身分、城市、剛到或第二年起，填房租、伙食、交通，算出每個月要準備多少；國民健康保險、國民年金、住民稅照官方公布的率算，附出處與查證日。"
     >
       <ToolJsonLd href={HREF} />
+      <p className="text-xs font-light text-(--muted)">查證日：{CHECKED} · 來源：日本年金機構、福岡市、東京特別區、厚生勞動省公布的數字（出處列在頁尾）</p>
       {/* fallback 高度：身分三格＋五格支出＋工時，手機約 1300px、桌機約 800px */}
       <Suspense fallback={<div className="min-h-[1300px] sm:min-h-[800px]" />}>
         <LivingCost />

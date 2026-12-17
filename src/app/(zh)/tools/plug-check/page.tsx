@@ -21,6 +21,7 @@ export default function Page() {
   return (
     <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Plug Check" title={<>出國電器相容檢查</>} intro="日本是 100V，台灣是 110V。吹風機、筆電、電鍋能不能帶去？先點電器看答案，再用標示詳細判斷。">
       <ToolJsonLd href="/tools/plug-check" />
+      <p className="text-xs font-light text-(--muted)">資料性質：各地標稱電壓與頻率（官方規定值，沒有查證日期）＋經驗法則判斷，不是安規認證。</p>
       {/* 佔位高度＝工具載入後的實際高度（手機 411px／桌機 1280px 量的，上限 900px）：原本 min-h-[420px] 太矮，A21s 上工具出現時把下面的說明往下推（2026-11-30，CLS 最高 0.081） */}
       <Suspense fallback={<div className="min-h-[900px] sm:min-h-[886px]" />}>
         <PlugCheck />

@@ -61,3 +61,11 @@ for (const scheme of ["light", "dark"] as const) {
     expect(res.violations.map((v) => v.id)).toEqual([]);
   });
 }
+
+test("第一屏有查證日與來源（390 寬）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/japan-living-cost");
+  const el = page.getByText("查證日：2026-12-12").first();
+  await expect(el).toBeVisible();
+  expect(await el.evaluate((n) => n.getBoundingClientRect().bottom)).toBeLessThanOrEqual(844);
+});

@@ -92,6 +92,22 @@ function SectionTitle({ children }: { children: string }) {
   return <h2 className="mb-3 text-[11px] text-(--muted) font-mono tracking-[0.2em] uppercase">{children}</h2>;
 }
 
+/** 切換列上的城市名：「福岡機場」→「福岡」、「Fukuoka Airport」→「Fukuoka」 */
+function navName(a: CityAirport, en: boolean): string {
+  return en ? a.name.en.replace(/ Airport$/, "") : a.name.zh.replace(/機場$/, "");
+}
+
+/** 總覽卡上的票價區間：這個機場所有搭法（不含免費接駁）有數字的票價，最低到最高；全都沒有數字回 null */
+function fareSpan(a: CityAirport, en: boolean): string | null {
+  const f = a.modes.filter((m) => m.kind !== "free" && m.fare);
+  if (f.length < 2) return null;
+  const lo = Math.min(...f.map((m) => m.fare!.min));
+  const hi = Math.max(...f.map((m) => m.fare!.max ?? m.fare!.min));
+  if (lo === hi) return null;
+  const nf = new Intl.NumberFormat("en-US");
+  return en ? `All ${f.length} ways: About ¥${nf.format(lo)}–${nf.format(hi)}` : `${f.length} 種搭法合計：約 ${nf.format(lo)}～${nf.format(hi)} 日圓`;
+}
+
 /** 其他機場的跳轉列：手機上可橫向換行，每顆 ≥44px */
 function AirportNav({ current, locale }: { current?: string; locale: Locale }) {
   const en = locale === "en";
@@ -103,6 +119,7 @@ function AirportNav({ current, locale }: { current?: string; locale: Locale }) {
             {a.slug === current ? (
               <span aria-current="page" className="inline-flex min-h-11 items-center rounded-sm border border-(--accent) bg-(--accent-light) px-3 text-sm font-mono text-(--text)">
                 {a.code}
+                <span className="ml-1.5 text-xs font-sans font-light text-(--muted)">{navName(a, en)}</span>
               </span>
             ) : (
               <Link
@@ -110,6 +127,7 @@ function AirportNav({ current, locale }: { current?: string; locale: Locale }) {
                 className="inline-flex min-h-11 items-center rounded-sm border border-(--border) bg-(--surface) px-3 text-sm font-mono text-(--muted) hover:border-(--accent) hover:text-(--accent) transition-colors"
               >
                 {a.code}
+                <span className="ml-1.5 text-xs font-sans font-light">{navName(a, en)}</span>
               </Link>
             )}
           </li>
@@ -214,6 +232,7 @@ export function AirportCityView({ a, locale = "zh-Hant" }: { a: CityAirport; loc
         ])}
       />
       <p className="mb-6 text-base sm:text-lg font-light text-(--text) leading-relaxed text-pretty">{en ? a.answer.en : a.answer.zh}</p>
+      <p className="-mt-3 mb-6 text-xs font-light text-(--muted)">{en ? `Data checked ${AS_OF} · Approximate; official sources on each card` : `資料查證日：${AS_OF} · 概算，每張卡附官方來源`}</p>
       <IntlTotal a={a} en={en} />
       <AirportNav current={a.slug} locale={locale} />
 
@@ -287,6 +306,7 @@ export function AirportCityHubView({ locale = "zh-Hant" }: { locale?: Locale }) 
       }
     >
       <ToolJsonLd href="/tools/airport-to-city" locale={locale} />
+      <p className="mb-6 text-xs font-light text-(--muted)">{en ? `Data checked ${AS_OF} · Sources: each operator and airport official site (listed at the bottom)` : `資料查證日：${AS_OF} · 來源：各鐵道公司與機場官網（列在頁尾）`}</p>
       <div className="mb-10">
         <SortableList
           id="sort"
@@ -306,12 +326,13 @@ export function AirportCityHubView({ locale = "zh-Hant" }: { locale?: Locale }) 
                 >
                   <p className="text-[11px] tracking-[0.2em] uppercase text-(--muted) font-mono">{a.code}</p>
                   <p className="mt-1 text-base font-normal text-(--text)">{en ? a.name.en : a.name.zh}</p>
-                  <p className="mt-0.5 text-sm font-light text-(--muted)">{en ? `to ${fastest.to.en}` : `到${fastest.to.zh}`}</p>
+                  <p className="mt-0.5 text-sm font-light text-(--muted)">{en ? `Fastest way into the city (${a.city.en}): to ${fastest.to.en}` : `最快到市區（${a.city.zh}）：${fastest.to.zh}`}</p>
                   <p className="mt-2 text-2xl font-light text-(--text) font-mono tabular-nums group-hover:text-(--accent) transition-colors">
                     {minutesText(fastest, en)}
                     <span className="ml-2 text-xs text-(--muted) font-sans">{en ? fastest.name.en : fastest.name.zh}</span>
                   </p>
                   <p className="mt-1 text-sm font-light text-(--text) font-mono">{fareText(fastest, en) ?? (en ? "Fare: see the official site" : "票價：請查官方")}</p>
+                  {fareSpan(a, en) && <p className="mt-0.5 text-xs font-light text-(--muted) font-mono">{fareSpan(a, en)}</p>}
                   {a.intl && (
                     <p className="mt-1 text-xs font-light text-(--muted) leading-relaxed text-pretty">
                       {(() => {

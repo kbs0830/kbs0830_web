@@ -34,6 +34,7 @@ export default function JapanHomeCostView({ locale = "zh-Hant" }: { locale?: "zh
       }
     >
       <ToolJsonLd href={HREF} locale={locale} />
+      <p className="text-xs font-light text-(--muted)">{en ? `Tax rates checked ${CHECKED} · Sources: official pages and law texts (listed at the bottom)` : `稅率查證日：${CHECKED} · 來源：日本官方頁面與法令原文（出處列在頁尾）`}</p>
       {/* fallback 高度：輸入 3 格＋3 個勾選＋收合的進階＋結論，手機約 900px、桌機約 600px */}
       <Suspense fallback={<div className="min-h-[900px] sm:min-h-[600px]" />}>
         <HomeCost locale={locale} />

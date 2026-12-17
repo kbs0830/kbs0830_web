@@ -23,6 +23,7 @@ export default function EnglishPlugCheckPage() {
   return (
     <PageShell locale="en" narrow backHref={toolPath("en", "/tools")} backLabel={toolUiEn.backToTools} eyebrow="Tools · Plug Check" title={<>Travel Plug &amp; Voltage Check</>} intro="Japan runs on 100V, Taiwan on 110V. Tap an appliance to see if it can come along, then check your own label in detail.">
       <ToolJsonLd href="/tools/plug-check" locale="en" />
+      <p className="text-xs font-light text-(--muted)">About the data: nominal voltage and frequency for each place (official standards, no check date) plus a rule of thumb. Not a safety certification.</p>
       <Suspense fallback={<div className="min-h-[900px] sm:min-h-[886px]" />}>
         <PlugCheck locale="en" />
       </Suspense>

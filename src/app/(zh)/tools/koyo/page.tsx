@@ -34,7 +34,7 @@ export default function Page() {
       intro="選城市、選你預計去的日期，看那天楓葉、銀杏是快紅了、剛好還是快掉光。資料是氣象廳的平年日（過去 30 年平均），不是今年的預測。"
     >
       <ToolJsonLd href="/tools/koyo" />
-      <p className="text-xs text-(--muted) font-light">官方頁面查證日：{FETCHED}</p>
+      <p className="text-xs text-(--muted) font-light">資料性質：氣象廳平年日（1991～2020 年平均），不是今年的預測 · 官方頁面 {FETCHED} 查證</p>
       {/* 佔位高度＝工具載入後的大約高度（useSearchParams 要包 Suspense） */}
       <Suspense fallback={<div className="min-h-[1100px] sm:min-h-[900px]" />}>
         <KoyoTool />

@@ -78,3 +78,11 @@ for (const [path, tab, refundHead] of [
     await expect(price).toHaveValue("23456");
   });
 }
+
+test("電器相容：第一屏標明資料性質（沒有查證日，寫標稱值）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/plug-check");
+  const el = page.getByText("資料性質：各地標稱電壓與頻率").first();
+  await expect(el).toBeVisible();
+  expect(await el.evaluate((n) => n.getBoundingClientRect().bottom)).toBeLessThanOrEqual(844);
+});

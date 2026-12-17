@@ -95,7 +95,7 @@ test("出處與預測連結：氣象廳紅葉黃葉頁、tenki.jp／Weathernews 
   await expect(page.locator('a[href="/tools/sakura"]').first()).toBeAttached();
   expect(await page.locator('script[type="application/ld+json"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").includes('"FAQPage"')))).toBe(true);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/tools\/koyo$/);
-  await expect(page.getByText("官方頁面查證日：2026-12-09")).toBeVisible();
+  await expect(page.getByText("官方頁面 2026-12-09 查證")).toBeVisible();
 });
 
 test("手機 390：不溢出、按鈕夠大、axe 沒有違規（沒日期、東京、京都、春天、北海道）", async ({ page }) => {

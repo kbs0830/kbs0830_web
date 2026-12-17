@@ -179,3 +179,11 @@ test("手機：成交價有千分位（打字不跳游標）、底部合計條�
   await expect(row).toHaveAttribute("aria-expanded", "false");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("第一屏有稅率查證日與來源（390 寬）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/japan-home-cost");
+  const el = page.getByText("稅率查證日：2026-12-10").first();
+  await expect(el).toBeVisible();
+  expect(await el.evaluate((n) => n.getBoundingClientRect().bottom)).toBeLessThanOrEqual(844);
+});

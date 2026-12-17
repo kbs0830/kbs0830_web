@@ -43,6 +43,20 @@ test("總覽：每張卡有票價與可點提示", async ({ page }) => {
   await expect(cards.first()).toContainText("日圓");
 });
 
+test("總覽與機場頁：第一屏有查證日、切換列有城市名、卡上有市區終點與票價區間", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/airport-to-city");
+  const stamp = page.getByText("資料查證日：2026-12-02").first();
+  await expect(stamp).toBeVisible();
+  expect(await stamp.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(844);
+  const fuk = page.locator('main a[href="/tools/airport-to-city/fuk"]').filter({ hasText: "看怎麼搭" });
+  await expect(fuk).toContainText("最快到市區（博多・天神）");
+  await expect(page.locator('main a[href="/tools/airport-to-city/kix"]').filter({ hasText: "看怎麼搭" })).toContainText("種搭法合計");
+  await page.goto("/tools/airport-to-city/fuk");
+  await expect(page.getByText("資料查證日：2026-12-02").first()).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "機場" }).getByRole("link", { name: /NRT\s*成田/ })).toBeVisible();
+});
+
 test("關西頁：T2（LCC）落地的合計（接駁 7～9 分＋南海／JR）", async ({ page }) => {
   await page.goto("/tools/airport-to-city/kix");
   const box = page.locator("#intl-total");

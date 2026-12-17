@@ -28,7 +28,7 @@ export default function Page() {
       intro="輸入包裹重量，看 EMS、航空、海運、e 小包各要多少錢、幾天到，哪個最便宜、哪個最快。"
     >
       <ToolJsonLd href="/tools/tw-jp-parcel" />
-      <p className="text-xs font-light text-(--muted)">官方價格查證日：{CHECKED}</p>
+      <p className="text-xs font-light text-(--muted)">資料日期：{CHECKED} 查證 · 來源：中華郵政官網（郵資）、日本稅關（關稅規則）</p>
       <ParcelCalc />
       <ToolFaq href="/tools/tw-jp-parcel" />
       <ToolNote related={<RelatedPostsForTool href="/tools/tw-jp-parcel" inFold />}>

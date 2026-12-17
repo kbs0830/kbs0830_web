@@ -28,6 +28,7 @@ export default function JapanesePlugCheckPage() {
       intro="まず家電を選んで、台湾で使えるかを確認。続けて、電圧・周波数・プラグの3つに分けて詳しく判定できます。台湾では電圧が110V・周波数が60Hz、プラグは日本と同じ形（A型・B型）です。"
     >
       <ToolJsonLd href="/tools/plug-check" locale="ja" />
+      <p className="text-xs font-light text-(--muted)">データの性質：各地の標準電圧・周波数（公的な規格値で、確認日はありません）と経験則による判定です。安全規格の認証ではありません。</p>
       <Suspense fallback={<div className="min-h-[420px]" />}>
         <PlugCheck locale="ja" />
       </Suspense>
