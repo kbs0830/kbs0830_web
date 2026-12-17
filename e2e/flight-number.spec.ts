@@ -150,16 +150,16 @@ test("手機 390px：沒有橫向溢出、可點的連結夠大", async ({ page 
 // 選日期看當天班表（2026-12-17）：班表涵蓋期間每週會變，日期從輸入框的 min／max 讀，不寫死
 test("選日期看當天班表：範圍內列出表定班次、明寫不是即時；範圍外說班表只到哪天；網址同步", async ({ page }) => {
   await page.goto("/tools/flight-number");
-  const block = page.getByTestId("flight-by-date");
+  const block = page.getByTestId("flight-by-date").first();
   await expect(block).toContainText("不是即時狀態");
-  const date = page.getByLabel(/日期/);
+  const date = page.locator('input[name="d"]').first();
   const min = await date.getAttribute("min");
   const max = await date.getAttribute("max");
   expect(min).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await date.fill(min!);
   await block.getByRole("button", { name: "看班表" }).click();
   await expect(page).toHaveURL(new RegExp(`d=${min}`));
-  await expect(page.getByTestId("by-date-headline")).toContainText(/表定 \d+ 班/);
+  await expect(page.getByTestId("by-date-headline").first()).toContainText(/表定 \d+ 班/);
   const times = await page.getByTestId("by-date-row").evaluateAll((rows) => rows.map((r) => r.querySelector("span")?.textContent ?? ""));
   expect(times.length).toBeGreaterThan(0);
   expect(times).toEqual([...times].sort());
@@ -167,17 +167,17 @@ test("選日期看當天班表：範圍內列出表定班次、明寫不是即�
   await expect(page.getByTestId("flight-result-code")).toBeVisible();
   // 超出範圍：網址直接帶
   await page.goto(`/tools/flight-number?d=2099-01-01&from=TPE&to=FUK`);
-  await expect(page.getByTestId("by-date-out")).toContainText(/班表只到 \d+ 月 \d+ 日/);
+  await expect(page.getByTestId("by-date-out").first()).toContainText(/班表只到 \d+ 月 \d+ 日/);
   expect(max).toMatch(/^\d{4}/);
 });
 
 test("選日期看當天班表：英文頁沒有漢字、390px 不溢出", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en/tools/flight-number");
-  const min = await page.getByLabel("Date").getAttribute("min");
+  const min = await page.locator('input[name="d"]').first().getAttribute("min");
   for (const path of [`/en/tools/flight-number?d=${min}&from=TPE&to=FUK`, `/en/tools/flight-number?d=${min}&from=TPE&to=`, `/tools/flight-number?d=${min}&from=TPE&to=`, "/en/tools/flight-number?d=2099-01-01"]) {
     await page.goto(path);
-    await expect(page.getByTestId("by-date-result")).toBeVisible();
+    await expect(page.getByTestId("by-date-result").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
     if (path.startsWith("/en/")) expect(await hanLeft(page), path).toEqual([]);
   }
