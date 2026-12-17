@@ -190,7 +190,7 @@ test.describe("桌機 1440×900", () => {
     // lg 以上作品列補技術、年份（麻糬 H3）：年份只從 projects.ts 的 period 來，選舉地圖沒有 period → 不寫
     await expect(rows.nth(0)).toContainText("Raspberry Pi · ADS-B · SDR");
     await expect(rows.nth(0)).toContainText("2026");
-    await expect(page.locator("#portfolio a[data-track='home-work-auto-following-robot']:visible")).toContainText("2024");
+    await expect(page.locator("#portfolio a[data-track='home-work-signalforge']:visible")).toContainText("2026");
     expect(await page.locator("#portfolio a[data-track='home-work-election-map']:visible").innerText()).not.toMatch(/20\d\d/);
     // 整列 hover 換背景色（不上浮：位置不變）
     // 首頁是 smooth scroll：hover() 自己捲過去後要等捲完再量

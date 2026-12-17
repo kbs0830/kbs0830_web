@@ -224,8 +224,9 @@ function SectionLabel({ label, labelZh, en }: { label: string; labelZh: string; 
 
 // 首頁精選（2026-12-07 第二批 #3；2026-12-08 第二輪起前兩件是旗艦：桌機 kbs0830-web、手機 fr24-receiver，見 HomeWork）：使用者 2026-11-25 選的「自架 FR24 雷達站、個人網站（本站）」排最前，
 // 後面兩件挑「不同種類」：Web＋資料視覺化（台灣選舉地圖，有可玩的工具頁）、硬體（自走車，全國專題競賽佳作）。
+// 2026-12-17 使用者同意 SignalForge（最新、邊緣運算智慧號誌課程專題）放首頁精選：版面是「1 旗艦＋3 列」固定 4 件，換掉自走車（2024 年作品、全國專題競賽佳作，仍在 /projects）；
 // FoodLens 原本排第三，專案已廢棄（GitHub 已封存），2026-12-07 使用者決定換成選舉地圖；使用者要換改這一行（slug 對得到 projects.ts 才會顯示，hidden 的自動略過）
-export const FEATURED_SLUGS = ["fr24-receiver", "kbs0830-web", "election-map", "auto-following-robot"];
+export const FEATURED_SLUGS = ["fr24-receiver", "kbs0830-web", "signalforge", "election-map"];
 // 寬螢幕（3xl，≥1920）多一排的作品（2026-12-14，使用者在 2560 看：「首頁內容有點少ㄟ!」）：作品列在那裡變成三欄封面卡，
 // 精選 4 件扣掉旗艦是 3 張，再補 3 張湊兩排。其餘個人作品都停止維護（FoodLens、報名系統）或隱藏（FRC），所以挑三個有完整案例、有手繪封面的課程專題
 export const WIDE_EXTRA_SLUGS = ["yen-rate-analyzer", "lukou-pailei", "sql-analysis"];

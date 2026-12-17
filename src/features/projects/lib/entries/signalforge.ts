@@ -24,6 +24,7 @@ export default {
   highlightZh: "智慧配時 20／20 組平均等待都比固定配時短；但「改善後」整體平均等待 20／20 組都比現況長",
   status: "課程專題",
   period: { zh: "2026/12", en: "December 2026" }, // README：2026-12-15 上線、12-17 程式與文件定稿、12-22 報告
+  thumb: "/image/projects/icons/signalforge.jpg",
   image: "/image/projects/cover/signalforge.webp",
   imageAlt: "SignalForge 線上展示的首頁截圖：中正路交流道的即時俯視地圖、右側控制面板、底下的排隊與等待數字",
   isPersonal: false,

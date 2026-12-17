@@ -23,7 +23,7 @@ const STATUS: { label: string; value: string }[] = [
 
 const SKILLS = ["Python", "FastAPI", "Flask", "YOLOv8", "ONNX Runtime", "Gemini API", "Next.js", "React", "TypeScript", "Tailwind CSS", "Three.js", "Raspberry Pi"];
 
-// 代表作品（中英文首頁の FEATURED_SLUGS と同じ 4 件）：説明は日本語で書き下ろし。数字は projects.ts の highlight と同じ。
+// 代表作品（中英文首頁の FEATURED_SLUGS と同じ 4 件、順序も同じ）：説明は日本語で書き下ろし。数字は projects.ts の highlight と同じ。
 // 2026-12-07：6 件（円相場分析・FoodLens 含む）だとスマホで 5,400px まで伸びていた／FoodLens Advisor は廃止済みなので首頁から外した（全作品は /en/projects、/projects）
 const WORKS: { slug: string; title: string; desc: string; note: string }[] = [
   {
@@ -39,16 +39,16 @@ const WORKS: { slug: string; title: string; desc: string; note: string }[] = [
     note: "デプロイ中の停止時間 5〜40 秒 → 1〜2 秒",
   },
   {
+    slug: "signalforge",
+    title: "SignalForge（エッジ演算の信号制御）",
+    desc: "高雄・中正路インターチェンジをモデルにした、全部 Rust で書いたスマート信号。Raspberry Pi が交通流をシミュレートして待ち行列を CoAP over DTLS 1.3 で送り、デスクトップの制御器が青時間を決め、WASM ダッシュボードにリアルタイム表示します。",
+    note: "適応制御は固定制御より平均待ち時間が 20／20 回で短い — ただし「改善後」のレイアウト全体は 20／20 回で現況より長い",
+  },
+  {
     slug: "election-map",
     title: "台湾選挙マップ",
     desc: "台湾の総統・立法委員・県市長・議員・村里長選挙と国民投票を、368 の郷鎮まで地図で見られるツール。中央選挙委員会のオープンデータから Python で作成し、全データを別の合計値と突き合わせて検証。",
     note: "622 の県市レベル集計をすべて郷鎮の合計と照合 — 全件一致",
-  },
-  {
-    slug: "auto-following-robot",
-    title: "自動追従ロボット",
-    desc: "Jetson Nano と YOLOv8 で人をリアルタイムに追跡し、Arduino とモータードライバで FRC 用のシャーシを動かすロボット。",
-    note: "2024 年 全国専題競賽（動力機械群）佳作",
   },
 ];
 
