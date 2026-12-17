@@ -11,7 +11,7 @@ export default {
   slug: "signalforge",
   icon: "🚦",
   title: "SignalForge: Edge-Computing Smart Traffic Signals",
-  titleJa: "訊号鍛造場",
+  titleJa: "SignalForge 信号鍛造場",
   titleZh: "SignalForge 訊號鍛造場（邊緣運算智慧號誌）",
   description:
     "A smart traffic-signal system written entirely in Rust, modelled on the Zhongzheng Road interchange in Kaohsiung. A Raspberry Pi simulates the traffic and reports queues over CoAP on DTLS 1.3; a desktop controller times the greens and pushes the result to a WASM dashboard that anyone can open live. The same simulation core runs fixed-vs-adaptive timing experiments. Group final project for the IoT Systems Design and Practice course.",
