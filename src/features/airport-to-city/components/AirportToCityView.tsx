@@ -119,7 +119,7 @@ function AirportNav({ current, locale }: { current?: string; locale: Locale }) {
             {a.slug === current ? (
               <span aria-current="page" className="inline-flex min-h-11 items-center rounded-sm border border-(--accent) bg-(--accent-light) px-3 text-sm font-mono text-(--text)">
                 {a.code}
-                <span className="ml-1.5 text-xs font-sans font-light text-(--muted)">{navName(a, en)}</span>
+                <span className="ml-1.5 text-xs font-sans font-light">{navName(a, en)}</span>
               </span>
             ) : (
               <Link
