@@ -37,4 +37,10 @@ export const FLIGHT_NUMBER_FAQ: FaqItem[] = [
     qEn: "Are the times Taiwan time or local time? How far ahead is Japan?",
     aEn: "Scheduled departure and arrival times are local: Taiwan time at Taiwanese airports and Japan local time at Japanese airports. Japan (UTC+9) is one hour ahead of Taiwan (UTC+8) and neither observes daylight saving, so the page also shows the Japan-side time converted to Taiwan time. Flight time is the scheduled time computed by putting both ends in the same time zone; it is not measured.",
   },
+  {
+    q: "選一個日期，能看到那天的班表嗎？是即時的嗎？",
+    a: "可以，頁面下半的「選日期看當天班表」：選日期、出發與抵達機場，就列出那天表定飛的班號，依起飛時間排。它是依「星期幾」從表定推出來的，不是即時狀態：臨時取消、加班、時間調整都看不到，當天的即時狀態請查班號或看機場看板。日期超出班表涵蓋的期間（約未來 4 週）會直接說明班表只到哪天。",
+    qEn: "Can I pick a date and see that day's timetable? Is it live?",
+    aEn: "Yes: use \"Pick a date, see that day's timetable\" lower on the page. Choose a date and the departure and arrival airports to list the flights scheduled that day, sorted by departure time. It is derived from the timetable by day of the week and is not live status: cancellations, extra flights and changes are not shown (look up the flight number or the airport board for the day's live status). A date beyond the timetable (about four weeks ahead) shows where the timetable ends.",
+  },
 ];

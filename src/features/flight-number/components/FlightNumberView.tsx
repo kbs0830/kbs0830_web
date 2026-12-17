@@ -8,6 +8,7 @@ import ToolNote from "@/shared/tool-kit/ToolNote";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import FlightResult, { flightHref } from "@/features/flight-number/components/FlightResult";
 import SearchForm from "@/features/flight-number/components/SearchForm";
+import ByDateBlock, { type ByDateParams } from "@/features/flight-number/components/ByDateBlock";
 import { loadLookup } from "@/features/flight-number/lib/load";
 import { coverage } from "@/features/flight-number/lib/schedule";
 import { AIR_SCHEDULE_UPDATED } from "@/features/airport-distance/lib/air-schedule";
@@ -56,10 +57,18 @@ async function Result({ en, q }: { en: boolean; q: Promise<string> }) {
   );
 }
 
-export default function FlightNumberView({ locale = "zh-Hant", searchParams }: { locale?: Locale; searchParams: Promise<{ q?: string | string[] }> }) {
+type Params = { q?: string | string[] } & { d?: string | string[]; from?: string | string[]; to?: string | string[] };
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+async function ByDate({ en, params }: { en: boolean; params: Promise<ByDateParams> }) {
+  return <ByDateBlock en={en} params={await params} />;
+}
+
+export default function FlightNumberView({ locale = "zh-Hant", searchParams }: { locale?: Locale; searchParams: Promise<Params> }) {
   const en = locale === "en";
   const c = coverage();
-  const q = searchParams.then((p) => (Array.isArray(p.q) ? p.q[0] : p.q) ?? "");
+  const q = searchParams.then((p) => one(p.q) ?? "");
+  const byDate = searchParams.then((p): ByDateParams => ({ d: one(p.d), from: one(p.from), to: one(p.to) }));
   const link = "text-(--accent) underline underline-offset-4 decoration-(--border) hover:decoration-(--accent)";
   return (
     <PageShell
@@ -85,6 +94,9 @@ export default function FlightNumberView({ locale = "zh-Hant", searchParams }: {
         }
       >
         <Result en={en} q={q} />
+      </Suspense>
+      <Suspense fallback={<ByDateBlock en={en} params={{}} />}>
+        <ByDate en={en} params={byDate} />
       </Suspense>
       <ToolFaq href="/tools/flight-number" locale={locale} />
       <ToolNote locale={locale} related={<RelatedPostsForTool href="/tools/flight-number" inFold locale={locale} />}>
