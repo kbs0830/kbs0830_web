@@ -114,3 +114,26 @@ test("事故資料檔只在這一頁載入（首頁、小工具清單都不抓�
   // 在 main 的分組清單裡找，理由見 air-travel-stats.spec.ts 同一條
   await expect(page.getByRole("main").locator('a[href="/tools/kaohsiung-accidents"]')).toBeVisible();
 });
+
+test.describe("手機點熱度格（粗指標）：點熱點附近選最近的熱點", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("點第一名熱點旁邊 10px，選到它並圈出", async ({ page }) => {
+    await page.goto("/tools/kaohsiung-accidents", { waitUntil: "networkidle" });
+    await expect(page.locator("figure svg rect").first()).toBeVisible();
+    // 先選第 2 名（清單按鈕），拿到圈的位置，清掉後改點圈旁邊
+    const rows = page.locator("ol.divide-y button[aria-pressed]");
+    await rows.nth(1).click();
+    const ring = page.locator("figure svg circle").first();
+    await expect(ring).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 0));
+    const b = (await ring.boundingBox())!;
+    expect(b.y + b.height).toBeLessThan(844);
+    await rows.nth(1).click(); // 取消選取
+    await expect(page.locator("figure svg circle")).toHaveCount(0);
+    await page.evaluate(() => scrollTo(0, 0));
+    const svgTop = (await page.locator("figure svg").boundingBox())!;
+    expect(svgTop.y).toBeGreaterThanOrEqual(0);
+    await page.touchscreen.tap(b.x + b.width / 2 + 8, b.y + b.height / 2 + 6);
+    await expect(page.locator("figure svg circle")).toHaveCount(1);
+  });
+});

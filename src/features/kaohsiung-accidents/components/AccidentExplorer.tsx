@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import SortControl, { type SortOption } from "@/shared/ui/SortControl";
 import LoadingBlock from "@/shared/ui/LoadingBlock";
 import { nf } from "@/shared/format";
@@ -345,6 +345,24 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
   const legend = breakLabels(br);
   const pickedDist = mode === "district" && dist ? townRank.find((x) => x.name === dist) : undefined;
   const picked = sel !== null ? spots[sel] : undefined;
+  // 手機（粗指標）點熱度格：格子只有約 5～6 px 點不到，改選離點擊位置最近的熱點（24 CSS px 內）；桌機不變
+  const tapHeat = (e: MouseEvent<SVGSVGElement>) => {
+    if (mode !== "heat" || !matchMedia("(pointer: coarse)").matches) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = r.width / view[2];
+    let best = -1;
+    let bd = 24;
+    spots.forEach((s, i) => {
+      const dx = (vbAll[0] + s.xy[0] / 1000 - view[0]) * px - (e.clientX - r.left);
+      const dy = (vbAll[1] + s.xy[1] / 1000 - view[1]) * px - (e.clientY - r.top);
+      const dist = Math.hypot(dx, dy);
+      if (dist < bd) {
+        bd = dist;
+        best = i;
+      }
+    });
+    if (best >= 0) setSel(best);
+  };
 
   const causeRows = rank(mergeBy(d.causes, sev), idx, denom, 10);
   const kindRows = rank(mergeBy(d.involve, sev), idx, denom, 7).filter((r) => r.label !== "未填");
@@ -391,6 +409,7 @@ export default function AccidentExplorer({ locale = "zh-Hant", initial }: { loca
         <figure className="min-w-0 max-sm:order-3">
           <svg
             ref={measure}
+            onClick={tapHeat}
             viewBox={view.join(" ")}
             className="w-full max-w-xl h-auto rounded-sm bg-(--surface) touch-manipulation"
             role="img"
