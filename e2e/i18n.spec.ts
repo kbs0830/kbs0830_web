@@ -219,6 +219,16 @@ test("英文首頁：最新文章列的是英文文章，連到 /en/blog", async
   await expect(section.getByRole("link", { name: /All \d+ in English/ })).toHaveAttribute("href", "/en/blog");
 });
 
+test("/now 與 /en/now：最近更新的工具（自動取自更新紀錄）連到對應工具頁，英文版沒有漢字", async ({ page }) => {
+  for (const [path, prefix] of [["/now", "/tools/"], ["/en/now", "/en/tools/"]] as const) {
+    await page.goto(path); // 靜態頁沒有 data-hydrated
+    const links = page.locator("section[aria-labelledby='now-tools']").first().locator(`a[href^='${prefix}']`);
+    expect(await links.count()).toBeGreaterThan(0);
+    expect(await links.count()).toBeLessThanOrEqual(5);
+    if (path.startsWith("/en")) await expect(links.first()).not.toHaveText(/\p{Script=Han}/u);
+  }
+});
+
 test("英文頁的 Ctrl+K：搜得到英文文章跟英文名的作品，都連英文頁；中文文章另外一組", async ({ page }) => {
   await gotoReady(page, "/en");
   await page.keyboard.press("Control+k");

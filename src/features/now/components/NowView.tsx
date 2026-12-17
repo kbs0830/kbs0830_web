@@ -8,6 +8,9 @@ import Phrase from "@/shared/ui/Phrase";
 import { getAllPosts } from "@/features/blog/lib/blog";
 import { getAllPostsEn } from "@/features/blog/lib/blog-en";
 import { nowItems, nowItemsEn, nowUpdated } from "@/features/seo/lib/page-content";
+import { readChangelog } from "@/features/ops/lib/changelog";
+import { toolPath } from "@/shared/registry/tool-en";
+import { recentTools } from "@/features/now/lib/now-tools";
 import type { Locale } from "@/shared/i18n/config";
 
 // /now 跟 /en/now 共用（2026-12-01 雙語版第三階段）。
@@ -20,7 +23,9 @@ const heading = "text-xs tracking-[0.2em] text-(--accent) font-mono mb-4";
 
 export default function NowView({ locale = "zh-Hant" }: { locale?: Locale }) {
   const en = locale === "en";
-  const posts = (en ? getAllPostsEn() : getAllPosts()).slice(0, 3);
+  const posts = (en ? getAllPostsEn() : getAllPosts()).slice(0, 5);
+  // 最近更新的工具：從 /changelog 同一份 feat 紀錄自動取（features/now/lib/now-tools.ts），不手寫
+  const tools = recentTools(readChangelog(), en);
   // 加底線（2026-12-01）：英文版這句比較長，axe 判定是「文字段落裡的連結」，只靠顏色分辨不過（link-in-text-block）；
   // 中文版那行太短沒被掃到，但問題一樣，兩邊都改成跟站上其他內文連結同一個樣子
   const nowLink = (
@@ -81,6 +86,26 @@ export default function NowView({ locale = "zh-Hant" }: { locale?: Locale }) {
                   <span className="text-[15px] sm:text-sm font-light leading-relaxed group-hover:text-(--accent) transition-colors">
                     {en ? p.title : <Phrase>{p.title}</Phrase>}
                   </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {tools.length > 0 && (
+        <section aria-labelledby="now-tools" className="mt-14">
+          <h2 id="now-tools" className={heading}>
+            {en ? "Recently updated tools" : <DotList items={["最近更新的工具", "Tools"]} />}
+          </h2>
+          <ul className="divide-y divide-(--border) border-y border-(--border)">
+            {tools.map((t) => (
+              <li key={t.href}>
+                <Link href={toolPath(locale, t.href)} className="group py-3 grid grid-cols-[auto_1fr] items-baseline gap-x-3">
+                  <time dateTime={t.date} className="text-[11px] text-(--muted) font-mono">
+                    {fmt(t.date)}
+                  </time>
+                  <span className="text-[15px] sm:text-sm font-light leading-relaxed group-hover:text-(--accent) transition-colors">{t.name}</span>
                 </Link>
               </li>
             ))}

@@ -13,9 +13,9 @@ describe("changelog", () => {
       line("eeeeeee", "2026-11-18T09:00:00+08:00", "feat(新分類): 沒對照的分類"),
     ].join("\n");
     expect(parseChangelog(raw)).toEqual([
-      { sha: "aaaaaaa", date: "2026-11-21", scope: "自家雷達", text: "自家雷達獨立頁 /radar" },
+      { sha: "aaaaaaa", date: "2026-11-21", scope: "自家雷達", slug: "radar", text: "自家雷達獨立頁 /radar" },
       { sha: "ddddddd", date: "2026-11-19", scope: "網站", text: "Markdown 表格" },
-      { sha: "eeeeeee", date: "2026-11-18", scope: "網站", text: "沒對照的分類" },
+      { sha: "eeeeeee", date: "2026-11-18", scope: "網站", slug: "新分類", text: "沒對照的分類" },
     ]);
   });
 

@@ -15,6 +15,7 @@ export interface ChangelogEntry {
   sha: string;
   date: string; // YYYY-MM-DD（台灣時間）
   scope: string; // 中文分類
+  slug?: string; // commit 括號裡的原始分類（例 japan-visited），給 /now 對應到工具頁
   text: string;
 }
 
@@ -75,7 +76,7 @@ export function parseChangelog(raw: string): ChangelogEntry[] {
     if (override === null) continue;
     const text = override ?? m[2].trim();
     if (PRIVATE_PATTERN.test(text)) continue;
-    entries.push({ sha: short, date: taipeiDate(time), scope: SCOPE_NAMES[m[1] ?? ""] ?? "網站", text });
+    entries.push({ sha: short, date: taipeiDate(time), scope: SCOPE_NAMES[m[1] ?? ""] ?? "網站", ...(m[1] && { slug: m[1] }), text });
   }
   return entries;
 }
