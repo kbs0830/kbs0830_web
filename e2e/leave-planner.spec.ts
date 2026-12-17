@@ -258,3 +258,20 @@ for (const c of [
     await expect(page.getByRole("button", { name: c.year, exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 }
+
+test("手機 390px：點方案卡後，詳細自動捲進視野", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tools/leave-planner?y=2027&n=3");
+  await expect(summary(page)).toContainText("12 天");
+  const last = plans(page).last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(async () => {
+    await last.click();
+    await expect(last).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(async () => {
+    const top = await page.locator("#lp-detail").evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThan(500);
+  }).toPass({ timeout: 5_000 });
+});

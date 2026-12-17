@@ -9,6 +9,7 @@ import { DayStrip, HATCH, JpBar, Legend, WEEK_HEAD, kindClass, kindOf, weeksCove
 import SortControl, { type SortOption } from "@/shared/ui/SortControl";
 import { compareBy, useSortState } from "@/shared/client/use-sort";
 import { p2, twYmd } from "@/shared/format";
+import { scrollBehavior } from "@/shared/client/motion";
 import type { Locale } from "@/shared/i18n/config";
 
 // 台灣請假攻略 × 日本連假人潮（2026-12-10）：選年份、選能請幾天假，列出最值得的連休方案，並標出同一段時間日本是不是連假。
@@ -182,6 +183,17 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
   const [selId, setSelId] = useState<string | null>(null);
   const [sort, setSort] = useSortState("sort", ["days", "date", "crowd"] as const, { key: "days", dir: "desc" });
 
+  // 點方案卡：詳細在清單下面，手機上看起來像沒反應。詳細的標題不在畫面上半部時，捲到它（尊重 prefers-reduced-motion）
+  const pickPlan = (id: string) => {
+    setSelId(id);
+    requestAnimationFrame(() => {
+      const el = document.getElementById("lp-detail");
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight * 0.6) el.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+    });
+  };
+
   const sync = (y: number, k: number) => {
     const q = new URLSearchParams(window.location.search);
     q.set("y", String(y));
@@ -270,7 +282,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
           <ul className="space-y-2">
             {rows.map((p) => (
               <li key={p.id}>
-                <PlanButton lang={lang} p={p} on={sel?.id === p.id} onPick={() => setSelId(p.id)} leaveSet={leaveSet} />
+                <PlanButton lang={lang} p={p} on={sel?.id === p.id} onPick={() => pickPlan(p.id)} leaveSet={leaveSet} />
               </li>
             ))}
           </ul>
@@ -287,7 +299,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
           <ul className="space-y-2">
             {freePlans.map((p) => (
               <li key={p.id}>
-                <PlanButton lang={lang} p={p} on={sel?.id === p.id} onPick={() => setSelId(p.id)} leaveSet={leaveSet} testId="lp-plan-free" />
+                <PlanButton lang={lang} p={p} on={sel?.id === p.id} onPick={() => pickPlan(p.id)} leaveSet={leaveSet} testId="lp-plan-free" />
               </li>
             ))}
           </ul>
@@ -296,7 +308,7 @@ export default function LeavePlanner({ locale = "zh-Hant" }: { locale?: Locale }
 
       {sel && (
         <section aria-labelledby="lp-detail" data-testid="lp-detail" className="space-y-3">
-          <h2 id="lp-detail" className="text-base font-normal tracking-wide text-(--text)">
+          <h2 id="lp-detail" className="scroll-mt-20 text-base font-normal tracking-wide text-(--text)">
             {range(lang, sel.start, sel.end)}
             <span className="ml-3 font-mono text-sm text-(--muted)">
               {t.daysUnit(sel.days)} · {t.leaveUnit(sel.leave)}
