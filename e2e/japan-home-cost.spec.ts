@@ -187,3 +187,22 @@ test("第一屏有稅率查證日與來源（390 寬）", async ({ page }) => {
   await expect(el).toBeVisible();
   expect(await el.evaluate((n) => n.getBoundingClientRect().bottom)).toBeLessThanOrEqual(844);
 });
+
+test("賣出時要考慮的項目：預設收合、點開有 6 項與官方連結、不含 % 數字、免責；英文頁沒有漢字、390 不溢出", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [path, zh] of [["/tools/japan-home-cost", true], ["/en/tools/japan-home-cost", false]] as const) {
+    await open(page, path);
+    const box = page.getByTestId("hc-selling");
+    const toggle = page.getByTestId("hc-selling-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(box.locator("li")).toHaveCount(6);
+    for (const a of await box.locator("a").all()) await expect(a).toHaveAttribute("href", /^https:\/\/(www\.nta\.go\.jp|www\.mlit\.go\.jp|houmukyoku\.moj\.go\.jp)\//);
+    await expect(box).not.toContainText("%");
+    await expect(page.getByTestId("hc-selling-disclaimer")).toContainText(zh ? "稅理士" : "tax accountant");
+    await expect(box).toContainText("2026-12-17");
+    if (!zh) await expect(box).not.toContainText(/\p{Script=Han}/u);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});

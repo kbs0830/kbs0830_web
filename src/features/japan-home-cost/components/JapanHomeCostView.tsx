@@ -8,6 +8,7 @@ import ToolNote from "@/shared/tool-kit/ToolNote";
 import ToolFaq from "@/features/tool-catalog/components/ToolFaq";
 import ToolJsonLd from "@/shared/tool-kit/ToolJsonLd";
 import { toolPath, toolUiEn } from "@/shared/registry/tool-en";
+import SellingItems from "@/features/japan-home-cost/components/SellingItems";
 import HomeCost from "@/features/japan-home-cost/components/HomeCost";
 import { CHECKED, EXPIRY, NONRES_WITHHOLD, SRC, type SourceId } from "@/features/japan-home-cost/lib/rates";
 
@@ -60,6 +61,8 @@ export default function JapanHomeCostView({ locale = "zh-Hant" }: { locale?: "zh
           )}
         </ul>
       </section>
+
+      <SellingItems locale={locale} />
 
       <section aria-labelledby="hc-src" className="mt-12 space-y-3" data-testid="hc-sources">
         <h2 id="hc-src" className="text-xs font-mono tracking-[0.2em] uppercase text-(--muted)">
