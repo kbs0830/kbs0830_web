@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toolFaq } from "@/features/tool-catalog/lib/tool-faq";
 import { zhOnlyChar } from "@/shared/i18n/zh-only-chars";
-import { bloomToFull, dayOfYear, fmtMD, SAKURA_NORMALS, viewingWindow } from "@/features/sakura/lib/sakura";
+import { jmcBloom, bloomToFull, dayOfYear, fmtMD, SAKURA_NORMALS, viewingWindow } from "@/features/sakura/lib/sakura";
 import { JP_WEATHER_CITIES } from "@/shared/registry/weather-cities";
 
 describe("櫻花平年值", () => {
@@ -46,5 +46,17 @@ describe("櫻花頁問答", () => {
   it("問答裡的數字跟資料一致（東京 3/24 開花、3/31 滿開）", () => {
     const first = toolFaq("/tools/sakura", "zh-Hant")[0].a;
     expect(first).toContain("東京 3/24 開花、3/31 滿開");
+    expect(first).toContain("東京 3/19 開花");
+  });
+});
+
+describe("JMC 2027 第 1 回預測", () => {
+  it("預測開花日 = 平年值 + 差距天數（新聞稿：東京早 5、名古屋早 4、札幌早 11）", () => {
+    for (const id of ["tokyo", "nagoya", "sapporo"] as const) {
+      const n = SAKURA_NORMALS.find((x) => x.id === id)!;
+      const f = jmcBloom(id)!;
+      expect(dayOfYear(f.date) - dayOfYear(n.bloom), id).toBe(f.diff);
+    }
+    expect(jmcBloom("fk")).toBeUndefined();
   });
 });

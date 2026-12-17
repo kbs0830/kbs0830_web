@@ -1,5 +1,5 @@
 import type { FaqItem } from "@/shared/registry/faq-sources";
-import { bloomToFull, fmtMD, JMA_SAKURA_KAIKA, LAST_YEAR_DIFF, SAKURA_NORMALS, viewingWindow } from "@/features/sakura/lib/sakura";
+import { bloomToFull, fmtMD, JMA_SAKURA_KAIKA, JMC_2027_1, LAST_YEAR_DIFF, SAKURA_NORMALS, viewingWindow } from "@/features/sakura/lib/sakura";
 import type { JpCityId } from "@/shared/registry/weather-cities";
 
 // /tools/sakura 的常見問答（2026-12-02）：數字全部從 SAKURA_NORMALS 算出來，不手打，資料改了問答跟著變。
@@ -24,11 +24,11 @@ export function sakuraFaq(): FaqItem[] {
   return [
     {
       q: "2027 年日本櫻花什麼時候開？",
-      a: `2027 年的官方預測還沒公布（截至 2026-12）。氣象廳公布的平年值（1991～2020 年平均）是：東京 ${md(tk.bloom, "zh-Hant")} 開花、${md(tk.full, "zh-Hant")} 滿開；大阪 ${md(osk.bloom, "zh-Hant")} 開花、${md(osk.full, "zh-Hant")} 滿開；福岡 ${md(fk.bloom, "zh-Hant")} 開花、${md(fk.full, "zh-Hant")} 滿開。訂機票、訂房先照平年值抓，等日本氣象協會（tenki.jp）、Weathernews 這類機構公布預測再微調；氣象廳本身不發布開花預測。`,
+      a: `日本氣象株式會社（JMC）2026-12-17 公布的第 1 回預測：東京 ${md(JMC_2027_1.bloom.tokyo.date, "zh-Hant")} 開花（比平年早 5 天、全國最早）、名古屋 ${md(JMC_2027_1.bloom.nagoya.date, "zh-Hant")}、札幌 ${md(JMC_2027_1.bloom.sapporo.date, "zh-Hant")}；九州是「平年並みか遅め」，福岡沒有單獨日期，先看平年值 ${md(fk.bloom, "zh-Hant")} 開花、${md(fk.full, "zh-Hant")} 滿開。新聞稿沒有滿開日。氣象廳平年值（1991～2020 年平均，對照用）：東京 ${md(tk.bloom, "zh-Hant")} 開花、${md(tk.full, "zh-Hant")} 滿開；大阪 ${md(osk.bloom, "zh-Hant")} 開花、${md(osk.full, "zh-Hant")} 滿開。預測之後會再更新，出發前再確認；氣象廳本身不發布開花預測。`,
       qEn: "When do cherry blossoms bloom in Japan in 2027?",
-      aEn: `Official 2027 forecasts have not been published yet (as of December 2026). The Japan Meteorological Agency's normal dates (1991–2020 average) are: Tokyo first bloom ${md(tk.bloom, "en")}, full bloom ${md(tk.full, "en")}; Osaka ${md(osk.bloom, "en")} and ${md(osk.full, "en")}; Fukuoka ${md(fk.bloom, "en")} and ${md(fk.full, "en")}. Plan flights and hotels around those dates, then adjust once forecasts from the Japan Weather Association (tenki.jp) or Weathernews come out. The JMA itself does not issue bloom forecasts.`,
+      aEn: `The first 2027 forecast (Japan Meteorological Corporation, Dec 17, 2026) puts Tokyo's first bloom on ${md(JMC_2027_1.bloom.tokyo.date, "en")}, five days early. Forecasts get updated, so check again before you go. The Japan Meteorological Agency's normal dates (1991–2020 average) are: Tokyo first bloom ${md(tk.bloom, "en")}, full bloom ${md(tk.full, "en")}; Osaka ${md(osk.bloom, "en")} and ${md(osk.full, "en")}; Fukuoka ${md(fk.bloom, "en")} and ${md(fk.full, "en")}. Plan flights and hotels around those dates and adjust as forecasts update. The JMA itself does not issue bloom forecasts.`,
       qJa: "2027年の桜の開花はいつ？",
-      aJa: `2027年の開花予想は、まだ発表されていません（2026年12月時点）。気象庁の平年日（1991〜2020年の平均）は、東京が開花${md(tk.bloom, "ja")}・満開${md(tk.full, "ja")}、大阪が開花${md(osk.bloom, "ja")}・満開${md(osk.full, "ja")}、福岡が開花${md(fk.bloom, "ja")}・満開${md(fk.full, "ja")}です。旅行の計画はまず平年日を目安にして、日本気象協会（tenki.jp）やウェザーニュースの予想が出たら見直すのがおすすめです。気象庁自身は開花予想を発表していません。`,
+      aJa: `日本気象株式会社の第1回予想（2026年12月17日）では、東京の開花は${md(JMC_2027_1.bloom.tokyo.date, "ja")}で平年より5日早い見込みです。予想は更新されるので、出発前に再確認してください。気象庁の平年日（1991〜2020年の平均）は、東京が開花${md(tk.bloom, "ja")}・満開${md(tk.full, "ja")}、大阪が開花${md(osk.bloom, "ja")}・満開${md(osk.full, "ja")}、福岡が開花${md(fk.bloom, "ja")}・満開${md(fk.full, "ja")}です。旅行の計画はまず平年日を目安にして、日本気象協会（tenki.jp）やウェザーニュースの予想が出たら見直すのがおすすめです。気象庁自身は開花予想を発表していません。`,
       source: JMA_SAKURA_KAIKA,
     },
     {

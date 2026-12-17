@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { withShare } from "@/shared/site/share-meta";
 import PageShell from "@/shared/layout/PageShell";
-import SakuraList, { ForecastLinks, SakuraLead } from "@/features/sakura/components/SakuraList";
+import SakuraList, { Jmc2027Panel, SakuraLead } from "@/features/sakura/components/SakuraList";
 import SakuraDateCheck from "@/features/sakura/components/SakuraDateCheck";
 import SakuraToday from "@/features/sakura/components/SakuraToday";
 import { sakuraStations } from "@/features/koyo/lib/data";
@@ -14,28 +14,22 @@ import { OWNER_NAME } from "@/shared/site/site";
 // 日本櫻花開花時間總覽（2026-12-02，流量第二輪③）：13 個城市的開花、滿開平年值（氣象廳 1991～2020），資料與算法在 features/sakura/lib/sakura.ts。
 // 不做自己的預測：預測只放官方／權威機構的連結。
 export const metadata: Metadata = withShare({
-  title: `2027 日本櫻花什麼時候開？東京、大阪、福岡、京都、札幌、沖繩開花與滿開日（氣象廳平年值） · Sakura — ${OWNER_NAME}`,
-  description: "2027 日本櫻花開花時間：福岡、大阪、東京、京都、名古屋、廣島、仙台、熊本、鹿兒島、函館、金澤、札幌、沖繩 13 個城市的開花日與滿開日（日本氣象廳平年值，1991～2020），建議賞櫻的日期區間，預測公布後去哪看。沖繩是寒緋櫻、北海道比東京晚約 5 週。",
+  title: `2027 櫻花預測：日本櫻花開花時間，東京 3/19 全國最早、福岡幾號開 · Sakura — ${OWNER_NAME}`,
+  description: "2027 日本櫻花預測（日本氣象株式會社 JMC 第 1 回，12/17 公布）：東京 3/19 開花、全國最早，名古屋 3/20、札幌 4/20；福岡 2027 櫻花平年值 3/22 開花、3/31 滿開（九州預測平年並みか遅め）。13 城開花日與滿開日（氣象廳平年值）、建議賞櫻日期。",
   alternates: { canonical: "/tools/sakura" },
 });
 
 export default function SakuraPage() {
   const stations = sakuraStations();
   return (
-    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Sakura" title={<>日本櫻花開花時間</>} intro="2027 年的櫻花什麼時候開？先看氣象廳的平年值：13 個城市一城一列，開花日、滿開日、建議安排的日期，由早到晚排。">
+    <PageShell narrow backHref="/tools" backLabel="返回小工具" eyebrow="Tools · Sakura" title={<>日本櫻花開花時間</>} intro="2027 年的櫻花什麼時候開？先看 JMC 第 1 回預測（12/17），再看氣象廳平年值：13 個城市一城一列，開花日、滿開日、建議安排的日期，由早到晚排。">
       <ToolJsonLd href="/tools/sakura" />
       {/* 結論先行（2026-12-10）：今天福岡的櫻花狀態＋平年一句話放在最上面，預測公布狀態、日期檢查、列表都在後面 */}
       <div className="mb-8 space-y-3">
         <SakuraToday station={stations.find((s) => s.id === "fukuoka")!} />
         <SakuraLead className="" skipFukuoka />
       </div>
-      <section className="mb-10 rounded-sm border border-(--border) p-4" aria-labelledby="sakura-forecast">
-        <h2 id="sakura-forecast" className="text-sm font-normal text-(--text)">2027 年的預測還沒公布</h2>
-        <p className="mt-2 text-sm font-light text-(--muted) leading-relaxed text-pretty">
-          下面是平年值（過去 30 年的平均），不是今年的預測。氣象廳只公布觀測紀錄與平年值，開花預測由民間氣象公司發布，通常年初開始公布、之後每週更新到開花（日期每家每年不同，以官網為準）：
-        </p>
-        <ForecastLinks />
-      </section>
+      <Jmc2027Panel />
       <SakuraDateCheck stations={stations} />
       <SakuraList />
       <section className="mt-12 space-y-3 text-sm font-light text-(--text) leading-relaxed text-pretty" aria-labelledby="sakura-howto">
